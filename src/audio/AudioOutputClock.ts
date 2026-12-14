@@ -19,7 +19,7 @@ export interface AudioOutputClockSnapshot {
   /**
    * How the pair was obtained. `'output-timestamp'` comes from
    * `AudioContext.getOutputTimestamp()` and names the sample the device is
-   * actually playing. `'estimated'` pairs `currentTime` with `performance.now()`
+   * presenting according to the browser's output estimate. `'estimated'` pairs `currentTime` with `performance.now()`
    * read back to back, which is what the environment allows when
    * `getOutputTimestamp()` is missing or has not produced a usable pair yet;
    * it leads the true output by roughly the output latency.
@@ -41,9 +41,10 @@ const finiteOrNull = (value: unknown): number | null => (typeof value === 'numbe
  *
  * Where the environment offers `AudioContext.getOutputTimestamp()`, the
  * correlation names the sample the output device is playing right now, so a
- * context time converted through this class already accounts for the output
- * path: a beat scheduled for `contextTime` maps to the `performance.now()`
- * instant a listener hears it, with no latency arithmetic of your own.
+ * context time converted through this class already accounts for the reported
+ * output path: a beat scheduled for `contextTime` maps to its estimated device
+ * presentation instant on the `performance.now()` clock. This is not a physical
+ * measurement of speaker propagation, acoustic arrival, or a listener's response.
  * {@link AudioOutputClockSnapshot.baseLatency} and `outputLatency` are
  * telemetry, not a correction to apply on top.
  *

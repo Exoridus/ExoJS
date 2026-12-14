@@ -1,0 +1,809 @@
+{
+  "title": "InstrumentPlayOptions",
+  "description": "Per-play overrides passed to AudioSystem.play.",
+  "symbol": "InstrumentPlayOptions",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 27,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 27,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Per-play overrides passed to AudioSystem.play."
+      ],
+      "importLine": "import { InstrumentPlayOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "bus",
+          "signature": "bus?: AudioBus",
+          "signatureTokens": [
+            {
+              "text": "bus",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioBus",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Route this play through a specific AudioBus."
+        },
+        {
+          "name": "coneInnerAngle",
+          "signature": "coneInnerAngle?: number",
+          "signatureTokens": [
+            {
+              "text": "coneInnerAngle",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial full-gain cone angle, as a full apex angle (not a half-angle). Default 360 (no cone)."
+        },
+        {
+          "name": "coneOuterAngle",
+          "signature": "coneOuterAngle?: number",
+          "signatureTokens": [
+            {
+              "text": "coneOuterAngle",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial falloff cone angle, as a full apex angle. Default 360."
+        },
+        {
+          "name": "coneOuterGain",
+          "signature": "coneOuterGain?: number",
+          "signatureTokens": [
+            {
+              "text": "coneOuterGain",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial gain outside the outer cone. Default 0."
+        },
+        {
+          "name": "detune",
+          "signature": "detune?: number",
+          "signatureTokens": [
+            {
+              "text": "detune",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Override pitch detune (cents) for this play instance."
+        },
+        {
+          "name": "distanceModel",
+          "signature": "distanceModel?: DistanceModel",
+          "signatureTokens": [
+            {
+              "text": "distanceModel",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DistanceModel",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial distance-attenuation model. Default 'linear'."
+        },
+        {
+          "name": "effects",
+          "signature": "effects?: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Replace the source/emitter insert list. Undefined inherits; [] suppresses inherited inserts, never bus effects."
+        },
+        {
+          "name": "elevation",
+          "signature": "elevation?: number",
+          "signatureTokens": [
+            {
+              "text": "elevation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial height above the world plane. Default 0."
+        },
+        {
+          "name": "elevationVelocity",
+          "signature": "elevationVelocity?: number",
+          "signatureTokens": [
+            {
+              "text": "elevationVelocity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial vertical velocity for Doppler. Default 0."
+        },
+        {
+          "name": "late",
+          "signature": "late?: \"skip\" | \"start-now\"",
+          "signatureTokens": [
+            {
+              "text": "late",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"skip\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"start-now\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Policy when SoundPlayOptions.startAt is already past when the voice is created. 'start-now' (default) starts at the requested source offset; 'skip' returns an ended voice without starting a source. Does nothing when startAt is omitted."
+        },
+        {
+          "name": "loop",
+          "signature": "loop?: boolean",
+          "signatureTokens": [
+            {
+              "text": "loop",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Override looping for this play instance."
+        },
+        {
+          "name": "maxDistance",
+          "signature": "maxDistance?: number",
+          "signatureTokens": [
+            {
+              "text": "maxDistance",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial max distance ('linear' model only). Default 1000."
+        },
+        {
+          "name": "muted",
+          "signature": "muted?: boolean",
+          "signatureTokens": [
+            {
+              "text": "muted",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Start muted (volume 0)."
+        },
+        {
+          "name": "note",
+          "signature": "note?: number",
+          "signatureTokens": [
+            {
+              "text": "note",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "MIDI key in [0, 127]. Defaults to middle C (60)."
+        },
+        {
+          "name": "noteVelocity",
+          "signature": "noteVelocity?: number",
+          "signatureTokens": [
+            {
+              "text": "noteVelocity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Normalized attack velocity in [0, 1]. Zero returns a silent, ended voice. Default 1."
+        },
+        {
+          "name": "occlusion",
+          "signature": "occlusion?: number",
+          "signatureTokens": [
+            {
+              "text": "occlusion",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial occlusion amount in [0, 1]. Default 0 (clear path)."
+        },
+        {
+          "name": "orientation",
+          "signature": "orientation?: number",
+          "signatureTokens": [
+            {
+              "text": "orientation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial cone facing direction, in degrees (SceneNode.rotation convention). Default 0."
+        },
+        {
+          "name": "panningModel",
+          "signature": "panningModel?: PanningModelType",
+          "signatureTokens": [
+            {
+              "text": "panningModel",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PanningModelType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Per-play panning model override. Omit to inherit the app-wide default."
+        },
+        {
+          "name": "playbackRate",
+          "signature": "playbackRate?: number",
+          "signatureTokens": [
+            {
+              "text": "playbackRate",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Override playback rate for this play instance."
+        },
+        {
+          "name": "position",
+          "signature": "position?: SpatialPoint | Vector",
+          "signatureTokens": [
+            {
+              "text": "position",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialPoint",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial spatial position - equivalent to setting voice.position right after play."
+        },
+        {
+          "name": "refDistance",
+          "signature": "refDistance?: number",
+          "signatureTokens": [
+            {
+              "text": "refDistance",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial reference distance. Default 50."
+        },
+        {
+          "name": "rolloffFactor",
+          "signature": "rolloffFactor?: number",
+          "signatureTokens": [
+            {
+              "text": "rolloffFactor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial rolloff factor. Default 1."
+        },
+        {
+          "name": "sends",
+          "signature": "sends?: readonly { bus: AudioBus; level?: number }[]",
+          "signatureTokens": [
+            {
+              "text": "sends",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bus",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioBus",
+              "kind": "type"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "level",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Parallel sends to open on the voice right after play - one per bus."
+        },
+        {
+          "name": "startAt",
+          "signature": "startAt?: number",
+          "signatureTokens": [
+            {
+              "text": "startAt",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Absolute AudioContext time (seconds) at which the decoded source starts. Must be finite and nonnegative. Omit for immediate playback. The source offset remains PlayOptions.time; waiting does not advance it. A created voice reserves a pool slot while waiting. Pausing or holding it before onset freezes the remaining delay; resuming shifts the deadline. Rate, detune and Doppler targets written while waiting begin smoothing in the render quantum containing onset; the latest target wins. Locked audio still skips the sound rather than queuing it for unlock."
+        },
+        {
+          "name": "time",
+          "signature": "time?: number",
+          "signatureTokens": [
+            {
+              "text": "time",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Seek offset in seconds before starting playback."
+        },
+        {
+          "name": "velocity",
+          "signature": "velocity?: SpatialPoint | Vector",
+          "signatureTokens": [
+            {
+              "text": "velocity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialPoint",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial velocity for Doppler. See Spatializable.velocity."
+        },
+        {
+          "name": "volume",
+          "signature": "volume?: number",
+          "signatureTokens": [
+            {
+              "text": "volume",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Override volume for this play instance. Range [0, 1]."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/audio/AudioInstrument.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/AudioInstrument.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/audio/AudioInstrument.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/AudioInstrument.ts"
+}

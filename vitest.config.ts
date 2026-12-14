@@ -41,6 +41,10 @@ const aliasConfig = [
   // The runtime-module subpaths map to the module sources; the build compiles
   // the same sources into `dist/esm/<subpath>/`, which this lane never builds.
   { find: '@codexo/exojs/particles', replacement: fileURLToPath(new URL('./packages/exojs-particles/src/index.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs/audio-fx/formats',
+    replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/formats.ts', import.meta.url)),
+  },
   { find: '@codexo/exojs/audio-fx', replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/index.ts', import.meta.url)) },
   {
     find: '@codexo/exojs/tilemap-physics',

@@ -58,6 +58,8 @@ export interface AudioSpriteClip {
  * declare.
  */
 export interface SoundOptions<Sprites extends string = string> {
+  /** Original encoded PCM sample rate, before decoder resampling; null means unknown. A direct AudioBuffer defaults to its sample rate. */
+  sourceSampleRate?: number | null;
   /** Reusable insert defaults. Values are captured once for each play request. */
   effects?: readonly AudioEffect[];
   poolSize?: number;
@@ -160,6 +162,7 @@ interface PooledVoice {
  */
 export class Sound<const Sprites extends string = string> implements Playable {
   private _audioBuffer: AudioBuffer | null;
+  private _sourceSampleRate: number | null;
   /**
    * The sound this one is a sub-window of ({@link Sound.clip} /
    * {@link Sound.sprite}), or `null` for a root sound that owns its buffer.
@@ -220,6 +223,15 @@ export class Sound<const Sprites extends string = string> implements Playable {
    */
   public get audioBuffer(): AudioBuffer | null {
     return this._rootBuffer;
+  }
+
+  /** Original recording rate for frame-based sample metadata; independent of a resampled AudioBuffer. Null while absent or unknown. */
+  public get sourceSampleRate(): number | null {
+    if (this.destroyed || this._rootBuffer === null) {
+      return null;
+    }
+
+    return this._parent === null ? this._sourceSampleRate : this._parent.sourceSampleRate;
   }
 
   /**
@@ -337,6 +349,8 @@ export class Sound<const Sprites extends string = string> implements Playable {
   public constructor(source?: AudioBuffer | null, options?: SoundOptions<Sprites>);
   public constructor(source: AudioBuffer | string | null = null, options: PathSoundOptions<Sprites> = {}) {
     this._audioBuffer = typeof source === 'string' ? null : source;
+    this._sourceSampleRate = options.sourceSampleRate === undefined ? (this._audioBuffer?.sampleRate ?? null) : options.sourceSampleRate;
+    this._validateSourceSampleRate(this._sourceSampleRate);
 
     const { poolSize, poolStrategy, priority, sprites, volume, loop, playbackRate, muted } = options;
 
@@ -615,8 +629,10 @@ export class Sound<const Sprites extends string = string> implements Playable {
    * Resets the clip window to the full buffer.
    * @internal
    */
-  public _setBuffer(buffer: AudioBuffer): void {
+  public _setBuffer(buffer: AudioBuffer, sourceSampleRate: number | null = null): void {
+    this._validateSourceSampleRate(sourceSampleRate);
     this._audioBuffer = buffer;
+    this._sourceSampleRate = sourceSampleRate;
     this._clipStart = 0;
     this._clipEnd = Infinity;
   }
@@ -629,7 +645,7 @@ export class Sound<const Sprites extends string = string> implements Playable {
       throw new Error('Sound._fillFrom: donor has no decoded buffer.');
     }
 
-    this._setBuffer(buffer);
+    this._setBuffer(buffer, donor.sourceSampleRate);
     this._replaceSprites(Object.fromEntries(donor._sprites));
   }
 
@@ -640,8 +656,15 @@ export class Sound<const Sprites extends string = string> implements Playable {
    */
   public _evictBuffer(): void {
     this._audioBuffer = null;
+    this._sourceSampleRate = null;
     this._clipStart = 0;
     this._clipEnd = Infinity;
+  }
+
+  private _validateSourceSampleRate(value: number | null): void {
+    if (value !== null && (!Number.isFinite(value) || value <= 0)) {
+      throw new RangeError('Sound sourceSampleRate must be a positive finite frequency or null.');
+    }
   }
 
   /**
@@ -723,6 +746,20 @@ export class Sound<const Sprites extends string = string> implements Playable {
       playbackRate: clamp(options.playbackRate ?? this.playbackRate, 0.1, 20),
       detune: options.detune ?? 0,
     };
+  }
+
+  /** @internal Borrow the current decoded buffer and its clip window without touching the Sound pool. */
+  public _instrumentSample(): { readonly buffer: AudioBuffer; readonly base: number; readonly end: number } | null {
+    const buffer = this.destroyed ? null : this._rootBuffer;
+
+    if (!buffer) {
+      return null;
+    }
+
+    const base = clamp(this._clipStart, 0, buffer.duration);
+    const end = clamp(this._clipEnd, base, buffer.duration);
+
+    return end > base ? { buffer, base, end } : null;
   }
 
   private _validateStartAt(startAt: number | undefined): void {
@@ -904,6 +941,7 @@ export class Sound<const Sprites extends string = string> implements Playable {
       // A terminal Sound must never retain its decoded payload, even when
       // one or several onEnd callbacks throw during the voice teardown.
       this._audioBuffer = null;
+      this._sourceSampleRate = null;
     }
   }
 

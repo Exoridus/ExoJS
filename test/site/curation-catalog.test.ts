@@ -96,6 +96,7 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/hd2d-adventure.ts',
         'examples/spatial/native-environment.ts',
         'examples/spatial/physics-vfx-arena.ts',
+        'examples/audio-fx/sample-instruments.ts',
       ].sort(),
     );
 

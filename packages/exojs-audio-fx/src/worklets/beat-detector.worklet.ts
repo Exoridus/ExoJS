@@ -20,6 +20,7 @@
 
 import { fft } from '../dsp/fft';
 import { buildMelFilterbank, computeMelBands, type MelBand } from '../dsp/mel';
+import { spectralFlux } from '../dsp/spectralFlux';
 import { acfExtendedMinLag, computeAcfInto, isOctaveRelated, type TempoCandidateResult } from '../dsp/tempogram';
 import type { ManualMeter, MeterEstimate } from '../meterTypes';
 import { captureBeatEvidence, createBeatEvidence, resetBeatEvidence } from './beatEvidence';
@@ -578,36 +579,15 @@ class BeatDetectorProcessor extends DisposableProcessor {
     // Mel bands
     computeMelBands(this._mag, this._melBandFilters, this._melOut);
 
-    // Spectral flux (SuperFlux-lite, lag k=3)
     const K = this._prevMelFrames.length;
-    let flux = 0;
-
-    if (this._automaticMeter) {
-      this._meterBands.fill(0);
-    }
-
-    for (let b = 0; b < this._melBands; b++) {
-      let localMax = -Infinity;
-
-      for (let k = 0; k < K; k++) {
-        const prevVal = this._prevMelFrames[k]![b]!;
-
-        if (prevVal > localMax) {
-          localMax = prevVal;
-        }
-      }
-
-      const diff = this._melOut[b]! - localMax;
-
-      if (diff > 0) {
-        flux += diff;
-
-        if (this._automaticMeter) {
-          const band = b < this._lowBandEnd ? 0 : Number(b >= this._midBandEnd) + 1;
-          this._meterBands[band] = this._meterBands[band]! + diff;
-        }
-      }
-    }
+    const flux = spectralFlux(
+      this._melOut,
+      this._prevMelFrames,
+      0,
+      this._automaticMeter ? this._meterBands : undefined,
+      this._lowBandEnd,
+      this._midBandEnd,
+    );
 
     // Store current mel frame in circular buffer
     const prevFrame = this._prevMelFrames[this._prevMelFrameIdx]!;
@@ -845,6 +825,18 @@ class BeatDetectorProcessor extends DisposableProcessor {
       const oldBpm = this._bestBpm;
       this._bestBpm = fastTop.bpm;
       this._bestScore = fastTop.score;
+
+      // When phase support degrades, confirm an ACF drift against consecutive
+      // attacks before correcting the phase clock. An expressive pattern can
+      // move the ACF peak without changing the played pulse; preserve its PLL.
+      if (this._phaseConfidence < 0.65 && this._onsets.supportsPeriod((60 / fastTop.bpm) * this._sampleRate)) {
+        this._ibiSamples = (60 / fastTop.bpm) * this._sampleRate;
+
+        if (this._lastBeatSample >= 0) {
+          this._updateLookahead(this._contextTimeAt(this._lastBeatSample));
+        }
+      }
+
       this._driftHops = 0; // restart the streak; the next step must re-confirm
 
       if (Math.abs(this._bestBpm - oldBpm) / oldBpm > 0.05) {
@@ -955,6 +947,14 @@ class BeatDetectorProcessor extends DisposableProcessor {
       const onsetSample = this._sampleCount - this._hopSize + frac * this._hopSize;
       this._lastOnsetSample = onsetSample;
       this._onsets.push(onsetSample, flux, norm);
+      this.port.postMessage({
+        type: 'onset',
+        epoch: this._epoch,
+        audioTime: this._contextTimeAt(onsetSample),
+        detectedAtAudioTime: this._contextTimeAt(this._sampleCount),
+        strength: norm,
+        energy: flux,
+      });
     }
 
     // Shift history for the next hop.

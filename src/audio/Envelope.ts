@@ -46,6 +46,7 @@ export class Envelope {
    * {@link AudioGenerator} and those voices trigger at different times.
    */
   private readonly _triggeredAt = new WeakMap<AudioParam, number>();
+  private readonly _releasedAt = new WeakMap<AudioParam, { readonly at: number; readonly value: number; readonly duration: number }>();
 
   public constructor(options: EnvelopeOptions = {}) {
     // A non-finite value would reach AudioParam scheduling, which throws.
@@ -89,6 +90,7 @@ export class Envelope {
     // Sustain held at sustainLevel until release()
 
     this._triggeredAt.set(gainParam, triggeredAt);
+    this._releasedAt.delete(gainParam);
   }
 
   /**
@@ -107,7 +109,14 @@ export class Envelope {
     }
 
     const held = this._valueAt(gainParam, atTime);
+    const start = this._triggeredAt.get(gainParam);
     gainParam.cancelScheduledValues(atTime);
+
+    // Cancelling a future ramp endpoint would also erase the ramp leading to it.
+    if (start !== undefined && atTime > start && atTime <= start + this.attack + this.decay) {
+      gainParam.linearRampToValueAtTime(held, atTime);
+    }
+
     gainParam.setValueAtTime(held, atTime);
   }
 
@@ -125,12 +134,21 @@ export class Envelope {
     // step. Firefox still does not implement it, hence the analytical fallback:
     // reconstruct the value from the attack/decay geometry and pin it there
     // before the release ramp starts.
+    const value = this._valueAt(gainParam, atTime);
     this.hold(gainParam, atTime);
+    this._releasedAt.set(gainParam, { at: atTime, value, duration: this.release });
 
-    this._triggeredAt.delete(gainParam);
-
-    gainParam.setTargetAtTime(0, atTime, this.release / 3);
+    if (this.release === 0) {
+      gainParam.setValueAtTime(0, atTime);
+    } else {
+      gainParam.setTargetAtTime(0, atTime, this.release / 3);
+    }
     // setTargetAtTime is exponential; tau = release/3 reaches ~95% of target in `release`.
+  }
+
+  /** @internal Evaluate the attack/decay envelope at a retained note position. */
+  public _valueAtElapsed(elapsed: number): number {
+    return this._valueSince(0, elapsed);
   }
 
   /**
@@ -140,6 +158,12 @@ export class Envelope {
    * already released it), which is the best available reading.
    */
   private _valueAt(gainParam: AudioParam, time: number): number {
+    const release = this._releasedAt.get(gainParam);
+
+    if (release !== undefined && time >= release.at) {
+      return release.duration === 0 ? 0 : release.value * Math.exp((-3 * (time - release.at)) / release.duration);
+    }
+
     const triggeredAt = this._triggeredAt.get(gainParam);
 
     if (triggeredAt === undefined) {

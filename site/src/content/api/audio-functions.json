@@ -6,10 +6,10 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
-    "methods": 5,
+    "methods": 7,
     "properties": 0,
     "events": 0
   },
@@ -167,6 +167,131 @@
           ],
           "returnType": "number",
           "description": "Continuous equal-tempered MIDI pitch, relative to the supplied A4 frequency."
+        },
+        {
+          "name": "loadSfz",
+          "signature": "loadSfz(text: string, loadSample: SfzSampleLoader, options?: { signal?: AbortSignal }): Promise<AudioInstrument>",
+          "signatureTokens": [
+            {
+              "text": "loadSfz",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "text",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "loadSample",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SfzSampleLoader",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "signal",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AbortSignal",
+              "kind": "type"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioInstrument",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "loadSample",
+              "type": "SfzSampleLoader",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "{ signal?: AbortSignal }",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<AudioInstrument>",
+          "description": "Loads one decoded Sound per distinct sample path in the mapping. The caller controls sample resolution and lifetime. Forward the signal to the sample loader's underlying I/O to cancel a sample read already in progress."
         },
         {
           "name": "midiToFrequency",
@@ -333,6 +458,53 @@
           ],
           "returnType": "number",
           "description": "MIDI 0..127 from scientific pitch notation, with an optional ASCII sharp or flat."
+        },
+        {
+          "name": "parseSfz",
+          "signature": "parseSfz(text: string): SfzDefinition",
+          "signatureTokens": [
+            {
+              "text": "parseSfz",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "text",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SfzDefinition",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "SfzDefinition",
+          "description": "Parses the supported SFZ mapping subset without reading audio. A format error identifies the offending line before any sample loads can begin."
         }
       ],
       "paragraphs": [],

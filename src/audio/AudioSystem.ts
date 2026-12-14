@@ -6,6 +6,7 @@ import { AudioBus } from './AudioBus';
 import { getAudioContext, isAudioContextReady, onAudioContextReady, onUserInteraction } from './audioContext';
 import type { AudioGenerator } from './AudioGenerator';
 import type { AudioInput } from './AudioInput';
+import type { AudioInstrument, InstrumentPlayOptions, InstrumentVoice } from './AudioInstrument';
 import { AudioListener } from './AudioListener';
 import { BaseVoice, type SpatialVoice } from './BaseVoice';
 import { type InputPlayOptions, InputVoice } from './InputVoice';
@@ -393,9 +394,11 @@ export class AudioSystem {
    * time, muted, plus `position` and the spatial attenuation fields).
    * @returns A {@link Voice} handle for the new instance.
    */
+  public play(source: AudioInstrument, options?: InstrumentPlayOptions): InstrumentVoice;
   public play(source: Sound, options?: SoundPlayOptions): Voice | (Voice & Seekable & Pausable & Loopable & RatePitched);
   public play(source: MediaAudio, options?: PlayOptions): Voice & Seekable & Pausable & Loopable & RatePitched;
   public play(source: AudioGenerator, options?: PlayOptions): Voice | (Voice & Pausable & RatePitched);
+  public play<Source extends Playable>(source: Source, options?: Parameters<Source['createVoice']>[1]): ReturnType<Source['createVoice']>;
   public play(source: Playable, options?: PlayOptions): Voice;
   public play(source: Playable, options?: PlayOptions): Voice {
     this._assertLive('play');
@@ -408,6 +411,7 @@ export class AudioSystem {
    * promise, then call start(). Unlike waiting for a definition, this prepares
    * precisely the instances that will process the first sample.
    */
+  public prepare(source: AudioInstrument, options?: InstrumentPlayOptions & PlaybackPreparationOptions): PreparedPlayback<InstrumentVoice>;
   public prepare(
     source: Sound,
     options?: SoundPlayOptions & PlaybackPreparationOptions,
@@ -420,7 +424,11 @@ export class AudioSystem {
     source: AudioGenerator,
     options?: PlayOptions & PlaybackPreparationOptions,
   ): PreparedPlayback<Voice | (Voice & Pausable & RatePitched)>;
-  public prepare(source: Sound | MediaAudio | AudioGenerator, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
+  public prepare<Source extends Playable & { _createPreparedVoice(system: AudioSystem, options: PlayOptions): Voice }>(
+    source: Source,
+    options?: Parameters<Source['_createPreparedVoice']>[1] & PlaybackPreparationOptions,
+  ): PreparedPlayback<ReturnType<Source['_createPreparedVoice']>>;
+  public prepare(source: Playable, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
     this._assertLive('prepare');
     options.signal?.throwIfAborted();
 
@@ -428,7 +436,8 @@ export class AudioSystem {
       throw new Error('Audio must be unlocked before preparing playback.');
     }
 
-    const voice = source.createVoice(this, snapshotPlayOptions(source, { ...options, _prepare: true }));
+    const snapshot = snapshotPlayOptions(source, { ...options, _prepare: true });
+    const voice = source._createPreparedVoice ? source._createPreparedVoice(this, snapshot) : source.createVoice(this, snapshot);
 
     if (!(voice instanceof BaseVoice) || voice.ended) {
       throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
