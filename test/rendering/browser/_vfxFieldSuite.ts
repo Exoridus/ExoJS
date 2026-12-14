@@ -738,6 +738,8 @@ export const registerVfxFieldTests = (name: string, create: () => Promise<Backen
           height: size,
           bounds: { x: 0, y: 0, width: size, height: size },
           fixedStep: dt,
+          // Both schemes start from a discretely divergence-free velocity. The separate projection tests cover pressure convergence.
+          pressureIterations: 32,
           advection: scheme === 'maccormack' ? new MacCormackAdvection() : null,
         });
         seedField(simulation.velocity, velocity);

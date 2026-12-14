@@ -187,28 +187,32 @@ export const testFieldEmission = (kind: ContactBackend): void => {
       return lighting;
     };
 
-    const read = async (lighting: Lighting, x: number, y: number): Promise<number[]> => {
-      expect(await host.render(lighting as LightmapLighting)).not.toBeNull();
+    const read = async (lighting: Lighting): Promise<{ left: number[]; centre: number[]; right: number[] }> => {
+      expect(await host.submit(lighting)).toBe(true);
       const texture = (lighting.backend as LightmapBackend).lightTexture;
-      const result = await host.context.readPixels(texture, { region: new Rectangle(x, y, 1, 1), dataType: 'float32' });
+      // All three receivers sample the same cascade frame. Mapping this row waits for its GPU copy.
+      const result = await host.context.readPixels(texture, { region: new Rectangle(24, 96, 137, 1), dataType: 'float32' });
 
-      return Array.from(result.data.slice(0, 3));
+      const rgb = (x: number): number[] => {
+        const start = (x - 24) * 4;
+
+        return Array.from(result.data.slice(start, start + 3));
+      };
+
+      return { left: rgb(24), centre: rgb(96), right: rgb(160) };
     };
 
     const open = create(false);
     const walled = create(true);
 
     try {
-      const dark = await read(open, 96, 96);
+      const { centre: dark } = await read(open);
       field.prepare(host.context.backend);
       fill.apply(host.context.backend, field.texture, field.writeTexture);
       field.swap();
 
-      const centre = await read(open, 96, 96);
-      const beside = await read(open, 160, 96);
-      const leftOpen = await read(open, 24, 96);
-      const leftWalled = await read(walled, 24, 96);
-      const rightWalled = await read(walled, 160, 96);
+      const { centre, right: beside, left: leftOpen } = await read(open);
+      const { left: leftWalled, right: rightWalled } = await read(walled);
       expect(dark).toEqual([0, 0, 0]);
 
       for (const [actual, x] of [

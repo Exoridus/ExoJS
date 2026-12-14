@@ -208,7 +208,7 @@ jobs:
           naga: ${{ matrix.naga }}
 
       - name: Provide a native audio output for Firefox
-        if: ${{ matrix.id == 'firefox' }}
+        if: ${{ matrix.browser == 'firefox' }}
         run: |
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=exojs_ci
@@ -257,7 +257,7 @@ jobs:
           # their sources or capture setup changed; never the entire suite.
           EXOJS_GUIDE_MOTION: ${{ matrix.id == 'webgl' && needs.plan.outputs.guideMotion == 'true' && '1' || '0' }}
           # Explicitly opt in to finite-line reference captures on review PRs only.
-          EXOJS_CAPTURE_LIGHTMAP_REFERENCES: ${{ (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'firefox') && contains(github.event.pull_request.labels.*.name, 'ci:lightmap-references') && '1' || '0' }}
+          EXOJS_CAPTURE_LIGHTMAP_REFERENCES: ${{ (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.browser == 'firefox') && contains(github.event.pull_request.labels.*.name, 'ci:lightmap-references') && '1' || '0' }}
           EXOJS_VISUAL_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
       # Optional probes require complete successful shadow evidence for the
@@ -322,7 +322,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Keep focused visual review evidence
-        if: ${{ !cancelled() && (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'firefox') }}
+        if: ${{ !cancelled() && (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.browser == 'firefox') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: visual-review-${{ matrix.id }}

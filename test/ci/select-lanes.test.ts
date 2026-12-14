@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { planCi } from '../../scripts/ci/lanes.ts';
 import { CHECKED_README_PATHS, effectiveLanes, selectAreas } from '../../scripts/ci/select-lanes.ts';
 
 // Deterministic coverage for the CI path-to-lane policy. The logic under test is
@@ -21,6 +22,22 @@ describe('CI lane selection — engine/site areas', () => {
       expect(Object.values(decide(file).areas).every(Boolean)).toBe(true);
     },
   );
+
+  it('requires both Firefox WebGL2 projects in independent jobs on an engine PR', () => {
+    const plan = planCi({
+      eventName: 'pull_request',
+      changedFiles: ['src/rendering/webgl2/WebGl2Backend.ts'],
+      refName: 'next',
+    });
+    const firefox = plan.test.filter(lane => lane.browser === 'firefox');
+
+    expect(firefox.map(lane => [lane.id, lane.affectedProjects, lane.junit])).toEqual([
+      ['firefox', ['browser-webgl-firefox'], true],
+      ['firefox-workloads', ['browser-webgl-firefox-workloads'], true],
+    ]);
+    expect(firefox[1]!.run).toContain('--requires webgl2 --timeout 8');
+    expect(firefox[1]!.run).not.toContain('--policy informational');
+  });
 
   it('VFX fields and shaders require native backend and package qualification', () => {
     for (const file of ['packages/exojs-vfx/src/GpuField.ts', 'packages/exojs-vfx/src/shaders/field.frag']) {

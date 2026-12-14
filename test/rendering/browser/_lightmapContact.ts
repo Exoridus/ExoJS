@@ -8,7 +8,16 @@
  * is the shadow term alone, measured in output pixels from the wall.
  */
 
-import { type Light, LightmapLighting, LineLight, PointLight, PolygonOccluder, SpotLight, SunLight } from '@codexo/exojs/lighting';
+import {
+  type Light,
+  type Lighting,
+  LightmapLighting,
+  LineLight,
+  PointLight,
+  PolygonOccluder,
+  SpotLight,
+  SunLight,
+} from '@codexo/exojs/lighting';
 import { page, server } from 'vitest/browser';
 
 import type { Application } from '#core/Application';
@@ -100,6 +109,7 @@ export const captureLightmapReadback = async (
 export interface ContactHost {
   readonly app: Application;
   readonly context: RenderingContext;
+  submit(lighting: Lighting): Promise<boolean>;
   render(lighting: LightmapLighting): Promise<Uint8Array | Uint8ClampedArray | null>;
   destroy(): void;
 }
@@ -137,41 +147,53 @@ export const createContactHost = async (kind: ContactBackend, size = contactCanv
   white.width = size;
   white.height = size;
 
+  const submit = async (lighting: Lighting): Promise<boolean> => {
+    // The frame is drawn in screen space, whatever the camera is doing.
+    const view = context.view;
+
+    context.view = new View(size / 2, size / 2, size, size);
+    context.renderTo(white, { target: frameTexture, clear: Color.black });
+    context.view = view;
+
+    const device = backend instanceof WebGpuBackend ? backend.device : null;
+    let validation: GPUError | null = null;
+
+    device?.pushErrorScope('validation');
+
+    try {
+      lighting.update();
+      backend.clear(Color.black);
+      framePasses.execute(context);
+      backend.flush();
+    } catch (error) {
+      if (error instanceof DOMException && (error.name === 'OperationError' || error.name === 'AbortError')) {
+        return false;
+      }
+
+      throw error;
+    } finally {
+      if (device !== null) {
+        validation = await device.popErrorScope();
+      }
+    }
+
+    if (validation !== null) {
+      throw new Error(`WebGPU validation: ${validation.message}`);
+    }
+
+    return true;
+  };
+
   return {
     app,
     context,
+    submit,
     render: async (lighting: LightmapLighting): Promise<Uint8Array | Uint8ClampedArray | null> => {
-      // The frame is drawn in screen space, whatever the camera is doing.
-      const view = context.view;
-
-      context.view = new View(size / 2, size / 2, size, size);
-      context.renderTo(white, { target: frameTexture, clear: Color.black });
-      context.view = view;
-
-      if (backend instanceof WebGpuBackend) {
-        backend.device.pushErrorScope('validation');
-      }
-
-      try {
-        lighting.update();
-        backend.clear(Color.black);
-        framePasses.execute(context);
-        backend.flush();
-      } catch (error) {
-        if (error instanceof DOMException && (error.name === 'OperationError' || error.name === 'AbortError')) {
-          return null;
-        }
-
-        throw error;
+      if (!(await submit(lighting))) {
+        return null;
       }
 
       if (backend instanceof WebGpuBackend) {
-        const validation = await backend.device.popErrorScope();
-
-        if (validation !== null) {
-          throw new Error(`WebGPU validation: ${validation.message}`);
-        }
-
         await backend.device.queue.onSubmittedWorkDone();
 
         return readWebGpuFrame(backend, size);
