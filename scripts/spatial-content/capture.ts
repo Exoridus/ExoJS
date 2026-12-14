@@ -387,7 +387,59 @@ try {
               ['4', '08-action', ['A friendly wave']],
               ['u', '09-upper-body-off', ['A friendly wave', 'Upper body: off']],
             ] as const) {
+              baseState = key === '2' ? 'Walk' : key === '3' ? 'Run' : key === '4' ? 'Action' : baseState;
+              faceState = key === 's' ? 'faceSmile' : key === 'b' ? 'faceSmileBlink' : faceState;
+              upperEnabled = key === 'u' ? !upperEnabled : upperEnabled;
+              const frameBeforeInput = await page.evaluate(() => (window as CaptureWindow).__NATIVE_CONTENT_APP__!.frameCount);
               await page.keyboard.press(key, { delay: 80 });
+              // Native input is consumed on application frames; a fixed wall-clock delay can finish before a slow frame processes it.
+              await page.waitForFunction(
+                ({ baseState, faceState, upperState, expected, frameBeforeInput }) => {
+                  const app = (window as CaptureWindow).__NATIVE_CONTENT_APP__;
+                  const scene = app?.scenes.currentScene;
+
+                  if (app === undefined || scene === undefined || scene === null || app.frameCount <= frameBeforeInput) {
+                    return false;
+                  }
+
+                  const world = (scene as unknown as { spatialRoot?: Node3D }).spatialRoot;
+                  const hero = world?.children.find(node => node.name === 'Wayfarer / lead performer');
+                  const animation = hero?.components.find(
+                    component => typeof (component as unknown as Partial<AnimationController>).info === 'function',
+                  ) as AnimationController | undefined;
+
+                  if (
+                    animation?.info('base')?.name !== baseState ||
+                    animation.info('face')?.name !== faceState ||
+                    (animation.info('upper')?.name ?? null) !== upperState
+                  ) {
+                    return false;
+                  }
+
+                  const ui: string[] = [];
+                  const pending = [scene.ui as unknown as CaptureNode];
+
+                  while (pending.length > 0) {
+                    const node = pending.pop()!;
+
+                    if (typeof node.text === 'string') {
+                      ui.push(node.text);
+                    }
+
+                    if (typeof node.label === 'string') {
+                      ui.push(node.label);
+                    }
+
+                    if (node.children !== undefined) {
+                      pending.push(...node.children);
+                    }
+                  }
+
+                  return expected.every(state => ui.some(value => value === state || value.startsWith(`${state} / `)));
+                },
+                { baseState, faceState, upperState: upperEnabled ? 'upperAction' : null, expected, frameBeforeInput },
+                { timeout: 90_000 },
+              );
               const capture = await snapshot(page, directory, label);
               captures.push(capture);
 
@@ -398,9 +450,6 @@ try {
                 );
               }
 
-              baseState = key === '2' ? 'Walk' : key === '3' ? 'Run' : key === '4' ? 'Action' : baseState;
-              faceState = key === 's' ? 'faceSmile' : key === 'b' ? 'faceSmileBlink' : faceState;
-              upperEnabled = key === 'u' ? !upperEnabled : upperEnabled;
               const animation = capture['animation'] as Record<string, AnimationStateInfo | null> | null;
               const base = animation?.['base'];
               assert.equal(base?.name, baseState, 'Native base animation state did not match the selected motion.');
