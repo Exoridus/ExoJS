@@ -30,6 +30,7 @@ export { createSpatialShaderSources, spatialShaderSources } from './rendering/sp
 export * from './SpatialEnvironment';
 export * from './SpatialRaycaster';
 export * from './SpatialRenderer';
+export * from './SpatialRenderNode3D';
 export * from './SpatialShader';
 export * from './spatialTypes';
 export * from './SpatialView';

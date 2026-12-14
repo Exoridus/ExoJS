@@ -1,7 +1,9 @@
-import { type RenderTexture, Texture } from '@codexo/exojs';
+import { type RenderTarget, type RenderTexture, Texture } from '@codexo/exojs';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { InstancedMesh3D } from '#InstancedMesh3D';
+import type { SpatialEnvironment } from '#SpatialEnvironment';
+import type { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from '#spatialTypes';
 
 export const sceneUniformFloats = 132;
@@ -27,6 +29,8 @@ export interface SpatialFrameMetrics {
   orderUploadedBytes: number;
   uniformUploadedBytes: number;
   textureUploadedBytes: number;
+  /** Uploads issued by procedural node preparation/drawing; external simulation uploads stay in backend stats. */
+  proceduralUploadedBytes: number;
   totalUploadedBytes: number;
   dirtyUploadRanges: number;
   gpuMemoryBytes: number;
@@ -118,6 +122,8 @@ export interface SpatialFrame {
   readonly view: SpatialRenderView;
   readonly target: RenderTexture;
   readonly layers: readonly PreparedLayer[];
+  readonly procedural: readonly SpatialRenderNode3D[];
+  readonly environment: SpatialEnvironment;
   readonly opaque: readonly SpatialDrawRun[];
   readonly transparent: readonly SpatialDrawRun[];
   readonly wboit: readonly SpatialDrawRun[];
@@ -176,5 +182,37 @@ export const accountDraw = (metrics: SpatialFrameMetrics, mode: DrawMode): void 
     metrics.opaqueDrawCalls++;
   } else {
     metrics.transparentDrawCalls++;
+  }
+};
+
+/** @internal Procedural draw dispatch shares the native target and weighted accumulation. */
+export const drawSpatialNodes = (
+  frame: SpatialFrame,
+  backend: WebGl2Backend | WebGpuBackend,
+  target: RenderTarget,
+  weighted: boolean,
+  metrics: SpatialFrameMetrics,
+): void => {
+  for (const node of frame.procedural) {
+    if ((node.transparency === 'weighted') !== weighted || node.destroyed || !node.worldVisible) {
+      continue;
+    }
+
+    const draws = backend.stats.drawCalls;
+    const uploads = backend.stats.bufferUploadBytes + backend.stats.textureUploadBytes;
+    node.drawSpatial({
+      backend,
+      camera: frame.view.camera,
+      environment: frame.environment,
+      target,
+      sceneDepth: weighted ? frame.target.depthTexture : null,
+      sceneColor: weighted ? frame.target : null,
+      weighted,
+      viewport: frame.viewport,
+    });
+    const emitted = backend.stats.drawCalls - draws;
+    metrics.drawCalls += emitted;
+    metrics.transparentDrawCalls += emitted;
+    metrics.proceduralUploadedBytes += backend.stats.bufferUploadBytes + backend.stats.textureUploadBytes - uploads;
   }
 };

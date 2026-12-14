@@ -12,6 +12,7 @@ import {
   accountDraw,
   type DrawMode,
   drawModeIndex,
+  drawSpatialNodes,
   instanceBytes,
   instanceFloats,
   instancesPerRow,
@@ -169,10 +170,13 @@ export class WebGl2SpatialRenderer {
           for (const run of frame.transparent) {
             this._draw(run, 'transparent', frame);
           }
+
+          drawSpatialNodes(frame, this._backend, frame.target, false, this._metrics);
+          gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
         },
       );
 
-      if (frame.wboit.length > 0) {
+      if (frame.wboit.length > 0 || frame.procedural.some(node => node.transparency === 'weighted')) {
         this._drawWeighted(frame);
       }
 
@@ -703,6 +707,9 @@ export class WebGl2SpatialRenderer {
             for (const run of frame.wboit) {
               this._draw(run, 'wboit', frame);
             }
+
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
           } finally {
             indexed.disableiOES(gl.BLEND, 0);
             indexed.disableiOES(gl.BLEND, 1);
@@ -718,12 +725,18 @@ export class WebGl2SpatialRenderer {
               this._draw(run, 'wboit', frame);
             }
 
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
+
             gl.drawBuffers([gl.NONE, gl.COLOR_ATTACHMENT1]);
             gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
 
             for (const run of frame.wboit) {
               this._draw(run, 'wboit', frame);
             }
+
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
           } finally {
             gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
           }

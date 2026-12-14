@@ -222,6 +222,7 @@ const releaseDistTests = [
   'test/release/unified-vfx-asset-types.test.ts',
   'test/release/native-vfx-transition-types.test.ts',
   'test/release/spatial-installed-package.test.ts',
+  'test/release/spatial-vfx-package.test.ts',
   'test/release/legacy-shims-tarball.test.ts',
 ];
 

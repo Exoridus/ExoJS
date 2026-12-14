@@ -37,7 +37,7 @@
       "path": "application-scenes/scene-less-app.js",
       "language": "typescript",
       "title": "Scene-less App",
-      "description": "Run an Application with no Scene at all \u2014 a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
+      "description": "Run an Application with no Scene at all — a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
       "backend": "core",
       "tags": ["application", "systems"],
       "level": "intro"
@@ -961,7 +961,7 @@
       "path": "custom-renderers/custom-triangle-renderer.js",
       "language": "typescript",
       "title": "Custom Triangle Renderer",
-      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer \u2014 a minimal custom-renderer skeleton.",
+      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer — a minimal custom-renderer skeleton.",
       "backend": "advanced",
       "tags": ["rendering", "advanced", "custom", "webgpu"],
       "capabilities": ["webgpu"],
@@ -1953,6 +1953,54 @@
       "notes": [
         "The physics and fluid simulation are explicitly planar (XZ), not general 3D physics or volumetric fluid.",
         "Requires native renderable/filterable RGBA16F color targets on WebGL2 or WebGPU."
+      ]
+    },
+    {
+      "slug": "spatial-stellar-morph",
+      "path": "vfx/spatial-stellar-morph.js",
+      "language": "typescript",
+      "title": "Stellar Morph - Spatial Transport",
+      "description": "Sample native crystal and torus surfaces into a reversible spatial particle morph. Begin with 16,384 particles, scale to 1,048,576, orbit through the stream and reverse without rebuilding correspondence. Native ribbons, depth-aware lens distortion, bloom and bounded point-light proxies share the scene.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "vfx", "particles", "morph", "gpu"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "The source meshes are static CPU-geometry snapshots. Their opacity crossfade complements the sampled particle transition; it is not continuous topology deformation.",
+        "The million-particle control is a workload choice, not a throughput guarantee. WebGL2 uses CPU simulation."
+      ]
+    },
+    {
+      "slug": "spatial-arcane-arena",
+      "path": "vfx/spatial-arcane-arena.js",
+      "language": "typescript",
+      "title": "Arcane Spatial Arena",
+      "description": "Direct 32, 128 or 512 emitters into one shared spatial particle population. Native primitive contacts drive bounded sub-emission beside persistent swept trails, electric ribbons and soft nova particles. Click for a depth-aware refractive shockwave, use Space to pause, or orbit through the action.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "vfx", "particles", "trails", "collision"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Contacts are bounded visual approximations, independent of gameplay physics. Capsule contact resolves endpoint penetration.",
+        "Diagnostic particle counts use one asynchronous read per second; simulation and rendering do not depend on these reads."
+      ]
+    },
+    {
+      "slug": "spatial-inferno",
+      "path": "vfx/spatial-inferno.js",
+      "language": "typescript",
+      "title": "Inferno - The Ember Vault",
+      "description": "Explore a fire-lit spatial chamber with rising GPU embers, soft smoke, depth-aware heat haze and two spatial slices borrowing one planar fluid presentation. Stoke the flames and compare particle-only and planar-field appearance. Two bounded light proxies illuminate the surrounding native geometry.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "vfx", "fire", "smoke", "fluid"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "The fluid simulation is explicitly two-dimensional. Crossed presentation slices and spatial particles approximate the atmosphere; this is not volumetric 3D combustion.",
+        "The optional planar field needs renderable/filterable RGBA16F textures. The spatial particle layers remain available without that field."
       ]
     }
   ]

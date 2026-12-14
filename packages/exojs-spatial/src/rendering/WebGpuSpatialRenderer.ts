@@ -12,6 +12,7 @@ import {
   accountDraw,
   type DrawMode,
   drawModeIndex,
+  drawSpatialNodes,
   instanceBytes,
   instancesPerRow,
   type PreparedLayer,
@@ -200,11 +201,13 @@ export class WebGpuSpatialRenderer {
           for (const run of frame.transparent) {
             this._draw(pass, run, 'transparent', frame);
           }
+
+          drawSpatialNodes(frame, this._backend, frame.target, false, this._metrics);
         });
       },
     );
 
-    if (frame.wboit.length > 0) {
+    if (frame.wboit.length > 0 || frame.procedural.some(node => node.transparency === 'weighted')) {
       this._drawWeighted(frame);
     }
   }
@@ -895,6 +898,8 @@ export class WebGpuSpatialRenderer {
         for (const run of frame.wboit) {
           this._draw(pass, run, 'wboit', frame);
         }
+
+        drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
       },
     );
     const accumulation = this._backend.getTextureBinding(weighted.attachment(0)).view;

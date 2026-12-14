@@ -18,6 +18,7 @@ import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
 import type { Camera3D } from './Camera3D';
 import type { InstancedMesh3D } from './InstancedMesh3D';
 import type { SpatialEnvironment } from './SpatialEnvironment';
+import type { SpatialRenderNode3D } from './SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from './spatialTypes';
 
 export type { SpatialFrameMetrics } from '#rendering/spatialRendering';
@@ -42,6 +43,7 @@ export class SpatialRenderer {
     orderUploadedBytes: 0,
     uniformUploadedBytes: 0,
     textureUploadedBytes: 0,
+    proceduralUploadedBytes: 0,
     totalUploadedBytes: 0,
     dirtyUploadRanges: 0,
     gpuMemoryBytes: 0,
@@ -134,7 +136,7 @@ export class SpatialRenderer {
       m.wboitCompositeDraws =
         0;
     m.visibleInstances = m.culledInstances = m.sortedInstances = m.instanceUploadedBytes = m.orderUploadedBytes = 0;
-    m.uniformUploadedBytes = m.textureUploadedBytes = m.totalUploadedBytes = m.dirtyUploadRanges = 0;
+    m.uniformUploadedBytes = m.textureUploadedBytes = m.proceduralUploadedBytes = m.totalUploadedBytes = m.dirtyUploadRanges = 0;
     m.transparencyFallback = 'none';
     m.weightedExecution = 'disabled';
   }
@@ -146,7 +148,7 @@ export class SpatialRenderer {
     layers: readonly InstancedMesh3D[],
     environment: SpatialEnvironment,
     textures?: SpatialTextureBindingSet,
-    options: { clear?: SpatialRenderView['clear']; shadowPass?: boolean } = {},
+    options: { clear?: SpatialRenderView['clear']; shadowPass?: boolean; procedural?: readonly SpatialRenderNode3D[] } = {},
   ): void {
     if (this._destroyed) {
       throw new Error('SpatialRenderer has been destroyed.');
@@ -166,7 +168,25 @@ export class SpatialRenderer {
     this._active.length = this._opaque.length = this._transparent.length = this._wboit.length = this._shadow.length = 0;
     this._runCount = this._sortCount = 0;
 
-    const weighted = this._resolveTransparency(layers, target);
+    const procedural = options.procedural ?? [];
+    const weighted = this._resolveTransparency(
+      layers,
+      target,
+      procedural.some(node => node.transparency === 'weighted'),
+    );
+
+    for (const node of procedural) {
+      if (node.transparency === 'weighted' && !weighted) {
+        throw new Error(
+          `Weighted procedural spatial drawing is unavailable: ${this.metrics.transparencyFallback}. Use additive drawing explicitly or a compatible sampleable-depth view.`,
+        );
+      }
+
+      const uploads = this.backend.stats.bufferUploadBytes + this.backend.stats.textureUploadBytes;
+      node.prepareSpatial(this.backend);
+      this.metrics.proceduralUploadedBytes += this.backend.stats.bufferUploadBytes + this.backend.stats.textureUploadBytes - uploads;
+    }
+
     const shadows = options.shadowPass ?? environment.shadowEnabled;
 
     this._updateLight(environment);
@@ -195,6 +215,8 @@ export class SpatialRenderer {
       view,
       target,
       layers: this._active,
+      procedural,
+      environment,
       opaque: this._opaque,
       transparent: this._transparent,
       wboit: this._wboit,
@@ -216,7 +238,8 @@ export class SpatialRenderer {
       this.metrics.instanceUploadedBytes +
       this.metrics.orderUploadedBytes +
       this.metrics.uniformUploadedBytes +
-      this.metrics.textureUploadedBytes;
+      this.metrics.textureUploadedBytes +
+      this.metrics.proceduralUploadedBytes;
   }
 
   /** Release one population's GPU copies, preserving its CPU data and shared geometry. */
@@ -284,8 +307,8 @@ export class SpatialRenderer {
     writeSpatialPixelViewport(this._viewport, view.viewport, target.width, target.height);
   }
 
-  private _resolveTransparency(layers: readonly InstancedMesh3D[], target: RenderTexture): boolean {
-    let wantsWeighted = false;
+  private _resolveTransparency(layers: readonly InstancedMesh3D[], target: RenderTexture, proceduralWeighted = false): boolean {
+    let wantsWeighted = proceduralWeighted;
     let wantsSorted = false;
     let totalInstances = 0;
     let customWeighted = true;

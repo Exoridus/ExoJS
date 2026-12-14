@@ -59,7 +59,7 @@ import {
   mediumGatherShaders,
 } from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
-import { particleGlShaderSources } from '../particleShaderSources';
+import { particleGlShaderSources, spatialParticleGlShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
@@ -104,6 +104,7 @@ const analyticProgramPairs = [
   ...gpuGraphicsStrokeShaderSources,
   ...densityMediumShaderSources,
   ...particleTransitionShaderSources,
+  ...spatialParticleGlShaderSources,
 ].map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]);
 const analyticStageNames = new Set(analyticProgramPairs.flat());
 const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [string, string] => [
@@ -329,6 +330,7 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
       ...gpuGraphicsStrokeShaderSources,
       ...densityMediumShaderSources,
       ...particleTransitionShaderSources,
+      ...spatialParticleGlShaderSources,
     ].flatMap(({ name, glsl }): ShaderEntry[] => [
       {
         name: `${name}.vert`,

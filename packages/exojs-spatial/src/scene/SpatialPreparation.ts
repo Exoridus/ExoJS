@@ -6,6 +6,7 @@ import { Material3D } from '#Material3D';
 import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import type { Node3D } from '#Node3D';
+import { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import { InstanceFlag } from '#spatialTypes';
 import { Sprite3D } from '#Sprite3D';
 
@@ -111,6 +112,7 @@ export class SpatialPreparation {
   public readonly layers: InstancedMesh3D[] = [];
   public readonly meshes: Mesh3D[] = [];
   public readonly populations: InstancedMesh3D[] = [];
+  public readonly procedural: SpatialRenderNode3D[] = [];
   public prepareCount = 0;
 
   private readonly _entries = new Map<Mesh3D, MeshEntry>();
@@ -129,7 +131,9 @@ export class SpatialPreparation {
       return;
     }
 
-    if (node instanceof InstancedMesh3D) {
+    if (node instanceof SpatialRenderNode3D) {
+      this.procedural.push(node);
+    } else if (node instanceof InstancedMesh3D) {
       if (!node.geometry.destroyed && !node.material.destroyed) {
         node.syncWorldData();
         this.populations.push(node);
@@ -188,7 +192,7 @@ export class SpatialPreparation {
     this.root.updateWorldTransforms();
     this._epoch++;
     this.prepareCount++;
-    this.layers.length = this.meshes.length = this.populations.length = 0;
+    this.layers.length = this.meshes.length = this.populations.length = this.procedural.length = 0;
     this._visited = 0;
     this.root.traverse(this._visit);
 
@@ -239,7 +243,7 @@ export class SpatialPreparation {
       }
     }
 
-    this._groups.length = this.layers.length = this.meshes.length = this.populations.length = 0;
+    this._groups.length = this.layers.length = this.meshes.length = this.populations.length = this.procedural.length = 0;
     this._entries.clear();
 
     if (errors.length > 0) {

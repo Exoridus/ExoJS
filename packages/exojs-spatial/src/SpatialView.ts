@@ -186,7 +186,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
 
     this._prepared.prepare();
     renderer.resetFrameMetrics();
-    renderer.renderView(this, this.texture, this._prepared.layers, this.environment);
+    renderer.renderView(this, this.texture, this._prepared.layers, this.environment, undefined, { procedural: this._prepared.procedural });
 
     if (this._lastMetrics === null) {
       this._lastMetrics = { ...renderer.metrics };
