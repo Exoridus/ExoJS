@@ -90,7 +90,12 @@ const qualifiedRow = (row: QualifiedRow): string => {
   return `${row.env ? `${row.env} ` : ''}${row.xvfb ? 'xvfb-run -a ' : ''}pnpm qualify ${flags.join(' ')} -- ${row.command}`;
 };
 
-const rows = (...list: QualifiedRow[]): string => list.map(qualifiedRow).join(' && ');
+// Independent required rows should all leave evidence even if one fails.
+const rows = (...list: QualifiedRow[]): string => {
+  const commands = list.map(row => `${qualifiedRow(row)} || qualification_status=$?`);
+
+  return `qualification_status=0; ${commands.join('; ')}; exit "$qualification_status"`;
+};
 
 const coverageFlags =
   '--coverage --coverage.reporter=lcov --coverage.reporter=text-summary ' +
@@ -264,6 +269,27 @@ export const LANES: readonly Lane[] = [
     junit: true,
     affectedProjects: ['browser-webgl-firefox'],
     timeoutMinutes: 30,
+  },
+  {
+    id: 'firefox-workloads',
+    stage: 'test',
+    when: 'browserFirefox',
+    run: 'pnpm test:browser:webgl:firefox:workloads',
+    ciRun: rows({
+      name: 'Firefox / WebGL2 Workloads',
+      preflight: 'firefox-webgl2',
+      requires: ['webgl2'],
+      timeoutMinutes: 8,
+      env: `EXOJS_FIREFOX_CI_HEADED=1 ${firefoxEnv}`,
+      xvfb: true,
+      command: `node scripts/ci/affected-run.ts --project=browser-webgl-firefox-workloads ${junit('firefox-workloads')}`,
+    }),
+    browser: 'firefox',
+    apt: ['pulseaudio', 'pulseaudio-utils'],
+    local: 'browser',
+    ciOnly: true,
+    junit: true,
+    affectedProjects: ['browser-webgl-firefox-workloads'],
   },
   {
     id: 'audio',

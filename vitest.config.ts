@@ -195,6 +195,17 @@ const firefoxCiHeaded = process.env['EXOJS_FIREFOX_CI_HEADED'] === '1';
 // `captureStream` pipelines starve each other of decoded frames.
 // `test/ci/browser-project-split.test.ts` keeps the glob and the specs that use
 // media APIs in step.
+// Keep the most expensive WebGL2 specs on a separate Firefox runner.
+const firefoxWebglWorkloads = [
+  'test/rendering/browser/webgl2-ktx2-native.test.ts',
+  'test/rendering/browser/webgl2-lighting-audit.test.ts',
+  'test/rendering/browser/webgl2-guide-workflows.test.ts',
+  'test/rendering/browser/webgl2-text-effect-units.test.ts',
+  'test/rendering/browser/webgl2-lightmap.test.ts',
+  'test/rendering/browser/webgl2-vfx-fields.test.ts',
+  'test/rendering/browser/webgl2-ktx2-basis.test.ts',
+];
+
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
 const webgpuCoreTests = ['test/rendering/browser/webgpu-*.test.ts', 'test/rendering/parity/**/*.test.ts'];
 const webgpuCoreExclude = [...configDefaults.exclude, ...webgpuMediaTests];
@@ -636,12 +647,18 @@ export default defineConfig({
       // several contexts past their timeout, and its WARP rasterizer has no
       // MSAA for the antialiasing cases to observe. Native OpenGL is also what
       // the Linux runner uses, so a local run compares like with like.
-      {
-        test: {
+      ...[
+        {
           name: 'browser-webgl-firefox',
+          include: ['test/rendering/browser/webgl2-*.test.ts'],
+          exclude: [...configDefaults.exclude, ...firefoxWebglWorkloads],
+        },
+        { name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads },
+      ].map(project => ({
+        test: {
+          ...project,
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
-          include: ['test/rendering/browser/webgl2-*.test.ts'],
           // Firefox serves WebGL for every file from one GPU process, so
           // parallel files queue behind each other's GPU work there: a worker's
           // first synchronous WebGL query stalled for ~10s behind its
@@ -659,10 +676,10 @@ export default defineConfig({
                 firefoxUserPrefs: { ...FIREFOX_WEBGL2_PREFS },
               },
             }),
-            instances: [{ browser: 'firefox' }],
+            instances: [{ browser: 'firefox' as const }],
           },
         },
-      },
+      })),
 
       // ── browser-webgpu - WebGPU Core via Chromium ────────────────────────
       // The renderer contract on a real WebGPU adapter: adapter and device
