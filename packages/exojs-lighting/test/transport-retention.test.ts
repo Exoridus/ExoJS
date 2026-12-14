@@ -1,7 +1,7 @@
-import { Color, Container, Rectangle } from '@codexo/exojs';
+import { Color, Container, DataTexture, Rectangle, TextureFormat } from '@codexo/exojs';
 import { describe, expect, test } from 'vitest';
 
-import { TransportCapacityError } from '../src/backends/transportGeometry';
+import { TransportCapacityError, TransportGeometry, transportTableWidth } from '../src/backends/transportGeometry';
 import { TransportTextures } from '../src/backends/transportTextures';
 import type { Light } from '../src/lights/Light';
 import { LineLight } from '../src/lights/LineLight';
@@ -56,6 +56,43 @@ const compareFresh = (
 };
 
 describe('retained radiance transport', () => {
+  test('exposes complete texture rows for empty, small and resized geometry tables', () => {
+    const geometry = new TransportGeometry();
+    const light = new PointLight().setPosition(25, 30);
+
+    try {
+      for (const count of [0, 1, 256, 257, 0]) {
+        const segments = Float32Array.from({ length: count * 4 }, (_, index) => (index % 4 < 2 ? 10 : 20));
+
+        for (const lightCount of [0, 1, 16, 85, 86, 0]) {
+          geometry.build(
+            segments,
+            count,
+            Array.from({ length: lightCount }, () => light),
+            region,
+            10,
+          );
+
+          const built = geometry.tables;
+
+          for (const [data, width, height] of [
+            [built.segments, transportTableWidth, built.segmentRows],
+            [built.emitters, transportTableWidth, built.emitterRows],
+            [built.cells, built.gridWidth, built.gridHeight],
+            [built.indices, transportTableWidth, built.indexRows],
+          ] as const) {
+            const texture = new DataTexture({ width, height, format: TextureFormat.Rgba32F, data: data.subarray(0, width * height * 4) });
+
+            expect(texture.buffer.length).toBe(width * height * 4);
+            texture.destroy();
+          }
+        }
+      }
+    } finally {
+      light.destroy();
+    }
+  });
+
   test('retains the index and all GPU tables for equal values in new input buffers', () => {
     const transport = new TransportTextures();
     const segments = source();

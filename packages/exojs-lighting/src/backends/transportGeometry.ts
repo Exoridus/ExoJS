@@ -142,8 +142,8 @@ export interface TransportTables {
  * @internal
  */
 export class TransportGeometry {
-  private _segments = new Float32Array(64 * SEGMENT_TEXELS * CHANNELS);
-  private _emitters = new Float32Array(16 * EMITTER_TEXELS * CHANNELS);
+  private _segments = new Float32Array(TABLE_WIDTH * CHANNELS);
+  private _emitters = new Float32Array(TABLE_WIDTH * CHANNELS);
   private _cells = new Float32Array(CHANNELS);
   private _indices = new Float32Array(256 * CHANNELS);
   private _segmentCount = 0;
