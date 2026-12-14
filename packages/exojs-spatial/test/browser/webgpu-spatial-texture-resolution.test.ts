@@ -32,6 +32,11 @@ test('shared table textures resolve once per run and refresh live pixels, sample
   const context = new RenderingContext(backend);
   const resolve = vi.spyOn(backend, 'getTextureBinding');
   const groups = vi.spyOn(backend.device, 'createBindGroup');
+  const nativeNonfilterable = backend.isNonFilterableTexture.bind(backend);
+  // Exercise the nonfilterable path even when this adapter grants optional float filtering.
+  const filterability = vi
+    .spyOn(backend, 'isNonFilterableTexture')
+    .mockImplementation(texture => texture === data || nativeNonfilterable(texture));
   const resolutions = (texture: Texture | RenderTexture): number => resolve.mock.calls.filter(([value]) => value === texture).length;
 
   const draw = (): void => {
@@ -120,6 +125,7 @@ test('shared table textures resolve once per run and refresh live pixels, sample
   } finally {
     resolve.mockRestore();
     groups.mockRestore();
+    filterability.mockRestore();
     renderer.destroy();
     source.destroy();
     material.destroy();
