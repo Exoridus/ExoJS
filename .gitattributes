@@ -35,6 +35,8 @@
 *.zip binary
 *.pdf binary
 *.ktx2 binary
+*.ase binary
+*.aseprite binary
 *.wasm binary
 
 examples/assets/licenses/*.txt text eol=lf

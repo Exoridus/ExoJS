@@ -18,6 +18,11 @@
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
     },
+    "./xml": {
+      "types": "./dist/esm/xml.d.ts",
+      "import": "./dist/esm/xml.js",
+      "default": "./dist/esm/xml.js"
+    },
     "./formats": {
       "types": "./dist/esm/formats.d.ts",
       "import": "./dist/esm/formats.js",
@@ -27,6 +32,7 @@
   },
   "files": [
     "dist/esm/",
+    "THIRD_PARTY_NOTICES",
     "README.md",
     "LICENSE"
   ],
@@ -42,7 +48,8 @@
   },
   "devDependencies": {
     "@codexo/exojs": "workspace:*",
-    "@codexo/exojs-config": "workspace:*"
+    "@codexo/exojs-config": "workspace:*",
+    "saxes": "6.0.0"
   },
   "license": "MIT",
   "publishConfig": {

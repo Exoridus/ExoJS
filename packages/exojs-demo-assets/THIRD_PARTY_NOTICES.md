@@ -184,6 +184,9 @@ Files:
 - `images/alpha-edge-straight.png`
 - `images/alpha-gradient-rings.png`
 - `images/checker-256.png`
+- `images/cinder.aseprite`
+- `images/cinder.json`
+- `images/cinder.png`
 - `images/exo-wordmark.svg`
 - `images/hue-ramp.png`
 - `images/icon-arrow-right.svg`
@@ -206,6 +209,8 @@ Files:
 - `maps/ownership-workshop-map.tmj`
 - `maps/physics-room-map.tmj`
 - `maps/tiny-dungeon-map.tmj`
+- `maps/tiny-dungeon-map.tmx`
+- `maps/tiny-dungeon.tsx`
 - `vfx/campfire.vfx.json`
 - `vfx/explosion.vfx.json`
 - `vfx/shockwave.vfx.json`

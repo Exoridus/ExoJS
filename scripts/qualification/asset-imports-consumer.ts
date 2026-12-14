@@ -192,6 +192,9 @@ write('tsconfig.json', {
 });
 
 // Tiled: an embedded tileset whose image lies outside the map's directory.
+copy('examples/assets/maps/tiny-dungeon-map.tmx', 'public/maps/tiny-dungeon-map.tmx');
+copy('examples/assets/maps/tiny-dungeon.tsx', 'public/maps/tiny-dungeon.tsx');
+copy('examples/assets/images/cinder.aseprite', 'public/sprites/cinder.aseprite');
 copy('examples/assets/maps/tiny-dungeon-map.tmj', 'public/maps/tiny-dungeon-map.tmj');
 copy('examples/assets/images/tiny-dungeon-tiles.png', 'public/images/tiny-dungeon-tiles.png');
 // The same map with its tileset and a chest object saved as external files.
@@ -334,9 +337,9 @@ write(
   'asset-formats.ts',
   `import { soundSpritesImport, spritesheetImport, type AssetImportFormat } from '@codexo/exojs/formats';
 import { skeletonImport } from '@codexo/exojs/skeleton/formats';
-import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
+import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
 import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
-import { tileMapImport } from '@codexo/exojs-tiled/formats';
+import { tileMapImport, tileMapXmlImport } from '@codexo/exojs-tiled/formats';
 
 const questsImport: AssetImportFormat = {
   id: 'com.example.quests',
@@ -354,7 +357,7 @@ const questsImport: AssetImportFormat = {
   },
 };
 
-export default [tileMapImport, asepriteSheetImport, ldtkMapImport, ldtkProjectImport, skeletonImport, spritesheetImport, soundSpritesImport, questsImport];
+export default [tileMapImport, tileMapXmlImport, asepriteBinaryImport, asepriteSheetImport, ldtkMapImport, ldtkProjectImport, skeletonImport, spritesheetImport, soundSpritesImport, questsImport];
 `,
 );
 write(
@@ -378,6 +381,8 @@ import harbor, { project } from '../public/maps/harbor-world-project.ldtk';
 import split from '../public/maps/split-world.ldtk';
 import splitDungeon from '../public/maps/split-dungeon.tmj';
 import dungeon from '../public/maps/tiny-dungeon-map.tmj';
+import xmlDungeon from '../public/maps/tiny-dungeon-map.tmx';
+import cinder from '../public/sprites/cinder.aseprite';
 import act1 from '../public/quests/act1.quests.json';
 import dragon from '../public/rigs/dragon.skeleton.json';
 import coins from '../public/sprites/coins.spritesheet.json';
@@ -393,8 +398,10 @@ const run = async (): Promise<void> => {
   document.body.append(canvas);
 
   const app = new Application({ canvas: { element: canvas, width: 64, height: 64 }, loader: { basePath: import.meta.env.BASE_URL } });
-  const assets = await app.loader.load({ dungeon, splitDungeon, hero, harbor, project, split, dragon, coins, ui, act1 });
+  const assets = await app.loader.load({ dungeon, xmlDungeon, splitDungeon, cinder, hero, harbor, project, split, dragon, coins, ui, act1 });
 
+  assets.xmlDungeon.getTileLayer('Floor');
+  assets.cinder.createAnimatedSprite().play('hover');
   assets.dungeon.getTileLayer('Floor');
   assets.hero.createAnimatedSprite().play('attack');
   assets.dragon.animation('fire');
@@ -404,6 +411,10 @@ const run = async (): Promise<void> => {
 
   // Compile-time only: each name is absent from its file, so each call is rejected.
   const rejected = (): void => {
+    // @ts-expect-error - absent from the native document.
+    assets.cinder.createAnimatedSprite().play('missing');
+    // @ts-expect-error - absent from the XML map.
+    assets.xmlDungeon.getTileLayer('Lava');
     // @ts-expect-error - not a tile layer of the map.
     assets.dungeon.getTileLayer('Lava');
     // @ts-expect-error - not a frame tag of the export.
@@ -423,6 +434,9 @@ const run = async (): Promise<void> => {
   window.__result = {
     descriptorsFrozen: Object.isFrozen(dungeon) && Object.isFrozen(project),
     sources: [dungeon.source, hero.source, harbor.source, project.source, dragon.source, coins.source, ui.source, ui.sprites, act1.source],
+    nativeParity: assets.cinder.tags.has('hover') &&
+      assets.xmlDungeon.getObjectLayer('Zones')?.byType('chest')[0]?.properties.loot === 'coins' &&
+      assets.xmlDungeon.layers.map(layer => layer.name).join() === assets.dungeon.layers.map(layer => layer.name).join(),
     dungeonLayers: assets.dungeon.layers.map(layer => layer.name),
     dungeonTilesets: assets.dungeon.tilesets.length,
     splitDungeonTileset: assets.splitDungeon.getTileset('Tiny Dungeon')?.name ?? null,
@@ -543,6 +557,7 @@ try {
     results.browser = result;
     results.requests = responses.filter(response => !response.url.startsWith('/game/assets/'));
     check('the app loads every asset without error', error === undefined, error);
+    check('native tags, XML properties and layer parity', (result as { nativeParity: boolean }).nativeParity, result);
     check(
       'every request succeeds under the base path',
       responses.every(response => response.status < 400 && response.url.startsWith('/game/')),
@@ -550,7 +565,9 @@ try {
     );
     check(
       'external Tiled tilesets and templates load relative to the map',
-      ['/game/tilesets/tiny-dungeon.tsj', '/game/templates/chest.tj'].every(url => responses.some(response => response.url === url)),
+      ['/game/maps/tiny-dungeon.tsx', '/game/tilesets/tiny-dungeon.tsj', '/game/templates/chest.tj'].every(url =>
+        responses.some(response => response.url === url),
+      ),
       responses,
     );
     check(

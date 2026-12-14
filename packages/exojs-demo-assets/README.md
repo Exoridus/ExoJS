@@ -6,7 +6,7 @@ This package is data and descriptors, not the Core asset system. Importing it or
 
 ## Install
 
-The catalog declares compatibility with ExoJS `0.20.x`, `0.21.x` and `0.22.x`. Version `0.1.1` extends the engine peer range; the media payloads and descriptor contract are unchanged.
+The catalog declares compatibility with ExoJS `0.20.x`, `0.21.x` and `0.22.x`. Native map and sprite decoding requires extension versions that export the corresponding asset types.
 
 The Playground includes this package in runnable projects that use the demo catalog. To install it separately, extract the Full ZIP and copy the tarball from `site/vendor/project-packages/` into your project.
 
@@ -48,7 +48,7 @@ const app = new Application({ scenes: { DemoScene }, canvas: { mount: document.b
 await app.start(DemoScene);
 ```
 
-Reading a property such as `assets.ship` only returns its descriptor. Textures, sounds and JSON data (atlases, maps) support `loader.get()` and `await loader.load()`; video, music, fonts, bitmap fonts and SVG images have no synchronous handle and load with `await loader.load()`. The catalog object is frozen and reusable across scenes and applications; claims and payload sharing belong to each loader.
+Reading a property such as `assets.ship` only returns its descriptor. Textures, sounds, JSON, text and binary data support `loader.get()` and `await loader.load()`. Video, music, fonts, bitmap fonts and SVG images have no synchronous handle and load with `await loader.load()`. The catalog object is frozen and reusable across scenes and applications. Each loader owns its claims and payload sharing.
 
 ## Bundlers
 
@@ -59,7 +59,15 @@ Each descriptor in `demoAssets` is a literal `new URL('../media/<file>', import.
 
 The Vite dev server serves the media straight from the installed package, relative references included.
 
-The Tiled and LDtk entries are typed as JSON descriptors. Load them as maps through the installed extension's loader type, for example `{ type: 'tileMap', source: assets.harborPlazaMap.source }` with `@codexo/exojs-tiled` or `{ type: 'ldtkMap', source: assets.harborWorldProject.source }` with `@codexo/exojs-ldtk`; that is what resolves and fetches their tileset images.
+The map and sprite descriptors provide the underlying JSON, text or bytes. Pass their `.source` to the corresponding extension to resolve dependencies and load runtime resources.
+
+| Source                             | Asset type                 | Import from                     |
+| ---------------------------------- | -------------------------- | ------------------------------- |
+| `assets.tinyDungeonXml.source`     | `TiledXmlTileMapAssetType` | `@codexo/exojs-tiled/xml`       |
+| `assets.tinyDungeonMap.source`     | `TiledTileMapAssetType`    | `@codexo/exojs-tiled`           |
+| `assets.cinder.source`             | `AsepriteBinaryAssetType`  | `@codexo/exojs-aseprite/binary` |
+| `assets.cinderSheet.source`        | `AsepriteAssetType`        | `@codexo/exojs-aseprite`        |
+| `assets.harborWorldProject.source` | `LdtkMap`                  | `@codexo/exojs-ldtk`            |
 
 ## Hosting the media elsewhere
 
@@ -81,7 +89,7 @@ It copies exactly the standard-profile files listed in `manifest.json` to their 
 
 ## Extended media
 
-The standard profile ships in this package (200 files, under 36 MB, including seven full-length music recordings). The extended HDR10 video candidate does not: it is delivered as a separate archive (`exojs-demo-assets-extended-<version>.zip`) and served from a location you choose.
+The standard profile ships in this package (208 files, under 36 MB, including seven full-length music recordings). The extended HDR10 video candidate is delivered as a separate archive (`exojs-demo-assets-extended-<version>.zip`) and served from a location you choose.
 
 ```ts
 import type { Scene, Video } from '@codexo/exojs';
@@ -99,6 +107,12 @@ The `videoHdr10` clip carries BT.2020/PQ metadata; whether it is shown as HDR de
 `catalog.json` is the authored source. `manifest.json`, `THIRD_PARTY_NOTICES.md`, the generated TypeScript and the `media/` tree are derived from it by `pnpm generate`. The generated `THIRD_PARTY_NOTICES.md` collects attribution and the complete license texts for the shipped files; individual source texts remain in `examples/assets/licenses/`. Media provenance, including third-party Kenney assets (CC0-1.0) and the Blender clip candidates, is recorded per file.
 
 The authoring tree and generated media use one directory level: `images/`, `audio/`, `fonts/`, `maps/`, `video/` and `licenses/`. Atlases and audio-sprite tables sit beside their associated media. Maps and bitmap fonts retain relative references to their images. Full upstream packs and longer video sources are not part of the active asset tree. When updating an existing hosted copy, replace it from the new manifest so its paths match the descriptors.
+
+### Native artwork and maps
+
+The Tiny Dungeon XML map and external tileset reproduce the ExoJS JSON map under MIT. Both maps use the same Kenney Tiny Dungeon tiles (CC0-1.0).
+
+Cinder is original MIT-licensed pixel art authored directly in Aseprite's binary format. Its `hover` tag spans eight 32 x 32 RGBA frames. The linked halo layer uses opacity 96, with compressed cels for the character and sparks. The companion JSON describes the same animation. The reference PNG contains the frames from left to right, composited independently with Rust `asefile` 0.3.8 via `AsepriteFile::frame(i).image()` and packed without resizing. Compare each 32-pixel column of the sheet to the corresponding decoded frame.
 
 ### Music
 

@@ -26,7 +26,9 @@
       "@codexo/exojs/skeleton/spine": ["../../exojs-skeleton/src/spine.ts"],
       "@codexo/exojs/skeleton/formats": ["../../exojs-skeleton/src/formats.ts"],
       "@codexo/exojs/skeleton": ["../../exojs-skeleton/src/index.ts"],
+      "@codexo/exojs-tiled/xml": ["../../exojs-tiled/src/xml.ts"],
       "@codexo/exojs-tiled/formats": ["../../exojs-tiled/src/formats.ts"],
+      "@codexo/exojs-aseprite/binary": ["../../exojs-aseprite/src/binary.ts"],
       "@codexo/exojs-aseprite/formats": ["../../exojs-aseprite/src/formats.ts"],
       "@codexo/exojs-ldtk/formats": ["../../exojs-ldtk/src/formats.ts"],
       "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"]
