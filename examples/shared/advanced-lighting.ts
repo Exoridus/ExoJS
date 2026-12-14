@@ -35,13 +35,14 @@ import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
-export type LightingShowcaseKind = 'interior' | 'hd2d' | 'vfx';
+export type LightingShowcaseKind = 'interior' | 'hd2d' | 'vfx' | 'outdoor';
 export type LightingShowcaseMotion = 'static' | 'lights' | 'geometry' | 'camera' | 'combined';
 
 const headings = {
   interior: ['The Chromatic Archive', 'Dynamic interior illumination'],
   hd2d: ['The Lantern Courtyard', 'Atmospheric HD-2D illumination'],
   vfx: ['The Ember Observatory', 'Native emissive fields and dynamic light'],
+  outdoor: ['The Sunlit Clearing', 'Stylized outdoor illumination'],
 } as const;
 
 /** Small authored pixel character, rendered by Sprite3D with the native cutout material. */
@@ -146,6 +147,22 @@ export class AdvancedLightingScene extends Scene {
     this.environment.fogStart = 14;
     this.environment.fogEnd = 40;
     this.environment.fogDensity = this._kind === 'hd2d' ? 0.38 : 0;
+
+    if (this._kind === 'outdoor') {
+      this.environment.sun.direction.set(-0.65, 0.9, 0.35);
+      this.environment.sunIntensity = 1.05;
+      this.environment.sunColor = [1, 0.9, 0.72];
+      this.environment.ambientIntensity = 0.24;
+      this.environment.skyAmbient = [0.42, 0.62, 0.86];
+      this.environment.groundAmbient = [0.15, 0.22, 0.11];
+      this.environment.fogColor = [0.2, 0.31, 0.4];
+      this.environment.fogStart = 20;
+      this.environment.fogEnd = 50;
+      this.environment.fogDensity = 0.2;
+      this._pitch = 0.62;
+      this._distance = 24;
+    }
+
     this.view = this.track(
       new SpatialView(this.world, this.camera, {
         width: this.app.width,
@@ -154,7 +171,7 @@ export class AdvancedLightingScene extends Scene {
         illumination: this.illumination,
         format: TextureFormat.Rgba16F,
         shadowMapSize: 1024,
-        clear: new Color(0x121c2b),
+        clear: new Color(this._kind === 'outdoor' ? 0x739bb5 : 0x121c2b),
         present: false,
       }),
     );
@@ -189,6 +206,12 @@ export class AdvancedLightingScene extends Scene {
   }
 
   private _buildWorld(): void {
+    if (this._kind === 'outdoor') {
+      this._buildOutdoorWorld();
+
+      return;
+    }
+
     const box = this.track(createBox3D(1, 1, 1, { aoBottom: 1 }));
     const stone = this.track(new LitMaterial3D({ color: 0xbbc5c6, specular: 0.05 }));
     const dark = this.track(new LitMaterial3D({ color: 0x29414a, specular: 0.15 }));
@@ -274,6 +297,103 @@ export class AdvancedLightingScene extends Scene {
 
     if (this._kind === 'vfx') {
       this._buildFire();
+    }
+  }
+
+  private _buildOutdoorWorld(): void {
+    const box = this.track(createBox3D(1, 1, 1, { aoBottom: 1 }));
+    const earth = this.track(new LitMaterial3D({ color: 0x65594b, specular: 0 }));
+    const grass = this.track(new LitMaterial3D({ color: 0x789760, specular: 0 }));
+    const stone = this.track(new LitMaterial3D({ color: 0xa5aaa0, specular: 0.06 }));
+    const bark = this.track(new LitMaterial3D({ color: 0x70513b, specular: 0 }));
+    const foliage = this.track(new LitMaterial3D({ color: 0x32674f, specular: 0 }));
+    const tips = this.track(new LitMaterial3D({ color: 0x6a8b4b, specular: 0 }));
+    this._mesh(box, earth, 0, -0.5, 0).setScale(15.2, 1, 13.2);
+    this._mesh(box, grass, 0, 0.05, 0).setScale(15, 0.1, 13);
+    const path = new InstancedMesh3D(box, stone, { initialCapacity: 18, label: 'outdoor-flagstones' });
+    this.world.addChild(path);
+
+    for (let row = 0; row < 6; row++) {
+      for (let column = 0; column < 3; column++) {
+        path.add({
+          position: { x: (column - 1) * 1.1 + Math.sin(row * 0.8) * 0.55, y: 0.16, z: -4.3 + row * 1.6 },
+          scale: { x: 0.94, y: 0.12, z: 1.25 },
+          color: (row + column) % 2 === 0 ? [0.95, 0.94, 0.88, 1] : [0.76, 0.82, 0.8, 1],
+        });
+      }
+    }
+
+    // Low terraces leave the clearing open to the sky on every side.
+    this._mesh(box, stone, -4.4, 0.32, 1.5).setScale(2.8, 0.5, 2.4);
+    this._mesh(box, grass, -4.4, 0.61, 1.5).setScale(2.7, 0.08, 2.3);
+    this._mesh(box, stone, 4.5, 0.4, -1.2).setScale(2.4, 0.66, 2.6);
+    this._mesh(box, grass, 4.5, 0.77, -1.2).setScale(2.3, 0.08, 2.5);
+    const trunk = this.track(createCylinder3D(0.21, 0.14, 1.4, 8));
+    const crown = this.track(createCylinder3D(1.15, 0.06, 2.4, 8));
+    const trees = [
+      [-5.7, -3.9, 1.05],
+      [-5.6, 3.1, 0.88],
+      [-3.1, -5.2, 1.15],
+      [3.7, -5.1, 1.1],
+      [5.8, -3.4, 0.96],
+      [5.8, 3.1, 0.84],
+    ] as const;
+
+    for (const [x, z, scale] of trees) {
+      this._mesh(trunk, bark, x, 0.1 + 0.7 * scale, z).setScale(scale, scale, scale);
+      this._mesh(crown, foliage, x, 0.1 + 1.9 * scale, z).setScale(scale, scale, scale);
+      this._mesh(crown, tips, x, 0.1 + 2.8 * scale, z).setScale(scale * 0.72, scale * 0.75, scale * 0.72);
+    }
+
+    const rock = this.track(createCrystal3D(0.85, 1.4, 6));
+    const rocks = [
+      [-3.7, -1.7],
+      [-2.2, -0.4],
+      [3.9, 1.6],
+      [1.7, 1.8],
+      [2.8, -3.1],
+      [-4.4, 3.8],
+      [0.8, 4.5],
+      [-0.5, -4.8],
+    ] as const;
+
+    for (const [index, [x, z]] of rocks.entries()) {
+      this._mesh(rock, stone, x, 0.35, z)
+        .setScale(0.8 + (index % 3) * 0.2, 0.65 + (index % 2) * 0.15, 0.7 + (index % 4) * 0.1)
+        .setRotationEuler(index * 0.7);
+    }
+
+    const shrub = this.track(createSphere3D(1, 10, 6));
+    const shrubs = new InstancedMesh3D(shrub, tips, { initialCapacity: 12, label: 'outdoor-shrubs' });
+    this.world.addChild(shrubs);
+
+    for (let index = 0; index < 12; index++) {
+      const angle = (index / 12) * Math.PI * 2;
+      shrubs.add({
+        position: { x: Math.sin(angle) * 6.6, y: 0.45, z: Math.cos(angle) * 5.7 },
+        scale: { x: 0.45 + (index % 3) * 0.1, y: 0.35, z: 0.4 },
+      });
+    }
+
+    const patches = [
+      { x: -3.2, z: -0.8, color: 0xf04c43, light: [1, 0.14, 0.05] },
+      { x: 2.8, z: 0.9, color: 0x47cbd9, light: [0.03, 0.6, 1] },
+      { x: 0.2, z: 3.9, color: 0xd7b65b, light: [1, 0.6, 0.18] },
+    ] as const;
+
+    for (const patch of patches) {
+      const emissive = this.track(new LitMaterial3D({ color: patch.color, emissive: 3, specular: 0 }));
+      this._emitters.push(emissive);
+      this._mesh(box, stone, patch.x, 0.2, patch.z).setScale(1.5, 0.2, 0.8);
+      this._mesh(box, emissive, patch.x, 0.32, patch.z).setScale(1.25, 0.04, 0.65);
+      const lamp = new PointLight3D({
+        position: { x: patch.x, y: 1.2, z: patch.z },
+        color: [...patch.light],
+        intensity: 1.8,
+        radius: 4.5,
+      });
+      this.environment.pointLights.push(lamp);
+      this._lights.push(lamp);
     }
   }
 

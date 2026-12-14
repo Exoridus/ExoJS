@@ -80,6 +80,8 @@ Use `--scenarios all` against an explicit integration checkout containing both t
 
 The full Cartesian matrix is intentionally substantial. Split it by scenario/backend/resolution into separate new directories when needed; do not lower resolution or remove bounce and then call it the same quality. Spatial arms are direct, projected hemisphere rays and experimental visibility bitmask. The same geometry, camera motion, direct lights and shadows are used for each. Radiance arms use the same fixture against separate built engine checkouts. Quality and scale arguments apply explicitly to both dimensions.
 
+Spatial scenarios cover static interiors, independently changing lights, dynamic geometry, camera motion, an open outdoor clearing, HD-2D, combined VFX and multiple views. `outdoor-static` uses native terrain, vegetation, rocks, low terraces and three finite emissive patches; it is not the enclosed interior with a different name. The workload metadata records its minimum visual requirements and the same three direct lights across comparison arms.
+
 Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, bounce, emission field, density medium, moving camera, moving geometry, moving lights and the recovered source-derived historical geometry. The surviving exact 24-box geometry and 2,000-sprite arrangement are reused, while the Radiance substitution and 144-box extension are labeled. This does not pretend to recover unavailable historical private recordings.
 
 ## Measurement boundaries

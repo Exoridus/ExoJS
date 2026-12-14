@@ -4,6 +4,8 @@
 
 `ScreenSpaceLighting` is an optional capability imported from `@codexo/exojs/spatial/lighting`. A `SpatialView` borrows it through `illumination`. The capability owns its capture, gather and composition resources; it does not own the view, camera, world, geometry, material, shadow map, graphics device or VFX simulation. Callers must destroy their illumination owner. Scene tracking can own the view and illumination independently.
 
+One illumination instance retains one capture/gather pair. Use a separate owner for views with different output dimensions so rendering them does not repeatedly resize the same resources. Sequential same-size views can reuse an owner because this implementation has no temporal history.
+
 Ordinary spatial views have no illumination capture, gather texture or illumination shader. Pure 2D applications do not import spatial code. Existing `RadianceLighting`, `ForwardLighting` and `LightmapLighting` retain their dimensional contracts. There are no optional Z coordinates in existing lights or occluders.
 
 ```ts

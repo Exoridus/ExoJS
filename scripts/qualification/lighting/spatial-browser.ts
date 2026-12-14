@@ -12,7 +12,16 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
   private _second: SpatialView | null = null;
 
   public constructor() {
-    super(settings.scenario.startsWith('hd2d') ? 'hd2d' : settings.scenario.startsWith('vfx') ? 'vfx' : 'interior', false);
+    super(
+      settings.scenario === 'outdoor-static'
+        ? 'outdoor'
+        : settings.scenario.startsWith('hd2d')
+          ? 'hd2d'
+          : settings.scenario.startsWith('vfx')
+            ? 'vfx'
+            : 'interior',
+      false,
+    );
     this.deterministic = true;
     this.motion = settings.scenario.endsWith('camera')
       ? 'camera'
@@ -81,7 +90,20 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       vfx: settings.scenario.startsWith('vfx')
         ? '64x64 native planar FluidField, cutout emissive Sprite3D; no 3D particle simulation'
         : null,
-      geometry: '120 instances, room walls, columns, emissive panels, thin wall, mirrored/nonuniform props; same in direct and GI arms',
+      geometry:
+        settings.scenario === 'outdoor-static'
+          ? 'Open terrain, 18 flagstone and 12 shrub instances, six conifers, eight rocks, two low terraces, three finite emissive patches; no room walls'
+          : '120 instances, room walls, columns, emissive panels, thin wall, mirrored/nonuniform props; same in direct and GI arms',
+      ...(settings.scenario === 'outdoor-static'
+        ? {
+            minimumVisualRequirements: [
+              'Open terrain and separated vegetation with no enclosing room walls or roof.',
+              'Trees, rocks and low terraces remain grounded by native shadows and local ambient occlusion.',
+              'Finite red, cyan and amber emissive patches retain their colors and add nearby diffuse color when GI is enabled.',
+              'Direct, ray and bitmask arms share geometry, materials, camera, sun/sky and all three point lights.',
+            ],
+          }
+        : {}),
     };
     installMeasurement(
       this,

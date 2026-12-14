@@ -7,6 +7,7 @@ export const lightingScenarios = [
   'interior-lights',
   'interior-geometry',
   'interior-camera',
+  'outdoor-static',
   'hd2d-camera',
   'vfx-combined',
   'multi-view',
