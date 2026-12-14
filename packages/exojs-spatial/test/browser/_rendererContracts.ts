@@ -114,6 +114,54 @@ export const rendererContracts = (name: string, create: (size: number) => Promis
         }
       }));
 
+    if (name === 'WebGL2') {
+      test('rebuilds persistent geometry, instance data and depth targets after context restoration', async () =>
+        run(async backend => {
+          if (!(backend instanceof WebGl2Backend)) {
+            throw new Error('Expected the native WebGL2 backend.');
+          }
+
+          const canvas = backend.context.canvas as HTMLCanvasElement;
+          const geometry = createQuad3D(1.5, 1.5, { centeredY: true });
+          const red = material(0xff0000);
+          const blue = material(0x0000ff);
+          const front = population(geometry, red, 1);
+          const back = population(geometry, blue);
+          const renderer = new SpatialRenderer(backend);
+          const target = new RenderTexture(size, size, { depth: true });
+          const eye = camera();
+          const v = view(eye);
+          const env = environment();
+          const populations = [front, back];
+
+          document.body.append(canvas);
+
+          try {
+            renderer.renderView(v, target, populations, env);
+            expect(await pixel(backend, target)).toEqual([255, 0, 0, 255]);
+
+            const extension = backend.context.getExtension('WEBGL_lose_context');
+            expect(extension).not.toBeNull();
+            const restored = new Promise<void>(resolve => backend.onContextRestored.once(resolve));
+            extension!.loseContext();
+            await restored;
+
+            renderer.resetFrameMetrics();
+            renderer.renderView(v, target, populations, env);
+            expect(await pixel(backend, target)).toEqual([255, 0, 0, 255]);
+            expect(renderer.metrics.instanceUploadedBytes).toBeGreaterThan(0);
+
+            renderer.resetFrameMetrics();
+            renderer.renderView(v, target, populations, env);
+            expect(await pixel(backend, target)).toEqual([255, 0, 0, 255]);
+            expect(renderer.metrics.instanceUploadedBytes).toBe(0);
+          } finally {
+            close(renderer, front, back, geometry, red, blue, target, eye);
+            canvas.remove();
+          }
+        }));
+    }
+
     test('split views keep camera uniforms and selections alive and upload no unchanged world records', async () =>
       run(async backend => {
         const geometry = createQuad3D(0.7, 1.4, { centeredY: true });
