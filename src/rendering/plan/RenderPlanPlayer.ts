@@ -118,6 +118,8 @@ interface RenderPlanPlaybackContext {
 interface RenderPlanPlaybackHooks {
   _beginDrawPlan?(nodeCount: number): void;
   _beginRenderGroup?(entries: readonly ScopeEntry[], startIndex: number, count: number): void;
+  /** Native transform packing needs direct draws, independent of their batch runs. */
+  _prepareRenderScopeUpload?(entries: readonly ScopeEntry[]): void;
   _prepareRenderGroupUpload?(entries: readonly ScopeEntry[], startIndex: number, count: number, context: RenderGroupPlaybackContext): void;
   _prepareRenderInstructionSlot?(instruction: RenderInstruction, slot: RenderInstructionSlot): void;
   _prepareDrawCommand?(instruction: RenderInstruction): void;
@@ -356,10 +358,12 @@ export class RenderPlanPlayer {
     // subsequent flushes within the same scope find an unchanged hash and skip
     // the upload entirely.
     //
-    // The pre-pass walks `groupIndex` adjacency directly over `entries` - the
-    // same runs the (deleted) `collectRenderGroups` produced, in the same order
-    // - so no `RenderGroup[]`/`instructions[]` is materialized per scope/frame.
-    if (hooks._prepareRenderGroupUpload !== undefined) {
+    // Native packing does not consume batch boundaries or their metadata, so
+    // it walks the scope once. Custom grouped upload hooks keep their ranges
+    // and immutable context snapshots.
+    if (hooks._prepareRenderScopeUpload !== undefined) {
+      hooks._prepareRenderScopeUpload(entries);
+    } else if (hooks._prepareRenderGroupUpload !== undefined) {
       let preInstructionIndex = context.passInstructionIndex;
       let groupOrdinal = 0;
 
@@ -385,19 +389,26 @@ export class RenderPlanPlayer {
     }
 
     // Phase 2 - execute draws in document order. Transform writes are already
-    // done; _prepareRenderGroupUpload is intentionally not called a second time.
-    // Group boundaries are the same `groupIndex` adjacency Phase 1 walked.
+    // done. Range observers retain the same `groupIndex` adjacency as the
+    // legacy upload pre-pass.
     let groupStart = -1;
     let groupCount = 0;
     let currentInstructionIndex = 0;
+    let previousGroupIndex: number | undefined;
+    const needsGroupRange = hooks._beginRenderGroup !== undefined || hooks._endRenderGroup !== undefined;
 
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i]!;
 
       if (entry.kind === RenderEntryKind.Draw) {
-        if (groupStart === -1) {
+        if (
+          groupStart === -1 ||
+          (!needsGroupRange && (previousGroupIndex === undefined || entry.command.groupIndex !== previousGroupIndex))
+        ) {
           groupStart = i;
-          groupCount = groupRunLength(entries, i);
+          // Only range observers need a lookahead. Native backends derive the
+          // same group ordinals from adjacency during the draw walk itself.
+          groupCount = needsGroupRange ? groupRunLength(entries, i) : 0;
           currentInstructionIndex = 0;
 
           hooks._beginRenderGroup?.(entries, groupStart, groupCount);
@@ -419,14 +430,16 @@ export class RenderPlanPlayer {
 
         currentInstructionIndex++;
         context.passInstructionIndex++;
+        previousGroupIndex = entry.command.groupIndex;
 
-        if (currentInstructionIndex === groupCount) {
+        if (needsGroupRange && currentInstructionIndex === groupCount) {
           hooks._endRenderGroup?.(entries, groupStart, groupCount);
           groupStart = -1;
           groupCount = 0;
           currentInstructionIndex = 0;
         }
       } else if (entry.kind === RenderEntryKind.Group) {
+        groupStart = -1;
         const transformNode = entry.scope.transformNode;
 
         if (transformNode !== null && hooks._setRenderGroupTransform !== undefined) {
@@ -470,6 +483,7 @@ export class RenderPlanPlayer {
           this._playGroup(entry.scope, backend, hooks, context);
         }
       } else {
+        groupStart = -1;
         // Barrier subtrees collect in world space (a barrier-bearing child
         // escapes the group-relative convention), so their playback
         // must not apply the group uniform.
