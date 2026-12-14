@@ -148,6 +148,7 @@ export class AssetTypes {
    * The `type` id names the type in caches and saved documents, so keep it
    * stable across releases; it cannot be shared with another class. Define the
    * same class and id again before its first request to replace its factory.
+   * To add another format for that class, give it a distinct id and suffixes.
    *
    * @example
    * ```ts
@@ -198,12 +199,13 @@ export class AssetTypes {
       throw new TypeError('An asset definition requires a constructor and either a decode function or a loader with a create method.');
     }
 
-    this._registry.define(new DefinedAssetType(target, definition, this._registry.getInstalled(target)?.type));
+    const previous = this._registry._resolveReference(definition.type);
+    this._registry.define(new DefinedAssetType(target, definition, previous?.type));
   }
 
   /** @internal */
   public _serializerFor<Value>(target: AssetConstructor<Value>): Serializer<Value, object> | undefined {
-    const type = this._registry.getInstalled(target)?.type;
+    const type = this._registry._resolveReference(target)?.type;
 
     return type instanceof DefinedAssetType ? type.serializer : undefined;
   }

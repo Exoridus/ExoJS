@@ -47,6 +47,7 @@ export const listAssetFiles = (root: string): string[] => {
 /** Root-relative file access backed by the real file system. */
 export const nodeAssetFileSystem = (root: string): AssetFileSystem => ({
   read: path => readFileSync(resolve(root, path), 'utf8'),
+  bytes: path => readFileSync(resolve(root, path)),
   exists: path => existsSync(resolve(root, path)) && statSync(resolve(root, path)).isFile(),
 });
 

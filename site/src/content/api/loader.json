@@ -978,7 +978,7 @@
             }
           ],
           "returnType": "AssetIdentity",
-          "description": "The two identities a descriptor resolves to on this loader. Both are derived exactly as a real load derives them, against the base path in force right now, so they can be compared to reason about what the loader will deduplicate: equal AssetIdentity.resourceKey means one resident resource, equal AssetIdentity.sourceKey means one acquisition."
+          "description": "The two identities a descriptor resolves to on this loader. Both are derived exactly as a real load derives them, against the base path in force right now, so they can be compared to reason about what the loader will deduplicate: equal AssetIdentity.resourceKey means one resident resource. Formats installed for the same resource class with the same AssetIdentity.sourceKey and concurrent default GETs share a download until headers arrive. Persistent entries remain format-specific."
         },
         {
           "name": "inspect",

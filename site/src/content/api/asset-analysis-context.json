@@ -6,10 +6,10 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs/formats",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
-    "methods": 5,
+    "methods": 6,
     "properties": 1,
     "events": 0
   },
@@ -28,6 +28,57 @@
       "id": "methods",
       "title": "Methods",
       "members": [
+        {
+          "name": "bytes",
+          "signature": "bytes(path?: string): Uint8Array",
+          "signatureTokens": [
+            {
+              "text": "bytes",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint8Array",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true
+            }
+          ],
+          "returnType": "Uint8Array",
+          "description": "Reads raw bytes without text conversion, by default from the analyzed file."
+        },
         {
           "name": "exists",
           "signature": "exists(path: string): boolean",

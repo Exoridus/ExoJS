@@ -499,7 +499,12 @@ const rejectReload = (state: AssetReloadState, job: ReloadJob, reason: unknown):
 
   if (state.context.resources.get(asset.key) === job.previous && !isAbortError(error)) {
     job.previous.reloadError = error.message;
-    state.context.signals.onError.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, error);
+    state.context.signals.onError.dispatchIsolated(
+      reportAssetObserverFailure,
+      state.context.typeRegistry.classOf(asset.type),
+      asset.source,
+      error,
+    );
   }
 
   for (const requester of [...job.requesters]) {

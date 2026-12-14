@@ -71,7 +71,7 @@
         },
         {
           "name": "decompress",
-          "signature": "decompress: (bytes: Uint8Array, format: DecompressFormat) => Promise<Uint8Array<ArrayBufferLike>>",
+          "signature": "decompress: (bytes: Uint8Array, format: DecompressFormat, maxBytes?: number) => Promise<Uint8Array<ArrayBufferLike>>",
           "signatureTokens": [
             {
               "text": "decompress",
@@ -114,6 +114,26 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "maxBytes",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
               "text": ") => ",
               "kind": "punctuation"
             },
@@ -148,7 +168,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Decompress a byte buffer using the native DecompressionStream. - 'gzip' - gzip container (RFC 1952). - 'deflate' - zlib container (RFC 1950), Tiled's zlib compression. - 'deflate-raw' - raw DEFLATE with no header (RFC 1951)."
+          "description": "Decompress a byte buffer using the native DecompressionStream. - 'gzip' - gzip container (RFC 1952). - 'deflate' - zlib container (RFC 1950), Tiled's zlib compression. - 'deflate-raw' - raw DEFLATE with no header (RFC 1951). Pass the declared byte count as maxBytes to stop decoding oversized data."
         }
       ],
       "paragraphs": [],
