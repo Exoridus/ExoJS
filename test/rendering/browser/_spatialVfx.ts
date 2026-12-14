@@ -376,6 +376,7 @@ export const spatialVfxRenderingContracts = (name: string, create: (size: number
         particles.emit(1);
         particles.update(0);
 
+        // @ts-expect-error Exercise the alias guard for untyped callers; typed regions require Texture.
         for (const texture of [target, new TextureRegion(target)]) {
           particles.texture = texture;
           expect(() => renderer.renderView(view, target, [], environment, undefined, { procedural: [particles] })).toThrow(

@@ -110,11 +110,14 @@ export const recordNativeMotion = async (
     try {
       await stop();
     } finally {
-      await session.detach();
-      writeFileSync(
-        join(directory, 'frames.json'),
-        JSON.stringify({ source: 'Chromium Page.screencastFrame', seconds, startedAt, stoppedAt, frames }, null, 2),
-      );
+      try {
+        await session.detach();
+      } finally {
+        writeFileSync(
+          join(directory, 'frames.json'),
+          JSON.stringify({ source: 'Chromium Page.screencastFrame', seconds, startedAt, stoppedAt, frames }, null, 2),
+        );
+      }
     }
   }
 

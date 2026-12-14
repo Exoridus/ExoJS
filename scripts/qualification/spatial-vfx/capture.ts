@@ -64,6 +64,14 @@ assert(!existsSync(directory), 'Capture output exists; preserve every attempt.')
 mkdirSync(directory, { recursive: true });
 const hash = (value: Uint8Array | string): string => createHash('sha256').update(value).digest('hex');
 const message = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+mkdirSync(join(directory, 'capture-tools'));
+const captureSources = ['capture.ts', 'capture-motion.ts'].map(file => {
+  const bytes = readFileSync(join(import.meta.dirname, file));
+  const archivedFile = `capture-tools/${file}`;
+  writeFileSync(join(directory, archivedFile), bytes);
+
+  return { file, archivedFile, sha256: hash(bytes) };
+});
 const bundles = new Map<string, Uint8Array>();
 const captures: Array<Record<string, unknown>> = [];
 const report: Record<string, unknown> = {
@@ -75,7 +83,7 @@ const report: Record<string, unknown> = {
   sourceStatus: execFileSync('git', ['status', '--porcelain=v1'], { cwd: root, encoding: 'utf8' }).trim(),
   sourceHash: hashSourceTree(coreSourceRoots(root)),
   sourceMode: values.source,
-  captureSources: ['capture.ts', 'capture-motion.ts'].map(file => ({ file, sha256: hash(readFileSync(join(import.meta.dirname, file))) })),
+  captureSources,
   classification: values.software ? 'software-diagnostic-native-visuals' : 'native-visuals-adapter-recorded',
   visualAcceptance: 'pending',
   physicalGpuThroughputQualified: false,
