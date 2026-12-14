@@ -152,6 +152,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-spatial/src/',
   },
   {
+    importPath: '@codexo/exojs/spatial/gpu',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/gpu.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/gpuSpatialVisibility.ts',
+  },
+  {
     importPath: '@codexo/exojs/vfx',
     subsystem: 'vfx',
     entryPoint: 'packages/exojs-vfx/src/index.ts',
@@ -1174,7 +1181,13 @@ const build = async (): Promise<void> => {
       }
     }
 
-    const section = pkg.importPath.endsWith('/binary') ? ' Binary' : pkg.importPath.endsWith('/xml') ? ' XML' : '';
+    const section = pkg.importPath.endsWith('/binary')
+      ? ' Binary'
+      : pkg.importPath.endsWith('/xml')
+        ? ' XML'
+        : pkg.importPath.endsWith('/gpu')
+          ? ' GPU'
+          : '';
     const pageSymbol = `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)}${section} Functions`;
 
     if (emitFunctionsPage(functions, simpleVars, pkg.importPath, pkg.subsystem, pageSymbol, usedSlugs)) {
