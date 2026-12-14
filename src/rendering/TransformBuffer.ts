@@ -102,7 +102,6 @@ export interface TransformBufferFrameSnapshot {
  */
 export class TransformBuffer {
   private _data: Float32Array = new Float32Array(initialCapacity * floatsPerSlot);
-  private _uintData: Uint32Array = new Uint32Array(this._data.buffer, this._data.byteOffset, this._data.length);
   private _tintData: Uint8Array = new Uint8Array(initialCapacity * tintBytesPerSlot);
   private _count = 0;
   private _version = 0;
@@ -284,14 +283,11 @@ export class TransformBuffer {
 
     this._frameHash = this._mix(this._frameHash, slot);
 
-    const data = this._uintData;
+    const data = this._data;
 
     for (let i = 0; i < floatsPerSlot; i++) {
       // In-bounds: offset..offset+floatsPerSlot-1 is the just-written slot.
-      const word = data[offset + i]!;
-      // Hash the stored bits directly. Preserve the float read/write conversion
-      // for non-finite values, whose NaN payload may be canonicalized by the VM.
-      this._frameHash = this._mix(this._frameHash, (word & 0x7f80_0000) === 0x7f80_0000 ? this._hashFloat(this._data[offset + i]!) : word);
+      this._frameHash = this._mix(this._frameHash, this._hashFloat(data[offset + i]!));
     }
 
     // Tint lives in a separate byte array (see the class doc) - fold it into the
@@ -372,7 +368,6 @@ export class TransformBuffer {
     nextData.set(this._data);
     nextTintData.set(this._tintData);
     this._data = nextData;
-    this._uintData = new Uint32Array(nextData.buffer, nextData.byteOffset, nextData.length);
     this._tintData = nextTintData;
   }
 
