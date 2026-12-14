@@ -12,6 +12,8 @@ export interface AssetMeta {
   readonly live?: true;
   /** The type itself, for a handle created outside any loader, so a loader that never installed it can on first use. */
   readonly type?: AnyAssetType;
+  /** Resolve the resource constructor against installed formats when the loader adopts this ref. */
+  readonly byClass?: true;
 }
 
 /** Symbol under which {@link AssetMeta} rides on a handle-hybrid leaf. */

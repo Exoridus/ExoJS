@@ -6,11 +6,11 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 13,
+  "memberCount": 14,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 13,
+    "properties": 14,
     "events": 0
   },
   "sections": [
@@ -370,6 +370,31 @@
           "params": [],
           "returnType": null,
           "description": "The asset type constructor this key was resolved under."
+        },
+        {
+          "name": "typeId",
+          "signature": "typeId?: string",
+          "signatureTokens": [
+            {
+              "text": "typeId",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable format id, including when several formats produce the same class."
         }
       ],
       "paragraphs": [],

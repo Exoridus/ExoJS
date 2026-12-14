@@ -145,6 +145,10 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
    * constructor-addressed loader APIs (`loader.keyFor`, `onLoaded`) answer with it. A type that supplies none is
    * given a loader-local token, which those APIs then report instead.
    *
+   * Several formats can name the same class. The longest matching suffix of
+   * the selected source then chooses the format. For an ambiguous source,
+   * name the format by id, AssetType class or instance.
+   *
    * Part of the asset-type SDK contract for extension asset types.
    */
   public readonly _token?: AssetConstructor;

@@ -39,6 +39,12 @@ An acquired path handle binds to its first loader. Reuse the source path or pass
 
 <GuideDiagram kind="ownership" />
 
+### Observe a handle
+
+`Texture`, `Sound` and `AssetRef<T>` expose `ready`, `state`, `error` and `loaded`. A texture or sound resolves to itself. An asset ref resolves to its value. Read `loaded` again after a retry to observe the new attempt.
+
+Use `AssetLoadHandle<T>` for a progress display that also accepts third-party handles. Only `loaded: PromiseLike<T>` is required. Check for an absent `state` before displaying status, or require `AssetStatus & AssetLoadHandle<T>` when all four fields are essential. Loading an external promise-only handle observes it without taking ownership. Cancelling the queue stops waiting and leaves the external operation alone.
+
 ## Scope the owner explicitly
 
 Use `this.loader` inside a scene for scene-owned resources. Use `this.app.loader` only for resources that should survive until the application ends. For a streamed level, dialog, or preview with a shorter lifetime, create a child scope and destroy it when that activity ends.
@@ -74,6 +80,14 @@ The [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/) chapter explain
 ## Name a type, and sources that are not paths
 
 `type` names the asset type by its id (`'texture'`), by the class it produces (`Texture`, `Music`, `Video`) or by the `AssetType` instance itself. All three are checked against the options that type accepts. Write a descriptor inline where it is used, or add `as const` when you keep a string-id descriptor in a variable, so the id is not widened to `string`.
+
+### Multiple formats for one class
+
+Each format keeps its own stable id, resource identity, factory and claims. When several formats produce the same class, a class descriptor matches the longest declared suffix on the selected variant. Queries and fragments are ignored. If no single format matches, pass its id, `AssetType` class or instance explicitly. Naming a format installs it for that loader, while a bare path still requires an extension installed by the application.
+
+Concurrent default GETs for the same source and shared class can reuse the transfer before response headers arrive. Custom fetch options, separate source identities and subsequent requests are independent. Each format reads its own response body and uses its own persistent cache namespace. Releasing one format leaves the others and their shared dependencies alive until their last claim ends.
+
+Scene and prefab references retain the format id in `$type`. Install that format before reading a saved document. Older untagged references still resolve by class and source. For an ambiguous legacy path, add the original format id before loading it.
 
 A string `source` is always a locator: it goes through the base path, variant rules, the cache and the network. A custom type can also take a `source` that is already its factory input, such as data generated in memory, or no source at all and build from the descriptor's other properties alone:
 
