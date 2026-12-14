@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { cpus, platform, release } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -128,7 +129,8 @@ const save = (): void => writeFileSync(join(output, 'report.json'), `${JSON.stri
 
 save();
 
-const child = spawnSync('pnpm', ['exec', 'vitest', 'run', '--config', config, '--project', 'exojs-lighting'], {
+const vitestBin = join(dirname(createRequire(import.meta.url).resolve('vitest/package.json')), 'vitest.mjs');
+const child = spawnSync(process.execPath, [vitestBin, 'run', '--config', config, '--project', 'exojs-lighting'], {
   cwd: repository,
   encoding: 'utf8',
   timeout: 240000,
