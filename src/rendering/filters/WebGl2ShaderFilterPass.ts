@@ -208,6 +208,12 @@ export class WebGl2ShaderFilterPass {
   }
 
   private _ensureConnected(backend: WebGl2Backend): void {
+    // Destroying a backend detaches its context-loss listeners before releasing
+    // the context. A surviving filter must not reuse that owner's GL handles.
+    if (this._backend !== null && this._backend !== backend) {
+      this.destroy();
+    }
+
     if (this._shader !== null) {
       return;
     }
