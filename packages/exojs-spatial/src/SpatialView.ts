@@ -5,6 +5,7 @@ import {
   RenderPass,
   type RenderPassOptions,
   RenderTexture,
+  type Signal,
   Sprite,
   TextureFormat,
 } from '@codexo/exojs';
@@ -70,14 +71,34 @@ interface SharedRenderer {
   readonly shadowMapSize: number;
   readonly gpuVisibility: SpatialVisibilityProvider | undefined;
   readonly gpuVisibilityThreshold: number | undefined;
+  readonly views: Set<SpatialView>;
+  releaseDestroy: () => void;
   references: number;
   preparationCount: number;
+  destroyed: boolean;
 }
 interface ViewRenderer {
   readonly shared: SharedRenderer;
   readonly releaseRestore: () => void;
+  readonly backendRef: WeakRef<RenderBackend>;
 }
 const renderers = new WeakMap<RenderBackend, SharedRenderer[]>();
+
+const detachSharedRendererFromRegistry = (backend: RenderBackend, shared: SharedRenderer): void => {
+  const variants = renderers.get(backend);
+
+  if (variants !== undefined) {
+    const index = variants.indexOf(shared);
+
+    if (index !== -1) {
+      variants.splice(index, 1);
+    }
+
+    if (variants.length === 0) {
+      renderers.delete(backend);
+    }
+  }
+};
 
 /** A native spatial render pass plus a reusable texture/display for explicit 2D composition. Borrows root and camera. */
 export class SpatialView extends RenderPass implements SpatialRenderView {
@@ -98,7 +119,8 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   private readonly _shadowMapSize: number;
   private readonly _gpuVisibility: SpatialVisibilityProvider | undefined;
   private readonly _gpuVisibilityThreshold: number | undefined;
-  private readonly _renderers = new Map<RenderBackend, ViewRenderer>();
+  private readonly _renderers = new WeakMap<RenderBackend, ViewRenderer>();
+  private readonly _attachedBackends = new Set<WeakRef<RenderBackend>>();
   private readonly _ray = new Ray3();
   private readonly _raycaster = new SpatialRaycaster();
   private readonly _pixelViewport = { x: 0, y: 0, width: 1, height: 1 };
@@ -108,7 +130,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   private _snapshotCamera = -1;
   private readonly _surface = new Float64Array(14);
   private readonly _snapshotSurface = new Float64Array(14);
-  private _lastBackend: RenderBackend | null = null;
+  private _lastBackend: WeakRef<RenderBackend> | null = null;
   private _lastMetrics: SpatialFrameMetrics | null = null;
   private _destroyed = false;
 
@@ -193,9 +215,11 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     const content = this.root.contentVersion;
     const cameraVersion = this.camera.version;
 
+    const lastBackend = this._lastBackend?.deref() ?? null;
+
     if (
       this.onDemand &&
-      this._lastBackend === context.backend &&
+      lastBackend === context.backend &&
       this._snapshotRequest === this._request &&
       this._snapshotContent === content &&
       this._snapshotCamera === cameraVersion &&
@@ -220,7 +244,10 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       Object.assign(this._lastMetrics, renderer.metrics);
     }
 
-    this._lastBackend = context.backend;
+    if (lastBackend !== context.backend) {
+      this._lastBackend = new WeakRef(context.backend);
+    }
+
     this._snapshotRequest = this._request;
     this._snapshotContent = content;
     this._snapshotCamera = cameraVersion;
@@ -287,34 +314,43 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     super.destroy();
     const errors: unknown[] = [];
 
-    for (const [backend, entry] of this._renderers) {
+    for (const ref of [...this._attachedBackends]) {
+      const backend = ref.deref();
+
+      if (backend === undefined) {
+        continue;
+      }
+
+      const entry = this._renderers.get(backend);
+
+      if (entry === undefined) {
+        continue;
+      }
+
+      this._renderers.delete(backend);
       entry.releaseRestore();
-      entry.shared.references--;
+      entry.shared.views.delete(this);
 
-      if (entry.shared.references === 0) {
-        const variants = renderers.get(backend);
+      if (!entry.shared.destroyed) {
+        entry.shared.references--;
 
-        if (variants !== undefined) {
-          const index = variants.indexOf(entry.shared);
+        if (entry.shared.references === 0) {
+          entry.shared.destroyed = true;
+          entry.shared.releaseDestroy();
+          entry.shared.releaseDestroy = (): void => undefined;
+          detachSharedRendererFromRegistry(backend, entry.shared);
 
-          if (index !== -1) {
-            variants.splice(index, 1);
+          try {
+            entry.shared.renderer.destroy();
+          } catch (error) {
+            errors.push(error);
           }
-        }
-
-        if (variants?.length === 0) {
-          renderers.delete(backend);
-        }
-
-        try {
-          entry.shared.renderer.destroy();
-        } catch (error) {
-          errors.push(error);
         }
       }
     }
 
-    this._renderers.clear();
+    this._attachedBackends.clear();
+    this._lastBackend = null;
 
     try {
       this._prepared.release();
@@ -403,12 +439,38 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     return true;
   }
 
+  /** @internal Detach this view from a backend that has been destroyed. */
+  public _detachDestroyedBackend(backend: RenderBackend): void {
+    const entry = this._renderers.get(backend);
+
+    if (entry !== undefined) {
+      this._renderers.delete(backend);
+      this._attachedBackends.delete(entry.backendRef);
+      entry.releaseRestore();
+    }
+
+    if (this._lastBackend?.deref() === backend) {
+      this._lastBackend = null;
+      this._snapshotRequest = -1;
+    }
+  }
+
+  private _pruneDeadBackends(): void {
+    for (const ref of this._attachedBackends) {
+      if (ref.deref() === undefined) {
+        this._attachedBackends.delete(ref);
+      }
+    }
+  }
+
   private _renderer(backend: RenderBackend): SharedRenderer {
     let entry = this._renderers.get(backend);
 
     if (entry !== undefined) {
       return entry.shared;
     }
+
+    this._pruneDeadBackends();
 
     let variants = renderers.get(backend);
 
@@ -419,6 +481,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
 
     let shared = variants.find(
       candidate =>
+        !candidate.destroyed &&
         candidate.root === this.root &&
         candidate.shadowMapSize === this._shadowMapSize &&
         candidate.gpuVisibility === this._gpuVisibility &&
@@ -426,7 +489,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     );
 
     if (shared === undefined) {
-      shared = {
+      const created: SharedRenderer = {
         root: this.root,
         renderer: new SpatialRenderer(backend, {
           shadowMapSize: this._shadowMapSize,
@@ -436,13 +499,44 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
         shadowMapSize: this._shadowMapSize,
         gpuVisibility: this._gpuVisibility,
         gpuVisibilityThreshold: this._gpuVisibilityThreshold,
+        views: new Set(),
+        releaseDestroy: (): void => undefined,
         references: 0,
         preparationCount: -1,
+        destroyed: false,
       };
+
+      const onBackendDestroy = (): void => {
+        if (created.destroyed) {
+          return;
+        }
+
+        created.destroyed = true;
+        created.releaseDestroy();
+        created.releaseDestroy = (): void => undefined;
+        detachSharedRendererFromRegistry(backend, created);
+
+        for (const view of [...created.views]) {
+          view._detachDestroyedBackend(backend);
+        }
+
+        created.views.clear();
+        created.references = 0;
+        created.renderer.destroy();
+      };
+
+      const onDestroy = (backend as { readonly _onDestroy?: Signal })._onDestroy;
+
+      if (onDestroy !== undefined) {
+        created.releaseDestroy = onDestroy.subscribe(onBackendDestroy);
+      }
+
+      shared = created;
       variants.push(shared);
     }
 
     shared.references++;
+    shared.views.add(this);
     const onRestore = (): void => this.requestRender();
     let releaseRestore = (): void => undefined;
 
@@ -452,8 +546,10 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       releaseRestore = backend.onDeviceRestored.subscribe(onRestore);
     }
 
-    entry = { shared, releaseRestore };
+    const backendRef = new WeakRef(backend);
+    entry = { shared, releaseRestore, backendRef };
     this._renderers.set(backend, entry);
+    this._attachedBackends.add(backendRef);
 
     return shared;
   }

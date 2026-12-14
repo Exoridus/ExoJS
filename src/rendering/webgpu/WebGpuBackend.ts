@@ -261,6 +261,8 @@ export class WebGpuBackend implements RenderBackend {
    * `getCompilationInfo()` and for the device's `uncapturederror` events
    * (validation / out-of-memory / internal).
    */
+  /** @internal Notifies attached extensions before device resources are torn down. */
+  public readonly _onDestroy = new Signal();
   public readonly onRenderError = new Signal<[RenderError]>();
 
   private readonly _canvas: RenderSurface;
@@ -1610,7 +1612,16 @@ export class WebGpuBackend implements RenderBackend {
     return this;
   }
 
+  /** @internal */
+  public get _isDestroyed(): boolean {
+    return this._destroyed;
+  }
+
   public destroy(): void {
+    if (this._destroyed) {
+      return;
+    }
+
     // Captured before the teardown below nulls `_device`: the explicit
     // `GPUDevice.destroy()` at the very end of this method is what actually
     // hands the driver-side device (on D3D12: its command queue) back.
@@ -1620,6 +1631,13 @@ export class WebGpuBackend implements RenderBackend {
     const device = this._device;
 
     this._destroyed = true;
+
+    try {
+      this._onDestroy.dispatchIsolated(() => undefined);
+    } finally {
+      this._onDestroy.destroy();
+    }
+
     this._gpuTimingRequested = false;
     this._gpuTimer?.destroy();
     this._setGpuTimer(null);
@@ -1661,6 +1679,7 @@ export class WebGpuBackend implements RenderBackend {
     // (now generation-stale) bundle references and re-record elsewhere.
     for (const bundle of [...this._retainedBundles]) {
       bundle.invalidateDeviceState(this._device !== null && !this._deviceLost);
+      bundle.detachOwner();
     }
 
     this._retainedBundles.clear();

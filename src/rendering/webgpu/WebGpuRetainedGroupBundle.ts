@@ -479,6 +479,11 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
     }
   }
 
+  /** Detach the backend-registry callback after the owning backend tears down. @internal */
+  public detachOwner(): void {
+    this._onRelease = null;
+  }
+
   /** Release the bundle (container destroy / disengage / backend switch). */
   public destroy(): void {
     this.invalidateDeviceState(true);

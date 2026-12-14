@@ -141,9 +141,13 @@ export class InstancedMesh3D extends Node3D {
     }
 
     this.reserve(options.initialCapacity ?? 0);
-    geometry.onChanged.add(this._onGeometryChanged);
+
+    if (!geometry._isImmutable) {
+      geometry.onChanged.add(this._onGeometryChanged);
+      geometry.onDestroy.add(this._onGeometryChanged);
+    }
+
     this.material.onChanged.add(this._onMaterialChanged);
-    geometry.onDestroy.add(this._onGeometryChanged);
     this.material.onDestroy.add(this._onMaterialChanged);
   }
 
@@ -848,9 +852,12 @@ export class InstancedMesh3D extends Node3D {
     try {
       super.destroy();
     } finally {
-      this.geometry.onChanged.remove(this._onGeometryChanged);
+      if (!this.geometry._isImmutable) {
+        this.geometry.onChanged.remove(this._onGeometryChanged);
+        this.geometry.onDestroy.remove(this._onGeometryChanged);
+      }
+
       this.material.onChanged.remove(this._onMaterialChanged);
-      this.geometry.onDestroy.remove(this._onGeometryChanged);
       this.material.onDestroy.remove(this._onMaterialChanged);
 
       if (this._ownsMaterial) {

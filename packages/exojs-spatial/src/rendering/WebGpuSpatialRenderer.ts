@@ -413,8 +413,10 @@ export class WebGpuSpatialRenderer {
   private _geometry(source: Geometry3D): GpuGeometry {
     const device = this._device!;
     let resource = this._geometries.get(source);
-    const vertexBytes = Math.max(4, source.vertices.byteLength);
-    const indexBytes = Math.max(4, Math.ceil(source.indices.byteLength / 4) * 4);
+    const vertices = source._rawVertices;
+    const indices = source._rawIndices;
+    const vertexBytes = Math.max(4, vertices.byteLength);
+    const indexBytes = Math.max(4, Math.ceil(indices.byteLength / 4) * 4);
 
     if (source.stride > device.limits.maxVertexBufferArrayStride) {
       throw new RangeError('Geometry3D stride exceeds the native adapter limit.');
@@ -448,7 +450,7 @@ export class WebGpuSpatialRenderer {
         bytes: vertexBytes + indexBytes,
         layout: { arrayStride: source.stride, attributes },
         pipelines: new Map(),
-        release: source.onDestroy.subscribe(() => this._disposeGeometry(source)),
+        release: source._isImmutable ? () => undefined : source.onDestroy.subscribe(() => this._disposeGeometry(source)),
       };
       this._geometries.set(source, resource);
     } else if (resource.vertex.size !== vertexBytes || resource.index.size !== indexBytes) {
@@ -464,15 +466,15 @@ export class WebGpuSpatialRenderer {
     }
 
     if (resource.version !== source.version) {
-      if (source.vertices.byteLength > 0) {
-        device.queue.writeBuffer(resource.vertex, 0, source.vertices.buffer, source.vertices.byteOffset, source.vertices.byteLength);
+      if (vertices.byteLength > 0) {
+        device.queue.writeBuffer(resource.vertex, 0, vertices.buffer, vertices.byteOffset, vertices.byteLength);
       }
 
       resource.indexBytes.fill(0);
-      resource.indexBytes.set(new Uint8Array(source.indices.buffer, source.indices.byteOffset, source.indices.byteLength));
+      resource.indexBytes.set(new Uint8Array(indices.buffer, indices.byteOffset, indices.byteLength));
       device.queue.writeBuffer(resource.index, 0, resource.indexBytes.buffer, resource.indexBytes.byteOffset, indexBytes);
-      this._backend.resourceAccounting.recordBufferUpload(source.vertices.byteLength + indexBytes);
-      this._metrics.geometryUploadedBytes += source.vertices.byteLength + indexBytes;
+      this._backend.resourceAccounting.recordBufferUpload(vertices.byteLength + indexBytes);
+      this._metrics.geometryUploadedBytes += vertices.byteLength + indexBytes;
       resource.version = source.version;
     }
 
@@ -916,7 +918,7 @@ export class WebGpuSpatialRenderer {
     pass.setBindGroup(1, material);
     pass.setBindGroup(2, table);
     pass.setVertexBuffer(0, geometry.vertex);
-    pass.setIndexBuffer(geometry.index, source.geometry.indices instanceof Uint32Array ? 'uint32' : 'uint16');
+    pass.setIndexBuffer(geometry.index, source.geometry._rawIndices instanceof Uint32Array ? 'uint32' : 'uint16');
 
     if (gpuVisibility) {
       pass.drawIndexedIndirect(resource.visibility!.indirect, selection * 20);

@@ -1,4 +1,4 @@
-import { DepthTexture, type RenderTexture, TextureFormat } from '@codexo/exojs';
+import { DepthTexture, type RenderTexture, type Signal, TextureFormat } from '@codexo/exojs';
 import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import { Frustum } from '#math/Frustum';
@@ -105,6 +105,10 @@ export class SpatialRenderer {
       throw new TypeError('SpatialRenderer requires an ExoJS native backend.');
     }
 
+    if (backend._isDestroyed) {
+      throw new Error('SpatialRenderer requires a live backend.');
+    }
+
     this.backend = backend;
     this._shadowMapSize = options.shadowMapSize ?? 1024;
 
@@ -122,6 +126,12 @@ export class SpatialRenderer {
           this._lost = false;
         }),
       );
+
+      const onDestroy = (backend as { readonly _onDestroy?: Signal })._onDestroy;
+
+      if (onDestroy !== undefined) {
+        this._releases.push(onDestroy.subscribe(() => this.destroy()));
+      }
     } else if (backend instanceof WebGpuBackend) {
       this.depthMode = 'webgpu';
       this._gl = null;
@@ -132,6 +142,12 @@ export class SpatialRenderer {
           this._lost = false;
         }),
       );
+
+      const onDestroy = (backend as { readonly _onDestroy?: Signal })._onDestroy;
+
+      if (onDestroy !== undefined) {
+        this._releases.push(onDestroy.subscribe(() => this.destroy()));
+      }
     } else {
       throw new TypeError('SpatialRenderer requires an ExoJS WebGL2 or WebGPU backend.');
     }

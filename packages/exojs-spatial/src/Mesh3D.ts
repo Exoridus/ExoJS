@@ -105,15 +105,21 @@ export class Mesh3D extends Node3D {
       throw new Error('Mesh3D requires live resources.');
     }
 
-    this._geometry.onChanged.add(this._resourceChanged);
-    this._geometry.onDestroy.add(this._resourceChanged);
+    if (!this._geometry._isImmutable) {
+      this._geometry.onChanged.add(this._resourceChanged);
+      this._geometry.onDestroy.add(this._resourceChanged);
+    }
+
     this._material.onChanged.add(this._resourceChanged);
     this._material.onDestroy.add(this._resourceChanged);
   }
 
   private _unobserve(): void {
-    this._geometry.onChanged.remove(this._resourceChanged);
-    this._geometry.onDestroy.remove(this._resourceChanged);
+    if (!this._geometry._isImmutable) {
+      this._geometry.onChanged.remove(this._resourceChanged);
+      this._geometry.onDestroy.remove(this._resourceChanged);
+    }
+
     this._material.onChanged.remove(this._resourceChanged);
     this._material.onDestroy.remove(this._resourceChanged);
   }

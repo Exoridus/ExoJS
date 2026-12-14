@@ -36,6 +36,7 @@ export class Geometry3D {
   private _indices: Uint16Array | Uint32Array;
   private _version = 1;
   private _destroyed = false;
+  private _immutable = false;
   private _boundingRadius = 0;
 
   public constructor(vertices: Float32Array, indices: Uint16Array | Uint32Array, label = 'geometry3d', layout: SpatialGeometryLayout = {}) {
@@ -76,12 +77,41 @@ export class Geometry3D {
     this._updateBounds();
   }
 
-  public get vertices(): Float32Array {
+  /** @internal Mark a shared built-in primitive immutable and indestructible. */
+  public static _markImmutable<T extends Geometry3D>(geometry: T): T {
+    geometry._immutable = true;
+    Object.freeze(geometry.localBounds.min);
+    Object.freeze(geometry.localBounds.max);
+    Object.freeze(geometry.localBounds);
+
+    return geometry;
+  }
+
+  /** @internal */
+  public get _isImmutable(): boolean {
+    return this._immutable;
+  }
+
+  /** @internal Read-only direct buffer access for internal renderers and raycasters. */
+  public get _rawVertices(): Float32Array {
     return this._vertices;
   }
 
-  public get indices(): Uint16Array | Uint32Array {
+  /** @internal Read-only direct index access for internal renderers and raycasters. */
+  public get _rawIndices(): Uint16Array | Uint32Array {
     return this._indices;
+  }
+
+  public get vertices(): Float32Array {
+    return this._immutable ? new Float32Array(this._vertices) : this._vertices;
+  }
+
+  public get indices(): Uint16Array | Uint32Array {
+    if (!this._immutable) {
+      return this._indices;
+    }
+
+    return this._indices instanceof Uint32Array ? new Uint32Array(this._indices) : new Uint16Array(this._indices);
   }
 
   public get vertexCount(): number {
@@ -107,6 +137,10 @@ export class Geometry3D {
 
   /** Notify after editing borrowed arrays, or atomically replace them. GPU storage is refreshed on the next draw. */
   public update(vertices = this._vertices, indices = this._indices): this {
+    if (this._immutable) {
+      throw new Error('Cannot update a shared built-in Geometry3D.');
+    }
+
     if (this._destroyed) {
       throw new Error('Cannot update destroyed Geometry3D.');
     }
@@ -121,9 +155,9 @@ export class Geometry3D {
     return this;
   }
 
-  /** Releases renderer-owned copies. Meshes borrow geometry and do not destroy it. */
+  /** Releases renderer-owned copies. Meshes borrow geometry and do not destroy it. Built-in shared primitives ignore destroy. */
   public destroy(): void {
-    if (this._destroyed) {
+    if (this._destroyed || this._immutable) {
       return;
     }
 

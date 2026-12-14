@@ -215,10 +215,22 @@ export class WebGl2SpatialRenderer {
       this._disposeShader(shader);
     }
 
-    gl.deleteBuffer(this._uniform);
-    gl.deleteTexture(this._fallbackArray);
-    gl.deleteVertexArray(this._emptyVao);
-    gl.deleteProgram(this._composite);
+    if (this._uniform !== null) {
+      gl.deleteBuffer(this._uniform);
+    }
+
+    if (this._fallbackArray !== null) {
+      gl.deleteTexture(this._fallbackArray);
+    }
+
+    if (this._emptyVao !== null) {
+      gl.deleteVertexArray(this._emptyVao);
+    }
+
+    if (this._composite !== null) {
+      gl.deleteProgram(this._composite);
+    }
+
     this._uniform = this._fallbackArray = this._emptyVao = this._composite = null;
     this._shadow?.destroy();
     this._weighted?.destroy();
@@ -281,29 +293,31 @@ export class WebGl2SpatialRenderer {
         bytes: 0,
         vertexBytes: 0,
         indexBytes: 0,
-        release: source.onDestroy.subscribe(() => this._disposeGeometry(source)),
+        release: source._isImmutable ? () => undefined : source.onDestroy.subscribe(() => this._disposeGeometry(source)),
       };
       this._geometries.set(source, resource);
     }
 
     if (resource.version !== source.version) {
+      const vertices = source._rawVertices;
+      const indices = source._rawIndices;
       gl.bindVertexArray(resource.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, resource.vertex);
 
-      if (resource.version < 0 || resource.vertexBytes !== source.vertices.byteLength) {
-        gl.bufferData(gl.ARRAY_BUFFER, source.vertices, gl.DYNAMIC_DRAW);
-        resource.vertexBytes = source.vertices.byteLength;
+      if (resource.version < 0 || resource.vertexBytes !== vertices.byteLength) {
+        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+        resource.vertexBytes = vertices.byteLength;
       } else {
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, source.vertices);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
       }
 
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, resource.index);
 
-      if (resource.version < 0 || resource.indexBytes !== source.indices.byteLength) {
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, source.indices, gl.DYNAMIC_DRAW);
-        resource.indexBytes = source.indices.byteLength;
+      if (resource.version < 0 || resource.indexBytes !== indices.byteLength) {
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.DYNAMIC_DRAW);
+        resource.indexBytes = indices.byteLength;
       } else {
-        gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, source.indices);
+        gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, indices);
       }
 
       const stride = source.stride;
@@ -324,7 +338,7 @@ export class WebGl2SpatialRenderer {
         gl.vertexAttribPointer(attribute.location, attribute.components, gl.FLOAT, false, stride, attribute.offset);
       }
 
-      const bytes = source.vertices.byteLength + source.indices.byteLength;
+      const bytes = vertices.byteLength + indices.byteLength;
       this._free(resource.bytes);
       this._allocate(bytes);
       resource.bytes = bytes;
@@ -677,7 +691,7 @@ export class WebGl2SpatialRenderer {
     gl.drawElementsInstanced(
       gl.TRIANGLES,
       source.geometry.indexCount,
-      source.geometry.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+      source.geometry._rawIndices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
       0,
       run.count,
     );

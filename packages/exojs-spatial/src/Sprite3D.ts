@@ -3,7 +3,7 @@ import { type AnimationChannel, Rectangle, RenderTexture, type Spritesheet, Text
 import type { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
 
-import type { Geometry3D } from './Geometry3D';
+import { Geometry3D } from './Geometry3D';
 import { createQuad3D } from './geometryPrimitives';
 import { Material3D } from './Material3D';
 import { Mesh3D } from './Mesh3D';
@@ -23,7 +23,8 @@ export interface SpatialSpriteOptions {
   readonly anchorY?: number;
 }
 
-let quad: Geometry3D | undefined;
+let defaultQuad: Geometry3D | undefined;
+const getDefaultSpriteQuad = (): Geometry3D => (defaultQuad ??= Geometry3D._markImmutable(createQuad3D(1, 1, { centeredY: true })));
 const renderMatrix = new Matrix4();
 
 const validateSpriteResources = (texture: Texture | RenderTexture | TextureRegion, options: SpatialSpriteOptions): void => {
@@ -76,11 +77,7 @@ export class Sprite3D extends Mesh3D {
     const regionSource = texture instanceof TextureRegion ? texture : null;
     const region = regionSource === null ? null : refreshSpatialRegion(regionSource);
 
-    if (quad === undefined || quad.destroyed) {
-      quad = createQuad3D(1, 1, { centeredY: true });
-    }
-
-    super(quad, options.material ?? new UnlitMaterial3D({ transparency: 'cutout', cullMode: 'none' }));
+    super(getDefaultSpriteQuad(), options.material ?? new UnlitMaterial3D({ transparency: 'cutout', cullMode: 'none' }));
     this._ownedSpriteMaterial = options.material === undefined ? this.material : null;
     this._texture = texture instanceof TextureRegion ? texture.texture : texture;
     this._regionSource = regionSource;

@@ -342,6 +342,8 @@ export class WebGl2Backend implements RenderBackend {
    * {@link RenderError} throws from `flush()` - but the signal satisfies the
    * backend interface and gives custom passes a stable reporting surface.
    */
+  /** @internal Notifies attached extensions before context resources are torn down. */
+  public readonly _onDestroy = new Signal();
   public readonly onRenderError = new Signal<[RenderError]>();
 
   private readonly _context: WebGL2RenderingContext;
@@ -3005,6 +3007,11 @@ export class WebGl2Backend implements RenderBackend {
     }
   }
 
+  /** @internal */
+  public get _isDestroyed(): boolean {
+    return this._destroyed;
+  }
+
   public destroy(): void {
     if (this._destroyed) {
       return;
@@ -3013,6 +3020,12 @@ export class WebGl2Backend implements RenderBackend {
     this._destroyed = true;
 
     try {
+      try {
+        this._onDestroy.dispatchIsolated(() => undefined);
+      } finally {
+        this._onDestroy.destroy();
+      }
+
       this._disposeContextResources();
     } finally {
       // Always request a terminal loss, even when resource cleanup failed.
