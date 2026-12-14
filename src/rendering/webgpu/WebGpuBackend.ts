@@ -4260,9 +4260,12 @@ export class WebGpuBackend implements RenderBackend {
       return;
     }
 
-    const attachments = target instanceof MultiRenderTarget ? target.attachments : [target as RenderTexture];
+    const attachments = target instanceof MultiRenderTarget ? target.attachments : null;
+    const attachmentCount = attachments?.length ?? 1;
 
-    for (const attachment of attachments) {
+    for (let index = 0; index < attachmentCount; index++) {
+      const attachment = attachments === null ? (target as RenderTexture) : attachments[index]!;
+
       if (!this.getColorFormatCapabilities(attachment.format).blendable) {
         throw new RenderError({
           code: 'unsupported-format',
