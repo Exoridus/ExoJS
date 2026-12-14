@@ -538,19 +538,20 @@ export class SpatialRenderer {
     const versions = layer.runVersions;
     const slot = shadow ? 2 : 0;
     const orderVersion = shadow ? layer.shadowVersion : layer.mainVersion;
-    const dataVersion = layer.source.dataVersion;
+    const windingVersion = layer.source._windingRevision;
 
-    if (versions[slot] !== orderVersion || versions[slot + 1] !== dataVersion) {
+    if (versions[slot] !== orderVersion || versions[slot + 1] !== windingVersion) {
       const order = shadow ? layer.shadowOrder : layer.mainOrder;
       const count = shadow ? layer.shadowCount : layer.mainCount;
+      const winding = layer.source._windingData;
       let first = 0;
       runs.length = 0;
 
       while (first < count) {
-        const reflected = layer.source.getDeterminant(order[first]!) < 0;
+        const reflected = winding[order[first]!] === 1;
         let end = first + 1;
 
-        while (end < count && layer.source.getDeterminant(order[end]!) < 0 === reflected) {
+        while (end < count && (winding[order[end]!] === 1) === reflected) {
           end++;
         }
 
@@ -559,7 +560,7 @@ export class SpatialRenderer {
       }
 
       versions[slot] = orderVersion;
-      versions[slot + 1] = dataVersion;
+      versions[slot + 1] = windingVersion;
     }
 
     for (let index = 0; index < runs.length; index += 3) {
@@ -577,7 +578,7 @@ export class SpatialRenderer {
       const item = source[cursor]!;
       const layer = this._active[this._sortLayers[item]!]!;
       const first = this._sortOffsets[item]!;
-      const reflected = layer.source.getDeterminant(layer.mainOrder[first]!) < 0;
+      const reflected = layer.source._windingData[layer.mainOrder[first]!] === 1;
       let end = cursor + 1;
 
       while (end < count) {
@@ -586,7 +587,7 @@ export class SpatialRenderer {
         if (
           this._sortLayers[next] !== this._sortLayers[item] ||
           this._sortOffsets[next] !== first + end - cursor ||
-          layer.source.getDeterminant(layer.mainOrder[this._sortOffsets[next]]!) < 0 !== reflected
+          (layer.source._windingData[layer.mainOrder[this._sortOffsets[next]]!] === 1) !== reflected
         ) {
           break;
         }

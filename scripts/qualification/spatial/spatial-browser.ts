@@ -19,6 +19,8 @@ import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
 
 import { fail, installMeasurement, observation, type SceneMeasurements, settings, startScene } from './browser-common.ts';
 import { createHierarchyGroups, HIERARCHY_GROUP_CAPACITY, updateHierarchyGroups } from './hierarchy-workload.ts';
+
+declare const __EXO_SPATIAL_CPU_PROFILE__: boolean;
 import type { HybridLoad } from './hybrid-load.ts';
 
 interface Item {
@@ -281,6 +283,11 @@ class SpatialBenchmarkScene extends Scene {
 
   public override update(): void {
     const started = performance.now();
+
+    if (__EXO_SPATIAL_CPU_PROFILE__) {
+      this._metrics.updateStartedMs = started;
+    }
+
     const frame = ++this._frame;
     const scenario = settings.scenario;
 
@@ -330,6 +337,11 @@ class SpatialBenchmarkScene extends Scene {
 
   public override draw(context: RenderingContext): void {
     const started = performance.now();
+
+    if (__EXO_SPATIAL_CPU_PROFILE__) {
+      this._metrics.drawStartedMs = started;
+    }
+
     this._hybrid?.draw(context);
 
     for (const view of this._views) {

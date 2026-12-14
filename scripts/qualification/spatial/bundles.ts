@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
@@ -27,18 +28,45 @@ mkdirSync(output, { recursive: true });
 const hash = (value: string | Uint8Array): string => createHash('sha256').update(value).digest('hex');
 const pure =
   "import { Application, Scene, Sprite, Texture, Graphics, View } from '@codexo/exojs';globalThis.exo={Application,Scene,Sprite,Texture,Graphics,View};";
+const spatialMath =
+  "import {Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum} from '@codexo/exojs/spatial';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};";
+const spatialRendering =
+  "import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};";
+const spatialAll = "import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;";
 const cases = {
   'core-2d': pure,
-  'core-plus-spatial-math': `${pure}import {Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum} from '@codexo/exojs/spatial';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};`,
-  'core-plus-spatial-rendering': `${pure}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};`,
-  'core-plus-all-spatial': `${pure}import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;`,
+  'core-plus-spatial-math': `${pure}${spatialMath}`,
+  'core-plus-spatial-rendering': `${pure}${spatialRendering}`,
+  'core-plus-all-spatial': `${pure}${spatialAll}`,
   'core-plus-spatial-gpu': `${pure}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D,gpuSpatialVisibility};`,
+  'spatial-math': spatialMath,
+  'spatial-rendering': spatialRendering,
+  'spatial-all': spatialAll,
+  'spatial-cpu': `${spatialRendering}globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'cpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera)};};`,
+  'spatial-gpu': `${spatialRendering}import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';globalThis.createSpatial=(geometry,material,camera)=>{const root=new Node3D();const population=new InstancedMesh3D(geometry,material,{visibility:'gpu'});root.addChild(population);return {root,population,view:new SpatialView(root,camera,{gpuVisibility:gpuSpatialVisibility})};};`,
 };
+const moduleGroups: ReadonlyArray<readonly [string, RegExp]> = [
+  ['optional-gpu-visibility', /WebGpuSpatialVisibility|spatialVisibility\.wgsl|gpuSpatialVisibility/],
+  ['shaders', /\/shaders\/|spatialShaderSources/],
+  ['webgl2-backend', /WebGl2SpatialRenderer/],
+  ['webgpu-backend', /WebGpuSpatialRenderer/],
+  ['retained-hierarchy', /SpatialPreparation|\/(?:Node3D|Mesh3D|Sprite3D|Transform3D)\./],
+  ['instance-storage', /InstancedMesh3D|DirtyRangeTracker/],
+  ['bounds-visibility-sort', /InstanceBoundsTree|sortDepthIndices|spatialRendering/],
+  ['shadow-cache', /SpatialShadowCache/],
+  ['resource-notifications', /spatialTextureObserver|resourceSignals/],
+  ['view-dispatch', /\/(?:SpatialView|SpatialRenderer|Camera3D)\./],
+  ['math', /\/math\//],
+];
 const measurements: Array<Record<string, unknown>> = [];
 const report: Record<string, unknown> = {
-  schema: 1,
+  schema: 2,
   status: 'running',
   kind: values.source ? 'source-diagnostic' : 'fresh-production-distribution',
+  boundary: 'complete-consumers-with-core-dependencies',
+  canonicalPackageSizeGate: false,
+  runnerSha256: hash(readFileSync(fileURLToPath(import.meta.url))),
+  attribution: 'Module groups sum emitted minified input bytes; gzip and Brotli are measured only on each complete bundle.',
   measurements,
 };
 
@@ -52,18 +80,24 @@ try {
     const floats = Number(/TRANSFORM_FLOATS_PER_ROW\s*=\s*(\d+)/.exec(transform)?.[1]);
     const tint = Number(/TRANSFORM_TINT_BYTES_PER_ROW\s*=\s*(\d+)/.exec(transform)?.[1]);
     assert(floats === 8 && tint === 4, `${arm}: widened ordinary 2D transform storage.`);
+    const trackedDiff = execFileSync('git', ['diff', '--binary', 'HEAD', '--'], { cwd: root });
     report[arm] = {
       head: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+      tree: execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim(),
       status: execFileSync('git', ['status', '--porcelain=v1'], { cwd: root, encoding: 'utf8' }).trim(),
+      trackedDiffSha256: hash(trackedDiff),
       transformBytes: floats * 4 + tint,
       transformSourceSha256: hash(transform),
       packageSha256: hash(readFileSync(join(root, 'package.json'))),
+      lockSha256: hash(readFileSync(join(root, 'pnpm-lock.yaml'))),
     };
+    writeFileSync(join(output, `${arm}-tracked.diff`), trackedDiff);
 
     for (const [name, code] of Object.entries(cases)) {
       const gpuEntry = join(root, values.source ? 'packages/exojs-spatial/src/gpu.ts' : 'dist/esm/spatial/gpu.js');
+      const gpu = name === 'core-plus-spatial-gpu' || name === 'spatial-gpu';
 
-      if (name === 'core-plus-spatial-gpu' && !existsSync(gpuEntry)) {
+      if (gpu && !existsSync(gpuEntry)) {
         continue;
       }
 
@@ -98,16 +132,27 @@ try {
         .map(([path, value]) => ({ path, bytesInOutput: value.bytesInOutput }));
       const spatialModules = modules.filter(value => /(?:^|\/)(?:packages\/exojs-spatial\/|dist\/esm\/spatial\/)/.test(value.path));
       const spatialShaderModules = spatialModules.filter(value => /shader|WebG(?:l2|pu)SpatialRenderer|SpatialRenderer/.test(value.path));
+      const spatialMinifiedBytesByGroup: Record<string, number> = {};
+
+      for (const module of spatialModules) {
+        const group = moduleGroups.find(([, pattern]) => pattern.test(module.path))?.[0] ?? 'other-spatial';
+        spatialMinifiedBytesByGroup[group] = (spatialMinifiedBytesByGroup[group] ?? 0) + module.bytesInOutput;
+      }
+
+      const sourceInputs = Object.keys(built.metafile.inputs)
+        .sort()
+        .map(path => ({ path, sha256: existsSync(resolve(root, path)) ? hash(readFileSync(resolve(root, path))) : null }));
+      writeFileSync(join(output, `${arm}-${name}.inputs.json`), JSON.stringify(sourceInputs, null, 2));
 
       if (name === 'core-2d') {
         assert(spatialModules.length === 0, 'Pure 2D consumer emits spatial code.');
       }
 
-      if (name === 'core-plus-spatial-math') {
+      if (name === 'core-plus-spatial-math' || name === 'spatial-math') {
         assert(spatialShaderModules.length === 0, 'Math-only consumer emits spatial rendering or shaders.');
       }
 
-      if (name !== 'core-plus-spatial-gpu') {
+      if (!gpu) {
         assert(
           !modules.some(value => /WebGpuSpatialVisibility|spatialVisibility\.wgsl|gpuSpatialVisibility/.test(value.path)),
           'Optional GPU visibility code leaked into an ordinary consumer.',
@@ -121,7 +166,10 @@ try {
         gzipBytes: gzipSync(bytes, { level: 9 }).byteLength,
         brotliBytes: brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).byteLength,
         sha256: hash(bytes),
+        consumerSourceSha256: hash(code),
+        sourceInputsSha256: hash(JSON.stringify(sourceInputs)),
         spatialModules,
+        spatialMinifiedBytesByGroup,
         moduleCount: modules.length,
       };
       measurements.push(measurement);

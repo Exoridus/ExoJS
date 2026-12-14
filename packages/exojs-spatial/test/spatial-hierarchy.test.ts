@@ -99,6 +99,30 @@ describe('spatial hierarchy and transform ownership', () => {
     expect(after).toEqual([child]);
   });
 
+  test('a leaf is checked again after departure observers make it an ancestor of the destination', () => {
+    const source = new Node3D();
+    const destination = new Node3D();
+    const child = new Node3D();
+    source.addChild(child);
+    const release = source._observeStructure(node => {
+      if (node === child && child.parent === null) {
+        child.addChild(destination);
+      }
+    });
+
+    try {
+      expect(() => destination.addChild(child)).toThrow('cycle');
+      expect(child.parent).toBeNull();
+      expect(destination.parent).toBe(child);
+      expect(child.children).toEqual([destination]);
+      expect(source.children).toEqual([]);
+    } finally {
+      release();
+      source.destroy();
+      child.destroy();
+    }
+  });
+
   test('visibility propagates without changing world transform versions', () => {
     const root = new Node3D();
     const child = new Node3D();

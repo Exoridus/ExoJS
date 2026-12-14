@@ -51,6 +51,25 @@ describe('matched spatial qualification campaign', () => {
     expect(unchangedSpatialWorld('graph-full-dynamic')).toBe(false);
   });
 
+  test('counterbalances the optional previous candidate without dropping either native reference or Three mode', () => {
+    const orders = Array.from({ length: 5 }, (_, index) => planArms('webgl2', 'sparse', index + 1, true, true, true));
+
+    for (const order of orders) {
+      expect(order.threeComparison).toBe(true);
+      expect([...order.arms].sort()).toEqual(['baseline', 'candidate', 'previous', 'three-idiomatic', 'three-ranges']);
+    }
+
+    for (let position = 0; position < 5; position++) {
+      expect(new Set(orders.map(order => order.arms[position])).size).toBe(5);
+    }
+
+    expect(planArms('webgpu', 'static', 1, true, true, true)).toEqual({
+      arms: ['baseline', 'previous', 'candidate'],
+      threeComparison: false,
+    });
+    expect(planArms('webgl2', 'static', 1, false, false, true).arms).toEqual(['previous', 'candidate']);
+  });
+
   test('keeps unavailable legacy counters and device-resident visibility counts distinct from measured zero', () => {
     const frame = (spatial: Partial<SpatialFrameMetrics>): FrameObservation => ({
       frame: 1,
@@ -108,13 +127,23 @@ describe('matched spatial qualification campaign', () => {
       writeFileSync(join(directory, 'before.png'), before);
       writeFileSync(join(directory, 'after.png'), after);
       const compared = compareCells(
-        [cell('baseline', 'before.png', 2), cell('three-ranges', 'before.png', 1), cell('candidate', 'after.png', 3)],
+        [
+          cell('baseline', 'before.png', 2),
+          cell('previous', 'before.png', 4),
+          cell('three-ranges', 'before.png', 1),
+          cell('candidate', 'after.png', 3),
+        ],
         directory,
       );
       expect(compared.find(row => row.baselineArm === 'baseline')).toMatchObject({
         pixelPass: false,
         cpuFrameRatio: 1.5,
         submissionRatio: 1.5,
+      });
+      expect(compared.find(row => row.baselineArm === 'previous')).toMatchObject({
+        pixelPass: false,
+        cpuFrameRatio: 0.75,
+        submissionRatio: 0.75,
       });
       expect(compared.find(row => row.baselineArm === 'three-ranges')).toMatchObject({
         pixelPass: true,

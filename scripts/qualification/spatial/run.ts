@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { cpus, platform, release, totalmem } from 'node:os';
+import { cpus, freemem, loadavg, platform, release, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -25,12 +25,15 @@ import {
   SPATIAL_SCENARIOS,
   summarizeFrames,
 } from './contracts.ts';
+import { summarizeCpuProfile } from './cpu-profile.ts';
+import type { CpuFrameInterval } from './frame-profile.ts';
 
 const repository = resolve(import.meta.dirname, '../../..');
 const { values } = parseArgs({
   options: {
     candidate: { type: 'string', default: repository },
     baseline: { type: 'string' },
+    'previous-candidate': { type: 'string' },
     output: { type: 'string' },
     backends: { type: 'string', default: 'webgl2,webgpu' },
     scenarios: { type: 'string', default: SPATIAL_SCENARIOS.join(',') },
@@ -53,6 +56,7 @@ const { values } = parseArgs({
     'gpu-timing': { type: 'boolean', default: true },
     'disable-gpu-timing': { type: 'boolean', default: false },
     'allocation-profile': { type: 'boolean', default: false },
+    'cpu-profile': { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
@@ -63,6 +67,7 @@ node --import tsx scripts/qualification/spatial/run.ts [options]
 
 --candidate <checkout>        Production candidate (default this checkout)
 --baseline <checkout>         Independent built baseline; adds matched spatial and 2D cells
+--previous-candidate <path>   Independent earlier candidate; adds a third native arm
 --scenarios <comma-list|all>  ${[...SPATIAL_SCENARIOS, ...CORE2D_SCENARIOS].join(',')}
 --counts 1000,10000 --width 960 --height 600 --repeats 3 --warmup 60 --frames 180
 --backends webgl2,webgpu --expect-adapter "RTX 5070 Ti"
@@ -73,6 +78,7 @@ node --import tsx scripts/qualification/spatial/run.ts [options]
 --visibility auto|cpu|gpu     Requested explicit-population strategy; baseline capability is recorded
 --disable-gpu-timing          Diagnostic isolation; report unavailable GPU samples
 --allocation-profile         Separate CDP sampled allocation run (timing perturbed)
+--cpu-profile                Separate CDP sampled CPU profile (timing perturbed)
 --output <new directory>      Preserve raw samples, browser errors, PNGs, bundles/maps
 --executable-path <chromium> --headless --timeout-ms 180000
 
@@ -109,7 +115,10 @@ const git = (root: string, args: string[]): string => execFileSync('git', args, 
 const message = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
 const candidate = realpathSync(values.candidate);
 const baseline = values.baseline === undefined ? null : realpathSync(values.baseline);
+const previous = values['previous-candidate'] === undefined ? null : realpathSync(values['previous-candidate']);
 assert(candidate !== baseline, 'Baseline and candidate must be independent checkouts.');
+assert(previous === null || (previous !== candidate && previous !== baseline), 'The previous candidate must be an independent checkout.');
+assert(!(values['cpu-profile'] && values['allocation-profile']), 'Run CPU and allocation sampling separately.');
 assert(
   values.software || (!values.source && !values['allow-dirty'] && !values['software-vulkan']),
   'Diagnostic source/dirty/software flags require --software.',
@@ -151,6 +160,11 @@ interface Cell {
   readonly pageErrors: string[];
   readonly consoleErrors: string[];
   allocationProfile: string | null;
+  cpuProfile: string | null;
+  cpuProfileSummary: string | null;
+  cpuProfileClock: { navigationStartUs: number; timestampUs: number; pageNowMs: number } | null;
+  readonly hostActivityBefore: { loadAverage: number[]; freeMemory: number };
+  hostActivityAfter: { loadAverage: number[]; freeMemory: number } | null;
 }
 const cells: Cell[] = [];
 const bundles = new Map<string, Uint8Array>();
@@ -168,6 +182,8 @@ const report: Record<string, unknown> = {
   measurementMode: values.source ? 'production-source-diagnostic' : 'production-distribution',
   qualificationClass: values.software ? 'software-diagnostic' : 'physical-adapter-required',
   timingPerturbedByAllocationSampling: values['allocation-profile'],
+  timingPerturbedByCpuSampling: values['cpu-profile'],
+  cpuSamplingIntervalUs: values['cpu-profile'] ? 100 : null,
   runnerSha256: hash(readFileSync(import.meta.filename)),
   harness: { sha256: hash(JSON.stringify(harnessFiles)), files: harnessFiles },
   host: { platform: platform(), release: release(), cpus: cpus().map(cpu => cpu.model), totalMemory: totalmem(), node: process.version },
@@ -208,7 +224,7 @@ const provenance = (root: string): Record<string, unknown> => {
   };
 };
 
-const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'core' | 'spatial'): void => {
+const compile = (root: string, arm: 'baseline' | 'previous' | 'candidate', kind: 'core' | 'spatial'): void => {
   const entry = join(import.meta.dirname, kind === 'core' ? 'core2d-browser.ts' : 'spatial-browser.ts');
   const source = values.source;
   const gpuEntry = join(root, source ? 'packages/exojs-spatial/src/gpu.ts' : 'dist/esm/spatial/gpu.js');
@@ -238,7 +254,10 @@ const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'core' | 'sp
     conditions: source
       ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source', '@codexo/exojs-particles-source', '@codexo/exojs-vfx-source']
       : [],
-    define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
+    define: {
+      ...createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
+      __EXO_SPATIAL_CPU_PROFILE__: String(values['cpu-profile']),
+    },
     loader: { '.vert': 'text', '.frag': 'text', '.wgsl': 'text' },
     logLevel: 'silent',
   });
@@ -296,6 +315,7 @@ const compileThree = (): void => {
       write: false,
       metafile: true,
       sourcemap: 'external',
+      define: { __EXO_SPATIAL_CPU_PROFILE__: String(values['cpu-profile']) },
       logLevel: 'silent',
     });
 
@@ -396,11 +416,19 @@ try {
     report['baseline'] = provenance(baseline);
   }
 
+  if (previous !== null) {
+    report['previousCandidate'] = provenance(previous);
+  }
+
   if (scenarios.some(scenario => scenario.startsWith('2d-'))) {
     compile(candidate, 'candidate', 'core');
 
     if (baseline !== null) {
       compile(baseline, 'baseline', 'core');
+    }
+
+    if (previous !== null) {
+      compile(previous, 'previous', 'core');
     }
   }
 
@@ -409,6 +437,10 @@ try {
 
     if (baseline !== null) {
       compile(baseline, 'baseline', 'spatial');
+    }
+
+    if (previous !== null) {
+      compile(previous, 'previous', 'spatial');
     }
   }
 
@@ -445,7 +477,14 @@ try {
 
         for (const scenario of rotated) {
           for (const count of counts) {
-            const { arms, threeComparison } = planArms(backend, scenario, repeat, baseline !== null, threeModule !== null);
+            const { arms, threeComparison } = planArms(
+              backend,
+              scenario,
+              repeat,
+              baseline !== null,
+              threeModule !== null,
+              previous !== null,
+            );
 
             for (const arm of arms) {
               const cell: Cell = {
@@ -464,6 +503,11 @@ try {
                 pageErrors: [],
                 consoleErrors: [],
                 allocationProfile: null,
+                cpuProfile: null,
+                cpuProfileSummary: null,
+                cpuProfileClock: null,
+                hostActivityBefore: { loadAverage: loadavg(), freeMemory: freemem() },
+                hostActivityAfter: null,
               };
               cells.push(cell);
               save();
@@ -476,15 +520,22 @@ try {
                   cell.consoleErrors.push(item.text());
                 }
               });
-              const cdp = values['allocation-profile'] ? await context.newCDPSession(page) : null;
+              const cdp = values['allocation-profile'] || values['cpu-profile'] ? await context.newCDPSession(page) : null;
 
               try {
-                if (cdp !== null) {
+                if (cdp !== null && values['allocation-profile']) {
                   await cdp.send('HeapProfiler.startSampling', {
                     samplingInterval: 32768,
                     includeObjectsCollectedByMajorGC: true,
                     includeObjectsCollectedByMinorGC: true,
                   });
+                }
+
+                if (cdp !== null && values['cpu-profile']) {
+                  await cdp.send('Performance.enable');
+                  await cdp.send('Profiler.enable');
+                  await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
+                  await cdp.send('Profiler.start');
                 }
 
                 const config: BrowserSettings = {
@@ -528,7 +579,7 @@ try {
                   )
                   .catch(() => null);
               } finally {
-                if (cdp !== null) {
+                if (cdp !== null && values['allocation-profile']) {
                   try {
                     const profile = await cdp.send('HeapProfiler.stopSampling');
                     cell.allocationProfile = `${id}.allocation.json`;
@@ -539,6 +590,51 @@ try {
                   }
                 }
 
+                if (cdp !== null && values['cpu-profile']) {
+                  try {
+                    const { metrics } = await cdp.send('Performance.getMetrics');
+                    const navigationStart = metrics.find(metric => metric.name === 'NavigationStart')?.value;
+                    const timestamp = metrics.find(metric => metric.name === 'Timestamp')?.value;
+                    assert(navigationStart !== undefined && timestamp !== undefined, 'CPU profile monotonic clock metadata is missing.');
+                    cell.cpuProfileClock = {
+                      navigationStartUs: navigationStart * 1e6,
+                      timestampUs: timestamp * 1e6,
+                      pageNowMs: await page.evaluate(() => performance.now()),
+                    };
+                    const { profile } = await cdp.send('Profiler.stop');
+                    cell.cpuProfile = `${id}.cpuprofile`;
+                    writeFileSync(join(output, cell.cpuProfile), JSON.stringify(profile));
+                    const measured = cell.observation?.metadata['cpuProfileFrames'] as CpuFrameInterval[] | undefined;
+                    assert(Array.isArray(measured) && measured.length === frames, 'CPU profile measured frame windows are incomplete.');
+                    const windows = measured.map(frame => ({ startMs: frame.startMs, endMs: frame.observationMs ?? frame.endMs }));
+                    const phases = [...new Set(measured.flatMap(frame => frame.phases.map(phase => phase.name)))];
+                    const summary = {
+                      boundary: cell.observation?.metadata['cpuProfileBoundary'],
+                      samplingIntervalUs: 100,
+                      timingPerturbed: true,
+                      frames: measured.length,
+                      completeCapture: summarizeCpuProfile(profile),
+                      measuredFrames: summarizeCpuProfile(profile, windows, cell.cpuProfileClock.navigationStartUs),
+                      phases: Object.fromEntries(
+                        phases.map(name => [
+                          name,
+                          summarizeCpuProfile(
+                            profile,
+                            measured.flatMap(frame => frame.phases.filter(phase => phase.name === name)),
+                            cell.cpuProfileClock!.navigationStartUs,
+                          ),
+                        ]),
+                      ),
+                    };
+                    cell.cpuProfileSummary = `${id}.cpu-summary.json`;
+                    writeFileSync(join(output, cell.cpuProfileSummary), JSON.stringify(summary, null, 2));
+                  } catch (error) {
+                    cell.error = `${cell.error ?? ''} CPU sampling: ${message(error)}`;
+                    cell.status = 'failed';
+                  }
+                }
+
+                cell.hostActivityAfter = { loadAverage: loadavg(), freeMemory: freemem() };
                 await context.close();
                 save();
                 console.log(`${cell.status}: ${id}${cell.error === null ? '' : ` — ${cell.error}`}`);

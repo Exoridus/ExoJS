@@ -1,11 +1,141 @@
 import { describe, expect, test, vi } from 'vitest';
 
+import { Camera3D } from '#Camera3D';
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Matrix4 } from '#math/Matrix4';
+import { Sphere3 } from '#math/Sphere3';
 import { Node3D } from '#Node3D';
+import { PreparedLayer } from '#rendering/spatialRendering';
 
 describe('spatial execution storage boundaries', () => {
+  test('cached winding follows reflection, singular transforms, hierarchy changes and recycled slots', () => {
+    const geometry = createBox3D();
+    const population = new InstancedMesh3D(geometry);
+    const slot = population.add({ position: { x: 0, y: 0, z: 0 } });
+    const matrix = new Matrix4();
+    const initial = population._windingRevision;
+    population.setPositionFast(slot, 3, 4, 5);
+    expect(population._windingRevision).toBe(initial);
+    expect(population._windingData[slot]).toBe(0);
+
+    for (const [x, y, z, reflected] of [
+      [-2, 3, 4, 1],
+      [-2, -3, 4, 0],
+      [-1e-30, 1e30, 1e-20, 1],
+      [0, -3, 4, 0],
+    ] as const) {
+      const before = population._windingData[slot];
+      const version = population._windingRevision;
+      matrix.compose({ x: 4, y: 5, z: 6 }, { x: 0, y: 0.6, z: 0, w: 0.8 }, { x, y, z });
+      population.setMatrix(slot, matrix);
+      expect(population._windingRevision).toBe(version + (before === reflected ? 0 : 1));
+      expect(population._windingData[slot]).toBe(reflected);
+      expect(population.getDeterminant(slot) < 0).toBe(reflected === 1);
+    }
+
+    population.setMatrix(slot, new Matrix4());
+    population.setScale(-2, 3, 4);
+    population.syncWorldData();
+    expect(population._windingData[slot]).toBe(1);
+    population.remove(slot);
+    expect(population.add({ position: { x: 0, y: 0, z: 0 }, scale: { x: -1, y: 1, z: 1 } })).toBe(slot);
+    population.syncWorldData();
+    expect(population._windingData[slot]).toBe(0);
+    population.clear();
+    population.add({ position: { x: 0, y: 0, z: 0 } });
+    population.syncWorldData();
+    expect(population._windingData[0]).toBe(1);
+    population.destroy();
+    geometry.destroy();
+  });
+
+  test('world bounds conservatively enclose the Float32 basis at extreme scales and shear', () => {
+    const geometry = createBox3D();
+    const population = new InstancedMesh3D(geometry);
+    const slot = population.add({ position: { x: 0, y: 0, z: 0 } });
+    const matrix = new Matrix4();
+    const sphere = new Sphere3();
+    const scales = [0, 2 ** -149, 1e-30, 0.125, 1, 1e20, 1e38];
+
+    for (const scale of scales) {
+      for (let sample = 0; sample < 16; sample++) {
+        const basis: number[] = [];
+
+        for (let column = 0; column < 3; column++) {
+          for (let row = 0; row < 3; row++) {
+            const value = Math.fround(Math.sin(sample * 13 + column * 5 + row * 3) * scale);
+            matrix.elements[column * 4 + row] = value;
+            basis.push(value);
+          }
+        }
+
+        population.setMatrix(slot, matrix);
+        population.getInstanceWorldSphere(slot, sphere);
+        const reference = Math.hypot(...basis) * geometry.boundingRadius;
+        expect(Number.isFinite(sphere.radius)).toBe(true);
+        expect(sphere.radius).toBeGreaterThanOrEqual(reference);
+        expect(sphere.radius).toBeLessThanOrEqual(reference * (1 + 1e-14));
+      }
+    }
+
+    population.destroy();
+    geometry.destroy();
+  });
+
+  test('unculled selections reuse unchanged membership through transform and camera motion', () => {
+    const population = new InstancedMesh3D(createBox3D(), undefined, { frustumCulling: false });
+
+    for (let slot = 0; slot < 128; slot++) {
+      population.add({ position: { x: slot, y: 0, z: -slot } });
+    }
+
+    const camera = new Camera3D();
+    camera.sync();
+    const prepared = new PreparedLayer(population, population.textureBindings);
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    const selection = vi.spyOn(population, '_prepareVisibility');
+
+    for (let slot = 0; slot < 128; slot++) {
+      population.setPositionFast(slot, -slot, 2, slot);
+    }
+
+    camera.position.x = 2;
+    camera.sync();
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(false);
+    expect(selection).not.toHaveBeenCalled();
+    expect(prepared.mainCount).toBe(128);
+    expect(population.getInstanceWorldMatrix(127, new Matrix4()).elements[14]).toBe(127);
+    population.material.color = 0xff0000;
+    population.setColor(0, 0, 1, 0, 1);
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(false);
+    expect(selection).not.toHaveBeenCalled();
+    population.remove(63);
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    expect(Array.from(prepared.mainOrder.subarray(0, prepared.mainCount))).toEqual(
+      Array.from({ length: 128 }, (_, slot) => slot).filter(slot => slot !== 63),
+    );
+    population.material.transparency = 'sorted';
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    population.setPositionFast(0, 0, 0, -1000);
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    expect(prepared.mainOrder[0]).toBe(0);
+    population.frustumCulling = true;
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    population.visible = false;
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    expect(prepared.mainCount).toBe(0);
+    population.visible = true;
+    population.frustumCulling = false;
+    population.material.transparency = 'opaque';
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    population.geometry.destroy();
+    expect(prepared.prepare(camera, false, camera.frustum)).toBe(true);
+    expect(prepared.mainCount).toBe(0);
+    selection.mockRestore();
+    population.destroy();
+  });
+
   test('only casting billboards make the shadow selection camera-dependent', () => {
     const population = new InstancedMesh3D(createBox3D());
     const fixed = population.add({ position: { x: 0, y: 0, z: 0 }, flags: 32 });

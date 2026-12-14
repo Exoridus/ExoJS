@@ -8,6 +8,7 @@ import type { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { SpatialPreparation } from '#scene/SpatialPreparation';
+import { InstanceFlag } from '#spatialTypes';
 import { Sprite3D } from '#Sprite3D';
 
 const identity = (): number[] => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -422,6 +423,154 @@ describe('automatic retained spatial preparation', () => {
     prepared.release();
     root.destroy();
     geometry.destroy();
+  });
+
+  test('initial preparation retries a partial group without adding a second slot for the failed mesh', () => {
+    class FailingMesh extends Mesh3D {
+      public fail = true;
+
+      public override getRenderMatrix(out: Matrix4): Matrix4 {
+        if (this.fail) {
+          throw new Error('cold matrix unavailable');
+        }
+
+        return super.getRenderMatrix(out);
+      }
+    }
+
+    const root = new Node3D().setPosition(5, -2, 1);
+    const geometry = createBox3D();
+    const material = new Material3D({ color: 0x346789, opacity: 0.6 });
+    const broken = new FailingMesh(geometry, material).setPosition(2, 3, 4).setScale(-2, 0.5, 3);
+    root.addChild(new Mesh3D(geometry, material), broken, new Mesh3D(geometry, material).setPosition(4, 0, 0));
+    const prepared = SpatialPreparation.acquire(root);
+
+    try {
+      expect(() => prepared.prepare()).toThrow('cold matrix unavailable');
+      broken.fail = false;
+      prepared.prepare();
+      expectReference(root, prepared);
+      expect(prepared.layers).toHaveLength(1);
+      const layer = prepared.layers[0]!;
+      expect(layer.count).toBe(3);
+      expect(layer.activeCount).toBe(3);
+      expect(new Set([layer.getUserId(0), layer.getUserId(1), layer.getUserId(2)]).size).toBe(3);
+      prepared.prepare();
+      expect(prepared.metrics.nodesVisited).toBe(0);
+    } finally {
+      prepared.release();
+      root.destroy();
+      material.destroy();
+      geometry.destroy();
+    }
+  });
+
+  test('ordinary appearance changes preserve affine records while custom matrix providers refresh', () => {
+    class MaterialOffsetMesh extends Mesh3D {
+      public override getRenderMatrix(out: Matrix4): Matrix4 {
+        super.getRenderMatrix(out);
+        out.elements[12]! += this.material.emissive;
+
+        return out;
+      }
+    }
+
+    const root = new Node3D();
+    const geometry = createBox3D();
+    const material = new Material3D();
+    const ordinary = new Mesh3D(geometry, material).setPosition(1, 0, 0);
+    const custom = new MaterialOffsetMesh(geometry, material).setPosition(3, 0, 0);
+    root.addChild(ordinary, custom);
+    const prepared = SpatialPreparation.acquire(root);
+
+    try {
+      prepared.prepare();
+      const matrixWrites = vi.spyOn(prepared.layers[0]!, '_setPreparedMatrix');
+      const customMatrix = vi.spyOn(custom, 'getRenderMatrix');
+      material.emissive = 2.5;
+      prepared.prepare();
+      expect(matrixWrites).toHaveBeenCalledOnce();
+      expect(customMatrix).toHaveBeenCalledOnce();
+      expect(prepared.metrics.worldMatricesUpdated).toBe(0);
+      const data = prepared.layers[0]!.instanceData;
+      expect(data[3]).toBe(1);
+      expect(data[INSTANCE_FLOATS + 3]).toBe(5.5);
+      expect(data[22]).toBe(2.5);
+      expect(data[INSTANCE_FLOATS + 22]).toBe(2.5);
+    } finally {
+      prepared.release();
+      root.destroy();
+      material.destroy();
+      geometry.destroy();
+    }
+  });
+
+  test('destroying and replacing a sprite clears recycled appearance and preserves living member ownership', () => {
+    const root = new Node3D();
+    const oldImage = new Texture();
+    const stableImage = new Texture();
+    const newImage = new Texture();
+    const oldMaterial = new Material3D({ color: 0xff0000, unlit: true, emissive: 3, castShadow: true });
+    const stableMaterial = new Material3D({ color: 0x00ff00, castShadow: false });
+    const newMaterial = new Material3D({ color: 0x003366, opacity: 0.5, castShadow: false, emissive: 0.25, specular: 0.75 });
+    newMaterial.setUvTransform(0.25, 0.5, -0.75, 0.25);
+    const removed = new Sprite3D(oldImage, { material: oldMaterial, billboard: 'spherical', billboardRoll: Math.PI / 2 });
+    const stable = new Sprite3D(stableImage, { material: stableMaterial });
+    root.addChild(removed, stable);
+    const prepared = SpatialPreparation.acquire(root);
+
+    try {
+      prepared.prepare();
+      const layer = prepared.layers[0]!;
+      const removedId = layer.getUserId(0);
+      const stableId = layer.getUserId(1);
+      expect(layer.cameraDependent).toBe(true);
+      expect(layer.castShadow).toBe(true);
+      removed.destroy();
+      const replacement = new Sprite3D(newImage, { material: newMaterial, billboard: 'fixed', width: 3, height: 2 });
+      replacement.setPosition(7, 8, 9);
+      root.addChild(replacement);
+      prepared.prepare();
+      expect(prepared.layers[0]).toBe(layer);
+      expect(layer.activeCount).toBe(2);
+      expect(layer.count).toBe(2);
+      expect(layer.getUserId(0)).not.toBe(removedId);
+      expect(layer.getUserId(1)).toBe(stableId);
+      expect(layer.cameraDependent).toBe(false);
+      expect(layer.castShadow).toBe(false);
+      expect(layer.textureBindings.textures).toEqual([newImage, stableImage]);
+      const row = Array.from(layer.instanceData.subarray(12, INSTANCE_FLOATS));
+      expect(row).toEqual([
+        0,
+        Math.fround(linear(0x33)),
+        Math.fround(linear(0x66)),
+        0.5,
+        0.25,
+        0.5,
+        -0.75,
+        0.25,
+        0,
+        InstanceFlag.ReceiveShadow,
+        0.25,
+        0.75,
+      ]);
+      expect(prepared.metrics.membershipChanges).toBe(2);
+      expect(oldMaterial.destroyed).toBe(false);
+      expect(oldImage.destroyed).toBe(false);
+      newMaterial.opacity = 0.25;
+      prepared.prepare();
+      expect(layer.instanceData[15]).toBe(0.25);
+      expect(layer.getUserId(1)).toBe(stableId);
+    } finally {
+      prepared.release();
+      root.destroy();
+      oldMaterial.destroy();
+      stableMaterial.destroy();
+      newMaterial.destroy();
+      oldImage.destroy();
+      stableImage.destroy();
+      newImage.destroy();
+    }
   });
 
   test.each(['texture', 'render-texture'] as const)('sampler destruction invalidates warm material and sprite consumers: %s', kind => {

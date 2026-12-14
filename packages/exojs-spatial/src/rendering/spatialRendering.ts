@@ -58,38 +58,29 @@ class VisibilitySelection {
   public version = ++nextSelectionVersion;
   private readonly _planes = new Float64Array(24);
   private _dataVersion = -1;
-  private _materialVersion = -1;
   private _cameraVersion = -1;
   private _visible = false;
   private _cull = false;
+  private _sorted = false;
 
   public prepare(source: InstancedMesh3D, camera: Camera3D, shadow: boolean, frustum: Frustum | null): boolean {
-    const dataVersion = source.dataVersion;
-    const materialVersion = source.material.version;
-    const cameraVersion = shadow ? 0 : camera.version;
-    const visible = source.worldVisible;
+    const records = source.dataVersion;
     const cull = source.frustumCulling && frustum !== null;
+    const sorted = source.transparencyMode === 'sorted';
+    // Without culling or sorting, transforms cannot change the active slot stream.
+    const membershipOnly = !cull && !shadow && !sorted;
+    const dataVersion = membershipOnly ? source.membershipVersion : records;
+    const cameraVersion = !shadow && !membershipOnly ? camera.version : 0;
+    const visible = source.worldVisible && !source.geometry.destroyed && !source.material.destroyed;
     let unchanged =
       this._dataVersion === dataVersion &&
-      this._materialVersion === materialVersion &&
       this._cameraVersion === cameraVersion &&
       this._visible === visible &&
-      this._cull === cull;
+      this._cull === cull &&
+      this._sorted === sorted;
 
     if (cull) {
-      for (let index = 0; index < 6; index++) {
-        const plane = frustum.planes[index]!;
-        const offset = index * 4;
-        unchanged &&=
-          this._planes[offset] === plane.normal.x &&
-          this._planes[offset + 1] === plane.normal.y &&
-          this._planes[offset + 2] === plane.normal.z &&
-          this._planes[offset + 3] === plane.constant;
-        this._planes[offset] = plane.normal.x;
-        this._planes[offset + 1] = plane.normal.y;
-        this._planes[offset + 2] = plane.normal.z;
-        this._planes[offset + 3] = plane.constant;
-      }
+      unchanged = this._syncPlanes(frustum) && unchanged;
     }
 
     if (unchanged) {
@@ -119,12 +110,32 @@ class VisibilitySelection {
 
     this.count = count;
     this._dataVersion = dataVersion;
-    this._materialVersion = materialVersion;
     this._cameraVersion = cameraVersion;
     this._visible = visible;
     this._cull = cull;
+    this._sorted = sorted;
 
     return true;
+  }
+
+  private _syncPlanes(frustum: Frustum): boolean {
+    let unchanged = true;
+
+    for (let index = 0; index < 6; index++) {
+      const plane = frustum.planes[index]!;
+      const offset = index * 4;
+      unchanged &&=
+        this._planes[offset] === plane.normal.x &&
+        this._planes[offset + 1] === plane.normal.y &&
+        this._planes[offset + 2] === plane.normal.z &&
+        this._planes[offset + 3] === plane.constant;
+      this._planes[offset] = plane.normal.x;
+      this._planes[offset + 1] = plane.normal.y;
+      this._planes[offset + 2] = plane.normal.z;
+      this._planes[offset + 3] = plane.constant;
+    }
+
+    return unchanged;
   }
 }
 
@@ -141,7 +152,7 @@ export class PreparedLayer {
   public gpuShadow = false;
   public validatedDataVersion = -1;
   public validatedTextureCount = -1;
-  /** Handedness runs as flat [first, count, reflected] triples, reused while order and data are unchanged. */
+  /** Handedness runs as flat [first, count, reflected] triples, reused while order and winding are unchanged. */
   public readonly mainRuns: number[] = [];
   public readonly shadowRuns: number[] = [];
   public readonly runVersions = new Float64Array([-1, -1, -1, -1]);

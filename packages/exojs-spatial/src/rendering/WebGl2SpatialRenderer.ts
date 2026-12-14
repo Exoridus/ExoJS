@@ -382,6 +382,9 @@ export class WebGl2SpatialRenderer {
     }
 
     if (resource.dataVersion !== version) {
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       const full =
         resource.dataVersion < 0 || resource.consumptionVersion !== source.dirtyTracker.consumptionVersion || !source.dirtyTracker.hasDirty;
       const transformsOnly = !full && resource.appearanceVersion === source.appearanceVersion;
@@ -433,11 +436,6 @@ export class WebGl2SpatialRenderer {
     if (count === 0) {
       return;
     }
-
-    const gl = this._backend.context;
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 
     if (transformOnly) {
       this._uploadInstanceRectangle(data, start, 1, 1, 3);

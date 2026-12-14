@@ -5,7 +5,7 @@ import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
 import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
-import type { Node3D } from '#Node3D';
+import { Node3D } from '#Node3D';
 import { InstanceFlag } from '#spatialTypes';
 import { Sprite3D } from '#Sprite3D';
 
@@ -132,7 +132,6 @@ class MeshGroup {
   }
 }
 
-const origin = { x: 0, y: 0, z: 0 };
 const preparedRoots = new WeakMap<Node3D, SpatialPreparation>();
 
 /** Internal camera-independent scene compilation, shared by views borrowing the same root. */
@@ -772,7 +771,7 @@ export class SpatialPreparation {
       let slot: number;
 
       try {
-        slot = group.layer.add({ position: origin });
+        slot = group.layer._addPrepared();
       } catch (error) {
         group.releaseTexture(textureSlot);
         this._dirty(group);
@@ -823,7 +822,12 @@ export class SpatialPreparation {
     const renderVersion = mesh.renderRevision;
     const materialVersion = material.version;
 
-    if (entry.worldVersion !== worldVersion || entry.renderVersion !== renderVersion) {
+    // Custom matrix providers may depend on appearance; ordinary meshes use only their graph transform.
+    if (
+      entry.worldVersion !== worldVersion ||
+      (entry.renderVersion !== renderVersion &&
+        (mesh.getRenderMatrix !== Mesh3D.prototype.getRenderMatrix || mesh.getWorldMatrix !== Node3D.prototype.getWorldMatrix))
+    ) {
       this._writeMatrix(mesh, entry, worldVersion);
     }
 

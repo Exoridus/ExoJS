@@ -1,6 +1,6 @@
 import type { QualificationBackend, QualificationScenario } from './contracts.ts';
 
-export type QualificationArm = 'baseline' | 'candidate' | 'three-idiomatic' | 'three-ranges';
+export type QualificationArm = 'baseline' | 'previous' | 'candidate' | 'three-idiomatic' | 'three-ranges';
 
 export interface ArmPlan {
   readonly arms: readonly QualificationArm[];
@@ -14,9 +14,16 @@ export const planArms = (
   repeat: number,
   baseline: boolean,
   three: boolean,
+  previous = false,
 ): ArmPlan => {
   const threeComparison = three && backend === 'webgl2' && ['static', 'camera', 'sparse', 'full-dynamic'].includes(scenario);
-  const arms: QualificationArm[] = baseline ? ['baseline', 'candidate'] : ['candidate'];
+  const arms: QualificationArm[] = baseline ? ['baseline'] : [];
+
+  if (previous) {
+    arms.push('previous');
+  }
+
+  arms.push('candidate');
 
   if (threeComparison) {
     arms.push('three-idiomatic', 'three-ranges');

@@ -81,12 +81,14 @@ export class InstancedMesh3D extends Node3D {
   private _recordVersion = 0;
   private _appearanceVersion = 0;
   private _membershipVersion = 0;
+  private _windingVersion = 0;
   private _billboardCount = 0;
   private _shadowCasterCount = 0;
   private _data = new Float32Array(0);
   private _local = new Float32Array(0);
   private _centers = new Float64Array(0);
   private _active = new Uint8Array(0);
+  private _winding = new Uint8Array(0);
   private _ids = new Float64Array(0);
   private _localDirty = new Uint8Array(0);
   private _dirtySlots = new Uint32Array(0);
@@ -199,6 +201,18 @@ export class InstancedMesh3D extends Node3D {
     return this._membershipVersion;
   }
 
+  /** @internal Changes only when a synchronized instance changes handedness. */
+  public get _windingRevision(): number {
+    this.syncWorldData();
+
+    return this._windingVersion;
+  }
+
+  /** @internal Read-only cached handedness bytes; synchronize world data before reading. */
+  public get _windingData(): Uint8Array {
+    return this._winding;
+  }
+
   /** @internal Read-only native membership bytes; padding permits aligned GPU transfers. */
   public get activeData(): Uint8Array {
     return this._active;
@@ -302,6 +316,7 @@ export class InstancedMesh3D extends Node3D {
     this._local = grow(this._local, new Float32Array(capacity * 12));
     this._centers = grow(this._centers, new Float64Array(capacity * 4));
     this._active = grow(this._active, new Uint8Array(Math.ceil(capacity / 4) * 4));
+    this._winding = grow(this._winding, new Uint8Array(capacity));
     this._ids = grow(this._ids, new Float64Array(capacity));
     this._inherited = grow(this._inherited, new Uint8Array(capacity));
     this._localDirty = grow(this._localDirty, new Uint8Array(capacity));
@@ -330,21 +345,9 @@ export class InstancedMesh3D extends Node3D {
     matrix.compose(init.position, init.rotation ?? defaultRotation, init.scale ?? defaultScale);
     this._validateMatrix(matrix.elements);
     this._validateRecord(init);
-    const slot = this._free.length > 0 ? this._free[this._free.length - 1]! : this._count;
-    this.reserve(slot + 1);
-
-    if (this._free.length > 0) {
-      this._free.pop();
-    }
-
-    this._count = Math.max(this._count, slot + 1);
-    this._active[slot] = 1;
-    this._activeCount++;
-    this._membershipVersion++;
-    this._ids[slot] = init.userId ?? nextInstanceId++;
+    const slot = this._allocateSlot(init.userId);
     this.setMatrix(slot, matrix);
     const offset = slot * INSTANCE_FLOATS;
-    this._data[offset + 21] = 0;
     this.material.writeColor(this._data, offset + 12);
     const color = init.color;
 
@@ -374,6 +377,30 @@ export class InstancedMesh3D extends Node3D {
       (init.flags === undefined ? 4 : 0) |
       (init.emissive === undefined ? 8 : 0) |
       (init.specular === undefined ? 16 : 0);
+
+    return slot;
+  }
+
+  /** @internal Scene compilation fills the complete world record before exposing this slot. */
+  public _addPrepared(): number {
+    return this._allocateSlot();
+  }
+
+  private _allocateSlot(userId?: number): number {
+    const slot = this._free.length > 0 ? this._free[this._free.length - 1]! : this._count;
+    this.reserve(slot + 1);
+
+    if (this._free.length > 0) {
+      this._free.pop();
+    }
+
+    this._count = Math.max(this._count, slot + 1);
+    this._active[slot] = 1;
+    this._activeCount++;
+    this._membershipVersion++;
+    this._ids[slot] = userId ?? nextInstanceId++;
+    this._inherited[slot] = 0;
+    this._data[slot * INSTANCE_FLOATS + 21] = 0;
     this._orderDirty = true;
 
     return slot;
@@ -922,18 +949,25 @@ export class InstancedMesh3D extends Node3D {
   private _writeBounds(slot: number): void {
     const d = this._data;
     const output = slot * INSTANCE_FLOATS;
-    // Frobenius norm is a conservative singular-value bound, including shear from nested nonuniform TRS.
-    const scale = Math.hypot(
-      d[output]!,
-      d[output + 1]!,
-      d[output + 2]!,
-      d[output + 4]!,
-      d[output + 5]!,
-      d[output + 6]!,
-      d[output + 8]!,
-      d[output + 9]!,
-      d[output + 10]!,
-    );
+    const a = d[output]!;
+    const b = d[output + 1]!;
+    const c = d[output + 2]!;
+    const e = d[output + 4]!;
+    const f = d[output + 5]!;
+    const g = d[output + 6]!;
+    const i = d[output + 8]!;
+    const j = d[output + 9]!;
+    const k = d[output + 10]!;
+    // Float32 products cannot overflow or underflow a double. Round the
+    // Frobenius bound outward to cover summation, square-root and radius rounding.
+    const scale = Math.sqrt(a * a + b * b + c * c + e * e + f * f + g * g + i * i + j * j + k * k) * (1 + 4 * Number.EPSILON);
+    const reflected = a * (f * k - g * j) - e * (b * k - c * j) + i * (b * g - c * f) < 0 ? 1 : 0;
+
+    if (this._winding[slot] !== reflected) {
+      this._winding[slot] = reflected;
+      this._windingVersion++;
+    }
+
     const center = slot * 4;
     this._centers[center] = d[output + 3]!;
     this._centers[center + 1] = d[output + 7]!;

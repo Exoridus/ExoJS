@@ -340,6 +340,11 @@ export class Node3D implements ComponentRoot {
       throw new Error('A spatial hierarchy cannot contain a cycle.');
     }
 
+    // A leaf cannot contain its proposed parent, including during deep construction.
+    if (child._firstChild === null) {
+      return;
+    }
+
     for (let ancestor = this._parent; ancestor !== null; ancestor = ancestor._parent) {
       if (ancestor === child) {
         throw new Error('A spatial hierarchy cannot contain a cycle.');
