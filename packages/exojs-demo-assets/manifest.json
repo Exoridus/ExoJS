@@ -187,7 +187,7 @@
       "profile": "standard",
       "path": "models/wayfarer.glb",
       "bytes": 570084,
-      "sha256": "aac5820dfbe6d07719220410f90e8bb10bf09811ae6580a8d034d26b24e8679d",
+      "sha256": "ba8a91b478d9821cb904aef2f2ed257385c3b1680e1f14361d46699adc294218",
       "provenance": "exojs-wayfarer"
     },
     {
@@ -3711,7 +3711,7 @@
     {
       "path": "models/wayfarer.glb",
       "bytes": 570084,
-      "sha256": "aac5820dfbe6d07719220410f90e8bb10bf09811ae6580a8d034d26b24e8679d",
+      "sha256": "ba8a91b478d9821cb904aef2f2ed257385c3b1680e1f14361d46699adc294218",
       "role": "entry",
       "profile": "standard",
       "provenance": "exojs-wayfarer"

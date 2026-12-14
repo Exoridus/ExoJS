@@ -302,7 +302,7 @@ def apply_motion(rig, clip, phase):
             lift = max(0, (1 - phase) / .2)
         bones["Chest"].rotation_euler.y = -.13 * lift
         bones["Head"].rotation_euler.y = .18 * lift
-        bones["RightUpperArm"].rotation_euler.z = -1.6 * lift
+        bones["RightUpperArm"].rotation_euler.z = 2.0 * lift
         bones["RightForearm"].rotation_euler.x = -.5 * lift
         bones["RightHand"].rotation_euler.z = .35 * math.sin(math.tau * phase * 3) * lift
         bones["LeftForearm"].rotation_euler.x = -.25
