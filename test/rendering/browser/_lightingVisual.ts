@@ -12,6 +12,12 @@ const width = 480;
 const height = 270;
 const warmup = 16;
 const motionFrames = 24;
+const foreground = {
+  left: Math.floor(width * 0.28),
+  top: Math.floor(height * 0.6),
+  right: Math.ceil(width * 0.7),
+  bottom: Math.ceil(height * 0.9),
+};
 const captureCommands = commands as unknown as {
   writeLightingVisualEvidence(
     payload: LightingVisualPayload,
@@ -148,6 +154,25 @@ const captureRun = async (
             high = Math.max(high, data[index], data[index + 1], data[index + 2]);
           }
 
+          let warmForegroundPixels: number | null = null;
+
+          if (kind === 'vfx' && frame === warmup + 1) {
+            warmForegroundPixels = 0;
+
+            for (let y = foreground.top; y < foreground.bottom; y++) {
+              for (let x = foreground.left; x < foreground.right; x++) {
+                const index = (y * width + x) * 4;
+                const red = data[index];
+                const green = data[index + 1];
+                const blue = data[index + 2];
+
+                if (red >= 170 && green >= 70 && red >= green && green - blue >= 20) {
+                  warmForegroundPixels++;
+                }
+              }
+            }
+          }
+
           const motionIndex = frame > warmup + 1 ? frame - warmup - 2 : null;
           frames.push({
             phase: motionIndex === null ? (indirect ? 'indirect' : 'direct') : 'motion',
@@ -163,6 +188,7 @@ const captureRun = async (
                     : 'native scene motion',
             png,
             colorRange: high - low,
+            warmForegroundPixels,
           });
 
           if (!indirect || frame === warmup + 1 + motionFrames) {
@@ -302,6 +328,13 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
     expect(frames.every(frame => frame.colorRange > 25)).toBe(true);
     expect(frames[0].png).not.toBe(frames[1].png);
     expect(new Set(frames.filter(frame => frame.phase === 'motion').map(frame => frame.png)).size).toBeGreaterThan(1);
+
+    if (scene === 'vfx') {
+      for (const still of frames.filter(frame => frame.phase !== 'motion')) {
+        expect(still.warmForegroundPixels ?? 0).toBeGreaterThanOrEqual(4);
+      }
+    }
+
     completed = true;
   } catch (error) {
     errors.push(error instanceof Error ? error.message : String(error));
@@ -330,6 +363,15 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
         nativeReadback: 'Canvas capture and image-integrity inspection only; not a performance run.',
         cameraCutMotionIndex: 12,
         directLightFlashMotionIndices: scene === 'radiance-rooms' ? null : [16, 19],
+        foregroundEmissionAcceptance:
+          scene === 'vfx'
+            ? {
+                rectanglePixels: foreground,
+                minimumPixels: 4,
+                colorCriteria: ['R >= 170', 'G >= 70', 'R >= G', 'G - B >= 20'],
+                scope: 'Visible warm field in the first direct and indirect stills; this does not establish indirect-light quality.',
+              }
+            : null,
         visualAcceptance: 'pending human review',
       },
       adapter,

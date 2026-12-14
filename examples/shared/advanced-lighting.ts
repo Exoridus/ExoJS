@@ -278,6 +278,13 @@ export class AdvancedLightingScene extends Scene {
   }
 
   private _buildFire(): void {
+    // Keep the source in front of the central display prop. Its dense base is
+    // about 0.7 world units above the floor, just above the brazier rim.
+    const support = this.track(new LitMaterial3D({ color: 0x7d6152, specular: 0.12 }));
+    const stem = this.track(createCylinder3D(0.18, 0.34, 0.5, 16));
+    const bowl = this.track(createCylinder3D(0.55, 0.3, 0.2, 20));
+    this._mesh(stem, support, 0, 0.31, 3.8);
+    this._mesh(bowl, support, 0, 0.58, 3.8);
     const fluid = this.track(
       new FluidField({
         width: 64,
@@ -295,9 +302,10 @@ export class AdvancedLightingScene extends Scene {
     const surface = new Sprite3D(fire.texture, {
       width: 3.4,
       height: 3.4,
+      billboard: 'cylindrical',
       material: this.track(new UnlitMaterial3D({ transparency: 'cutout', emissive: 1.2, castShadow: false, cullMode: 'none' })),
     });
-    surface.setPosition(0, 0.2, 1.4);
+    surface.setPosition(0, 0.2, 3.8);
     this.world.addChild(surface);
     this._fluid = fluid;
     this._fire = fire;

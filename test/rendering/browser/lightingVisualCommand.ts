@@ -15,6 +15,7 @@ export interface LightingVisualFrame {
   readonly event: string;
   readonly png: string;
   readonly colorRange: number;
+  readonly warmForegroundPixels: number | null;
 }
 export interface LightingVisualPayload {
   readonly scene: LightingVisualScene;
@@ -138,6 +139,7 @@ export const writeLightingVisualEvidence = (
       motionIndex: frame.motionIndex,
       event: frame.event,
       colorRange: frame.colorRange,
+      warmForegroundPixels: frame.warmForegroundPixels,
     };
   });
   assert.equal(new Set(frames.map(frame => frame.file)).size, frames.length, 'Native capture names must be unique.');
