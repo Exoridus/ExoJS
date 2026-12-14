@@ -1,10 +1,12 @@
 /**
  * `DataTexture.commitRect` must reach the GPU through the WebGPU backend.
  *
- * `queue.writeTexture` reads the original typed-array view using a byte offset
- * and the full source row stride. The upload extent and destination `origin`
- * still describe only the dirty rectangle. Incorrect offsets, strides or
- * origins can silently show the wrong texels, and mock-device specs can only
+ * A partial upload cannot reuse the full-upload call: `queue.writeTexture`
+ * reads a tightly packed block, so the backend has to lift the dirty
+ * sub-region out of the row-major texture buffer, hand it the right
+ * `bytesPerRow`/`rowsPerImage`, and place it at the right `origin`. Every one
+ * of those is a silent-corruption bug when it is wrong - nothing throws, the
+ * texture simply shows the wrong texels - and the mock-device specs can only
  * check the bytes handed to the driver, not what the driver makes of them.
  *
  * Each case renders once to establish the texture on the GPU (a full upload),
@@ -132,7 +134,7 @@ describe('WebGPU uploads a partial DataTexture region', () => {
       expect(pixelAt(readWebGpuFrame(backend, CANVAS), 12, 12)).toEqual([...RED]);
 
       // Columns 8..15 of rows 8..15 - neither row-aligned nor full-width, so a
-      // wrong origin, stride or source offset shifts the block visibly.
+      // wrong origin, stride or pack offset shifts the block visibly.
       paintRect(texture, 8, 8, 8, 8, BLUE);
       texture.commitRect(8, 8, 8, 8);
 
@@ -168,8 +170,9 @@ describe('WebGPU uploads a partial DataTexture region', () => {
         return;
       }
 
-      // Full-width rows are contiguous in the source view. Their source stride
-      // equals the upload width, while the inset case above keeps a larger stride.
+      // Full-width rows are already contiguous in the row-major buffer, which
+      // lets the backend skip the packing copy entirely - the resulting texels
+      // must be identical either way.
       paintRect(texture, 0, 20, EDGE, 4, BLUE);
       texture.commitRect(0, 20, EDGE, 4);
 
