@@ -1826,12 +1826,17 @@ export class WebGpuBackend implements RenderBackend {
     return attachment;
   }
 
-  public submit(commandBuffer: GPUCommandBuffer): void {
+  /** Compute-only submissions pass false to preserve render-target content and mip state. */
+  public submit(commandBuffer: GPUCommandBuffer, writesTarget = true): void {
     // Reused one-slot batch: `submit` copies the list synchronously, and an
     // effect frame submits hundreds of times.
     this._submitBatch[0] = commandBuffer;
     this.device.queue.submit(this._submitBatch);
     this._accountant.recordQueueSubmission();
+
+    if (!writesTarget) {
+      return;
+    }
 
     if (this._renderTarget === this._rootRenderTarget) {
       this._hasPresentedFrame = true;

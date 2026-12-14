@@ -47,6 +47,7 @@ interface GlLayer {
   mainVersion: number;
   shadowVersion: number;
   dataVersion: number;
+  appearanceVersion: number;
   consumptionVersion: number;
   bytes: number;
 }
@@ -124,7 +125,7 @@ export class WebGl2SpatialRenderer {
         }
       }
 
-      if (frame.uniforms[35]! > 0) {
+      if (frame.uniforms[35]! > 0 && frame.renderShadow) {
         if (this._shadow?.width !== frame.shadowMapSize) {
           this._shadow?.destroy();
           this._shadow = new RenderTexture(frame.shadowMapSize, frame.shadowMapSize, { depth: true });
@@ -339,7 +340,7 @@ export class WebGl2SpatialRenderer {
     const gl = this._backend.context;
     const source = prepared.source;
     const data = source.instanceData;
-    const version = source.dataVersion;
+    const version = source.recordVersion;
     const capacity = Math.max(instancesPerRow, Math.ceil(source.capacity / instancesPerRow) * instancesPerRow);
 
     if (instanceTextureWidth > this._backend.maxTextureSize || capacity / instancesPerRow > this._backend.maxTextureSize) {
@@ -358,6 +359,7 @@ export class WebGl2SpatialRenderer {
         mainVersion: -1,
         shadowVersion: -1,
         dataVersion: -1,
+        appearanceVersion: -1,
         consumptionVersion: -1,
         bytes: 0,
       };
@@ -382,6 +384,7 @@ export class WebGl2SpatialRenderer {
     if (resource.dataVersion !== version) {
       const full =
         resource.dataVersion < 0 || resource.consumptionVersion !== source.dirtyTracker.consumptionVersion || !source.dirtyTracker.hasDirty;
+      const transformsOnly = !full && resource.appearanceVersion === source.appearanceVersion;
       const dirty = source.dirtyTracker.consume(source.count);
 
       if (full && source.count > 0) {
@@ -389,11 +392,12 @@ export class WebGl2SpatialRenderer {
       } else {
         for (let index = 0; index < dirty.count; index++) {
           const range = dirty.ranges[index]!;
-          this._uploadInstanceRange(data, range.start, range.count);
+          this._uploadInstanceRange(data, range.start, range.count, transformsOnly && range.count === 1);
         }
       }
 
       resource.dataVersion = version;
+      resource.appearanceVersion = source.appearanceVersion;
       resource.consumptionVersion = source.dirtyTracker.consumptionVersion;
     }
 
@@ -425,7 +429,7 @@ export class WebGl2SpatialRenderer {
     return resource;
   }
 
-  private _uploadInstanceRange(data: Float32Array, start: number, count: number): void {
+  private _uploadInstanceRange(data: Float32Array, start: number, count: number, transformOnly = false): void {
     if (count === 0) {
       return;
     }
@@ -434,6 +438,13 @@ export class WebGl2SpatialRenderer {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
+    if (transformOnly) {
+      this._uploadInstanceRectangle(data, start, 1, 1, 3);
+
+      return;
+    }
+
     let cursor = start;
     let remaining = count;
     const column = start % instancesPerRow;
@@ -459,15 +470,15 @@ export class WebGl2SpatialRenderer {
     }
   }
 
-  private _uploadInstanceRectangle(data: Float32Array, start: number, width: number, rows: number): void {
+  private _uploadInstanceRectangle(data: Float32Array, start: number, width: number, rows: number, texels = 6): void {
     const gl = this._backend.context;
-    const bytes = width * rows * instanceBytes;
+    const bytes = width * rows * texels * 16;
     gl.texSubImage2D(
       gl.TEXTURE_2D,
       0,
       (start % instancesPerRow) * 6,
       Math.floor(start / instancesPerRow),
-      width * 6,
+      width * texels,
       rows,
       gl.RGBA,
       gl.FLOAT,

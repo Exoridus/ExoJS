@@ -32,6 +32,7 @@ const cases = {
   'core-plus-spatial-math': `${pure}import {Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum} from '@codexo/exojs/spatial';globalThis.spatial={Vector3,Quaternion,Matrix4,Ray3,Plane3,Box3,Sphere3,Frustum};`,
   'core-plus-spatial-rendering': `${pure}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D};`,
   'core-plus-all-spatial': `${pure}import * as spatial from '@codexo/exojs/spatial';globalThis.spatial=spatial;`,
+  'core-plus-spatial-gpu': `${pure}import {Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D} from '@codexo/exojs/spatial';import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';globalThis.spatial={Node3D,Camera3D,Mesh3D,Material3D,InstancedMesh3D,SpatialView,createBox3D,gpuSpatialVisibility};`,
 };
 const measurements: Array<Record<string, unknown>> = [];
 const report: Record<string, unknown> = {
@@ -60,7 +61,9 @@ try {
     };
 
     for (const [name, code] of Object.entries(cases)) {
-      if (arm === 'baseline' && name !== 'core-2d') {
+      const gpuEntry = join(root, values.source ? 'packages/exojs-spatial/src/gpu.ts' : 'dist/esm/spatial/gpu.js');
+
+      if (name === 'core-plus-spatial-gpu' && !existsSync(gpuEntry)) {
         continue;
       }
 
@@ -79,6 +82,7 @@ try {
           '@codexo/exojs': join(root, values.source ? 'src/index.ts' : 'dist/esm/index.js'),
           '@codexo/exojs/renderer-sdk': join(root, values.source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
           '@codexo/exojs/spatial': join(root, values.source ? 'packages/exojs-spatial/src/index.ts' : 'dist/esm/spatial/index.js'),
+          '@codexo/exojs/spatial/gpu': gpuEntry,
         },
         conditions: values.source ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source'] : [],
         define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
@@ -101,6 +105,13 @@ try {
 
       if (name === 'core-plus-spatial-math') {
         assert(spatialShaderModules.length === 0, 'Math-only consumer emits spatial rendering or shaders.');
+      }
+
+      if (name !== 'core-plus-spatial-gpu') {
+        assert(
+          !modules.some(value => /WebGpuSpatialVisibility|spatialVisibility\.wgsl|gpuSpatialVisibility/.test(value.path)),
+          'Optional GPU visibility code leaked into an ordinary consumer.',
+        );
       }
 
       const measurement = {

@@ -4,6 +4,21 @@ import { PointLight3D } from '#PointLight3D';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 
 describe('spatial environment color admission', () => {
+  it('validates explicit directional shadow depth independently of its lateral extent', () => {
+    const environment = new SpatialEnvironment();
+    expect([environment.sun.shadowNear, environment.sun.shadowFar, environment.sun.shadowDistance]).toEqual([1, 68, 28]);
+    environment.sun.shadowDistance = 150;
+    environment.sun.shadowFar = 300;
+    expect(() => environment.validate()).not.toThrow();
+    environment.sun.shadowNear = 300;
+    expect(() => environment.validate()).toThrow(RangeError);
+    environment.sun.shadowNear = 1;
+    environment.sun.shadowFar = Infinity;
+    expect(() => environment.validate()).toThrow(RangeError);
+    environment.sun.shadowFar = 300;
+    environment.sun.shadowDistance = -1;
+    expect(() => environment.validate()).toThrow(RangeError);
+  });
   it('accepts finite HDR light colors and observes live point-light changes', () => {
     const environment = new SpatialEnvironment();
     const light = new PointLight3D({ color: [3, 0.5, 0] });

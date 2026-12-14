@@ -1,5 +1,4 @@
 import { type AnimationChannel, Rectangle, RenderTexture, type Spritesheet, Texture, TextureRegion } from '@codexo/exojs';
-import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 
 import type { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
@@ -8,6 +7,7 @@ import type { Geometry3D } from './Geometry3D';
 import { createQuad3D } from './geometryPrimitives';
 import { Material3D } from './Material3D';
 import { Mesh3D } from './Mesh3D';
+import { observeSpatialTexture, type SpatialTextureObservation } from './spatialTextureObserver';
 import type { BillboardMode } from './spatialTypes';
 import { refreshSpatialRegion } from './textureRegions';
 import { UnlitMaterial3D } from './UnlitMaterial3D';
@@ -66,7 +66,7 @@ export class Sprite3D extends Mesh3D {
   private _anchorY: number;
   private _billboard: BillboardMode;
   private _billboardRoll = 0;
-  private _releaseTexture: (() => void) | null = null;
+  private _textureObservation: SpatialTextureObservation | null = null;
   private _frame: Rectangle | null = null;
   private readonly _ownedSpriteMaterial: Material3D | null;
 
@@ -116,7 +116,7 @@ export class Sprite3D extends Mesh3D {
     const regionSource = value instanceof TextureRegion ? value : null;
     const region = regionSource === null ? null : refreshSpatialRegion(regionSource);
 
-    this._releaseTexture?.();
+    this._textureObservation?.release();
     this._regionSource = regionSource;
     this._region = region;
     this._texture = value instanceof TextureRegion ? value.texture : value;
@@ -127,6 +127,11 @@ export class Sprite3D extends Mesh3D {
 
   public get sampleTexture(): Texture | RenderTexture {
     return this._texture;
+  }
+
+  /** Native sampler destruction is visible before the resource's callbacks finish. @internal */
+  public get _textureDestroyed(): boolean {
+    return this._textureObservation?.destroyed ?? false;
   }
 
   public get region(): TextureRegion | null {
@@ -329,15 +334,15 @@ export class Sprite3D extends Mesh3D {
     try {
       super.destroy();
     } finally {
-      this._releaseTexture?.();
-      this._releaseTexture = null;
+      this._textureObservation?.release();
+      this._textureObservation = null;
 
       this._ownedSpriteMaterial?.destroy();
     }
   }
 
   private _watchTexture(): void {
-    this._releaseTexture = this._texture instanceof Texture ? observeTextureChanges(this, this._texture) : null;
+    this._textureObservation = observeSpatialTexture(this, this._texture);
   }
 
   private _assertSpriteAlive(): void {

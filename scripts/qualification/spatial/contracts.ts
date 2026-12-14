@@ -13,8 +13,14 @@ export const SPATIAL_SCENARIOS = [
   'full-dynamic',
   'graph-static',
   'graph-sparse',
+  'graph-full-dynamic',
   'hierarchy',
+  'hierarchy-static',
+  'hierarchy-sparse',
+  'hierarchy-deep',
+  'hierarchy-deep-static',
   'multi-view',
+  'multi-view-shadows',
   'culling',
   'materials',
   'texture-array',
@@ -42,6 +48,7 @@ export interface BrowserSettings {
   readonly gpuTiming: boolean;
   readonly comparison: boolean;
   readonly referenceMode: 'idiomatic' | 'ranges';
+  readonly visibility: 'auto' | 'cpu' | 'gpu';
 }
 
 export interface FrameObservation {
@@ -104,9 +111,19 @@ export const summarizeFrames = (samples: readonly FrameObservation[]): Record<st
   nativeGpuMemoryBytes: summarizeVfxSamples(samples.map(value => value.nativeGpuMemoryBytes)),
   jsHeapUsedBytes: summarizeVfxSamples(samples.map(value => value.jsHeapUsedBytes)),
   spatialDrawCalls: summarizeVfxSamples(samples.map(value => value.spatial?.drawCalls ?? null)),
-  visibleInstances: summarizeVfxSamples(samples.map(value => value.spatial?.visibleInstances ?? null)),
-  culledInstances: summarizeVfxSamples(samples.map(value => value.spatial?.culledInstances ?? null)),
+  visibleInstances: summarizeVfxSamples(
+    samples.map(value => (value.spatial?.visibilityCounts === 'gpu-pending' ? null : (value.spatial?.visibleInstances ?? null))),
+  ),
+  culledInstances: summarizeVfxSamples(
+    samples.map(value => (value.spatial?.visibilityCounts === 'gpu-pending' ? null : (value.spatial?.culledInstances ?? null))),
+  ),
   instanceUploadedBytes: summarizeVfxSamples(samples.map(value => value.spatial?.instanceUploadedBytes ?? null)),
   orderUploadedBytes: summarizeVfxSamples(samples.map(value => value.spatial?.orderUploadedBytes ?? null)),
+  visibilityCacheHits: summarizeVfxSamples(samples.map(value => value.spatial?.visibilityCacheHits ?? null)),
+  shadowCacheHits: summarizeVfxSamples(samples.map(value => value.spatial?.shadowCacheHits ?? null)),
+  gpuVisibilityDispatches: summarizeVfxSamples(samples.map(value => value.spatial?.gpuVisibilityDispatches ?? null)),
+  gpuVisibilityInstances: summarizeVfxSamples(samples.map(value => value.spatial?.gpuVisibilityInstances ?? null)),
+  gpuIndirectDrawCalls: summarizeVfxSamples(samples.map(value => value.spatial?.gpuIndirectDrawCalls ?? null)),
+  gpuVisibilityUploadedBytes: summarizeVfxSamples(samples.map(value => value.spatial?.gpuVisibilityUploadedBytes ?? null)),
   totalSpatialUploadedBytes: summarizeVfxSamples(samples.map(value => value.spatial?.totalUploadedBytes ?? null)),
 });

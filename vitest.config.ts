@@ -55,6 +55,7 @@ const aliasConfig = [
     find: '@codexo/exojs/vfx/lighting',
     replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/lighting/index.ts', import.meta.url)),
   },
+  { find: '@codexo/exojs/spatial/gpu', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gpu.ts', import.meta.url)) },
   { find: '@codexo/exojs/spatial', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/skeleton/spine', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/spine.ts', import.meta.url)) },

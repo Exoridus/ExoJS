@@ -4,6 +4,7 @@ import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/
 import { Frustum } from '#math/Frustum';
 import { type ClipDepthMode, Matrix4 } from '#math/Matrix4';
 import { Vector3 } from '#math/Vector3';
+import { sortDepthIndices } from '#rendering/sortDepthIndices';
 import {
   PreparedLayer,
   sceneUniformFloats,
@@ -11,7 +12,9 @@ import {
   type SpatialFrame,
   type SpatialFrameMetrics,
 } from '#rendering/spatialRendering';
+import { SpatialShadowCache } from '#rendering/SpatialShadowCache';
 import { writeSpatialPixelViewport } from '#rendering/spatialViewport';
+import type { SpatialVisibilityProvider } from '#rendering/spatialVisibility';
 import { WebGl2SpatialRenderer } from '#rendering/WebGl2SpatialRenderer';
 import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
 
@@ -44,6 +47,13 @@ export class SpatialRenderer {
     textureUploadedBytes: 0,
     totalUploadedBytes: 0,
     dirtyUploadRanges: 0,
+    visibilityCacheHits: 0,
+    shadowCacheHits: 0,
+    gpuVisibilityDispatches: 0,
+    gpuVisibilityInstances: 0,
+    gpuIndirectDrawCalls: 0,
+    gpuVisibilityUploadedBytes: 0,
+    visibilityCounts: 'cpu',
     gpuMemoryBytes: 0,
     cachedShaders: 0,
     cachedPipelines: 0,
@@ -78,10 +88,19 @@ export class SpatialRenderer {
   private readonly _gpu: WebGpuSpatialRenderer | null;
   private readonly _releases: Array<() => void> = [];
   private readonly _shadowMapSize: number;
+  private readonly _shadowCache = new SpatialShadowCache();
   private _destroyed = false;
   private _lost = false;
 
-  public constructor(backend: RenderBackend, options: { shadowMapSize?: number; webglWboit?: 'auto' | 'two-pass' } = {}) {
+  public constructor(
+    backend: RenderBackend,
+    options: {
+      shadowMapSize?: number;
+      webglWboit?: 'auto' | 'two-pass';
+      gpuVisibility?: SpatialVisibilityProvider;
+      gpuVisibilityThreshold?: number;
+    } = {},
+  ) {
     if (!(backend instanceof WebGl2Backend || backend instanceof WebGpuBackend)) {
       throw new TypeError('SpatialRenderer requires an ExoJS native backend.');
     }
@@ -106,7 +125,7 @@ export class SpatialRenderer {
     } else if (backend instanceof WebGpuBackend) {
       this.depthMode = 'webgpu';
       this._gl = null;
-      this._gpu = new WebGpuSpatialRenderer(backend, this.metrics);
+      this._gpu = new WebGpuSpatialRenderer(backend, this.metrics, options);
       this._releases.push(
         backend.onDeviceLost.subscribe(() => this._lose()),
         backend.onDeviceRestored.subscribe(() => {
@@ -135,6 +154,9 @@ export class SpatialRenderer {
         0;
     m.visibleInstances = m.culledInstances = m.sortedInstances = m.instanceUploadedBytes = m.orderUploadedBytes = 0;
     m.uniformUploadedBytes = m.textureUploadedBytes = m.totalUploadedBytes = m.dirtyUploadRanges = 0;
+    m.visibilityCacheHits = m.shadowCacheHits = m.gpuVisibilityDispatches = m.gpuVisibilityInstances = 0;
+    m.gpuIndirectDrawCalls = m.gpuVisibilityUploadedBytes = 0;
+    m.visibilityCounts = 'cpu';
     m.transparencyFallback = 'none';
     m.weightedExecution = 'disabled';
   }
@@ -176,6 +198,14 @@ export class SpatialRenderer {
     }
 
     this._prepareLayers(layers, textures, target, view.camera, shadows, weighted);
+    const hasShadow = this._shadow.length > 0;
+    const renderShadow = hasShadow && this._shadowCache.prepare(this._active, this._lightViewProjection, view.camera);
+
+    if (!hasShadow) {
+      this._shadowCache.invalidate();
+    } else if (!renderShadow) {
+      this.metrics.shadowCacheHits++;
+    }
 
     this._sortTransparent();
     this.metrics.sortedInstances += this._sortCount;
@@ -203,6 +233,9 @@ export class SpatialRenderer {
       clear: clear === null ? null : this._clear,
       viewport: this._viewport,
       shadowMapSize: this._shadowMapSize,
+      mainFrustum: view.camera.frustum,
+      shadowFrustum: this._lightFrustum,
+      renderShadow,
     };
 
     if (this._gl !== null) {
@@ -211,12 +244,38 @@ export class SpatialRenderer {
       this._gpu!.render(frame);
     }
 
+    if (hasShadow) {
+      this._shadowCache.commit();
+    }
+
     this.metrics.totalUploadedBytes =
       this.metrics.geometryUploadedBytes +
       this.metrics.instanceUploadedBytes +
       this.metrics.orderUploadedBytes +
       this.metrics.uniformUploadedBytes +
-      this.metrics.textureUploadedBytes;
+      this.metrics.textureUploadedBytes +
+      this.metrics.gpuVisibilityUploadedBytes;
+  }
+
+  /** @internal Reconcile the populations borrowed by a SpatialView's shared root. */
+  public _retainLayers(layers: readonly InstancedMesh3D[]): void {
+    for (const prepared of this._layers.values()) {
+      prepared.retained = false;
+    }
+
+    for (const layer of layers) {
+      const prepared = this._layers.get(layer);
+
+      if (prepared !== undefined) {
+        prepared.retained = true;
+      }
+    }
+
+    for (const [layer, prepared] of this._layers) {
+      if (!prepared.retained) {
+        this.disposeLayer(layer);
+      }
+    }
   }
 
   /** Release one population's GPU copies, preserving its CPU data and shared geometry. */
@@ -264,10 +323,12 @@ export class SpatialRenderer {
     // Draws have already been submitted; pooled CPU runs must not keep destroyed source buffers reachable.
     this._active.length = this._opaque.length = this._transparent.length = this._wboit.length = this._shadow.length = 0;
     this._runPool.length = this._runCount = this._sortCount = 0;
+    this._shadowCache.invalidate();
   }
 
   private _lose(): void {
     this._lost = true;
+    this._shadowCache.invalidate();
     this._gl?.reset();
     this._gpu?.reset();
   }
@@ -378,20 +439,25 @@ export class SpatialRenderer {
       prepared.textures = bindings;
       const layerIndex = this._active.length;
       this._active.push(prepared);
+      const gpu = this._gpu?.canUseGpuVisibility(layer, weighted) ?? false;
+      prepared.gpuMain = gpu;
+      this._prepareShadow(prepared, camera, shadows);
 
-      if (shadows && layer.castShadow) {
-        layer._prepareVisibility(camera, true, this._lightFrustum);
-        prepared.capture(true);
+      if (gpu) {
+        prepared.mainCount = layer.activeCount;
+        this._validateTextureSlots(prepared);
+        this.metrics.visibilityCounts = 'gpu-pending';
+        const runs = layer.transparencyMode === 'wboit' ? this._wboit : this._opaque;
+        this._pushRun(runs, prepared, 0, layer.count, false);
+        this._pushRun(runs, prepared, 0, layer.count, true);
 
-        if (prepared.shadowCount > 0) {
-          this._appendLayerRuns(this._shadow, prepared, true);
-        }
-      } else {
-        prepared.shadowCount = 0;
+        continue;
       }
 
-      layer.prepareVisibility(camera);
-      prepared.capture(false);
+      if (!prepared.prepare(camera, false, camera.frustum)) {
+        this.metrics.visibilityCacheHits++;
+      }
+
       this._validateTextureSlots(prepared);
       this.metrics.visibleInstances += prepared.mainCount;
       this.metrics.culledInstances += Math.max(0, layer.activeCount - prepared.mainCount);
@@ -411,6 +477,29 @@ export class SpatialRenderer {
       } else {
         this._appendLayerRuns(this._opaque, prepared, false);
       }
+    }
+  }
+
+  private _prepareShadow(prepared: PreparedLayer, camera: Camera3D, shadows: boolean): void {
+    const layer = prepared.source;
+    prepared.gpuShadow = prepared.gpuMain && shadows && layer.castShadow;
+
+    if (shadows && layer.castShadow) {
+      if (prepared.gpuShadow) {
+        prepared.shadowCount = layer.activeCount;
+        this._pushRun(this._shadow, prepared, 0, layer.count, false);
+        this._pushRun(this._shadow, prepared, 0, layer.count, true);
+      } else {
+        if (!prepared.prepare(camera, true, this._lightFrustum)) {
+          this.metrics.visibilityCacheHits++;
+        }
+
+        if (prepared.shadowCount > 0) {
+          this._appendLayerRuns(this._shadow, prepared, true);
+        }
+      }
+    } else {
+      prepared.shadowCount = 0;
     }
   }
 
@@ -480,34 +569,7 @@ export class SpatialRenderer {
 
   private _sortTransparent(): void {
     const count = this._sortCount;
-    let source = this._sortOrder;
-    let destination = this._sortScratch;
-
-    for (let width = 1; width < count; width *= 2) {
-      for (let left = 0; left < count; left += width * 2) {
-        const middle = Math.min(left + width, count);
-        const right = Math.min(left + width * 2, count);
-        let a = left;
-        let b = middle;
-        let output = left;
-
-        while (a < middle && b < right) {
-          destination[output++] = this._sortDepth[source[a]!]! >= this._sortDepth[source[b]!]! ? source[a++]! : source[b++]!;
-        }
-
-        while (a < middle) {
-          destination[output++] = source[a++]!;
-        }
-
-        while (b < right) {
-          destination[output++] = source[b++]!;
-        }
-      }
-
-      const swap = source;
-      source = destination;
-      destination = swap;
-    }
+    const source = sortDepthIndices(this._sortOrder, this._sortScratch, this._sortDepth, count);
 
     let cursor = 0;
 
@@ -564,7 +626,7 @@ export class SpatialRenderer {
   private _validateTextureSlots(prepared: PreparedLayer): void {
     const source = prepared.source;
     const available = prepared.textures.textureArray?.layers.length ?? Math.max(1, prepared.textures.textures.length);
-    const version = source.dataVersion;
+    const version = source.appearanceVersion;
 
     if (prepared.validatedDataVersion === version && prepared.validatedTextureCount === available) {
       return;
@@ -584,10 +646,18 @@ export class SpatialRenderer {
 
   private _updateLight(env: SpatialEnvironment): void {
     this._sunDirection.copy(env.sunDirection).normalize();
-    this._lightEye.copy(env.shadowTarget).addScaledVector(this._sunDirection, 28);
+    this._lightEye.copy(env.shadowTarget).addScaledVector(this._sunDirection, env.sun.shadowDistance);
     this._lightUp.set(0, Math.abs(this._sunDirection.y) > 0.96 ? 0 : 1, Math.abs(this._sunDirection.y) > 0.96 ? 1 : 0);
     this._lightView.makeLookAt(this._lightEye, env.shadowTarget, this._lightUp);
-    this._lightProjection.makeOrthographic(-env.shadowExtent, env.shadowExtent, -env.shadowExtent, env.shadowExtent, 1, 68, this.depthMode);
+    this._lightProjection.makeOrthographic(
+      -env.shadowExtent,
+      env.shadowExtent,
+      -env.shadowExtent,
+      env.shadowExtent,
+      env.sun.shadowNear,
+      env.sun.shadowFar,
+      this.depthMode,
+    );
     this._lightViewProjection.multiplyMatrices(this._lightProjection, this._lightView);
   }
 

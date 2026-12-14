@@ -99,16 +99,40 @@ fn normalizeSpatial(value: vec3<f32>, fallback: vec3<f32>) -> vec3<f32> {
   return scaled * inverseSqrt(dot(scaled, scaled));
 }
 
-fn spatialNormalMatrix(matrix: mat3x3<f32>) -> mat3x3<f32> {
-  let largest = max(max(abs(matrix[0]), abs(matrix[1])), abs(matrix[2]));
-  let maximum = max(max(largest.x, largest.y), largest.z);
-  if (maximum == 0.0) { return mat3x3<f32>(vec3<f32>(0.0), vec3<f32>(0.0), vec3<f32>(0.0)); }
-  let scaled = mat3x3<f32>(matrix[0] / maximum, matrix[1] / maximum, matrix[2] / maximum);
+fn spatialMaximum(value: vec3<f32>) -> f32 {
+  return max(max(abs(value.x), abs(value.y)), abs(value.z));
+}
+
+fn spatialColumn(value: vec3<f32>) -> vec3<f32> {
+  let maximum = spatialMaximum(value);
+  if (maximum == 0.0) { return vec3<f32>(0.0); }
+  return value / maximum;
+}
+
+fn spatialAxisOffset(position: f32, axis: vec3<f32>) -> f32 {
+  let maximum = spatialMaximum(axis);
+  if (maximum == 0.0) { return 0.0; }
+  return (position * maximum) * length(axis / maximum);
+}
+
+fn spatialNormal(matrix: mat3x3<f32>, normal: vec3<f32>) -> vec3<f32> {
+  let scales = vec3<f32>(spatialMaximum(matrix[0]), spatialMaximum(matrix[1]), spatialMaximum(matrix[2]));
+  let scaled = mat3x3<f32>(spatialColumn(matrix[0]), spatialColumn(matrix[1]), spatialColumn(matrix[2]));
   let c0 = cross(scaled[1], scaled[2]);
   let c1 = cross(scaled[2], scaled[0]);
   let c2 = cross(scaled[0], scaled[1]);
   let orientation = select(1.0, -1.0, dot(scaled[0], c0) < 0.0);
-  return mat3x3<f32>(c0 * orientation, c1 * orientation, c2 * orientation);
+  var weights = normalizeSpatial(normal, vec3<f32>(0.0));
+  if (all(scales > vec3<f32>(0.0))) {
+    // Scale only participating inverse-transpose columns. Unused tiny axes
+    // must not erase a valid normal through a common underflowing cofactor.
+    var reference = max(max(scales.x, scales.y), scales.z);
+    if (weights.x != 0.0) { reference = min(reference, scales.x); }
+    if (weights.y != 0.0) { reference = min(reference, scales.y); }
+    if (weights.z != 0.0) { reference = min(reference, scales.z); }
+    weights = weights * (vec3<f32>(reference) / max(scales, vec3<f32>(reference)));
+  }
+  return normalizeSpatial((c0 * weights.x + c1 * weights.y + c2 * weights.z) * orientation, vec3<f32>(0.0, 1.0, 0.0));
 }
 
 fn spatialVertexMain(in: VertexInput) -> VertexOutput {
@@ -116,11 +140,9 @@ fn spatialVertexMain(in: VertexInput) -> VertexOutput {
   let inst = instances[slot];
   let flags = i32(inst.materialMeta.y + 0.5);
   let instOrigin = vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w);
-  let orientation = select(1.0, -1.0, dot(inst.r0.xyz, cross(inst.r1.xyz, inst.r2.xyz)) < 0.0);
-  let sx = length(inst.r0.xyz) * orientation;
-  let sy = length(inst.r1.xyz);
+  let orientation = select(1.0, -1.0, dot(spatialColumn(inst.r0.xyz), cross(spatialColumn(inst.r1.xyz), spatialColumn(inst.r2.xyz))) < 0.0);
   let roll = f32(flags >> 6) * (6.283185307179586 / 65536.0);
-  let scaledPosition = in.position.xy * vec2<f32>(sx, sy);
+  let scaledPosition = vec2<f32>(spatialAxisOffset(in.position.x, inst.r0.xyz) * orientation, spatialAxisOffset(in.position.y, inst.r1.xyz));
   let billboardPosition = vec2<f32>(cos(roll) * scaledPosition.x - sin(roll) * scaledPosition.y,
     sin(roll) * scaledPosition.x + cos(roll) * scaledPosition.y);
 
@@ -145,9 +167,7 @@ fn spatialVertexMain(in: VertexInput) -> VertexOutput {
   } else {
     let m3 = mat3x3<f32>(inst.r0.xyz, inst.r1.xyz, inst.r2.xyz);
     worldPos = m3 * in.position + instOrigin;
-    let normalMat = spatialNormalMatrix(m3);
-    let transformedNormal = normalMat * in.normal;
-    worldNormal = normalizeSpatial(transformedNormal, vec3<f32>(0.0, 1.0, 0.0));
+    worldNormal = spatialNormal(m3, in.normal);
   }
 
   var out: VertexOutput;

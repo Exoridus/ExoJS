@@ -1,0 +1,28 @@
+import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+
+import type { InstancedMesh3D } from '#InstancedMesh3D';
+import type { Frustum } from '#math/Frustum';
+
+import type { PreparedLayer, SpatialFrameMetrics } from './spatialRendering';
+
+/** Optional native visibility implementation. The renderer owns each created executor. */
+export interface SpatialVisibilityProvider {
+  supports(device: GPUDevice, source: InstancedMesh3D): boolean;
+  create(backend: WebGpuBackend, metrics: SpatialFrameMetrics): SpatialVisibilityExecutor;
+}
+
+/** Four aligned order regions and matching 20-byte indexed indirect commands. */
+export interface SpatialVisibilitySelection {
+  readonly order: GPUBuffer;
+  readonly indirect: GPUBuffer;
+  readonly stride: number;
+}
+
+/** An executor borrows the backend and instance records and owns its visibility resources. */
+export interface SpatialVisibilityExecutor {
+  beginFrame(main: Frustum, shadow: Frustum): void;
+  prepare(prepared: PreparedLayer, instance: GPUBuffer, renderShadow: boolean): SpatialVisibilitySelection;
+  dispatch(): void;
+  disposeLayer(source: InstancedMesh3D): void;
+  destroy(): void;
+}

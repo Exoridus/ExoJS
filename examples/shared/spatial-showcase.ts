@@ -3,6 +3,7 @@ import {
   Color,
   Graphics,
   type InteractionEvent,
+  Keyboard,
   Label,
   type Pointer,
   type RenderingContext,
@@ -24,6 +25,7 @@ import {
   type SpatialPickOptions,
   type SpatialPickResult,
   SpatialView,
+  type SpatialViewOptions,
 } from '@codexo/exojs/spatial';
 
 /** Explicit native backend selection for reproducible Playground captures; ordinary visits use auto. */
@@ -91,8 +93,11 @@ export abstract class SpatialShowcaseScene extends Scene {
   protected yaw = 0.64;
   protected pitch = 0.56;
   protected distance = 33;
+  protected minimumDistance = 12;
+  protected maximumDistance = 65;
   protected targetY = 1;
   protected readonly pickOptions: SpatialPickOptions = {};
+  protected readonly viewOptions: Partial<SpatialViewOptions> = {};
   protected abstract readonly heading: string;
   protected abstract readonly subtitle: string;
   protected abstract readonly instructions: string;
@@ -114,7 +119,11 @@ export abstract class SpatialShowcaseScene extends Scene {
     this.orbitPointer = null;
   };
   private readonly onWheel = (_x: number, y: number): void => {
-    this.distance = Math.max(12, Math.min(65, this.distance * Math.exp(y * 0.001)));
+    this.distance = Math.max(this.minimumDistance, Math.min(this.maximumDistance, this.distance * Math.exp(y * 0.001)));
+
+    if (this.camera.projection === 'orthographic') {
+      this.camera.orthoHeight = 2 * this.distance * Math.tan(this.camera.fovY / 2);
+    }
   };
   private readonly onDown = (event: InteractionEvent): void => {
     if (event.button === 2) {
@@ -148,6 +157,7 @@ export abstract class SpatialShowcaseScene extends Scene {
         clear: new Color(0x567d84),
         present: false,
         shadowMapSize: 1024,
+        ...this.viewOptions,
       }),
     );
     this.root.addChild(this.view.display);
@@ -167,16 +177,23 @@ export abstract class SpatialShowcaseScene extends Scene {
     heading.setPosition(28, 44);
     const subtitle = new Label(this.subtitle, { fontSize: 14, fillColor: new Color(0xe0e8dd) });
     subtitle.setPosition(30, 91);
-    const instructions = new Label(this.instructions, { fontSize: 12, fillColor: new Color(0xc8d7cb) });
+    const instructions = new Label(`${this.instructions} · Space pause`, { fontSize: 12, fillColor: new Color(0xc8d7cb) });
     instructions.setPosition(30, 682);
     this.status.setPosition(30, 661);
     this.ui.addChild(eyebrow, heading, subtitle, instructions, this.status);
-    this.command('Pause', 1038, () => {
+    const pause = this.command('Pause', 1038, () => {
       this.playing = !this.playing;
+      pause.label = this.playing ? 'Pause' : 'Resume';
+    });
+    this.inputs.onStart(Keyboard.Space, () => {
+      // Space controls playback even while a canvas button holds keyboard focus.
+      this.app.interaction.blur();
+      this.playing = !this.playing;
+      pause.label = this.playing ? 'Pause' : 'Resume';
     });
     this.command('Camera', 1142, () => {
       this.camera.projection = this.camera.projection === 'perspective' ? 'orthographic' : 'perspective';
-      this.camera.orthoHeight = 24;
+      this.camera.orthoHeight = 2 * this.distance * Math.tan(this.camera.fovY / 2);
     });
     this.buildWorld();
     this.camera.setOrbit(this.yaw, this.pitch, this.distance, 0, this.targetY, 0);
@@ -244,7 +261,11 @@ export abstract class SpatialShowcaseScene extends Scene {
       const metrics = this.view.metrics;
 
       if (metrics !== null) {
-        this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  ${metrics.visibleInstances.toLocaleString()} visible  ·  ${metrics.drawCalls} draws  ·  ${(metrics.instanceUploadedBytes / 1024).toFixed(1)} KiB instance updates  ·  shared scene preparation`;
+        const visibility =
+          metrics.visibilityCounts === 'gpu-pending'
+            ? 'visible count stays on the device'
+            : `${metrics.visibleInstances.toLocaleString()} visible`;
+        this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  ${visibility}  ·  ${metrics.drawCalls} draws  ·  ${(metrics.instanceUploadedBytes / 1024).toFixed(1)} KiB instance updates  ·  shared scene preparation`;
       }
     }
   }

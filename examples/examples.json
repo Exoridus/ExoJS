@@ -1916,6 +1916,30 @@
   ],
   "spatial": [
     {
+      "slug": "retained-archipelago",
+      "path": "spatial/retained-archipelago.js",
+      "language": "typescript",
+      "title": "The Lantern Archipelago",
+      "description": "Explore 49 hierarchical districts with ordinary mesh parents, independently animated windmills and pixel keepers. Compare sparse and broad changes, inspect incremental preparation, and watch a synchronized map reuse the same directional shadow result.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "retention", "hierarchy", "multi-view", "shadows", "hd2d"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "gpu-crystal-dunes",
+      "path": "spatial/gpu-crystal-dunes.js",
+      "language": "typescript",
+      "title": "The Luminous Expanse",
+      "description": "Orbit a persistent landscape of 16,384 to 100,000 crystals. Compare native CPU visibility with optional WebGPU compute and indirect draws, inspect upload traffic, and cull distant districts without a rendering readback. WebGL2 uses the same scene through its native CPU path.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "instancing", "culling", "webgpu", "indirect"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "hd2d-adventure",
       "path": "spatial/hd2d-adventure.js",
       "language": "typescript",
@@ -1936,7 +1960,7 @@
       "backend": "core",
       "featured": true,
       "tags": ["spatial", "3d", "instancing", "picking", "multi-view"],
-      "capabilities": ["pointer"],
+      "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },
     {
@@ -1948,7 +1972,7 @@
       "backend": "core",
       "featured": true,
       "tags": ["spatial", "3d", "physics", "vfx", "fluid"],
-      "capabilities": ["pointer"],
+      "capabilities": ["pointer", "keyboard"],
       "level": "advanced",
       "notes": [
         "The physics and fluid simulation are explicitly planar (XZ), not general 3D physics or volumetric fluid.",

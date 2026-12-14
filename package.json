@@ -150,6 +150,11 @@
       "types": "./dist/esm/spatial/index.d.ts",
       "import": "./dist/esm/spatial/index.js",
       "default": "./dist/esm/spatial/index.js"
+    },
+    "./spatial/gpu": {
+      "types": "./dist/esm/spatial/gpu.d.ts",
+      "import": "./dist/esm/spatial/gpu.js",
+      "default": "./dist/esm/spatial/gpu.js"
     }
   },
   "imports": {

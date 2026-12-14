@@ -15,8 +15,10 @@ import {
   TextureArray3D,
   Vector3,
 } from '@codexo/exojs/spatial';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
 
 import { fail, installMeasurement, observation, type SceneMeasurements, settings, startScene } from './browser-common.ts';
+import { createHierarchyGroups, HIERARCHY_GROUP_CAPACITY, updateHierarchyGroups } from './hierarchy-workload.ts';
 import type { HybridLoad } from './hybrid-load.ts';
 
 interface Item {
@@ -44,6 +46,12 @@ const additiveMetricKeys = [
   'geometryUploadedBytes',
   'totalUploadedBytes',
   'dirtyUploadRanges',
+  'visibilityCacheHits',
+  'shadowCacheHits',
+  'gpuVisibilityDispatches',
+  'gpuVisibilityInstances',
+  'gpuIndirectDrawCalls',
+  'gpuVisibilityUploadedBytes',
 ] as const;
 
 class SpatialBenchmarkScene extends Scene {
@@ -75,17 +83,21 @@ class SpatialBenchmarkScene extends Scene {
     const started = performance.now();
     const scenario = settings.scenario;
     const transparent = scenario === 'sorted' || scenario === 'wboit';
+    const hierarchy = scenario.startsWith('hierarchy');
+    const ancestorDepth = scenario.startsWith('hierarchy-deep') ? 64 : 0;
+    const shadows = scenario === 'shadows' || scenario === 'multi-view-shadows';
     const graph =
       scenario === 'graph-static' ||
       scenario === 'graph-sparse' ||
-      scenario === 'hierarchy' ||
+      scenario === 'graph-full-dynamic' ||
+      hierarchy ||
       scenario === 'materials' ||
       scenario === 'graph-churn';
     const columns = Math.ceil(Math.sqrt(settings.count));
     const spacing = transparent ? 0.8 : 1.25;
     this._extent = columns * spacing;
     this._geometry = this.track(transparent ? createQuad3D(1.2, 1.2, { centeredY: true }) : createBox3D(0.75, 0.75, 0.75, { aoBottom: 1 }));
-    this._environment.shadowEnabled = scenario === 'shadows';
+    this._environment.shadowEnabled = shadows;
     this._environment.shadowExtent = this._extent;
     this._environment.sunIntensity = 1;
     this._environment.ambientIntensity = 0.45;
@@ -97,7 +109,7 @@ class SpatialBenchmarkScene extends Scene {
         this.track(
           new Material3D({
             color: index === 0 ? 0x62c69b : 0x444444 + ((index * 0x17652b) & 0xaaaaaa),
-            unlit: scenario !== 'shadows',
+            unlit: !shadows,
             transparency: transparent ? scenario : 'opaque',
             opacity: transparent ? 0.48 : 1,
             cullMode: transparent ? 'none' : 'back',
@@ -132,6 +144,7 @@ class SpatialBenchmarkScene extends Scene {
       population = new InstancedMesh3D(this._geometry, this._material, {
         initialCapacity: settings.count,
         frustumCulling: !settings.comparison,
+        visibility: settings.visibility,
       });
       this._world.addChild(population);
     }
@@ -156,12 +169,8 @@ class SpatialBenchmarkScene extends Scene {
       population.textureBindings = { textures: [], textureArray: array };
     }
 
-    if (scenario === 'hierarchy') {
-      for (let index = 0; index < Math.ceil(settings.count / 128); index++) {
-        const group = new Node3D();
-        this._groups.push(group);
-        this._world.addChild(group);
-      }
+    if (hierarchy) {
+      this._groups.push(...createHierarchyGroups(this._world, settings.count, ancestorDepth));
     }
 
     for (let index = 0; index < settings.count; index++) {
@@ -172,7 +181,7 @@ class SpatialBenchmarkScene extends Scene {
 
       if (graph) {
         const mesh = new Mesh3D(this._geometry, materials[index % materials.length]).setPosition(x, y, z);
-        (scenario === 'hierarchy' ? this._groups[Math.floor(index / 128)] : this._world).addChild(mesh);
+        (hierarchy ? this._groups[Math.floor(index / HIERARCHY_GROUP_CAPACITY)] : this._world).addChild(mesh);
         item.node = mesh;
       } else if (population !== null) {
         item.slot = population.add({ position: { x, y, z }, texSlot: scenario === 'texture-array' ? index % 16 : 0 });
@@ -181,7 +190,7 @@ class SpatialBenchmarkScene extends Scene {
       this._items.push(item);
     }
 
-    if (scenario === 'shadows') {
+    if (shadows) {
       const groundGeometry = this.track(createBox3D(this._extent + 2, 0.15, this._extent + 2, { aoBottom: 1 }));
       const groundMaterial = this.track(new Material3D({ color: 0xa2a8b2, unlit: false }));
       this._world.addChild(new Mesh3D(groundGeometry, groundMaterial).setPosition(0, -0.5, 0));
@@ -191,7 +200,7 @@ class SpatialBenchmarkScene extends Scene {
       this._hybrid = new this._hybridConstructor(this, this._world, this._extent);
     }
 
-    const viewCount = scenario === 'multi-view' ? 2 : 1;
+    const viewCount = scenario === 'multi-view' || scenario === 'multi-view-shadows' ? 2 : 1;
 
     for (let index = 0; index < viewCount; index++) {
       const camera = this.track(new Camera3D({ fovY: (48 * Math.PI) / 180, near: 0.1, far: Math.max(200, this._extent * 10) }));
@@ -209,6 +218,7 @@ class SpatialBenchmarkScene extends Scene {
           height: settings.height,
           environment: this._environment,
           shadowMapSize: 1024,
+          ...(settings.visibility === 'cpu' || gpuSpatialVisibility === undefined ? {} : { gpuVisibility: gpuSpatialVisibility }),
           clear: new Color(0x101827),
         }),
       );
@@ -231,9 +241,32 @@ class SpatialBenchmarkScene extends Scene {
       viewCount,
       representation: graph ? 'ordinary Mesh3D hierarchy' : 'native InstancedMesh3D',
       transparency: transparent ? scenario : 'opaque',
-      shadows: scenario === 'shadows',
+      shadows,
       shadowMapSize: 1024,
-      mutationPattern: '1% scattered; stride 97, phase stride 131',
+      mutationPattern: hierarchy
+        ? scenario.endsWith('static')
+          ? 'unchanged hierarchy'
+          : scenario === 'hierarchy-sparse'
+            ? '1% parent groups, contiguous selections with phase stride 131'
+            : 'all parent groups'
+        : scenario === 'full-dynamic' || scenario === 'graph-full-dynamic'
+          ? 'all leaf transforms'
+          : '1% scattered; stride 97, phase stride 131 where mutations are enabled',
+      hierarchyGroups: this._groups.length,
+      hierarchyAncestorDepth: ancestorDepth,
+      hierarchyGroupCapacity: hierarchy ? HIERARCHY_GROUP_CAPACITY : null,
+      hierarchyLastGroupCount: hierarchy ? ((settings.count - 1) % HIERARCHY_GROUP_CAPACITY) + 1 : null,
+      hierarchyMutatedGroupsPerFrame:
+        scenario === 'hierarchy-sparse'
+          ? Math.max(1, Math.floor(this._groups.length * 0.01))
+          : scenario === 'hierarchy' || scenario === 'hierarchy-deep'
+            ? this._groups.length
+            : 0,
+      allocationStrategy: graph ? 'ordinary node construction' : 'preallocated instance slots',
+      requestedVisibility: settings.visibility,
+      gpuVisibilityAvailable: gpuSpatialVisibility !== undefined,
+      populationVisibility: population === null ? null : (population.visibility ?? 'cpu'),
+      visibilityStrategyScope: 'Explicit instanced populations; prepared ordinary meshes use the runtime default.',
       geometryAoBottom: 1,
       materials: countMaterials,
       textureLayers: scenario === 'texture-array' ? 16 : 0,
@@ -241,7 +274,7 @@ class SpatialBenchmarkScene extends Scene {
       deterministicFrameState: true,
       culling: settings.comparison ? 'disabled in both compared engines' : 'per-instance frustum',
       gpuTimerBoundary:
-        'Last asynchronously resolved native frame; WebGL2 whole GL stream, WebGPU coordinated render passes (queue uploads excluded).',
+        'Last asynchronously resolved native frame; WebGL2 whole GL stream, WebGPU coordinated render passes (visibility compute and queue uploads excluded).',
     };
     installMeasurement(this, this._metrics, settings);
   }
@@ -251,15 +284,16 @@ class SpatialBenchmarkScene extends Scene {
     const frame = ++this._frame;
     const scenario = settings.scenario;
 
-    if (scenario === 'camera' || scenario === 'multi-view' || scenario === 'culling') {
+    if (scenario === 'camera' || scenario === 'multi-view' || scenario === 'multi-view-shadows' || scenario === 'culling') {
       for (const [index, view] of this._views.entries()) {
         view.camera.setOrbit(0.35 + index * 0.8 + Math.sin(frame * 0.013) * 0.12, 0.72, this._extent * 1.4);
       }
-    } else if (scenario === 'sparse' || scenario === 'graph-sparse' || scenario === 'full-dynamic') {
-      const count = scenario === 'full-dynamic' ? settings.count : Math.max(1, Math.floor(settings.count * 0.01));
+    } else if (scenario === 'sparse' || scenario === 'graph-sparse' || scenario === 'full-dynamic' || scenario === 'graph-full-dynamic') {
+      const full = scenario === 'full-dynamic' || scenario === 'graph-full-dynamic';
+      const count = full ? settings.count : Math.max(1, Math.floor(settings.count * 0.01));
 
       for (let index = 0; index < count; index++) {
-        const slot = scenario === 'full-dynamic' ? index : (frame * 131 + index * 97) % settings.count;
+        const slot = full ? index : (frame * 131 + index * 97) % settings.count;
         const item = this._items[slot];
         const y = item.y + Math.sin(frame * 0.041 + slot * 0.03) * 0.25;
 
@@ -271,10 +305,8 @@ class SpatialBenchmarkScene extends Scene {
           item.population.setMatrix(item.slot, this._matrix);
         }
       }
-    } else if (scenario === 'hierarchy') {
-      for (const [index, group] of this._groups.entries()) {
-        group.position.y = Math.sin(frame * 0.02 + index) * 0.3;
-      }
+    } else if (scenario === 'hierarchy' || scenario === 'hierarchy-sparse' || scenario === 'hierarchy-deep') {
+      updateHierarchyGroups(this._groups, frame, scenario === 'hierarchy-sparse');
     } else if (scenario === 'churn' || scenario === 'graph-churn') {
       const count = Math.max(1, Math.floor(settings.count * 0.01));
 
@@ -331,7 +363,13 @@ class SpatialBenchmarkScene extends Scene {
       }
 
       for (const key of additiveMetricKeys) {
-        this._metrics.spatial[key] += metrics[key];
+        if (typeof this._metrics.spatial[key] === 'number' && typeof metrics[key] === 'number') {
+          this._metrics.spatial[key] += metrics[key];
+        }
+      }
+
+      if (metrics.visibilityCounts === 'gpu-pending') {
+        this._metrics.spatial.visibilityCounts = 'gpu-pending';
       }
 
       this._metrics.spatial.gpuMemoryBytes = Math.max(this._metrics.spatial.gpuMemoryBytes, metrics.gpuMemoryBytes);

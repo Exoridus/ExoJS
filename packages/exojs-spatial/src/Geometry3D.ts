@@ -25,8 +25,8 @@ let nextGeometryId = 1;
 /** Indexed triangle geometry, shared by meshes and instance populations. Arrays are borrowed until replacement or destruction. */
 export class Geometry3D {
   public readonly id = nextGeometryId++;
-  public readonly onChanged = new Signal();
-  public readonly onDestroy = new Signal();
+  public readonly onChanged = Signal._createIndexed();
+  public readonly onDestroy = Signal._createIndexed();
   public readonly localBounds = new Box3();
   public readonly label: string;
   public readonly stride: number;

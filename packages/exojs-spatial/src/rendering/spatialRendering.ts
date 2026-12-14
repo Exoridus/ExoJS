@@ -1,7 +1,9 @@
 import { type RenderTexture, Texture } from '@codexo/exojs';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
+import type { Camera3D } from '#Camera3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
+import type { Frustum } from '#math/Frustum';
 import type { SpatialRenderView, SpatialTextureBindingSet } from '#spatialTypes';
 
 export const sceneUniformFloats = 132;
@@ -29,6 +31,14 @@ export interface SpatialFrameMetrics {
   textureUploadedBytes: number;
   totalUploadedBytes: number;
   dirtyUploadRanges: number;
+  visibilityCacheHits: number;
+  shadowCacheHits: number;
+  gpuVisibilityDispatches: number;
+  gpuVisibilityInstances: number;
+  gpuIndirectDrawCalls: number;
+  gpuVisibilityUploadedBytes: number;
+  /** CPU counts exclude populations whose visible count remains on the GPU. */
+  visibilityCounts: 'cpu' | 'gpu-pending';
   gpuMemoryBytes: number;
   /** Live native material shader identities; excludes fixed clear/composition helpers. Not reset per frame. */
   cachedShaders: number;
@@ -40,14 +50,95 @@ export interface SpatialFrameMetrics {
 export type DrawMode = 'opaque' | 'transparent' | 'shadow' | 'wboit';
 export const drawModeIndex: Readonly<Record<DrawMode, number>> = { opaque: 0, transparent: 1, wboit: 2, shadow: 3 };
 
+let nextSelectionVersion = 0;
+
+class VisibilitySelection {
+  public order = new Uint32Array(0);
+  public count = 0;
+  public version = ++nextSelectionVersion;
+  private readonly _planes = new Float64Array(24);
+  private _dataVersion = -1;
+  private _materialVersion = -1;
+  private _cameraVersion = -1;
+  private _visible = false;
+  private _cull = false;
+
+  public prepare(source: InstancedMesh3D, camera: Camera3D, shadow: boolean, frustum: Frustum | null): boolean {
+    const dataVersion = source.dataVersion;
+    const materialVersion = source.material.version;
+    const cameraVersion = shadow ? 0 : camera.version;
+    const visible = source.worldVisible;
+    const cull = source.frustumCulling && frustum !== null;
+    let unchanged =
+      this._dataVersion === dataVersion &&
+      this._materialVersion === materialVersion &&
+      this._cameraVersion === cameraVersion &&
+      this._visible === visible &&
+      this._cull === cull;
+
+    if (cull) {
+      for (let index = 0; index < 6; index++) {
+        const plane = frustum.planes[index]!;
+        const offset = index * 4;
+        unchanged &&=
+          this._planes[offset] === plane.normal.x &&
+          this._planes[offset + 1] === plane.normal.y &&
+          this._planes[offset + 2] === plane.normal.z &&
+          this._planes[offset + 3] === plane.constant;
+        this._planes[offset] = plane.normal.x;
+        this._planes[offset + 1] = plane.normal.y;
+        this._planes[offset + 2] = plane.normal.z;
+        this._planes[offset + 3] = plane.constant;
+      }
+    }
+
+    if (unchanged) {
+      return false;
+    }
+
+    const count = source._prepareVisibility(camera, shadow, frustum);
+    let changed = count !== this.count;
+
+    if (this.order.length < count) {
+      this.order = new Uint32Array(Math.max(count, this.order.length * 2, 64));
+      changed = true;
+    }
+
+    const order = source.orderIndices;
+
+    for (let index = 0; index < count; index++) {
+      if (this.order[index] !== order[index]) {
+        this.order[index] = order[index]!;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.version = ++nextSelectionVersion;
+    }
+
+    this.count = count;
+    this._dataVersion = dataVersion;
+    this._materialVersion = materialVersion;
+    this._cameraVersion = cameraVersion;
+    this._visible = visible;
+    this._cull = cull;
+
+    return true;
+  }
+}
+
 /** Retained CPU selections; world records remain owned by the instance population. */
 export class PreparedLayer {
+  public retained = false;
   public mainOrder = new Uint32Array(0);
   public shadowOrder = new Uint32Array(0);
   public mainCount = 0;
   public shadowCount = 0;
   public mainVersion = 0;
   public shadowVersion = 0;
+  public gpuMain = false;
+  public gpuShadow = false;
   public validatedDataVersion = -1;
   public validatedTextureCount = -1;
   /** Handedness runs as flat [first, count, reflected] triples, reused while order and data are unchanged. */
@@ -56,6 +147,8 @@ export class PreparedLayer {
   public readonly runVersions = new Float64Array([-1, -1, -1, -1]);
   public textures: SpatialTextureBindingSet;
   public release: (() => void) | null = null;
+  private readonly _mainSelections = new WeakMap<Camera3D, VisibilitySelection>();
+  private readonly _shadowSelection = new VisibilitySelection();
 
   public constructor(
     public readonly source: InstancedMesh3D,
@@ -64,46 +157,28 @@ export class PreparedLayer {
     this.textures = textures;
   }
 
-  public capture(shadow: boolean): void {
-    const source = this.source;
-    const count = source.visibleCount;
-    let target = shadow ? this.shadowOrder : this.mainOrder;
-    let changed = count !== (shadow ? this.shadowCount : this.mainCount);
+  /** Returns false when an unchanged selection is reused without scanning instances. */
+  public prepare(camera: Camera3D, shadow: boolean, frustum: Frustum | null): boolean {
+    let selection = shadow ? this._shadowSelection : this._mainSelections.get(camera);
 
-    if (target.length < count) {
-      target = new Uint32Array(Math.max(count, target.length * 2, 64));
-
-      if (shadow) {
-        this.shadowOrder = target;
-      } else {
-        this.mainOrder = target;
-      }
-
-      changed = true;
+    if (selection === undefined) {
+      selection = new VisibilitySelection();
+      this._mainSelections.set(camera, selection);
     }
 
-    const order = source.orderIndices;
-
-    for (let index = 0; index < count; index++) {
-      if (target[index] !== order[index]) {
-        changed = true;
-        target[index] = order[index]!;
-      }
-    }
+    const changed = selection.prepare(this.source, camera, shadow, frustum);
 
     if (shadow) {
-      this.shadowCount = count;
-
-      if (changed) {
-        this.shadowVersion++;
-      }
+      this.shadowOrder = selection.order;
+      this.shadowCount = selection.count;
+      this.shadowVersion = selection.version;
     } else {
-      this.mainCount = count;
-
-      if (changed) {
-        this.mainVersion++;
-      }
+      this.mainOrder = selection.order;
+      this.mainCount = selection.count;
+      this.mainVersion = selection.version;
     }
+
+    return changed;
   }
 }
 
@@ -126,6 +201,9 @@ export interface SpatialFrame {
   readonly clear: Float32Array | null;
   readonly viewport: { x: number; y: number; width: number; height: number };
   readonly shadowMapSize: number;
+  readonly mainFrustum: Frustum;
+  readonly shadowFrustum: Frustum;
+  readonly renderShadow: boolean;
 }
 
 /** Match Core's resolved sample association; numeric/opt-out straight textures stay straight. */

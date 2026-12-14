@@ -973,11 +973,16 @@ export class Texture {
     }
 
     this._isDestroying = true;
+    const errors: unknown[] = [];
 
     // Backends must finish queued draws before the resource becomes unbindable.
     try {
       for (const listener of [...this._destroyListeners]) {
-        listener();
+        try {
+          listener();
+        } catch (error) {
+          errors.push(error);
+        }
       }
     } finally {
       this._isDestroyed = true;
@@ -993,6 +998,10 @@ export class Texture {
       this._sourceMetadata = null;
       this._pixels = null;
       this._compressed = null;
+    }
+
+    if (errors.length > 0) {
+      throw errors[0];
     }
   }
 

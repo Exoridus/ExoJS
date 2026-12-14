@@ -215,4 +215,27 @@ describe('spatial hierarchy and transform ownership', () => {
     expect(events).toEqual(['child', 'first', 'second']);
     expect(() => root.onDestroy).toThrow('destroyed');
   });
+
+  test('deep subtree destruction batches structural propagation and releases the whole branch', () => {
+    const root = new Node3D();
+    const leaf = new Node3D();
+    let branch = leaf;
+
+    for (let depth = 0; depth < 20000; depth++) {
+      const parent = new Node3D();
+      parent.addChild(branch);
+      branch = parent;
+    }
+
+    root.addChild(branch);
+    let structuralNotifications = 0;
+    const release = root._observeStructure(() => structuralNotifications++);
+    branch.destroy();
+    expect(leaf.destroyed).toBe(true);
+    expect(branch.destroyed).toBe(true);
+    expect(root.children).toEqual([]);
+    expect(structuralNotifications).toBeLessThanOrEqual(2);
+    release();
+    root.destroy();
+  });
 });
