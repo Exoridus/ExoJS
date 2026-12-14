@@ -1252,7 +1252,7 @@ void test('all existing stage selections, coverage mode and JUnit names remain a
   assert.equal(plan.coverage, true);
   assert.deepEqual(
     plan.test.map(lane => lane.id),
-    ['unit', 'webgl', 'webgpu', 'firefox', 'bench'],
+    ['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'bench'],
   );
   assert.match(
     plan.test.find(lane => lane.id === 'unit')!.run,

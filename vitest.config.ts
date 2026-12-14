@@ -676,7 +676,7 @@ export default defineConfig({
                 firefoxUserPrefs: { ...FIREFOX_WEBGL2_PREFS },
               },
             }),
-            instances: [{ browser: 'firefox' }],
+            instances: [{ browser: 'firefox' as const }],
           },
         },
       })),
