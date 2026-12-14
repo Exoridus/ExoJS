@@ -424,10 +424,10 @@ export class AudioSystem {
     source: AudioGenerator,
     options?: PlayOptions & PlaybackPreparationOptions,
   ): PreparedPlayback<Voice | (Voice & Pausable & RatePitched)>;
-  public prepare<Source extends Playable & { _createPreparedVoice(system: AudioSystem, options: PlayOptions): Voice }>(
+  public prepare<Source extends Playable>(
     source: Source,
-    options?: Parameters<Source['_createPreparedVoice']>[1] & PlaybackPreparationOptions,
-  ): PreparedPlayback<ReturnType<Source['_createPreparedVoice']>>;
+    options?: Parameters<Source['createVoice']>[1] & PlaybackPreparationOptions,
+  ): PreparedPlayback<ReturnType<Source['createVoice']>>;
   public prepare(source: Playable, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
     this._assertLive('prepare');
     options.signal?.throwIfAborted();

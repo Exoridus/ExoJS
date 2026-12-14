@@ -3,6 +3,7 @@ import { type AssetFactory, AssetType, jsonSourceCodec, Sound } from '@codexo/ex
 import { audioInstrumentType } from './AudioInstrumentAssetType';
 import { AudioTimeline } from './AudioTimeline';
 import type { AudioTimelineOptions, AudioTimelineSource, AudioTimelineTrackOptions } from './audioTimelineTypes';
+import { awaitMusicalDependency } from './awaitMusicalDependency';
 import {
   musicalArray,
   musicalDocument,
@@ -18,8 +19,8 @@ import type { MusicalSequenceData } from './MusicalSequence';
 import { musicalSequenceType, readMusicalSequence } from './MusicalSequenceAssetType';
 import { sfzType } from './SfzAssetType';
 
-/** A declarative binding; resources are owned through the native Loader's dependency scope. */
-export interface AudioTimelineTrackData extends AudioTimelineTrackOptions {
+/** A declarative binding; identity comes from the score and resources use the Loader dependency scope. */
+export interface AudioTimelineTrackData extends Omit<AudioTimelineTrackOptions, 'id'> {
   readonly source: string;
   readonly type: 'sound' | 'instrument' | 'sfz';
 }
@@ -33,7 +34,7 @@ export interface AudioTimelineData extends Pick<AudioTimelineOptions, 'loop' | '
 }
 
 /** Loader integration for an authored timeline with directly bound samples and instruments. */
-export class AudioTimelineAssetType extends AssetType<unknown, AudioTimeline> {
+export class AudioTimelineAssetType extends AssetType<unknown, AudioTimeline, undefined, string> {
   public readonly id = audioTimelineFormat.id;
   public override readonly extensions = audioTimelineFormat.extensions;
   public override readonly _token = AudioTimeline;
@@ -88,10 +89,13 @@ export class AudioTimelineAssetType extends AssetType<unknown, AudioTimeline> {
         });
         const sequence =
           typeof document.sequence === 'string'
-            ? await context.dependencies.load({
-                type: musicalSequenceType,
-                source: resolveMusicalPath(musicalPath(document.sequence, context.source), context.source),
-              })
+            ? await awaitMusicalDependency(
+                context.dependencies.load({
+                  type: musicalSequenceType,
+                  source: resolveMusicalPath(musicalPath(document.sequence, context.source), context.source),
+                }),
+                context.signal,
+              )
             : readMusicalSequence(document.sequence, context.source);
 
         if (tracks.length !== sequence.tracks.length) {
@@ -102,21 +106,24 @@ export class AudioTimelineAssetType extends AssetType<unknown, AudioTimeline> {
 
         for (let offset = 0; offset < tracks.length; offset += 8) {
           context.signal?.throwIfAborted();
-          const batch = await Promise.all(
-            tracks.slice(offset, offset + 8).map(async track => {
-              const source = resolveMusicalPath(track.source, context.source);
-              let resource: AudioTimelineSource;
+          const batch = await awaitMusicalDependency(
+            Promise.all(
+              tracks.slice(offset, offset + 8).map(async track => {
+                const source = resolveMusicalPath(track.source, context.source);
+                let resource: AudioTimelineSource;
 
-              if (track.type === 'sound') {
-                resource = await context.dependencies.load({ type: Sound, source });
-              } else if (track.type === 'sfz') {
-                resource = await context.dependencies.load({ type: sfzType, source });
-              } else {
-                resource = await context.dependencies.load({ type: audioInstrumentType, source });
-              }
+                if (track.type === 'sound') {
+                  resource = await context.dependencies.load({ type: Sound, source });
+                } else if (track.type === 'sfz') {
+                  resource = await context.dependencies.load({ type: sfzType, source });
+                } else {
+                  resource = await context.dependencies.load({ type: audioInstrumentType, source });
+                }
 
-              return { ...track, source: resource };
-            }),
+                return { ...track, source: resource };
+              }),
+            ),
+            context.signal,
           );
           bindings.push(...batch);
         }

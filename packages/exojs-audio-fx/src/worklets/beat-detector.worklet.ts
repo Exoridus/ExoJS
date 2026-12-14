@@ -829,8 +829,14 @@ class BeatDetectorProcessor extends DisposableProcessor {
       // When phase support degrades, confirm an ACF drift against consecutive
       // attacks before correcting the phase clock. An expressive pattern can
       // move the ACF peak without changing the played pulse; preserve its PLL.
-      if (this._phaseConfidence < 0.65 && this._onsets.supportsPeriod((60 / fastTop.bpm) * this._sampleRate)) {
-        this._ibiSamples = (60 / fastTop.bpm) * this._sampleRate;
+      // The period correction must follow the observed tempo movement as well:
+      // a short, coincidentally regular run in jittered audio must not turn a
+      // rising ACF tempo into a slower PLL (or a falling tempo into a faster PLL).
+      const period = (60 / fastTop.bpm) * this._sampleRate;
+      const followsDrift = (this._ibiSamples - period) * (fastTop.bpm - oldBpm) > 0;
+
+      if (this._phaseConfidence < 0.65 && followsDrift && this._onsets.supportsPeriod(period)) {
+        this._ibiSamples = period;
 
         if (this._lastBeatSample >= 0) {
           this._updateLookahead(this._contextTimeAt(this._lastBeatSample));

@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 9,
+  "memberCount": 11,
   "counts": {
     "constructors": 1,
     "methods": 3,
-    "properties": 5,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: AudioInstrumentOptions): AudioInstrument",
+          "signature": "new(source: AudioInstrumentOptions | AudioRegion | Sound<string>): AudioInstrument",
           "signatureTokens": [
             {
               "text": "new",
@@ -41,7 +41,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "options",
+              "text": "source",
               "kind": "param"
             },
             {
@@ -51,6 +51,34 @@
             {
               "text": "AudioInstrumentOptions",
               "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioRegion",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sound",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -67,8 +95,8 @@
           ],
           "params": [
             {
-              "name": "options",
-              "type": "AudioInstrumentOptions",
+              "name": "source",
+              "type": "AudioInstrumentOptions | AudioRegion | Sound<string>",
               "optional": false
             }
           ],
@@ -333,6 +361,84 @@
             },
             {
               "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "seed",
+          "signature": "seed: number",
+          "signatureTokens": [
+            {
+              "text": "seed",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "selection",
+          "signature": "selection: NonNullable<\"random\" | \"round-robin\" | \"shuffle\" | undefined>",
+          "signatureTokens": [
+            {
+              "text": "selection",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NonNullable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"random\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"round-robin\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"shuffle\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
               "kind": "punctuation"
             }
           ],

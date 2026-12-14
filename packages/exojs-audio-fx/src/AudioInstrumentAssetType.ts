@@ -9,6 +9,7 @@ import {
   Sound,
 } from '@codexo/exojs';
 
+import { awaitMusicalDependency } from './awaitMusicalDependency';
 import {
   musicalArray,
   musicalDocument,
@@ -127,11 +128,15 @@ export class AudioInstrumentAssetType extends AssetType<unknown, AudioInstrument
 
         for (let first = 0; first < paths.length; first += 8) {
           context.signal?.throwIfAborted();
-          await Promise.all(
-            paths.slice(first, first + 8).map(async source => {
-              const sound = await context.dependencies.load({ type: Sound, source });
-              samples.set(source, sound);
-            }),
+          await awaitMusicalDependency(
+            Promise.all(
+              paths.slice(first, first + 8).map(async source => {
+                const sound = await context.dependencies.load({ type: Sound, source });
+                context.signal?.throwIfAborted();
+                samples.set(source, sound);
+              }),
+            ),
+            context.signal,
           );
         }
 

@@ -87,7 +87,7 @@ export interface SoundOptions<Sprites extends string = string> {
  * audio. Its names are only known statically when they are supplied, for
  * example from generated asset types: `new Sound<UiSprites>('ui.ogg', { sprites: 'ui.json' })`.
  */
-export interface PathSoundOptions<Sprites extends string = string> extends Omit<SoundOptions<Sprites>, 'sprites'> {
+export interface PathSoundOptions<Sprites extends string = string> extends Omit<SoundOptions<Sprites>, 'sprites' | 'sourceSampleRate'> {
   sprites?: Readonly<Record<Sprites, AudioSpriteClip>> | string;
 }
 
@@ -347,7 +347,14 @@ export class Sound<const Sprites extends string = string> implements Playable {
   /** A path creates an idle handle. An owning loader fills it when the sound is needed. */
   public constructor(source: string, options?: PathSoundOptions<Sprites>);
   public constructor(source?: AudioBuffer | null, options?: SoundOptions<Sprites>);
-  public constructor(source: AudioBuffer | string | null = null, options: PathSoundOptions<Sprites> = {}) {
+  public constructor(
+    source: AudioBuffer | string | null = null,
+    options: Omit<SoundOptions<Sprites>, 'sprites'> & Pick<PathSoundOptions<Sprites>, 'sprites'> = {},
+  ) {
+    if (typeof source === 'string' && options.sourceSampleRate !== undefined) {
+      throw new TypeError('Path-backed Sound sample rates are supplied by its loader.');
+    }
+
     this._audioBuffer = typeof source === 'string' ? null : source;
     this._sourceSampleRate = options.sourceSampleRate === undefined ? (this._audioBuffer?.sampleRate ?? null) : options.sourceSampleRate;
     this._validateSourceSampleRate(this._sourceSampleRate);

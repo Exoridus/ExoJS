@@ -37,6 +37,7 @@ export class AudioTimeline implements Playable {
   private readonly _instruments = new Map<AudioTimelineTrack, AudioInstrument>();
   private readonly _ownedInstruments = new Set<AudioInstrument>();
   private readonly _voices = new Set<AudioTimelinePlayback>();
+  private readonly _preparations = new Set<AbortController>();
   private _nextTrackId = 0;
   private _destroyed = false;
 
@@ -72,7 +73,19 @@ export class AudioTimeline implements Playable {
       throw new TypeError('An audio track binds a Sound, AudioRegion, or AudioInstrument.');
     }
 
-    const track = new AudioTimelineTrack(this, source, `track-${this._nextTrackId++}`, options);
+    let id = options.id;
+
+    if (id === undefined) {
+      do {
+        id = `track-${this._nextTrackId++}`;
+      } while (this._tracks.some(track => track.id === id));
+    }
+
+    if (typeof id !== 'string' || id.length === 0 || this._tracks.some(track => track.id === id)) {
+      throw new TypeError('An audio track identity must be nonempty and unique in its timeline.');
+    }
+
+    const track = new AudioTimelineTrack(this, source, id, options);
     const instrument =
       source instanceof AudioInstrument
         ? source
@@ -140,8 +153,8 @@ export class AudioTimeline implements Playable {
         const track = sequence.tracks[index]!;
         const direct = binding instanceof Sound || binding instanceof AudioRegion || binding instanceof AudioInstrument;
         const source = direct ? binding : binding.source;
-        const named = track.name === undefined ? {} : { name: track.name };
-        const trackOptions = direct ? named : { ...named, ...binding };
+        const metadata = { ...(track.name === undefined ? {} : { name: track.name }), ...(track.id === undefined ? {} : { id: track.id }) };
+        const trackOptions = direct ? metadata : { ...metadata, ...binding };
         timeline.addTrack(source, trackOptions)._import(track);
       }
 
@@ -156,13 +169,30 @@ export class AudioTimeline implements Playable {
   /** Resolve borrowed samples once. This never unlocks audio, creates a context, or starts notes. */
   public async prepare(options: PlaybackPreparationOptions = {}): Promise<this> {
     this._assertLive();
-    options.signal?.throwIfAborted();
-    await Promise.all([...new Set(this._instruments.values())].map(instrument => instrument.prepare(options)));
-    options.signal?.throwIfAborted();
-    this._assertLive();
-    this._snapshot();
+    const { signal } = options;
+    signal?.throwIfAborted();
+    const controller = new AbortController();
+    const abort = (): void => controller.abort(signal?.reason);
+    signal?.addEventListener('abort', abort, { once: true });
+    this._preparations.add(controller);
 
-    return this;
+    try {
+      await Promise.all(
+        [...new Set(this._instruments.values())].map(instrument => instrument.prepare({ ...options, signal: controller.signal })),
+      );
+      controller.signal.throwIfAborted();
+      this._assertLive();
+      this._snapshot();
+
+      return this;
+    } catch (error) {
+      controller.abort(error);
+
+      throw error;
+    } finally {
+      signal?.removeEventListener('abort', abort);
+      this._preparations.delete(controller);
+    }
   }
 
   /** @internal Capture the score when AudioSystem accepts a request, including scene deferral. */
@@ -212,6 +242,12 @@ export class AudioTimeline implements Playable {
 
     this._destroyed = true;
     const errors: unknown[] = [];
+
+    for (const preparation of this._preparations) {
+      preparation.abort(new Error('Audio timeline was destroyed while preparing its samples.'));
+    }
+
+    this._preparations.clear();
 
     for (const resource of [...this._voices, ...this._ownedInstruments]) {
       try {

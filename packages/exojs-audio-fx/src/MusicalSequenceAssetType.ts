@@ -77,7 +77,7 @@ export const readMusicalSequence = (input: unknown, source = ''): MusicalSequenc
 };
 
 /** Immutable authored scores use the existing Loader and contain no executable callbacks. */
-export class MusicalSequenceAssetType extends AssetType<unknown, MusicalSequence> {
+export class MusicalSequenceAssetType extends AssetType<unknown, MusicalSequence, undefined, string> {
   public readonly id = musicalSequenceFormat.id;
   public override readonly extensions = musicalSequenceFormat.extensions;
   public override readonly _token = MusicalSequence;

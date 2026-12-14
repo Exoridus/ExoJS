@@ -1,7 +1,7 @@
 {
-  "title": "MusicalSequencePlayerOptions",
-  "description": "",
-  "symbol": "MusicalSequencePlayerOptions",
+  "title": "MusicalPosition",
+  "description": "Zero-based bar and notated beat. A fractional beat denotes a subdivision.",
+  "symbol": "MusicalPosition",
   "kind": "interface",
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
@@ -18,8 +18,10 @@
       "id": "import",
       "title": "Import",
       "members": [],
-      "paragraphs": [],
-      "importLine": "import { MusicalSequencePlayerOptions } from '@codexo/exojs/audio-fx'",
+      "paragraphs": [
+        "Zero-based bar and notated beat. A fractional beat denotes a subdivision."
+      ],
+      "importLine": "import { MusicalPosition } from '@codexo/exojs/audio-fx'",
       "sourceLink": null
     },
     {
@@ -27,16 +29,12 @@
       "title": "Properties",
       "members": [
         {
-          "name": "lookAhead",
-          "signature": "lookAhead?: number",
+          "name": "bar",
+          "signature": "bar: number",
           "signatureTokens": [
             {
-              "text": "lookAhead",
+              "text": "bar",
               "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -49,27 +47,23 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Seconds of future notes to submit in each refill. Defaults to 0.1."
+          "description": ""
         },
         {
-          "name": "loop",
-          "signature": "loop?: MusicalSequenceLoop",
+          "name": "beat",
+          "signature": "beat: number",
           "signatureTokens": [
             {
-              "text": "loop",
+              "text": "beat",
               "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
             },
             {
               "text": ": ",
               "kind": "punctuation"
             },
             {
-              "text": "MusicalSequenceLoop",
-              "kind": "type"
+              "text": "number",
+              "kind": "keyword"
             }
           ],
           "params": [],
@@ -88,11 +82,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-audio-fx/src/MusicalSequencePlayer.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/MusicalSequencePlayer.ts"
+        "label": "packages/exojs-audio-fx/src/TimeSignatureMap.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/TimeSignatureMap.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-audio-fx/src/MusicalSequencePlayer.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/MusicalSequencePlayer.ts"
+  "sourcePath": "packages/exojs-audio-fx/src/TimeSignatureMap.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/TimeSignatureMap.ts"
 }

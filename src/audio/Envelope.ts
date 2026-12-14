@@ -102,13 +102,17 @@ export class Envelope {
    * envelope can be picked up again with `trigger(param, now, elapsed)`.
    */
   public hold(gainParam: AudioParam, atTime: number): void {
+    const held = this._valueAt(gainParam, atTime);
+
     if (typeof gainParam.cancelAndHoldAtTime === 'function') {
       gainParam.cancelAndHoldAtTime(atTime);
+      // A constant segment need not create a native hold event. Pin the
+      // boundary so a subsequent ramp cannot start at the earlier trigger.
+      gainParam.setValueAtTime(held, atTime);
 
       return;
     }
 
-    const held = this._valueAt(gainParam, atTime);
     const start = this._triggeredAt.get(gainParam);
     gainParam.cancelScheduledValues(atTime);
 

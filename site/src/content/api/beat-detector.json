@@ -6,12 +6,12 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
   "tier": "stable",
-  "memberCount": 42,
+  "memberCount": 45,
   "counts": {
     "constructors": 1,
-    "methods": 4,
+    "methods": 6,
     "properties": 32,
-    "events": 5
+    "events": 6
   },
   "sections": [
     {
@@ -120,6 +120,89 @@
           "description": ""
         },
         {
+          "name": "isPredictionCurrent",
+          "signature": "isPredictionCurrent(prediction: Pick<BeatPrediction, \"epoch\" | \"revision\" | \"validUntilAudioTime\">): boolean",
+          "signatureTokens": [
+            {
+              "text": "isPredictionCurrent",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "prediction",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pick",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BeatPrediction",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"epoch\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"revision\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"validUntilAudioTime\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "prediction",
+              "type": "Pick<BeatPrediction, \"epoch\" | \"revision\" | \"validUntilAudioTime\">",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Tests a retained prediction or schedule against the current epoch, revision and expiry."
+        },
+        {
           "name": "notifyDiscontinuity",
           "signature": "notifyDiscontinuity(reason: BeatAnalysisDiscontinuity): void",
           "signatureTokens": [
@@ -165,6 +248,94 @@
           ],
           "returnType": "void",
           "description": "Discards current rhythm evidence immediately. EOF and explicit pause stop analysis until resume, reset or a source identity change. Loops reset phase. Manual configuration persists; the next epoch establishes a new anchor."
+        },
+        {
+          "name": "quantize",
+          "signature": "quantize(audioTime: number, division?: \"bar\" | number): BeatPrediction | null",
+          "signatureTokens": [
+            {
+              "text": "quantize",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "audioTime",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "division",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"bar\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BeatPrediction",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "audioTime",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "division",
+              "type": "\"bar\" | number",
+              "optional": true
+            }
+          ],
+          "returnType": "BeatPrediction | null",
+          "description": "Rounds forward on the estimated pulse grid. division is subdivisions per detected pulse, or 'bar' for a known anchored cycle. Revalidate the returned revision before using it: this prediction does not schedule audio or gameplay."
         },
         {
           "name": "reset",
@@ -1147,6 +1318,47 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "onOnset",
+          "signature": "onOnset: Signal<[OnsetInfo]>",
+          "signatureTokens": [
+            {
+              "text": "onOnset",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "OnsetInfo",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Rhythm onset evidence, including crossings that never become estimated beats."
         },
         {
           "name": "onTempoChange",

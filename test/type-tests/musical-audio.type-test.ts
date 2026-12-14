@@ -1,15 +1,21 @@
-import { AudioInstrument, type AudioSystem, type PreparedPlayback, type Sound } from '@codexo/exojs';
+import { type AssetType, AudioInstrument, type AudioSystem, type PreparedPlayback, type Sound } from '@codexo/exojs';
 import {
   AudioTimeline,
   type AudioTimelinePlayback,
+  audioTimelineType,
   type BeatMap,
   MidiFile,
   type MusicalClock,
+  type MusicalSequence,
+  musicalSequenceType,
   OfflineBeatAnalyser,
 } from '@codexo/exojs/audio-fx';
 
 declare const audio: AudioSystem;
 declare const sample: Sound;
+const storedTimeline: AssetType<unknown, AudioTimeline, undefined, string> = audioTimelineType;
+const storedSequence: AssetType<unknown, MusicalSequence, undefined, string> = musicalSequenceType;
+void [storedTimeline, storedSequence];
 const instrument = new AudioInstrument(sample);
 const timeline = new AudioTimeline({ bpm: 120, loop: true });
 timeline.addTrack(instrument).note(0, 'C4', 1).chord(1, ['E4', 'G4'], 1);

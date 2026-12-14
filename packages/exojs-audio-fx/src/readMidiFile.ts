@@ -24,6 +24,7 @@ export interface MidiTimeSignature {
   readonly denominator: number;
   /** MIDI clocks per metronome click; this is not necessarily a quarter note. */
   readonly clocksPerClick: number;
+  /** Supported notation uses eight notated 32nd notes per MIDI quarter note. */
   readonly thirtySecondsPerQuarter: number;
 }
 
@@ -306,8 +307,12 @@ export const readMidiFile = (input: ArrayBuffer | Uint8Array, options: MidiReadO
           diagnose('tempo-outside-conductor', 'Tempo outside track zero was merged in stable track order.', track, tick, offset);
         }
       } else if (type === 0x58) {
-        if (size !== 4 || bytes[payload] === 0 || bytes[payload]! > 64 || bytes[payload + 1]! > 7 || bytes[payload + 3] === 0) {
+        if (size !== 4 || bytes[payload] === 0 || bytes[payload]! > 64 || bytes[payload + 1]! > 7) {
           fail('invalid or unsupported time-signature metadata');
+        }
+
+        if (bytes[payload + 3] !== 8) {
+          throw new MidiFileError('time signatures require eight notated 32nd notes per MIDI quarter note', offset);
         }
 
         meterEvents.push({

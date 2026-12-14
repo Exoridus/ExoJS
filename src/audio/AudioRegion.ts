@@ -35,7 +35,7 @@ export interface AudioRegionOptions {
   readonly randomRange?: readonly [number, number];
   /** 'first' and 'legato' depend on the caller's explicit legato state. Default 'attack'. */
   readonly trigger?: 'attack' | 'release' | 'first' | 'legato';
-  /** Starting this region chokes older layers whose offBy equals this nonzero group. */
+  /** Starting this attack region chokes older layers whose offBy equals this nonzero group. */
   readonly group?: number;
   readonly offBy?: number;
   /** A choke uses a 5 ms fade by default, or the region's release envelope. */
@@ -172,10 +172,41 @@ export class AudioRegion {
     this.offBy = groups.offBy;
     this.offMode = groups.offMode;
 
+    if (this.trigger === 'release' && this.group !== 0) {
+      throw new RangeError('Release regions cannot originate choke groups.');
+    }
+
     Object.freeze(this);
   }
 
   public matches(note: number, velocity: number): boolean {
     return note >= this.keyRange[0] && note <= this.keyRange[1] && velocity >= this.velocityRange[0] && velocity <= this.velocityRange[1];
+  }
+
+  /** @internal Rebind a mapping to a retained sample descriptor without copying its PCM. */
+  public _withSound(sound: Sound): AudioRegion {
+    return new AudioRegion({
+      sound,
+      keyRange: this.keyRange,
+      velocityRange: this.velocityRange,
+      rootNote: this.rootNote,
+      transpose: this.transpose,
+      tune: this.tune,
+      fixedPitch: this.fixedPitch,
+      start: this.start,
+      ...(this.end === undefined ? {} : { end: this.end }),
+      ...(this.loop === undefined ? {} : { loop: this.loop }),
+      oneShot: this.oneShot,
+      gain: this.gain,
+      pan: this.pan,
+      envelope: this.envelope,
+      ...(this.variation === undefined ? {} : { variation: this.variation }),
+      ...(this.sequence === undefined ? {} : { sequence: this.sequence }),
+      ...(this.randomRange === undefined ? {} : { randomRange: this.randomRange }),
+      trigger: this.trigger,
+      group: this.group,
+      offBy: this.offBy,
+      offMode: this.offMode,
+    });
   }
 }

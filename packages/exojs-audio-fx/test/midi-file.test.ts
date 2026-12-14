@@ -92,7 +92,7 @@ describe('Standard MIDI File import', () => {
     expect(midi.tracks.map(track => track.channel)).toEqual([0, 1]);
   });
 
-  it('partitions changed programs while preserving bank identity and per-channel pedal automation', () => {
+  it('partitions changed programs while preserving bank identity and compiling per-channel pedal gates', () => {
     const midi = MidiFile.parse(
       file([
         [
@@ -141,17 +141,228 @@ describe('Standard MIDI File import', () => {
       [2, 3, 8],
       [2, 3, 9],
     ]);
-    expect(
-      midi.sequence.tracks.every(
-        track =>
-          JSON.stringify(track.sustain) ===
-          JSON.stringify([
-            { beat: 0.25, down: true },
-            { beat: 1, down: false },
-          ]),
-      ),
-    ).toBe(true);
+    expect(midi.sequence.tracks.map(track => track.notes.map(note => [note.beat, note.duration]))).toEqual([[[0, 1]], [[0.5, 0.5]]]);
+    expect(midi.sequence.tracks.every(track => (track.sustain ?? []).length === 0)).toBe(true);
+    expect(midi.tracks[0]!.controls.filter(control => control.number === 64)).toEqual([
+      { beat: 0.25, type: 'controller', number: 64, value: 1 },
+      { beat: 1, type: 'controller', number: 64, value: 0 },
+    ]);
     expect(midi.tracks[0]!.controls).toBe(midi.tracks[1]!.controls);
+  });
+
+  it.each([
+    ['pedal before note-off', [96, 0xb0, 64, 127, 0, 0x80, 60, 0], 2],
+    ['note-off before pedal', [96, 0x80, 60, 0, 0, 0xb0, 64, 127], 1],
+  ] as const)('preserves same-tick order: %s', (_name, events, duration) => {
+    const midi = MidiFile.parse(file([[0, 0x90, 60, 100, ...events, 96, 0xb0, 64, 0, ...end]]));
+    expect(midi.sequence.tracks[0]!.notes).toEqual([{ beat: 0, duration, note: 60, velocity: 100 / 127 }]);
+    expect(midi.sequence.tracks[0]!.sustain ?? []).toEqual([]);
+    expect(midi.tracks[0]!.controls).toEqual([
+      { beat: 1, type: 'controller', number: 64, value: 1 },
+      { beat: 2, type: 'controller', number: 64, value: 0 },
+    ]);
+  });
+
+  it('retains repeated-key FIFO pairing, held neighboring keys and independent channel pedals', () => {
+    const midi = MidiFile.parse(
+      file([
+        [
+          0,
+          0x90,
+          60,
+          100,
+          0,
+          0x91,
+          60,
+          90,
+          24,
+          0x90,
+          60,
+          80,
+          0,
+          0xb0,
+          64,
+          127,
+          24,
+          0x80,
+          60,
+          0,
+          0,
+          0x81,
+          60,
+          0,
+          24,
+          0x80,
+          60,
+          0,
+          0,
+          0x90,
+          62,
+          70,
+          24,
+          0xb0,
+          64,
+          0,
+          24,
+          0x80,
+          62,
+          0,
+          ...end,
+        ],
+      ]),
+    );
+    expect(midi.sequence.tracks[0]!.notes.map(note => [note.beat, note.duration, note.note, note.velocity])).toEqual([
+      [0, 1, 60, 100 / 127],
+      [0.25, 0.75, 60, 80 / 127],
+      [0.75, 0.5, 62, 70 / 127],
+    ]);
+    expect(midi.sequence.tracks[1]!.notes.map(note => [note.beat, note.duration])).toEqual([[0, 0.5]]);
+    expect(midi.diagnostics).toEqual([]);
+  });
+
+  it.each([false, true])('makes All Notes Off respect pedal state %s', pedal => {
+    const midi = MidiFile.parse(
+      file([
+        [0, 0x90, 60, 100, 0, 0xb0, 64, pedal ? 127 : 0, 24, 0x80, 60, 0, 0, 0x90, 62, 100, 24, 0xb0, 123, 0, 48, 0xb0, 64, 0, ...end],
+      ]),
+    );
+    expect(midi.sequence.tracks[0]!.notes.map(note => [note.note, note.beat + note.duration])).toEqual([
+      [60, pedal ? 1 : 0.25],
+      [62, pedal ? 1 : 0.5],
+    ]);
+    expect(midi.sequence.tracks[0]!.sustain ?? []).toEqual([]);
+    expect(midi.diagnostics).toEqual([]);
+  });
+
+  it('makes Reset All Controllers release only pedal-held notes and reset subsequent pedal use', () => {
+    const midi = MidiFile.parse(
+      file([
+        [
+          0,
+          0x90,
+          60,
+          100,
+          0,
+          0x90,
+          62,
+          100,
+          0,
+          0xb0,
+          64,
+          127,
+          24,
+          0x80,
+          60,
+          0,
+          24,
+          0xb0,
+          121,
+          0,
+          24,
+          0x80,
+          62,
+          0,
+          0,
+          0x90,
+          64,
+          100,
+          24,
+          0x80,
+          64,
+          0,
+          ...end,
+        ],
+      ]),
+    );
+    expect(midi.sequence.tracks[0]!.notes.map(note => [note.note, note.beat + note.duration])).toEqual([
+      [60, 0.5],
+      [62, 0.75],
+      [64, 1],
+    ]);
+    expect(midi.diagnostics).toEqual([]);
+  });
+
+  it('makes All Sound Off release all native gates without resetting the pedal controller', () => {
+    const midi = MidiFile.parse(
+      file([
+        [
+          0,
+          0x90,
+          60,
+          100,
+          0,
+          0x90,
+          62,
+          100,
+          0,
+          0xb0,
+          64,
+          127,
+          24,
+          0x80,
+          60,
+          0,
+          24,
+          0xb0,
+          120,
+          0,
+          0,
+          0x90,
+          64,
+          100,
+          24,
+          0x80,
+          64,
+          0,
+          24,
+          0xb0,
+          64,
+          0,
+          ...end,
+        ],
+      ]),
+    );
+    expect(midi.sequence.tracks[0]!.notes.map(note => [note.note, note.beat + note.duration]).sort((a, b) => a[0]! - b[0]!)).toEqual([
+      [60, 0.5],
+      [62, 0.5],
+      [64, 1],
+    ]);
+    expect(midi.diagnostics).toEqual([
+      {
+        code: 'all-sound-off',
+        message: 'All Sound Off releases native envelopes; immediate sample truncation is not inferred.',
+        track: 0,
+        tick: 48,
+        offset: 38,
+      },
+    ]);
+  });
+
+  it('closes pedal-held gates at the file end', () => {
+    const midi = MidiFile.parse(file([[0, 0x90, 60, 100, 0, 0xb0, 64, 127, 24, 0x80, 60, 0, 72, 0xff, 0x2f, 0]]));
+    expect(midi.sequence.tracks[0]!.notes[0]!.duration).toBe(1);
+    expect(midi.sequence.tracks[0]!.sustain ?? []).toEqual([]);
+    expect(midi.diagnostics).toEqual([]);
+  });
+
+  it.each([false, true])('uses stable file-track order for coincident channel events, pedal track first %s', pedalFirst => {
+    const pedal = [96, 0xb0, 64, 127, 96, 0xb0, 64, 0, ...end];
+    const notes = [0, 0x90, 60, 100, 96, 0x80, 60, 0, ...end];
+    const midi = MidiFile.parse(file(pedalFirst ? [pedal, notes] : [notes, pedal]));
+    expect(midi.sequence.tracks[0]!.notes[0]!.duration).toBe(pedalFirst ? 2 : 1);
+    expect(midi.sequence.tracks[0]!.sustain ?? []).toEqual([]);
+  });
+
+  it('converts an effective pedal gate across conductor tempo changes', () => {
+    const midi = MidiFile.parse(
+      file([
+        [0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20, 96, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, ...end],
+        [0, 0x90, 60, 100, 48, 0xb0, 64, 127, 24, 0x80, 60, 0, 120, 0xb0, 64, 0, ...end],
+      ]),
+    );
+    const note = midi.sequence.tracks[0]!.notes[0]!;
+    expect(note.duration).toBe(2);
+    expect(midi.sequence.tempo.beatToTime(note.beat + note.duration)).toBe(1.5);
   });
 
   it('preserves pitch bend, controller, pressure and text metadata without interpreting it as a new clock', () => {
@@ -218,6 +429,20 @@ describe('Standard MIDI File import', () => {
     expect(midi.sequence.timeSignatures.positionToBeat({ bar: 1, beat: 2 })).toBe(2);
   });
 
+  it.each([0, 4, 16, 255])('rejects unsupported notation with %i thirty-second notes per MIDI quarter at its event offset', notation => {
+    const input = file([[0, 0x90, 60, 100, 0, 0xff, 0x58, 4, 4, 2, 24, notation, 96, 0x80, 60, 0, ...end]]);
+    let failure: unknown;
+
+    try {
+      MidiFile.parse(input);
+    } catch (error) {
+      failure = error;
+    }
+
+    expect(failure).toBeInstanceOf(MidiFileError);
+    expect(failure).toMatchObject({ offset: 26, message: expect.stringContaining('eight notated 32nd notes') });
+  });
+
   it('converts channel expression, pan, bend sensitivity and reset into native score automation', () => {
     const midi = MidiFile.parse(
       file([
@@ -270,6 +495,123 @@ describe('Standard MIDI File import', () => {
     expect(controls[2]).toEqual({ beat: 0, pan: -1 });
     expect(controls[5]).toEqual({ beat: 0.25, pitchBend: 12.5 });
     expect(controls[6]).toEqual({ beat: 0.5, expression: 64 / 127, pitchBend: 0 });
+  });
+
+  it.each([3, 80])('deselects registered sensitivity when either NRPN selector arrives before Data Entry %i', value => {
+    for (const selector of [98, 99]) {
+      const midi = MidiFile.parse(
+        file([
+          [
+            0,
+            0x90,
+            60,
+            100,
+            0,
+            0xb0,
+            101,
+            0,
+            0,
+            100,
+            0,
+            0,
+            6,
+            12,
+            0,
+            0xe0,
+            127,
+            127,
+            24,
+            0xb0,
+            selector,
+            1,
+            0,
+            6,
+            value,
+            96,
+            0x80,
+            60,
+            0,
+            ...end,
+          ],
+        ]),
+      );
+      expect(midi.sequence.tracks[0]!.controls!.map(control => control.pitchBend)).toEqual([0, 12]);
+      expect(midi.diagnostics.map(item => item.code)).toContain('nrpn');
+      expect(midi.tracks[0]!.controls.some(control => control.number === 6 && control.value === value / 127)).toBe(true);
+    }
+  });
+
+  it.each([
+    ['positive wheel', [0, 0xb0, 6, 80, 0, 0xe0, 127, 127], 38],
+    ['negative wheel', [0, 0xb0, 6, 80, 0, 0xe0, 0, 0], 38],
+    ['sensitivity MSB while bent', [0, 0xe0, 127, 127, 0, 0xb0, 6, 80], 38],
+    ['sensitivity cents while bent', [0, 0xb0, 6, 48, 0, 0xe0, 127, 127, 0, 0xb0, 38, 1], 42],
+  ] as const)('rejects an unsupported effective bend at the offending %s event', (_name, events, offset) => {
+    const input = file([[0, 0x90, 60, 100, 0, 0xb0, 101, 0, 0, 0xb0, 100, 0, ...events, 96, 0x80, 60, 0, ...end]]);
+    let failure: unknown;
+
+    try {
+      MidiFile.parse(input);
+    } catch (error) {
+      failure = error;
+    }
+
+    expect(failure).toBeInstanceOf(MidiFileError);
+    expect(failure).toMatchObject({ offset, message: expect.stringContaining('native [-48, 48] semitone range') });
+  });
+
+  it('retains large bend sensitivity metadata when the effective bend stays supported', () => {
+    const midi = MidiFile.parse(
+      file([
+        [
+          0,
+          0x90,
+          60,
+          100,
+          0,
+          0xb0,
+          101,
+          0,
+          0,
+          0xb0,
+          100,
+          0,
+          0,
+          0xb0,
+          6,
+          80,
+          24,
+          0xe0,
+          0,
+          32,
+          24,
+          0xe0,
+          0,
+          64,
+          24,
+          0xe0,
+          127,
+          95,
+          24,
+          0x80,
+          60,
+          0,
+          ...end,
+        ],
+      ]),
+    );
+    expect(midi.sequence.tracks[0]!.controls!.map(control => control.pitchBend)).toEqual([0, -40, 0, (4095 / 8191) * 80]);
+    expect(midi.tracks[0]!.controls[2]).toEqual({ beat: 0, type: 'controller', number: 6, value: 80 / 127 });
+    expect(midi.diagnostics).toEqual([]);
+  });
+
+  it('accepts both inclusive native pitch-bend limits without clamping', () => {
+    const midi = MidiFile.parse(
+      file([
+        [0, 0x90, 60, 100, 0, 0xb0, 101, 0, 0, 0xb0, 100, 0, 0, 0xb0, 6, 48, 24, 0xe0, 0, 0, 24, 0xe0, 127, 127, 48, 0x80, 60, 0, ...end],
+      ]),
+    );
+    expect(midi.sequence.tracks[0]!.controls!.map(control => control.pitchBend)).toEqual([0, -48, 48]);
   });
 
   it('binds bank identities explicitly and never guesses a percussion instrument', () => {

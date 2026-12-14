@@ -96,6 +96,11 @@ export class InstrumentPerformance {
       note,
     });
 
+    if (!this.audio.locked && (options.noteVelocity ?? 1) > 0) {
+      const occurrence = this._occurrences[note]!;
+      this._occurrences[note] = occurrence >= Number.MAX_SAFE_INTEGER ? 0 : occurrence + 1;
+    }
+
     if (this._destroyed) {
       voice.stop();
 
@@ -103,8 +108,6 @@ export class InstrumentPerformance {
     }
 
     if (!voice.ended) {
-      const occurrence = this._occurrences[note]!;
-      this._occurrences[note] = occurrence >= Number.MAX_SAFE_INTEGER ? 0 : occurrence + 1;
       this._pressed.set(note, voice);
       this._voices.add(voice);
       voice.onEnd.add(() => {

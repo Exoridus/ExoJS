@@ -9,7 +9,14 @@ import {
 import { fft } from './dsp/fft';
 import { buildMelFilterbank, computeMelBands } from './dsp/mel';
 import { spectralFlux } from './dsp/spectralFlux';
-import { computeTempoCandidates, isOctaveRelated, type TempoCandidateResult } from './dsp/tempogram';
+import {
+  acfExtendedMinLag,
+  computeAcfInto,
+  computeTempoCandidates,
+  isOctaveRelated,
+  type TempoCandidateResult,
+  tempoCandidatesFromAcf,
+} from './dsp/tempogram';
 
 export interface BeatAnalysisInput {
   /** Caller-owned planar PCM. Keep the samples immutable until analysis finishes. */
@@ -389,7 +396,7 @@ export class OfflineBeatAnalyser {
     for (let frame = 0; frame < features.novelty.length; frame += stride) {
       await yieldAnalysis(request, 'tempo', frame, features.novelty.length);
       const window = features.novelty.subarray(Math.max(0, frame - half), Math.min(features.novelty.length, frame + half));
-      const alternatives = computeTempoCandidates(window, minLag, maxLag, hop, rate, { minBpm, maxBpm, topK: 5 });
+      const alternatives = await this._tempoCandidates(window, minLag, maxLag, rate, request);
       let selected = alternatives[0] ?? null;
 
       if (selected && previous) {
@@ -407,6 +414,33 @@ export class OfflineBeatAnalyser {
     await yieldAnalysis(request, 'tempo', features.novelty.length, features.novelty.length);
 
     return result;
+  }
+
+  private async _tempoCandidates(
+    window: Float32Array,
+    minLag: number,
+    maxLag: number,
+    rate: number,
+    request: BeatAnalysisRequest,
+  ): Promise<TempoCandidateResult[]> {
+    const { hopSize, minBpm, maxBpm } = this.options;
+    const options = { minBpm, maxBpm, topK: 5 };
+    const first = acfExtendedMinLag(minLag);
+    const batch = Math.max(1, Math.floor(750_000 / Math.max(1, window.length)));
+
+    if (maxLag - first + 1 <= batch) {
+      return computeTempoCandidates(window, minLag, maxLag, hopSize, rate, options);
+    }
+
+    const acf = new Float32Array(maxLag - first + 1);
+
+    for (let lag = first; lag <= maxLag; lag += batch) {
+      const end = Math.min(maxLag + 1, lag + batch);
+      computeAcfInto(window, window.length, lag, end - 1, acf.subarray(lag - first, end - first));
+      await yieldAnalysis(request, 'tempo', 0, 0, false);
+    }
+
+    return tempoCandidatesFromAcf(acf, first, hopSize, rate, options);
   }
 
   private async _track(

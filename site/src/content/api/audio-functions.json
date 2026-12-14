@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 14,
   "counts": {
     "constructors": 0,
     "methods": 7,
-    "properties": 0,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -505,6 +505,162 @@
           ],
           "returnType": "SfzDefinition",
           "description": "Parses the supported SFZ mapping subset without reading audio. A format error identifies the offending line before any sample loads can begin."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "audioInstrumentBankType",
+          "signature": "audioInstrumentBankType: AudioInstrumentBankAssetType",
+          "signatureTokens": [
+            {
+              "text": "audioInstrumentBankType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioInstrumentBankAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "audioInstrumentType",
+          "signature": "audioInstrumentType: AudioInstrumentAssetType",
+          "signatureTokens": [
+            {
+              "text": "audioInstrumentType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioInstrumentAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "audioTimelineType",
+          "signature": "audioTimelineType: AudioTimelineAssetType",
+          "signatureTokens": [
+            {
+              "text": "audioTimelineType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioTimelineAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "beatMapType",
+          "signature": "beatMapType: BeatMapAssetType",
+          "signatureTokens": [
+            {
+              "text": "beatMapType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BeatMapAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "midiFileType",
+          "signature": "midiFileType: MidiFileAssetType",
+          "signatureTokens": [
+            {
+              "text": "midiFileType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MidiFileAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "musicalSequenceType",
+          "signature": "musicalSequenceType: MusicalSequenceAssetType",
+          "signatureTokens": [
+            {
+              "text": "musicalSequenceType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MusicalSequenceAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "sfzType",
+          "signature": "sfzType: SfzAssetType",
+          "signatureTokens": [
+            {
+              "text": "sfzType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SfzAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         }
       ],
       "paragraphs": [],

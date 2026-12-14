@@ -123,8 +123,13 @@ export class AudioInstrument implements Playable {
   public readonly effects: readonly AudioEffect[];
   public readonly selection: NonNullable<AudioInstrumentOptions['selection']>;
   public readonly seed: number;
-  private readonly _active = new Map<AudioSystem, Set<SampleInstrumentVoice>>();
+  private readonly _active = new Map<
+    AudioSystem,
+    { readonly owned: Set<SampleInstrumentVoice>; readonly started: Set<SampleInstrumentVoice> }
+  >();
   private readonly _occurrences = new WeakMap<AudioSystem, Float64Array>();
+  private readonly _lifetime = new AbortController();
+  private _chokeOrder = 0;
   private _destroyed = false;
 
   public constructor(source: AudioInstrumentOptions | Sound | AudioRegion) {
@@ -166,6 +171,20 @@ export class AudioInstrument implements Playable {
     return this._destroyed;
   }
 
+  /** @internal Create independent playback ownership over retained sample mappings. */
+  public _withRegions(regions: readonly AudioRegion[]): AudioInstrument {
+    this._assertLive();
+
+    return new AudioInstrument({
+      regions,
+      maxVoices: this.maxVoices,
+      velocityGain: this.velocityGain,
+      effects: this.effects,
+      selection: this.selection,
+      seed: this.seed,
+    });
+  }
+
   /** Wait for all distinct borrowed samples to be playable; cancellation never unloads them. */
   public async prepare(options: PlaybackPreparationOptions = {}): Promise<this> {
     const { signal } = options;
@@ -174,21 +193,25 @@ export class AudioInstrument implements Playable {
 
     const pending = Promise.all([...new Set(this.regions.map(region => region.sound))].map(sound => sound.loaded));
 
-    if (signal) {
-      let abort!: () => void;
-      const cancellation = new Promise<never>((_, reject) => {
-        abort = (): void =>
-          reject(signal.reason instanceof Error ? signal.reason : new DOMException('Instrument preparation was cancelled.', 'AbortError'));
-      });
-      signal.addEventListener('abort', abort, { once: true });
+    const signals = signal ? [signal, this._lifetime.signal] : [this._lifetime.signal];
+    let abort!: () => void;
+    const cancellation = new Promise<never>((_, reject) => {
+      abort = (): void => {
+        const reason: unknown = signals.find(candidate => candidate.aborted)?.reason;
+        reject(reason instanceof Error ? reason : new DOMException('Instrument preparation was cancelled.', 'AbortError'));
+      };
+    });
 
-      try {
-        await Promise.race([pending, cancellation]);
-      } finally {
-        signal.removeEventListener('abort', abort);
+    for (const candidate of signals) {
+      candidate.addEventListener('abort', abort, { once: true });
+    }
+
+    try {
+      await Promise.race([pending, cancellation]);
+    } finally {
+      for (const candidate of signals) {
+        candidate.removeEventListener('abort', abort);
       }
-    } else {
-      await pending;
     }
 
     signal?.throwIfAborted();
@@ -239,14 +262,15 @@ export class AudioInstrument implements Playable {
     }
 
     const { index, seed } = this._selectionFor(system, note, options);
+
+    if (options.variationIndex === undefined) {
+      this._occurrences.get(system)![note] = index >= Number.MAX_SAFE_INTEGER ? 0 : index + 1;
+    }
+
     const layers = this._mapLayers(note, velocity, options, index, seed);
 
     if (!layers?.length) {
       return silence();
-    }
-
-    if (options.variationIndex === undefined) {
-      this._occurrences.get(system)![note] = index >= Number.MAX_SAFE_INTEGER ? 0 : index + 1;
     }
 
     return this._start(system, bus, context, note, velocity, options, layers) ?? silence();
@@ -419,26 +443,50 @@ export class AudioInstrument implements Playable {
     layers: readonly InstrumentLayer[],
   ): InstrumentVoice | undefined {
     const { startAt, late } = options;
-    let active = this._active.get(system) ?? new Set<SampleInstrumentVoice>();
-
-    if (active.size >= this.maxVoices) {
-      active.values().next().value?.stop();
-      active = this._active.get(system) ?? active;
-
-      if (this.destroyed || bus.destroyed || active.size >= this.maxVoices) {
-        return undefined;
-      }
-    }
-
-    this._active.set(system, active);
+    const state = this._active.get(system) ?? { owned: new Set<SampleInstrumentVoice>(), started: new Set<SampleInstrumentVoice>() };
+    const active = state.owned;
+    this._active.set(system, state);
     let voice: SampleInstrumentVoice | undefined;
+    const usesChokes = layers.some(layer => (layer.group ?? 0) > 0 || (layer.offBy ?? 0) > 0);
+
+    const activate = (): boolean => {
+      if (state.started.size >= this.maxVoices) {
+        state.started.values().next().value?.stop();
+      }
+
+      if (!voice || voice.ended || this.destroyed || voice.bus.destroyed || state.started.size >= this.maxVoices) {
+        return false;
+      }
+
+      state.started.add(voice);
+
+      return true;
+    };
+
+    const chokeChanged = (): void => {
+      if (!voice) {
+        return;
+      }
+
+      for (const other of [...active]) {
+        if (other !== voice) {
+          other._syncChoke(voice);
+          voice._syncChoke(other);
+        }
+      }
+    };
 
     const finished = (): void => {
       if (voice) {
         active.delete(voice);
+        state.started.delete(voice);
+
+        if (usesChokes) {
+          chokeChanged();
+        }
       }
 
-      if (active.size === 0 && this._active.get(system) === active) {
+      if (active.size === 0 && this._active.get(system) === state) {
         this._active.delete(system);
       }
     };
@@ -457,9 +505,12 @@ export class AudioInstrument implements Playable {
         startAt,
         late,
         finished,
+        activate,
         pitchBend: options.pitchBend,
         expression: options.expression,
         pan: options.pan,
+        chokeOrder: this._chokeOrder++,
+        ...(usesChokes ? { chokeChanged } : {}),
       });
       active.add(voice);
       installVoiceEffects(voice, options);
@@ -471,16 +522,6 @@ export class AudioInstrument implements Playable {
       }
 
       voice.begin();
-
-      const groups = layers.filter(layer => layer.trigger !== 'release' && layer.group !== 0).map(layer => layer.group!);
-
-      if (groups.length > 0 && !voice.ended) {
-        for (const previous of active) {
-          if (previous !== voice) {
-            previous.choke(groups, Math.max(context.currentTime, startAt ?? context.currentTime));
-          }
-        }
-      }
 
       return voice;
     } catch (error) {
@@ -499,10 +540,11 @@ export class AudioInstrument implements Playable {
   /** Stop this instrument's notes and disallow subsequent play. Borrowed samples stay alive. */
   public destroy(): void {
     this._destroyed = true;
+    this._lifetime.abort(new Error('The instrument was destroyed during preparation.'));
     const errors: unknown[] = [];
 
     for (const voices of this._active.values()) {
-      for (const voice of voices) {
+      for (const voice of voices.owned) {
         try {
           voice.stop();
         } catch (error) {

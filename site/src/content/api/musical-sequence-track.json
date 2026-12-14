@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 6,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -26,6 +26,68 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "controls",
+          "signature": "controls?: readonly MusicalControlChange[]",
+          "signatureTokens": [
+            {
+              "text": "controls",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MusicalControlChange",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "id",
+          "signature": "id?: string",
+          "signatureTokens": [
+            {
+              "text": "id",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable authoring identity used to retain sounding tracks during future edits."
+        },
         {
           "name": "name",
           "signature": "name?: string",
@@ -120,6 +182,43 @@
           "params": [],
           "returnType": null,
           "description": "Pedal transitions are applied before releases at the same beat."
+        },
+        {
+          "name": "triggers",
+          "signature": "triggers?: readonly MusicalSampleTrigger[]",
+          "signatureTokens": [
+            {
+              "text": "triggers",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MusicalSampleTrigger",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         }
       ],
       "paragraphs": [],

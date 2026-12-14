@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 12,
+  "memberCount": 21,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 12,
+    "properties": 21,
     "events": 0
   },
   "sections": [
@@ -26,6 +26,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "end",
+          "signature": "end?: number",
+          "signatureTokens": [
+            {
+              "text": "end",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
         {
           "name": "envelope",
           "signature": "envelope?: EnvelopeOptions",
@@ -100,6 +125,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "group",
+          "signature": "group?: number",
+          "signatureTokens": [
+            {
+              "text": "group",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Starting this attack region chokes older layers whose offBy equals this nonzero group."
         },
         {
           "name": "keyRange",
@@ -200,6 +250,64 @@
           "description": "Half-open loop boundaries in seconds relative to the sample or clip."
         },
         {
+          "name": "offBy",
+          "signature": "offBy?: number",
+          "signatureTokens": [
+            {
+              "text": "offBy",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "offMode",
+          "signature": "offMode?: \"fast\" | \"normal\"",
+          "signatureTokens": [
+            {
+              "text": "offMode",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fast\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"normal\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A choke uses a 5 ms fade by default, or the region's release envelope."
+        },
+        {
           "name": "oneShot",
           "signature": "oneShot?: boolean",
           "signatureTokens": [
@@ -250,6 +358,55 @@
           "description": "Stereo pan in [-1, 1]. Use the note's spatial position for positional playback."
         },
         {
+          "name": "randomRange",
+          "signature": "randomRange?: readonly [number, number]",
+          "signatureTokens": [
+            {
+              "text": "randomRange",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Half-open interval of the note's deterministic random value in [0, 1)."
+        },
+        {
           "name": "rootNote",
           "signature": "rootNote?: number",
           "signatureTokens": [
@@ -275,6 +432,55 @@
           "description": "MIDI key that plays the sample at its original pitch. Default 60."
         },
         {
+          "name": "sequence",
+          "signature": "sequence?: readonly [number, number]",
+          "signatureTokens": [
+            {
+              "text": "sequence",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "One-based round-robin position and cycle length. Useful for imported mappings."
+        },
+        {
           "name": "sound",
           "signature": "sound: Sound",
           "signatureTokens": [
@@ -294,6 +500,31 @@
           "params": [],
           "returnType": null,
           "description": "Borrowed decoded sample or Sound clip."
+        },
+        {
+          "name": "start",
+          "signature": "start?: number",
+          "signatureTokens": [
+            {
+              "text": "start",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Half-open playback window, in seconds relative to the borrowed Sound."
         },
         {
           "name": "transpose",
@@ -321,6 +552,55 @@
           "description": "Semitone offset independent of the selected key."
         },
         {
+          "name": "trigger",
+          "signature": "trigger?: \"attack\" | \"first\" | \"legato\" | \"release\"",
+          "signatureTokens": [
+            {
+              "text": "trigger",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"attack\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"first\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"legato\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"release\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "'first' and 'legato' depend on the caller's explicit legato state. Default 'attack'."
+        },
+        {
           "name": "tune",
           "signature": "tune?: number",
           "signatureTokens": [
@@ -344,6 +624,31 @@
           "params": [],
           "returnType": null,
           "description": "Fine pitch offset in cents."
+        },
+        {
+          "name": "variation",
+          "signature": "variation?: string",
+          "signatureTokens": [
+            {
+              "text": "variation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Alternatives with the same name select one matching region; other groups still layer."
         },
         {
           "name": "velocityRange",

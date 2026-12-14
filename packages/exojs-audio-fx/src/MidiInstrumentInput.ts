@@ -24,12 +24,12 @@ export interface MidiClockEvent {
   readonly receivedTime: number;
 }
 
-const clockMessages: Readonly<Partial<Record<number, MidiClockEvent['type']>>> = {
-  0xf8: 'clock',
-  0xfa: 'start',
-  0xfb: 'continue',
-  0xfc: 'stop',
-};
+const clockMessages = new Map<number, MidiClockEvent['type']>([
+  [0xf8, 'clock'],
+  [0xfa, 'start'],
+  [0xfb, 'continue'],
+  [0xfc, 'stop'],
+]);
 
 export interface MidiInstrumentInputOptions {
   /** Optional destination for notes received through this input. */
@@ -187,7 +187,7 @@ export class MidiInstrumentInput {
       return;
     }
 
-    const type = clockMessages[data[0]!];
+    const type = clockMessages.get(data[0]!);
 
     if (type !== undefined) {
       this._onClock({ type, position: undefined, receivedTime });

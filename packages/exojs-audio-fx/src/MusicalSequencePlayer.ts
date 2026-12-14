@@ -15,6 +15,11 @@ import type { MusicalBoundary, MusicalClock, MusicalClockSnapshot, MusicalQuanti
 import { type MusicalControlValues, MusicalSequence, type MusicalSustainChange } from './MusicalSequence';
 import { finite, positive } from './musicalTime';
 import { type TempoMap } from './TempoMap';
+import { TimelineCleanup } from './TimelineCleanup';
+import { TimelineControls } from './TimelineControls';
+import { type MusicalGainPoint, type MusicalMixPatch, TimelineGainAutomation } from './TimelineGainAutomation';
+
+export type { MusicalGainPoint } from './TimelineGainAutomation';
 
 /** One binding per score track. Samples, instruments, and buses remain borrowed. */
 export interface MusicalTrackBinding {
@@ -31,13 +36,6 @@ export interface MusicalSequenceLoop {
   readonly end: number;
 }
 
-/** @internal Native track gain automation point; times use AudioContext seconds. */
-export interface MusicalGainPoint {
-  readonly time: number;
-  readonly value: number;
-  readonly linear: boolean;
-}
-
 export interface MusicalSequencePlayerOptions {
   readonly loop?: MusicalSequenceLoop;
   readonly lookAhead?: number;
@@ -52,6 +50,8 @@ export interface MusicalSequencePlayerOptions {
   readonly _onEnd?: () => void;
   /** @internal Timer failures are reported through the owner after deterministic teardown. */
   readonly _onError?: (error: unknown) => void;
+  /** @internal Reclaim retired track buses and retained resource descriptors. */
+  readonly _onVoicesChanged?: () => void;
 }
 
 export type MusicalSequencePlayerState = 'idle' | 'playing' | 'paused' | 'ended' | 'destroyed';
@@ -79,15 +79,18 @@ interface Track extends MusicalTrackBinding {
   volume: number;
   muted: boolean;
   solo: boolean;
+  readonly authored: Readonly<Pick<Track, 'volume' | 'muted' | 'solo'>>;
 }
 
 interface ActiveNote {
   track: number;
   readonly voice: NoteVoice;
   readonly event: TimedNote;
+  readonly source: AudioInstrument | Sound;
   cycle: number;
   attack: number;
   release: number;
+  controls: number;
 }
 
 interface Loop {
@@ -99,31 +102,13 @@ interface Loop {
   readonly beatSpan: number;
 }
 
-type MixPatch = Partial<Pick<Track, 'volume' | 'muted' | 'solo'>>;
-
-interface MixChange {
-  readonly track: number;
-  readonly beat: number;
-  readonly fadeBeats: number;
-  readonly patch: MixPatch;
-  from?: number[];
-  to?: number[];
-}
-
-interface GainEnvelope {
-  readonly start: number;
-  readonly end: number;
-  readonly from: number;
-  readonly to: number;
+interface MusicalPosition {
+  beat: number;
+  cycle: number;
+  absoluteBeat: number;
 }
 
 const startLead = 0.02;
-const maximumMixChanges = 256;
-
-const valueAt = (envelope: GainEnvelope, time: number): number =>
-  envelope.end <= envelope.start || time >= envelope.end
-    ? envelope.to
-    : envelope.from + (envelope.to - envelope.from) * Math.max(0, (time - envelope.start) / (envelope.end - envelope.start));
 
 const sustainedRelease = (gate: number, length: number, changes: readonly MusicalSustainChange[]): number => {
   let first = 0;
@@ -146,7 +131,9 @@ const sustainedRelease = (gate: number, length: number, changes: readonly Musica
 export class MusicalSequencePlayer implements MusicalClock {
   public sequence: MusicalSequence;
   private _tracks: Track[];
+  private _authoredTempo: TempoMap;
   private _notes: readonly TimedNote[] = [];
+  private _controls: TimelineControls | null = null;
   private readonly _lookAhead: number;
   private readonly _capacity: number;
   private readonly _seed: number;
@@ -164,10 +151,13 @@ export class MusicalSequencePlayer implements MusicalClock {
   private _revision = 0;
   private _retrigger = false;
   private _timer: ReturnType<typeof setTimeout> | undefined;
-  private readonly _mixChanges: MixChange[] = [];
+  private readonly _gainPlan: TimelineGainAutomation;
   private _endReported = false;
   private _nextStartAt: number | undefined;
   private _pausedAt = 0;
+  private _pausedLead = 0;
+  private _pausedEnded = false;
+  private readonly _readPosition: MusicalPosition = { beat: 0, cycle: 0, absoluteBeat: 0 };
 
   public constructor(
     private readonly _audio: AudioSystem,
@@ -176,6 +166,7 @@ export class MusicalSequencePlayer implements MusicalClock {
     options: MusicalSequencePlayerOptions = {},
   ) {
     this.sequence = sequence;
+    this._authoredTempo = sequence.tempo;
     this._options = options;
     this._lookAhead = positive(options.lookAhead ?? 0.1, 'Lookahead');
     this._rate = this._checkedRate(options.playbackRate ?? 1);
@@ -184,6 +175,7 @@ export class MusicalSequencePlayer implements MusicalClock {
     this._nextStartAt = options.startAt;
     this._loopBeats = options.loop;
     this._tracks = this._bind(sequence, bindings);
+    this._gainPlan = new TimelineGainAutomation(this._tracks, beat => this._absoluteBeatToTime(beat));
 
     if (this._lookAhead > 10 || !Number.isSafeInteger(this._capacity) || this._capacity < 1 || this._capacity > 65536) {
       throw new RangeError('Lookahead is bounded to 10 seconds and refill capacity to 1..65536 events.');
@@ -198,6 +190,7 @@ export class MusicalSequencePlayer implements MusicalClock {
       throw new RangeError('Invalid timeline variation seed or AudioContext start time.');
     }
 
+    this.validateUpdate(sequence, bindings, options.loop);
     this._compile();
   }
 
@@ -225,16 +218,30 @@ export class MusicalSequencePlayer implements MusicalClock {
     }
 
     const now = this._currentTime();
+    const lead = this._remainingLead(now);
+    const controls = this._captureControls();
+    this._gainPlan.capture(this._position(now).absoluteBeat, now);
     this._cancelFuture();
     this._rate = value;
-    this._reanchor(now);
+    this._reanchor(now, lead);
     this._retimeReleases();
+    this._refreshControls(controls);
     this._refreshMix();
     this._refill();
   }
 
   public get activeVoiceCount(): number {
     return this._voices.filter(({ voice }) => !voice.ended).length;
+  }
+
+  /** @internal Resource/graph reclamation never revokes an audible native voice. */
+  public usesSource(source: AudioInstrument | Sound): boolean {
+    return this._voices.some(active => active.source === source && !active.voice.ended);
+  }
+
+  /** @internal Includes retired tracks whose native release tails still use this bus. */
+  public usesBus(bus: AudioBus): boolean {
+    return this._voices.some(active => active.voice.bus === bus && !active.voice.ended);
   }
 
   public play(): boolean {
@@ -247,7 +254,7 @@ export class MusicalSequencePlayer implements MusicalClock {
     }
 
     if (this._state === 'ended') {
-      this.stop();
+      return true;
     }
 
     const resuming = this._state === 'paused' && this._clock !== undefined;
@@ -256,11 +263,15 @@ export class MusicalSequencePlayer implements MusicalClock {
     const requested = this._nextStartAt;
     this._nextStartAt = undefined;
     this._origin =
-      (resuming ? context.currentTime : Math.max(context.currentTime, requested ?? context.currentTime + startLead)) -
+      (resuming ? context.currentTime + this._pausedLead : Math.max(context.currentTime, requested ?? context.currentTime + startLead)) -
       this._heldTime / this._rate;
-    this._state = 'playing';
+    this._state = resuming && this._pausedEnded ? 'ended' : 'playing';
+    this._pausedEnded = false;
     this._revision++;
-    this._endReported = false;
+
+    if (this._state !== 'ended') {
+      this._endReported = false;
+    }
 
     if (resuming) {
       const shift = context.currentTime - this._pausedAt;
@@ -283,11 +294,13 @@ export class MusicalSequencePlayer implements MusicalClock {
   }
 
   public pause(): void {
-    if (this._state !== 'playing') {
+    if (this._state !== 'playing' && this._state !== 'ended') {
       return;
     }
 
     this._heldTime = this._currentTime();
+    this._pausedEnded = this._state === 'ended';
+    this._pausedLead = this._remainingLead(this._heldTime);
     this._pausedAt = this._clock?.currentTime ?? 0;
     this._state = 'paused';
     this._revision++;
@@ -338,8 +351,11 @@ export class MusicalSequencePlayer implements MusicalClock {
   }
 
   public destroy(): void {
-    this.stop();
-    this._state = 'destroyed';
+    try {
+      this.stop();
+    } finally {
+      this._state = 'destroyed';
+    }
   }
 
   /** Preserve the playhead and already sounding notes while replacing future tempo conversion. */
@@ -348,7 +364,13 @@ export class MusicalSequencePlayer implements MusicalClock {
       return;
     }
 
-    const position = this._position(this._currentTime());
+    const previous = this._currentTime();
+    const position = this._position(previous);
+    const priorControls = this._controls!;
+    const priorTime = this.sequence.tempo.beatToTime(position.beat);
+    const lead = this._remainingLead(previous);
+    const controls = this._captureControls();
+    this._gainPlan.capture(position.absoluteBeat, previous);
     this._cancelFuture();
     this.sequence = new MusicalSequence({
       tempo,
@@ -357,34 +379,102 @@ export class MusicalSequencePlayer implements MusicalClock {
       timeSignatures: this.sequence.timeSignatures,
     });
     this._compile();
+    this._controls!.retain(priorControls, priorTime, tempo.beatToTime(position.beat), position.cycle);
     const time = this._absoluteBeatToTime(position.absoluteBeat);
-    this._reanchor(time);
+    this._reanchor(time, lead);
     this._retimeReleases();
+    this._refreshControls(controls);
     this._refreshMix();
     this._refill();
   }
 
+  /** @internal Validate edits before the owning native voice mutates graph bindings. */
+  public validateUpdate(
+    sequence: MusicalSequence,
+    bindings: readonly MusicalTrackBinding[],
+    loop: MusicalSequenceLoop | null | undefined = this._loopBeats,
+  ): void {
+    this._bind(sequence, bindings);
+
+    if (
+      loop &&
+      (!Number.isFinite(loop.start) || !Number.isFinite(loop.end) || loop.start < 0 || loop.end <= loop.start || loop.end > sequence.length)
+    ) {
+      throw new RangeError('Loop bounds must form a positive interval within the sequence.');
+    }
+
+    for (let index = 0; index < sequence.tracks.length; index++) {
+      if ((sequence.tracks[index]!.triggers?.length ?? 0) > 0 && !bindings[index]?.sound) {
+        throw new TypeError('Sample trigger events require a bound Sound.');
+      }
+    }
+  }
+
   /** Replace future events; the caller owns graph rebinding before this method. Existing audible notes are retained. */
-  public update(sequence: MusicalSequence, bindings: readonly MusicalTrackBinding[]): void {
+  public update(
+    sequence: MusicalSequence,
+    bindings: readonly MusicalTrackBinding[],
+    loop: MusicalSequenceLoop | null | undefined = this._loopBeats,
+  ): void {
     if (this._state === 'destroyed') {
       return;
     }
 
+    this.validateUpdate(sequence, bindings, loop);
+    const authoredTempo = sequence.tempo;
+
+    if (authoredTempo === this._authoredTempo && authoredTempo !== this.sequence.tempo) {
+      sequence = new MusicalSequence({
+        tempo: this.sequence.tempo,
+        tracks: sequence.tracks,
+        length: sequence.length,
+        timeSignatures: sequence.timeSignatures,
+      });
+    }
+
+    const tempoChanged = sequence.tempo !== this.sequence.tempo;
     const tracks = this._bind(sequence, bindings);
-    const current = this._position(this._currentTime());
+    const sameLoop = loop?.start === this._loopBeats?.start && loop?.end === this._loopBeats?.end;
+    const previous = this._currentTime();
+    const current = this._position(previous);
+    const priorControls = this._controls!;
+    const priorTime = this.sequence.tempo.beatToTime(current.beat);
+    const lead = this._remainingLead(previous);
+    const controls = this._captureControls();
+    this._gainPlan.capture(current.absoluteBeat, previous);
     const oldTracks = this._tracks;
     this._cancelFuture();
 
     for (const active of this._voices) {
       const id = oldTracks[active.track]?.id;
-      active.track = tracks.findIndex(track => track.id === id);
+      active.track = sameLoop ? tracks.findIndex(track => track.id === id) : -1;
     }
 
+    this._gainPlan.rebind(tracks, previous, !sameLoop);
     this.sequence = sequence;
+    this._authoredTempo = authoredTempo;
     this._tracks = tracks;
-    this._mixChanges.length = 0;
+    this._loopBeats = loop ?? undefined;
     this._compile();
-    this._reanchor(this._absoluteBeatToTime(Math.min(current.absoluteBeat, this._loop ? Infinity : sequence.length)));
+
+    if (sameLoop) {
+      this._controls!.retain(
+        priorControls,
+        priorTime,
+        sequence.tempo.beatToTime(current.beat),
+        current.cycle,
+        tracks.map(track => oldTracks.findIndex(old => old.id === track.id)),
+      );
+    }
+
+    const beat = sameLoop ? current.absoluteBeat : Math.min(current.beat, this._loop?.endBeat ?? sequence.length);
+    this._reanchor(this._absoluteBeatToTime(Math.min(beat, this._loop ? Infinity : sequence.length)), lead);
+
+    if (tempoChanged && sameLoop) {
+      this._retimeReleases();
+    }
+
+    this._refreshControls(controls);
     this._refreshMix();
     this._refill();
   }
@@ -404,7 +494,7 @@ export class MusicalSequencePlayer implements MusicalClock {
   public read(target?: MusicalClockSnapshot, contextTime = this._clock?.currentTime ?? 0): MusicalClockSnapshot {
     finite(contextTime, 'Audio context time');
     const time = this._state === 'playing' ? (contextTime - this._origin) * this._rate : this._heldTime;
-    const { beat, absoluteBeat } = this._position(time);
+    const { beat, absoluteBeat } = this._position(time, this._readPosition);
     const snapshot: MusicalClockSnapshot = target ?? {
       authority: 'authored',
       revision: 0,
@@ -453,7 +543,7 @@ export class MusicalSequencePlayer implements MusicalClock {
       const step = division === 'beat' ? 1 : positive(division, 'Beat subdivision');
       const scaled = beat / step;
 
-      return Math.ceil(scaled - Math.min(1e-10, Number.EPSILON * Math.max(1, Math.abs(scaled)) * 4)) * step;
+      return Math.max(0, Math.ceil(scaled - Math.min(1e-10, Number.EPSILON * Math.max(1, Math.abs(scaled)) * 4)) * step);
     };
 
     let beat = next(position.beat);
@@ -498,12 +588,22 @@ export class MusicalSequencePlayer implements MusicalClock {
       throw new RangeError('Bind exactly one source to each sequence track.');
     }
 
+    for (const binding of bindings) {
+      if (
+        (binding.muted !== undefined && typeof binding.muted !== 'boolean') ||
+        (binding.solo !== undefined && typeof binding.solo !== 'boolean')
+      ) {
+        throw new TypeError('Track mute and solo require booleans.');
+      }
+    }
+
     return bindings.map((binding, index) => ({
       ...binding,
       id: sequence.tracks[index]?.id ?? `track-${index}`,
       volume: this._checkedVolume(binding.volume ?? 1),
       muted: binding.muted ?? false,
       solo: binding.solo ?? false,
+      authored: { volume: this._checkedVolume(binding.volume ?? 1), muted: binding.muted ?? false, solo: binding.solo ?? false },
     }));
   }
 
@@ -555,7 +655,9 @@ export class MusicalSequencePlayer implements MusicalClock {
     }
 
     this._notes = notes.sort((first, second) => first.time - second.time);
+    this._controls = new TimelineControls(sequence);
     const loop = this._loopBeats;
+    this._loop = undefined;
 
     if (loop) {
       const start = sequence.tempo.beatToTime(loop.start);
@@ -595,26 +697,25 @@ export class MusicalSequencePlayer implements MusicalClock {
     return rate;
   }
 
-  private _gains(tracks: ReadonlyArray<Pick<Track, 'volume' | 'muted' | 'solo'>>): number[] {
-    const solo = tracks.some(track => track.solo);
-
-    return tracks.map(track => (!track.muted && (!solo || track.solo) ? track.volume : 0));
-  }
-
   private _currentTime(): number {
     return this._state === 'playing' && this._clock
       ? Math.max(this._startTime, (this._clock.currentTime - this._origin) * this._rate)
       : this._heldTime;
   }
 
-  private _position(time: number): { beat: number; cycle: number; absoluteBeat: number } {
+  private _position(time: number, target?: MusicalPosition): MusicalPosition {
+    target ??= { beat: 0, cycle: 0, absoluteBeat: 0 };
     const position = Math.max(this._startTime, time);
     const loop = this._loop;
     const cycle = loop && position >= loop.end ? Math.floor((position - loop.end) / loop.span) + 1 : 0;
     const local = loop && cycle > 0 ? loop.start + ((position - loop.end) % loop.span) : Math.min(position, this.sequence.duration);
     const beat = this.sequence.tempo.timeToBeat(local as Seconds);
 
-    return { beat, cycle, absoluteBeat: beat + cycle * (loop?.beatSpan ?? 0) };
+    target.beat = beat;
+    target.cycle = cycle;
+    target.absoluteBeat = beat + cycle * (loop?.beatSpan ?? 0);
+
+    return target;
   }
 
   private _absoluteBeatToTime(beat: number): number {
@@ -651,42 +752,73 @@ export class MusicalSequencePlayer implements MusicalClock {
   };
 
   private _reset(time: number): void {
+    const cleanup = new TimelineCleanup();
+    this._gainPlan.reset(this._currentTime());
     clearTimeout(this._timer);
     this._timer = undefined;
-    this._attachClock(undefined);
+    cleanup.release(() => this._attachClock(undefined));
     this._heldTime = this._startTime = this._scheduledThrough = time;
+    this._pausedLead = 0;
+    this._pausedEnded = false;
     this._revision++;
     this._retrigger = false;
-    this._mixChanges.length = 0;
     const voices = this._voices;
     this._voices = [];
 
     for (const { voice } of voices) {
       if (!voice.ended) {
-        voice.stop();
+        cleanup.release(() => voice.stop());
       }
     }
+
+    cleanup.finish();
   }
 
   private _cancelFuture(): void {
-    const now = this._clock?.currentTime ?? 0;
+    const now = this._state === 'paused' ? this._pausedAt : (this._clock?.currentTime ?? 0);
+    const cleanup = new TimelineCleanup();
     this._voices = this._voices.filter(active => {
       if (active.attack > now) {
-        active.voice.stop();
+        cleanup.release(() => active.voice.stop());
 
-        return false;
+        return !active.voice.ended;
       }
 
       return !active.voice.ended;
     });
+    cleanup.finish();
   }
 
-  private _reanchor(time: number): void {
+  private _remainingLead(time: number): number {
+    if (!this._clock) {
+      return 0;
+    }
+
+    const reference = this._state === 'paused' ? this._pausedAt : this._clock.currentTime;
+
+    const lead = this._origin + time / this._rate - reference;
+
+    return lead > 1e-9 ? lead : 0;
+  }
+
+  private _reanchor(time: number, lead = 0): void {
     this._heldTime = this._startTime = time;
-    this._scheduledThrough = time + Number.EPSILON * Math.max(1, time) * 4;
+    this._scheduledThrough = lead > 0 ? time : time + Number.EPSILON * Math.max(1, time) * 4;
 
     if (this._clock) {
-      this._origin = this._clock.currentTime - time / this._rate;
+      if (this._state === 'paused') {
+        const shift = this._clock.currentTime - this._pausedAt;
+
+        for (const active of this._voices) {
+          active.attack += shift;
+          active.release += shift;
+        }
+
+        this._pausedAt = this._clock.currentTime;
+        this._pausedLead = lead;
+      }
+
+      this._origin = this._clock.currentTime + lead - time / this._rate;
     }
 
     this._revision++;
@@ -696,7 +828,7 @@ export class MusicalSequencePlayer implements MusicalClock {
     const now = this._clock?.currentTime ?? 0;
 
     for (const active of this._voices) {
-      if (!active.voice.noteOff || active.release <= now) {
+      if (active.track < 0 || !active.voice.noteOff || active.release <= now) {
         continue;
       }
 
@@ -715,7 +847,13 @@ export class MusicalSequencePlayer implements MusicalClock {
       return;
     }
 
+    const before = this._voices.length;
     this._voices = this._voices.filter(({ voice }) => !voice.ended);
+
+    if (this._voices.length !== before) {
+      this._options._onVoicesChanged?.();
+    }
+
     const now = this._currentTime();
 
     if (!this._loop && now >= this.sequence.duration && this._state === 'playing') {
@@ -748,10 +886,14 @@ export class MusicalSequencePlayer implements MusicalClock {
             this._reconstruct(now);
           }
 
+          if (now > this._scheduledThrough + Number.EPSILON * Math.max(1, now) * 4) {
+            this._refreshControls();
+          }
+
           this._schedule(start, end);
           this._scheduleControls(start, end);
           this._scheduledThrough = end;
-          this._pruneMix(now);
+          this._gainPlan.prune(now);
         } catch (error) {
           this.stop();
 
@@ -852,7 +994,7 @@ export class MusicalSequencePlayer implements MusicalClock {
     const startAt = this._origin + attack / this._rate;
     const releaseAt = this._origin + release / this._rate;
     const track = this._tracks[event.track]!;
-    const gain = this._options._applyMix ? 1 : this._gains(this._tracks)[event.track]!;
+    const gain = this._options._applyMix ? 1 : this._gainPlan.gains()[event.track]!;
     let voice: NoteVoice;
 
     if (event.note === null) {
@@ -860,7 +1002,7 @@ export class MusicalSequencePlayer implements MusicalClock {
         startAt,
         late: 'skip',
         loop: false,
-        volume: gain * event.velocity,
+        volume: gain * event.velocity * (track.sound!.muted ? 0 : track.sound!.volume),
         time: event.offset,
         ...(track.bus ? { bus: track.bus } : {}),
       });
@@ -882,11 +1024,21 @@ export class MusicalSequencePlayer implements MusicalClock {
       return;
     }
 
-    this._voices.push({ track: event.track, voice, event, cycle, attack: startAt, release: releaseAt });
+    const active: ActiveNote = {
+      track: event.track,
+      voice,
+      event,
+      source: event.note === null ? track.sound! : track.instrument,
+      cycle,
+      attack: startAt,
+      release: releaseAt,
+      controls: 0,
+    };
+    this._voices.push(active);
 
     if (event.note !== null) {
       voice.noteOff?.(releaseAt);
-      voice.setExpression?.(this._controlState(event.track, expressionBeat), startAt);
+      this._controls!.initialize(active, this.sequence.tempo.beatToTime(expressionBeat), startAt, this._rate);
     }
   }
 
@@ -914,51 +1066,54 @@ export class MusicalSequencePlayer implements MusicalClock {
     }
   }
 
-  private _controlState(track: number, beat: number): MusicalControlValues {
-    const values: { pitchBend: number; expression: number; pan: number } = { pitchBend: 0, expression: 1, pan: 0 };
+  private _captureControls(): Map<ActiveNote, MusicalControlValues> {
+    const captured = new Map<ActiveNote, MusicalControlValues>();
+    const reference = this._state === 'paused' ? this._pausedAt : (this._clock?.currentTime ?? 0);
+    const time = this._currentTime();
 
-    for (const change of this.sequence.tracks[track]?.controls ?? []) {
-      if (change.beat > beat) {
-        break;
-      }
+    for (const active of this._voices) {
+      if (active.event.note !== null && active.track >= 0 && active.attack <= reference && active.release > reference) {
+        const values = this._controls!.capture(active, time - active.cycle * (this._loop?.span ?? 0));
 
-      const amount = !change.transition ? 1 : Math.min(1, (beat - change.beat) / change.transition);
-
-      for (const key of ['pitchBend', 'expression', 'pan'] as const) {
-        if (change[key] !== undefined) {
-          values[key] += (change[key] - values[key]) * amount;
+        if (values) {
+          captured.set(active, values);
         }
       }
     }
 
-    return values;
+    return captured;
+  }
+
+  private _refreshControls(preserved?: ReadonlyMap<ActiveNote, MusicalControlValues>): void {
+    const now = this._clock?.currentTime ?? 0;
+    const time = this._currentTime();
+
+    for (const active of this._voices) {
+      if (active.event.note !== null && active.track >= 0 && active.attack <= now && active.release > now) {
+        this._controls!.initialize(active, time - active.cycle * (this._loop?.span ?? 0), now, this._rate, preserved?.get(active));
+      }
+    }
   }
 
   private _scheduleControls(start: number, end: number): void {
+    let remaining = this._capacity;
+
     for (const active of this._voices) {
-      if (!active.voice.setExpression || active.event.note === null || active.track < 0) {
-        continue;
-      }
-
-      const offset = active.cycle * (this._loop?.span ?? 0);
-
-      for (const change of this.sequence.tracks[active.track]?.controls ?? []) {
-        const time = this.sequence.tempo.beatToTime(change.beat) + offset;
-        const at = this._origin + time / this._rate;
-
-        if (time < start || time >= end || at <= active.attack || at >= active.release) {
-          continue;
-        }
-
-        const duration =
-          (this.sequence.tempo.beatToTime(change.beat + (change.transition ?? 0)) - this.sequence.tempo.beatToTime(change.beat)) /
-          this._rate;
-        active.voice.setExpression(change, at, duration);
+      if (active.event.note !== null && active.track >= 0) {
+        remaining = this._controls!.schedule(
+          active,
+          active.cycle * (this._loop?.span ?? 0),
+          start,
+          end,
+          this._origin,
+          this._rate,
+          remaining,
+        );
       }
     }
   }
 
-  private _mixChange(index: number, patch: MixPatch, transition?: MusicalMixTransition): MusicalBoundary | null {
+  private _mixChange(index: number, patch: MusicalMixPatch, transition?: MusicalMixTransition): MusicalBoundary | null {
     this._track(index);
 
     if ((patch.muted !== undefined && typeof patch.muted !== 'boolean') || (patch.solo !== undefined && typeof patch.solo !== 'boolean')) {
@@ -971,8 +1126,10 @@ export class MusicalSequencePlayer implements MusicalClock {
       throw new RangeError('A musical fade must have a finite nonnegative duration.');
     }
 
-    if (!transition?.division && fade === 0) {
-      Object.assign(this._tracks[index]!, patch);
+    const quantized = transition?.division !== undefined;
+
+    if (!quantized && fade === 0 && !this._gainPlan.pending) {
+      this._gainPlan.immediate(index, patch);
       this._refreshMix();
 
       return null;
@@ -983,22 +1140,17 @@ export class MusicalSequencePlayer implements MusicalClock {
     }
 
     const now = this._currentTime();
-    this._pruneMix(now);
+    this._gainPlan.prune(now);
 
-    if (this._mixChanges.length >= maximumMixChanges) {
-      throw new RangeError('Too many pending musical mix changes.');
-    }
-
-    const boundary = transition?.division ? this.quantize(transition) : this._currentBoundary();
-    this._mixChanges.push({ track: index, beat: boundary.absoluteBeat, fadeBeats: fade, patch });
-    this._mixChanges.sort((first, second) => first.beat - second.beat);
+    const boundary = quantized ? this.quantize(transition) : this._currentBoundary(fade === 0);
+    this._gainPlan.add(index, patch, boundary.absoluteBeat, fade, now);
     this._refreshMix();
 
-    return boundary;
+    return !quantized && fade === 0 ? null : boundary;
   }
 
-  private _currentBoundary(): MusicalBoundary {
-    if (this._state !== 'playing' || !this._clock) {
+  private _currentBoundary(allowHeld = false): MusicalBoundary {
+    if ((!allowHeld && this._state !== 'playing') || !this._clock) {
       throw new Error('A musical gain transition requires a playing transport.');
     }
 
@@ -1013,76 +1165,29 @@ export class MusicalSequencePlayer implements MusicalClock {
     };
   }
 
-  private _pruneMix(now: number): void {
-    while (this._mixChanges[0] && this._absoluteBeatToTime(this._mixChanges[0].beat + this._mixChanges[0].fadeBeats) <= now) {
-      const change = this._mixChanges.shift()!;
-      Object.assign(this._tracks[change.track]!, change.patch);
-    }
-  }
-
   private _refreshMix(): void {
     if (!this._options._applyMix) {
-      const gains = this._gains(this._tracks);
+      const gains = this._gainPlan.gains();
 
-      for (const { track, voice } of this._voices) {
+      for (const { track, voice, event, source } of this._voices) {
         if (!voice.ended && track >= 0) {
-          voice.volume = gains[track]!;
+          const sample = event.note === null ? (source as Sound) : null;
+          voice.volume = gains[track]! * (sample ? event.velocity * (sample.muted ? 0 : sample.volume) : 1);
         }
       }
 
       return;
     }
 
-    if (!this._clock) {
-      return;
-    }
-
-    const now = this._currentTime();
-    const states = this._tracks.map(track => ({ volume: track.volume, muted: track.muted, solo: track.solo }));
-    const gains = this._gains(states);
-    const curves: GainEnvelope[][] = gains.map(gain => [{ start: -Infinity, end: -Infinity, from: gain, to: gain }]);
-
-    for (const change of this._mixChanges) {
-      const time = this._absoluteBeatToTime(change.beat);
-      const end = this._absoluteBeatToTime(change.beat + change.fadeBeats);
-      const from = change.from && time <= now ? change.from : curves.map(curve => valueAt(curve.at(-1)!, time));
-      Object.assign(states[change.track]!, change.patch);
-      const to = change.to && time <= now ? change.to : this._gains(states);
-      change.from = from;
-      change.to = to;
-
-      for (let track = 0; track < curves.length; track++) {
-        curves[track]!.push({ start: time, end, from: from[track]!, to: to[track]! });
-      }
-    }
-
-    for (let track = 0; track < curves.length; track++) {
-      const curve = curves[track]!;
-      let current = 0;
-
-      while (current + 1 < curve.length && curve[current + 1]!.start <= now) {
-        current++;
-      }
-
-      const points: MusicalGainPoint[] = [{ time: this._clock.currentTime, value: valueAt(curve[current]!, now), linear: false }];
-
-      if (this._state === 'playing') {
-        for (let index = current; index < curve.length; index++) {
-          const envelope = curve[index]!;
-          const next = curve[index + 1]?.start ?? Infinity;
-          const end = Math.min(envelope.end, next);
-
-          if (envelope.start > now) {
-            points.push({ time: this._origin + envelope.start / this._rate, value: envelope.from, linear: false });
-          }
-
-          if (end > now && Number.isFinite(end)) {
-            points.push({ time: this._origin + end / this._rate, value: valueAt(envelope, end), linear: envelope.end > envelope.start });
-          }
-        }
-      }
-
-      this._options._applyMix(track, points);
+    if (this._clock) {
+      this._gainPlan.apply(
+        this._currentTime(),
+        this._clock.currentTime,
+        this._origin,
+        this._rate,
+        this._state === 'playing',
+        this._options._applyMix,
+      );
     }
   }
 }

@@ -151,7 +151,7 @@ describe('SFZ sampled instrument import', () => {
       <group> key=F#3 seq_length=2 group=1 off_by=1 off_mode=normal
       <region> sample=a.wav seq_position=1 lorand=0 hirand=0.5 trigger=first
       <region> sample=b.wav seq_position=2 trigger=legato
-      <region> sample=c.wav seq_position=1 trigger=release
+      <region> sample=c.wav seq_position=1 trigger=release group=0
     `);
     expect(definition.regions[0]).toMatchObject({
       keyRange: [54, 54],
@@ -165,6 +165,12 @@ describe('SFZ sampled instrument import', () => {
     });
     expect(definition.regions[1]).toMatchObject({ sequence: [2, 2], trigger: 'legato' });
     expect(definition.regions[2]).toMatchObject({ trigger: 'release', oneShot: true });
+  });
+
+  it('diagnoses release-triggered choke groups before resolving samples', () => {
+    expect(() => parseSfz('<group> loop_mode=no_loop group=3 off_by=3 <region> sample=a.wav trigger=release')).toThrow(
+      /release regions cannot originate choke groups/,
+    );
   });
 
   it('cancels the import promptly when a pending sample resolver keeps running', async () => {

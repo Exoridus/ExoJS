@@ -1,0 +1,180 @@
+{
+  "title": "BaseVoiceInit",
+  "description": "Construction parameters shared by every concrete voice.",
+  "symbol": "BaseVoiceInit",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Construction parameters shared by every concrete voice."
+      ],
+      "importLine": "import { BaseVoiceInit } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "audioContext",
+          "signature": "audioContext: AudioContext",
+          "signatureTokens": [
+            {
+              "text": "audioContext",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioContext",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "autoConnect",
+          "signature": "autoConnect?: boolean",
+          "signatureTokens": [
+            {
+              "text": "autoConnect",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Connect the output to the bus on construction. Default true. Pass false for analysis-only voices (e.g. a live InputVoice) that should not be audible until explicitly routed."
+        },
+        {
+          "name": "bus",
+          "signature": "bus: AudioBus",
+          "signatureTokens": [
+            {
+              "text": "bus",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioBus",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "output",
+          "signature": "output: GainNode",
+          "signatureTokens": [
+            {
+              "text": "output",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GainNode",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The voice's output gain - the stable tap point ahead of the occlusion stage and per-voice effects."
+        },
+        {
+          "name": "system",
+          "signature": "system: AudioSystem",
+          "signatureTokens": [
+            {
+              "text": "system",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioSystem",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "volume",
+          "signature": "volume: number",
+          "signatureTokens": [
+            {
+              "text": "volume",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial volume, range [0, 1]."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/audio/BaseVoice.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/BaseVoice.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/audio/BaseVoice.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/BaseVoice.ts"
+}

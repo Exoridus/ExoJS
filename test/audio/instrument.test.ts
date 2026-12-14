@@ -51,6 +51,52 @@ test('accepts a single borrowed sample and plain region configuration without in
   expect(() => new AudioRegion({ sound, start: 3, loop: [0, 4] })).toThrow(/loop/);
 });
 
+test('retains all immutable mapping and instrument options when rebinding borrowed samples', () => {
+  const replacement = new Sound(sound.audioBuffer!);
+  const region = new AudioRegion({
+    sound,
+    keyRange: [40, 90],
+    velocityRange: [0.2, 0.9],
+    rootNote: 53,
+    transpose: 2,
+    tune: -17,
+    start: 0.5,
+    end: 4,
+    loop: [1, 2],
+    gain: 0.7,
+    pan: -0.3,
+    envelope: { attack: seconds(0.1), release: seconds(0.2) },
+    variation: 'body',
+    sequence: [2, 3],
+    randomRange: [0.1, 0.7],
+    trigger: 'legato',
+    group: 7,
+    offBy: 9,
+    offMode: 'normal',
+  });
+  const instrument = new AudioInstrument({ regions: [region], maxVoices: 17, velocityGain: 'squared', selection: 'shuffle', seed: 328 });
+  const retained = instrument._withRegions([region._withSound(replacement)]);
+  expect(retained.regions[0]).toEqual({ ...region, sound: replacement });
+  expect(retained).toMatchObject({ maxVoices: 17, velocityGain: 'squared', selection: 'shuffle', seed: 328 });
+  expect(retained.regions[0]!.sound.audioBuffer).toBe(sound.audioBuffer);
+  instrument.destroy();
+  expect(retained.destroyed).toBe(false);
+  retained.destroy();
+  expect(replacement.destroyed).toBe(false);
+  replacement.destroy();
+});
+
+test('keeps ownership of notes created by an all-sound-off callback', () => {
+  const performance = new InstrumentPerformance(audio, new AudioInstrument(sound));
+  const first = performance.noteOn(60);
+  first.onEnd.add(() => performance.noteOn(62));
+  performance.allSoundOff();
+  expect(sources).toHaveLength(2);
+  expect(sources[1]!.stop).not.toHaveBeenCalled();
+  performance.destroy();
+  expect(sources[1]!.stop).toHaveBeenCalled();
+});
+
 test('keeps already sounding PCM alive across sample eviction, pause and resume', async () => {
   const buffer = sound.audioBuffer;
   const instrument = new AudioInstrument(sound);
@@ -125,6 +171,16 @@ test('combines round-robin positions with seeded random ranges and explicit lega
   performer.destroy();
 });
 
+test('advances deterministic selectors through intentionally silent positions', () => {
+  const instrument = new AudioInstrument({ regions: [{ sound, sequence: [2, 2] }] });
+  expect(audio.play(instrument, { note: 60 }).ended).toBe(true);
+  expect(audio.play(instrument, { note: 60 }).ended).toBe(false);
+  const performer = new InstrumentPerformance(audio, instrument);
+  expect(performer.noteOn(60).ended).toBe(true);
+  expect(performer.noteOn(60).ended).toBe(false);
+  performer.destroy();
+});
+
 test('owns release samples with the original note and retimes their still-future attack', () => {
   const instrument = new AudioInstrument({
     regions: [
@@ -155,15 +211,81 @@ test('chokes only matching old layers at the scheduled attack, retaining the dea
     ],
   });
   const old = audio.play(instrument, { note: 60 });
-  audio.play(instrument, { note: 62, startAt: 1 });
+  const incoming = audio.play(instrument, { note: 62, startAt: 1 });
   expect(sources[0]!.stop).toHaveBeenLastCalledWith(1.005);
   expect(sources[1]!.stop).not.toHaveBeenCalled();
   context().currentTime = 0.5;
   old.pause();
+  incoming.pause();
   context().currentTime = 2;
   old.resume();
+  incoming.resume();
   expect(sources[3]!.start).toHaveBeenCalledWith(2, 0.5, 9.5);
   expect(sources[3]!.stop).toHaveBeenLastCalledWith(2.505);
+});
+
+test('orders choke attacks by audio deadline rather than submission order', () => {
+  const instrument = new AudioInstrument({ regions: [{ sound, group: 7, offBy: 7, oneShot: true }] });
+  audio.play(instrument, { startAt: 2 });
+  audio.play(instrument, { startAt: 1 });
+  expect(sources[0]!.stop).not.toHaveBeenCalled();
+  expect(sources[1]!.stop).toHaveBeenLastCalledWith(2.005);
+});
+
+test('preparing a future attack does not choke old notes and cancelling its started voice restores the original gate', async () => {
+  const instrument = new AudioInstrument({
+    regions: [
+      { sound, keyRange: [60, 60], offBy: 7, loop: [0.1, 1] },
+      { sound, keyRange: [62, 62], group: 7, oneShot: true },
+    ],
+  });
+  const old = audio.play(instrument, { note: 60 });
+  old.noteOff(3);
+  const prepared = audio.prepare(instrument, { note: 62, startAt: 1 });
+  await prepared.ready;
+  expect(sources[0]!.stop).toHaveBeenLastCalledWith(3.04);
+  prepared.cancel();
+  expect(sources[0]!.stop).toHaveBeenLastCalledWith(3.04);
+  const incoming = audio.play(instrument, { note: 62, startAt: 1 });
+  expect(sources[0]!.stop).toHaveBeenLastCalledWith(1.005);
+  context().currentTime = 0.5;
+  incoming.stop();
+  const restored = sources.at(-1)!;
+  expect(restored.start).toHaveBeenCalledWith(0.5, 0.5);
+  expect(restored.stop).toHaveBeenLastCalledWith(3.04);
+  expect(old.ended).toBe(false);
+});
+
+test('cancelling the first of several future chokes retains the next owned deadline', () => {
+  const instrument = new AudioInstrument({
+    regions: [
+      { sound, keyRange: [60, 60], offBy: 7, oneShot: true },
+      { sound, keyRange: [62, 62], group: 7, oneShot: true },
+    ],
+  });
+  audio.play(instrument, { note: 60 });
+  audio.play(instrument, { note: 62, startAt: 2 });
+  const first = audio.play(instrument, { note: 62, startAt: 1 });
+  expect(sources.at(-1)!.stop).toHaveBeenLastCalledWith(1.005);
+  context().currentTime = 0.5;
+  first.stop();
+  expect(sources.at(-1)!.stop).toHaveBeenLastCalledWith(2.005);
+});
+
+test('ending a choker after its attack does not undo an already committed exclusion', () => {
+  const instrument = new AudioInstrument({
+    regions: [
+      { sound, keyRange: [60, 60], offBy: 7, oneShot: true },
+      { sound, keyRange: [62, 62], group: 7, oneShot: true },
+    ],
+  });
+  audio.play(instrument, { note: 60 });
+  const incoming = audio.play(instrument, { note: 62, startAt: 1 });
+  context().currentTime = 1.1;
+  incoming.stop();
+  expect(sources).toHaveLength(2);
+  expect(sources[0]!.stop).toHaveBeenLastCalledWith(1.005);
+  expect(() => new AudioRegion({ sound, trigger: 'release', group: 7 })).toThrow(/Release regions/);
 });
 
 test('integrates live pitch-bend automation before resuming a retained sample', () => {
@@ -271,6 +393,16 @@ test('cancels sample readiness without claiming the sound', async () => {
   pending.destroy();
 });
 
+test('destroying an instrument rejects its pending preparation without cancelling a borrowed sample', async () => {
+  const pending = new Sound();
+  const instrument = new AudioInstrument(pending);
+  const prepared = instrument.prepare();
+  instrument.destroy();
+  await expect(prepared).rejects.toThrow(/destroyed/);
+  expect(pending.destroyed).toBe(false);
+  pending.destroy();
+});
+
 test('does not retain a replacement voice if an eviction destroys the performer', () => {
   const instrument = new AudioInstrument({
     regions: [new AudioRegion({ sound, loop: [0.2, 1] })],
@@ -302,4 +434,45 @@ test('keeps a prepared release on its absolute clock deadline', async () => {
   prepared.start();
   expect(sources[0]!.start).toHaveBeenCalledWith(4, 0);
   expect(sources[0]!.stop).toHaveBeenCalledWith(5.1);
+});
+
+test('reserves instrument polyphony when prepared playback starts and leaves sounding notes intact on cancellation', async () => {
+  const instrument = new AudioInstrument({ regions: [{ sound, loop: [0.2, 1] }], maxVoices: 1 });
+  const sounding = audio.play(instrument, { note: 60 });
+  const unused = audio.prepare(instrument, { note: 62 });
+  await unused.ready;
+  expect(sounding.ended).toBe(false);
+  expect(sources).toHaveLength(1);
+  expect(sources[0]!.stop).not.toHaveBeenCalled();
+  const disconnect = vi.spyOn(unused.voice.output, 'disconnect');
+  unused.cancel();
+  expect(unused.voice.ended).toBe(true);
+  expect(disconnect).toHaveBeenCalled();
+  expect(sounding.ended).toBe(false);
+  expect(sources[0]!.stop).not.toHaveBeenCalled();
+
+  const replacement = audio.prepare(instrument, { note: 64 });
+  await replacement.ready;
+  expect(sounding.ended).toBe(false);
+  expect(replacement.start()).toBe(replacement.voice);
+  expect(sounding.ended).toBe(true);
+  expect(replacement.voice.ended).toBe(false);
+  expect(sources).toHaveLength(2);
+  expect(sources[0]!.stop).toHaveBeenCalled();
+  expect(sources[1]!.start).toHaveBeenCalled();
+});
+
+test('steals the oldest started note rather than the earliest prepared graph', async () => {
+  const instrument = new AudioInstrument({ regions: [{ sound, loop: [0.2, 1] }], maxVoices: 1 });
+  const firstPrepared = audio.prepare(instrument, { note: 60 });
+  const secondPrepared = audio.prepare(instrument, { note: 62 });
+  await Promise.all([firstPrepared.ready, secondPrepared.ready]);
+  expect(sources).toHaveLength(0);
+  const oldest = secondPrepared.start();
+  expect(firstPrepared.voice.ended).toBe(false);
+  firstPrepared.start();
+  expect(oldest.ended).toBe(true);
+  expect(firstPrepared.voice.ended).toBe(false);
+  instrument.destroy();
+  expect(firstPrepared.voice.ended).toBe(true);
 });

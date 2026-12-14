@@ -53,7 +53,9 @@ beforeEach(() => {
         return new Response('missing', { status: 404 });
       }
 
-      return new Response(source instanceof Uint8Array ? source : typeof source === 'string' ? source : JSON.stringify(source));
+      return new Response(
+        source instanceof Uint8Array ? new Uint8Array(source) : typeof source === 'string' ? source : JSON.stringify(source),
+      );
     }),
   );
 });
@@ -83,6 +85,92 @@ test('independent loaded instruments share one decoded sample and release claims
   expect(loader.inspect()).toHaveLength(0);
   expect(sample.audioBuffer).toBeNull();
 });
+
+test.each(['instrument', 'bank', 'timeline'] as const)(
+  'cancelling a %s owner settles while another owner still waits for the shared sample',
+  async kind => {
+    sourceMap.set('/assets/program.instrument.json', instrument('sample.wav'));
+    const document =
+      kind === 'instrument'
+        ? instrument('sample.wav')
+        : kind === 'bank'
+          ? { format: 'exojs.instrument-bank', version: 1, programs: [{ program: 0, source: 'program.instrument.json' }] }
+          : {
+              format: 'exojs.audio-timeline',
+              version: 1,
+              sequence: {
+                format: 'exojs.musical-sequence',
+                version: 1,
+                length: 1,
+                tempo: [{ beat: 0, bpm: 120 }],
+                timeSignatures: [{ beat: 0, numerator: 4, denominator: 4 }],
+                tracks: [{ notes: [], triggers: [{ beat: 0 }] }],
+              },
+              tracks: [{ source: 'sample.wav', type: 'sound' }],
+            };
+    sourceMap.set('/assets/a.json', document);
+    sourceMap.set('/assets/b.json', document);
+    const originalFetch = globalThis.fetch;
+    let resolveSample!: (response: Response) => void;
+    let sampleSignal: AbortSignal | undefined;
+    let sampleRequests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((request: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const url = request instanceof Request ? request.url : String(request);
+
+        if (url !== '/assets/sample.wav') {
+          return originalFetch(request, init);
+        }
+
+        sampleRequests++;
+        sampleSignal = init?.signal ?? undefined;
+
+        return new Promise(resolve => {
+          resolveSample = resolve;
+        });
+      }),
+    );
+
+    const load = async (owner: ReturnType<Loader['createScope']>, source: string): Promise<unknown> => {
+      if (kind === 'bank') {
+        return owner.load({ type: audioInstrumentBankType, source });
+      }
+
+      if (kind === 'timeline') {
+        return owner.load({ type: audioTimelineType, source });
+      }
+
+      return owner.load({ type: audioInstrumentType, source });
+    };
+
+    const first = loader.createScope();
+    const second = loader.createScope();
+    let rejected: unknown;
+    const cancelled = load(first, 'a.json').catch(error => {
+      rejected = error;
+    });
+    const retained = load(second, 'b.json');
+    await vi.waitFor(() => expect(sampleRequests).toBe(1));
+    // Both resource documents have been fetched before cancellation, and the
+    // shared Sound's fetch deliberately remains unresolved throughout the assertion.
+    await vi.waitFor(() => expect(fetched).toContain('/assets/b.json'));
+    first.destroy();
+
+    try {
+      await vi.waitFor(() => expect(rejected).toMatchObject({ name: 'AbortError' }));
+      expect(sampleSignal?.aborted).toBe(false);
+      expect(decode).not.toHaveBeenCalled();
+    } finally {
+      resolveSample(new Response(new Uint8Array([0, 1, 2, 3])));
+      await Promise.all([cancelled, retained]);
+      second.destroy();
+    }
+
+    expect(decode).toHaveBeenCalledOnce();
+    expect(loader.inspect()).toHaveLength(0);
+  },
+);
 
 test('evicting instrument and sample claims keeps a currently sounding native note alive', async () => {
   sourceMap.set('/assets/a.instrument.json', instrument('piano.wav'));

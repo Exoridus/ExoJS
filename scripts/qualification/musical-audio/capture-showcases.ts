@@ -1,0 +1,491 @@
+/// <reference lib="dom" />
+/** Record the actual Playground canvas and a parallel tap of its existing audio destination. */
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve, sep } from 'node:path';
+import { parseArgs } from 'node:util';
+
+import { chromium, type Frame } from 'playwright';
+
+import type { PcmCapture, PcmCaptureBlock } from '../../../packages/exojs-audio-fx/src/PcmCapture.ts';
+import { browserProfile } from '../../ci/browser-profiles.ts';
+import { computeContentHash, hashTreeFiles } from '../../pages/site-manifest.ts';
+import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../../source-hash.ts';
+import { transpileExampleSource } from '../../transpile-examples.ts';
+
+interface CaptureState {
+  roots: Set<AudioNode>;
+  originalConnect?: AudioNode['connect'];
+  mix?: GainNode;
+  recorder?: MediaRecorder;
+  stream?: MediaStream;
+  destination?: MediaStreamAudioDestinationNode;
+  capture?: PcmCapture;
+  chunks: Blob[];
+  pcm: Float32Array[][];
+  frames: number;
+  rate: number;
+  trace: Array<Omit<PcmCaptureBlock, 'channels'>>;
+  errors: string[];
+}
+
+type CaptureWindow = typeof globalThis & {
+  __musicalCapture: CaptureState;
+  __EXAMPLE_RENDERER_STATUS__?: { phase: string; actual: string };
+};
+
+const EXAMPLES = ['musical-timeline-studio', 'sample-instruments', 'beat-intelligence-lab', 'musical-light-garden'];
+const { values } = parseArgs({
+  options: {
+    output: { type: 'string', default: '.workspace/audio-evolution/showcases' },
+    examples: { type: 'string', default: EXAMPLES.join(',') },
+    executable: { type: 'string' },
+    backend: { type: 'string', default: 'webgl2' },
+    port: { type: 'string', default: '4377' },
+    inspect: { type: 'boolean', default: false },
+  },
+});
+const root = resolve(import.meta.dirname, '../../..');
+const output = resolve(root, values.output);
+assert(output.startsWith(resolve(root, '.workspace') + sep), 'Captures must remain in .workspace.');
+const examples = values.examples.split(',');
+assert(
+  examples.every(example => EXAMPLES.includes(example)),
+  'Unknown showcase.',
+);
+assert(values.backend === 'webgl2' || values.backend === 'webgpu', 'Unknown backend.');
+const port = Number(values.port);
+assert(Number.isInteger(port) && port > 0 && port <= 65535, 'Invalid port.');
+await mkdir(output, { recursive: true });
+const directory = await mkdtemp(join(output, 'run-'));
+const base = `http://127.0.0.1:${port}/ExoJS/next`;
+const delay = (ms: number): Promise<void> => new Promise(resolveDelay => setTimeout(resolveDelay, ms));
+const hash = (data: string | Uint8Array): string => createHash('sha256').update(data).digest('hex');
+const treeHash = (path: string): string => computeContentHash(hashTreeFiles(path, file => !file.endsWith('.js')));
+const runtimeHash = treeHash(join(root, 'dist/esm'));
+assert.equal(hashSourceTree(coreSourceRoots(root)), readSourceStamp(join(root, 'dist')), 'Rebuild changed engine sources first.');
+assert.equal(runtimeHash, treeHash(join(root, 'site/public/vendor/exojs/esm')), 'Synchronize the built native runtime first.');
+const report = {
+  schema: 1,
+  sourceHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+  sourceStatus: execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim(),
+  runtimeHash,
+  harnessSha256: hash(await readFile(new URL(import.meta.url))),
+  backend: values.backend,
+  inspectedOnly: values.inspect,
+  scope:
+    'Native browser canvas plus actual shared AudioContext output captured through MediaRecorder and PcmCapture. No physical speaker, input device, or acoustic latency measurement.',
+  visualAcceptance: 'pending',
+  startedAt: new Date().toISOString(),
+  results: [] as Array<Record<string, unknown>>,
+};
+const log = createWriteStream(join(directory, 'server.log'));
+const server = spawn(
+  process.execPath,
+  [join(root, 'site/node_modules/astro/bin/astro.mjs'), 'dev', '--host', '127.0.0.1', '--port', String(port), '--ignore-lock'],
+  {
+    cwd: join(root, 'site'),
+    env: { ...process.env, EXOJS_SITE_CHANNEL: 'next', ASTRO_TELEMETRY_DISABLED: '1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  },
+);
+server.stdout.pipe(log);
+server.stderr.pipe(log);
+let failed = false;
+
+try {
+  const deadline = Date.now() + 60000;
+
+  while (true) {
+    assert(server.exitCode === null, 'Owned Astro server exited.');
+
+    try {
+      if ((await fetch(`${base}/preview.html`, { signal: AbortSignal.timeout(1500) })).ok) {
+        break;
+      }
+    } catch {
+      /* Wait for the owned server. */
+    }
+
+    assert(Date.now() < deadline, 'Owned Astro server did not start.');
+    await delay(250);
+  }
+
+  const profile = browserProfile(`chromium-${values.backend}`, process.env);
+  const browser = await chromium.launch({
+    ...profile.launchOptions,
+    ...(values.executable ? { executablePath: values.executable, channel: undefined } : {}),
+    args: [...(profile.launchOptions.args ?? [])],
+    headless: true,
+  });
+
+  try {
+    for (const example of examples) {
+      const location = join(directory, example);
+      await mkdir(location);
+      const sourceFile = join(root, 'examples/audio-fx', `${example}.ts`);
+      const source = await readFile(sourceFile, 'utf8');
+      const served = await readFile(join(root, 'site/public/examples/audio-fx', `${example}.ts`), 'utf8');
+      assert.equal(
+        await transpileExampleSource(source, sourceFile),
+        await transpileExampleSource(served, sourceFile),
+        'Stale served example.',
+      );
+      const result: Record<string, unknown> = {
+        example,
+        sourceSha256: hash(source),
+        browser: browser.version(),
+        errors: [],
+        complete: false,
+      };
+      report.results.push(result);
+      const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+
+      if (values.backend === 'webgl2') {
+        await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, value: undefined }));
+      }
+
+      // Observe destination connections before app startup. This only records the
+      // native graph until capture begins; it never creates another AudioContext.
+      await context.addInitScript(() => {
+        const state: CaptureState = { roots: new Set(), chunks: [], pcm: [], frames: 0, rate: 0, trace: [], errors: [] };
+        (globalThis as CaptureWindow).__musicalCapture = state;
+        const original = AudioNode.prototype.connect;
+        state.originalConnect = original;
+        AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+          const value = Reflect.apply(original, this, args);
+
+          if (args[0] === this.context.destination && !state.roots.has(this)) {
+            state.roots.add(this);
+
+            if (state.mix && this.context === state.mix.context) {
+              Reflect.apply(original, this, [state.mix]);
+            }
+          }
+
+          return value;
+        } as typeof AudioNode.prototype.connect;
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(20000);
+      page.on('pageerror', error => (result['errors'] as string[]).push(String(error)));
+      page.on('console', message => {
+        if (message.type() === 'error') {
+          (result['errors'] as string[]).push(message.text());
+        }
+      });
+
+      try {
+        await page.goto(`${base}/en/playground/?version=current&example=audio-fx%2F${example}`, {
+          waitUntil: 'domcontentloaded',
+          timeout: 60000,
+        });
+        await page.getByRole('button', { name: 'Expand preview', exact: true }).click();
+        let frame: Frame | undefined;
+        const mountDeadline = Date.now() + 60000;
+
+        while (true) {
+          frame = page.frames().find(candidate => candidate.url().includes('preview.html'));
+          const status = await frame?.evaluate(() => (globalThis as CaptureWindow).__EXAMPLE_RENDERER_STATUS__).catch(() => undefined);
+
+          if (status?.phase === 'active') {
+            assert.equal(status.actual, values.backend);
+            result['renderer'] = status;
+            break;
+          }
+
+          assert(status?.phase !== 'failed' && Date.now() < mountDeadline, `No active native example: ${JSON.stringify(result['errors'])}`);
+          await delay(200);
+        }
+
+        assert(frame);
+        const canvas = frame.locator('canvas').first();
+
+        const shot = async (name: string): Promise<void> => {
+          await canvas.screenshot({ path: join(location, `${name}.png`) });
+        };
+
+        const click = async (x: number, y: number): Promise<void> => {
+          const box = await canvas.boundingBox();
+          assert(box);
+          await page.mouse.click(box.x + (x * box.width) / 1280, box.y + (y * box.height) / 720);
+          await delay(100);
+        };
+
+        await delay(800);
+        await shot('initial');
+
+        if (values.inspect) {
+          result['complete'] = true;
+          continue;
+        }
+
+        if (example === 'musical-timeline-studio') {
+          await click(86, 604);
+        } else if (example === 'musical-light-garden') {
+          await click(130, 642);
+        } else if (example === 'sample-instruments') {
+          await click(107, 617);
+        } else {
+          await click(48, 692);
+        }
+
+        await frame.waitForFunction(() =>
+          [...(globalThis as CaptureWindow).__musicalCapture.roots].some(node => node.context.state === 'running'),
+        );
+        result['audio'] = await frame.evaluate(async (specifier: string) => {
+          const { PcmCapture } = (await import(specifier)) as typeof import('../../../packages/exojs-audio-fx/src/index.ts');
+          const state = (globalThis as CaptureWindow).__musicalCapture;
+          const roots = [...state.roots];
+
+          // These scenes retain their master bus. Freeze its established
+          // destination routes before constructing the recorder's own nodes.
+          if (state.originalConnect) {
+            AudioNode.prototype.connect = state.originalConnect;
+          }
+
+          const audio = roots.find(node => node.context.state === 'running')?.context as AudioContext | undefined;
+
+          if (!audio || roots.some(node => node.context !== audio)) {
+            throw new Error('Expected one shared AudioContext.');
+          }
+
+          const canvas = document.querySelector('canvas');
+
+          if (!canvas) {
+            throw new Error('No native canvas.');
+          }
+
+          state.mix = audio.createGain();
+          roots.forEach(node => node.connect(state.mix!));
+          state.destination = audio.createMediaStreamDestination();
+          state.mix.connect(state.destination);
+          const capture = new PcmCapture({ source: state.mix, channels: 2, blockFrames: 4096, poolSize: 8 });
+          state.capture = capture;
+          state.rate = audio.sampleRate;
+          capture.onData.add(block => {
+            const { channels, ...trace } = block;
+            state.trace.push(trace);
+
+            if (state.frames + block.frames <= audio.sampleRate * 32) {
+              state.pcm.push(channels.map(channel => channel.slice()));
+              state.frames += block.frames;
+            } else {
+              state.errors.push('PCM capture exceeded its 32-second bound.');
+            }
+          });
+          capture.onError.add(error => state.errors.push(String(error)));
+          await capture.ready;
+          capture.start();
+          state.stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...state.destination.stream.getAudioTracks()]);
+          state.recorder = new MediaRecorder(state.stream, {
+            mimeType: 'video/webm;codecs=vp8,opus',
+            videoBitsPerSecond: 3000000,
+            audioBitsPerSecond: 128000,
+          });
+          state.recorder.ondataavailable = event => state.chunks.push(event.data);
+          const recordingStartAudioTime = audio.currentTime;
+          state.recorder.start(500);
+
+          return {
+            sampleRate: audio.sampleRate,
+            state: audio.state,
+            baseLatency: audio.baseLatency,
+            outputLatency: audio.outputLatency,
+            destinationConnections: roots.length,
+            mime: state.recorder.mimeType,
+            recordingStartAudioTime,
+          };
+        }, '@codexo/exojs/audio-fx');
+        await delay(3000);
+        await shot('playing');
+
+        if (example === 'musical-timeline-studio') {
+          await click(1130, 291);
+          await delay(4500);
+          await click(1130, 335);
+          await click(443, 463);
+          await page.keyboard.press('KeyF');
+          await shot('adaptive-edited');
+          await delay(4500);
+          await page.keyboard.press('Space');
+          await delay(600);
+          await page.keyboard.press('Space');
+          await delay(2200);
+        } else if (example === 'musical-light-garden') {
+          await click(526, 642);
+          await delay(4500);
+          await shot('authored-pulse');
+          await click(320, 642);
+          await delay(7500);
+          await shot('detected-grid');
+        } else if (example === 'sample-instruments') {
+          await page.keyboard.press('Space');
+          await delay(2400);
+          await page.keyboard.down('KeyA');
+          await page.keyboard.down('KeyD');
+          await page.keyboard.down('KeyG');
+          await delay(1400);
+          await shot('live-chord');
+          await page.keyboard.up('KeyA');
+          await page.keyboard.up('KeyD');
+          await page.keyboard.up('KeyG');
+          await delay(800);
+          await page.keyboard.press('Space');
+          await delay(3300);
+        } else {
+          await click(142, 692);
+          await delay(9000);
+          await shot('live-offline-comparison');
+        }
+
+        const recorded = await frame.evaluate(async () => {
+          const state = (globalThis as CaptureWindow).__musicalCapture;
+
+          if (!state.recorder || !state.capture) {
+            throw new Error('Recording was lost.');
+          }
+
+          await new Promise<void>(resolveStop => {
+            state.recorder!.onstop = () => resolveStop();
+            state.recorder!.stop();
+          });
+          state.capture.stop();
+          state.capture.destroy();
+          state.stream?.getTracks().forEach(track => track.stop());
+          const base64 = async (blob: Blob): Promise<string> =>
+            new Promise((resolveData, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolveData(String(reader.result).split(',')[1]!);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+          const wav = new ArrayBuffer(44 + state.frames * 4);
+          const view = new DataView(wav);
+
+          const ascii = (offset: number, text: string): void => {
+            for (let i = 0; i < text.length; i++) {
+              view.setUint8(offset + i, text.charCodeAt(i));
+            }
+          };
+
+          ascii(0, 'RIFF');
+          view.setUint32(4, wav.byteLength - 8, true);
+          ascii(8, 'WAVE');
+          ascii(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, 2, true);
+          view.setUint32(24, state.rate, true);
+          view.setUint32(28, state.rate * 4, true);
+          view.setUint16(32, 4, true);
+          view.setUint16(34, 16, true);
+          ascii(36, 'data');
+          view.setUint32(40, state.frames * 4, true);
+          let offset = 44;
+          let energy = 0;
+          let peak = 0;
+
+          for (const block of state.pcm) {
+            for (let i = 0; i < block[0]!.length; i++) {
+              for (let channel = 0; channel < 2; channel++) {
+                const value = block[channel]![i]!;
+                peak = Math.max(peak, Math.abs(value));
+                energy += value * value;
+                view.setInt16(offset, Math.round(Math.max(-1, Math.min(1, value)) * 32767), true);
+                offset += 2;
+              }
+            }
+          }
+
+          state.roots.forEach(node => {
+            try {
+              node.disconnect(state.mix!);
+            } catch {
+              /* Already released by the app. */
+            }
+          });
+          state.mix?.disconnect();
+
+          return {
+            video: await base64(new Blob(state.chunks, { type: 'video/webm' })),
+            wav: await base64(new Blob([wav], { type: 'audio/wav' })),
+            frames: state.frames,
+            sampleRate: state.rate,
+            peak,
+            rms: Math.sqrt(energy / (state.frames * 2)),
+            trace: state.trace,
+            errors: state.errors,
+          };
+        });
+        await writeFile(join(location, 'native-audio.webm'), Buffer.from(recorded.video, 'base64'));
+        await writeFile(join(location, 'native-audio.wav'), Buffer.from(recorded.wav, 'base64'));
+        await writeFile(join(location, 'pcm-trace.json'), JSON.stringify(recorded.trace, null, 2));
+        result['pcm'] = {
+          frames: recorded.frames,
+          sampleRate: recorded.sampleRate,
+          peak: recorded.peak,
+          rms: recorded.rms,
+          droppedFrames: recorded.trace.reduce((sum, block) => sum + block.droppedFrames, 0),
+          errors: recorded.errors,
+        };
+        assert(recorded.trace.length > 0, 'No timestamped PCM blocks were delivered.');
+        const firstBlock = recorded.trace[0]!;
+        assert.equal(firstBlock.sequence, 0, 'Capture missed its first block.');
+
+        for (let index = 1; index < recorded.trace.length; index++) {
+          const previous = recorded.trace[index - 1]!;
+          const block = recorded.trace[index]!;
+          assert.equal(block.epoch, firstBlock.epoch, 'Capture changed epoch; concatenating it would hide a gap.');
+          assert.equal(block.sequence, previous.sequence + 1, 'PCM delivery sequence is discontinuous.');
+          assert.equal(block.startFrame, previous.startFrame + previous.frames, 'PCM audio-clock frames are discontinuous.');
+          assert.equal(block.discontinuity, false, 'PCM capture reported a gap.');
+        }
+
+        const lastBlock = recorded.trace.at(-1)!;
+        assert.equal(lastBlock.startFrame + lastBlock.frames - firstBlock.startFrame, recorded.frames);
+        result['pcmContinuity'] = {
+          epoch: firstBlock.epoch,
+          firstFrame: firstBlock.startFrame,
+          endFrame: lastBlock.startFrame + lastBlock.frames,
+          blocks: recorded.trace.length,
+        };
+        assert(recorded.rms > 0.0001 && recorded.frames > recorded.sampleRate * 5, 'Capture must contain actual musical audio.');
+        assert.equal(recorded.errors.length, 0, 'PCM capture failed.');
+        assert.equal(
+          recorded.trace.reduce((sum, block) => sum + block.droppedFrames, 0),
+          0,
+          'PCM capture lost frames.',
+        );
+        assert.equal((result['errors'] as string[]).length, 0, JSON.stringify(result['errors']));
+        result['complete'] = true;
+        console.log(`Captured ${example} with real audio (${recorded.frames / recorded.sampleRate}s).`);
+      } catch (error) {
+        result['failure'] = String(error);
+        failed = true;
+        await page.screenshot({ path: join(location, 'failure.png') }).catch(() => undefined);
+        console.error(`${example}: ${error}`);
+      } finally {
+        await context.close();
+        await writeFile(join(location, 'metadata.json'), JSON.stringify(result, null, 2));
+        await writeFile(join(directory, 'summary.json'), JSON.stringify(report, null, 2));
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+
+  assert.equal(runtimeHash, treeHash(join(root, 'site/public/vendor/exojs/esm')), 'Served runtime changed during capture.');
+} finally {
+  server.kill('SIGTERM');
+  log.end();
+  await writeFile(join(directory, 'summary.json'), JSON.stringify(report, null, 2));
+  console.log(`Evidence: ${directory}`);
+}
+
+if (failed) {
+  process.exitCode = 1;
+}

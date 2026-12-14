@@ -1,0 +1,73 @@
+{
+  "title": "InstrumentPerformanceOptions",
+  "description": "",
+  "symbol": "InstrumentPerformanceOptions",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { InstrumentPerformanceOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "seed",
+          "signature": "seed?: number",
+          "signatureTokens": [
+            {
+              "text": "seed",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Independent reproducible sample-selection seed. Defaults to the instrument seed."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/audio/InstrumentPerformance.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/InstrumentPerformance.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/audio/InstrumentPerformance.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/InstrumentPerformance.ts"
+}

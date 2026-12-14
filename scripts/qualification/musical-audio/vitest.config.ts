@@ -1,6 +1,6 @@
 /** Run the unchanged native audio contract with an explicitly selected installed browser. */
 import { playwright } from '@vitest/browser-playwright';
-import { defineConfig, type UserConfig } from 'vitest/config';
+import { defineConfig, type ViteUserConfig as UserConfig } from 'vitest/config';
 
 import configuration from '../../../vitest.config.ts';
 

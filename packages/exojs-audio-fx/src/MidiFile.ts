@@ -4,7 +4,7 @@ import { AudioTimeline } from './AudioTimeline';
 import type { AudioTimelineOptions, AudioTimelineSource } from './audioTimelineTypes';
 import { MidiFileError } from './MidiFileError';
 import { midiFileFormat } from './musicalFormats';
-import { type MusicalControlChange, MusicalSequence, type MusicalSequenceNote, type MusicalSustainChange } from './MusicalSequence';
+import { type MusicalControlChange, MusicalSequence, type MusicalSequenceNote } from './MusicalSequence';
 import { type MidiDiagnostic, type MidiReadOptions, type MidiTextEvent, type MidiTimeSignature, readMidiFile } from './readMidiFile';
 import { TempoMap } from './TempoMap';
 import { TimeSignatureMap } from './TimeSignatureMap';
@@ -67,6 +67,11 @@ export class MidiFile {
   public readonly format: 0 | 1;
   public readonly ticksPerQuarter: number;
   public readonly sourceTrackCount: number;
+  /**
+   * Pedal is compiled into note gates in file event order; raw CCs remain in
+   * {@link tracks}. Release samples follow these gates. Physical key-up
+   * articulations and implicit legato are not inferred.
+   */
   public readonly sequence: MusicalSequence;
   public readonly tracks: readonly MidiTrack[];
   public readonly timeSignatures: readonly MidiTimeSignature[];
@@ -105,7 +110,8 @@ export class MidiFile {
       bendCents: 0,
       rpnMsb: 127,
       rpnLsb: 127,
-      sustain: [] as MusicalSustainChange[],
+      pedal: false,
+      sustained: [] as Attack[],
       controls: [] as MidiFileControlEvent[],
       automation: [] as MusicalControlChange[],
     }));
@@ -127,19 +133,58 @@ export class MidiFile {
       });
     };
 
-    const releaseChannel = (channel: number, tick: number): void => {
+    const releaseNote = (attack: Attack, channel: number, tick: number): void => {
+      const state = channels[channel]!;
+
+      if (state.pedal) {
+        state.sustained.push(attack);
+      } else {
+        finish(attack, tick);
+      }
+    };
+
+    const releaseSustained = (channel: number, tick: number): void => {
+      const sustained = channels[channel]!.sustained;
+
+      for (const attack of sustained) {
+        finish(attack, tick);
+      }
+
+      sustained.length = 0;
+    };
+
+    const releaseChannel = (channel: number, tick: number, force = false): void => {
       for (let note = 0; note < 128; note++) {
         const key = channel * 128 + note;
         const queue = held.get(key);
 
         if (queue) {
           for (let index = queue.cursor; index < queue.values.length; index++) {
-            finish(queue.values[index]!, tick);
+            if (force) {
+              finish(queue.values[index]!, tick);
+            } else {
+              releaseNote(queue.values[index]!, channel, tick);
+            }
           }
 
           held.delete(key);
         }
       }
+
+      if (force) {
+        releaseSustained(channel, tick);
+      }
+    };
+
+    const appendBend = (channel: number, beat: number, offset: number): void => {
+      const state = channels[channel]!;
+      const pitchBend = state.bend * (state.bendSemitones + state.bendCents / 100);
+
+      if (Math.abs(pitchBend) > 48) {
+        throw new MidiFileError(`pitch bend ${pitchBend} semitones exceeds the native [-48, 48] semitone range`, offset);
+      }
+
+      state.automation.push({ beat, pitchBend });
     };
 
     let visited = 0;
@@ -192,7 +237,7 @@ export class MidiFile {
         const attack = queue?.values[queue.cursor];
 
         if (attack && queue) {
-          finish(attack, event.tick);
+          releaseNote(attack, channel, event.tick);
           queue.cursor++;
 
           if (queue.cursor === queue.values.length) {
@@ -225,11 +270,15 @@ export class MidiFile {
             state.pendingLsb = event.second;
             break;
           case 64:
-            state.sustain.push({ beat, down: event.second >= 64 });
+            state.pedal = event.second >= 64;
+
+            if (!state.pedal) {
+              releaseSustained(channel, event.tick);
+            }
+
             break;
           case 120:
-            state.sustain.push({ beat, down: false });
-            releaseChannel(channel, event.tick);
+            releaseChannel(channel, event.tick, true);
             diagnose(
               'all-sound-off',
               'All Sound Off releases native envelopes; immediate sample truncation is not inferred.',
@@ -239,7 +288,8 @@ export class MidiFile {
             );
             break;
           case 121:
-            state.sustain.push({ beat, down: false });
+            state.pedal = false;
+            releaseSustained(channel, event.tick);
             state.expression = 1;
             state.bend = 0;
             state.rpnMsb = 127;
@@ -278,7 +328,7 @@ export class MidiFile {
                 state.bendCents = event.second;
               }
 
-              state.automation.push({ beat, pitchBend: state.bend * (state.bendSemitones + state.bendCents / 100) });
+              appendBend(channel, beat, event.offset);
             } else {
               diagnose(
                 'rpn',
@@ -296,6 +346,14 @@ export class MidiFile {
           case 101:
             state.rpnMsb = event.second;
             break;
+          case 98:
+          case 99:
+            // Either NRPN selector switches the active parameter family. Its
+            // Data Entry must never mutate a previously selected RPN 0.
+            state.rpnMsb = 127;
+            state.rpnLsb = 127;
+            diagnose('nrpn', 'Non-registered parameters are retained as metadata.', event.track, event.tick, event.offset);
+            break;
           default:
             diagnose(
               `controller-${event.first}`,
@@ -309,7 +367,7 @@ export class MidiFile {
         const value = event.first + event.second * 128;
         state.bend = (value - 8192) / (value >= 8192 ? 8191 : 8192);
         state.controls.push(Object.freeze({ beat, type: 'pitch-bend', value: state.bend }));
-        state.automation.push({ beat, pitchBend: state.bend * (state.bendSemitones + state.bendCents / 100) });
+        appendBend(channel, beat, event.offset);
       } else if (family === 0xa0 || family === 0xd0) {
         state.controls.push(
           Object.freeze({
@@ -331,11 +389,12 @@ export class MidiFile {
       }
     }
 
+    for (let channel = 0; channel < channels.length; channel++) {
+      releaseSustained(channel, parsed.lastTick);
+    }
+
     const ordered = [...groups.values()];
-    const expandedControls = ordered.reduce(
-      (total, track) => total + channels[track.channel]!.sustain.length + channels[track.channel]!.automation.length,
-      0,
-    );
+    const expandedControls = ordered.reduce((total, track) => total + channels[track.channel]!.automation.length, 0);
 
     if (expandedControls > (options.maxEvents ?? 500_000)) {
       throw new MidiFileError('channel automation expansion exceeds the configured event limit', 0);
@@ -355,7 +414,6 @@ export class MidiFile {
       tracks: ordered.map(track => ({
         name: track.name,
         notes: track.notes,
-        sustain: channels[track.channel]!.sustain,
         controls: channels[track.channel]!.automation,
       })),
     });

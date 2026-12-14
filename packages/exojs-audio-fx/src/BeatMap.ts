@@ -189,7 +189,7 @@ export class BeatMap {
         throw new TypeError('Beat-map downbeat flags must be booleans.');
       }
 
-      return { ...event, origin: beatOrigin, ...(entry.downbeat === undefined ? {} : { downbeat: entry.downbeat }) };
+      return { ...event, origin: beatOrigin, ...(typeof entry.downbeat === 'boolean' ? { downbeat: entry.downbeat } : {}) };
     });
     this.downbeats = Object.freeze(this.beats.filter(beat => beat.downbeat));
     this.tempoSegments = events(input.tempoSegments, this.duration, (entry, event) => {

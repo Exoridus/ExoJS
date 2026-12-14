@@ -17,6 +17,8 @@ import type { AudioTimelinePlayback, AudioTimelinePlayOptions, AudioTimelineSour
 import type { MusicalBoundary, MusicalClockSnapshot, MusicalQuantization } from './MusicalClock';
 import { type MusicalGainPoint, MusicalSequencePlayer, type MusicalTrackBinding } from './MusicalSequencePlayer';
 import { TempoMap } from './TempoMap';
+import { TimelineCleanup } from './TimelineCleanup';
+import { TimelineResources } from './TimelineResources';
 
 interface TrackBus {
   readonly id: string;
@@ -114,8 +116,11 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
   public readonly onScheduleError = new Signal<[error: Error]>();
   private readonly _input: GainNode;
   private readonly _allTrackBuses = new Set<AudioBus>();
+  private readonly _resources = new TimelineResources();
+  private _bindings: readonly MusicalTrackBinding[] = [];
   private _trackBuses: TrackBus[] = [];
   private _player: MusicalSequencePlayer | null = null;
+  private _finalClock: MusicalClockSnapshot | null = null;
   private _cueBus: AudioBus | null = null;
   private readonly _cueVoices = new Set<Voice>();
   private _destroyed = false;
@@ -156,7 +161,8 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
     input.connect(output);
 
     try {
-      const bindings = this._bindTracks(snapshot);
+      const bindings = this._bindTracks({ ...snapshot, bindings: this._resources.retain(snapshot.bindings) });
+      this._bindings = bindings;
       this._player = new MusicalSequencePlayer(system, snapshot.sequence, bindings, {
         ...(snapshot.loop ? { loop: snapshot.loop } : {}),
         ...(options.lookAhead === undefined ? {} : { lookAhead: options.lookAhead }),
@@ -166,6 +172,7 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
         ...(options.seekPolicy ? { seekPolicy: options.seekPolicy } : {}),
         ...(options.maxEventsPerRefill ? { maxEventsPerRefill: options.maxEventsPerRefill } : {}),
         _applyMix: this._applyMix,
+        _onVoicesChanged: this._pruneRetired,
         _onEnd: () => {
           if (this._cueVoices.size === 0) {
             this._finish();
@@ -203,11 +210,11 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
   }
 
   public get revision(): number {
-    return this._player?.revision ?? 0;
+    return this._finalClock?.revision ?? this._player?.revision ?? 0;
   }
 
   public get beat(): number {
-    return this._player?.beat ?? 0;
+    return this._finalClock?.beat ?? this._player?.beat ?? 0;
   }
 
   public get duration(): Seconds {
@@ -288,8 +295,28 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
     }
 
     const snapshot = timeline._snapshot();
-    const bindings = this._bindTracks(snapshot);
-    this._player.update(snapshot.sequence, bindings);
+    this._player.validateUpdate(snapshot.sequence, snapshot.bindings, snapshot.loop ?? null);
+    let retained: MusicalTrackBinding[];
+
+    try {
+      retained = this._resources.retain(snapshot.bindings);
+    } catch (error) {
+      this._resources.prune(this._bindings, source => this._player!.usesSource(source));
+
+      throw error;
+    }
+
+    try {
+      const bindings = this._bindTracks({ ...snapshot, bindings: retained });
+      this._bindings = bindings;
+      this._player.update(snapshot.sequence, bindings, snapshot.loop ?? null);
+      this._pruneRetired();
+    } catch (error) {
+      // A native graph/allocation failure has no usable partial playback state.
+      this._finish();
+
+      throw error;
+    }
   }
 
   public setTrackVolume(index: number, volume: number, transition?: MusicalMixTransition): MusicalBoundary | null {
@@ -305,7 +332,11 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
   }
 
   public read(target?: MusicalClockSnapshot, contextTime = this._audioContext.currentTime): MusicalClockSnapshot {
-    return this._player!.read(target, contextTime);
+    const snapshot = this._finalClock ? Object.assign(target ?? {}, this._finalClock) : this._player!.read(target, contextTime);
+    snapshot.contextTime = contextTime;
+    snapshot.state = this.state;
+
+    return snapshot;
   }
 
   public quantize(options?: MusicalQuantization): MusicalBoundary {
@@ -336,24 +367,32 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
     const instrument = source instanceof AudioRegion ? new AudioInstrument({ regions: [source] }) : source;
     let voice: Voice;
 
-    if (instrument instanceof AudioInstrument) {
-      const note: InstrumentVoice = this._system.play(instrument, {
-        note: options.note ?? 60,
-        startAt: boundary.contextTime,
-        late: 'skip',
-        bus,
-        ...(options.volume === undefined ? {} : { volume: options.volume }),
-      });
-      note.noteOff(this._player!.contextTimeAt(boundary.absoluteBeat + duration));
-      voice = note;
-    } else {
-      voice = this._system.play(instrument, {
-        startAt: boundary.contextTime,
-        late: 'skip',
-        loop: false,
-        bus,
-        ...(options.volume === undefined ? {} : { volume: options.volume }),
-      });
+    try {
+      if (instrument instanceof AudioInstrument) {
+        const note: InstrumentVoice = this._system.play(instrument, {
+          note: options.note ?? 60,
+          startAt: boundary.contextTime,
+          late: 'skip',
+          bus,
+          ...(options.volume === undefined ? {} : { volume: options.volume }),
+        });
+        note.noteOff(this._player!.contextTimeAt(boundary.absoluteBeat + duration));
+        voice = note;
+      } else {
+        voice = this._system.play(instrument, {
+          startAt: boundary.contextTime,
+          late: 'skip',
+          loop: false,
+          bus,
+          ...(options.volume === undefined ? {} : { volume: options.volume }),
+        });
+      }
+    } catch (error) {
+      if (source instanceof AudioRegion) {
+        (instrument as AudioInstrument).destroy();
+      }
+
+      throw error;
     }
 
     if (!voice.ended) {
@@ -419,17 +458,27 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
   }
 
   protected override _teardownSource(): void {
-    this._player?.destroy();
-    this._stopCues();
+    const cleanup = new TimelineCleanup();
+
+    if (this._player) {
+      this._finalClock = this._player.read();
+      this._finalClock.revision++;
+    }
+
+    cleanup.release(() => this._player?.destroy());
+    cleanup.release(() => this._stopCues());
+    cleanup.release(() => this._resources.destroy());
+    this._bindings = [];
 
     for (const bus of this._allTrackBuses) {
-      bus.destroy();
+      cleanup.release(() => bus.destroy());
     }
 
     this._allTrackBuses.clear();
     this._trackBuses.length = 0;
-    this._input.disconnect();
-    this.onScheduleError.destroy();
+    cleanup.release(() => this._input.disconnect());
+    cleanup.release(() => this.onScheduleError.destroy());
+    cleanup.finish();
   }
 
   private _newBus(id: string): AudioBus {
@@ -496,11 +545,34 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
     }
   };
 
-  private _stopCues(): void {
-    for (const voice of [...this._cueVoices]) {
-      voice.stop();
+  private readonly _pruneRetired = (): void => {
+    if (!this._player) {
+      return;
     }
 
+    const cleanup = new TimelineCleanup();
+    cleanup.release(() => this._resources.prune(this._bindings, source => this._player!.usesSource(source)));
+    const current = new Set(this._trackBuses.map(track => track.bus));
+
+    for (const bus of this._allTrackBuses) {
+      if (bus !== this._cueBus && !current.has(bus) && !this._player.usesBus(bus)) {
+        this._allTrackBuses.delete(bus);
+        cleanup.release(() => bus.destroy());
+      }
+    }
+
+    cleanup.finish();
+  };
+
+  private _stopCues(): void {
+    const cleanup = new TimelineCleanup();
+    const voices = [...this._cueVoices];
     this._cueVoices.clear();
+
+    for (const voice of voices) {
+      cleanup.release(() => voice.stop());
+    }
+
+    cleanup.finish();
   }
 }

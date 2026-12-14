@@ -34,6 +34,7 @@ interface LayerPlayback {
   choked: boolean;
   chokeAt: number;
   chokeDuration: number;
+  committedChokeAt: number;
 }
 
 export interface SampleInstrumentVoiceInit extends BaseVoiceInit {
@@ -43,9 +44,13 @@ export interface SampleInstrumentVoiceInit extends BaseVoiceInit {
   readonly late: 'start-now' | 'skip' | undefined;
   readonly layers: readonly InstrumentLayer[];
   readonly finished: () => void;
+  /** Reserve instrument polyphony once, when this graph first starts. */
+  readonly activate?: () => boolean;
   readonly pitchBend?: number | undefined;
   readonly expression?: number | undefined;
   readonly pan?: number | undefined;
+  readonly chokeOrder?: number;
+  readonly chokeChanged?: () => void;
 }
 
 /** @internal A single owned voice and insert chain for all layers of one note. */
@@ -55,10 +60,15 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
   private readonly _layers: LayerPlayback[] = [];
   private readonly _mix: GainNode;
   private readonly _finished: () => void;
+  private _activate: (() => boolean) | undefined;
   private readonly _rateAutomation: InstrumentAutomation;
   private readonly _gainAutomation: InstrumentAutomation;
   private readonly _panAutomation: InstrumentAutomation;
   private readonly _quantum: number;
+  private readonly _chokeGroups: readonly number[];
+  private readonly _chokeOrder: number;
+  private readonly _chokeChanged: (() => void) | undefined;
+  private readonly _chokes = new Map<SampleInstrumentVoice, { readonly at: number; readonly groups: readonly number[] }>();
   private _stereo: StereoPannerNode | undefined;
   private _routeTarget: AudioNode;
   private _pitchBend: number;
@@ -89,6 +99,10 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
     this.note = init.note;
     this.noteVelocity = init.noteVelocity;
     this._finished = init.finished;
+    this._activate = init.activate;
+    this._chokeGroups = init.layers.filter(layer => layer.trigger !== 'release' && (layer.group ?? 0) > 0).map(layer => layer.group!);
+    this._chokeOrder = init.chokeOrder ?? 0;
+    this._chokeChanged = init.chokeChanged;
     const now = this._audioContext.currentTime;
     this._delay = Math.max(0, (init.startAt ?? now) - now);
     this._deadline = init.startAt;
@@ -117,6 +131,7 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
           choked: false,
           chokeAt: Infinity,
           chokeDuration: 0,
+          committedChokeAt: Infinity,
         };
         this._layers.push(layer);
         level.gain.value = spec.gain;
@@ -274,6 +289,7 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
 
       layer.choked = true;
       layer.chokeAt = position;
+      layer.committedChokeAt = Math.min(layer.committedChokeAt, position);
       layer.chokeDuration = layer.spec.offMode === 'normal' ? layer.spec.envelope.release : 0.005;
 
       if (layer.source) {
@@ -282,6 +298,85 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
     }
 
     this._finishIfSilent();
+  }
+
+  /** @internal Reconcile one attack's owned choke request, including future cancellation. */
+  public _syncChoke(source: SampleInstrumentVoice): void {
+    if (this.ended || source === this || (source._chokeGroups.length === 0 && !this._chokes.has(source))) {
+      return;
+    }
+
+    const now = this._audioContext.currentTime;
+    const onset = this._stopped ? (this._deadline ?? now + this._delay) - this._elapsed : this._origin;
+    const at = source._origin;
+    const follows = at > onset || (at === onset && source._chokeOrder > this._chokeOrder);
+    const existing = this._chokes.get(source);
+
+    if (existing && existing.at <= now) {
+      for (const layer of this._layers) {
+        if (layer.spec.offBy && existing.groups.includes(layer.spec.offBy)) {
+          const position = this._stopped ? this._elapsed - (now - existing.at) : existing.at - this._origin;
+          layer.committedChokeAt = Math.min(layer.committedChokeAt, position);
+        }
+      }
+    }
+
+    if (!source.ended && !source._stopped && follows && source._chokeGroups.length > 0) {
+      this._chokes.set(source, { at, groups: source._chokeGroups });
+    } else {
+      this._chokes.delete(source);
+    }
+
+    for (const layer of this._layers) {
+      this._refreshChoke(layer, now);
+    }
+
+    this._finishIfSilent();
+  }
+
+  private _refreshChoke(layer: LayerPlayback, now: number): void {
+    if (!layer.spec.offBy) {
+      return;
+    }
+
+    let position = layer.committedChokeAt;
+
+    for (const request of this._chokes.values()) {
+      if (request.groups.includes(layer.spec.offBy)) {
+        if (request.at <= now) {
+          const committed = this._stopped ? this._elapsed - (now - request.at) : request.at - this._origin;
+          layer.committedChokeAt = Math.min(layer.committedChokeAt, committed);
+        }
+
+        position = Math.min(position, layer.committedChokeAt, this._positionForDeadline(request.at));
+      }
+    }
+
+    if (layer.chokeAt === position) {
+      return;
+    }
+
+    const replacing = layer.choked;
+
+    if (replacing) {
+      this._rebasePositions(now);
+    }
+
+    layer.chokeAt = position;
+    layer.choked = Number.isFinite(position);
+    layer.chokeDuration = layer.spec.offMode === 'normal' ? layer.spec.envelope.release : 0.005;
+
+    if (layer.source) {
+      if (replacing) {
+        // Native stop deadlines cannot be cancelled. Recreate only this layer
+        // at its retained source/envelope position when a future claim changes.
+        this._retireSource(layer);
+        layer.done = false;
+        this._startLayer(layer, Math.max(now, this._origin));
+      } else {
+        this._scheduleChoke(layer, Math.max(now, this._origin));
+      }
+    }
   }
 
   private _scheduleChoke(layer: LayerPlayback, now: number): void {
@@ -293,6 +388,7 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
 
     const at = this._origin + chokeAt;
     const end = at + chokeDuration;
+    const normal = spec.offMode === 'normal';
 
     if (now > at) {
       const local = spec.trigger === 'release' ? chokeAt - this._release! : chokeAt;
@@ -301,12 +397,18 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
         ? spec.envelope._valueAtElapsed(this._release!) * Math.exp((-3 * (chokeAt - this._release!)) / spec.envelope.release)
         : spec.envelope._valueAtElapsed(local);
       envelope.gain.cancelScheduledValues(now);
-      envelope.gain.setValueAtTime(end <= now ? 0 : value * ((end - now) / chokeDuration), now);
+      const progress = normal ? Math.exp((-3 * (now - at)) / chokeDuration) : (end - now) / chokeDuration;
+      envelope.gain.setValueAtTime(end <= now ? 0 : value * progress, now);
     } else {
       spec.envelope.hold(envelope.gain, at);
     }
 
-    envelope.gain.linearRampToValueAtTime(0, Math.max(now, end));
+    if (normal && chokeDuration > 0) {
+      envelope.gain.setTargetAtTime(0, Math.max(now, at), chokeDuration / 3);
+    } else {
+      envelope.gain.linearRampToValueAtTime(0, Math.max(now, end));
+    }
+
     const releaseEnd = !spec.oneShot && this._release !== undefined ? this._origin + this._release + spec.envelope.release : Infinity;
     source.stop(Math.max(now, Math.min(end, releaseEnd)));
   }
@@ -334,13 +436,12 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
         this._retireSource(layer);
       }
 
+      this._chokeChanged?.();
+
       return;
     }
 
-    this._stopped = false;
-
     const deadline = this._deadline;
-    this._deadline = undefined;
 
     if (deadline !== undefined && deadline < now && this._late === 'skip') {
       this._finish();
@@ -348,15 +449,26 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
       return;
     }
 
-    const at = deadline === undefined ? now + this._delay : Math.max(now, deadline);
-    this._origin = at - this._elapsed;
-
     try {
+      if (this._activate && !this._activate()) {
+        this._finish();
+
+        return;
+      }
+
+      this._activate = undefined;
+      this._stopped = false;
+      this._deadline = undefined;
+      const at = deadline === undefined ? now + this._delay : Math.max(now, deadline);
+      this._origin = at - this._elapsed;
+
       for (const layer of this._layers) {
         this._startLayer(layer, at);
       }
 
       this._applyExpression(at);
+
+      this._chokeChanged?.();
 
       this._finishIfSilent();
     } catch (error) {
@@ -579,6 +691,7 @@ export class SampleInstrumentVoice extends BaseVoice implements InstrumentVoice 
     }
 
     this._layers.length = 0;
+    this._chokes.clear();
     this._mix.disconnect();
     this._stereo?.disconnect();
     this._finished();

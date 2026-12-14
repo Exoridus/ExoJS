@@ -1,4 +1,4 @@
-import type { AudioBus, AudioInstrument, AudioRegion, Pausable, PlayOptions, Seconds, Sound, Voice } from '@codexo/exojs';
+import type { AudioBus, AudioInstrument, AudioRegion, Pausable, PlayOptions, Seconds, Signal, Sound, Voice } from '@codexo/exojs';
 
 import type { AudioTimeline, AudioTimelineSnapshot } from './AudioTimeline';
 import type { MusicalBoundary, MusicalClock, MusicalQuantization } from './MusicalClock';
@@ -21,6 +21,8 @@ export interface AudioTimelineOptions {
 }
 
 export interface AudioTimelineTrackOptions {
+  /** Optional stable identity for serialized scores and updates from rebuilt authoring objects. */
+  readonly id?: string;
   readonly name?: string;
   readonly volume?: number;
   readonly muted?: boolean;
@@ -52,6 +54,7 @@ export interface MusicalMixTransition extends MusicalQuantization {
 /** An independent native voice with an authoritative authored transport. */
 export interface AudioTimelinePlayback extends Voice, Pausable, MusicalClock {
   readonly state: 'idle' | 'playing' | 'paused' | 'ended' | 'destroyed';
+  readonly onScheduleError: Signal<[error: Error]>;
   /** Quarter notes per minute at the playhead; assigning replaces future tempo changes with this tempo. */
   bpm: number;
   /** Tempo multiplier. Musical pitch remains unchanged. */
@@ -69,7 +72,12 @@ export interface AudioTimelinePlayback extends Voice, Pausable, MusicalClock {
   /** Route a cue through the native audio graph on a retained authored boundary. */
   cue(
     source: AudioTimelineSource,
-    options?: MusicalQuantization & { readonly note?: number; readonly bus?: AudioBus; readonly volume?: number },
+    options?: MusicalQuantization & {
+      readonly note?: number;
+      readonly bus?: AudioBus;
+      readonly volume?: number;
+      readonly duration?: number;
+    },
   ): Voice;
   destroy(): void;
 }

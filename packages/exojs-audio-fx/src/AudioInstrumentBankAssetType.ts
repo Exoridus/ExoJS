@@ -8,6 +8,7 @@ import {
 } from '@codexo/exojs';
 
 import { audioInstrumentType } from './AudioInstrumentAssetType';
+import { awaitMusicalDependency } from './awaitMusicalDependency';
 import { musicalArray, musicalDocument, musicalKeys, musicalPath, musicalRecord, resolveMusicalPath } from './musicalAssetData';
 import { MusicalAssetError } from './MusicalAssetError';
 import { audioInstrumentBankFormat } from './musicalFormats';
@@ -67,15 +68,18 @@ export class AudioInstrumentBankAssetType extends AssetType<unknown, AudioInstru
 
         for (let first = 0; first < programs.length; first += 8) {
           context.signal?.throwIfAborted();
-          const group = await Promise.all(
-            programs.slice(first, first + 8).map(async entry => {
-              const instrument = await context.dependencies.load({
-                type: entry.type === 'sfz' ? sfzType : audioInstrumentType,
-                source: entry.source,
-              });
+          const group = await awaitMusicalDependency(
+            Promise.all(
+              programs.slice(first, first + 8).map(async entry => {
+                const instrument = await context.dependencies.load({
+                  type: entry.type === 'sfz' ? sfzType : audioInstrumentType,
+                  source: entry.source,
+                });
 
-              return [entry.program, instrument] as const;
-            }),
+                return [entry.program, instrument] as const;
+              }),
+            ),
+            context.signal,
           );
           entries.push(...group);
         }

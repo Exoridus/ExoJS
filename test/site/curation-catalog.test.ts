@@ -97,6 +97,9 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/native-environment.ts',
         'examples/spatial/physics-vfx-arena.ts',
         'examples/audio-fx/sample-instruments.ts',
+        'examples/audio-fx/musical-timeline-studio.ts',
+        'examples/audio-fx/beat-intelligence-lab.ts',
+        'examples/audio-fx/musical-light-garden.ts',
       ].sort(),
     );
 

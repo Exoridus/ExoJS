@@ -72,7 +72,7 @@ export interface MusicalSequenceData {
   readonly tracks: readonly MusicalSequenceTrack[];
 }
 
-/** Immutable authored score. Instruments are assigned by the player. */
+/** Immutable authored score. AudioTimeline binds its tracks to sample resources. */
 export class MusicalSequence {
   public readonly tempo: TempoMap;
   public readonly length: number;
@@ -83,6 +83,18 @@ export class MusicalSequence {
   public constructor({ tempo, length, tracks, timeSignatures = new TimeSignatureMap() }: MusicalSequenceOptions) {
     if (finite(length, 'Sequence length') < 0) {
       throw new RangeError('Sequence length must be nonnegative.');
+    }
+
+    const ids = new Set<string>();
+
+    for (let index = 0; index < tracks.length; index++) {
+      const id = tracks[index]!.id ?? `track-${index}`;
+
+      if (typeof id !== 'string' || id.length === 0 || ids.has(id)) {
+        throw new TypeError('Musical track identities must be nonempty and unique.');
+      }
+
+      ids.add(id);
     }
 
     this.tempo = tempo;
@@ -156,7 +168,7 @@ export class MusicalSequence {
             }
 
             if (
-              (pitchBend !== undefined && !Number.isFinite(pitchBend)) ||
+              (pitchBend !== undefined && (!Number.isFinite(pitchBend) || pitchBend < -48 || pitchBend > 48)) ||
               (gain !== undefined && (!Number.isFinite(gain) || gain < 0 || gain > 1)) ||
               (pan !== undefined && (!Number.isFinite(pan) || pan < -1 || pan > 1))
             ) {

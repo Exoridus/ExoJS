@@ -287,6 +287,10 @@ const resolveRegion = (opcodes: Opcodes, directory: string, line: number): SfzRe
     throw new SfzFormatError(line, 'end lies before offset');
   }
 
+  if (opcodes.trigger === 'release' && (opcodes.group ?? 0) > 0) {
+    throw new SfzFormatError(line, 'release regions cannot originate choke groups');
+  }
+
   const continuous = loopMode === 'loop_continuous' && opcodes.trigger !== 'release';
 
   if (

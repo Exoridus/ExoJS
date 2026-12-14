@@ -1,5 +1,9 @@
 import { Sound } from '#audio/Sound';
 
+test('rejects source-rate overrides on loader-owned path sounds', () => {
+  expect(() => Reflect.construct(Sound, ['sample.wav', { sourceSampleRate: 44100 }])).toThrow(/loader/);
+});
+
 const buffer = (sampleRate: number): AudioBuffer => ({ duration: 2, sampleRate }) as AudioBuffer;
 
 test('preserves original-rate metadata independently from decoder resampling and clip windows', () => {

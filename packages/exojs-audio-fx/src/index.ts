@@ -20,7 +20,6 @@ export type {
   AudioTimelineTrackOptions,
   MusicalMixTransition,
 } from './audioTimelineTypes';
-export { AudioTimelineVoice } from './AudioTimelineVoice';
 export type { BeatAnalysisDiscontinuity } from './BeatAnalysisDiscontinuity';
 export type {
   BandEnergy,
@@ -100,13 +99,7 @@ export {
   type MusicalSustainChange,
 } from './MusicalSequence';
 export { MusicalSequenceAssetType, musicalSequenceType } from './MusicalSequenceAssetType';
-export {
-  type MusicalSequenceLoop,
-  MusicalSequencePlayer,
-  type MusicalSequencePlayerOptions,
-  type MusicalSequencePlayerState,
-  type MusicalTrackBinding,
-} from './MusicalSequencePlayer';
+export type { MusicalSequenceLoop, MusicalTrackBinding } from './MusicalSequencePlayer';
 export {
   type BeatAnalysisInput,
   type BeatAnalysisMetrics,
