@@ -14,7 +14,8 @@ import { tileMapType } from '../src/tileMapType';
 const PKG_DIR = basename(process.cwd()) === 'exojs-tiled' ? process.cwd() : join(process.cwd(), 'packages', 'exojs-tiled');
 const FIXTURES_DIR = join(PKG_DIR, 'test', 'fixtures');
 
-export const loadFixture = (name: string): unknown => JSON.parse(readFileSync(join(FIXTURES_DIR, name), 'utf-8'));
+export const readFixture = (name: string): string => readFileSync(join(FIXTURES_DIR, name), 'utf-8');
+export const loadFixture = (name: string): unknown => JSON.parse(readFixture(name));
 
 /**
  * Drives the two Tiled types against a set of in-memory fixtures.

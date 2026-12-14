@@ -10,7 +10,7 @@
 
 import { Codec } from '@codexo/exojs';
 
-import { TiledFormatError } from './validate';
+import { exceedsTileBudget, TiledFormatError } from './validate';
 
 /** Read a little-endian Uint32 GID array out of a decoded byte buffer. */
 const bytesToGids = (bytes: Uint8Array, source: string, path: string): number[] => {
@@ -30,13 +30,20 @@ const bytesToGids = (bytes: Uint8Array, source: string, path: string): number[] 
 };
 
 /** Decode one base64 `data` string into a GID array, applying any compression. */
-const decodeBase64Gids = async (data: string, compression: unknown, source: string, path: string): Promise<number[]> => {
+const decodeBase64Gids = async (
+  data: string,
+  compression: unknown,
+  source: string,
+  path: string,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<number[]> => {
   let bytes = Codec.decodeBase64(data);
 
   if (compression === 'gzip') {
-    bytes = await Codec.decompress(bytes, 'gzip');
+    bytes = await Codec.decompress(bytes, 'gzip', limit);
   } else if (compression === 'zlib') {
-    bytes = await Codec.decompress(bytes, 'deflate');
+    bytes = await Codec.decompress(bytes, 'deflate', limit);
   } else if (compression === 'zstd') {
     throw new TiledFormatError(
       source,
@@ -47,76 +54,131 @@ const decodeBase64Gids = async (data: string, compression: unknown, source: stri
     throw new TiledFormatError(source, path, `unsupported tile layer compression ${JSON.stringify(compression)}`);
   }
 
+  signal?.throwIfAborted();
+
+  if (bytes.byteLength !== limit) {
+    throw new TiledFormatError(source, path, `expected ${limit} bytes, got ${bytes.byteLength}`);
+  }
+
   return bytesToGids(bytes, source, path);
 };
 
-/** Decode a single tile layer's `data` and/or `chunks[].data` in place. */
-const decodeTileLayer = async (layer: Record<string, unknown>, source: string, path: string): Promise<void> => {
-  if (layer.encoding !== 'base64') {
-    return; // CSV / plain array — nothing to decode.
-  }
+interface Payload {
+  readonly block: Record<string, unknown>;
+  readonly data: string;
+  readonly compression: unknown;
+  readonly path: string;
+  readonly bytes: number;
+}
 
-  if (typeof layer.data === 'string') {
-    layer.data = await decodeBase64Gids(layer.data, layer.compression, source, `${path}.data`);
-  }
+/** Check the whole map before starting any decompressor. Sparse layers count only their stored chunks. */
+export const decodeTiledLayerData = async (raw: unknown, source: string, bounded = false, signal?: AbortSignal): Promise<unknown> => {
+  const pending: Payload[] = [];
+  const encoded: Array<Record<string, unknown>> = [];
+  let cells = 0;
+  let blocks = 0;
 
-  if (Array.isArray(layer.chunks)) {
-    await Promise.all(
-      (layer.chunks as unknown[]).map(async (chunk, i) => {
-        if (typeof chunk !== 'object' || chunk === null) {
-          return;
-        }
+  const collect = (layer: Record<string, unknown>, block: Record<string, unknown>, path: string): void => {
+    const { width, height, data } = block;
+    const base64 = layer.encoding === 'base64';
 
-        const c = chunk as Record<string, unknown>;
+    if (!bounded && !base64) {
+      return;
+    }
 
-        if (typeof c.data === 'string') {
-          c.data = await decodeBase64Gids(c.data, layer.compression, source, `${path}.chunks[${i}].data`);
-        }
-      }),
-    );
-  }
+    if (
+      typeof width !== 'number' ||
+      typeof height !== 'number' ||
+      !Number.isSafeInteger(width) ||
+      !Number.isSafeInteger(height) ||
+      width < 0 ||
+      height < 0
+    ) {
+      throw new TiledFormatError(source, path, 'invalid tile block width or height');
+    }
 
-  // Now that data is a plain GID array, drop the encoding/compression markers so
-  // downstream validation treats it like a CSV layer.
-  delete layer.encoding;
-  delete layer.compression;
-};
+    const size = width * height;
+    cells += size;
 
-/** Recursively decode every tile layer under a `layers` array (groups nest). */
-const decodeLayers = async (layers: unknown, source: string, path: string): Promise<void> => {
-  if (!Array.isArray(layers)) {
-    return;
-  }
+    if (!Number.isSafeInteger(size * 4) || (bounded && exceedsTileBudget(cells, ++blocks))) {
+      throw new TiledFormatError(source, path, 'tile data exceeds the cell or block limit');
+    }
 
-  await Promise.all(
-    (layers as unknown[]).map(async (layer, i) => {
-      if (typeof layer !== 'object' || layer === null) {
-        return;
+    if (bounded && Array.isArray(data) && data.length !== size) {
+      throw new TiledFormatError(source, path, `expected ${size} cells, got ${data.length}`);
+    }
+
+    if (base64 && typeof data === 'string') {
+      pending.push({ block, data, compression: layer.compression, path, bytes: size * 4 });
+    }
+  };
+
+  const visit = (layers: unknown, path: string, depth: number): void => {
+    if (!Array.isArray(layers)) {
+      return;
+    }
+
+    if (bounded && depth > 128) {
+      throw new TiledFormatError(source, path, 'layer nesting limit exceeded');
+    }
+
+    for (const [i, value] of (layers as unknown[]).entries()) {
+      if (typeof value !== 'object' || value === null) {
+        continue;
       }
 
-      const l = layer as Record<string, unknown>;
-      const layerPath = `${path}[${i}]`;
+      const layer = value as Record<string, unknown>;
+      const at = `${path}[${i}]`;
 
-      if (l.type === 'tilelayer') {
-        await decodeTileLayer(l, source, layerPath);
-      } else if (l.type === 'group') {
-        await decodeLayers(l.layers, source, `${layerPath}.layers`);
+      if (layer.type === 'group') {
+        visit(layer.layers, `${at}.layers`, depth + 1);
+      } else if (layer.type === 'tilelayer') {
+        if (layer.data !== undefined) {
+          collect(layer, layer, `${at}.data`);
+        }
+
+        if (Array.isArray(layer.chunks)) {
+          for (const [index, chunk] of (layer.chunks as unknown[]).entries()) {
+            if (typeof chunk === 'object' && chunk !== null) {
+              collect(layer, chunk as Record<string, unknown>, `${at}.chunks[${index}].data`);
+            }
+          }
+        }
+
+        if (layer.encoding === 'base64') {
+          encoded.push(layer);
+        }
       }
-    }),
-  );
-};
+    }
+  };
 
-/**
- * Decode any base64/compressed tile-layer data in a raw Tiled map document into
- * plain GID arrays, mutating `raw` in place and returning it. Safe to call on a
- * pure-CSV map (it does nothing). Runs before validation.
- *
- * @throws {TiledFormatError} On zstd/unknown compression or malformed data.
- * @internal
- */
-export const decodeTiledLayerData = async (raw: unknown, source: string): Promise<unknown> => {
   if (typeof raw === 'object' && raw !== null) {
-    await decodeLayers((raw as Record<string, unknown>).layers, source, 'layers');
+    visit((raw as Record<string, unknown>).layers, 'layers', 1);
+  }
+
+  const decode = async ({ block, data, compression, path, bytes }: Payload): Promise<void> => {
+    signal?.throwIfAborted();
+
+    try {
+      block.data = await decodeBase64Gids(data, compression, source, path, bytes, signal);
+    } catch (error) {
+      signal?.throwIfAborted();
+
+      if (error instanceof TiledFormatError) {
+        throw error;
+      }
+
+      throw new TiledFormatError(source, path, String(error));
+    }
+  };
+
+  for (let i = 0; i < pending.length; i += 4) {
+    await Promise.all(pending.slice(i, i + 4).map(decode));
+  }
+
+  for (const layer of encoded) {
+    delete layer.encoding;
+    delete layer.compression;
   }
 
   return raw;

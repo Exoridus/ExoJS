@@ -3,6 +3,7 @@ import type { AssetFactoryContext } from '@codexo/exojs';
 import type { TiledLayerData, TiledMapData, TiledObjectData, TiledPropertyData, TiledTemplateData } from './data';
 import { maskTiledGid } from './gid';
 import type { TiledLoadOptions } from './tiledOptions';
+import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
 import { TiledFormatError, validateTiledTemplateData } from './validate';
 
@@ -14,7 +15,13 @@ interface LoadedTemplate {
   readonly data: TiledTemplateData;
 }
 
-const loadTemplate = async (url: string, path: string, mapSource: string, context: TiledContext): Promise<LoadedTemplate> => {
+const loadTemplate = async (
+  url: string,
+  path: string,
+  mapSource: string,
+  context: TiledContext,
+  readXml?: XmlReader,
+): Promise<LoadedTemplate> => {
   let text: string;
 
   try {
@@ -23,11 +30,16 @@ const loadTemplate = async (url: string, path: string, mapSource: string, contex
     throw new TiledFormatError(mapSource, path, `object template "${url}" could not be loaded: ${String(error)}`);
   }
 
-  // Tiled saves templates as XML (.tx) or JSON (.tj), whichever the author
-  // picked; only the JSON form is readable here, and an XML file would
-  // otherwise surface as an unhelpful JSON syntax error.
   if (text.trimStart().startsWith('<')) {
-    throw new TiledFormatError(mapSource, path, `object template "${url}" is in Tiled's XML format; save it as a JSON template (.tj)`);
+    if (!readXml) {
+      throw new TiledFormatError(
+        mapSource,
+        path,
+        `object template "${url}" is in Tiled's XML format; use TiledXmlTileMapAssetType or a JSON template (.tj)`,
+      );
+    }
+
+    return { url, data: validateTiledTemplateData(readXml(text, url, 'template'), url) };
   }
 
   let raw: unknown;
@@ -82,6 +94,18 @@ const remapTemplateGid = (gid: number, template: LoadedTemplate, map: TiledMapDa
   return (ref.firstgid + maskTiledGid(gid) - tileset.firstgid + flags) >>> 0;
 };
 
+/** Tiled 1.9 wrote the same field as "class". Either spelling replaces both inherited aliases. */
+export const templateBase = (base: object, overridesType: boolean): Record<string, unknown> => {
+  const merged: Record<string, unknown> = { ...base };
+
+  if (overridesType) {
+    merged.class = undefined;
+    merged.type = '';
+  }
+
+  return merged;
+};
+
 const instantiate = (
   instance: TiledObjectData,
   template: LoadedTemplate,
@@ -91,7 +115,7 @@ const instantiate = (
 ): TiledObjectData => {
   const own = new Set(instance.instanceFields);
   const base = template.data.object;
-  const merged: Record<string, unknown> = { ...base };
+  const merged = templateBase(base, own.has('type') || own.has('class'));
 
   for (const field of own) {
     merged[field] = instance[field];
@@ -118,11 +142,16 @@ const instantiate = (
  *
  * A map without templates is returned unchanged.
  *
- * @throws {@link TiledFormatError} for a template that cannot be loaded, is in
- *   Tiled's XML format, is malformed, or uses a tileset the map lacks.
+ * @throws {@link TiledFormatError} for a template that cannot be loaded,
+ *   is malformed, or uses a tileset the map lacks.
  * @internal
  */
-export const resolveTiledTemplates = async (map: TiledMapData, mapSource: string, context: TiledContext): Promise<TiledMapData> => {
+export const resolveTiledTemplates = async (
+  map: TiledMapData,
+  mapSource: string,
+  context: TiledContext,
+  readXml?: XmlReader,
+): Promise<TiledMapData> => {
   const pending = new Map<string, Promise<LoadedTemplate>>();
   const placements: Array<{ readonly object: TiledObjectData; readonly url: string; readonly path: string }> = [];
 
@@ -142,7 +171,7 @@ export const resolveTiledTemplates = async (map: TiledMapData, mapSource: string
           const objectPath = `${layerPath}/objects/${objectIndex}/template`;
 
           if (!pending.has(url)) {
-            pending.set(url, loadTemplate(url, objectPath, mapSource, context));
+            pending.set(url, loadTemplate(url, objectPath, mapSource, context, readXml));
           }
 
           placements.push({ object, url, path: objectPath });

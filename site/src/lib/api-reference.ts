@@ -81,7 +81,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   tiled: {
     label: 'Tiled (official extension)',
-    description: 'The @codexo/exojs-tiled package: load Tiled (.tmj) tilemaps through the loader.',
+    description: 'The @codexo/exojs-tiled package: load Tiled (.tmj or .tmx) tilemaps through the loader.',
   },
   physics: {
     label: 'Physics (Core subpath)',

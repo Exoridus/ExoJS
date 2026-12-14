@@ -57,6 +57,7 @@ export default defineConfig([
       'coverage/**',
       '**/*.min.*',
       'examples/**/*.js',
+      'examples/assets/maps/*.tsx',
       // Generated forwarder packages, pinned to their generator by
       // `legacy-shims:check`; no TypeScript program owns them.
       'packages/legacy/**',

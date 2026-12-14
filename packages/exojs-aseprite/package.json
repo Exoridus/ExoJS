@@ -18,6 +18,11 @@
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
     },
+    "./binary": {
+      "types": "./dist/esm/binary.d.ts",
+      "import": "./dist/esm/binary.js",
+      "default": "./dist/esm/binary.js"
+    },
     "./formats": {
       "types": "./dist/esm/formats.d.ts",
       "import": "./dist/esm/formats.js",

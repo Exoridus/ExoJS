@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="4" height="2" tilewidth="16" tileheight="16" infinite="0" class="level" backgroundcolor="#223344">
+ <properties>
+  <property name="mood" value="calm"/>
+ </properties>
+ <tileset firstgid="1" name="tiles-a" class="terrainSet" tilewidth="16" tileheight="16" columns="4" tilecount="8" spacing="0" margin="0">
+  <tileoffset x="2" y="-3"/>
+  <properties>
+   <property name="author" value="exo"/>
+  </properties>
+  <image source="tiles-a.png" width="64" height="32"/>
+  <tile id="0" type="floor">
+   <properties>
+    <property name="solid" type="bool" value="true"/>
+   </properties>
+  </tile>
+  <tile id="1">
+   <animation>
+    <frame tileid="1" duration="120"/>
+    <frame tileid="2" duration="120"/>
+   </animation>
+  </tile>
+  <tile id="3">
+   <objectgroup id="10" name="collision">
+    <object id="1" name="solid" x="2" y="2" width="12" height="12"/>
+   </objectgroup>
+  </tile>
+ </tileset>
+ <tileset firstgid="9" source="tileset-b.tsj"/>
+ <layer id="1" name="Ground" class="terrainLayer" tintcolor="#ff8800" opacity="0.5" offsetx="8" offsety="-4" width="4" height="2">
+  <properties>
+   <property name="role" value="base"/>
+  </properties>
+  <data encoding="csv">
+1,2147483649,1073741825,3221225473,
+536870913,2684354561,1610612737,3758096385
+</data>
+ </layer>
+ <objectgroup id="2" name="Spawns" draworder="index">
+  <object id="1" name="hero" type="spawn" x="16" y="16"><point/></object>
+  <object id="2" name="chest" type="prop" gid="2" x="32" y="0" width="16" height="16"/>
+  <object id="3" name="sign" x="0" y="0" width="64" height="16">
+   <text pixelsize="12" color="#ff0000" bold="1" wrap="1">Hello</text>
+  </object>
+ </objectgroup>
+ <imagelayer id="3" name="Background" repeatx="1" repeaty="0">
+  <properties>
+   <property name="parallaxLayer" value="sky"/>
+  </properties>
+  <image source="bg.png"/>
+ </imagelayer>
+ <group id="4" name="Decor">
+  <layer id="5" name="DecorTiles" width="4" height="2">
+   <data encoding="csv">9,0,0,0,0,0,0,0</data>
+  </layer>
+ </group>
+</map>

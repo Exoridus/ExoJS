@@ -6,7 +6,7 @@ import type { SpritesheetData } from '@codexo/exojs';
  * The standard demo media, one readonly asset descriptor per file.
  *
  * Reading a property only returns its descriptor: nothing is fetched, decoded or
- * allocated until a loader is handed the descriptor. Textures, sounds and JSON data can be
+ * allocated until a loader is handed the descriptor. Textures, sounds, JSON, text and binary data can be
  * claimed synchronously with `loader.get()`; video, music, fonts, bitmap fonts and
  * SVG images have no synchronous handle and load with `await loader.load()`.
  */
@@ -39,6 +39,14 @@ export interface DemoAssetDefinitions {
   readonly tinyDungeonTiles: { readonly type: 'texture'; readonly source: string };
   /** `maps/tiny-dungeon-map.tmj` (3 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
   readonly tinyDungeonMap: { readonly type: 'json'; readonly source: string };
+  /** `maps/tiny-dungeon-map.tmx` (3 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly tinyDungeonXml: { readonly type: 'text'; readonly source: string };
+  /** `images/cinder.aseprite` (3 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly cinder: { readonly type: 'binary'; readonly source: string };
+  /** `images/cinder.json` (2 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly cinderSheet: { readonly type: 'json'; readonly source: string };
+  /** `images/cinder.png` (2 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly cinderSheetImage: { readonly type: 'texture'; readonly source: string };
   /** `images/ship.png` (4 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
   readonly ship: { readonly type: 'texture'; readonly source: string };
   /** `images/particle-flame.png` (54 kB). Kenney Particle Pack, CC0-1.0. Load with `loader.get()` or `await loader.load()`. */
@@ -351,7 +359,7 @@ export interface DemoAssetDefinitions {
 export type DemoAssetKey = keyof DemoAssetDefinitions;
 
 /** The browsing category a demo asset is listed under. */
-export type DemoAssetCategory = 'textures' | 'maps' | 'technical' | 'backgrounds' | 'spritesheets' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video' | 'vfx';
+export type DemoAssetCategory = 'textures' | 'maps' | 'spritesheets' | 'technical' | 'backgrounds' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video' | 'vfx';
 
 /** The category of every standard demo asset, for browsers and filters. Static data; reading it loads nothing. */
 export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategory>> = Object.freeze({
@@ -369,6 +377,10 @@ export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategor
   lightCookieCaustics: 'textures',
   tinyDungeonTiles: 'textures',
   tinyDungeonMap: 'maps',
+  tinyDungeonXml: 'maps',
+  cinder: 'spritesheets',
+  cinderSheet: 'spritesheets',
+  cinderSheetImage: 'textures',
   ship: 'textures',
   particleFlame: 'textures',
   particleSmoke: 'textures',
@@ -541,6 +553,10 @@ export const buildDemoAssets = (url: (path: string) => string): DemoAssetDefinit
     lightCookieCaustics: { type: 'texture', source: url('images/light-cookie-caustics.png') },
     tinyDungeonTiles: { type: 'texture', source: url('images/tiny-dungeon-tiles.png') },
     tinyDungeonMap: { type: 'json', source: url('maps/tiny-dungeon-map.tmj') },
+    tinyDungeonXml: { type: 'text', source: url('maps/tiny-dungeon-map.tmx') },
+    cinder: { type: 'binary', source: url('images/cinder.aseprite') },
+    cinderSheet: { type: 'json', source: url('images/cinder.json') },
+    cinderSheetImage: { type: 'texture', source: url('images/cinder.png') },
     ship: { type: 'texture', source: url('images/ship.png') },
     particleFlame: { type: 'texture', source: url('images/particle-flame.png') },
     particleSmoke: { type: 'texture', source: url('images/particle-smoke.png') },

@@ -72,7 +72,12 @@ const aliasConfig = [
     replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/formats.ts', import.meta.url)),
   },
   { find: '@codexo/exojs-ldtk/formats', replacement: fileURLToPath(new URL('./packages/exojs-ldtk/src/formats.ts', import.meta.url)) },
+  { find: '@codexo/exojs-tiled/xml', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/xml.ts', import.meta.url)) },
   { find: '@codexo/exojs-tiled', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/index.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs-aseprite/binary',
+    replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/binary.ts', import.meta.url)),
+  },
   { find: '@codexo/exojs-aseprite', replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs-ldtk', replacement: fileURLToPath(new URL('./packages/exojs-ldtk/src/index.ts', import.meta.url)) },
   // The CLI's `exo create` calls the scaffolder's library entry, whose package

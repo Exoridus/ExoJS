@@ -96,6 +96,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-tiled/src/',
   },
   {
+    importPath: '@codexo/exojs-tiled/xml',
+    subsystem: 'tiled',
+    entryPoint: 'packages/exojs-tiled/src/xml.ts',
+    tsconfig: 'packages/exojs-tiled/tsconfig.json',
+    sourceMarker: 'packages/exojs-tiled/src/',
+  },
+  {
     importPath: '@codexo/exojs/physics',
     subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/index.ts',
@@ -106,6 +113,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     importPath: '@codexo/exojs-aseprite',
     subsystem: 'aseprite',
     entryPoint: 'packages/exojs-aseprite/src/index.ts',
+    tsconfig: 'packages/exojs-aseprite/tsconfig.json',
+    sourceMarker: 'packages/exojs-aseprite/src/',
+  },
+  {
+    importPath: '@codexo/exojs-aseprite/binary',
+    subsystem: 'aseprite',
+    entryPoint: 'packages/exojs-aseprite/src/binary.ts',
     tsconfig: 'packages/exojs-aseprite/tsconfig.json',
     sourceMarker: 'packages/exojs-aseprite/src/',
   },
@@ -1160,7 +1174,8 @@ const build = async (): Promise<void> => {
       }
     }
 
-    const pageSymbol = `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)} Functions`;
+    const section = pkg.importPath.endsWith('/binary') ? ' Binary' : pkg.importPath.endsWith('/xml') ? ' XML' : '';
+    const pageSymbol = `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)}${section} Functions`;
 
     if (emitFunctionsPage(functions, simpleVars, pkg.importPath, pkg.subsystem, pageSymbol, usedSlugs)) {
       count += 1;

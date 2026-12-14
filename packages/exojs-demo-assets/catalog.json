@@ -505,6 +505,34 @@
       "provenance": "exojs"
     },
     {
+      "key": "tinyDungeonXml",
+      "type": "text",
+      "path": "maps/tiny-dungeon-map.tmx",
+      "category": "maps",
+      "provenance": "exojs"
+    },
+    {
+      "key": "cinder",
+      "type": "binary",
+      "path": "images/cinder.aseprite",
+      "category": "spritesheets",
+      "provenance": "exojs"
+    },
+    {
+      "key": "cinderSheet",
+      "type": "json",
+      "path": "images/cinder.json",
+      "category": "spritesheets",
+      "provenance": "exojs"
+    },
+    {
+      "key": "cinderSheetImage",
+      "type": "texture",
+      "path": "images/cinder.png",
+      "category": "textures",
+      "provenance": "exojs"
+    },
+    {
       "key": "ship",
       "type": "texture",
       "path": "images/ship.png",

@@ -60,6 +60,15 @@ const loadPreview = (snapshot: string | null) => {
   return { blobs, events, dataset, storage, imports };
 };
 
+it('resolves native and JSON map and sprite imports to their separate entry points', () => {
+  const { imports } = loadPreview('{}');
+
+  expect(imports['@codexo/exojs-tiled']).toBe('./vendor/exojs-tiled/esm/index.js?no-cache=1');
+  expect(imports['@codexo/exojs-tiled/xml']).toBe('./vendor/exojs-tiled/esm/xml.js?no-cache=1');
+  expect(imports['@codexo/exojs-aseprite']).toBe('./vendor/exojs-aseprite/esm/index.js?no-cache=1');
+  expect(imports['@codexo/exojs-aseprite/binary']).toBe('./vendor/exojs-aseprite/esm/binary.js?no-cache=1');
+});
+
 it('maps edited shared helpers to preview-owned modules and releases their URLs on pagehide', async () => {
   const preview = loadPreview(
     JSON.stringify({

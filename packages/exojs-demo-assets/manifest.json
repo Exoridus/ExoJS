@@ -4,8 +4,8 @@
   "version": "0.1.1",
   "profiles": {
     "standard": {
-      "files": 203,
-      "bytes": 34794063
+      "files": 208,
+      "bytes": 34804163
     },
     "extended": {
       "files": 1,
@@ -155,6 +155,50 @@
       "transitive": [
         "images/tiny-dungeon-tiles.png"
       ]
+    },
+    {
+      "key": "tinyDungeonXml",
+      "type": "text",
+      "category": "maps",
+      "profile": "standard",
+      "path": "maps/tiny-dungeon-map.tmx",
+      "bytes": 3093,
+      "sha256": "69fbb6779c501cde67e0037439ead81cb940a6b36a0c44d0b246b7b83095c2bf",
+      "provenance": "exojs",
+      "transitive": [
+        "maps/tiny-dungeon.tsx",
+        "images/tiny-dungeon-tiles.png"
+      ]
+    },
+    {
+      "key": "cinder",
+      "type": "binary",
+      "category": "spritesheets",
+      "profile": "standard",
+      "path": "images/cinder.aseprite",
+      "bytes": 3184,
+      "sha256": "ef437be639d0fe55b9fd48c599d44653492bde1333d9c619b656f4cd8e70f26e",
+      "provenance": "exojs"
+    },
+    {
+      "key": "cinderSheet",
+      "type": "json",
+      "category": "spritesheets",
+      "profile": "standard",
+      "path": "images/cinder.json",
+      "bytes": 1810,
+      "sha256": "9bb4c1c9f2f6cd2edad7e32c19309939c34045df39319a3d2dc101d7efc5e80a",
+      "provenance": "exojs"
+    },
+    {
+      "key": "cinderSheetImage",
+      "type": "texture",
+      "category": "textures",
+      "profile": "standard",
+      "path": "images/cinder.png",
+      "bytes": 1759,
+      "sha256": "a3c4a580eedbf1345d83eb6c0ee011843dffab18ef405d75354ec71db2f4e3f7",
+      "provenance": "exojs"
     },
     {
       "key": "ship",
@@ -2542,6 +2586,30 @@
       "provenance": "kenney-development-essentials"
     },
     {
+      "path": "images/cinder.aseprite",
+      "bytes": 3184,
+      "sha256": "ef437be639d0fe55b9fd48c599d44653492bde1333d9c619b656f4cd8e70f26e",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "images/cinder.json",
+      "bytes": 1810,
+      "sha256": "9bb4c1c9f2f6cd2edad7e32c19309939c34045df39319a3d2dc101d7efc5e80a",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "images/cinder.png",
+      "bytes": 1759,
+      "sha256": "a3c4a580eedbf1345d83eb6c0ee011843dffab18ef405d75354ec71db2f4e3f7",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
       "path": "images/cursor-arrow.svg",
       "bytes": 397,
       "sha256": "142d58fdbc33483829d5bf88691ec21ffd54dc65f5501460d13f2c5196cfd501",
@@ -3426,6 +3494,22 @@
       "bytes": 3498,
       "sha256": "0b458144d44f634e480def810d7d409ca8a628dbffe96ea2ab93cbe1934e2b02",
       "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "maps/tiny-dungeon-map.tmx",
+      "bytes": 3093,
+      "sha256": "69fbb6779c501cde67e0037439ead81cb940a6b36a0c44d0b246b7b83095c2bf",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "maps/tiny-dungeon.tsx",
+      "bytes": 254,
+      "sha256": "e66cf3f8da53d04d17bbf303520da67948bc13846eed3b5db2c268c810dd60f5",
+      "role": "transitive",
       "profile": "standard",
       "provenance": "exojs"
     },

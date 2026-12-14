@@ -1,0 +1,58 @@
+{
+  "title": "Tiled XML Functions",
+  "description": "Free functions and constants exported from @codexo/exojs-tiled/xml.",
+  "symbol": "Tiled XML Functions",
+  "kind": "namespace",
+  "subsystem": "tiled",
+  "importPath": "@codexo/exojs-tiled/xml",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs-tiled/xml. Import any of them directly, for example `import { tiledXmlExtension } from '@codexo/exojs-tiled/xml'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "tiledXmlExtension",
+          "signature": "tiledXmlExtension: Extension",
+          "signatureTokens": [
+            {
+              "text": "tiledXmlExtension",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Extension",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opt in to bare .tmx paths. Loading by asset type class needs no extension."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

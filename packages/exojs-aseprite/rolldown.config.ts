@@ -6,5 +6,5 @@ export default createExtensionBuildOptions({
   root: import.meta.dirname,
   sourceCondition: null,
   // The format definitions are a separate, Node-safe entry for build tooling.
-  inputs: ['src/index.ts', 'src/formats.ts'],
+  inputs: ['src/index.ts', 'src/binary.ts', 'src/formats.ts'],
 });

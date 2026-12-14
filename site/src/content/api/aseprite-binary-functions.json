@@ -1,0 +1,79 @@
+{
+  "title": "Aseprite Binary Functions",
+  "description": "Free functions and constants exported from @codexo/exojs-aseprite/binary.",
+  "symbol": "Aseprite Binary Functions",
+  "kind": "namespace",
+  "subsystem": "aseprite",
+  "importPath": "@codexo/exojs-aseprite/binary",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs-aseprite/binary. Import any of them directly, for example `import { asepriteBinaryExtension } from '@codexo/exojs-aseprite/binary'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "asepriteBinaryExtension",
+          "signature": "asepriteBinaryExtension: Extension",
+          "signatureTokens": [
+            {
+              "text": "asepriteBinaryExtension",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Extension",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Installs native Aseprite suffix and id dispatch on an application."
+        },
+        {
+          "name": "asepriteBinaryType",
+          "signature": "asepriteBinaryType: AsepriteBinaryAssetType",
+          "signatureTokens": [
+            {
+              "text": "asepriteBinaryType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AsepriteBinaryAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Native Aseprite asset type for explicit loader descriptors."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}
