@@ -214,6 +214,7 @@ const firefoxWebglWorkloads = [
 ];
 
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
+const webgpuLightingVisualTests = ['test/rendering/browser/webgpu-lighting-showcases.test.ts'];
 const webgpuCoreTests = [
   'test/rendering/browser/webgpu-*.test.ts',
   'test/rendering/parity/**/*.test.ts',
@@ -716,8 +717,30 @@ export default defineConfig({
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
           include: webgpuCoreTests,
-          exclude: webgpuCoreExclude,
+          exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests],
           ...browserWorkers('EXOJS_CHROMIUM_WEBGPU_WORKERS', 4),
+          browser: {
+            ...browserDefaults,
+            enabled: true,
+            commands: parityCommands,
+            headless: !webgpuCiHeaded,
+            provider: playwright({
+              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+            }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+
+      // Full native recordings have their own required row. Runtime contracts,
+      // shader compilation and GPU timestamp transport stay in Core.
+      {
+        test: {
+          name: 'browser-webgpu-lighting-visual',
+          globals: true,
+          setupFiles: renderingBrowserSetupFiles,
+          include: webgpuLightingVisualTests,
+          fileParallelism: false,
           browser: {
             ...browserDefaults,
             enabled: true,

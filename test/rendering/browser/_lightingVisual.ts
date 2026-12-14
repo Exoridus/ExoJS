@@ -6,12 +6,13 @@ import { commands, server } from 'vitest/browser';
 
 import { AdvancedLightingScene, type LightingShowcaseKind } from '../../../examples/shared/advanced-lighting';
 import { RadianceRoomsNextScene } from '../../../examples/shared/radiance-showcase';
-import type { LightingVisualFrame, LightingVisualPayload, LightingVisualScene } from './lightingVisualCommand';
+import type { LightingVisualFrame, LightingVisualPayload, LightingVisualPhaseTiming, LightingVisualScene } from './lightingVisualCommand';
 
 const width = 480;
 const height = 270;
 const warmup = 16;
 const motionFrames = 24;
+const phaseBudgetMs = 120000;
 const foreground = {
   left: Math.floor(width * 0.28),
   top: Math.floor(height * 0.6),
@@ -50,9 +51,40 @@ const captureRun = async (
   indirect: boolean,
   frames: LightingVisualFrame[],
   errors: string[],
+  phaseTimings: LightingVisualPhaseTiming[],
 ): Promise<Record<string, unknown>> => {
   let frame = 0;
   let finished = false;
+  let phase: LightingVisualPhaseTiming['phase'] = 'warmup-and-still';
+  let phaseStarted: number | null = null;
+  let phaseStartFrame = 0;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+
+  const recordPhase = (outcome: LightingVisualPhaseTiming['outcome']): void => {
+    if (phaseStarted === null) {
+      return;
+    }
+
+    const durationMs = performance.now() - phaseStarted;
+    const overdue = outcome === 'completed' && durationMs > phaseBudgetMs;
+    phaseTimings.push({
+      comparison: indirect ? 'indirect' : 'direct',
+      phase,
+      renderedFrames: frame - phaseStartFrame,
+      durationMs,
+      budgetMs: phaseBudgetMs,
+      outcome: overdue ? 'timed-out' : outcome,
+    });
+    phaseStarted = null;
+    clearTimeout(deadline);
+
+    // Synchronous canvas readback can return after an overdue timer was queued.
+    // Do not cancel that timer and accept a phase which already exceeded its bound.
+    if (overdue) {
+      throw new Error(`Native lighting visual ${phase} phase exceeded 120 seconds.`);
+    }
+  };
+
   let resolveFrames!: () => void;
   let rejectFrames!: (error: Error) => void;
   const complete = new Promise<void>((resolve, reject) => {
@@ -75,10 +107,21 @@ const captureRun = async (
   }
 
   const fail = (error: unknown): void => {
+    recordPhase('failed');
     const detail = error instanceof Error ? error.message : String(error);
     errors.push(detail);
     finished = true;
     rejectFrames(new Error(detail));
+  };
+
+  const beginPhase = (next: LightingVisualPhaseTiming['phase']): void => {
+    phase = next;
+    phaseStartFrame = frame;
+    phaseStarted = performance.now();
+    deadline = setTimeout(() => {
+      recordPhase('timed-out');
+      fail(`Native lighting visual ${phase} phase exceeded 120 seconds.`);
+    }, phaseBudgetMs);
   };
 
   const pose = (scene: Showcase): void => {
@@ -191,7 +234,16 @@ const captureRun = async (
             warmForegroundPixels,
           });
 
+          if (frame === warmup + 1) {
+            recordPhase('completed');
+
+            if (indirect) {
+              beginPhase('motion');
+            }
+          }
+
           if (!indirect || frame === warmup + 1 + motionFrames) {
+            recordPhase('completed');
             finished = true;
             resolveFrames();
             scene.app.stop();
@@ -266,7 +318,9 @@ const captureRun = async (
   app.onBackendLost.add(() => fail('Native backend was lost during visual capture.'));
   let native: WebGl2Backend | WebGpuBackend | null = null;
   let scope = false;
-  const deadline = setTimeout(() => fail('Native lighting visual capture exceeded 120 seconds.'), 120000);
+  // Warmup/still and recording are independently bounded artifact phases.
+  // Their wall-clock budgets do not change simulation steps or lighting quality.
+  beginPhase('warmup-and-still');
 
   try {
     await app.start(kind === 'radiance-rooms' ? RoomsCapture : SpatialCapture);
@@ -299,6 +353,7 @@ const captureRun = async (
 
     return adapter;
   } finally {
+    recordPhase('failed');
     clearTimeout(deadline);
 
     if (scope && native instanceof WebGpuBackend) {
@@ -317,17 +372,28 @@ const captureRun = async (
 export const captureLightingShowcase = async (scene: LightingVisualScene, backend: Backend): Promise<void> => {
   const frames: LightingVisualFrame[] = [];
   const errors: string[] = [];
+  const phaseTimings: LightingVisualPhaseTiming[] = [];
   const adapter: Record<string, unknown> = {};
   let completed = false;
 
   try {
-    adapter['direct'] = await captureRun(scene, backend, false, frames, errors);
-    adapter['indirect'] = await captureRun(scene, backend, true, frames, errors);
+    adapter['direct'] = await captureRun(scene, backend, false, frames, errors, phaseTimings);
+    adapter['indirect'] = await captureRun(scene, backend, true, frames, errors, phaseTimings);
     expect(errors).toEqual([]);
     expect(frames).toHaveLength(26);
     expect(frames.every(frame => frame.colorRange > 25)).toBe(true);
     expect(frames[0].png).not.toBe(frames[1].png);
     expect(new Set(frames.filter(frame => frame.phase === 'motion').map(frame => frame.png)).size).toBeGreaterThan(1);
+    expect(phaseTimings.map(({ comparison, phase, renderedFrames, outcome }) => ({ comparison, phase, renderedFrames, outcome }))).toEqual([
+      { comparison: 'direct', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
+      { comparison: 'indirect', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
+      { comparison: 'indirect', phase: 'motion', renderedFrames: motionFrames, outcome: 'completed' },
+    ]);
+
+    for (const timing of phaseTimings) {
+      expect(timing.durationMs).toBeGreaterThanOrEqual(0);
+      expect(timing.durationMs).toBeLessThanOrEqual(timing.budgetMs);
+    }
 
     if (scene === 'vfx') {
       for (const still of frames.filter(frame => frame.phase !== 'motion')) {
@@ -350,6 +416,8 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
       settings: {
         source: scene === 'radiance-rooms' ? 'examples/shared/radiance-showcase.ts' : 'examples/shared/advanced-lighting.ts',
         warmupFrames: warmup,
+        capturePhaseBudgetsMs: { warmupAndStill: phaseBudgetMs, motion: phaseBudgetMs },
+        phaseTimingScope: 'Wall-clock artifact execution including startup/warmup and synchronous native capture, not GPU performance.',
         directComparison: scene === 'radiance-rooms' ? 'Radiance with bounce disabled' : 'Native spatial direct lighting and shadows',
         indirectComparison:
           scene === 'radiance-rooms'
@@ -376,6 +444,7 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
       },
       adapter,
       frames,
+      phaseTimings,
       errors,
       completed,
     });

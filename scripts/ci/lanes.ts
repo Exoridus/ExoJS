@@ -174,7 +174,7 @@ export const LANES: readonly Lane[] = [
     id: 'webgpu',
     stage: 'test',
     when: 'browserWebgpu',
-    run: 'pnpm test:browser:webgpu --no-file-parallelism && pnpm test:browser:webgpu:media',
+    run: 'pnpm test:browser:webgpu --no-file-parallelism && pnpm test:browser:webgpu:lighting-visual && pnpm test:browser:webgpu:media',
     // Local diagnostics avoid concurrent files competing for one GPU process.
     // Vitest 5 also uses one file worker in CI's headed browser pool;
     // Media is serial in its project definition. Each row gets its own
@@ -192,6 +192,15 @@ export const LANES: readonly Lane[] = [
         command: `node scripts/ci/affected-run.ts --project=browser-webgpu ${junit('webgpu')}`,
       },
       {
+        name: 'Chromium / WebGPU Lighting Visual',
+        preflight: 'chromium-webgpu',
+        requires: ['webgpu-device'],
+        timeoutMinutes: 6,
+        env: webgpuEnv,
+        xvfb: true,
+        command: `node scripts/ci/affected-run.ts --project=browser-webgpu-lighting-visual ${junit('webgpu-lighting-visual')}`,
+      },
+      {
         name: 'Chromium / WebGPU Media',
         preflight: 'chromium-webgpu',
         requires: ['webgpu-device', 'media-frame'],
@@ -204,8 +213,8 @@ export const LANES: readonly Lane[] = [
     browser: 'chromium',
     local: 'browser',
     junit: true,
-    affectedProjects: ['browser-webgpu', 'browser-webgpu-media'],
-    // Above both rows (20 + 6) plus setup, so a row deadline fires first.
+    affectedProjects: ['browser-webgpu', 'browser-webgpu-lighting-visual', 'browser-webgpu-media'],
+    // Core, recordings and Media have independent row deadlines (20 + 6 + 6).
     timeoutMinutes: 35,
   },
   {

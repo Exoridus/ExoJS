@@ -17,6 +17,14 @@ export interface LightingVisualFrame {
   readonly colorRange: number;
   readonly warmForegroundPixels: number | null;
 }
+export interface LightingVisualPhaseTiming {
+  readonly comparison: 'direct' | 'indirect';
+  readonly phase: 'warmup-and-still' | 'motion';
+  readonly renderedFrames: number;
+  readonly durationMs: number;
+  readonly budgetMs: number;
+  readonly outcome: 'completed' | 'failed' | 'timed-out';
+}
 export interface LightingVisualPayload {
   readonly scene: LightingVisualScene;
   readonly browser: string;
@@ -26,6 +34,7 @@ export interface LightingVisualPayload {
   readonly settings: Readonly<Record<string, unknown>>;
   readonly adapter: Readonly<Record<string, unknown>>;
   readonly frames: readonly LightingVisualFrame[];
+  readonly phaseTimings: readonly LightingVisualPhaseTiming[];
   readonly errors: readonly string[];
   readonly completed: boolean;
 }
@@ -162,6 +171,7 @@ export const writeLightingVisualEvidence = (
     outcomeScope:
       'Native frame execution and artifact integrity only. Human visual acceptance and physical GPU performance are unqualified.',
     frames,
+    phaseTimings: payload.phaseTimings,
     errors: payload.errors,
     clip: null,
     encoderLimitation: null,

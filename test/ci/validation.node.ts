@@ -898,6 +898,7 @@ void test('local WebGPU bounds file concurrency while CI delegates selection to 
   const lane = LANES.find(item => item.id === 'webgpu')!;
   assert.match(lane.run, /--no-file-parallelism/);
   assert.match(lane.ciRun!, /node scripts\/ci\/affected-run\.ts --project=browser-webgpu --reporter=minimal/);
+  assert.match(lane.ciRun!, /node scripts\/ci\/affected-run\.ts --project=browser-webgpu-lighting-visual --reporter=minimal/);
   assert.match(lane.ciRun!, /node scripts\/ci\/affected-run\.ts --project=browser-webgpu-media --reporter=minimal/);
   assert.doesNotMatch(lane.run + lane.ciRun, /--retry|--exclude|--bail|\|\| true/);
 });

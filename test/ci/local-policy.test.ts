@@ -120,9 +120,10 @@ describe('local validation policy', () => {
       'browser-assets-chromium',
       'browser-core-chromium',
     ]);
-    expect(webgpu.match(/affected-plan\.ts/g)).toHaveLength(2);
+    expect(webgpu.match(/affected-plan\.ts/g)).toHaveLength(3);
     expect(webgpu.split(' && ')[0]).toContain('--no-file-parallelism');
-    expect(webgpu.split(' && ')[1]).toContain('--project="browser-webgpu-media"');
+    expect(webgpu.split(' && ')[1]).toContain('--project="browser-webgpu-lighting-visual"');
+    expect(webgpu.split(' && ')[2]).toContain('--project="browser-webgpu-media"');
     expect(lanes.find(lane => lane.id === 'unit')!.run).toContain('pnpm test:alloc');
   });
 
