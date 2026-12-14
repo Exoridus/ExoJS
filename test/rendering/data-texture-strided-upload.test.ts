@@ -19,12 +19,16 @@ describe('partial texture uploads read the original strided source', () => {
     } as unknown as Application;
     const backend = new WebGl2Backend(app);
     const texture = new DataTexture({ width: 13, height: 9, format: TextureFormat.R8 });
-    gl.pixelStorei = vi.fn(gl.pixelStorei.bind(gl));
-    gl.texSubImage2D = vi.fn(gl.texSubImage2D.bind(gl));
-    gl.texImage2D = vi.fn(gl.texImage2D.bind(gl));
-    const stores = vi.mocked(gl.pixelStorei);
-    const writes = vi.mocked(gl.texSubImage2D);
-    const fullWrites = vi.mocked(gl.texImage2D);
+    const stores = vi.fn(gl.pixelStorei.bind(gl));
+    const writes = vi.fn(gl.texSubImage2D.bind(gl));
+    const fullWrites = vi.fn(gl.texImage2D.bind(gl));
+
+    // Install callable mocks without narrowing the context's overloaded GL interface.
+    Object.defineProperties(gl, {
+      pixelStorei: { configurable: true, value: stores },
+      texSubImage2D: { configurable: true, value: writes },
+      texImage2D: { configurable: true, value: fullWrites },
+    });
 
     try {
       sync(backend, texture);
