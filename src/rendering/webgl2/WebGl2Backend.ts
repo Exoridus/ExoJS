@@ -792,11 +792,6 @@ export class WebGl2Backend implements RenderBackend {
     this._drawPlanDepth++;
   }
 
-  /** Pack every direct draw before playback; batch boundaries do not affect its transform row. @internal */
-  public _prepareRenderScopeUpload(entries: readonly ScopeEntry[]): void {
-    this._prepareRenderGroupUpload(entries, 0, entries.length);
-  }
-
   /** @internal */
   public _prepareRenderGroupUpload(entries: readonly ScopeEntry[], startIndex: number, count: number): void {
     // Pack the whole render group's world transforms (+ tint) into the shared
@@ -806,8 +801,8 @@ export class WebGl2Backend implements RenderBackend {
     // write previously done in `_prepareDrawCommand` is no longer needed and
     // the buffer is filled one contiguous group slice at a time.
     //
-    // The scope writer supplies the full entries range; direct range callers
-    // can supply one batch run. Nested scopes prepare their own draws later.
+    // The group is the entries range `[startIndex, startIndex + count)`; every
+    // entry in it is a draw, so the player no longer materializes a group array.
     //
     // Renderers that pack their own per-node data (Text, Particle) never read
     // the shared buffer, so their commands are skipped - no consuming draw ever
@@ -817,7 +812,7 @@ export class WebGl2Backend implements RenderBackend {
     for (let i = startIndex; i < end; i++) {
       const entry = entries[i]!;
 
-      // Scope-wide preparation skips the entries owned by nested scopes.
+      // Every entry in a group run is a draw; narrow to read its command.
       if (entry.kind !== RenderEntryKind.Draw) {
         continue;
       }
