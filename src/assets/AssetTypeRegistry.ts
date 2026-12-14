@@ -52,6 +52,8 @@ interface PendingAssetType {
 export class AssetTypeRegistry {
   private readonly _byId = new Map<string, InstalledAssetType>();
   private readonly _byToken = new Map<AssetConstructor, InstalledAssetType>();
+  private readonly _referenced = new Set<AssetConstructor>();
+  private readonly _shared = new Map<AssetConstructor, InstalledAssetType[]>();
   private readonly _usedTokens = new Set<AssetConstructor>();
   /** Suffixes claimed by an installed type. */
   private readonly _extensionTypes = new Map<string, AssetTypeName>();
@@ -61,6 +63,8 @@ export class AssetTypeRegistry {
   private readonly _extensionOverrides = new Map<string, AssetTypeName>();
 
   private _installing = false;
+
+  public constructor(private readonly _selectVariant: (source: string) => string = source => source) {}
 
   /**
    * Installs a set of types, atomically: every key the whole set claims is
@@ -95,9 +99,16 @@ export class AssetTypeRegistry {
       return undefined;
     }
 
-    // An application type already installed under the id, or dispatching on
-    // the same class, is the application's own choice for this format.
-    const installed = this._byId.get(type.id) ?? (type._token === undefined ? undefined : this._byToken.get(type._token));
+    let installed = this._byId.get(type.id);
+
+    // A class-wide override of the class's own default format predates multi-format dispatch.
+    if (installed === undefined && type._token !== undefined && ownAssetType(type._token)?.id === type.id) {
+      const current = this._byToken.get(type._token);
+
+      if (current?.type.extensions.length === 0 && type.extensions.length > 0 && !this._shared.has(type._token)) {
+        installed = current;
+      }
+    }
 
     if (installed !== undefined) {
       // The reference's static resource type comes from the type it names, so
@@ -107,7 +118,7 @@ export class AssetTypeRegistry {
         installed.type === type ||
         (type._token === undefined
           ? installed.type instanceof (type.constructor as abstract new (...args: never[]) => AnyAssetType)
-          : installed.token === type._token);
+          : installed.type._token === type._token);
 
       if (!compatible) {
         throw new Error(
@@ -121,6 +132,11 @@ export class AssetTypeRegistry {
 
     this._install([type], undefined, false);
 
+    // Another request can install a sibling format while the first download is in flight.
+    if (type._token !== undefined) {
+      this._referenced.add(type._token);
+    }
+
     return this._byId.get(type.id);
   }
 
@@ -132,13 +148,20 @@ export class AssetTypeRegistry {
       throw new Error('Asset definitions require a dispatch constructor.');
     }
 
-    const previous = this._byToken.get(token);
+    const previous = this._byId.get(type.id);
+    const current = this._byToken.get(token);
 
-    if (previous !== undefined && previous.type.id !== type.id) {
-      throw new Error(`Asset type "${previous.type.id}" cannot change its stable id to "${type.id}".`);
+    if (previous !== undefined && previous.type._token !== token) {
+      throw new Error(`Asset type "${type.id}" is already installed for another class.`);
     }
 
-    if (this._usedTokens.has(token)) {
+    if (previous === undefined && current !== undefined && type.extensions.length === 0) {
+      throw new Error(
+        `Asset type "${current.type.id}" cannot change its stable id to "${type.id}". Give the new format its own extensions.`,
+      );
+    }
+
+    if (previous !== undefined && this._usedTokens.has(previous.token)) {
       throw new Error(`Asset type "${type.id}" is already in use by this application.`);
     }
 
@@ -177,6 +200,21 @@ export class AssetTypeRegistry {
 
     for (const { installed, extensions } of prepared) {
       const { type, token } = installed;
+
+      const resource = type._token;
+      const first = resource === undefined ? undefined : this._byToken.get(resource);
+
+      if (resource !== undefined && first !== undefined) {
+        const formats = this._shared.get(resource) ?? [first];
+
+        if (previous === undefined) {
+          formats.push(installed);
+          this._shared.set(resource, formats);
+        } else {
+          formats[formats.indexOf(previous)] = installed;
+          this._byTypeClass.clear();
+        }
+      }
 
       this._byId.set(type.id, installed);
       this._byToken.set(token, installed);
@@ -231,15 +269,10 @@ export class AssetTypeRegistry {
         ? this._validateExtensions(id, type.extensions.map(normalizeExtension), seenExtensions, previous?.type.id)
         : [];
 
-      // A minted token is fresh per install and can never collide, so only a
-      // type that brought its own can conflict.
-      const token = type._token ?? mintToken(id);
-
-      const installedByToken = this._byToken.get(token);
-
-      if (type._token !== undefined && (seenTokens.has(token) || (installedByToken !== undefined && installedByToken !== previous))) {
-        throw new Error(`Asset type "${id}" dispatches on ${this._describeType(token)}, which another installed type already uses.`);
-      }
+      // Never re-key an earlier format: it may already own claims and in-flight work.
+      const resource = type._token;
+      const token =
+        previous?.token ?? (resource === undefined || seenTokens.has(resource) || this._byToken.has(resource) ? mintToken(id) : resource);
 
       seenTokens.add(token);
       pending.push({ type, token, extensions });
@@ -347,7 +380,7 @@ export class AssetTypeRegistry {
    * `assetType` is installed on first use.
    * @internal
    */
-  public _resolveReference(reference: unknown): InstalledAssetType | undefined {
+  public _resolveReference(reference: unknown, source?: unknown): InstalledAssetType | undefined {
     if (typeof reference === 'string') {
       return this._byId.get(reference);
     }
@@ -364,7 +397,75 @@ export class AssetTypeRegistry {
       return this._resolveTypeClass(reference);
     }
 
-    return this._byToken.get(reference as AssetConstructor) ?? this._installReferenced(ownAssetType(reference as AssetConstructor));
+    const resource = reference as AssetConstructor;
+    const installed = this._byToken.get(resource);
+    const declared = ownAssetType(resource);
+    const selected = typeof source === 'string' ? this._selectVariant(source) : undefined;
+
+    if (installed === undefined) {
+      return this._installReferenced(declared);
+    }
+
+    if (
+      declared !== undefined &&
+      !this._byId.has(declared.id) &&
+      selected !== undefined &&
+      (matches(declared, selected) || !matches(installed.type, selected))
+    ) {
+      this._installReferenced(declared);
+    }
+
+    const formats = this._shared.get(resource);
+
+    if (formats === undefined) {
+      return installed;
+    }
+
+    if (selected !== undefined) {
+      const path = basenameOf(selected);
+
+      for (let dot = path.indexOf('.'); dot >= 0; dot = path.indexOf('.', dot + 1)) {
+        const suffix = path.slice(dot + 1);
+        const override = this._extensionOverrides.get(suffix);
+        const candidates = formats.filter(({ type }) =>
+          override === undefined ? type.extensions.some(extension => normalizeExtension(extension) === suffix) : type.id === override,
+        );
+
+        if (candidates.length === 1) {
+          return candidates[0];
+        }
+
+        if (candidates.length > 1) {
+          break;
+        }
+      }
+    }
+
+    const ids = formats
+      .map(format => format.type.id)
+      .sort()
+      .join(', ');
+
+    throw new Error(
+      `Asset type for ${this._describeType(resource)} is ambiguous (${ids}). Specify an asset type id or AssetType explicitly.`,
+    );
+  }
+
+  /** Whether downloads can be shared by multiple formats for this class. @internal */
+  public canShareDownload(resource: AssetConstructor): boolean {
+    return this._shared.has(resource) || this._referenced.has(resource);
+  }
+
+  /** Preserve the original snapshot shape for classes with a single format. @internal */
+  public inspectionType(token: AssetConstructor): { type: AssetConstructor; typeId?: string } {
+    const type = this.classOf(token);
+
+    return this._shared.has(type) ? { type, typeId: this._typeIdentity(token) } : { type };
+  }
+
+  /** Resource constructor exposed to observers, independent of which format was installed first. @internal */
+  public classOf(token: AssetConstructor): AssetConstructor {
+    return this._byToken.get(token)?.type._token ?? token;
   }
 
   /**
@@ -395,6 +496,10 @@ export class AssetTypeRegistry {
    * @internal
    */
   public _resolveMeta(meta: AssetMeta): AssetConstructor | undefined {
+    if (meta.byClass === true && meta.type?._token !== undefined) {
+      return this._resolveReference(meta.type._token, meta.src)?.token;
+    }
+
     return meta.type?.id === meta.kind ? this._installReferenced(meta.type)?.token : this.resolveTypeName(meta.kind);
   }
 
@@ -471,9 +576,7 @@ export class AssetTypeRegistry {
    * @internal
    */
   public _resolveTypeForPath(path: string): AssetTypeName | undefined {
-    const [withoutQueryHash = ''] = path.split(/[?#]/, 1);
-    const basename = withoutQueryHash.split('/').pop() ?? '';
-    const parts = basename.split('.');
+    const parts = basenameOf(path).split('.');
 
     for (let i = 1; i < parts.length; i++) {
       const type = this.resolveExtensionType(parts.slice(i).join('.'));
@@ -537,6 +640,8 @@ export class AssetTypeRegistry {
 
     this._byId.clear();
     this._byToken.clear();
+    this._shared.clear();
+    this._referenced.clear();
     this._usedTokens.clear();
     this._extensionTypes.clear();
     this._extensionOverrides.clear();
@@ -555,6 +660,14 @@ export class AssetTypeRegistry {
     }
   }
 }
+
+const basenameOf = (path: string): string => (path.split(/[?#]/, 1)[0]?.split('/').pop() ?? '').toLowerCase();
+
+const matches = (type: AnyAssetType, source: string): boolean => {
+  const name = basenameOf(source);
+
+  return type.extensions.some(extension => name.endsWith(`.${normalizeExtension(extension)}`));
+};
 
 /**
  * The asset type a class declares as its OWN static `assetType`, provided that

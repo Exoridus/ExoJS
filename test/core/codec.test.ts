@@ -62,6 +62,13 @@ describe('Codec.decodeBase64', () => {
 });
 
 describe('Codec.decompress', () => {
+  it('rejects inflated output beyond the declared buffer size', async () => {
+    const data = await compress(new Uint8Array(65536), 'deflate');
+    await expect(Codec.decompress(data, 'deflate', 65535)).rejects.toThrow(/limit/);
+    await expect(Codec.decompress(data, 'deflate', 65536)).resolves.toHaveLength(65536);
+    await expect(Codec.decompress(data, 'deflate', NaN)).rejects.toThrow(RangeError);
+  });
+
   it('round-trips gzip-compressed data', async () => {
     const original = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     const gz = await compress(original, 'gzip');

@@ -145,14 +145,19 @@ describe('AssetTypeRegistry', () => {
     expect(registry.hasExtension('later')).toBe(false);
   });
 
-  test('installing two types on one dispatch token is rejected before anything is written', () => {
+  test.each([true, false])('shared classes resolve by suffix or explicit id (reverse=%s)', reverse => {
     const registry = new AssetTypeRegistry();
+    const first = type({ id: 'first', token: TypeA, extensions: ['sheet.json'] });
+    const second = type({ id: 'second', token: TypeA, extensions: ['ase'] });
+    registry.installAll(reverse ? [second, first] : [first, second]);
 
-    expect(() =>
-      registry.installAll([type({ id: 'first', token: TypeA }), type({ id: 'second', token: TypeA, extensions: ['later'] })]),
-    ).toThrow(/another installed type already uses/);
-    expect(registry.hasAssetType('first')).toBe(false);
-    expect(registry.hasExtension('later')).toBe(false);
+    expect(registry._resolveReference(TypeA, 'a.SHEET.json?v=1')?.type).toBe(first);
+    expect(registry._resolveReference(TypeA, 'a.ase#x')?.type).toBe(second);
+    expect(registry._resolveReference(first, 'a.ase')?.type).toBe(first);
+    expect(registry._resolveReference('second', 'a.sheet.json')?.type).toBe(second);
+    expect(registry.resolveTypeName('first')).not.toBe(registry.resolveTypeName('second'));
+    expect(() => registry._resolveReference(TypeA, 'a.unknown')).toThrow(/ambiguous.*first.*second/);
+    expect(() => registry._resolveReference(TypeA)).toThrow(/ambiguous/);
   });
 
   test('a set that claims one suffix twice is rejected atomically', () => {

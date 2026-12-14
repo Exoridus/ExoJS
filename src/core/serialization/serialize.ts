@@ -155,12 +155,13 @@ const createDeserializeContext = (
       }
 
       const { source, options } = request;
+      const id = '$type' in request ? request.$type : undefined;
       const token: AssetConstructor = type;
       const sampler = token === Texture && options !== undefined ? asObject(options.textureOptions) : null;
       let resource: unknown;
 
       if (options !== undefined && sampler !== null && (Object.hasOwn(sampler, 'scaleMode') || Object.hasOwn(sampler, 'wrapMode'))) {
-        const lease = loader._leaseTextureView(source, options);
+        const lease = loader._leaseTextureView(source, options, id);
 
         if (lease !== null) {
           leases.push(lease.release);
@@ -168,7 +169,7 @@ const createDeserializeContext = (
 
         resource = lease?.texture ?? null;
       } else {
-        resource = loader._peekResource(type, source, options);
+        resource = loader._peekResource(type, source, options, id);
       }
 
       if (resource === null) {

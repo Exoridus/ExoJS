@@ -29,6 +29,8 @@ export interface AssetInspection {
   readonly canonicalKey: ResourceKey;
   /** The asset type constructor this key was resolved under. */
   readonly type: AssetConstructor;
+  /** Stable format id, including when several formats produce the same class. */
+  readonly typeId?: string;
   /** The canonicalized source this asset resolves to. */
   readonly locator: AssetLocator;
   /** Every source string seen for this key, sorted. Several spellings can name one canonical asset. */
@@ -163,6 +165,15 @@ export const inspectState = (input: {
   return handleState === 'ready' ? 'ready' : 'idle';
 };
 
+// Diagnostic ordering must not vary with ICU locale or runtime.
+export const compareAssetKeys = (left: AssetInspection, right: AssetInspection): number => {
+  if (left.canonicalKey === right.canonicalKey) {
+    return 0;
+  }
+
+  return left.canonicalKey < right.canonicalKey ? -1 : 1;
+};
+
 /** Aggregate a detached inspection snapshot against the resident payloads. @internal */
 export const inspectAssetStats = (
   rows: readonly AssetInspection[],
@@ -179,7 +190,7 @@ export const inspectAssetStats = (
   let bytes = 0;
 
   for (const row of rows) {
-    const type = registry.getInstalled(row.type)?.type.id ?? row.type.name;
+    const type = row.typeId ?? registry.getInstalled(row.type)?.type.id ?? row.type.name;
     const totals = byType.get(type) ?? { ready: 0, pending: 0, failed: 0, bytes: 0 };
 
     if (row.state === 'ready') {

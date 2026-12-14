@@ -5,6 +5,8 @@ import type { FormatTable } from './formatTable.js';
 export interface AssetFileSystem {
   /** Reads a file as UTF-8 text. Throws when it cannot. */
   read(path: string): string;
+  /** Required only for formats that analyze binary files. */
+  bytes?(path: string): Uint8Array;
   exists(path: string): boolean;
 }
 
@@ -81,6 +83,13 @@ const analyze = (
   const context: AssetAnalysisContext = {
     path,
     read,
+    bytes(target = path) {
+      if (target !== path) {
+        dependencies.add(target);
+      }
+
+      return files.bytes?.(target) ?? fail('the asset file system does not support binary reads');
+    },
     exists: target => files.exists(target),
     resolve: reference => resolveAssetPath(path, reference),
     json(target = path) {

@@ -26,7 +26,7 @@ import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { CanonicalAsset, ResourceKey } from './canonicalKey';
 import { _assertLeafOwner, _bindLeaves as bindCatalogLeaves, _foreignBindingRevision } from './catalogLeaf';
 import { failPendingAssets } from './failPendingAssets';
-import { type AssetInspection, type AssetStats, inspectAssetStats, inspectState } from './inspectAssetState';
+import { type AssetInspection, type AssetStats, compareAssetKeys, inspectAssetStats, inspectState } from './inspectAssetState';
 import type { LoaderScope } from './LoaderScope';
 import type { SeamlessAdapter } from './seamless';
 import { isAbortError, SharedAbort } from './SharedAbort';
@@ -187,13 +187,12 @@ export class AssetResidency {
       const resident = this._resources.get(key);
       const stored = resident !== undefined;
       const inFlight = this._inFlight.has(key);
-      const claimed = this._claims.has(key);
 
       // A key that is neither resident, owned, fetching nor queued costs nothing
       // but a remembered handle identity kept for healing. Reporting those would
       // bury the rows that matter - including the one case this walk exists for,
       // a payload resident with no owner left.
-      if (!stored && !inFlight && !claimed && !this._backgroundQueue.has(key)) {
+      if (!stored && !inFlight && !this._claims.has(key) && !this._backgroundQueue.has(key)) {
         continue;
       }
 
@@ -207,7 +206,7 @@ export class AssetResidency {
       rows.push(
         Object.freeze({
           canonicalKey: key,
-          type: asset.type,
+          ...this._typeRegistry.inspectionType(asset.type),
           locator: asset.locator,
           aliases: this._requestLog.aliases(key, asset.source),
           state,
@@ -228,19 +227,7 @@ export class AssetResidency {
       );
     }
 
-    // A plain codepoint comparison, not `localeCompare`: the sort order is part
-    // of a diagnostic snapshot's contract and must not vary by ICU locale/runtime.
-    rows.sort((left, right) => {
-      if (left.canonicalKey < right.canonicalKey) {
-        return -1;
-      }
-
-      if (left.canonicalKey > right.canonicalKey) {
-        return 1;
-      }
-
-      return 0;
-    });
+    rows.sort(compareAssetKeys);
 
     return Object.freeze(rows);
   }
@@ -1330,7 +1317,7 @@ export class AssetResidency {
       // managed to pull in before failing. A cancel is left alone: the key's own
       // eviction path already released them.
       this._releaseDependencies(asset.key);
-      this._signals.onError.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, err);
+      this._signals.onError.dispatchIsolated(reportAssetObserverFailure, this._typeRegistry.classOf(asset.type), asset.source, err);
     }
   }
 
@@ -1477,7 +1464,7 @@ export class AssetResidency {
       this._createDeferredEntry(asset, handle, this._optionsFor(key, asset.options));
     }
 
-    this._signals.onLoaded.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, resource);
+    this._signals.onLoaded.dispatchIsolated(reportAssetObserverFailure, this._typeRegistry.classOf(asset.type), asset.source, resource);
 
     // Free-on-arrival: a deferred handle whose every claimer released
     // during the in-flight fetch has now converged into the resource map at
@@ -1680,13 +1667,13 @@ export class AssetResidency {
       const assets = new Map<ResourceKey, CanonicalAsset>();
 
       for (const [key, entry] of this._resources) {
-        if (entry.asset.type === type) {
+        if (this._typeRegistry.classOf(entry.asset.type) === type) {
           assets.set(key, entry.asset);
         }
       }
 
       for (const [key, entry] of this._claims) {
-        if (entry.asset.type === type) {
+        if (this._typeRegistry.classOf(entry.asset.type) === type) {
           assets.set(key, entry.asset);
         }
       }
@@ -1852,7 +1839,7 @@ export class AssetResidency {
   public _keyFor(resource: object): { readonly type: AssetConstructor; readonly source: string } | null {
     const entry = this._requestLog.origin(resource);
 
-    return entry === undefined || entry.direct ? null : { type: entry.type, source: entry.source };
+    return entry === undefined || entry.direct ? null : { type: this._typeRegistry.classOf(entry.type), source: entry.source };
   }
 
   /**
@@ -1877,6 +1864,13 @@ export class AssetResidency {
     }
 
     return this._requestLog.lookup(key, loaded, resource, this._resources.get(key)?.value, meta?.live === true ? meta.src : undefined);
+  }
+
+  /** A bare-path handle carries no catalog stamp. Reuse its original key even if the base path changed. @internal */
+  public _handleAsset(handle: unknown): CanonicalAsset | undefined {
+    const key = this._handleKeys.get(handle as object);
+
+    return key === undefined ? undefined : (this._refs.get(key) ?? this._deferred.get(key))?.asset;
   }
 
   /** The key a deferred handle or value ref is held under. @internal */

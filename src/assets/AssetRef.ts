@@ -75,6 +75,8 @@ export class AssetRef<T> {
       return;
     }
 
+    const resource = typeof type === 'function' && !_isAssetTypeClass(type) ? type : undefined;
+
     if (_isAssetTypeClass(type)) {
       type = _instantiateAssetType(type);
     } else if (!(type instanceof AssetType)) {
@@ -82,7 +84,13 @@ export class AssetRef<T> {
     }
 
     this._loadState.markIdle();
-    _stampMeta(this, options === undefined ? { kind: type.id, src: source, type } : { kind: type.id, src: source, opts: options, type });
+    _stampMeta(this, {
+      kind: type.id,
+      src: source,
+      type,
+      ...(options !== undefined && { opts: options }),
+      ...(resource !== undefined && resource === type._token && { byClass: true }),
+    });
   }
 
   /** Load lifecycle of this ref: `'idle' | 'loading' | 'ready' | 'failed'`. */

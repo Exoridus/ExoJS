@@ -7,6 +7,7 @@ import type { Connectivity, NetworkSnapshot } from '#core/Connectivity';
 import { unrestrictedNetwork } from '#core/Connectivity';
 import { logger } from '#core/Logger';
 
+import type { AssetConstructor } from './AssetConstructor';
 import { AssetDecodeError } from './AssetDecodeError';
 import type { AssetFactoryContext } from './AssetFactory';
 import { AssetNetworkError } from './AssetNetworkError';
@@ -18,6 +19,14 @@ import { fetchAsset } from './fetchAsset';
 import type { Loader } from './Loader';
 import type { LoaderScope } from './LoaderScope';
 import { isAbortError } from './SharedAbort';
+
+interface PendingDownload {
+  readonly resource: AssetConstructor;
+  readonly controller: AbortController;
+  readonly response: Promise<Response>;
+  readers: number;
+  remaining: number;
+}
 
 /**
  * Sink a decoded resource is handed to, returning the value callers should see for it.
@@ -121,6 +130,7 @@ const toRequest = (source: string, options: unknown): AssetRequest<unknown> =>
  */
 export class AssetDecoder {
   private readonly _loader: Loader;
+  private readonly _downloads = new Map<SourceKey, PendingDownload>();
   private readonly _typeRegistry: AssetTypeRegistry;
   private readonly _cache: AssetCache | null;
   private readonly _ownsCache: boolean;
@@ -229,11 +239,22 @@ export class AssetDecoder {
     read: (response: Response) => Promise<T>,
     signal?: AbortSignal,
     locator?: string,
+    resource?: AssetConstructor,
   ): Promise<T> {
     const url = locator === undefined ? this._resolveUrl(source) : locator.slice(4);
     const fetchOptions = this._fetchOptions;
 
     const fetchRepresentation = async (): Promise<T> => {
+      // Only default GETs are interchangeable. Custom headers or credentials may vary even at one locator.
+      if (
+        resource !== undefined &&
+        this._typeRegistry.canShareDownload(resource) &&
+        Object.getPrototypeOf(fetchOptions) === Object.prototype &&
+        Reflect.ownKeys(fetchOptions).length === 0
+      ) {
+        return this._download(resource, sourceKey, url, read, signal);
+      }
+
       const request = this._requestOptions(fetchOptions, signal);
 
       try {
@@ -256,6 +277,75 @@ export class AssetDecoder {
       fetch: fetchRepresentation,
       report: this._reportCacheError,
     });
+  }
+
+  /** Share the transport only. Each codec consumes its own body and keeps its own cache namespace. */
+  private async _download<T>(
+    resource: AssetConstructor,
+    key: SourceKey,
+    url: string,
+    read: (response: Response) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    signal?.throwIfAborted();
+    let pending = this._downloads.get(key);
+
+    if (pending !== undefined && pending.resource !== resource) {
+      return read(await fetchAsset(url, signal === undefined ? {} : { signal }));
+    }
+
+    if (pending === undefined) {
+      const controller = new AbortController();
+      const response = fetchAsset(url, { signal: controller.signal }).finally(() => {
+        // After headers arrive a reader can lock the body. Late joiners need their own request.
+        if (this._downloads.get(key)?.controller === controller) {
+          this._downloads.delete(key);
+        }
+      });
+      pending = { resource, controller, response, readers: 0, remaining: 0 };
+      this._downloads.set(key, pending);
+    }
+
+    const download = pending;
+    download.readers++;
+    download.remaining++;
+    let waiting = true;
+    let rejectCancelled!: (reason: unknown) => void;
+    const cancelled = new Promise<never>((_, reject) => {
+      rejectCancelled = reject;
+    });
+
+    const cancel = (): void => {
+      rejectCancelled(signal?.reason);
+
+      if (waiting) {
+        download.remaining--;
+      }
+
+      if (--download.readers === 0) {
+        if (this._downloads.get(key) === download) {
+          this._downloads.delete(key);
+        }
+
+        download.controller.abort();
+      }
+    };
+
+    signal?.addEventListener('abort', cancel, { once: true });
+
+    try {
+      const response = await Promise.race([download.response, cancelled]);
+      signal?.throwIfAborted();
+      waiting = false;
+
+      return await Promise.race([read(--download.remaining === 0 ? response : response.clone()), cancelled]);
+    } finally {
+      signal?.removeEventListener('abort', cancel);
+
+      if (signal?.aborted !== true) {
+        download.readers--;
+      }
+    }
   }
 
   /**
@@ -374,6 +464,7 @@ export class AssetDecoder {
       response => codec.fromResponse(response, context),
       signal,
       asset.locator,
+      type._token,
     );
   }
 
