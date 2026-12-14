@@ -252,8 +252,12 @@ export class RetainedInstructionSet {
   /** Release the owned GPU bundle AND the recording (destroy/disengage). */
   public dispose(): void {
     this.invalidate();
-    this.ownedBundle?.destroy?.();
-    this.ownedBundle = null;
+
+    try {
+      this.ownedBundle?.destroy?.();
+    } finally {
+      this.ownedBundle = null;
+    }
   }
 
   /**

@@ -109,6 +109,16 @@ export class RetainedContainer extends Container {
     }
   }
 
+  protected override _onChildListChanged(): void {
+    super._onChildListChanged();
+
+    if (this._children.length === 0 && !this._destroying) {
+      this._fragmentView = null;
+      this._fragmentViewUpdateId = -1;
+      this._fragment.dispose();
+    }
+  }
+
   /**
    * The boundary is ALWAYS engaged: a deep barrier now pushes
    * only its own direct-child branch out of the group via
@@ -341,12 +351,6 @@ export class RetainedContainer extends Container {
   /** @internal */
   protected override _collectContent(builder: RenderPlanBuilder): void {
     if (this._children.length === 0) {
-      // Nothing to replay: an emptied group must not keep its removed
-      // drawables, nested sets or view alive until it is filled again.
-      if (this._fragment.hasCapture || this._fragmentView !== null) {
-        this._releaseCapture();
-      }
-
       return;
     }
 
@@ -448,12 +452,10 @@ export class RetainedContainer extends Container {
       this._trackRetention(invalidated);
     }
 
-    if (suppressCapture) {
-      // No capture holds the view any more (suppression already dropped it).
-      this._fragmentView = null;
-    } else {
-      this._fragmentView = builder._viewReadVersion === viewReadVersion ? null : view;
-      this._fragmentViewUpdateId = view.updateId;
+    this._fragmentView = null;
+    this._fragmentViewUpdateId = -1;
+
+    if (!suppressCapture) {
       this._fragment.capture(
         this._contentRevision,
         this._structureRevision,
@@ -461,6 +463,8 @@ export class RetainedContainer extends Container {
         builder._peekCurrentScopeEntries(),
         builder._peekCurrentScopeEntryCount(),
       );
+      this._fragmentView = builder._viewReadVersion === viewReadVersion ? null : view;
+      this._fragmentViewUpdateId = view.updateId;
     }
   }
 

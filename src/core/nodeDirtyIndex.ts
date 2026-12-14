@@ -136,6 +136,7 @@ export class NodeDirtyIndex {
   private _sequence = 0;
   private _windowStartSequence = 0;
   private _consumerCount = 0;
+  private _lastFrameTimestamp: number | undefined;
   private readonly _buckets: DirtyBucket[] = Array.from({ length: RETAINED_GENERATIONS }, createBucket);
 
   public constructor() {
@@ -208,6 +209,14 @@ export class NodeDirtyIndex {
 
     if (oldest.generation === oldestGeneration) {
       this._windowStartSequence = oldest.firstSequence;
+    }
+  }
+
+  /** Shared detached roots advance once when several applications receive the same frame timestamp. */
+  public advanceFrame(timestamp: number): void {
+    if (timestamp !== this._lastFrameTimestamp) {
+      this._lastFrameTimestamp = timestamp;
+      this.advance();
     }
   }
 
@@ -413,6 +422,8 @@ export class NodeDirtyIndex {
 
   /** Drop every mark and start over - for tests and for a full teardown. */
   public reset(): void {
+    this._lastFrameTimestamp = undefined;
+
     for (const bucket of this._buckets) {
       bucket.generation = -1;
       bucket.firstSequence = 0;

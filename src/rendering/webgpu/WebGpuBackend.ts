@@ -277,6 +277,7 @@ export class WebGpuBackend implements RenderBackend {
   private _deviceLost = false;
   private _isRecovering = false;
   private _destroyed = false;
+  private _canvasContextAcquired = false;
   private _recoveryAttempt = 0;
   private _maxRecoveryAttempts = 5;
   private _recoveryBackoffMs = 100;
@@ -713,11 +714,18 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     if (!this._initializePromise) {
-      this._initializePromise = this._initialize().catch((error: unknown) => {
-        this._initializePromise = null;
+      this._initializePromise = this._initialize().then(
+        backend => {
+          this._subscribeToDeviceLoss();
 
-        throw error;
-      });
+          return backend;
+        },
+        (error: unknown) => {
+          this._initializePromise = null;
+
+          throw error;
+        },
+      );
     }
 
     return this._initializePromise;
@@ -1617,6 +1625,11 @@ export class WebGpuBackend implements RenderBackend {
     return this._destroyed;
   }
 
+  /** @internal True once `getContext('webgpu')` returned a context, locking this canvas to WebGPU per the HTML Canvas spec. */
+  public get _hasAcquiredCanvasContext(): boolean {
+    return this._canvasContextAcquired;
+  }
+
   public destroy(): void {
     if (this._destroyed) {
       return;
@@ -1630,10 +1643,20 @@ export class WebGpuBackend implements RenderBackend {
     // timing must not be trusted to stay under.
     const device = this._device;
 
+    const failures: unknown[] = [];
+
+    const attempt = (release: () => void): void => {
+      try {
+        release();
+      } catch (error) {
+        failures.push(error);
+      }
+    };
+
     this._destroyed = true;
 
     try {
-      this._onDestroy.dispatchIsolated(() => undefined);
+      this._onDestroy.dispatchIsolated(error => failures.push(error));
     } finally {
       this._onDestroy.destroy();
     }
@@ -1645,13 +1668,13 @@ export class WebGpuBackend implements RenderBackend {
     this.onDeviceLost.destroy();
     this.onDeviceRestored.destroy();
     this.onRenderError.destroy();
-    this._setActiveRenderer(null);
+    attempt(() => this._setActiveRenderer(null));
     // A renderer switch no longer ends the pass, so `_setActiveRenderer(null)`
     // can leave one open here. Drop it rather than submit it: the teardown below
     // destroys the very buffers those draws bind, and the frame's pixels have
     // nowhere left to go.
-    this._passCoordinatorInstance?.discardPass();
-    this.rendererRegistry.destroy();
+    attempt(() => this._passCoordinatorInstance?.discardPass());
+    attempt(() => this.rendererRegistry.destroy());
     this._destroyManagedTextures();
     this._samplers.clear();
     this._renderTexturePool.destroy();
@@ -1706,7 +1729,7 @@ export class WebGpuBackend implements RenderBackend {
       this._unsubscribeRenderTarget(target);
     }
 
-    this._context?.unconfigure();
+    attempt(() => this._context?.unconfigure());
     this._context = null;
     this._device = null;
     this._compressedFormats = { formats: [], gpuFormats: new Map() };
@@ -1731,7 +1754,11 @@ export class WebGpuBackend implements RenderBackend {
     // start a recovery attempt. Guarded for the mock devices the jsdom suites
     // hand the backend, which implement no `destroy`.
     if (typeof device?.destroy === 'function') {
-      device.destroy();
+      attempt(() => device.destroy());
+    }
+
+    if (failures.length > 0) {
+      throw new AggregateError(failures, 'Failed to destroy the WebGPU backend.');
     }
   }
 
@@ -2261,7 +2288,17 @@ export class WebGpuBackend implements RenderBackend {
       // invalidates any outer recording that still references it.
       owned?.destroy?.();
 
-      bundle = new WebGpuRetainedGroupBundle(this._accountant, released => this._retainedBundles.delete(released));
+      bundle = new WebGpuRetainedGroupBundle(
+        this._accountant,
+        released => this._retainedBundles.delete(released),
+        resource => {
+          if (this._passCoordinatorInstance === null) {
+            resource.destroy();
+          } else {
+            this._passCoordinatorInstance._retireResource(resource);
+          }
+        },
+      );
       this._retainedBundles.add(bundle);
       set.ownedBundle = bundle;
     }
@@ -2785,14 +2822,20 @@ export class WebGpuBackend implements RenderBackend {
     // throw on this stretch releases it explicitly - the driver's live-device
     // ceiling is low enough that a leak per failed initialization matters,
     // and `Application`'s WebGPU→WebGL2 fallback walks exactly this path.
+    let context: GPUCanvasContext | null = null;
+
     try {
-      const context = getWebGpuContext(this._canvas);
+      // Query preferred format before locking the canvas to WebGPU so a failing
+      // format query still leaves the canvas eligible for WebGL2 fallback.
+      const format = gpuNavigator.gpu.getPreferredCanvasFormat();
+
+      context = getWebGpuContext(this._canvas);
 
       if (context === null) {
         throw new Error('Could not create WebGPU canvas context.');
       }
 
-      const format = gpuNavigator.gpu.getPreferredCanvasFormat();
+      this._canvasContextAcquired = true;
 
       try {
         context.configure({
@@ -2809,45 +2852,56 @@ export class WebGpuBackend implements RenderBackend {
 
       this._context = context;
       this._format = format;
+      this._device = device;
+      this._compressedFormats = readWebgpuCompressedFormats(device);
+
+      // Surface uncaptured GPU errors (validation / OOM / internal) through
+      // onRenderError. Re-installed automatically after device-loss recovery
+      // because recovery re-runs _initialize. Guarded: mock devices in the Node
+      // test environment do not extend EventTarget.
+      if (typeof device.addEventListener === 'function') {
+        device.addEventListener('uncapturederror', this._onUncapturedError);
+      }
+
+      this._hasPresentedFrame = false;
+      this.rendererRegistry.connect(this);
+      this.resize(this._rootRenderTarget.width, this._rootRenderTarget.height);
+
+      // A request made before the device existed could not create a timer then.
+      if (this._gpuTimingRequested) {
+        this.setGpuTimingEnabled(true);
+      }
+
+      // Kick off async pipeline pre-warm for any renderer that supports
+      // it. Each renderer creates its full set of (blendMode × format)
+      // pipelines via createRenderPipelineAsync in parallel, so the first
+      // draw call of every blend mode does not have to block on synchronous
+      // pipeline creation. Renderers without a prewarmPipelines method
+      // continue to create pipelines lazily on first use.
+      const prewarmFormats: readonly GPUTextureFormat[] = [this.format, managedTextureFormat];
+
+      await this._prewarmRendererPipelines(prewarmFormats);
+      this._assertInitializationActive();
     } catch (error) {
-      if (typeof device.destroy === 'function') {
-        device.destroy();
+      // destroy() may already have released this attempt during async prewarm.
+      if (!this._destroyed) {
+        try {
+          if (this._device === device) {
+            this._teardownDeviceState();
+          } else {
+            context?.unconfigure();
+          }
+        } catch {
+          // Preserve the original initialization failure.
+        } finally {
+          if (typeof device.destroy === 'function') {
+            device.destroy();
+          }
+        }
       }
 
       throw error;
     }
-
-    this._device = device;
-    this._compressedFormats = readWebgpuCompressedFormats(device);
-
-    // Surface uncaptured GPU errors (validation / OOM / internal) through
-    // onRenderError. Re-installed automatically after device-loss recovery
-    // because recovery re-runs _initialize. Guarded: mock devices in the Node
-    // test environment do not extend EventTarget.
-    if (typeof device.addEventListener === 'function') {
-      device.addEventListener('uncapturederror', this._onUncapturedError);
-    }
-
-    this._hasPresentedFrame = false;
-    this._subscribeToDeviceLoss();
-    this.rendererRegistry.connect(this);
-    this.resize(this._rootRenderTarget.width, this._rootRenderTarget.height);
-
-    // A request made before the device existed could not create a timer then.
-    if (this._gpuTimingRequested) {
-      this.setGpuTimingEnabled(true);
-    }
-
-    // Kick off async pipeline pre-warm for any renderer that supports
-    // it. Each renderer creates its full set of (blendMode × format)
-    // pipelines via createRenderPipelineAsync in parallel, so the first
-    // draw call of every blend mode does not have to block on synchronous
-    // pipeline creation. Renderers without a prewarmPipelines method
-    // continue to create pipelines lazily on first use.
-    const prewarmFormats: readonly GPUTextureFormat[] = [this.format, managedTextureFormat];
-
-    await this._prewarmRendererPipelines(prewarmFormats);
-    this._assertInitializationActive();
 
     return this;
   }
@@ -2906,9 +2960,11 @@ export class WebGpuBackend implements RenderBackend {
       while (this._recoveryAttempt < this._maxRecoveryAttempts && !this._destroyed) {
         this._recoveryAttempt++;
 
-        this._teardownDeviceState();
-
         try {
+          if (this._device !== null) {
+            this._teardownDeviceState();
+          }
+
           await this._initialize();
 
           if (this._destroyed) {
@@ -2927,6 +2983,7 @@ export class WebGpuBackend implements RenderBackend {
           // a second initialization (which would tear the working
           // backend down).
           this._initializePromise = Promise.resolve(this);
+          this._subscribeToDeviceLoss();
           this.onDeviceRestored.dispatch();
 
           return;
@@ -3024,7 +3081,13 @@ export class WebGpuBackend implements RenderBackend {
 
     // Disconnect renderers so they release pipelines / buffers / bind
     // groups tied to the dead device. They reconnect during _initialize().
-    this.rendererRegistry.disconnect();
+    let disconnectFailure: Error | undefined;
+
+    try {
+      this.rendererRegistry.disconnect();
+    } catch (error) {
+      disconnectFailure = new Error('Failed to disconnect renderers during WebGPU device teardown.', { cause: error });
+    }
 
     // Whatever those flushes recorded - and anything a renderer switch left
     // open before the loss - belongs to the dead device. The coordinator
@@ -3091,12 +3154,11 @@ export class WebGpuBackend implements RenderBackend {
       this._dropDepthTextureState(target);
     }
 
-    this._context?.unconfigure();
+    const context = this._context;
     this._context = null;
     this._device = null;
     this._compressedFormats = { formats: [], gpuFormats: new Map() };
     this._format = null;
-    this._initializePromise = null;
     this._hasPresentedFrame = false;
 
     // Every resource cache above was cleared by dropping dead handles rather
@@ -3105,6 +3167,11 @@ export class WebGpuBackend implements RenderBackend {
     // to destroy). Reset the tally itself so it does not carry those bytes
     // forward into the recovered device's accounting.
     this._accountant.resetLiveBytes();
+    context?.unconfigure();
+
+    if (disconnectFailure !== undefined) {
+      throw disconnectFailure;
+    }
   }
 
   private async _prewarmRendererPipelines(formats: readonly GPUTextureFormat[]): Promise<void> {

@@ -62,18 +62,12 @@ const drawPoolOf = (group: RetainedContainer): FragmentInternals['_drawPool'] =>
   (fragmentOf(group) as unknown as FragmentInternals)._drawPool;
 
 const collect = (root: RetainedContainer, renderTarget: RenderTarget): void => {
-  const builder = RenderPlanBuilder.acquire();
-
-  try {
-    builder.build(root, {
-      renderTarget,
-      view: renderTarget.view,
-      stats: createRenderStats(),
-      backendType: RenderBackendType.WebGl2,
-    } as unknown as RenderBackend);
-  } finally {
-    RenderPlanBuilder.release(builder);
-  }
+  new RenderPlanBuilder().build(root, {
+    renderTarget,
+    view: renderTarget.view,
+    stats: createRenderStats(),
+    backendType: RenderBackendType.WebGl2,
+  } as unknown as RenderBackend);
 };
 
 /** Built in its own frame so only the returned WeakRef can keep the leaf alive. */
@@ -98,8 +92,6 @@ describe('RetainedContainer capture lifetime', () => {
     const target = new RenderTarget(320, 200, true);
     const removed = captureAndEmpty(group, target);
     const capacity = drawPoolOf(group).capacity;
-
-    collect(group, target);
 
     expect(fragmentOf(group).hasCapture).toBe(false);
     expect(fragmentViewOf(group)).toBeNull();

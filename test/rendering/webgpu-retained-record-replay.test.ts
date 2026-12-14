@@ -1144,6 +1144,29 @@ describe('WebGpuRetainedGroupBundle: resource lifecycle', () => {
     expect(released).toBe(1);
   });
 
+  test('destroy immediately invalidates replay and defers buffer destruction until the encoded pass is retired', () => {
+    const stats = createRenderStats();
+    const retire = vi.fn<(resource: { destroy(): void }) => void>();
+    const release = vi.fn();
+    const bundle = new WebGpuRetainedGroupBundle(new GpuResourceAccountant(stats), release, retire);
+    const { device, destroyed } = createFakeDevice();
+
+    bundle.ensureCapacity(device, 100, 96, 12);
+    const generation = bundle.generation;
+    bundle.destroy();
+    bundle.destroy();
+
+    expect(bundle.generation).toBeGreaterThan(generation);
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(retire).toHaveBeenCalledTimes(1);
+    expect(destroyed).toHaveLength(0);
+
+    retire.mock.calls[0]![0].destroy();
+
+    expect(destroyed).toHaveLength(4);
+    expect(stats.gpuMemoryBytes).toBe(0);
+  });
+
   test('growth recreates only the outgrown buffer and bumps the generation once per ensure', () => {
     const stats = createRenderStats();
     const accountant = new GpuResourceAccountant(stats);
