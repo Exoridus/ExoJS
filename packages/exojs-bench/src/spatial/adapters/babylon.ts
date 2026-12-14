@@ -28,6 +28,7 @@ import {
   palette,
   type Population,
   scenarios,
+  sustainedSparse,
   textureCanvas,
   translationBuffer,
   usesTextures,
@@ -119,7 +120,8 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
   if (scenarios[workload.scenario] === 'instances') {
     const matrices = translationBuffer(workload);
     box.alwaysSelectAsActiveMesh = true;
-    box.thinInstanceSetBuffer('matrix', matrices, 16, !['sparse', 'dense', 'mixed'].includes(workload.scenario));
+    const dynamic = ['sparse', 'dense', 'mixed'].includes(workload.scenario) || sustainedSparse(workload.scenario);
+    box.thinInstanceSetBuffer('matrix', matrices, 16, !dynamic);
     const changingColor = workload.scenario === 'sparse-appearance';
     const colors = changingColor ? new Float32Array(workload.count * 4).fill(1) : null;
 

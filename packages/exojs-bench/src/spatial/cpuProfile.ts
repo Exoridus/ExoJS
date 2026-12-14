@@ -39,16 +39,37 @@ export const summarizeCpuProfile = (profile: SpatialCpuProfile, source: (node: C
     throw new Error('CPU profile contains duplicate nodes.');
   }
 
-  const self = new Map<number, number>();
-
-  for (const [index, id] of samples.entries()) {
+  let timestamp = 0;
+  let latest = 0;
+  let reorderedSamples = 0;
+  const timeline = samples.map((id, index) => {
     const delta = timeDeltas[index]!;
+    timestamp += delta;
 
-    if (!byId.has(id) || !Number.isFinite(delta) || delta < 0) {
+    if (!byId.has(id) || !Number.isFinite(timestamp) || timestamp < 0 || timestamp < latest - CPU_SAMPLE_INTERVAL_US) {
       throw new Error('CPU profile contains an invalid sample.');
     }
 
-    self.set(id, (self.get(id) ?? 0) + delta);
+    if (delta < 0) {
+      reorderedSamples++;
+    }
+
+    latest = Math.max(latest, timestamp);
+
+    return { id, timestamp };
+  });
+
+  if (reorderedSamples > 0) {
+    // CDP can emit samples out of time order within one sampling interval.
+    timeline.sort((a, b) => a.timestamp - b.timestamp);
+  }
+
+  const self = new Map<number, number>();
+  let previous = 0;
+
+  for (const entry of timeline) {
+    self.set(entry.id, (self.get(entry.id) ?? 0) + entry.timestamp - previous);
+    previous = entry.timestamp;
   }
 
   const inclusive = new Map<number, number>();
@@ -109,6 +130,7 @@ export const summarizeCpuProfile = (profile: SpatialCpuProfile, source: (node: C
 
   return {
     samples: samples.length,
+    reorderedSamples,
     wallMs: (endTime - startTime) / 1000,
     sampledJsMs: activeUs / 1000,
     idleMs: idleUs / 1000,

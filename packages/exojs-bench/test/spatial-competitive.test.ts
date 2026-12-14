@@ -178,6 +178,9 @@ it('attributes sampled self and inclusive JavaScript costs independently of idle
   expect(analysis).toMatchObject({ wallMs: 1, sampledJsMs: 0.5, idleMs: 0.3, gcMs: 0.2 });
   expect(analysis.self[0]).toMatchObject({ functionName: 'upload', source: 'adapter.ts:10', selfMs: 0.4, inclusiveMs: 0.4 });
   expect(analysis.inclusive[0]).toMatchObject({ functionName: 'render', selfMs: 0.1, inclusiveMs: 0.5 });
+  const reordered = summarizeCpuProfile({ ...profile, timeDeltas: [100, 400, -10, 510] }, lookup);
+  expect(reordered).toMatchObject({ reorderedSamples: 1, sampledJsMs: 0.11, idleMs: 0.39, gcMs: 0.5 });
+  expect(() => summarizeCpuProfile({ ...profile, timeDeltas: [100, 400, -251, 751] }, lookup)).toThrow('invalid sample');
   expect(() => summarizeCpuProfile({ ...profile, timeDeltas: [100] }, lookup)).toThrow('aligned samples');
   expect(() => summarizeCpuProfile({ ...profile, samples: [2, 3, 4, 10] }, lookup)).toThrow('invalid sample');
 });
