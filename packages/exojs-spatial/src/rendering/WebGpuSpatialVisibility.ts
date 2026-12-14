@@ -35,6 +35,7 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
   private readonly _views = new Float32Array(viewsBytes / 4);
   private readonly _plane = new Float32Array(4);
   private readonly _viewVersions = new Float64Array(2);
+  private _viewsDirty = false;
   private readonly _viewBuffer: GPUBuffer;
   private readonly _layout: GPUBindGroupLayout;
   private readonly _resetPipeline: GPUComputePipeline;
@@ -97,7 +98,6 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
   /** One packed upload covers the two views, independent of the population count. */
   public beginFrame(main: Frustum, shadow: Frustum): void {
     this._pending.length = 0;
-    let changed = false;
 
     for (let view = 0; view < 2; view++) {
       const frustum = view === 0 ? main : shadow;
@@ -129,12 +129,13 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
 
       if (viewChanged) {
         this._viewVersions[view]!++;
-        changed = true;
+        this._viewsDirty = true;
       }
     }
 
-    if (changed) {
+    if (this._viewsDirty) {
       this._upload(this._viewBuffer, this._views, viewsBytes);
+      this._viewsDirty = false;
     }
   }
 

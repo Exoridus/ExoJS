@@ -73,7 +73,6 @@ interface SharedRenderer {
   readonly gpuVisibilityThreshold: number | undefined;
   readonly views: Set<SpatialView>;
   releaseDestroy: () => void;
-  references: number;
   preparationCount: number;
   destroyed: boolean;
 }
@@ -331,20 +330,16 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       entry.releaseRestore();
       entry.shared.views.delete(this);
 
-      if (!entry.shared.destroyed) {
-        entry.shared.references--;
+      if (!entry.shared.destroyed && entry.shared.views.size === 0) {
+        entry.shared.destroyed = true;
+        entry.shared.releaseDestroy();
+        entry.shared.releaseDestroy = (): void => undefined;
+        detachSharedRendererFromRegistry(backend, entry.shared);
 
-        if (entry.shared.references === 0) {
-          entry.shared.destroyed = true;
-          entry.shared.releaseDestroy();
-          entry.shared.releaseDestroy = (): void => undefined;
-          detachSharedRendererFromRegistry(backend, entry.shared);
-
-          try {
-            entry.shared.renderer.destroy();
-          } catch (error) {
-            errors.push(error);
-          }
+        try {
+          entry.shared.renderer.destroy();
+        } catch (error) {
+          errors.push(error);
         }
       }
     }
@@ -501,7 +496,6 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
         gpuVisibilityThreshold: this._gpuVisibilityThreshold,
         views: new Set(),
         releaseDestroy: (): void => undefined,
-        references: 0,
         preparationCount: -1,
         destroyed: false,
       };
@@ -521,8 +515,6 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
         }
 
         created.views.clear();
-        created.references = 0;
-        created.renderer.destroy();
       };
 
       const onDestroy = (backend as { readonly _onDestroy?: Signal })._onDestroy;
@@ -535,7 +527,6 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       variants.push(shared);
     }
 
-    shared.references++;
     shared.views.add(this);
     const onRestore = (): void => this.requestRender();
     let releaseRestore = (): void => undefined;

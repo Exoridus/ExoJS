@@ -492,6 +492,26 @@ describe('WebGpuSpatialVisibility failure cleanup and strategy transitions', () 
     }
   });
 
+  test('unchanged views retry their upload after a queue write fails', () => {
+    const harness = createMockWebGpuHarness();
+    const visibility = new WebGpuSpatialVisibility(harness.backend, createMetrics());
+    const write = vi.mocked(harness.device.queue.writeBuffer);
+    const main = new Frustum();
+    const shadow = new Frustum();
+    write.mockImplementationOnce(() => {
+      throw new Error('injected view upload failure');
+    });
+
+    try {
+      expect(() => visibility.beginFrame(main, shadow)).toThrow('injected view upload failure');
+      visibility.beginFrame(main, shadow);
+      visibility.beginFrame(main, shadow);
+      expect(write).toHaveBeenCalledTimes(2);
+    } finally {
+      visibility.destroy();
+    }
+  });
+
   test('switching a layer from GPU visibility back to CPU visibility releases its GPU visibility buffers', () => {
     const harness = createMockWebGpuHarness();
     const metrics = createMetrics();
