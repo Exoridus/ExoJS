@@ -62,6 +62,7 @@ import lightQuadWgsl from '../../packages/exojs-lighting/src/backends/shaders/li
 import { shadowMarchShader, sunShadowMarchShader } from '../../packages/exojs-lighting/src/backends/shadowMarch';
 import { createFieldEmissionShader } from '../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
+import spatialVisibilityWgsl from '../../packages/exojs-spatial/src/rendering/shaders/spatialVisibility.wgsl';
 import spatialViewportClearWgsl from '../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
 import spatialCompositeWgsl from '../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
 import { spatialShaderSources } from '../../packages/exojs-spatial/src/rendering/spatialShaderSources';
@@ -93,6 +94,7 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['WebGpuSpatialRenderer (scene, shadows and weighted transparency)', spatialShaderSources.gpu],
   ['WebGpuSpatialRenderer (viewport clear)', spatialViewportClearWgsl],
   ['WebGpuSpatialRenderer (weighted composite)', spatialCompositeWgsl],
+  ['WebGpuSpatialVisibility (reset and compaction)', spatialVisibilityWgsl],
   ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
     ({ name, wgsl }): readonly [string, string] => [name, wgsl],
   ),

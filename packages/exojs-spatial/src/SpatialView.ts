@@ -13,7 +13,8 @@ import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/
 import { Ray3 } from '#math/Ray3';
 import { type Vector3, type Vector3Like } from '#math/Vector3';
 import { writeSpatialPixelViewport } from '#rendering/spatialViewport';
-import { SpatialPreparation } from '#scene/SpatialPreparation';
+import type { SpatialVisibilityProvider } from '#rendering/spatialVisibility';
+import { SpatialPreparation, type SpatialPreparationMetrics } from '#scene/SpatialPreparation';
 
 import { Camera3D } from './Camera3D';
 import { Node3D } from './Node3D';
@@ -37,6 +38,10 @@ export interface SpatialViewOptions extends RenderPassOptions {
   /** Redraw only on scene/camera changes or requestRender. Live textures/lights need explicit requests. */
   readonly onDemand?: boolean;
   readonly shadowMapSize?: number;
+  /** Optional GPU visibility provider from @codexo/exojs/spatial/gpu. WebGL2 keeps CPU execution. */
+  readonly gpuVisibility?: SpatialVisibilityProvider;
+  /** Minimum active population for automatic GPU visibility. Defaults to 4096. */
+  readonly gpuVisibilityThreshold?: number;
 }
 
 const createViewTarget = (options: SpatialViewOptions): RenderTexture => {
@@ -61,13 +66,18 @@ const createViewTarget = (options: SpatialViewOptions): RenderTexture => {
 
 interface SharedRenderer {
   readonly renderer: SpatialRenderer;
+  readonly root: Node3D;
+  readonly shadowMapSize: number;
+  readonly gpuVisibility: SpatialVisibilityProvider | undefined;
+  readonly gpuVisibilityThreshold: number | undefined;
   references: number;
+  preparationCount: number;
 }
 interface ViewRenderer {
   readonly shared: SharedRenderer;
   readonly releaseRestore: () => void;
 }
-const renderers = new WeakMap<RenderBackend, Map<number, SharedRenderer>>();
+const renderers = new WeakMap<RenderBackend, SharedRenderer[]>();
 
 /** A native spatial render pass plus a reusable texture/display for explicit 2D composition. Borrows root and camera. */
 export class SpatialView extends RenderPass implements SpatialRenderView {
@@ -86,6 +96,8 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   private readonly _ownsCamera: boolean;
   private readonly _autoSize: boolean;
   private readonly _shadowMapSize: number;
+  private readonly _gpuVisibility: SpatialVisibilityProvider | undefined;
+  private readonly _gpuVisibilityThreshold: number | undefined;
   private readonly _renderers = new Map<RenderBackend, ViewRenderer>();
   private readonly _ray = new Ray3();
   private readonly _raycaster = new SpatialRaycaster();
@@ -125,6 +137,8 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     this.present = options.present ?? true;
     this.onDemand = options.onDemand ?? false;
     this._shadowMapSize = options.shadowMapSize ?? 1024;
+    this._gpuVisibility = options.gpuVisibility;
+    this._gpuVisibilityThreshold = options.gpuVisibilityThreshold;
     this._prepared = SpatialPreparation.acquire(root);
   }
 
@@ -139,6 +153,11 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   /** Shared camera-independent traversals performed for this root, useful for diagnostics. */
   public get preparationCount(): number {
     return this._prepared.prepareCount;
+  }
+
+  /** Work performed by the last shared preparation; subsequent unchanged views report zero. */
+  public get preparationMetrics(): Readonly<SpatialPreparationMetrics> {
+    return this._prepared.metrics;
   }
 
   public requestRender(): void {
@@ -167,7 +186,8 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       this.display.height = context.screenView.height;
     }
 
-    const renderer = this._renderer(context.backend);
+    const shared = this._renderer(context.backend);
+    const renderer = shared.renderer;
     this._syncCamera(renderer.depthMode);
     this._readSurfaceState();
     const content = this.root.contentVersion;
@@ -185,6 +205,12 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     }
 
     this._prepared.prepare();
+
+    if (shared.preparationCount !== this._prepared.prepareCount) {
+      renderer._retainLayers(this._prepared.layers);
+      shared.preparationCount = this._prepared.prepareCount;
+    }
+
     renderer.resetFrameMetrics();
     renderer.renderView(this, this.texture, this._prepared.layers, this.environment);
 
@@ -267,9 +293,16 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
 
       if (entry.shared.references === 0) {
         const variants = renderers.get(backend);
-        variants?.delete(this._shadowMapSize);
 
-        if (variants?.size === 0) {
+        if (variants !== undefined) {
+          const index = variants.indexOf(entry.shared);
+
+          if (index !== -1) {
+            variants.splice(index, 1);
+          }
+        }
+
+        if (variants?.length === 0) {
           renderers.delete(backend);
         }
 
@@ -370,25 +403,43 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     return true;
   }
 
-  private _renderer(backend: RenderBackend): SpatialRenderer {
+  private _renderer(backend: RenderBackend): SharedRenderer {
     let entry = this._renderers.get(backend);
 
     if (entry !== undefined) {
-      return entry.shared.renderer;
+      return entry.shared;
     }
 
     let variants = renderers.get(backend);
 
     if (variants === undefined) {
-      variants = new Map<number, SharedRenderer>();
+      variants = [];
       renderers.set(backend, variants);
     }
 
-    let shared = variants.get(this._shadowMapSize);
+    let shared = variants.find(
+      candidate =>
+        candidate.root === this.root &&
+        candidate.shadowMapSize === this._shadowMapSize &&
+        candidate.gpuVisibility === this._gpuVisibility &&
+        candidate.gpuVisibilityThreshold === this._gpuVisibilityThreshold,
+    );
 
     if (shared === undefined) {
-      shared = { renderer: new SpatialRenderer(backend, { shadowMapSize: this._shadowMapSize }), references: 0 };
-      variants.set(this._shadowMapSize, shared);
+      shared = {
+        root: this.root,
+        renderer: new SpatialRenderer(backend, {
+          shadowMapSize: this._shadowMapSize,
+          ...(this._gpuVisibility === undefined ? {} : { gpuVisibility: this._gpuVisibility }),
+          ...(this._gpuVisibilityThreshold === undefined ? {} : { gpuVisibilityThreshold: this._gpuVisibilityThreshold }),
+        }),
+        shadowMapSize: this._shadowMapSize,
+        gpuVisibility: this._gpuVisibility,
+        gpuVisibilityThreshold: this._gpuVisibilityThreshold,
+        references: 0,
+        preparationCount: -1,
+      };
+      variants.push(shared);
     }
 
     shared.references++;
@@ -404,6 +455,6 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     entry = { shared, releaseRestore };
     this._renderers.set(backend, entry);
 
-    return shared.renderer;
+    return shared;
   }
 }

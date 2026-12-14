@@ -69,6 +69,27 @@ it('resolves native and JSON map and sprite imports to their separate entry poin
   expect(imports['@codexo/exojs-aseprite/binary']).toBe('./vendor/exojs-aseprite/esm/binary.js?no-cache=1');
 });
 
+it('resolves Crystal Dunes imports through the deployed public entries', () => {
+  const { imports } = loadPreview('{}');
+  const example = readFileSync('examples/spatial/gpu-crystal-dunes.ts', 'utf8');
+  const metadata = JSON.parse(readFileSync('package.json', 'utf8')) as {
+    exports: Record<string, { import: string }>;
+  };
+  const specifiers = [...example.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map(match => match[1]!);
+  expect(specifiers).toContain('@codexo/exojs/spatial/gpu');
+
+  for (const specifier of specifiers) {
+    expect(imports[specifier], `Unresolved example import: ${specifier}`).toBeDefined();
+
+    if (specifier === '@codexo/exojs' || specifier.startsWith('@codexo/exojs/')) {
+      const entry = specifier === '@codexo/exojs' ? '.' : `.${specifier.slice('@codexo/exojs'.length)}`;
+      const expected = metadata.exports[entry]!.import.replace('./dist/', '/ExoJS/vendor/exojs/');
+      const resolved = new URL(imports[specifier]!, 'https://example.test/ExoJS/preview.html');
+      expect(resolved.pathname).toBe(expected);
+    }
+  }
+});
+
 it('maps edited shared helpers to preview-owned modules and releases their URLs on pagehide', async () => {
   const preview = loadPreview(
     JSON.stringify({

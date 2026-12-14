@@ -5,6 +5,11 @@ import type { SpatialFrameMetrics } from '@codexo/exojs/spatial';
 import type { AdapterIdentity } from '../vfx-performance-report.ts';
 import { finishMeasuredFrames } from './completion.ts';
 import type { BrowserObservation, BrowserSettings, QualificationWindow } from './contracts.ts';
+import { FrameProfile } from './frame-profile.ts';
+
+declare const __EXO_SPATIAL_CPU_PROFILE__: boolean;
+
+export const frameProfile = __EXO_SPATIAL_CPU_PROFILE__ ? new FrameProfile(() => performance.now()) : null;
 
 export const settings = (window as unknown as QualificationWindow).__EXO_SPATIAL_SETTINGS__;
 export const observation: BrowserObservation = {
@@ -20,6 +25,12 @@ export const observation: BrowserObservation = {
   metadata: {},
 };
 (window as unknown as QualificationWindow).__EXO_SPATIAL_BENCHMARK__ = observation;
+
+if (__EXO_SPATIAL_CPU_PROFILE__ && frameProfile !== null) {
+  observation.metadata['cpuProfileFrames'] = frameProfile.frames;
+  observation.metadata['cpuProfileBoundary'] =
+    'Measured frames only. Page performance.now() milliseconds; native envelope starts at Application.update entry and observationMs marks scene postFrame entry. The envelope includes earlier application postFrame work; cpuFrameMs remains the narrower native statistic. endMs additionally includes reporting and final teardown. Phase intervals overlap their enclosing frame.';
+}
 
 export const fail = (error: unknown): void => {
   const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -67,6 +78,8 @@ export const adapterIdentity = (backend: RenderBackend): AdapterIdentity => {
 export interface SceneMeasurements {
   updateMs: number;
   drawMs: number;
+  updateStartedMs?: number;
+  drawStartedMs?: number;
   preparationCount: number | null;
   spatial: SpatialFrameMetrics | null;
 }
@@ -92,10 +105,35 @@ export const installMeasurement = (scene: Scene, metrics: SceneMeasurements, con
   observation.metadata['completionBoundary'] = 'submitted-frame-before-scene-stop';
   observation.status = 'running';
   let frame = 0;
+
+  if (__EXO_SPATIAL_CPU_PROFILE__ && frameProfile !== null) {
+    const update = app.update;
+
+    const measured = function spatialMeasuredFrame(this: Application, timestamp?: number): Application {
+      frameProfile.begin(frame + 1);
+
+      try {
+        return update.call(this, timestamp);
+      } finally {
+        frameProfile.end();
+      }
+    };
+
+    app.update = function (timestamp?: number): Application {
+      return frame >= config.warmup ? measured.call(this, timestamp) : update.call(this, timestamp);
+    };
+  }
+
   scene.systems.add({
     postFrame(): void {
       if (observation.status !== 'running') {
         return;
+      }
+
+      if (__EXO_SPATIAL_CPU_PROFILE__ && frameProfile !== null) {
+        frameProfile.observe();
+        frameProfile.phase('scene-mutation', metrics.updateStartedMs ?? 0, (metrics.updateStartedMs ?? 0) + metrics.updateMs);
+        frameProfile.phase('scene-draw', metrics.drawStartedMs ?? 0, (metrics.drawStartedMs ?? 0) + metrics.drawMs);
       }
 
       const stats = backend.stats;

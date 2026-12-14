@@ -150,6 +150,11 @@
       "types": "./dist/esm/spatial/index.d.ts",
       "import": "./dist/esm/spatial/index.js",
       "default": "./dist/esm/spatial/index.js"
+    },
+    "./spatial/gpu": {
+      "types": "./dist/esm/spatial/gpu.d.ts",
+      "import": "./dist/esm/spatial/gpu.js",
+      "default": "./dist/esm/spatial/gpu.js"
     }
   },
   "imports": {
@@ -375,7 +380,7 @@
     {
       "name": "@codexo/exojs/spatial (all)",
       "path": "dist/esm/spatial/index.js",
-      "limit": "54 KB",
+      "limit": "58.3 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -401,7 +406,7 @@
       "name": "@codexo/exojs/spatial (rendering)",
       "path": "dist/esm/spatial/index.js",
       "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
-      "limit": "44 KB",
+      "limit": "49.0 KB",
       "gzip": true,
       "ignore": [
         "../index.js",

@@ -36,6 +36,8 @@ const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageAliases = new Map([
   ['@codexo/exojs/extensions', 'src/extensions/index.ts'],
   ['@codexo/exojs/renderer-sdk', 'src/renderer-sdk.ts'],
+  ['@codexo/exojs/spatial/gpu', 'packages/exojs-spatial/src/gpu.ts'],
+  ['@codexo/exojs/spatial', 'packages/exojs-spatial/src/index.ts'],
   ['@codexo/exojs/formats', 'src/formats.ts'],
   ['@codexo/exojs/debug', 'src/debug/index.ts'],
   ['@codexo/exojs/jsx-runtime', 'src/jsx/runtime.ts'],

@@ -108,7 +108,8 @@ export class Matrix4 {
     const qy = rotation.y / maximum;
     const qz = rotation.z / maximum;
     const qw = rotation.w / maximum;
-    const norm = Math.hypot(qx, qy, qz, qw);
+    // Maximum scaling bounds the squared norm to [1, 4], including subnormals.
+    const norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
     const x = qx / norm;
     const y = qy / norm;
     const z = qz / norm;

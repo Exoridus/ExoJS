@@ -31,7 +31,8 @@
       "@codexo/exojs-aseprite/binary": ["../../exojs-aseprite/src/binary.ts"],
       "@codexo/exojs-aseprite/formats": ["../../exojs-aseprite/src/formats.ts"],
       "@codexo/exojs-ldtk/formats": ["../../exojs-ldtk/src/formats.ts"],
-      "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"]
+      "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"],
+      "@codexo/exojs/spatial/gpu": ["../../exojs-spatial/src/gpu.ts"]
     }
   }
 }

@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 13,
+  "memberCount": 15,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 13,
+    "properties": 15,
     "events": 0
   },
   "sections": [
@@ -133,6 +133,56 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "gpuVisibility",
+          "signature": "gpuVisibility?: SpatialVisibilityProvider",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibility",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialVisibilityProvider",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional GPU visibility provider from @codexo/exojs/spatial/gpu. WebGL2 keeps CPU execution."
+        },
+        {
+          "name": "gpuVisibilityThreshold",
+          "signature": "gpuVisibilityThreshold?: number",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibilityThreshold",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Minimum active population for automatic GPU visibility. Defaults to 4096."
         },
         {
           "name": "height",

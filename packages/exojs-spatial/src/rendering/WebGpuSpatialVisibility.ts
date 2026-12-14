@@ -1,0 +1,353 @@
+import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+
+import type { InstancedMesh3D } from '#InstancedMesh3D';
+import type { Frustum } from '#math/Frustum';
+
+import visibilitySource from './shaders/spatialVisibility.wgsl';
+import { instanceBytes, type PreparedLayer, type SpatialFrameMetrics } from './spatialRendering';
+import type { SpatialVisibilityExecutor, SpatialVisibilitySelection } from './spatialVisibility';
+
+/** Four retained selections: main regular/reflected, then shadow regular/reflected. */
+export interface GpuSpatialVisibilityState extends SpatialVisibilitySelection {
+  readonly capacity: number;
+  readonly bytes: number;
+  readonly active: GPUBuffer;
+  readonly parameters: GPUBuffer;
+  readonly words: Uint32Array;
+  readonly floats: Float32Array;
+  readonly versions: Float64Array;
+  instance: GPUBuffer;
+  group: GPUBindGroup | null;
+  membershipVersion: number;
+  revision: number;
+}
+
+const viewsBytes = 192;
+const parametersBytes = 32;
+const indirectBytes = 80;
+const maximumFloat = 3.402823466e38;
+
+/** GPU-owned visibility and indirect counts. No readback participates in rendering. */
+export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
+  private readonly _states = new Map<InstancedMesh3D, GpuSpatialVisibilityState>();
+  private readonly _pending: GpuSpatialVisibilityState[] = [];
+  private readonly _views = new Float32Array(viewsBytes / 4);
+  private readonly _plane = new Float32Array(4);
+  private readonly _viewVersions = new Float64Array(2);
+  private readonly _viewBuffer: GPUBuffer;
+  private readonly _layout: GPUBindGroupLayout;
+  private readonly _resetPipeline: GPUComputePipeline;
+  private readonly _cullPipeline: GPUComputePipeline;
+  private _destroyed = false;
+
+  public constructor(
+    private readonly _backend: WebGpuBackend,
+    private readonly _metrics: SpatialFrameMetrics,
+  ) {
+    const device = _backend.device;
+    this._views.fill(NaN);
+    this._viewBuffer = this._buffer(viewsBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-visibility-views');
+    this._layout = device.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', minBindingSize: viewsBytes } },
+        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', minBindingSize: parametersBytes } },
+        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+        { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+        { binding: 4, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+        { binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+      ],
+    });
+    const layout = device.createPipelineLayout({ bindGroupLayouts: [this._layout] });
+    const module = device.createShaderModule({ code: visibilitySource, label: 'spatial-visibility' });
+    this._resetPipeline = device.createComputePipeline({
+      label: 'spatial-visibility-reset',
+      layout,
+      compute: { module, entryPoint: 'resetArguments' },
+    });
+    this._cullPipeline = device.createComputePipeline({
+      label: 'spatial-visibility-compact',
+      layout,
+      compute: { module, entryPoint: 'compactVisibility' },
+    });
+  }
+
+  public static supports(this: void, device: GPUDevice, source: InstancedMesh3D): boolean {
+    const limits = device.limits;
+    const alignment = Math.max(64, limits.minStorageBufferOffsetAlignment / 4);
+    const capacity = Math.ceil(source.capacity / alignment) * alignment;
+    const instanceSize = Math.ceil(source.capacity / 64) * 64 * instanceBytes;
+    const orderSize = capacity * 16;
+
+    return (
+      limits.maxStorageBuffersPerShaderStage >= 4 &&
+      limits.maxComputeInvocationsPerWorkgroup >= 64 &&
+      limits.maxComputeWorkgroupSizeX >= 64 &&
+      Math.ceil(source.count / 64) <= limits.maxComputeWorkgroupsPerDimension &&
+      Math.max(instanceSize, orderSize) <= limits.maxStorageBufferBindingSize &&
+      Math.max(instanceSize, orderSize) <= limits.maxBufferSize &&
+      Number.isFinite(source.geometry.boundingRadius) &&
+      source.geometry.boundingRadius <= maximumFloat
+    );
+  }
+
+  /** One packed upload covers the two views, independent of the population count. */
+  public beginFrame(main: Frustum, shadow: Frustum): void {
+    this._pending.length = 0;
+    let changed = false;
+
+    for (let view = 0; view < 2; view++) {
+      const frustum = view === 0 ? main : shadow;
+      let viewChanged = false;
+
+      for (let index = 0; index < 6; index++) {
+        const plane = frustum.planes[index]!;
+        const offset = (view * 6 + index) * 4;
+        // Infinite far planes have zero normals. A constant that cannot fit a
+        // native float is conservatively disabled instead of uploading Infinity.
+        const enabled = Number.isFinite(plane.constant) && Math.abs(plane.constant) <= maximumFloat;
+
+        if (enabled) {
+          plane.normal.toArray(this._plane);
+          this._plane[3] = plane.constant;
+        } else {
+          this._plane.fill(0);
+        }
+
+        for (let component = 0; component < 4; component++) {
+          const value = this._plane[component]!;
+
+          if (this._views[offset + component] !== value) {
+            this._views[offset + component] = value;
+            viewChanged = true;
+          }
+        }
+      }
+
+      if (viewChanged) {
+        this._viewVersions[view]!++;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this._upload(this._viewBuffer, this._views, viewsBytes);
+    }
+  }
+
+  public prepare(prepared: PreparedLayer, instance: GPUBuffer, renderShadow: boolean): GpuSpatialVisibilityState {
+    const source = prepared.source;
+    let state = this._states.get(source);
+
+    if (state !== undefined && state.capacity < source.capacity) {
+      this.disposeLayer(source);
+      state = undefined;
+    }
+
+    if (state === undefined) {
+      state = this._createState(source, instance);
+      this._states.set(source, state);
+    }
+
+    if (state.instance !== instance) {
+      state.instance = instance;
+      state.group = null;
+      state.revision++;
+    }
+
+    const membershipVersion = source.membershipVersion;
+
+    if (state.membershipVersion !== membershipVersion) {
+      const bytes = Math.ceil(source.count / 4) * 4;
+
+      if (bytes > 0) {
+        this._upload(state.active, source.activeData, bytes);
+      }
+
+      state.membershipVersion = membershipVersion;
+    }
+
+    const words = state.words;
+    const radius = Math.fround(source.geometry.boundingRadius);
+    const cull = source.frustumCulling ? 1 : 0;
+
+    if (words[0] !== source.count || words[2] !== source.geometry.indexCount || state.floats[4] !== radius || words[5] !== cull) {
+      words[0] = source.count;
+      words[2] = source.geometry.indexCount;
+      state.floats[4] = radius;
+      words[5] = cull;
+      state.revision++;
+    }
+
+    const mask = this._updateViews(state, prepared, renderShadow);
+
+    if (mask !== 0) {
+      words[3] = mask;
+      this._upload(state.parameters, words, parametersBytes);
+
+      if (state.group === null) {
+        state.group = this._backend.device.createBindGroup({
+          layout: this._layout,
+          entries: [
+            { binding: 0, resource: { buffer: this._viewBuffer } },
+            { binding: 1, resource: { buffer: state.parameters } },
+            { binding: 2, resource: { buffer: state.instance } },
+            { binding: 3, resource: { buffer: state.active } },
+            { binding: 4, resource: { buffer: state.order } },
+            { binding: 5, resource: { buffer: state.indirect } },
+          ],
+        });
+      }
+
+      this._pending.push(state);
+    }
+
+    return state;
+  }
+
+  /** All reset/compact dispatches share one command buffer and queue submission. */
+  public dispatch(): void {
+    if (this._pending.length === 0) {
+      return;
+    }
+
+    const encoder = this._backend.device.createCommandEncoder({ label: 'spatial-visibility' });
+    const pass = encoder.beginComputePass({ label: 'spatial-visibility' });
+
+    for (const state of this._pending) {
+      pass.setBindGroup(0, state.group);
+      pass.setPipeline(this._resetPipeline);
+      pass.dispatchWorkgroups(4);
+      pass.setPipeline(this._cullPipeline);
+      pass.dispatchWorkgroups(Math.ceil(state.words[0]! / 64), (state.words[3]! & 2) !== 0 ? 2 : 1);
+    }
+
+    pass.end();
+    this._backend.submit(encoder.finish(), false);
+    this._metrics.gpuVisibilityDispatches += this._pending.length * 2;
+
+    for (const state of this._pending) {
+      for (let view = 0; view < 2; view++) {
+        if ((state.words[3]! & (1 << view)) !== 0) {
+          const offset = view * 4;
+          state.versions.copyWithin(offset, offset + 8, offset + 12);
+          this._metrics.gpuVisibilityInstances += state.words[0]!;
+        }
+      }
+    }
+
+    this._pending.length = 0;
+  }
+
+  public disposeLayer(source: InstancedMesh3D): void {
+    const state = this._states.get(source);
+
+    if (state === undefined) {
+      return;
+    }
+
+    if (!this._backend.deviceLost) {
+      this._backend.flushPending();
+    }
+
+    state.active.destroy();
+    state.order.destroy();
+    state.indirect.destroy();
+    state.parameters.destroy();
+    this._free(state.bytes);
+    this._states.delete(source);
+  }
+
+  public destroy(): void {
+    if (this._destroyed) {
+      return;
+    }
+
+    this._destroyed = true;
+
+    for (const source of this._states.keys()) {
+      this.disposeLayer(source);
+    }
+
+    this._pending.length = 0;
+    this._viewBuffer.destroy();
+    this._free(viewsBytes);
+  }
+
+  private _createState(source: InstancedMesh3D, instance: GPUBuffer): GpuSpatialVisibilityState {
+    const alignment = Math.max(64, this._backend.device.limits.minStorageBufferOffsetAlignment / 4);
+    const capacity = Math.max(alignment, Math.ceil(source.capacity / alignment) * alignment);
+    const words = new Uint32Array(parametersBytes / 4);
+    words[1] = capacity;
+
+    return {
+      active: this._buffer(capacity, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, 'spatial-active-slots'),
+      order: this._buffer(capacity * 16, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, 'spatial-compacted-visibility'),
+      indirect: this._buffer(indirectBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC, 'spatial-indirect'),
+      parameters: this._buffer(parametersBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-visibility-parameters'),
+      instance,
+      words,
+      floats: new Float32Array(words.buffer, words.byteOffset, words.length),
+      versions: new Float64Array(16).fill(-1),
+      stride: capacity * 4,
+      capacity,
+      bytes: capacity * 17 + parametersBytes + indirectBytes,
+      group: null,
+      membershipVersion: -1,
+      revision: 0,
+    };
+  }
+
+  private _updateViews(state: GpuSpatialVisibilityState, prepared: PreparedLayer, renderShadow: boolean): number {
+    const source = prepared.source;
+    const dataVersion = source.dataVersion;
+    const membershipVersion = source.membershipVersion;
+    const requested = (prepared.gpuMain ? 1 : 0) | (prepared.gpuShadow && renderShadow ? 2 : 0);
+    let mask = 0;
+
+    for (let view = 0; view < 2; view++) {
+      if ((requested & (1 << view)) === 0) {
+        continue;
+      }
+
+      const offset = view * 4;
+      const viewVersion = source.frustumCulling ? this._viewVersions[view]! : 0;
+      const versions = state.versions;
+
+      if (
+        versions[offset] !== dataVersion ||
+        versions[offset + 1] !== membershipVersion ||
+        versions[offset + 2] !== viewVersion ||
+        versions[offset + 3] !== state.revision
+      ) {
+        // Selection keys become valid only after the cull command submits. A
+        // failed later preparation must not make a retry reuse stale output.
+        versions[offset + 8] = dataVersion;
+        versions[offset + 9] = membershipVersion;
+        versions[offset + 10] = viewVersion;
+        versions[offset + 11] = state.revision;
+        mask |= 1 << view;
+      }
+    }
+
+    return mask;
+  }
+
+  private _buffer(bytes: number, usage: GPUBufferUsageFlags, label: string): GPUBuffer {
+    const buffer = this._backend.device.createBuffer({ label, size: bytes, usage });
+    this._backend.resourceAccounting.allocate(bytes);
+    this._metrics.gpuMemoryBytes += bytes;
+
+    return buffer;
+  }
+
+  private _upload(buffer: GPUBuffer, values: Float32Array | Uint32Array | Uint8Array, bytes: number): void {
+    this._backend.device.queue.writeBuffer(buffer, 0, values.buffer, values.byteOffset, bytes);
+    this._backend.resourceAccounting.recordBufferUpload(bytes);
+    this._metrics.gpuVisibilityUploadedBytes += bytes;
+  }
+
+  private _free(bytes: number): void {
+    this._backend.resourceAccounting.free(bytes);
+    this._metrics.gpuMemoryBytes -= bytes;
+  }
+}

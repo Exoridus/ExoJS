@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 83,
+  "memberCount": 87,
   "counts": {
     "constructors": 1,
     "methods": 45,
-    "properties": 37,
+    "properties": 41,
     "events": 0
   },
   "sections": [
@@ -2957,7 +2957,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Exact changed records up to 256 runs; greater fragmentation uses one covering span."
+          "description": "Reusable dirty ranges; native backends drain fragmented changes in bounded batches."
         },
         {
           "name": "frustumCulling",
@@ -3078,6 +3078,56 @@
             },
             {
               "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "lastTestedInstances",
+          "signature": "lastTestedInstances: number",
+          "signatureTokens": [
+            {
+              "text": "lastTestedInstances",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "lastVisibilityStrategy",
+          "signature": "lastVisibilityStrategy: \"hierarchical\" | \"linear\"",
+          "signatureTokens": [
+            {
+              "text": "lastVisibilityStrategy",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"hierarchical\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"linear\"",
               "kind": "keyword"
             }
           ],
@@ -3218,6 +3268,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "appearanceVersion",
+          "signature": "appearanceVersion: number",
+          "signatureTokens": [
+            {
+              "text": "appearanceVersion",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Changes only when appearance or admission can invalidate sampler validation."
         },
         {
           "name": "capacity",
@@ -3706,6 +3777,43 @@
             {
               "text": "TransparencyMode",
               "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "visibility",
+          "signature": "visibility: \"auto\" | \"cpu\" | \"gpu\"",
+          "signatureTokens": [
+            {
+              "text": "visibility",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"auto\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"cpu\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"gpu\"",
+              "kind": "keyword"
             }
           ],
           "params": [],

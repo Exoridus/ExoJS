@@ -5,17 +5,18 @@ import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
 import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
-import type { Node3D } from '#Node3D';
+import { Node3D } from '#Node3D';
 import { InstanceFlag } from '#spatialTypes';
 import { Sprite3D } from '#Sprite3D';
 
 interface MeshEntry {
+  readonly mesh: Mesh3D;
+  meshIndex: number;
   group: MeshGroup;
   geometry: Geometry3D;
   material: Material3D;
   keyVersion: number;
   slot: number;
-  epoch: number;
   worldVersion: number;
   renderVersion: number;
   materialVersion: number;
@@ -23,11 +24,39 @@ interface MeshEntry {
   textureSlot: number;
 }
 
+interface NodeEntry {
+  readonly node: Node3D;
+  parent: NodeEntry | null;
+  firstChild: NodeEntry | null;
+  lastChild: NodeEntry | null;
+  previousSibling: NodeEntry | null;
+  nextSibling: NodeEntry | null;
+  mesh: MeshEntry | null;
+  contentVersion: number;
+  worldVersion: number;
+  visible: boolean;
+  visited: number;
+  childrenSince: number;
+  cachedChildren: boolean;
+  reconcileChildren: boolean;
+}
+
+/** Work performed by the latest shared preparation call. Retained no-op calls report zero. */
+export interface SpatialPreparationMetrics {
+  nodesVisited: number;
+  worldMatricesUpdated: number;
+  meshesReconciled: number;
+  membershipChanges: number;
+  groupsSynced: number;
+}
+
 class MeshGroup {
   public readonly textures: Array<Texture | RenderTexture> = [];
   public readonly layer: InstancedMesh3D;
   public readonly material: Material3D;
   public members = 0;
+  public index = -1;
+  public dirty = false;
   private readonly _textureReferences: number[] = [];
 
   public constructor(
@@ -103,7 +132,6 @@ class MeshGroup {
   }
 }
 
-const origin = { x: 0, y: 0, z: 0 };
 const preparedRoots = new WeakMap<Node3D, SpatialPreparation>();
 
 /** Internal camera-independent scene compilation, shared by views borrowing the same root. */
@@ -111,38 +139,49 @@ export class SpatialPreparation {
   public readonly layers: InstancedMesh3D[] = [];
   public readonly meshes: Mesh3D[] = [];
   public readonly populations: InstancedMesh3D[] = [];
+  public readonly metrics: SpatialPreparationMetrics = {
+    nodesVisited: 0,
+    worldMatricesUpdated: 0,
+    meshesReconciled: 0,
+    membershipChanges: 0,
+    groupsSynced: 0,
+  };
   public prepareCount = 0;
 
-  private readonly _entries = new Map<Mesh3D, MeshEntry>();
+  private readonly _nodes = new Map<Node3D, NodeEntry>();
   private readonly _groups: MeshGroup[] = [];
+  private readonly _groupsByKey = new Map<string, Set<MeshGroup>>();
+  private readonly _dirtyGroups: MeshGroup[] = [];
+  private readonly _layerIndices = new Map<InstancedMesh3D, number>();
+  private readonly _populationIndices = new Map<InstancedMesh3D, number>();
+  private readonly _structuralChanges = new Set<Node3D>();
+  private readonly _ancestors: Node3D[] = [];
+  private readonly _reconciled: NodeEntry[] = [];
   private readonly _matrix = new Matrix4();
   private readonly _color = new Float32Array(4);
   private readonly _uv = new Float32Array(4);
   private _version = -1;
+  private _worldVersion = -1;
+  private _worldVisible = true;
+  private _structureVersion = -1;
+  private _stableStructure = false;
   private _epoch = 0;
-  private _visited = 0;
   private _references = 0;
   private _destroyed = false;
   private readonly _releaseRoot: () => void;
-  private readonly _visit = (node: Node3D): void => {
-    if (!node.worldVisible || node.destroyed) {
-      return;
-    }
-
-    if (node instanceof InstancedMesh3D) {
-      if (!node.geometry.destroyed && !node.material.destroyed) {
-        node.syncWorldData();
-        this.populations.push(node);
-        this.layers.push(node);
-      }
-    } else if (node instanceof Mesh3D && !node.geometry.destroyed && !node.material.destroyed) {
-      this.meshes.push(node);
-      this._prepareMesh(node);
+  private readonly _releaseStructure: () => void;
+  private readonly _structureChanged = (node: Node3D): void => {
+    if (this._nodes.has(node) || node.parent !== null) {
+      this._structuralChanges.add(node);
+    } else {
+      // A new subtree removed before its first preparation owns no retained state.
+      this._structuralChanges.delete(node);
     }
   };
 
   private constructor(public readonly root: Node3D) {
     this._releaseRoot = root.onDestroy.subscribe(() => this.destroy());
+    this._releaseStructure = root._observeStructure(this._structureChanged);
   }
 
   public static acquire(root: Node3D): SpatialPreparation {
@@ -179,46 +218,109 @@ export class SpatialPreparation {
       throw new Error('The spatial scene has been destroyed.');
     }
 
-    const version = this.root.contentVersion;
+    const metrics = this.metrics;
+    metrics.nodesVisited = metrics.worldMatricesUpdated = metrics.meshesReconciled = metrics.membershipChanges = metrics.groupsSynced = 0;
+    metrics.worldMatricesUpdated = this.root._syncWorldPath();
+    const version = this.root._subtreeRevision;
+    const worldVersion = this.root._worldMatrixRevision;
+    const worldVisible = this.root._worldVisibility;
 
-    if (version === this._version) {
+    if (version === this._version && worldVersion === this._worldVersion && worldVisible === this._worldVisible) {
       return;
     }
 
-    this.root.updateWorldTransforms();
+    const structure = this.root._subtreeStructureRevision;
+    this._stableStructure = structure === this._structureVersion;
     this._epoch++;
     this.prepareCount++;
-    this.layers.length = this.meshes.length = this.populations.length = 0;
-    this._visited = 0;
-    this.root.traverse(this._visit);
+    this._reconciled.length = 0;
 
-    // Every live entry is refreshed by the traversal; only a shortfall can leave stale ones.
-    if (this._visited !== this._entries.size) {
-      for (const [mesh, entry] of this._entries) {
-        if (entry.epoch !== this._epoch) {
-          this._remove(entry);
-          this._entries.delete(mesh);
-        }
-      }
+    try {
+      this._reconcileStructure();
+      this._walkPreparedTree(structure);
+      this._flushGroups();
+      this._version = version;
+      this._worldVersion = worldVersion;
+      this._worldVisible = worldVisible;
+      this._structureVersion = structure;
+    } catch (error) {
+      this._version = -1;
+
+      throw error;
     }
+  }
 
-    for (let index = this._groups.length - 1; index >= 0; index--) {
-      const group = this._groups[index];
+  private _walkPreparedTree(structure: number): void {
+    const metrics = this.metrics;
+    let record: NodeEntry | null = this._nodes.get(this.root) ?? this._record(this.root);
 
-      if (group === undefined) {
+    while (record !== null) {
+      const node: Node3D = record.node;
+
+      if (node !== this.root) {
+        metrics.worldMatricesUpdated += node._syncWorld() ? 1 : 0;
+      }
+
+      metrics.nodesVisited++;
+      this._prepareNode(record);
+
+      if (this.root._subtreeStructureRevision !== structure) {
+        throw new Error('Do not change spatial hierarchy structure during preparation.');
+      }
+
+      let childRecord: NodeEntry | null = record.firstChild;
+
+      if (!record.cachedChildren) {
+        const child: Node3D | null = node._firstChildSince(record.childrenSince);
+        childRecord = child === null ? null : (this._nodes.get(child) ?? this._record(child));
+      }
+
+      if (childRecord !== null) {
+        record = childRecord;
+
         continue;
       }
 
-      if (group.members === 0) {
-        this._groups.splice(index, 1);
-        group.destroy();
-      } else {
-        group.layer.syncWorldData();
-        this.layers.push(group.layer);
+      while (record.parent !== null) {
+        const parent: NodeEntry = record.parent;
+        let siblingRecord: NodeEntry | null = record.nextSibling;
+
+        if (!parent.cachedChildren) {
+          const sibling: Node3D | null = record.node._nextSiblingSince(parent.childrenSince);
+          siblingRecord = sibling === null ? null : (this._nodes.get(sibling) ?? this._record(sibling));
+        }
+
+        if (siblingRecord !== null) {
+          record = siblingRecord;
+
+          break;
+        }
+
+        record = parent;
+      }
+
+      if (record.node === this.root) {
+        record = null;
       }
     }
 
-    this._version = version;
+    for (const reconciled of this._reconciled) {
+      let child = reconciled.firstChild;
+
+      while (child !== null) {
+        const next = child.nextSibling;
+
+        if (child.visited !== this._epoch) {
+          this._removeSubtree(child);
+        }
+
+        child = next;
+      }
+
+      reconciled.reconcileChildren = false;
+    }
+
+    this._reconciled.length = 0;
   }
 
   public destroy(): void {
@@ -228,6 +330,7 @@ export class SpatialPreparation {
 
     this._destroyed = true;
     this._releaseRoot();
+    this._releaseStructure();
     preparedRoots.delete(this.root);
     const errors: unknown[] = [];
 
@@ -239,11 +342,348 @@ export class SpatialPreparation {
       }
     }
 
-    this._groups.length = this.layers.length = this.meshes.length = this.populations.length = 0;
-    this._entries.clear();
+    this._groups.length = this._dirtyGroups.length = this.layers.length = this.meshes.length = this.populations.length = 0;
+    this._nodes.clear();
+    this._groupsByKey.clear();
+    this._layerIndices.clear();
+    this._populationIndices.clear();
+    this._structuralChanges.clear();
+    this._ancestors.length = 0;
+    this._reconciled.length = 0;
 
     if (errors.length > 0) {
       throw errors[0];
+    }
+  }
+
+  private _prepareNode(record: NodeEntry): void {
+    if (record.visited === this._epoch) {
+      record.childrenSince = Infinity;
+      record.cachedChildren = false;
+
+      return;
+    }
+
+    record.visited = this._epoch;
+    const node = record.node;
+
+    if (node !== this.root && record.parent?.node !== node.parent) {
+      this._link(record, this._retained(node.parent));
+    }
+
+    record.reconcileChildren ||= record.parent?.reconcileChildren === true;
+    const worldVersion = node._worldMatrixRevision;
+    const contentVersion = node._localContentRevision;
+    const worldChanged = record.worldVersion !== worldVersion;
+    const contentChanged = record.contentVersion !== contentVersion;
+    const visible = node._worldVisibility && !node.destroyed;
+    this._setTraversal(record, visible, worldChanged);
+
+    if (!visible) {
+      this._removeMembers(record);
+
+      while (record.firstChild !== null) {
+        this._removeSubtree(record.firstChild);
+      }
+    } else if (worldChanged || contentChanged || !record.visible) {
+      this._prepareContent(record, worldVersion, contentChanged);
+    }
+
+    record.worldVersion = worldVersion;
+    record.contentVersion = contentVersion;
+    record.visible = visible;
+  }
+
+  private _setTraversal(record: NodeEntry, visible: boolean, worldChanged: boolean): void {
+    record.childrenSince = Infinity;
+
+    if (visible) {
+      record.childrenSince = -1;
+
+      if (!worldChanged && record.visible && record.contentVersion >= 0 && !record.reconcileChildren) {
+        record.childrenSince = record.node._childTraversalSince(this._version);
+      }
+    }
+
+    record.cachedChildren = record.childrenSince < 0 && this._stableStructure && record.visible && !record.reconcileChildren;
+
+    if (record.reconcileChildren) {
+      this._reconciled.push(record);
+    }
+  }
+
+  private _prepareContent(record: NodeEntry, worldVersion: number, contentChanged: boolean): void {
+    const node = record.node;
+
+    if (node instanceof InstancedMesh3D) {
+      if (node.geometry.destroyed || node.material.destroyed) {
+        this._removePopulation(node);
+      } else {
+        node.syncWorldData();
+
+        if (!this._populationIndices.has(node)) {
+          this._populationIndices.set(node, this.populations.length);
+          this.populations.push(node);
+          this._addLayer(node);
+          this.metrics.membershipChanges++;
+        }
+      }
+    } else if (node instanceof Mesh3D) {
+      this.metrics.meshesReconciled++;
+
+      if (node.geometry.destroyed || node.material.destroyed) {
+        this._removeMesh(record);
+      } else if (contentChanged || !record.visible) {
+        this._prepareMesh(node, record);
+      } else if (record.mesh !== null) {
+        this._writeMatrix(node, record.mesh, worldVersion);
+      }
+    }
+  }
+
+  private _record(node: Node3D): NodeEntry {
+    const record: NodeEntry = {
+      node,
+      parent: null,
+      firstChild: null,
+      lastChild: null,
+      previousSibling: null,
+      nextSibling: null,
+      mesh: null,
+      contentVersion: -1,
+      worldVersion: -1,
+      visible: false,
+      visited: -1,
+      childrenSince: -1,
+      cachedChildren: false,
+      reconcileChildren: false,
+    };
+    this._nodes.set(node, record);
+
+    if (node !== this.root && node.parent !== null) {
+      this._link(record, this._nodes.get(node.parent) ?? null);
+    }
+
+    return record;
+  }
+
+  private _retained(node: Node3D | null): NodeEntry | null {
+    if (node === null) {
+      return null;
+    }
+
+    const record = this._nodes.get(node);
+
+    if (record === undefined) {
+      throw new Error('Spatial preparation requires a retained parent.');
+    }
+
+    return record;
+  }
+
+  private _link(record: NodeEntry, parent: NodeEntry | null): void {
+    if (record.parent === parent) {
+      return;
+    }
+
+    if (record.previousSibling !== null) {
+      record.previousSibling.nextSibling = record.nextSibling;
+    } else if (record.parent !== null) {
+      record.parent.firstChild = record.nextSibling;
+    }
+
+    if (record.nextSibling !== null) {
+      record.nextSibling.previousSibling = record.previousSibling;
+    } else if (record.parent !== null) {
+      record.parent.lastChild = record.previousSibling;
+    }
+
+    record.parent = parent;
+    record.previousSibling = parent?.lastChild ?? null;
+    record.nextSibling = null;
+
+    if (parent !== null) {
+      if (parent.lastChild === null) {
+        parent.firstChild = record;
+      } else {
+        parent.lastChild.nextSibling = record;
+      }
+
+      parent.lastChild = record;
+    }
+  }
+
+  private _contains(node: Node3D): boolean {
+    for (let ancestor: Node3D | null = node; ancestor !== null; ancestor = ancestor.parent) {
+      if (ancestor === this.root) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  private _reconcileStructure(): void {
+    // Rescue moved children before pruning their former retained parent. Live child
+    // links cannot describe a detached subtree that has since been edited or destroyed.
+    for (const node of this._structuralChanges) {
+      const record = this._nodes.get(node);
+
+      if (record === undefined || node === this.root || !this._contains(node) || node.destroyed) {
+        continue;
+      }
+
+      // The branch may have been edited while detached, outside this root's observer.
+      record.reconcileChildren = true;
+
+      let ancestor = node.parent;
+
+      while (ancestor !== null && !this._nodes.has(ancestor)) {
+        this._ancestors.push(ancestor);
+        ancestor = ancestor.parent;
+      }
+
+      while (this._ancestors.length > 0) {
+        const pending = this._ancestors.pop();
+
+        if (pending !== undefined) {
+          this._record(pending);
+        }
+      }
+
+      this._link(record, this._retained(node.parent));
+    }
+
+    for (const node of this._structuralChanges) {
+      if (node !== this.root && (node.destroyed || !this._contains(node))) {
+        const record = this._nodes.get(node);
+
+        if (record !== undefined) {
+          this._removeSubtree(record);
+        }
+      }
+    }
+
+    this._structuralChanges.clear();
+  }
+
+  private _removeSubtree(boundary: NodeEntry): void {
+    let record: NodeEntry | null = boundary;
+
+    while (record !== null) {
+      if (record.firstChild !== null) {
+        record = record.firstChild;
+
+        continue;
+      }
+
+      const parent: NodeEntry | null = record.parent;
+      const sibling: NodeEntry | null = record.nextSibling;
+      this._removeMembers(record);
+      this._link(record, null);
+      this._nodes.delete(record.node);
+
+      if (record === boundary) {
+        return;
+      }
+
+      record = sibling ?? parent;
+    }
+  }
+
+  private _removeMembers(record: NodeEntry): void {
+    if (record.mesh !== null) {
+      this._removeMesh(record);
+    } else if (record.node instanceof InstancedMesh3D) {
+      this._removePopulation(record.node);
+    }
+  }
+
+  private _addLayer(layer: InstancedMesh3D): void {
+    this._layerIndices.set(layer, this.layers.length);
+    this.layers.push(layer);
+  }
+
+  private _removeLayer(layer: InstancedMesh3D): void {
+    const index = this._layerIndices.get(layer);
+
+    if (index === undefined) {
+      return;
+    }
+
+    const last = this.layers.pop();
+
+    if (last !== undefined && last !== layer) {
+      this.layers[index] = last;
+      this._layerIndices.set(last, index);
+    }
+
+    this._layerIndices.delete(layer);
+  }
+
+  private _removePopulation(population: InstancedMesh3D): void {
+    const index = this._populationIndices.get(population);
+
+    if (index === undefined) {
+      return;
+    }
+
+    const last = this.populations.pop();
+
+    if (last !== undefined && last !== population) {
+      this.populations[index] = last;
+      this._populationIndices.set(last, index);
+    }
+
+    this._populationIndices.delete(population);
+    this._removeLayer(population);
+    this.metrics.membershipChanges++;
+  }
+
+  private _dirty(group: MeshGroup): void {
+    if (!group.dirty) {
+      group.dirty = true;
+      this._dirtyGroups.push(group);
+    }
+  }
+
+  private _flushGroups(): void {
+    while (this._dirtyGroups.length > 0) {
+      const group = this._dirtyGroups.at(-1);
+
+      if (group === undefined) {
+        break;
+      }
+
+      if (group.members === 0) {
+        this._dirtyGroups.pop();
+        group.dirty = false;
+        const last = this._groups.pop();
+
+        if (last !== undefined && last !== group) {
+          this._groups[group.index] = last;
+          last.index = group.index;
+        }
+
+        const groups = this._groupsByKey.get(group.key);
+        groups?.delete(group);
+
+        if (groups?.size === 0) {
+          this._groupsByKey.delete(group.key);
+        }
+
+        this._removeLayer(group.layer);
+        group.destroy();
+      } else {
+        group.layer.syncWorldData();
+        this._dirtyGroups.pop();
+        group.dirty = false;
+        this.metrics.groupsSynced++;
+
+        if (!this._layerIndices.has(group.layer)) {
+          this._addLayer(group.layer);
+        }
+      }
     }
   }
 
@@ -251,14 +691,38 @@ export class SpatialPreparation {
     entry.group.layer.remove(entry.slot);
     entry.group.releaseTexture(entry.textureSlot);
     entry.group.members--;
+    this._dirty(entry.group);
+    this.metrics.membershipChanges++;
   }
 
-  private _entry(mesh: Mesh3D, texture: Texture | RenderTexture): MeshEntry {
+  private _removeMesh(record: NodeEntry): void {
+    const entry = record.mesh;
+
+    if (entry === null) {
+      return;
+    }
+
+    this._remove(entry);
+    record.mesh = null;
+    const last = this.meshes.pop();
+
+    if (last !== undefined && last !== entry.mesh) {
+      this.meshes[entry.meshIndex] = last;
+      const moved = this._retained(last)?.mesh;
+
+      if (moved === undefined || moved === null) {
+        throw new Error('Spatial preparation lost a retained mesh.');
+      }
+
+      moved.meshIndex = entry.meshIndex;
+    }
+  }
+
+  private _entry(mesh: Mesh3D, texture: Texture | RenderTexture, record: NodeEntry): MeshEntry {
     const material = mesh.material;
     const geometry = mesh.geometry;
-    const cached = this._entries.get(mesh);
+    const cached = record.mesh;
 
-    // Grouping depends only on these inputs; skip rebuilding the key for unchanged meshes.
     if (
       cached?.texture === texture &&
       cached.geometry === geometry &&
@@ -268,49 +732,72 @@ export class SpatialPreparation {
       return cached;
     }
 
-    const key = `${mesh.geometry.id}/${material.transparency}/${material.cullMode}/${material.shader?.id ?? 0}`;
+    const key = `${geometry.id}/${material.transparency}/${material.cullMode}/${material.shader?.id ?? 0}`;
     let entry = cached;
 
-    if (entry !== undefined && (entry.group.key !== key || entry.texture !== texture)) {
-      this._remove(entry);
-      this._entries.delete(mesh);
-      entry = undefined;
+    if (entry !== null && (entry.group.key !== key || entry.texture !== texture)) {
+      this._removeMesh(record);
+      entry = null;
     }
 
-    if (entry === undefined) {
-      let group = this._groups.find(candidate => candidate.key === key && candidate.canUseTexture(texture));
+    if (entry === null) {
+      let group: MeshGroup | undefined;
+      let groups = this._groupsByKey.get(key);
+
+      if (groups !== undefined) {
+        for (const candidate of groups) {
+          if (candidate.canUseTexture(texture)) {
+            group = candidate;
+
+            break;
+          }
+        }
+      }
 
       if (group === undefined) {
-        group = new MeshGroup(key, mesh.geometry, material);
+        group = new MeshGroup(key, geometry, material);
+        group.index = this._groups.length;
         this._groups.push(group);
+
+        if (groups === undefined) {
+          groups = new Set();
+          this._groupsByKey.set(key, groups);
+        }
+
+        groups.add(group);
       }
 
       const textureSlot = group.acquireTexture(texture);
       let slot: number;
 
       try {
-        slot = group.layer.add({ position: origin });
+        slot = group.layer._addPrepared();
       } catch (error) {
         group.releaseTexture(textureSlot);
+        this._dirty(group);
 
         throw error;
       }
 
       group.members++;
       entry = {
+        mesh,
+        meshIndex: this.meshes.length,
         group,
         geometry,
         material,
         keyVersion: -1,
         slot,
         textureSlot,
-        epoch: this._epoch,
         worldVersion: -1,
         renderVersion: -1,
         materialVersion: -1,
         texture,
       };
-      this._entries.set(mesh, entry);
+      record.mesh = entry;
+      this.meshes.push(mesh);
+      this._dirty(group);
+      this.metrics.membershipChanges++;
     }
 
     entry.geometry = geometry;
@@ -320,32 +807,42 @@ export class SpatialPreparation {
     return entry;
   }
 
-  private _prepareMesh(mesh: Mesh3D): void {
+  private _prepareMesh(mesh: Mesh3D, record: NodeEntry): void {
     const material = mesh.material;
     const texture = mesh instanceof Sprite3D ? mesh.sampleTexture : material.sampleTexture;
 
-    if (texture instanceof Texture && texture.destroyed) {
+    if (texture.destroyed || (mesh instanceof Sprite3D ? mesh._textureDestroyed : material._textureDestroyed)) {
+      this._removeMesh(record);
+
       return;
     }
 
-    const entry = this._entry(mesh, texture);
-    entry.epoch = this._epoch;
-    this._visited++;
-    const worldVersion = mesh.getWorldVersion();
+    const entry = this._entry(mesh, texture, record);
+    const worldVersion = mesh._worldMatrixRevision;
     const renderVersion = mesh.renderRevision;
     const materialVersion = material.version;
-    const layer = entry.group.layer;
 
-    if (entry.worldVersion !== worldVersion || entry.renderVersion !== renderVersion) {
-      layer.setMatrix(entry.slot, mesh.getRenderMatrix(this._matrix));
-      entry.worldVersion = worldVersion;
+    // Custom matrix providers may depend on appearance; ordinary meshes use only their graph transform.
+    if (
+      entry.worldVersion !== worldVersion ||
+      (entry.renderVersion !== renderVersion &&
+        (mesh.getRenderMatrix !== Mesh3D.prototype.getRenderMatrix || mesh.getWorldMatrix !== Node3D.prototype.getWorldMatrix))
+    ) {
+      this._writeMatrix(mesh, entry, worldVersion);
     }
 
     if (entry.renderVersion !== renderVersion || entry.materialVersion !== materialVersion) {
       this._appearance(mesh, entry);
       entry.renderVersion = renderVersion;
       entry.materialVersion = materialVersion;
+      this._dirty(entry.group);
     }
+  }
+
+  private _writeMatrix(mesh: Mesh3D, entry: MeshEntry, worldVersion: number): void {
+    entry.group.layer._setPreparedMatrix(entry.slot, mesh.getRenderMatrix(this._matrix));
+    entry.worldVersion = worldVersion;
+    this._dirty(entry.group);
   }
 
   private _appearance(mesh: Mesh3D, entry: MeshEntry): void {

@@ -111,7 +111,41 @@ population.remove(slots[30]!);
 // A later add may reuse that vacant slot. Surviving slots and user IDs remain stable.
 ```
 
-Dirty records are coalesced into bounded upload ranges. Camera movement changes visibility/order streams and uniforms; it does not change unchanged world-space records. Two views of the same root share graph preparation and native renderer storage. An independent renderer owning the same population still observes every mutation; one renderer consuming its dirty ranges cannot hide changes from another.
+Dirty records are coalesced into bounded upload ranges. Camera movement changes visibility/order streams and uniforms; it does not change unchanged world-space records. Two views of the same root share graph preparation. Native renderer storage is shared when the root, backend and execution options match. An independent renderer owning the same population still observes every mutation; one renderer consuming its dirty ranges cannot hide changes from another.
+
+## Retained hierarchies and native GPU visibility
+
+Retention is automatic for ordinary mesh and sprite parents. A local transform or appearance change reconciles its affected branch. Unchanged subtrees keep their prepared entries and instance slots. Moving a parent updates the descendant world transforms without rebuilding compatible material groups. Views of the same root share this preparation, including structural insertion, removal and reparenting.
+
+Use `view.preparationMetrics` immediately after `view.render()` to inspect visited nodes, updated node world matrices, reconciled ordinary mesh entries, membership changes and synchronized groups. These node/mesh counters do not count individual instance-row updates within an explicit `InstancedMesh3D`. Preparation metrics describe the latest shared preparation, so copy needed values before another same-root view prepares; a subsequent unchanged preparation can report zero work. `view.metrics` contains uploads, draws, CPU selection-cache hits and shadow-cache hits from that view's last actual render. When an on-demand `render()` returns `false`, these metrics remain unchanged. These are work counters; measure elapsed CPU time around the desired application boundary separately.
+
+The portable CPU path retains selections per camera and lazily uses a refitted cluster hierarchy for large, suitable populations. Place spatial neighbors in nearby instance slots when practical: each cluster covers 64 slots. Fully dynamic data can select a linear scan instead of rebuilding an index for each query.
+
+For native WebGPU compute culling and indexed indirect execution, import the optional provider:
+
+```ts
+import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
+
+const world = new Node3D();
+const camera = new Camera3D();
+const view = new SpatialView(world, camera, {
+  gpuVisibility: gpuSpatialVisibility,
+  // Optional workload policy; measure the crossover on your target device.
+  gpuVisibilityThreshold: 8192,
+});
+```
+
+This keeps the ordinary runtime-selected backend. WebGL2 still renders the same scene natively. The provider belongs to the view's shared renderer and creates no separate device or rendering loop. Importing only the base spatial entry omits the optional compute implementation.
+
+An explicit population's `visibility` property accepts `auto`, `cpu` or `gpu`. With a provider supplied, automatic selection defaults to 4,096 active instances per explicit population or compiled compatible group, subject to native-limit and ordering/material checks. `gpuVisibilityThreshold` changes that admission policy; it is not a measured hardware crossover. An explicit `visibility: 'gpu'` request bypasses the count threshold but still falls back when the provider, limits or ordering/material contract cannot support it. Opaque, cutout and supported weighted transparency can compact on-device. Conventionally sorted transparency and every non-null custom `SpatialShader` retain CPU selection. Opaque depth ties are not stable under atomic compaction; use meaningful depth separation or select CPU execution if a specific coplanar winner matters.
+
+GPU visibility and indirect arguments remain on the device. When `metrics.visibilityCounts === 'gpu-pending'`, CPU `visibleInstances` and `culledInstances` exclude those populations. `gpuVisibilityInstances` counts submitted candidate slots up to the population's high-water mark, including holes, for each recomputed main/shadow selection. `gpuIndirectDrawCalls` counts submitted indirect commands, including commands that may draw zero instances. Neither reports the GPU-visible population size. Use those counters, `gpuVisibilityDispatches` and `gpuVisibilityUploadedBytes` to inspect submitted work without adding a frame readback. A static compatible view can reuse the previous device selection without another compute dispatch. `visibilityCacheHits` counts retained CPU selection hits; GPU selection reuse instead appears as zero new `gpuVisibilityDispatches` for a compatible render.
+
+Instance records retain the existing 96-byte Float32 record layout. Isolated transform edits transfer only the 48-byte affine portion when appearance is unchanged; dense updates stay contiguous full-record transfers. Removing membership transfers no unchanged instance records. Partial uploads preserve the stored nonuniform scale, reflection, UVs and material attributes.
+
+<ExamplePreview chapter="spatial" slug="retained-archipelago" />
+<ExamplePreview chapter="spatial" slug="gpu-crystal-dunes" />
 
 WebGL2 uses persistent float-texture storage and native indexed instanced draws. WebGPU uses storage buffers and native indexed instanced draws. Both use a 96-byte spatial instance record; existing 2D transforms remain their original compact layout. Visibility uses conservative frustum tests, including nonuniform scales and sheared hierarchies. Removal leaves a reusable hole; growth preserves active slot identities.
 
@@ -123,7 +157,9 @@ Opaque and cutout geometry depth-test and write depth. Cutout is the appropriate
 
 `transparency: 'wboit'` selects weighted blended order-independent transparency when the target and backend support it. This is a weighted color/coverage approximation, not exact general transparency. WebGL2 uses independent MRT blending when available and a correct accumulation/revealage two-pass implementation otherwise. WebGPU uses independent attachment blending. Mixing sorted and weighted material populations in one view falls back coherently to global sorting. A missing sampleable depth attachment, unsupported floating-point target or incompatible custom shader also selects a documented sorted fallback. `view.metrics` exposes the actual execution and fallback reason.
 
-The initial shadow path is one orthographic directional shadow map with nine-tap depth filtering. Configure `environment.sun.shadowTarget`, `shadowExtent`, `shadowBias` and `shadows`; choose the map size when constructing the view. Off-camera casters remain eligible. The initial renderer has no cascaded, point-light or transparent volumetric shadows. `castShadow` and `receiveShadow` are independent material controls.
+The shadow path is one orthographic directional shadow map with nine-tap depth filtering. Configure `environment.sun.shadowTarget`, `shadowExtent`, `shadowBias` and `shadows`; choose the map size when constructing the view. `shadowExtent` is the lateral half-width/height. `sun.shadowNear`, `sun.shadowFar` and `sun.shadowDistance` separately set light-view clipping and eye distance from the target; their defaults are 1, 68 and 28 world units. Increasing lateral extent alone does not include deeper casters. Cover the receiver region and its off-camera casters explicitly.
+
+Views with a matching root, backend and execution options reuse the same shadow result while the light, caster geometry/transforms/materials and sampled textures remain unchanged. Camera motion alone can reuse a map of fixed geometry. Billboard casters add the full camera pose to the validity contract; custom shaders and live render-texture sampling conservatively redraw. `shadowCacheHits` reports actual reuse. The renderer has no cascaded, point-light or transparent volumetric shadows. `castShadow` and `receiveShadow` are independent material controls.
 
 A single-sample view owns sampleable depth by default. A multisampled view uses attachment-only depth because directly sampled multisample depth is not a portable WebGL2 contract. It still renders opaque/cutout/sorted geometry correctly; weighted OIT reports its sorted fallback. `RenderTexture` resize and sample-count changes update owned color/depth storage consistently.
 

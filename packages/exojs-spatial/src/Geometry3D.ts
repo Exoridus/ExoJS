@@ -25,8 +25,8 @@ let nextGeometryId = 1;
 /** Indexed triangle geometry, shared by meshes and instance populations. Arrays are borrowed until replacement or destruction. */
 export class Geometry3D {
   public readonly id = nextGeometryId++;
-  public readonly onChanged = new Signal();
-  public readonly onDestroy = new Signal();
+  public readonly onChanged = Signal._createIndexed();
+  public readonly onDestroy = Signal._createIndexed();
   public readonly localBounds = new Box3();
   public readonly label: string;
   public readonly stride: number;
@@ -146,7 +146,7 @@ export class Geometry3D {
     let maxX = -Infinity;
     let maxY = -Infinity;
     let maxZ = -Infinity;
-    let radius = 0;
+    let radiusSquared = 0;
 
     for (let offset = 0; offset < this._vertices.length; offset += this.stride / 4) {
       const x = this._vertices[offset]!;
@@ -159,12 +159,14 @@ export class Geometry3D {
       maxX = Math.max(maxX, x);
       maxY = Math.max(maxY, y);
       maxZ = Math.max(maxZ, z);
-      radius = Math.max(radius, Math.hypot(x, y, z));
+      radiusSquared = Math.max(radiusSquared, x * x + y * y + z * z);
     }
 
     min.set(minX, minY, minZ);
     max.set(maxX, maxY, maxZ);
-    this._boundingRadius = radius;
+    // Validated Float32 positions have squared lengths within double range.
+    // Round the one final norm outward so every vertex remains enclosed.
+    this._boundingRadius = Math.sqrt(radiusSquared) * (1 + 4 * Number.EPSILON);
   }
 
   private static _validate(vertices: Float32Array, indices: Uint16Array | Uint32Array, stride: number): void {

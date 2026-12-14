@@ -6,6 +6,8 @@ The spatial qualification tools exercise the production public API through the a
 
 Use two independent checkouts: the production candidate and the exact production baseline selected for review. Build each checkout with its own dependencies and generated output. Record the base commit before implementation; do not silently substitute a later baseline. Fetch and reconcile any concurrently completed prerequisite work before the final candidate build.
 
+For a continuation, add `--previous-candidate /path/to/earlier-candidate` to include a third independent native checkout. The `previous` arm has its own source identity and compiled payloads, rotates alongside the original baseline and new candidate, and retains exact RGB comparison and matching native draw-callback boundaries. This option does not change the default two-arm campaign or substitute the earlier candidate for the original baseline. Five repetitions rotate every arm through every position when both Three.js references are present; shorter campaigns retain their recorded partial rotation.
+
 When Core hardening merges during implementation, retain the original baseline and its measurements. Also build an independent checkout of the hardened `next` used by the final candidate, and use that matching Core baseline for the final pure 2D comparison. This distinguishes the spatial implementation's effects from independently delivered Core improvements.
 
 The harness records exact Git heads and trees, tracked diff hashes, dirty status, source stamps, package and lock hashes, the runner hash, compiled and served bundle hashes, browser version, launch flags, active adapter identity and raw frame observations. Every attempt requires a new output directory. Failed attempts, screenshots, logs and previously recorded measurements remain recoverable. A failing correctness, adapter, image or completion check produces a nonzero process exit status.
@@ -47,7 +49,7 @@ node --import tsx scripts/qualification/spatial/run.ts \
   --output /path/to/evidence/rtx5070ti-production
 ```
 
-The canonical full run includes 17 spatial workloads and four pure 2D workloads. Baseline/candidate 2D order alternates across repetitions; workload order rotates. Matched Three.js arms rotate in a three-arm sequence. Raw cells and the range of paired repeat ratios remain available, including slower candidate results. Do not combine source and distribution runs, hardware and software runs, allocation-profile runs and ordinary timing runs, or different workloads into one performance claim.
+The canonical full run includes 23 spatial workloads and four pure 2D workloads. Baseline and candidate are independently compiled for both spatial and 2D scenarios. Workload order and the combined arm order rotate across repetitions. Supported matched Three.js workloads add both idiomatic and range-update references to the same campaign. Raw cells and the range of paired repeat ratios remain available, including slower candidate results. Do not combine source and distribution runs, hardware and software runs, allocation-profile runs and ordinary timing runs, or different workloads into one performance claim.
 
 Run the paired CPU comparison separately with GPU timers disabled in every arm. This matches the engine's ordinary GPU-timing default while retaining native frame accounting and the disclosed Three.js upload counters. Keep its output separate from the timer-enabled campaign:
 
@@ -93,6 +95,17 @@ Record larger capacity diagnostics separately, including the tested count, actua
 | `2d-sparse`          | One percent of ordinary sprite transforms change each frame.                                                                                                                                                                                                                                                                                                                    |
 | `2d-graphics-camera` | Retained native rectangular graphics and a moving 2D view.                                                                                                                                                                                                                                                                                                                      |
 
+Additional retained workloads isolate changes that the broad hierarchy case cannot attribute:
+
+| Scenario                | Change and retained structure                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| `graph-full-dynamic`    | Every ordinary Mesh3D leaf transform changes.                                                |
+| `hierarchy-static`      | Unchanged groups of 128 ordinary meshes.                                                     |
+| `hierarchy-sparse`      | One percent of 128-leaf parent groups move; a partial last group keeps its exact population. |
+| `hierarchy-deep`        | Moving groups beneath 64 shared ancestors.                                                   |
+| `hierarchy-deep-static` | The same deep structure without world mutations.                                             |
+| `multi-view-shadows`    | Two moving cameras, unchanged casters and one shared directional light.                      |
+
 Spatial box workloads use indexed, centered 0.75-unit cubes, 12 triangles each, 1.25-unit spacing, no baked AO, a 48-degree vertical perspective, near plane 0.1 and far plane `max(200, extent * 10)`. The orbit has yaw 0.35, pitch 0.72 radians and distance `extent * 1.4`. All frames use DPR 1 and no MSAA. The report retains effective counts, dimensions, view count and material settings.
 
 The transparent workloads use 1.2-unit quads at 0.8-unit spacing with seven slightly separated depth layers. WBOIT is an approximation; neither its image nor its GPU cost is asserted to be equivalent to exact general transparency or to sorted blending. The renderer regression suites separately test intersections, depth rejection and capability-dependent behavior.
@@ -116,20 +129,20 @@ The final deterministic screenshots are compared after rendering has stopped and
 
 ## Measurement boundaries
 
-| Recorded quantity                         | Meaning and limitation                                                                                                                                                                                                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cpuFrameMs`                              | Actual CPU frame duration from the native Application; Three records its corresponding update plus full submission loop. Includes the native output transform, not just spatial draw submission.                                                                                                 |
-| `sceneUpdateMs`                           | The scenario's deterministic mutation/simulation work.                                                                                                                                                                                                                                           |
-| `sceneDrawSubmissionMs`                   | Native spatial views/composition/VFX inside `Scene.draw`; automatic UI/output can occur outside it. Three records its full render submission. Raw values retain their own scopes; cross-engine submission ratios are null.                                                                       |
-| `rawFrameDeltaMs`                         | Actual RAF pacing interval, not GPU execution or total input-to-display latency.                                                                                                                                                                                                                 |
-| `latestAvailableNativeGpuMs`              | Last asynchronously resolved native GPU sample. It can trail and repeat across frames. GL covers its command stream, including uploads; WebGPU sums coordinated render passes and excludes queue uploads. Missing GPU timers remain null. These backend boundaries must not be directly equated. |
-| `queueDrainWallMs`                        | One completion snapshot captured after measured frames and before Scene stop/teardown. Wall time still includes queued work, scheduling, polling and overlapping stop work. Never GPU execution time.                                                                                            |
-| `bufferUploadBytes`, `textureUploadBytes` | Native frame counters. No GPU readback occurs inside measured benchmark frames. Optional asynchronous GPU timing is separate.                                                                                                                                                                    |
-| `spatial.*UploadedBytes`                  | Attribution to geometry, persistent instance data, ordering indices, uniforms and texture arrays. They are subsets of native totals, not additional traffic.                                                                                                                                     |
-| `drawCalls` / spatial counters            | Native totals already include spatial draws, clear triangles and OIT composition. Do not add them together.                                                                                                                                                                                      |
-| `nativeGpuMemoryBytes`                    | Supported native allocation accounting, not physical VRAM measurement. Spatial private-memory counters are a subset. Three reports null byte estimates.                                                                                                                                          |
-| `jsHeapUsedBytes`                         | Browser heap occupancy, including engine, harness and retained samples. It is not allocation rate or proof of zero allocations.                                                                                                                                                                  |
-| `startupMs`, `sceneCreationMs`            | Application startup and scenario construction wall time. Neither is GPU execution time. Initial frame samples preserve shader/resource warmup effects.                                                                                                                                           |
+| Recorded quantity                         | Meaning and limitation                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cpuFrameMs`                              | Actual CPU frame duration from the native Application; Three records its corresponding update plus full submission loop. Includes the native output transform, not just spatial draw submission.                                                                                                                        |
+| `sceneUpdateMs`                           | The scenario's deterministic mutation/simulation work.                                                                                                                                                                                                                                                                  |
+| `sceneDrawSubmissionMs`                   | Native spatial views/composition/VFX inside `Scene.draw`; automatic UI/output can occur outside it. Three records its full render submission. Raw values retain their own scopes; cross-engine submission ratios are null.                                                                                              |
+| `rawFrameDeltaMs`                         | Actual RAF pacing interval, not GPU execution or total input-to-display latency.                                                                                                                                                                                                                                        |
+| `latestAvailableNativeGpuMs`              | Last asynchronously resolved native GPU sample. It can trail and repeat across frames. GL covers its command stream, including uploads; WebGPU sums coordinated render passes and excludes visibility compute and queue uploads. Missing GPU timers remain null. These backend boundaries must not be directly equated. |
+| `queueDrainWallMs`                        | One completion snapshot captured after measured frames and before Scene stop/teardown. Wall time still includes queued work, scheduling, polling and overlapping stop work. Never GPU execution time.                                                                                                                   |
+| `bufferUploadBytes`, `textureUploadBytes` | Native frame counters. No GPU readback occurs inside measured benchmark frames. Optional asynchronous GPU timing is separate.                                                                                                                                                                                           |
+| `spatial.*UploadedBytes`                  | Attribution to geometry, persistent instance data, ordering indices, uniforms and texture arrays. They are subsets of native totals, not additional traffic.                                                                                                                                                            |
+| `drawCalls` / spatial counters            | Native totals already include spatial draws, clear triangles and OIT composition. Do not add them together.                                                                                                                                                                                                             |
+| `nativeGpuMemoryBytes`                    | Supported native allocation accounting, not physical VRAM measurement. Spatial private-memory counters are a subset. Three reports null byte estimates.                                                                                                                                                                 |
+| `jsHeapUsedBytes`                         | Browser heap occupancy, including engine, harness and retained samples. It is not allocation rate or proof of zero allocations.                                                                                                                                                                                         |
+| `startupMs`, `sceneCreationMs`            | Application startup and scenario construction wall time. Neither is GPU execution time. Initial frame samples preserve shader/resource warmup effects.                                                                                                                                                                  |
 
 The same immutable world must not acquire nonzero unchanged-instance uploads during `static`, `camera`, `graph-static` or `multi-view`. Its shared preparation counter must remain constant after warmup. These are failing correctness assertions, not expected benchmark outcomes silently written into a summary.
 
@@ -143,7 +156,52 @@ Native GPU timing is off by default. This harness explicitly requests it unless 
 
 Startup timing begins before constructing the native `Application` or the reference `WebGLRenderer` and ends after scenario setup. Module loading/evaluation is outside both measurements. `sceneCreationMs` records the authored native `Scene.init` construction block or the reference scene-construction block; shared application services and context creation belong to the wider startup interval. Initial frame samples separately retain shader/resource warmup. Earlier diagnostic reports that excluded native Application construction are labeled with a startup-boundary note and are not used for a native/Three startup comparison.
 
-For allocation investigation, run a separate `--allocation-profile --disable-gpu-timing` capture. It saves the raw CDP sampled allocation profile, including startup and harness/reporting allocations, and explicitly marks timing as perturbed. Disabling GPU timing removes its harness-only query objects from this ordinary-default investigation. Examine allocation stacks and retained heap independently; do not subtract unknown harness overhead or claim an allocation-free engine from a flat heap-size sample. GPU hardware tracing, CPU sampling and display/input latency measurement require separate tools and captures; this runner makes no presentation-latency claim.
+For allocation investigation, run a separate `--allocation-profile --disable-gpu-timing` capture. It saves the raw CDP sampled allocation profile, including startup and harness/reporting allocations, and explicitly marks timing as perturbed. Disabling GPU timing removes its harness-only query objects from this ordinary-default investigation. Examine allocation stacks and retained heap independently; do not subtract unknown harness overhead or claim an allocation-free engine from a flat heap-size sample. GPU hardware tracing and display/input latency measurement require separate tools and captures; this runner makes no presentation-latency claim.
+
+For CPU attribution, use a separate `--cpu-profile --disable-gpu-timing` capture. CPU and allocation sampling cannot be enabled together. The runner preserves the full CDP `.cpuprofile` at a requested 100-microsecond sampling interval, including startup, warmup, measured frames, reporting and teardown. It also records measured-frame page-clock intervals and Chromium's monotonic clock origin, then writes `.cpu-summary.json` with complete-capture, measured-frame, scene-mutation and scene-draw summaries. The raw profiles and source maps remain available for independent inspection. Host load averages and free memory are recorded before and after each cell; these observations do not prove exclusive access to the host.
+
+The native profile envelope starts at `Application.update` entry and ends at the benchmark scene's `postFrame` observation, so it includes earlier application post-frame work. Its separate final endpoint includes reporting and final teardown. It is not a replacement for the existing, narrower native `cpuFrameMs` statistic. The independent reference records its own corresponding frame and update/draw intervals. Self time is sampled leaf attribution; inclusive time also includes callees, and inclusive rows must not be added together. Intervals are clipped to measured windows without extrapolating unsampled time. Sampling, interval collection and profiler metadata writes perturb these runs. Use ordinary timer-disabled runs for final CPU comparisons. Profiling instrumentation is compiled out when the option is absent.
+
+Chromium profiles can contain tiny negative sample-clock deltas. The summary retains the original cumulative timestamps and attributes only the interval beyond the previous maximum timestamp, so overlapping spans receive no duplicate or negative duration. Raw profiles remain unchanged. Every summary reports the backward-delta count, total backward microseconds, maximum retreat, skipped zero/overlapping samples, effective observed interval and unobserved tail. A retreat above 10 microseconds or total backward time above 0.1 percent of the observed interval flags the analysis as unreliable and fails that profiling cell after saving its evidence. These conservative diagnostic limits are not claims about profiler accuracy. Nonfinite values, invalid sample arrays and timestamps outside the capture remain errors.
+
+## Hierarchy mutation and preparation CPU campaign
+
+The independent hierarchy runner compiles each checkout's Core and Spatial source into its own payload and launches a fresh child process for each arm, count and shape. This is a source CPU campaign: it measures mutation, preparation, initial construction/preparation and teardown separately, without a renderer, GPU execution, queue completion or presentation measurement. Preserve its source, payload, workload, lockfile and working-diff hashes. Do not equate its results with the complete browser frames above.
+
+```bash
+node --import tsx scripts/qualification/spatial/hierarchy-cpu.ts \
+  --baseline /path/to/original-spatial \
+  --previous-candidate /path/to/previous-candidate \
+  --candidate /path/to/optimized-candidate \
+  --counts 1000,10000,100000 --shapes flat,deep \
+  --repeats 3 --warmup 3 --frames 9 \
+  --output /path/to/evidence/hierarchy-cpu
+```
+
+The workloads distinguish reusing living nodes through detach/reattach from actual destroy/create churn. They also cover per-mesh sparse/dense appearance changes, shared material edits, regrouping, reparenting, borrowed geometry replacement and actual material replacement. The browser `materials` scenario measures static multiple-material groups; it is not an appearance-mutation workload. Keep mutation and preparation together when comparing total update cost, and report initial scene preparation separately from warm incremental updates.
+
+Use a separate `--profile cold` or `--profile <scenario>` capture for CPU stacks. Profiled results are explicitly perturbed and must not replace the ordinary source CPU samples. `--allow-dirty` is available for diagnostics and retains the actual working-diff identity. Final qualification uses clean independent checkouts. Run this campaign sequentially with browser timing rather than competing for the host CPU.
+
+## CPU/GPU visibility crossover and large populations
+
+Run the same frozen candidate with `--visibility cpu` and `--visibility gpu`, keeping counts, cameras, pixel output, warmup and timing settings identical. The harness imports the optional GPU provider only when available; the original baseline records its missing provider and continues through its own CPU path. Compare candidate payload hashes before interpreting the pair. For example, on the RTX 5070 Ti:
+
+```sh
+node --import tsx scripts/qualification/spatial/run.ts \
+  --scenarios static,camera,culling --counts 1000,4096,16384,65536,100000 \
+  --visibility cpu --backends webgpu --disable-gpu-timing \
+  --width 960 --height 600 --warmup 60 --frames 180 --repeats 3 \
+  --expect-adapter 'RTX 5070 Ti' --executable-path /path/to/chromium \
+  --output /path/to/evidence/visibility-cpu
+
+# Repeat unchanged, selecting --visibility gpu and a new output directory.
+```
+
+The GPU mode has no frame prerequisite readback. Its indirect instance counts remain device-resident; report CPU visible/culled values as unknown for GPU populations. `gpuVisibilityDispatches`, submitted candidates, indirect draws and helper-upload bytes describe the executed strategy. Static warm views should reuse the same selection; camera motion requires a new view selection. Sorted transparency and unsupported weighted/custom configurations must keep the documented CPU path even under a GPU request.
+
+Choose automatic thresholds from target-device measurements of CPU work, compute/render time and workload visibility. A software-adapter crossover cannot set a universal hardware threshold. Preserve cases where CPU execution wins. GPU timings retain their declared backend boundary, and indirect counts are not GPU duration.
+
+Qualify 100k ordinary meshes separately with `graph-static,graph-sparse,graph-full-dynamic,hierarchy-sparse,hierarchy-deep,graph-churn`, and 100k explicit populations with `static,camera,sparse,full-dynamic,culling,churn`. Capture construction/destruction and parent-motion costs independently from render submission. Record resource-limit failures rather than reducing counts in place or suppressing completion errors.
 
 ## Pure 2D preservation and package boundaries
 
@@ -160,7 +218,7 @@ EXOJS_REQUIRE_PRODUCTION_BUILD=1 pnpm exec vitest run \
   --project release-dist test/release/spatial-installed-package.test.ts
 ```
 
-`bundles.ts` preserves minified bytes, gzip level 9, Brotli quality 11, hashes and emitted-module metafiles for plain Core, Core plus spatial math, Core plus spatial rendering and Core plus all spatial exports. An ordinary 2D consumer must emit no spatial implementation or shader. A math-only consumer must emit no spatial renderer/shader. The approximately 20-25 kB compressed research target is a comparison target, not a budget override or a guaranteed production result.
+`bundles.ts` preserves minified bytes, gzip level 9, Brotli quality 11, hashes and emitted-module metafiles for both baselines' complete consumers: plain Core, Core plus spatial math, Core plus spatial rendering and Core plus all spatial exports. A candidate with the optional GPU provider also measures that complete consumer. An ordinary 2D consumer must emit no spatial implementation or shader. A math-only consumer must emit no spatial renderer/shader. An ordinary spatial consumer must omit the optional visibility executor and compute shader. The approximately 20-25 kB compressed research target is a comparison target, not a budget override or a guaranteed production result.
 
 The installed-package test packs the real built Core tarball and installs it offline outside the workspace. It checks strict Bundler and NodeNext declarations with no source paths and no `skipLibCheck`, spatial/2D component type admission and query inference, runtime geometry/hierarchy ownership, and actual tree-shaking of Sprite-only, Application and all-Core consumers. Math-only consumption must keep physics, VFX and spatial rendering absent.
 
@@ -180,6 +238,14 @@ node --import tsx scripts/qualification/spatial/run.ts \
 ```
 
 This mode explicitly enables ANGLE SwiftShader and unsafe software support; the Vulkan option also selects SwiftShader Vulkan for live canvas presentation. It is never inherited by the physical procedure. The local HTTP server and browser live in the same runner process tree so container network namespaces cannot disconnect an independently launched preview server from its browser.
+
+## Numerical and fragmented-upload follow-up
+
+The independent competitive Spatial campaign in [PR #1307](https://github.com/Exoridus/ExoJS/pull/1307) supplies additional physical controls. Its frozen adapters use `setPositionFast`, orthographic cameras and complete native Application/SpatialView composition; the matrix-composition fixture above remains a separate workload. Preserve their source, executable, adapter and workload hashes rather than pooling the two execution boundaries. The sustained `sparse-changing` and `sparse-contiguous` controls reverse target positions on revisit; their analytic visual checkpoint is after the first revisit. A repeated same-value sparse setter is a different workload.
+
+For numerical or upload changes, compare mutation plus preparation and complete frame costs. Record isolated arithmetic or transfer results only as attribution. Include changed-linear matrices as a control for position-only specialization, transformed parents, mirrored/sheared records, geometry replacement and failed-sync retries. Test fragmented updates above 256 runs as well as contiguous and dense changes; report actual bytes and API calls. Increasing fragmentation must not require an unbounded temporary array or silently lose edits between renderer owners. Software transfer crossover diagnostics do not establish a hardware strategy recommendation.
+
+Geometry radius changes additionally require independent vertex containment at normal, subnormal and largest finite Float32 magnitudes. An exact binary-rational oracle can verify the squared inequality without reusing the implementation's square root as its reference. Public Float64 matrix/vector operations need their own domain proof before any corresponding shortcut is considered.
 
 ## Review disposition
 

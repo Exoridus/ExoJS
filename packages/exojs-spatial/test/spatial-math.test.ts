@@ -69,6 +69,58 @@ describe('spatial vector and quaternion references', () => {
 });
 
 describe('homogeneous matrix references', () => {
+  test('scaled quaternion composition matches Rodrigues rotation throughout the finite range', () => {
+    const scales = [Number.MIN_VALUE, 1e-300, 1e-100, 1, 1e100, 1e300, Number.MAX_VALUE];
+    const origin = new Vector3(4, -3, 0.5);
+    const position = new Vector3(7, -11, 13);
+    const point = new Vector3(-3, 5, 2);
+    const scale = new Vector3(-2, 3, 0.25);
+
+    for (const magnitude of scales) {
+      for (let index = 0; index < 32; index++) {
+        const rotation = new Quaternion(
+          Math.sin(index * 2.4) * magnitude,
+          Math.cos(index * 3.1) * magnitude,
+          Math.sin(index * 1.3) * magnitude,
+          (index % 2 === 0 ? 1 : -1) * magnitude,
+        );
+        const axis = new Vector3(rotation.x / magnitude, rotation.y / magnitude, rotation.z / magnitude);
+        const angle = 2 * Math.atan2(axis.length, rotation.w / magnitude);
+        axis.normalize();
+        const local = point.clone().subtract(origin);
+        local.set(local.x * scale.x, local.y * scale.y, local.z * scale.z);
+        const expected = local.clone().multiplyScalar(Math.cos(angle));
+        expected.addScaledVector(axis.clone().cross(local), Math.sin(angle));
+        expected.addScaledVector(axis, axis.dot(local) * (1 - Math.cos(angle)));
+        expected.add(position);
+        const actual = new Matrix4().compose(position, rotation, scale, origin).transformPoint(point, new Vector3());
+        expectVector(actual, [expected.x, expected.y, expected.z], 11);
+      }
+    }
+  });
+
+  test('composition rejects invalid inputs without changing the receiver', () => {
+    const position = { x: 7, y: 11, z: 13 };
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    const scale = { x: -2, y: 3, z: 5 };
+    const matrix = new Matrix4().compose(position, rotation, scale);
+    const before = [...matrix.elements];
+
+    for (const invalid of [0, NaN, Infinity, -Infinity]) {
+      expect(() => matrix.compose(position, { ...rotation, w: invalid }, scale)).toThrow(RangeError);
+      expect([...matrix.elements]).toEqual(before);
+    }
+
+    for (const invalid of [NaN, Infinity, -Infinity]) {
+      expect(() => matrix.compose({ ...position, z: invalid }, rotation, scale)).toThrow(RangeError);
+      expect(() => matrix.compose(position, rotation, { ...scale, y: invalid })).toThrow(RangeError);
+      expect([...matrix.elements]).toEqual(before);
+    }
+
+    expect(() => matrix.compose(position, rotation, scale, { x: Number.MAX_VALUE, y: 0, z: 0 })).toThrow(RangeError);
+    expect([...matrix.elements]).toEqual(before);
+  });
+
   test('composes pivot, reflection, nonuniform scaling and rotation in the documented order', () => {
     const matrix = new Matrix4().compose(
       new Vector3(7, 11, 13),

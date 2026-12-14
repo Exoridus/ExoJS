@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(backend: RenderBackend, options?: { shadowMapSize?: number; webglWboit?: \"auto\" | \"two-pass\" }): SpatialRenderer",
+          "signature": "new(backend: RenderBackend, options?: { gpuVisibility?: SpatialVisibilityProvider; gpuVisibilityThreshold?: number; shadowMapSize?: number; webglWboit?: \"auto\" | \"two-pass\" }): SpatialRenderer",
           "signatureTokens": [
             {
               "text": "new",
@@ -70,6 +70,46 @@
             },
             {
               "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "gpuVisibility",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialVisibilityProvider",
+              "kind": "type"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "gpuVisibilityThreshold",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
               "kind": "punctuation"
             },
             {
@@ -141,7 +181,7 @@
             },
             {
               "name": "options",
-              "type": "{ shadowMapSize?: number; webglWboit?: \"auto\" | \"two-pass\" }",
+              "type": "{ gpuVisibility?: SpatialVisibilityProvider; gpuVisibilityThreshold?: number; shadowMapSize?: number; webglWboit?: \"auto\" | \"two-pass\" }",
               "optional": true
             }
           ],

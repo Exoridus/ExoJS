@@ -40,6 +40,7 @@ describe('resource destruction ordering', () => {
   test.each([
     ['Texture', () => new Texture(null)],
     ['RenderTarget', () => new RenderTarget(8, 8)],
+    ['RenderTexture', () => new RenderTexture(8, 8)],
   ] as const)('%s propagates listener errors without repeating destruction', (_name, create) => {
     const resource = create();
     const error = new Error('listener failed');
@@ -48,10 +49,20 @@ describe('resource destruction ordering', () => {
     });
 
     resource.addDestroyListener(listener);
+    const releaseOtherOwner = vi.fn(() => {
+      expect(resource.destroyed).toBe(false);
+
+      throw new Error('later owner failed');
+    });
+    const lastOwner = vi.fn();
+    resource.addDestroyListener(releaseOtherOwner);
+    resource.addDestroyListener(lastOwner);
 
     expect(() => resource.destroy()).toThrow(error);
     expect(resource.destroyed).toBe(true);
     expect(() => resource.destroy()).not.toThrow();
     expect(listener).toHaveBeenCalledTimes(1);
+    expect(releaseOtherOwner).toHaveBeenCalledTimes(1);
+    expect(lastOwner).toHaveBeenCalledTimes(1);
   });
 });

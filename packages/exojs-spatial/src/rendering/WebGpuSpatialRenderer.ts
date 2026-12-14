@@ -22,6 +22,7 @@ import {
   type SpatialFrameMetrics,
 } from './spatialRendering';
 import { spatialShaderSources } from './spatialShaderSources';
+import type { SpatialVisibilityExecutor, SpatialVisibilityProvider, SpatialVisibilitySelection } from './spatialVisibility';
 
 interface GpuGeometry {
   vertex: GPUBuffer;
@@ -50,6 +51,7 @@ interface GpuLayer {
   mainVersion: number;
   shadowVersion: number;
   dataVersion: number;
+  appearanceVersion: number;
   consumptionVersion: number;
   bytes: number;
   mainGroup: GPUBindGroup | null;
@@ -60,6 +62,8 @@ interface GpuLayer {
   tableSamplers: Array<GPUSampler | null>;
   tableGroup: GPUBindGroup | null;
   tableMask: number;
+  visibility: SpatialVisibilitySelection | null;
+  visibilityGroups: Array<GPUBindGroup | null>;
 }
 interface GpuArray {
   texture: GPUTexture;
@@ -113,8 +117,6 @@ export class WebGpuSpatialRenderer {
   private _controlStride = 256;
   private _sceneLayout: GPUBindGroupLayout | null = null;
   private _materialLayout: GPUBindGroupLayout | null = null;
-  private _tableLayout: GPUBindGroupLayout | null = null;
-  private _pipelineLayout: GPUPipelineLayout | null = null;
   private _clearLayout: GPUBindGroupLayout | null = null;
   private _clearGroup: GPUBindGroup | null = null;
   private _clearModule: GPUShaderModule | null = null;
@@ -130,12 +132,43 @@ export class WebGpuSpatialRenderer {
   private _linearSampler: GPUSampler | null = null;
   private _shadow: RenderTexture | null = null;
   private _weighted: MultiRenderTarget | null = null;
+  private _visibility: SpatialVisibilityExecutor | null = null;
+  private readonly _gpuVisibility: SpatialVisibilityProvider | null;
+  private readonly _gpuVisibilityThreshold: number;
   private _ownedBytes = 0;
 
   public constructor(
     private readonly _backend: WebGpuBackend,
     private readonly _metrics: SpatialFrameMetrics,
-  ) {}
+    options: { gpuVisibilityThreshold?: number; gpuVisibility?: SpatialVisibilityProvider } = {},
+  ) {
+    this._gpuVisibilityThreshold = options.gpuVisibilityThreshold ?? 4096;
+    this._gpuVisibility = options.gpuVisibility ?? null;
+
+    if (!Number.isSafeInteger(this._gpuVisibilityThreshold) || this._gpuVisibilityThreshold < 1) {
+      throw new RangeError('GPU visibility threshold must be a positive integer.');
+    }
+  }
+
+  public canUseGpuVisibility(source: InstancedMesh3D, weighted: boolean, requested: 'auto' | 'cpu' | 'gpu' = source.visibility): boolean {
+    if (
+      requested === 'cpu' ||
+      this._gpuVisibility === null ||
+      (requested === 'auto' && source.activeCount < this._gpuVisibilityThreshold) ||
+      source.activeCount === 0 ||
+      !source.worldVisible ||
+      source.destroyed ||
+      source.geometry.destroyed ||
+      source.material.destroyed ||
+      source.material.shader !== null ||
+      source.transparencyMode === 'sorted' ||
+      (source.transparencyMode === 'wboit' && !weighted)
+    ) {
+      return false;
+    }
+
+    return this._gpuVisibility.supports(this._backend.device, source);
+  }
 
   public render(frame: SpatialFrame): void {
     this._initialize();
@@ -143,6 +176,7 @@ export class WebGpuSpatialRenderer {
     device.queue.writeBuffer(this._scene!, 0, frame.uniforms.buffer, frame.uniforms.byteOffset, sceneUniformBytes);
     this._backend.resourceAccounting.recordBufferUpload(sceneUniformBytes);
     this._metrics.uniformUploadedBytes += sceneUniformBytes;
+    let visibilityPrepared = false;
 
     for (const layer of frame.layers) {
       if (layer.mainCount === 0 && layer.shadowCount === 0) {
@@ -151,6 +185,22 @@ export class WebGpuSpatialRenderer {
 
       this._geometry(layer.source.geometry);
       const resource = this._syncLayer(layer);
+
+      if (layer.gpuMain || layer.gpuShadow) {
+        if (!visibilityPrepared) {
+          this._visibility ??= this._gpuVisibility!.create(this._backend, this._metrics);
+          this._visibility.beginFrame(frame.mainFrustum, frame.shadowFrustum);
+          visibilityPrepared = true;
+        }
+
+        const visibility = this._visibility!.prepare(layer, resource.instance, frame.renderShadow);
+
+        if (resource.visibility !== visibility) {
+          resource.visibility = visibility;
+          resource.visibilityGroups.fill(null);
+        }
+      }
+
       this._tableGroup(layer, resource);
 
       if (layer.textures.textureArray != null) {
@@ -160,12 +210,16 @@ export class WebGpuSpatialRenderer {
       this._module(layer.source.material.shader);
     }
 
-    if (frame.uniforms[35]! > 0) {
-      if (this._shadow?.width !== frame.shadowMapSize) {
-        this._shadow?.destroy();
-        this._shadow = new RenderTexture(frame.shadowMapSize, frame.shadowMapSize, { depth: true });
-      }
+    if (visibilityPrepared) {
+      this._visibility!.dispatch();
+    }
 
+    if (frame.uniforms[35]! > 0 && this._shadow?.width !== frame.shadowMapSize) {
+      this._shadow?.destroy();
+      this._shadow = new RenderTexture(frame.shadowMapSize, frame.shadowMapSize, { depth: true });
+    }
+
+    if (frame.uniforms[35]! > 0 && frame.renderShadow) {
       this._backend.passCoordinator.withChildPass(
         { target: this._shadow, view: null, load: 'clear', clearColor: transparentBlack, stencil: StencilAttachmentMode.None },
         () => {
@@ -217,6 +271,7 @@ export class WebGpuSpatialRenderer {
     }
 
     this._flush();
+    this._visibility?.disposeLayer(source);
     resource.instance.destroy();
     resource.mainOrder.destroy();
     resource.shadowOrder.destroy();
@@ -250,8 +305,7 @@ export class WebGpuSpatialRenderer {
     this._fallbackArray?.destroy();
     this._scene = this._clearColor = this._fallbackDepth = this._fallbackArray = null;
     this._fallbackArrayView = this._fallbackDepthView = null;
-    this._sceneLayout = this._materialLayout = this._tableLayout = this._clearLayout = this._compositeLayout = null;
-    this._pipelineLayout = null;
+    this._sceneLayout = this._materialLayout = this._clearLayout = this._compositeLayout = null;
     this._clearGroup = this._compositeGroup = null;
     this._clearModule = this._compositeModule = null;
     this._compositeAccum = this._compositeReveal = null;
@@ -262,6 +316,8 @@ export class WebGpuSpatialRenderer {
     this._shadow?.destroy();
     this._weighted?.destroy();
     this._shadow = this._weighted = null;
+    this._visibility?.destroy();
+    this._visibility = null;
 
     if (this._ownedBytes > 0) {
       this._free(this._ownedBytes);
@@ -277,6 +333,10 @@ export class WebGpuSpatialRenderer {
   private _initialize(): void {
     if (this._device === this._backend.device) {
       return;
+    }
+
+    if (this._device !== null) {
+      this.reset();
     }
 
     const device = this._backend.device;
@@ -306,16 +366,6 @@ export class WebGpuSpatialRenderer {
         { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
       ],
     });
-    const tableEntries: GPUBindGroupLayoutEntry[] = [];
-
-    for (let index = 0; index < 12; index++) {
-      tableEntries.push({ binding: index, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } });
-      tableEntries.push({ binding: index + 12, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } });
-    }
-
-    this._tableLayout = device.createBindGroupLayout({ entries: tableEntries });
-    this._pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [this._sceneLayout, this._materialLayout, this._tableLayout] });
-    this._tableLayouts.set(0, { table: this._tableLayout, pipeline: this._pipelineLayout });
     this._clearLayout = device.createBindGroupLayout({
       entries: [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }],
     });
@@ -433,7 +483,7 @@ export class WebGpuSpatialRenderer {
     const source = prepared.source;
     const device = this._device!;
     const data = source.instanceData;
-    const version = source.dataVersion;
+    const version = source.recordVersion;
     const capacity = Math.max(instancesPerRow, Math.ceil(source.capacity / instancesPerRow) * instancesPerRow);
     const bytes = capacity * instanceBytes;
 
@@ -455,6 +505,7 @@ export class WebGpuSpatialRenderer {
         mainVersion: -1,
         shadowVersion: -1,
         dataVersion: -1,
+        appearanceVersion: -1,
         consumptionVersion: -1,
         bytes: bytes + 512 + controlBytes,
         mainGroup: null,
@@ -465,6 +516,8 @@ export class WebGpuSpatialRenderer {
         tableSamplers: new Array<GPUSampler | null>(12).fill(null),
         tableGroup: null,
         tableMask: 0,
+        visibility: null,
+        visibilityGroups: [null, null, null, null],
       };
       resource.controlWords.fill(0xffffffff);
       this._layers.set(source, resource);
@@ -477,27 +530,53 @@ export class WebGpuSpatialRenderer {
       resource.capacity = capacity;
       resource.dataVersion = -1;
       resource.mainGroup = resource.shadowGroup = null;
+      resource.visibilityGroups.fill(null);
     }
 
     if (resource.dataVersion !== version) {
       const full =
         resource.dataVersion < 0 || resource.consumptionVersion !== source.dirtyTracker.consumptionVersion || !source.dirtyTracker.hasDirty;
-      const dirty = source.dirtyTracker.consume(source.count);
+      const transformsOnly = !full && resource.appearanceVersion === source.appearanceVersion;
 
-      if (full && source.count > 0) {
+      if (full) {
+        source.dirtyTracker.clear();
         this._uploadInstanceRange(resource.instance, data, 0, source.count);
       } else {
-        for (let index = 0; index < dirty.count; index++) {
-          const range = dirty.ranges[index]!;
-          this._uploadInstanceRange(resource.instance, data, range.start, range.count);
+        for (;;) {
+          const dirty = source.dirtyTracker.consumeNext(source.count, 32);
+
+          if (dirty.count === 0) {
+            break;
+          }
+
+          for (let index = 0; index < dirty.count; index++) {
+            const range = dirty.ranges[index]!;
+            this._uploadInstanceRange(resource.instance, data, range.start, range.count, transformsOnly && range.count === 1);
+          }
         }
       }
 
       resource.dataVersion = version;
+      resource.appearanceVersion = source.appearanceVersion;
       resource.consumptionVersion = source.dirtyTracker.consumptionVersion;
     }
 
-    const orderCapacity = Math.max(64, prepared.mainCount, prepared.shadowCount);
+    this._syncOrders(prepared, resource);
+    this._syncControl(prepared, resource);
+
+    if (resource.mainGroup === null) {
+      resource.mainGroup = this._sceneGroup(resource, resource.mainOrder);
+    }
+
+    if (resource.shadowGroup === null) {
+      resource.shadowGroup = this._sceneGroup(resource, resource.shadowOrder);
+    }
+
+    return resource;
+  }
+
+  private _syncOrders(prepared: PreparedLayer, resource: GpuLayer): void {
+    const orderCapacity = Math.max(64, prepared.gpuMain ? 0 : prepared.mainCount, prepared.gpuShadow ? 0 : prepared.shadowCount);
 
     if (resource.orderCapacity < orderCapacity) {
       this._flush();
@@ -513,27 +592,15 @@ export class WebGpuSpatialRenderer {
       resource.mainGroup = resource.shadowGroup = null;
     }
 
-    if (resource.mainVersion !== prepared.mainVersion) {
+    if (!prepared.gpuMain && resource.mainVersion !== prepared.mainVersion) {
       this._uploadOrder(resource.mainOrder, prepared.mainOrder, prepared.mainCount);
       resource.mainVersion = prepared.mainVersion;
     }
 
-    if (resource.shadowVersion !== prepared.shadowVersion) {
+    if (!prepared.gpuShadow && resource.shadowVersion !== prepared.shadowVersion) {
       this._uploadOrder(resource.shadowOrder, prepared.shadowOrder, prepared.shadowCount);
       resource.shadowVersion = prepared.shadowVersion;
     }
-
-    this._syncControl(prepared, resource);
-
-    if (resource.mainGroup === null) {
-      resource.mainGroup = this._sceneGroup(resource, resource.mainOrder);
-    }
-
-    if (resource.shadowGroup === null) {
-      resource.shadowGroup = this._sceneGroup(resource, resource.shadowOrder);
-    }
-
-    return resource;
   }
 
   private _syncControl(prepared: PreparedLayer, resource: GpuLayer): void {
@@ -568,25 +635,25 @@ export class WebGpuSpatialRenderer {
     }
   }
 
-  private _sceneGroup(resource: GpuLayer, order: GPUBuffer): GPUBindGroup {
+  private _sceneGroup(resource: GpuLayer, order: GPUBuffer, offset = 0, size = order.size): GPUBindGroup {
     return this._device!.createBindGroup({
       layout: this._sceneLayout!,
       entries: [
         { binding: 0, resource: { buffer: this._scene! } },
         { binding: 1, resource: { buffer: resource.control, size: 32 } },
         { binding: 2, resource: { buffer: resource.instance } },
-        { binding: 3, resource: { buffer: order } },
+        { binding: 3, resource: { buffer: order, offset, size } },
       ],
     });
   }
 
-  private _uploadInstanceRange(buffer: GPUBuffer, data: Float32Array, start: number, count: number): void {
+  private _uploadInstanceRange(buffer: GPUBuffer, data: Float32Array, start: number, count: number, transformOnly = false): void {
     if (count === 0) {
       return;
     }
 
     const offset = start * instanceBytes;
-    const bytes = count * instanceBytes;
+    const bytes = transformOnly ? 48 : count * instanceBytes;
     this._device!.queue.writeBuffer(buffer, offset, data.buffer, data.byteOffset + offset, bytes);
     this._backend.resourceAccounting.recordBufferUpload(bytes);
     this._metrics.instanceUploadedBytes += bytes;
@@ -719,28 +786,39 @@ export class WebGpuSpatialRenderer {
   }
 
   private _tableGroup(prepared: PreparedLayer, resource: GpuLayer): GPUBindGroup {
-    let changed = resource.tableGroup === null;
     let mask = 0;
+    // Keep reuse local to this table; native views and sampling state can change between frames.
+    let previousTexture: Texture | RenderTexture | null = null;
+    let view: GPUTextureView | null = null;
+    let sampler: GPUSampler | null = null;
+    let textureNonfilterable = false;
 
     for (let index = 0; index < 12; index++) {
       const texture = prepared.textures.textures[index] ?? Texture.white;
 
-      if (this._backend.isNonFilterableTexture(texture)) {
+      if (texture !== previousTexture) {
+        previousTexture = texture;
+        textureNonfilterable = this._backend.isNonFilterableTexture(texture);
+        const binding = this._backend.getTextureBinding(texture);
+        view = binding.view;
+        sampler = binding.sampler;
+      }
+
+      if (textureNonfilterable) {
         mask |= 1 << index;
       }
 
-      const binding = this._backend.getTextureBinding(texture);
-
-      if (resource.tableViews[index] !== binding.view || resource.tableSamplers[index] !== binding.sampler) {
-        changed = true;
-        resource.tableViews[index] = binding.view;
-        resource.tableSamplers[index] = binding.sampler;
+      if (resource.tableViews[index] !== view || resource.tableSamplers[index] !== sampler) {
+        // A later resolution may reject; the retry must rebuild from these stored handles.
+        resource.tableGroup = null;
+        resource.tableViews[index] = view;
+        resource.tableSamplers[index] = sampler;
       }
     }
 
     if (resource.tableMask !== mask) {
       resource.tableMask = mask;
-      changed = true;
+      resource.tableGroup = null;
     }
 
     if (!this._tableLayouts.has(mask)) {
@@ -761,7 +839,7 @@ export class WebGpuSpatialRenderer {
       });
     }
 
-    if (changed) {
+    if (resource.tableGroup === null) {
       const entries: GPUBindGroupEntry[] = [];
 
       for (let index = 0; index < 12; index++) {
@@ -774,7 +852,7 @@ export class WebGpuSpatialRenderer {
       resource.tableGroup = this._device!.createBindGroup({ layout: this._tableLayouts.get(mask)!.table, entries });
     }
 
-    return resource.tableGroup!;
+    return resource.tableGroup;
   }
 
   private _materialGroup(prepared: PreparedLayer, resource: GpuLayer, mode: DrawMode, frame: SpatialFrame): GPUBindGroup {
@@ -816,16 +894,37 @@ export class WebGpuSpatialRenderer {
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
     const resource = this._layers.get(source)!;
-    const table = this._tableGroup(run.layer, resource);
+    const table = resource.tableGroup!;
     const material = this._materialGroup(run.layer, resource, mode, frame);
     pass.setPipeline(this._pipeline(run, mode, mode === 'shadow' ? this._shadow! : frame.target));
     this._dynamicOffset[0] = drawModeIndex[mode] * this._controlStride;
-    pass.setBindGroup(0, mode === 'shadow' ? resource.shadowGroup : resource.mainGroup, this._dynamicOffset);
+    const gpuVisibility = mode === 'shadow' ? run.layer.gpuShadow : run.layer.gpuMain;
+    const selection = (mode === 'shadow' ? 2 : 0) + (run.reflected ? 1 : 0);
+    let group = mode === 'shadow' ? resource.shadowGroup : resource.mainGroup;
+
+    if (gpuVisibility) {
+      const visibility = resource.visibility!;
+      group = resource.visibilityGroups[selection] ?? null;
+
+      if (group === null) {
+        group = this._sceneGroup(resource, visibility.order, selection * visibility.stride, visibility.stride);
+        resource.visibilityGroups[selection] = group;
+      }
+    }
+
+    pass.setBindGroup(0, group, this._dynamicOffset);
     pass.setBindGroup(1, material);
     pass.setBindGroup(2, table);
     pass.setVertexBuffer(0, geometry.vertex);
     pass.setIndexBuffer(geometry.index, source.geometry.indices instanceof Uint32Array ? 'uint32' : 'uint16');
-    pass.drawIndexed(source.geometry.indexCount, run.count, 0, 0, run.first);
+
+    if (gpuVisibility) {
+      pass.drawIndexedIndirect(resource.visibility!.indirect, selection * 20);
+      this._metrics.gpuIndirectDrawCalls++;
+    } else {
+      pass.drawIndexed(source.geometry.indexCount, run.count, 0, 0, run.first);
+    }
+
     accountDraw(this._metrics, mode);
     this._backend.stats.drawCalls++;
     this._backend.passCoordinator.markPassDraws();

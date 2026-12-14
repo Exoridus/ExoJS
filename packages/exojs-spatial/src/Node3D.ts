@@ -22,10 +22,23 @@ const emptyChildren: readonly Node3D[] = Object.freeze([]);
 const ancestors: Node3D[] = [];
 let nextWorldVersion = 0;
 let nextContentVersion = 0;
+let worldChangeVersion = 0;
+let contentWasRead = false;
+
+const enum ChangeKind {
+  Content = 1,
+  Transform = 2,
+  Structure = 4,
+}
+
+interface DestructionScope {
+  readonly root: Node3D;
+  valid: boolean;
+}
 
 /**
  * Spatial hierarchy node, independent of the compact 2D scene graph.
- * Child insertion/removal is constant-time. Transform mutations do not walk descendants.
+ * Child links update in constant time. Change propagation visits ancestors, never descendants.
  */
 export class Node3D implements ComponentRoot {
   public readonly transformDimension = '3d' as const;
@@ -38,13 +51,22 @@ export class Node3D implements ComponentRoot {
   private _previousSibling: Node3D | null = null;
   private _nextSibling: Node3D | null = null;
   private _childrenSnapshot: readonly Node3D[] | null = emptyChildren;
-  private _root: Node3D = this;
   private _contentVersion = ++nextContentVersion;
+  private _subtreeVersion = this._contentVersion;
+  private _transformVersion = this._contentVersion;
+  private _subtreeTransformVersion = this._contentVersion;
   private _structureVersion = 0;
+  private _subtreeStructureVersion = 0;
+  private _firstChangedChild: Node3D | null = null;
+  private _lastChangedChild: Node3D | null = null;
+  private _previousChangedSibling: Node3D | null = null;
+  private _nextChangedSibling: Node3D | null = null;
+  private _structureObservers: Set<(node: Node3D) => void> | null = null;
   private _visible = true;
   private _worldVisible = true;
   private _destroyed = false;
   private _destroying = false;
+  private _destructionScope: DestructionScope | null = null;
   private _onDestroy: Signal | null = null;
   private _components: Map<ComponentToken, Component<ComponentNode>> | null = null;
   private _componentRootAnchor: ComponentTreeAnchor | null = null;
@@ -54,7 +76,12 @@ export class Node3D implements ComponentRoot {
   private _localVersion = -1;
   private _parentVersion = -1;
   private _worldVersion = 0;
-  private _syncedContentVersion = -1;
+  private _syncedWorldChangeVersion = -1;
+  private _updatedSubtreeVersion = -1;
+  private _updatedSubtreeTransformVersion = -1;
+  private _updatedWorldVersion = -1;
+  private _updatedWorldVisible = true;
+  private _worldTraversalSince = -1;
 
   public constructor(name: string | null = null) {
     this.name = name;
@@ -80,7 +107,61 @@ export class Node3D implements ComponentRoot {
 
   /** Shared tree epoch, suitable for preparing the same root once for multiple camera views. */
   public get contentVersion(): number {
-    return this._root._contentVersion;
+    contentWasRead = true;
+
+    return this._treeRoot()._subtreeVersion;
+  }
+
+  /** Own renderable content revision, separate from transforms and descendants. @internal */
+  public get _localContentRevision(): number {
+    contentWasRead = true;
+
+    return this._contentVersion;
+  }
+
+  /** Latest change inside this subtree; independent retained consumers keep their own cursors. @internal */
+  public get _subtreeRevision(): number {
+    contentWasRead = true;
+
+    return this._subtreeVersion;
+  }
+
+  /** Own transform, visibility or parent revision. @internal */
+  public get _localTransformRevision(): number {
+    contentWasRead = true;
+
+    return this._transformVersion;
+  }
+
+  /** Own child-list or parent revision. @internal */
+  public get _localStructureRevision(): number {
+    contentWasRead = true;
+
+    return this._structureVersion;
+  }
+
+  /** Latest local or descendant transform/visibility change. @internal */
+  public get _subtreeTransformRevision(): number {
+    contentWasRead = true;
+
+    return this._subtreeTransformVersion;
+  }
+
+  /** Latest hierarchy mutation inside this subtree. @internal */
+  public get _subtreeStructureRevision(): number {
+    contentWasRead = true;
+
+    return this._subtreeStructureVersion;
+  }
+
+  /** Cached state for internal preorder consumers whose parent has already been synchronized. @internal */
+  public get _worldMatrixRevision(): number {
+    return this._worldVersion;
+  }
+
+  /** Cached visibility for internal preorder consumers. @internal */
+  public get _worldVisibility(): boolean {
+    return this._worldVisible;
   }
 
   public get destroyed(): boolean {
@@ -119,7 +200,7 @@ export class Node3D implements ComponentRoot {
 
     if (this._visible !== value) {
       this._visible = value;
-      this.markChanged();
+      this._changed(ChangeKind.Transform);
     }
   }
 
@@ -149,7 +230,45 @@ export class Node3D implements ComponentRoot {
 
   /** Notify consumers that subclass geometry, material or other prepared content changed. */
   public markChanged(): void {
-    this._root._contentVersion = ++nextContentVersion;
+    this._changed(ChangeKind.Content);
+  }
+
+  /** Node-owned TRS changes do not invalidate subclass appearance. @internal */
+  public _markTransformChanged(): void {
+    this._changed(ChangeKind.Transform);
+  }
+
+  /** Subscribe only while retaining topology; detached descendants are not kept by a global journal. @internal */
+  public _observeStructure(observer: (node: Node3D) => void): () => void {
+    this._cancelDestructionScope();
+    (this._structureObservers ??= new Set()).add(observer);
+
+    return () => {
+      this._structureObservers?.delete(observer);
+
+      if (this._structureObservers?.size === 0) {
+        this._structureObservers = null;
+      }
+    };
+  }
+
+  /** Negative cursors select ordinary child order; other cursors select only changed branches. @internal */
+  public _firstChildSince(version: number): Node3D | null {
+    const child = version < 0 ? this._firstChild : this._firstChangedChild;
+
+    return child !== null && (version < 0 || child._subtreeVersion > version) ? child : null;
+  }
+
+  /** Fully changed child lists use their original order, keeping dense writes sequential. @internal */
+  public _childTraversalSince(version: number): number {
+    return this._lastChangedChild !== null && this._lastChangedChild._subtreeVersion > version ? -1 : version;
+  }
+
+  /** Companion to _firstChildSince(), with no snapshot allocation. @internal */
+  public _nextSiblingSince(version: number): Node3D | null {
+    const sibling = version < 0 ? this._nextSibling : this._nextChangedSibling;
+
+    return sibling !== null && (version < 0 || sibling._subtreeVersion > version) ? sibling : null;
   }
 
   /** Reparent with local transforms unchanged. Every argument is validated before any mutation. */
@@ -164,6 +283,9 @@ export class Node3D implements ComponentRoot {
       if (child._parent === this) {
         continue;
       }
+
+      this._cancelDestructionScope();
+      child._cancelDestructionScope();
 
       const source = child._parent;
       const runtime = child._componentNodes > 0 ? child._componentRuntime(false) : null;
@@ -191,10 +313,9 @@ export class Node3D implements ComponentRoot {
       this._lastChild = child;
       this._childrenSnapshot = null;
       this._adjustComponentNodes(child._componentNodes);
-      child._setRoot(this._root);
       child._parentVersion = -1;
-      this._root._structureVersion++;
-      this.markChanged();
+      child._changed(ChangeKind.Transform | ChangeKind.Structure, child);
+      this._structureVersion = child._structureVersion;
 
       if (child._componentNodes > 0) {
         this._componentRuntime(true)?.attachSubtree(child);
@@ -219,6 +340,11 @@ export class Node3D implements ComponentRoot {
       throw new Error('A spatial hierarchy cannot contain a cycle.');
     }
 
+    // A leaf cannot contain its proposed parent, including during deep construction.
+    if (child._firstChild === null) {
+      return;
+    }
+
     for (let ancestor = this._parent; ancestor !== null; ancestor = ancestor._parent) {
       if (ancestor === child) {
         throw new Error('A spatial hierarchy cannot contain a cycle.');
@@ -239,6 +365,11 @@ export class Node3D implements ComponentRoot {
       return;
     }
 
+    if (!child._destroying) {
+      this._cancelDestructionScope();
+      child._cancelDestructionScope();
+    }
+
     const runtime = child._componentNodes > 0 ? this._componentRuntime(false) : null;
     this._adjustComponentNodes(-child._componentNodes);
 
@@ -256,14 +387,12 @@ export class Node3D implements ComponentRoot {
 
     child._previousSibling = null;
     child._nextSibling = null;
+    this._unlinkChangedChild(child);
     child._parent = null;
     this._childrenSnapshot = this._firstChild === null ? emptyChildren : null;
-    this._root._structureVersion++;
-    this.markChanged();
-    child._setRoot(child);
+    this._changed(ChangeKind.Structure, child);
     child._parentVersion = -1;
-    child._structureVersion++;
-    child.markChanged();
+    child._changed(ChangeKind.Transform | ChangeKind.Structure, child);
 
     if (runtime !== keep) {
       runtime?.detachSubtree(child);
@@ -366,7 +495,7 @@ export class Node3D implements ComponentRoot {
 
   /** Native component-runtime hook; scene attachment is explicit through Scene.attachComponentRoot(). */
   public _componentRuntime(create: boolean): ComponentRuntimeBridge | null {
-    return this._root._componentRootAnchor?.componentRuntime(create) ?? null;
+    return this._treeRoot()._componentRootAnchor?.componentRuntime(create) ?? null;
   }
 
   /** Native component-runtime hook. */
@@ -434,37 +563,46 @@ export class Node3D implements ComponentRoot {
 
   /** The returned cached matrix must not be mutated. Use transform.getWorldMatrix(out) for a copy. */
   public getWorldMatrix(): Matrix4 {
+    this._syncWorldPath();
+
+    return this._worldMatrix;
+  }
+
+  /** Synchronize ancestors once, without changing any descendant or consuming a retained cursor. @internal */
+  public _syncWorldPath(): number {
+    contentWasRead = true;
+
     // Teardown hooks can read transforms until the node's own resources are released.
     if (this._destroyed) {
       throw new Error('The spatial node has been destroyed.');
     }
 
-    const version = this.contentVersion;
-
-    if (this._syncedContentVersion === version) {
-      return this._worldMatrix;
+    if (this._syncedWorldChangeVersion === worldChangeVersion) {
+      return 0;
     }
 
     let node: Node3D | null = this._parent;
     let count = 1;
     ancestors[0] = this;
 
-    while (node !== null && node._syncedContentVersion !== version) {
+    while (node !== null && node._syncedWorldChangeVersion !== worldChangeVersion) {
       ancestors[count++] = node;
       node = node._parent;
     }
 
+    let updated = 0;
+
     try {
       while (count > 0) {
         node = ancestors[--count]!;
-        node._syncWorld(version);
+        updated += node._syncWorld() ? 1 : 0;
       }
     } finally {
       // Avoid retaining detached trees through reusable scratch storage.
       ancestors.length = 0;
     }
 
-    return this._worldMatrix;
+    return updated;
   }
 
   public getWorldVersion(): number {
@@ -476,33 +614,74 @@ export class Node3D implements ComponentRoot {
   /** Prepare a hierarchy once, before rendering it through one or several views. */
   public updateWorldTransforms(): this {
     this.getWorldMatrix();
-    const version = this.contentVersion;
-    let node = this._firstChild;
-
-    while (node !== null) {
-      node._syncWorld(version);
-      node = node._nextInSubtree(this);
-    }
+    Node3D._updateWorldSubtree(this);
 
     return this;
   }
 
+  private static _updateWorldSubtree(root: Node3D): void {
+    let node: Node3D = root;
+
+    for (;;) {
+      if (node !== root) {
+        node._syncWorld();
+      }
+
+      const full = node._updatedWorldVersion !== node._worldVersion || node._updatedWorldVisible !== node._worldVisible;
+      node._worldTraversalSince = full ? -1 : node._childTraversalSince(node._updatedSubtreeVersion);
+      const child =
+        full || node._updatedSubtreeTransformVersion !== node._subtreeTransformVersion
+          ? node._firstChildSince(node._worldTraversalSince)
+          : null;
+
+      if (child !== null) {
+        node = child;
+
+        continue;
+      }
+
+      for (;;) {
+        node._updatedSubtreeVersion = node._subtreeVersion;
+        node._updatedSubtreeTransformVersion = node._subtreeTransformVersion;
+        node._updatedWorldVersion = node._worldVersion;
+        node._updatedWorldVisible = node._worldVisible;
+
+        if (node === root) {
+          return;
+        }
+
+        const parent: Node3D = node._parent!;
+        const sibling = node._nextSiblingSince(parent._worldTraversalSince);
+
+        if (sibling !== null) {
+          node = sibling;
+
+          break;
+        }
+
+        node = parent;
+      }
+    }
+  }
+
   /** Depth-first preorder traversal. Structural mutation from the callback is rejected. */
   public traverse(visit: (node: Node3D) => void): void {
-    const root = this._root;
-    const structure = root._structureVersion;
+    const root = this._treeRoot();
+    const structure = root._subtreeStructureVersion;
+    contentWasRead = true;
     visit(this);
 
-    if (this._root !== root || root._structureVersion !== structure) {
+    if (root._subtreeStructureVersion !== structure) {
       throw new Error('Do not change spatial hierarchy structure during traverse().');
     }
 
     let node: Node3D | null = this._firstChild;
 
     while (node !== null) {
+      contentWasRead = true;
       visit(node);
 
-      if (this._root !== root || root._structureVersion !== structure) {
+      if (root._subtreeStructureVersion !== structure) {
         throw new Error('Do not change spatial hierarchy structure during traverse().');
       }
 
@@ -526,12 +705,25 @@ export class Node3D implements ComponentRoot {
     }
 
     this._destroying = true;
+    const scope = this._destructionScope ?? { root: this, valid: true };
+    this._destructionScope = scope;
+
+    if (scope.root === this) {
+      this._changed(ChangeKind.Content | ChangeKind.Transform);
+    }
+
     const nodes: Node3D[] = [];
     const errors: unknown[] = [];
     let node = this._firstChild;
 
     while (node !== null) {
       nodes.push(node);
+      node._destructionScope = scope;
+
+      if (node._structureObservers !== null) {
+        scope.valid = false;
+      }
+
       node = node._nextInSubtree(this);
     }
 
@@ -572,7 +764,17 @@ export class Node3D implements ComponentRoot {
     } finally {
       this._onDestroy?.destroy();
       this._onDestroy = null;
+      this._structureObservers = null;
       this._destroying = false;
+      this._destructionScope = null;
+
+      if (scope.root === this) {
+        for (const descendant of nodes) {
+          if (descendant._destructionScope === scope) {
+            descendant._destructionScope = null;
+          }
+        }
+      }
     }
 
     if (errors.length > 0) {
@@ -586,11 +788,13 @@ export class Node3D implements ComponentRoot {
     }
   }
 
-  private _syncWorld(version: number): void {
+  /** The parent must already be synchronized. Returns whether the matrix was recomputed. @internal */
+  public _syncWorld(): boolean {
     const parentVersion = this._parent?._worldVersion ?? 0;
     const localVersion = this.transform.revision;
+    const changed = this._localVersion !== localVersion || this._parentVersion !== parentVersion;
 
-    if (this._localVersion !== localVersion || this._parentVersion !== parentVersion) {
+    if (changed) {
       const local = this.transform.getLocalMatrix();
 
       if (this._parent === null) {
@@ -604,20 +808,134 @@ export class Node3D implements ComponentRoot {
       this._worldVersion = ++nextWorldVersion;
     }
 
-    this._worldVisible = this._visible && (this._parent?._worldVisible ?? true);
-    this._syncedContentVersion = version;
+    this._worldVisible = this._visible && !this.destroyed && (this._parent?._worldVisible ?? true);
+    this._syncedWorldChangeVersion = worldChangeVersion;
+
+    return changed;
   }
 
-  private _setRoot(root: Node3D): void {
-    this._root = root;
-    this._syncedContentVersion = -1;
-    let node: Node3D | null = this._firstChild;
+  private _treeRoot(): Node3D {
+    let node = this._parent;
+
+    if (node === null) {
+      return this;
+    }
+
+    while (node._parent !== null) {
+      node = node._parent;
+    }
+
+    return node;
+  }
+
+  private _changed(kind: ChangeKind, structuralNode?: Node3D): void {
+    if (contentWasRead) {
+      nextContentVersion++;
+      contentWasRead = false;
+    }
+
+    const version = nextContentVersion;
+    const scope = this._destructionScope;
+    const destroyingBranch = kind === ChangeKind.Structure && scope?.valid === true && scope.root !== this && scope.root._destroying;
+
+    if ((kind & ChangeKind.Content) !== 0) {
+      this._contentVersion = version;
+    }
+
+    if ((kind & ChangeKind.Transform) !== 0) {
+      this._transformVersion = version;
+      worldChangeVersion++;
+    }
+
+    if ((kind & ChangeKind.Structure) !== 0) {
+      this._structureVersion = version;
+    }
+
+    Node3D._propagateChange(this, version, kind, structuralNode, destroyingBranch);
+  }
+
+  private static _propagateChange(
+    changed: Node3D,
+    version: number,
+    kind: ChangeKind,
+    structuralNode: Node3D | undefined,
+    destroyingBranch: boolean,
+  ): void {
+    let node: Node3D | null = changed;
 
     while (node !== null) {
-      node._root = root;
-      node._syncedContentVersion = -1;
-      node = node._nextInSubtree(this);
+      const current = node._subtreeVersion === version;
+
+      if (
+        structuralNode === undefined &&
+        current &&
+        ((kind & ChangeKind.Transform) === 0 || node._subtreeTransformVersion === version) &&
+        ((kind & ChangeKind.Structure) === 0 || node._subtreeStructureVersion === version)
+      ) {
+        break;
+      }
+
+      node._subtreeVersion = version;
+
+      if ((kind & ChangeKind.Transform) !== 0) {
+        node._subtreeTransformVersion = version;
+      }
+
+      if ((kind & ChangeKind.Structure) !== 0) {
+        node._subtreeStructureVersion = version;
+
+        if (structuralNode !== undefined && node._structureObservers !== null) {
+          for (const observer of node._structureObservers) {
+            observer(structuralNode);
+          }
+        }
+      }
+
+      // The outer destruction already invalidated this branch. A structural
+      // reentrant edit or an independently observed descendant disables batching.
+      if (destroyingBranch) {
+        break;
+      }
+
+      const parent: Node3D | null = node._parent;
+
+      if ((!current || structuralNode === node) && parent !== null && parent._firstChangedChild !== node) {
+        parent._unlinkChangedChild(node);
+        node._nextChangedSibling = parent._firstChangedChild;
+
+        if (parent._firstChangedChild !== null) {
+          parent._firstChangedChild._previousChangedSibling = node;
+        } else {
+          parent._lastChangedChild = node;
+        }
+
+        parent._firstChangedChild = node;
+      }
+
+      node = parent;
     }
+  }
+
+  private _cancelDestructionScope(): void {
+    if (this._destructionScope !== null) {
+      this._destructionScope.valid = false;
+    }
+  }
+
+  private _unlinkChangedChild(child: Node3D): void {
+    if (child._previousChangedSibling !== null) {
+      child._previousChangedSibling._nextChangedSibling = child._nextChangedSibling;
+    } else if (this._firstChangedChild === child) {
+      this._firstChangedChild = child._nextChangedSibling;
+    }
+
+    if (child._nextChangedSibling !== null) {
+      child._nextChangedSibling._previousChangedSibling = child._previousChangedSibling;
+    } else if (this._lastChangedChild === child) {
+      this._lastChangedChild = child._previousChangedSibling;
+    }
+
+    child._previousChangedSibling = child._nextChangedSibling = null;
   }
 
   private _nextInSubtree(boundary: Node3D, descend = true): Node3D | null {
