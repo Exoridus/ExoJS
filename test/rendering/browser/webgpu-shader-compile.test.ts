@@ -73,6 +73,9 @@ import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
 import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
+import spatialViewportClearWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
+import spatialCompositeWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
+import { spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 import {
@@ -114,6 +117,11 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'WebGpuMaskCompositor', source: maskCompositorWgsl },
   { name: 'WebGpuMeshRenderer (default)', source: meshShaderSource },
   { name: 'WebGpuMeshRenderer (instanced)', source: instancedMeshShaderSource },
+  // The scene module includes the native color helpers and every material pass;
+  // clear and weighted composition are the renderer's two other fixed modules.
+  { name: 'WebGpuSpatialRenderer (scene, shadows and weighted transparency)', source: spatialShaderSources.gpu },
+  { name: 'WebGpuSpatialRenderer (viewport clear)', source: spatialViewportClearWgsl },
+  { name: 'WebGpuSpatialRenderer (weighted composite)', source: spatialCompositeWgsl },
   ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
     ({ name, wgsl }) => ({ name, source: wgsl }),
   ),

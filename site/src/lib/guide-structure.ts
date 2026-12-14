@@ -497,6 +497,28 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['texture', 'render-texture', 'color'],
       },
       {
+        path: 'rendering/native-spatial',
+        kind: 'concept',
+        level: 'advanced',
+        learningGoals: [
+          'Build spatial worlds with explicit transforms, cameras and resource ownership',
+          'Compose spatial views and ordinary UI through native render textures',
+          'Choose persistent instancing and supported transparency paths for large scenes',
+        ],
+        prerequisites: ['runtime/scene-graph', 'runtime/coordinates-and-views', 'rendering/render-targets', 'rendering/color-pipeline'],
+        examples: ['spatial/hd2d-adventure', 'spatial/native-environment', 'spatial/physics-vfx-arena'],
+        apiLinks: [
+          'node3-d',
+          'camera3-d',
+          'spatial-view',
+          'geometry3-d',
+          'material3-d',
+          'instanced-mesh3-d',
+          'sprite3-d',
+          'spatial-environment',
+        ],
+      },
+      {
         path: 'rendering/retained-containers',
         kind: 'concept',
         level: 'advanced',

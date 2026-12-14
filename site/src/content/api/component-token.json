@@ -1,0 +1,87 @@
+{
+  "title": "ComponentToken",
+  "description": "Class token accepted by dimension-neutral queries and native component hosts.",
+  "symbol": "ComponentToken",
+  "kind": "type",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Class token accepted by dimension-neutral queries and native component hosts."
+      ],
+      "importLine": "import { ComponentToken } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "ComponentToken",
+          "signature": "ComponentClass<Component<ComponentNode>>",
+          "signatureTokens": [
+            {
+              "text": "ComponentClass",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Component",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/Component.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Component.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/Component.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Component.ts"
+}

@@ -12,9 +12,11 @@ const RUNTIME_PACKAGES = [
   'exojs-pathfinding',
   'exojs-physics',
   'exojs-skeleton',
+  'exojs-spatial',
   'exojs-tiled',
   'exojs-tilemap',
   'exojs-tilemap-physics',
+  'exojs-vfx',
 ] as const;
 
 const filesUnder = (directory: string, generatedExamples = false): string[] => {

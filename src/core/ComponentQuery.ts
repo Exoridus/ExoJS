@@ -1,14 +1,23 @@
-import type { Component, ComponentClass } from './Component';
+import type { Component, ComponentClass, ComponentNodeOf, ComponentToken } from './Component';
+import type { ComponentNode, ComponentNodeRuntime } from './ComponentNode';
 import type { ComponentRuntime } from './ComponentRuntime';
-import type { SceneNode } from './SceneNode';
 
 /** The component instances a {@link ComponentQuery} row carries, in the order the classes were given. */
-export type ComponentQueryComponents<T extends readonly ComponentClass[]> = {
+export type ComponentQueryComponents<T extends readonly ComponentToken[]> = {
   readonly [K in keyof T]: T[K] extends ComponentClass<infer C> ? C : never;
 };
 
+type HostIntersection<Host> = (Host extends ComponentNode ? (host: Host) => void : never) extends (host: infer Result) => void
+  ? Result
+  : never;
+
+/** Host type inferred from every component required by a query. */
+export type ComponentQueryNode<T extends readonly ComponentToken[]> = HostIntersection<
+  T[number] extends ComponentClass<infer C> ? ComponentNodeOf<C> : never
+>;
+
 /** One {@link ComponentQuery} match: the node, then its components in query order. */
-export type ComponentQueryRow<T extends readonly ComponentClass[]> = readonly [SceneNode, ...ComponentQueryComponents<T>];
+export type ComponentQueryRow<T extends readonly ComponentToken[]> = readonly [ComponentQueryNode<T>, ...ComponentQueryComponents<T>];
 
 const staleIterationError = (): Error =>
   new Error(
@@ -20,8 +29,8 @@ const staleIterationError = (): Error =>
 interface QueryFilter {
   readonly active: boolean;
   readonly enabled: boolean;
-  readonly without: readonly ComponentClass[];
-  readonly where: ((node: SceneNode, components: readonly Component[]) => boolean) | null;
+  readonly without: readonly ComponentToken[];
+  readonly where: ((node: ComponentNodeRuntime, components: ReadonlyArray<Component<ComponentNode>>) => boolean) | null;
   readonly observer: ChangeCursor | null;
 }
 
@@ -34,10 +43,14 @@ interface ChangeCursor {
 
 const noFilter: QueryFilter = { active: false, enabled: false, without: [], where: null, observer: null };
 
-const sameTypes = (a: readonly ComponentClass[], b: readonly ComponentClass[]): boolean =>
+const sameTypes = (a: readonly ComponentToken[], b: readonly ComponentToken[]): boolean =>
   a.length === b.length && a.every((type, index) => type === b[index]);
 
-const spread = (invoke: (...args: unknown[]) => unknown, node: SceneNode, components: readonly Component[]): unknown => {
+const spread = (
+  invoke: (...args: unknown[]) => unknown,
+  node: ComponentNodeRuntime,
+  components: ReadonlyArray<Component<ComponentNode>>,
+): unknown => {
   switch (components.length) {
     case 1:
       return invoke(node, components[0]);
@@ -105,7 +118,7 @@ const disposedError = (): Error =>
  * scene graph: an iteration visits the nodes of the rarest requested class and
  * looks the others up on each of them.
  */
-export class ComponentQuery<T extends readonly ComponentClass[]> implements Iterable<ComponentQueryRow<T>> {
+export class ComponentQuery<T extends readonly ComponentToken[]> implements Iterable<ComponentQueryRow<T>> {
   private readonly _runtime: ComponentRuntime;
   private readonly _types: T;
   private readonly _filter: QueryFilter | null;
@@ -158,7 +171,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
    * The matches whose node carries none of `types`, by exact class like the
    * query itself. Cached per class list: the same list returns the same query.
    */
-  public without(...types: ComponentClass[]): ComponentQuery<T> {
+  public without(...types: ComponentToken[]): ComponentQuery<T> {
     const without = [...(this._filter?.without ?? []), ...types];
 
     this._withoutQueries ??= [];
@@ -182,7 +195,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
    * keep the predicate free of side effects: it runs for every candidate of
    * every pass and of {@link size}.
    */
-  public where(predicate: (node: SceneNode, ...components: ComponentQueryComponents<T>) => boolean): ComponentQuery<T> {
+  public where(predicate: (node: ComponentQueryNode<T>, ...components: ComponentQueryComponents<T>) => boolean): ComponentQuery<T> {
     const invoke = predicate as unknown as (...args: unknown[]) => unknown;
     const previous = this._filter?.where ?? null;
 
@@ -256,7 +269,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
    * arguments in query order. Allocates no row per match, which makes it the
    * form for per-frame loops.
    */
-  public forEach(callback: (node: SceneNode, ...components: ComponentQueryComponents<T>) => void): void {
+  public forEach(callback: (node: ComponentQueryNode<T>, ...components: ComponentQueryComponents<T>) => void): void {
     const invoke = callback as unknown as (...args: unknown[]) => void;
 
     this._visit((node, components) => {
@@ -265,7 +278,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
   }
 
   /** Whether this query was made for exactly `types`. @internal */
-  public _matches(types: readonly ComponentClass[]): boolean {
+  public _matches(types: readonly ComponentToken[]): boolean {
     if (types.length !== this._types.length) {
       return false;
     }
@@ -283,7 +296,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
    * Visit every match with a component array reused across matches - only the
    * synchronous callers that never keep it use this.
    */
-  private _visit(visit: (node: SceneNode, components: readonly Component[]) => void, consume: boolean): void {
+  private _visit(visit: (node: ComponentNodeRuntime, components: ReadonlyArray<Component<ComponentNode>>) => void, consume: boolean): void {
     const runtime = this._assertLive();
     const stamp = runtime.stamp;
     const driver = this._driver(runtime);
@@ -297,7 +310,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
     }
 
     const types = this._types;
-    const components: Component[] = new Array<Component>(types.length);
+    const components: Array<Component<ComponentNode>> = new Array<Component<ComponentNode>>(types.length);
 
     // A snapshot of the driver's members would cost an array per call; the
     // stamp check below gives the same "candidates as of the start" view, and a
@@ -326,7 +339,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
     }
   }
 
-  private _row(runtime: ComponentRuntime, node: SceneNode, stamp: number): ComponentQueryRow<T> | null {
+  private _row(runtime: ComponentRuntime, node: ComponentNodeRuntime, stamp: number): ComponentQueryRow<T> | null {
     const types = this._types;
     const row: unknown[] = [node];
 
@@ -340,7 +353,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
       row.push(component);
     }
 
-    if (this._filter !== null && !this._accepts(runtime, node, row.slice(1) as Component[], stamp)) {
+    if (this._filter !== null && !this._accepts(runtime, node, row.slice(1) as Array<Component<ComponentNode>>, stamp)) {
       return null;
     }
 
@@ -348,7 +361,12 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
   }
 
   /** Whether a candidate carrying every requested class passes this query's filters. */
-  private _accepts(runtime: ComponentRuntime, node: SceneNode, components: readonly Component[], stamp: number): boolean {
+  private _accepts(
+    runtime: ComponentRuntime,
+    node: ComponentNodeRuntime,
+    components: ReadonlyArray<Component<ComponentNode>>,
+    stamp: number,
+  ): boolean {
     const filter = this._filter!;
 
     if (filter.active || filter.enabled) {
@@ -392,8 +410,8 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
   }
 
   /** The smallest index among the requested classes, or `null` when one of them has no member at all. */
-  private _driver(runtime: ComponentRuntime): ReadonlySet<SceneNode> | null {
-    let smallest: ReadonlySet<SceneNode> | null = null;
+  private _driver(runtime: ComponentRuntime): ReadonlySet<ComponentNodeRuntime> | null {
+    let smallest: ReadonlySet<ComponentNodeRuntime> | null = null;
 
     for (const type of this._types) {
       const nodes = runtime.nodesOf(type);
@@ -419,7 +437,7 @@ export class ComponentQuery<T extends readonly ComponentClass[]> implements Iter
   }
 }
 
-const isNews = (observer: ChangeCursor, components: readonly Component[]): boolean => {
+const isNews = (observer: ChangeCursor, components: ReadonlyArray<Component<ComponentNode>>): boolean => {
   const { seen, watch } = observer;
 
   if (watch === null) {

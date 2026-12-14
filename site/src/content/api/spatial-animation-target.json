@@ -1,0 +1,282 @@
+{
+  "title": "SpatialAnimationTarget",
+  "description": "Native AnimationPose target for a spatial transform. The ordinary animation controller/system owns scheduling, state transitions and layering. Quaternion values are normalized once after the complete pose, before controller events. Register a controller with AnimationSystem using this explicit target. The caller owns that controller and removes/destroys it with the borrowed node.",
+  "symbol": "SpatialAnimationTarget",
+  "kind": "class",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 1,
+    "methods": 2,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Native AnimationPose target for a spatial transform. The ordinary animation controller/system owns scheduling, state transitions and layering. Quaternion values are normalized once after the complete pose, before controller events. Register a controller with AnimationSystem using this explicit target. The caller owns that controller and removes/destroys it with the borrowed node."
+      ],
+      "importLine": "import { SpatialAnimationTarget } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(node: Node3D, clock?: \"fixed\" | \"frame\"): SpatialAnimationTarget",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "node",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Node3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "clock",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialAnimationTarget",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "node",
+              "type": "Node3D",
+              "optional": false
+            },
+            {
+              "name": "clock",
+              "type": "\"fixed\" | \"frame\"",
+              "optional": true
+            }
+          ],
+          "returnType": "SpatialAnimationTarget",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "animationApplied",
+          "signature": "animationApplied(): void",
+          "signatureTokens": [
+            {
+              "text": "animationApplied",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Called after the system's evaluators wrote their poses, before controller events are dispatched. Shared targets are finalized once per pass. Manual controller updates and evaluations call this immediately. Derive world transforms and attached nodes here so events observe the final pose."
+        },
+        {
+          "name": "resolveAnimationChannel",
+          "signature": "resolveAnimationChannel(path: string): AnimationChannel | undefined",
+          "signatureTokens": [
+            {
+              "text": "resolveAnimationChannel",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationChannel",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "AnimationChannel | undefined",
+          "description": "The channel for path, or undefined to fall back to property-path resolution."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "animationClock",
+          "signature": "animationClock: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "animationClock",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A target with its own finalizer declares the clock that owns its pose."
+        },
+        {
+          "name": "node",
+          "signature": "node: Node3D",
+          "signatureTokens": [
+            {
+              "text": "node",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Node3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/animation/SpatialAnimationTarget.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/animation/SpatialAnimationTarget.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/animation/SpatialAnimationTarget.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/animation/SpatialAnimationTarget.ts"
+}

@@ -69,6 +69,7 @@
                         '@codexo/exojs/tilemap-physics': tilemapPhysicsEntry,
                         '@codexo/exojs/lighting': lightingEntry,
                         '@codexo/exojs/pathfinding': pathfindingEntry,
+                        '@codexo/exojs/spatial': './vendor/exojs/esm/spatial/index.js?no-cache=' + noCache,
                         '@codexo/exojs/vfx': './vendor/exojs/esm/vfx/index.js?no-cache=' + noCache,
                         '@codexo/exojs/skeleton': './vendor/exojs/esm/skeleton/index.js?no-cache=' + noCache,
                         '@codexo/exojs/skeleton/spine': './vendor/exojs/esm/skeleton/spine.js?no-cache=' + noCache,
@@ -90,6 +91,8 @@
                         '@examples/graphics-lab': './examples/shared/graphics-lab.js?no-cache=' + noCache,
                         '@examples/terrain-noise': './examples/shared/terrain-noise.js?no-cache=' + noCache,
                         '@examples/gallery-transitions': './examples/shared/gallery-transitions.js?no-cache=' + noCache,
+                        '@examples/vfx-scene': './examples/shared/vfx-scene.js?no-cache=' + noCache,
+                        '@examples/spatial-showcase': './examples/shared/spatial-showcase.js?no-cache=' + noCache,
                         './worker-streamed-terrain.worker.ts?worker': './examples/tilemap/worker-streamed-terrain.worker.js?no-cache=' + noCache,
                     },
                 };
@@ -189,7 +192,7 @@
                         if (!modules || typeof modules !== 'object' || Array.isArray(modules)) throw new Error('Invalid edited helper snapshot.');
 
                         Object.keys(importMap.imports).forEach(function (alias) {
-                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions' && alias !== '@examples/graphics-lab') return;
+                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions' && alias !== '@examples/graphics-lab' && alias !== '@examples/vfx-scene' && alias !== '@examples/spatial-showcase') return;
                             var path = 'shared/' + alias.slice('@examples/'.length) + '.ts';
                             if (!Object.prototype.hasOwnProperty.call(modules, path)) return;
                             if (typeof modules[path] !== 'string') throw new Error('Invalid edited helper source: ' + path);

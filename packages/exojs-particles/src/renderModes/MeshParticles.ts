@@ -217,7 +217,7 @@ export class MeshParticles extends ParticleRenderMode {
    * caller's {@link mesh} reduced to `(x, y, u, v)` per vertex, keeping its
    * topology and index list. Owned by this mode and disposed with it.
    */
-  public override readonly vertexGeometry: Geometry;
+  declare public readonly vertexGeometry: Geometry;
 
   /** Per-instance layout, byte-identical to the quad's and to the compute output. */
   public readonly dataLayout = new ParticleBufferLayout({

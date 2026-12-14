@@ -106,7 +106,7 @@ export class SceneScope<Data = unknown> {
 
     // Components attached while the scene was being constructed join now;
     // later arrivals create the runtime themselves.
-    if (scene.root._componentNodes > 0 || (scene._peekUI()?._componentNodes ?? 0) > 0) {
+    if (scene.root._componentNodes > 0 || (scene._peekUI()?._componentNodes ?? 0) > 0 || scene._hasAttachedComponents()) {
       this.componentRuntime(true);
     }
   }
@@ -140,6 +140,8 @@ export class SceneScope<Data = unknown> {
     if (ui !== null) {
       runtime.attachSubtree(ui);
     }
+
+    this.scene._attachComponentRoots(runtime);
 
     return runtime;
   }

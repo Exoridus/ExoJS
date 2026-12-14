@@ -19,6 +19,7 @@ it('snapshots only supported editable helpers without retaining the caller recor
   expect(isEditableSharedFile(null)).toBe(false);
   expect(isEditableSharedFile('shared/graphics-lab.ts')).toBe(true);
   expect(isEditableSharedFile('shared/vfx-scene.ts')).toBe(true);
+  expect(isEditableSharedFile('shared/spatial-showcase.ts')).toBe(true);
 });
 
 const loadPreview = (snapshot: string | null) => {
@@ -66,6 +67,8 @@ it('maps edited shared helpers to preview-owned modules and releases their URLs 
       'shared/terrain-noise.ts': 'export const noise = 7;',
       'shared/gallery-transitions.ts': 'export const transition = "edited";',
       'shared/graphics-lab.ts': 'export const lab = "edited";',
+      'shared/vfx-scene.ts': 'export const effect = "edited";',
+      'shared/spatial-showcase.ts': 'export const world = "edited";',
       'tilemap/worker-streamed-terrain.worker.ts': 'throw new Error("read only");',
     }),
   );
@@ -74,10 +77,15 @@ it('maps edited shared helpers to preview-owned modules and releases their URLs 
   expect(preview.imports['@examples/terrain-noise']).toContain('./examples/shared/terrain-noise.js');
   expect(preview.imports['@examples/gallery-transitions']).toMatch(/^blob:/);
   expect(preview.imports['@examples/graphics-lab']).toMatch(/^blob:/);
-  expect(preview.blobs.size).toBe(3);
+  expect(preview.imports['@examples/vfx-scene']).toMatch(/^blob:/);
+  expect(preview.imports['@examples/spatial-showcase']).toMatch(/^blob:/);
+  expect(preview.blobs.size).toBe(5);
   const runtime = await preview.blobs.get(preview.imports['@examples/runtime']!)!.text();
   expect(runtime).toContain('import.meta.url = "https://example.test/ExoJS/examples/shared/runtime.js?no-cache=1";');
   expect(runtime).toContain('export const edited = true;');
+  const spatial = await preview.blobs.get(preview.imports['@examples/spatial-showcase']!)!.text();
+  expect(spatial).toContain('import.meta.url = "https://example.test/ExoJS/examples/shared/spatial-showcase.js?no-cache=1";');
+  expect(spatial).toContain('export const world = "edited";');
   expect(preview.imports['./worker-streamed-terrain.worker.ts?worker']).toContain('./examples/tilemap/worker-streamed-terrain.worker.js');
   expect(preview.storage.removeItem).toHaveBeenCalledExactlyOnceWith('edited');
   preview.events.get('pagehide')!();
