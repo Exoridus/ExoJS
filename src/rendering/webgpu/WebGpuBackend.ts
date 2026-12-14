@@ -125,6 +125,8 @@ type ReusableColorAttachment = Omit<GPURenderPassColorAttachment, 'resolveTarget
 interface ManagedWebGpuTextureState {
   texture: GPUTexture;
   view: GPUTextureView;
+  /** Single-mip base view for color attachments when `mipLevelCount > 1`. */
+  attachmentView: GPUTextureView | null;
   sampler: GPUSampler;
   /**
    * Sampling state `sampler` was resolved for. Tracked separately from
@@ -311,9 +313,9 @@ export class WebGpuBackend implements RenderBackend {
   private readonly _backdropBlendCompositor: WebGpuBackdropBlendCompositor = new WebGpuBackdropBlendCompositor();
   private _backdropBlendCompositorConnected = false;
   /** Mipmap resources are format-specific because the render pipeline target is. */
-  private readonly _mipmapResources: Map<GPUTextureFormat, MipmapResources> = new Map<GPUTextureFormat, MipmapResources>();
+  private readonly _mipmapResources: Map<string, MipmapResources> = new Map<string, MipmapResources>();
   /** Copy pipelines that seed fresh multisample storage from a target's existing resolved contents. */
-  private readonly _multisampleCopyResources = new Map<GPUTextureFormat, MipmapResources>();
+  private readonly _multisampleCopyResources = new Map<string, MipmapResources>();
   /**
    * The upload-time alpha normalization pass, created with the device and reset
    * with it: its staging textures, pipeline and uniform buffers all belong to one
@@ -1737,7 +1739,7 @@ export class WebGpuBackend implements RenderBackend {
     let resolveTarget: GPUTextureView | undefined;
 
     if (multi !== null) {
-      view = this._syncTexture(multi.attachment(index)).view;
+      view = this._getColorAttachmentView(this._syncTexture(multi.attachment(index)));
     } else if (renderTarget === this._rootRenderTarget) {
       view = this.context.getCurrentTexture().createView();
     } else if (renderTarget instanceof RenderTexture) {
@@ -1752,7 +1754,7 @@ export class WebGpuBackend implements RenderBackend {
         resolveTarget = multisample.resolveView;
       } else {
         this._releaseMultisampleColor(state);
-        view = state.view;
+        view = this._getColorAttachmentView(state);
       }
     } else {
       throw new Error('WebGPU currently supports only root targets, RenderTexture and MultiRenderTarget targets.');
@@ -2224,12 +2226,16 @@ export class WebGpuBackend implements RenderBackend {
   public _beginRetainedCapture(set: RetainedInstructionSet): void {
     this._renderer?.flush();
 
-    let bundle = set.ownedBundle instanceof WebGpuRetainedGroupBundle ? set.ownedBundle : null;
+    const owned = set.ownedBundle;
+    let bundle = owned instanceof WebGpuRetainedGroupBundle && this._retainedBundles.has(owned) ? owned : null;
 
     if (bundle === null) {
-      // A bundle from another backend (backend switch): release it before
-      // claiming ownership, so the old backend's GPU memory is not leaked.
-      set.ownedBundle?.destroy?.();
+      // Only destroy a foreign bundle when switching backend types; a live
+      // WebGpuRetainedGroupBundle belonging to another Application's device
+      // stays owned by its backend and is released when that backend destroys.
+      if (!(owned instanceof WebGpuRetainedGroupBundle)) {
+        owned?.destroy?.();
+      }
 
       bundle = new WebGpuRetainedGroupBundle(this._accountant, released => this._retainedBundles.delete(released));
       this._retainedBundles.add(bundle);
@@ -2339,7 +2345,12 @@ export class WebGpuBackend implements RenderBackend {
 
       const payload = instruction.payload as WebGpuRetainedBatchPayload | null;
 
-      if (payload === null || typeof payload !== 'object' || !(payload.bundle instanceof WebGpuRetainedGroupBundle)) {
+      if (
+        payload === null ||
+        typeof payload !== 'object' ||
+        !(payload.bundle instanceof WebGpuRetainedGroupBundle) ||
+        !this._retainedBundles.has(payload.bundle)
+      ) {
         return false;
       }
 
@@ -3378,6 +3389,7 @@ export class WebGpuBackend implements RenderBackend {
       state = {
         texture: attachment.texture,
         view: attachment.sampleView,
+        attachmentView: null,
         sampler,
         samplerKey: this._samplerKey(texture.scaleMode, texture.wrapMode, true),
         version: texture.version,
@@ -3477,6 +3489,7 @@ export class WebGpuBackend implements RenderBackend {
     return {
       texture: gpuTexture,
       view,
+      attachmentView: null,
       sampler,
       samplerKey: this._samplerKey(texture.scaleMode, texture.wrapMode, nonFilterable),
       version: -1,
@@ -3823,6 +3836,7 @@ export class WebGpuBackend implements RenderBackend {
 
         state.texture = resizedTexture;
         state.view = resizedTexture.createView();
+        state.attachmentView = null;
         state.binding.view = state.view;
         state.width = texture.width;
         state.height = texture.height;
@@ -3839,7 +3853,7 @@ export class WebGpuBackend implements RenderBackend {
         // guarantees it is a `DataTextureFormat`, so restore that type here.
         const format: DataTextureFormat = texture.format;
         const formatInfo = webgpuDataTextureFormat(format);
-        const region = texture._consumeDirtyRegion();
+        const region = texture._consumeDirtyRegion(state.version);
         const isFullUpload = region === null || region.full || !state.hasContent;
 
         if (isFullUpload) {
@@ -4536,9 +4550,24 @@ export class WebGpuBackend implements RenderBackend {
     this._accountant.recordQueueSubmission();
   }
 
+  /** Single-mip base color attachment view required by WebGPU when `mipLevelCount > 1`. */
+  private _getColorAttachmentView(state: ManagedWebGpuTextureState): GPUTextureView {
+    if (state.mipLevelCount <= 1) {
+      return state.view;
+    }
+
+    if (state.attachmentView === null) {
+      state.attachmentView = state.texture.createView({ baseMipLevel: 0, mipLevelCount: 1 });
+    }
+
+    return state.attachmentView;
+  }
+
   private _getMipmapResources(format: GPUTextureFormat, sampleCount = 1): MipmapResources {
+    const filterable = format !== 'rgba32float' || this._deviceFeatureEnabled('float32-filterable');
+    const cacheKey = filterable ? format : `${format}:nearest`;
     const cache = sampleCount === 1 ? this._mipmapResources : this._multisampleCopyResources;
-    const existing = cache.get(format);
+    const existing = cache.get(cacheKey);
 
     if (existing !== undefined) {
       return existing;
@@ -4555,14 +4584,14 @@ export class WebGpuBackend implements RenderBackend {
           binding: 0,
           visibility: GPUShaderStage.FRAGMENT,
           texture: {
-            sampleType: 'float',
+            sampleType: filterable ? 'float' : 'unfilterable-float',
           },
         },
         {
           binding: 1,
           visibility: GPUShaderStage.FRAGMENT,
           sampler: {
-            type: 'filtering',
+            type: filterable ? 'filtering' : 'non-filtering',
           },
         },
       ],
@@ -4593,15 +4622,16 @@ export class WebGpuBackend implements RenderBackend {
       },
       multisample: { count: sampleCount },
     });
+    const filterMode: GPUFilterMode = filterable ? 'linear' : 'nearest';
     const sampler = this.device.createSampler({
       label: 'backend:mipmap-sampler',
-      minFilter: 'linear',
-      magFilter: 'linear',
+      minFilter: filterMode,
+      magFilter: filterMode,
       mipmapFilter: 'nearest',
     });
     const resources: MipmapResources = { bindGroupLayout, pipeline, sampler };
 
-    cache.set(format, resources);
+    cache.set(cacheKey, resources);
 
     return resources;
   }

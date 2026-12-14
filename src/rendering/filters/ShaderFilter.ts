@@ -380,8 +380,23 @@ export class ShaderFilter<
   private readonly _uniformsView: unknown;
   private readonly _uniformBlocksView: unknown;
 
-  private _glslPass: ShaderFilterPass | null = null;
-  private _wgslPass: ShaderFilterPass | null = null;
+  private _glslPassRef: WeakRef<ShaderFilterPass> | null = null;
+  private _wgslPassRef: WeakRef<ShaderFilterPass> | null = null;
+  /**
+   * Per-backend pass cache so one filter instance shared across multiple live
+   * Applications keeps isolated GL/WebGPU pipelines and buffers per owner.
+   * Keyed weakly by backend so destroyed backends and their passes are never pinned.
+   */
+  private readonly _passesByBackend = new WeakMap<RenderBackend, ShaderFilterPass>();
+  private readonly _trackedPasses = new Set<WeakRef<ShaderFilterPass>>();
+
+  private get _glslPass(): ShaderFilterPass | null {
+    return this._glslPassRef?.deref() ?? null;
+  }
+
+  private get _wgslPass(): ShaderFilterPass | null {
+    return this._wgslPassRef?.deref() ?? null;
+  }
 
   public constructor(options: ShaderFilterOptions<F, B> = {}) {
     super();
@@ -494,10 +509,23 @@ export class ShaderFilter<
   public override destroy(): void {
     super.destroy();
 
-    this._glslPass?.destroy();
-    this._wgslPass?.destroy();
-    this._glslPass = null;
-    this._wgslPass = null;
+    for (const ref of this._trackedPasses) {
+      const pass = ref.deref();
+
+      if (pass !== undefined) {
+        if (pass === this._glslPass) {
+          this._glslPassRef = null;
+        } else if (pass === this._wgslPass) {
+          this._wgslPassRef = null;
+        }
+
+        pass.destroy();
+      }
+    }
+
+    this._trackedPasses.clear();
+    this._glslPassRef = null;
+    this._wgslPassRef = null;
 
     for (const key of Object.keys(this._uniforms)) {
       delete this._uniforms[key];
@@ -518,6 +546,14 @@ export class ShaderFilter<
    * each keeps its own pass.
    */
   private _attach(backend: RenderBackend): ShaderFilterPass {
+    const existing = this._passesByBackend.get(backend);
+
+    if (existing !== undefined) {
+      return existing;
+    }
+
+    let pass: ShaderFilterPass;
+
     if (backend.backendType === RenderBackendType.WebGpu) {
       const wgsl = this._shader._resolveWgsl(filterUniformGroup);
 
@@ -525,16 +561,29 @@ export class ShaderFilter<
         throw new ShaderFilterBackendError(RenderBackendType.WebGpu, 'wgsl');
       }
 
-      return (this._wgslPass ??= new WebGpuShaderFilterPass(wgsl, this._bindings));
+      pass = new WebGpuShaderFilterPass(wgsl, this._bindings);
+      this._wgslPassRef = new WeakRef(pass);
+    } else {
+      const glsl = this._shader._resolveGlsl();
+
+      if (glsl === null) {
+        throw new ShaderFilterBackendError(backend.backendType, 'glsl');
+      }
+
+      pass = new WebGl2ShaderFilterPass(glsl.vertex ?? defaultGlslVertexSource, glsl.fragment, this._bindings);
+      this._glslPassRef = new WeakRef(pass);
     }
 
-    const glsl = this._shader._resolveGlsl();
-
-    if (glsl === null) {
-      throw new ShaderFilterBackendError(backend.backendType, 'glsl');
+    for (const ref of this._trackedPasses) {
+      if (ref.deref() === undefined) {
+        this._trackedPasses.delete(ref);
+      }
     }
 
-    return (this._glslPass ??= new WebGl2ShaderFilterPass(glsl.vertex ?? defaultGlslVertexSource, glsl.fragment, this._bindings));
+    this._passesByBackend.set(backend, pass);
+    this._trackedPasses.add(new WeakRef(pass));
+
+    return pass;
   }
 
   private _assertRawUniforms(): void {
