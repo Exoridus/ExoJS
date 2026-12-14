@@ -12,6 +12,7 @@ import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import type { SamplingProfileNode } from '../webgpu/heapSamplingCommands';
 import type { GraphicsBenchmarkOptions, GraphicsHeapUsage } from './benchmarkCommands';
+import { assertNativeGraphicsAdapter, graphicsBrowserArguments } from './browserProfile';
 import { type GraphicsBufferTrafficCounts, graphicsBufferTrafficDelta, observeGraphicsBufferTraffic } from './bufferTrafficCounters';
 import { type GraphicsCompilationCounts, observeGraphicsCompilations } from './compilationCounters';
 import { type GraphicsGeometryWorkCounts, graphicsGeometryWorkDelta, observeGraphicsGeometryWork } from './geometryWorkCounters';
@@ -128,6 +129,7 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
     throw new Error('Graphics benchmark backend creation failed', { cause: error });
   });
   const backendInitializationMs = performance.now() - backendStarted;
+  let backendDestroyed = false;
   let restoreCompilations = (): void => {};
   let restoreBufferTraffic = (): void => {};
   let restorePackCache = (): void => {};
@@ -165,6 +167,10 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
             version: String(backend.context.getParameter(backend.context.VERSION)),
           };
         })();
+
+    if (options.browserProfile === 'native') {
+      assertNativeGraphicsAdapter(identity);
+    }
 
     if (gpu) {
       try {
@@ -232,6 +238,7 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
           regionTexture?.destroy();
         } finally {
           try {
+            backendDestroyed = true;
             backend.destroy();
           } finally {
             geometryWork.restore();
@@ -460,6 +467,7 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
         developmentChecks: __DEV__,
         workloadDefinition: workload,
         browser: navigator.userAgent,
+        browserArguments: graphicsBrowserArguments(name, options.browserProfile),
         adapter: identity,
         target: {
           kind: 'offscreen-render-texture',
@@ -552,7 +560,13 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
       try {
         restoreBufferTraffic();
       } finally {
-        restoreCompilations();
+        try {
+          restoreCompilations();
+        } finally {
+          if (!backendDestroyed) {
+            backend.destroy();
+          }
+        }
       }
     }
   }
