@@ -234,9 +234,7 @@ export class RetainedInstructionSet {
 
   /** Abandon an in-flight recording (exception unwind): the set stays invalid. */
   public abortRecording(): void {
-    this._recording = false;
-    this._hasRecording = false;
-    this._instructions.length = 0;
+    this.invalidate();
   }
 
   /**
@@ -245,6 +243,7 @@ export class RetainedInstructionSet {
    * the next recording - no realloc churn under motion-stop/start.
    */
   public invalidate(): void {
+    this._backend = null;
     this._hasRecording = false;
     this._recording = false;
     this._instructions.length = 0;
