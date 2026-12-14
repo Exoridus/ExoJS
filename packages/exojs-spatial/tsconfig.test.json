@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": ["./tsconfig.json", "@codexo/exojs-config/typescript/package-test.json"],
+  "include": ["test/**/*", "../../src/typings.d.ts"],
+  "exclude": ["dist", "node_modules"]
+}

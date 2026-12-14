@@ -1,0 +1,532 @@
+{
+  "title": "SpatialPlane",
+  "description": "An explicit local coordinate mapping for a planar simulation, field or effect. Angles are radians.",
+  "symbol": "SpatialPlane",
+  "kind": "class",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 1,
+    "methods": 4,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "An explicit local coordinate mapping for a planar simulation, field or effect. Angles are radians."
+      ],
+      "importLine": "import { SpatialPlane } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(axes?: SpatialPlaneAxes, scale?: number, origin?: Vector3Like): SpatialPlane",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "axes",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialPlaneAxes",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "scale",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "origin",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialPlane",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "axes",
+              "type": "SpatialPlaneAxes",
+              "optional": true
+            },
+            {
+              "name": "scale",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "origin",
+              "type": "Vector3Like",
+              "optional": true
+            }
+          ],
+          "returnType": "SpatialPlane",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "angle",
+          "signature": "angle(rotation: QuaternionLike): number",
+          "signatureTokens": [
+            {
+              "text": "angle",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "rotation",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "QuaternionLike",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "rotation",
+              "type": "QuaternionLike",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Inverse rotation mapping; refuses a rotation that tilts outside this plane."
+        },
+        {
+          "name": "rotation",
+          "signature": "rotation(angle: number, out?: Quaternion): Quaternion",
+          "signatureTokens": [
+            {
+              "text": "rotation",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "angle",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Quaternion",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Quaternion",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "angle",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Quaternion",
+              "optional": true
+            }
+          ],
+          "returnType": "Quaternion",
+          "description": "Positive planar rotation follows the ordered basis: XY +Z, XZ -Y, YZ +X."
+        },
+        {
+          "name": "toPlanar",
+          "signature": "toPlanar(point: Vector3Like, out?: Vector): Vector",
+          "signatureTokens": [
+            {
+              "text": "toPlanar",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "point",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "point",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Vector",
+              "optional": true
+            }
+          ],
+          "returnType": "Vector",
+          "description": "Drop the explicitly selected elevation axis. No true three-dimensional simulation is implied."
+        },
+        {
+          "name": "toSpatial",
+          "signature": "toSpatial(point: PointLike, out?: Vector3, elevation?: number): Vector3",
+          "signatureTokens": [
+            {
+              "text": "toSpatial",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "point",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "elevation",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "point",
+              "type": "PointLike",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Vector3",
+              "optional": true
+            },
+            {
+              "name": "elevation",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "Vector3",
+          "description": "Map planar coordinates and a spatial elevation into the node parent's coordinate space."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "axes",
+          "signature": "axes: SpatialPlaneAxes",
+          "signatureTokens": [
+            {
+              "text": "axes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialPlaneAxes",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "origin",
+          "signature": "origin: Readonly<Vector3Like>",
+          "signatureTokens": [
+            {
+              "text": "origin",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "scale",
+          "signature": "scale: number",
+          "signatureTokens": [
+            {
+              "text": "scale",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/integration/SpatialPlane.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/integration/SpatialPlane.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/integration/SpatialPlane.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/integration/SpatialPlane.ts"
+}

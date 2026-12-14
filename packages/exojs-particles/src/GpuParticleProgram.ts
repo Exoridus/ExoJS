@@ -99,7 +99,8 @@ const integer = (value: number, name: string, minimum: number, maximum: number):
 };
 
 const range = (value: GpuParticleRange | undefined, fallback: number, name: string, minimum = -1e20): readonly [number, number] => {
-  const pair = typeof value === 'number' || value === undefined ? [value ?? fallback, value ?? fallback] : value;
+  const resolved = value ?? fallback;
+  const pair = typeof resolved === 'number' ? [resolved, resolved] : resolved;
   const low = scalar(pair[0], name, minimum);
   const high = scalar(pair[1], name, low);
 

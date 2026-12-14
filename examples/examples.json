@@ -1913,5 +1913,47 @@
       "capabilities": ["keyboard"],
       "level": "intermediate"
     }
+  ],
+  "spatial": [
+    {
+      "slug": "hd2d-adventure",
+      "path": "spatial/hd2d-adventure.js",
+      "language": "typescript",
+      "title": "Lantern Vale — HD-2D Adventure",
+      "description": "Explore an illustrated village with spatial terrain, a traversable stone bridge, animated pixel characters, dynamic lights and directional shadows. WASD moves; B switches the upper bridge and lower river route. Right-drag orbits and the wheel zooms.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "hd2d", "shadows", "animation"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "native-environment",
+      "path": "spatial/native-environment.js",
+      "language": "typescript",
+      "title": "The Aster Conservatory",
+      "description": "Inspect a spatial conservatory with 4,096 persistent texture-array instances, native indexed geometry, transparent surfaces, lighting and two cameras sharing one scene. Pick specimens, switch projection and view native 2D content on an in-world screen.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "instancing", "picking", "multi-view"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "physics-vfx-arena",
+      "path": "spatial/physics-vfx-arena.js",
+      "language": "typescript",
+      "title": "The Aether Foundry",
+      "description": "Launch planar physics orbs through a spatial arena with moving fluid obstacles, an attached dye source and native particle effects. Fluid textures are shared directly on the GPU. Requires renderable and filterable RGBA16F support; the example validates this on startup.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "physics", "vfx", "fluid"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": [
+        "The physics and fluid simulation are explicitly planar (XZ), not general 3D physics or volumetric fluid.",
+        "Requires native renderable/filterable RGBA16F color targets on WebGL2 or WebGPU."
+      ]
+    }
   ]
 }

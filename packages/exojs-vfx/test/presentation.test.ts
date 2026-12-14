@@ -49,6 +49,37 @@ const submissions = () => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('field presentation ownership and scheduling', () => {
+  test('prepares borrowed colorized texture without simulation, sprite presentation or filter ownership', () => {
+    const { state, backend, render } = fixture();
+    const passes = submissions();
+    const fluid = new FluidField({ width: 16, height: 16, bounds: { x: 0, y: 0, width: 60, height: 40 } });
+    const display = new FluidRenderer(fluid);
+    const advance = vi.spyOn(fluid, 'execute');
+    const prepare = vi.spyOn(fluid.scalars, 'prepare');
+    const texture = display.prepareTexture(backend);
+    expect(texture).toBe(display.texture);
+    expect(texture.width).toBe(30);
+    expect(texture.height).toBe(20);
+    expect(advance).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
+    expect(passes).toHaveLength(1);
+    expect(passes[0]!.output).toBe(texture);
+    fluid.scalars.swap();
+    fluid.dye.swap();
+    display.prepareTexture(backend);
+    expect(passes[1]!.input).toBe(fluid.scalars.texture);
+    expect(passes[1]!.uniforms['uDye']).toBe(fluid.dye.texture);
+    prepare.mockClear();
+    state.lost = true;
+    expect(display.prepareTexture(backend)).toBe(texture);
+    expect(prepare).not.toHaveBeenCalled();
+    expect(passes).toHaveLength(2);
+    display.destroy();
+    expect(() => display.prepareTexture(backend)).toThrow('destroyed');
+    expect(fluid.scalars.destroyed).toBe(false);
+    fluid.destroy();
+  });
+
   test('presents the latest GPU surfaces independently of simulation and texel resolution', () => {
     const { backend, context, render } = fixture();
     const passes = submissions();

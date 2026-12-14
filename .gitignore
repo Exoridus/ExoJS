@@ -37,11 +37,18 @@ skills-lock.json
 # Anchored to the repository root: unanchored, the pattern also swallowed
 # `packages/*/docs/`, and a tracked file under an ignored directory makes every
 # `git add` of it fail, which breaks the pre-commit hook for that file.
-# The curation catalog is site data; status notes and evidence stay local.
+# The curation catalog is site data and the spatial architecture/qualification
+# guides are maintained engineering documentation; status notes and evidence stay local.
 /docs/*
 !/docs/curation/
 /docs/curation/*
 !/docs/curation/catalog.json
+!/docs/qualification/
+/docs/qualification/*
+!/docs/qualification/spatial.md
+!/docs/architecture/
+/docs/architecture/*
+!/docs/architecture/native-spatial.md
 
 # === Dotfiles: blanket-ignore, then allowlist tracked ones ===
 # Anything starting with `.` is ignored by default. Protects against tool

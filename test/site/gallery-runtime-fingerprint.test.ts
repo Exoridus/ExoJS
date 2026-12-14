@@ -82,4 +82,27 @@ describe('gallery runtime fingerprint', () => {
     writeFileSync(join(root, file), file.endsWith('package.json') ? '{"version":"0.21.0"}' : 'changed content');
     expect(getGalleryRuntimeFingerprint(root)).not.toBe(before);
   });
+
+  it.each([
+    ['exojs-spatial', 'src/index.ts'],
+    ['exojs-spatial', 'src/native.wgsl'],
+    ['exojs-spatial', 'package.json'],
+    ['exojs-vfx', 'src/index.ts'],
+    ['exojs-vfx', 'src/native.wgsl'],
+    ['exojs-vfx', 'package.json'],
+  ])('invalidates native captures when %s/%s changes', (packageName, file) => {
+    const root = fixture();
+    const packageRoot = join(root, 'packages', packageName);
+    mkdirSync(join(packageRoot, 'src'), { recursive: true });
+    writeFileSync(join(packageRoot, 'src/index.ts'), 'export const native = 1;');
+    writeFileSync(join(packageRoot, 'src/native.wgsl'), 'fn nativeValue() -> f32 { return 1.0; }');
+    writeFileSync(join(packageRoot, 'package.json'), '{"version":"0.20.0","exports":{".":"./dist/index.js"}}');
+    const before = getGalleryRuntimeFingerprint(root);
+
+    writeFileSync(
+      join(packageRoot, file),
+      file === 'package.json' ? '{"version":"0.20.0","exports":{".":"./dist/native.js"}}' : 'changed native content',
+    );
+    expect(getGalleryRuntimeFingerprint(root)).not.toBe(before);
+  });
 });

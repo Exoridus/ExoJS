@@ -911,6 +911,38 @@ export default defineConfig([
     },
   },
 
+  // Spatial matrices own sixteen coefficients; plane and ancestor arrays are
+  // indexed within fixed or explicitly maintained loop bounds, like Core math.
+  {
+    files: [
+      'packages/exojs-spatial/src/math/Matrix4.ts',
+      'packages/exojs-spatial/src/math/Box3.ts',
+      'packages/exojs-spatial/src/math/Sphere3.ts',
+      'packages/exojs-spatial/src/math/Frustum.ts',
+      'packages/exojs-spatial/src/math/Ray3.ts',
+      'packages/exojs-spatial/src/Camera3D.ts',
+      'packages/exojs-spatial/src/Node3D.ts',
+      'packages/exojs-spatial/src/Geometry3D.ts',
+      'packages/exojs-spatial/src/InstancedMesh3D.ts',
+      'packages/exojs-spatial/src/Sprite3D.ts',
+      'packages/exojs-spatial/src/TextureArray3D.ts',
+      'packages/exojs-spatial/src/DirtyRangeTracker.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // Spatial submissions validate population capacity and texture-table indices
+  // before entering either backend. The fixed uniform/instance records and
+  // prepared resource caches below are indexed only within those bounds.
+  {
+    files: ['packages/exojs-spatial/src/SpatialRenderer.ts', 'packages/exojs-spatial/src/rendering/**'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // The lighting package's geometry paths walk their own typed arrays by an
   // index they just built from the loop bounds - an alpha texel, a segment
   // quadruple, a contour point, a shadow bin. Every read is in range by

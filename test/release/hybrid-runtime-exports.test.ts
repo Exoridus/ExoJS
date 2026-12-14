@@ -22,6 +22,7 @@ import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-f
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const RUNTIME_SUBPATHS = [
+  'spatial',
   'tilemap',
   'particles',
   'audio-fx',

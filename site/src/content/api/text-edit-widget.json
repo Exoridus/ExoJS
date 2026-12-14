@@ -2115,7 +2115,7 @@
         },
         {
           "name": "hasComponent",
-          "signature": "hasComponent(type: ComponentClass): boolean",
+          "signature": "hasComponent(type: ComponentToken): boolean",
           "signatureTokens": [
             {
               "text": "hasComponent",
@@ -2134,7 +2134,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "ComponentClass",
+              "text": "ComponentToken",
               "kind": "type"
             },
             {
@@ -2153,7 +2153,7 @@
           "params": [
             {
               "name": "type",
-              "type": "ComponentClass",
+              "type": "ComponentToken",
               "optional": false
             }
           ],

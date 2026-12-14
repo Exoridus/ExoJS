@@ -1,0 +1,137 @@
+# Native spatial production architecture
+
+This document records the implemented architecture. The public guide is [`native-spatial.mdx`](../../site/src/content/guide/rendering/native-spatial.mdx), the executable examples are in [`examples/spatial`](../../examples/spatial), and the reproducible qualification procedure is [`docs/qualification/spatial.md`](../qualification/spatial.md). Research code remains in its original branches; it is not an engine runtime dependency.
+
+## Decisions and boundaries
+
+| Concern                       | Implemented decision                                                                                                                               | Reason and consequence                                                                                                                                                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package                       | Optional `@codexo/exojs/spatial`, implemented in the private workspace module `packages/exojs-spatial` and shipped in the existing Core package    | Matches native physics, lighting and VFX packaging. Importing ordinary Core does not import the spatial entry or its shaders.                                                                                             |
+| Dimensionality                | Dedicated `Node3D`, `Transform3D`, `Camera3D`, `Mesh3D` and `Sprite3D`; existing 2D names and aliases remain                                       | No optional Z, universal transform, automatic promotion or widened 2D GPU record. Runtime admission guards cover untyped JavaScript callers.                                                                              |
+| Application and scene         | Existing `Application`, `Scene`, systems, Loader and native UI                                                                                     | Spatial rendering adds a world root and a native view, not another application loop or scene runtime.                                                                                                                     |
+| Components                    | Dimension-neutral structural component-owner contracts; `Component` retains its existing default 2D owner type                                     | A spatial component opts into `Component<Node3D>`. An explicitly attached spatial component root participates in existing scene scheduling and queries. The optional root map is absent from ordinary 2D scene instances. |
+| Rendering                     | Existing WebGL2/WebGPU backend, device, command/pass coordination, texture resources, color helpers and output transform                           | No embedded engine, extra GPU device, context or canvas. Three.js is only an optional external benchmark reference.                                                                                                       |
+| Geometry                      | Indexed spatial position, normal, UV and color layout, plus declared custom float attributes                                                       | Spatial meshes do not use 2D vertex layouts or painter-order semantics. Ordinary nodes and data-oriented populations share the native execution paths.                                                                    |
+| GPU population                | Persistent camera-independent 96-byte instance records and compact view-dependent slot streams                                                     | Static camera movement does not upload world transforms. Renderer-level global sort scratch is allocated only when sorting is required.                                                                                   |
+| Backend strategy              | WebGL2 floating-point texture storage; WebGPU storage buffers and aligned draw controls                                                            | The portable contract does not require identical backend implementations. Both paths support precise dirty records.                                                                                                       |
+| Transparency                  | Opaque/cutout depth writes, globally sorted transparency, optional approximate weighted blended OIT                                                | Sorted objects cannot exactly order every intersecting surface. WBOIT is explicitly approximate, with capability-dependent reported fallbacks.                                                                            |
+| Lighting                      | Hemisphere ambient, one directional light, up to eight point lights, emissive/specular surfaces, distance fog, one filtered directional shadow map | A coherent initial spatial material model. Existing 2D lighting retains its dimensional meaning. No claim of full PBR, image-based lighting or cascaded shadows.                                                          |
+| Cross-dimensional composition | Native textures and render textures, explicit views and coordinate conversion                                                                      | 3D beneath 2D UI, embedded previews, multiple views and 2D content on spatial surfaces share native resources.                                                                                                            |
+| Physics and VFX               | Explicit XY/XZ/YZ adapters and borrowed native field/texture resources                                                                             | Existing 2D simulation is presented in a spatial plane. This is not a new 3D physics or volumetric fluid solver.                                                                                                          |
+
+## Scene, transformation and numerical contracts
+
+`Node3D` uses an intrusive child hierarchy, direct parenting of renderable nodes, lazy transform propagation and root change epochs. Moving a parent invalidates the affected world transforms. Reparenting keeps the local pose; callers that need a preserved world pose explicitly convert through the new parent's inverse. Mixed 2D/3D parenting is rejected before either hierarchy changes.
+
+`Transform3D` contains position, quaternion rotation, scale and origin. It has no shared storage or conversion relationship with `Transform2D`. The CPU math uses double-precision matrix coefficients; GPU instance data uses validated finite float values. GPU float limits still apply to extreme world coordinates. A numerically representable CPU result is not a promise that an equally extreme GPU scene is useful.
+
+The spatial convention is right-handed, with +Y up and a camera looking along local -Z. Spatial rotations are radians. The matrix API is column-major. Perspective/orthographic projection and frustum extraction use the selected backend's depth interval: WebGL2 `[-1, 1]`, WebGPU `[0, 1]`. Viewports and input conversions use explicit surface dimensions. Camera world-to-screen conversion reports clipping separately from the computed output coordinates.
+
+The math tests use analytic references independent of the implementation: composition and inversion, nonuniform scaling/reflection, singular rejection, ray/plane/triangle/sphere intersections, nested hierarchy movement, camera projection/unprojection and backend frustum boundaries. Scaled intersection algorithms avoid intermediate overflow/underflow for finite extreme inputs. Singular inversion rejects atomically. Camera aiming and orbiting account for the actual optical origin, including nonzero transform origins and parents.
+
+## Resource ownership
+
+| Resource or relationship                                | Owner and disposal behavior                                                                                                                                                                                                   |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node hierarchy                                          | Parent owns child hierarchy and components. Destroy is idempotent and preserves teardown progress when a callback throws.                                                                                                     |
+| Explicit mesh geometry and material                     | Borrowed. Destroy the shared resource only after its consumers are finished.                                                                                                                                                  |
+| Implicit mesh/sprite default material                   | Owned by that node. Replacing it releases that original owned material; a supplied replacement is borrowed.                                                                                                                   |
+| Texture, texture region, spritesheet and render texture | Existing native ownership rules. Spatial use borrows the resource and observes changes/disposal.                                                                                                                              |
+| Spatial shader                                          | Caller-owned, shared immutable shader identity. Explicit destruction invalidates native program/module/pipeline caches and borrowing material state. Destroying a material does not destroy another material's shared shader. |
+| Native geometry/instance copies                         | Each `SpatialRenderer` owns and accounts for its copies, and subscribes to source disposal. Multiple renderer owners may use the same source.                                                                                 |
+| `SpatialView` defaults                                  | Owns its default camera, depth render target and display. A supplied camera or target remains borrowed.                                                                                                                       |
+| Scene component root                                    | `attachComponentRoot` borrows; `scene.track(root)` supplies explicit scene lifetime ownership.                                                                                                                                |
+| Prefab instances                                        | Own independent node hierarchies and borrow shared prefab resources. The asset scope must outlive the instances.                                                                                                              |
+| Planar physics and field adapters                       | Borrow their bodies, nodes, fields and materials. They do not construct, step or destroy another simulation runtime.                                                                                                          |
+
+Source disposal releases retained frame selections as well as native GPU objects, so an old frame does not keep a destroyed large population alive. Texture-table entries use live references and reusable slots. Dynamic texture dimensions, whole-texture regions, explicit atlas frames, source flips and native ping-pong field handles have separate update paths; none is silently treated as an immutable upload.
+
+## Preparation and execution
+
+`SpatialView` shares `SpatialPreparation` for the same world root. Preparation resolves geometry/material/pass compatibility and texture-table grouping before the renderer's draw loop. Camera changes consume the prepared world with new culling and ordering results. Two views do not independently rebuild unchanged scene-node populations. This sharing does not imply that camera-dependent culling, transparent sorting, draw submission or shadow passes are free.
+
+The main stages are:
+
+1. Prepare changed hierarchy/resources and persistent populations.
+2. Update the camera, frustum and environment; upload only changed world records.
+3. Build shadow selections independently of main-camera visibility, then render
+   the configured directional shadow region.
+4. Cull and submit opaque/cutout geometry with depth testing and writes.
+5. Submit globally sorted transparency, or the supported weighted path and its
+   composition pass, with depth rejection against opaque geometry.
+6. Present the native render texture through ordinary 2D composition, native UI
+   and the application's existing output transform.
+
+World instances are 96 bytes: three affine basis columns with translation, then color, UV rectangle and appearance/selection data. Camera-facing billboard roll is quantized in unused flag bits, preserving the record width. Fixed sprites use their full quaternion transform. The CPU raycaster follows the same billboard orientation and roll convention as the shaders.
+
+WebGL2 allocates texture storage in padded rows of 64 records, including tiny or non-aligned capacities. Uploads use exact first/last partial rows and contiguous whole rows. WebGPU uploads corresponding storage-buffer ranges. Dirty tracking uses exact records with a 256-run bound. More fragmented changes coalesce into a covering span rather than allocating an unbounded upload list. Multiple renderer owners detect consumed dirty epochs and perform a full synchronization when required for correctness.
+
+Both implementations retain instance and ordering buffers, stable slot IDs, selection arrays and draw controls. Capacity growth is explicit. They do not recreate instance buffers each frame or synchronously read the GPU. Steady state is allocation-bounded, not claimed allocation-free: per-view descriptors, closures and pipeline-key strings still exist and are measured separately.
+
+## Renderer SDK and depth corrections
+
+Spatial execution uses narrowly scoped native contracts: pending-work flush, depth-pass ownership, resource accounting, depth attachment semantics and capability queries. Flushing pending submissions is not waiting for GPU completion. The production renderer does not require a synchronous fence.
+
+The prerequisite correction branch addresses independently reproduced Core defects:
+
+- WebGPU must clear an owned depth attachment even when the pass has no
+  depth-writing draw.
+- WebGL2 must release a sampled depth attachment and prevent framebuffer
+  feedback before sampling it in another pass.
+- Depth-write requests with no depth attachment must not leave inconsistent
+  state in either backend.
+- Non-sampleable attachment depth works with MSAA. Sampleable depth and its
+  supported combinations remain explicit; an MSAA-only depth target cannot
+  silently satisfy weighted transparency's sampled-depth requirement.
+- Native texture uploads and allocation/free accounting use actual byte ranges
+  and storage sizes, including typed-array/DataView payloads.
+- `RenderTexture.resize` updates color storage, source versions and the default
+  view together with depth. Intermediate MSAA framebuffer validation occurs
+  after compatible attachments have been installed.
+- Native state restoration returns WebGL2 bindings, texture units and cached
+  renderer state to the existing 2D renderer after the spatial pass.
+
+The Core corrections are independently useful and separately reviewable. The production implementation is qualified on top of the separately completed Core Hardening work; its branch is not modified by spatial development.
+
+## Materials, shadows and transparency
+
+Native color storage performs texture sRGB decoding. Spatial lighting operates in linear light and produces premultiplied output for the existing working surface and output-transform pipeline. Packed authored material colors are sRGB, while light colors and per-instance color multipliers are linear. Native numeric textures retain their data semantics and compatible sampler type. `TextureArray3D` stores equal-sized RGBA8 layers in a documented linear premultiplied representation; quantization and adapter layer limits apply.
+
+The default lit shader uses a scale-normalized cofactor normal transform. Reflected instances split submission runs as needed to preserve front-facing lighting, including double-sided materials. Shadow filtering uses a 3 by 3 neighborhood. Main-camera culling does not remove offscreen shadow casters. Shadow coverage is a configured orthographic region, not cascaded or automatic infinite-world coverage. The initial renderer prepares the shadow pass per view; cross-view shadow caching is an optimization opportunity.
+
+WebGL2 weighted transparency uses independent MRT blending when available. The fallback uses two valid accumulation/revealage passes with explicit draw-buffer routing. WebGPU uses per-attachment blending. Missing sampled depth, unsupported floating-point targets, mixed sorted/weighted populations or a custom shader without the weighted entries select sorted rendering with a reported reason. Neither weighted output nor object sorting is exact general transparency.
+
+Custom shaders use `SpatialShader` and `createSpatialShaderSources()`. The returned complete GLSL/WGSL sources are the normative binding-layout contract; custom float attributes begin at location 5. The shader author declares shadow and weighted entries explicitly. Custom displacement must also update shadow logic and conservative CPU bounds. Exact CPU triangle picking tests authored positions; it does not execute a shader or sample texture alpha.
+
+## Existing subsystem integration
+
+| Existing subsystem                  | Spatial contract                                                                                        | Qualification focus                                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Loader / AssetType / scopes         | `SpatialGeometryAssetType`, `SpatialMaterialAssetType`, `SpatialPrefabAssetType` and `SpatialPrefab`    | Versioned inert JSON, native dependency scopes, relative texture paths, disposal/rollback, bounded and validated input.             |
+| Animation clips/controllers/systems | `SpatialAnimationTarget`, `QuaternionAnimationSource`, existing transform tracks and sprite frame clips | Shortest-arc quaternion SLERP, normalized crossfades, native scheduling; additive quaternion composition is explicitly unsupported. |
+| Components and scenes               | Explicit attached spatial roots and generic owner types                                                 | Ownership, queries, update/fixed scheduling, direct renderable parenting and 2D type compatibility.                                 |
+| PhysicsWorld                        | `SpatialPlane` and `PlanarPhysicsBinding`                                                               | XY/XZ/YZ mapping, interpolation, copied origin/scale and explicit reverse synchronization; rejects off-plane tilt.                  |
+| GpuField / FluidField               | `SpatialFieldBinding`                                                                                   | Borrowed ping-pong texture resolution, UV orientation, existing source attachment; no GPU readback or resource copy.                |
+| FluidRenderer                       | `prepareTexture(backend)`                                                                               | Existing fluid colorization without 2D sprite presentation. Simulation advancement stays explicit.                                  |
+| Existing particles                  | Render to native texture, sample from a real spatial surface                                            | Existing effect lifecycle, blending, native render-to-texture and correct coordinate/depth composition.                             |
+| Native UI                           | Ordinary 2D UI and `view.display`                                                                       | UI-first routing, explicit display-local input conversion, embedded preview and multiple independent views.                         |
+
+The three Playground scenes use these public paths. Lantern Vale combines authored pixel animation, actual spatial terrain/buildings, a traversable bridge/underpass, shadows, fog and lights. Aster Conservatory combines a large persistent texture-array population, indexed architecture, transparency, exact picking, a second spatial camera and a native 2D display inside the world. The Aether Foundry combines planar PhysicsWorld bodies, live fluid fields, zero-copy material sampling, native particles, pointer interactions and UI. All imagery is rendered by the engine from original procedural assets.
+
+## Research reconciliation and measurement policy
+
+The original research remains evidence, with limitations preserved. Its affected conclusions require corrected geometry scale and workload parity, valid WebGL2 weighted fallback, padded persistent allocation for small/nonaligned populations and failing process exit status for failed correctness checks. The corrected branch retains original measurements and failed attempts rather than rewriting their meaning.
+
+Production measurements execute the shipped implementation. The qualification runner records sources, Git trees, package/bundle hashes, actual adapters, workload settings and raw observations. Its Three.js arms use idiomatic native instancing and an optimized sparse update reference, with matched geometry, scale, camera, coverage and offscreen/output boundaries. Software results are explicitly labeled and do not qualify physical RTX throughput. CPU submission, GPU duration, queue completion, RAF pacing and presentation latency are different quantities.
+
+The initial sparse production result was unfavorable: two changed records uploaded 12,288 bytes. This led to the exact-record tracking and partial-row upload correction. Native regression tests now require 192 bytes for those two records and 9,600 bytes for 100 scattered changes among 10,000 instances on both backends. A 132-record cross-row range requires 12,672 bytes. These are byte contracts, not hardware speed claims. An ExoJS record contains appearance data as well as its transform; it must not be presented as the same 64-byte payload as a Three.js matrix-only update.
+
+The earlier 20-25 kB compressed target remains an engineering target. A larger implemented module must be reported honestly, with its native renderer, integration and math contributions separated. Existing bundle limits and validation assertions are not raised to manufacture qualification.
+
+New spatial-only size guards cover the complete export surface (54 kB gzip), the math import (6.3 kB) and the rendering import (44 kB). They externalize the existing Core and renderer SDK using the same measurement contract as other native modules. Initial production-distribution measurements were 51,261, 6,025 and 42,177 bytes respectively; the guards leave approximately 4-6 percent room and do not redefine the missed research target. The separately recorded complete-consumer deltas include shared compression effects and therefore are not interchangeable with these entry measurements. All pre-existing package budgets remain unchanged.
+
+## Deliberate limits and extension points
+
+The initial candidate provides portable CPU frustum culling and persistent GPU storage. GPU culling/indirect execution should be added only after matched hardware measurements justify the additional backend strategy. It is not represented as implemented today.
+
+There is no full glTF ecosystem, skeletal/morph-target runtime, comprehensive PBR/IBL, 3D physics, volumetric 3D fluid solver, navmesh or 3D editor. Indexed geometry, explicit custom attributes/material bindings, the existing animation runtime, inert asset types and dimension-specific scene nodes provide concrete extension points. No deferred audio work, package version change or release publication is part of this candidate.

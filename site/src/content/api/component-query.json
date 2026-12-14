@@ -40,7 +40,7 @@
       "members": [
         {
           "name": "[iterator]",
-          "signature": "[iterator](): Iterator<readonly [SceneNode, ComponentQueryComponents<T>]>",
+          "signature": "[iterator](): Iterator<readonly [HostIntersection<T[number] extends ComponentClass<C> ? ComponentNodeOf<C> : never>, ComponentQueryComponents<T>]>",
           "signatureTokens": [
             {
               "text": "[iterator]",
@@ -79,8 +79,88 @@
               "kind": "punctuation"
             },
             {
-              "text": "SceneNode",
+              "text": "HostIntersection",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentClass",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "C",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentNodeOf",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "C",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -112,7 +192,7 @@
             }
           ],
           "params": [],
-          "returnType": "Iterator<readonly [SceneNode, ComponentQueryComponents<T>]>",
+          "returnType": "Iterator<readonly [HostIntersection<T[number] extends ComponentClass<C> ? ComponentNodeOf<C> : never>, ComponentQueryComponents<T>]>",
           "description": ""
         },
         {
@@ -278,7 +358,7 @@
         },
         {
           "name": "forEach",
-          "signature": "forEach(callback: (node: SceneNode, ...components: ComponentQueryComponents<T>) => void): void",
+          "signature": "forEach(callback: (node: HostIntersection<T[number] extends ComponentClass<C> ? ComponentNodeOf<C> : never>, ...components: ComponentQueryComponents<T>) => void): void",
           "signatureTokens": [
             {
               "text": "forEach",
@@ -309,8 +389,88 @@
               "kind": "punctuation"
             },
             {
-              "text": "SceneNode",
+              "text": "HostIntersection",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentClass",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "C",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentNodeOf",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "C",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -368,7 +528,7 @@
           "params": [
             {
               "name": "callback",
-              "type": "(node: SceneNode, ...components: ComponentQueryComponents<T>) => void",
+              "type": "(node: HostIntersection<T[number] extends ComponentClass<C> ? ComponentNodeOf<C> : never>, ...components: ComponentQueryComponents<T>) => void",
               "optional": false
             }
           ],
@@ -377,7 +537,7 @@
         },
         {
           "name": "where",
-          "signature": "where(predicate: (node: SceneNode, ...components: ComponentQueryComponents<T>) => boolean): ComponentQuery<T>",
+          "signature": "where(predicate: (node: HostIntersection<T[number] extends ComponentClass<C> ? ComponentNodeOf<C> : never>, ...components: ComponentQueryComponents<T>) => boolean): ComponentQuery<T>",
           "signatureTokens": [
             {
               "text": "where",
@@ -408,8 +568,88 @@
               "kind": "punctuation"
             },
             {
-              "text": "SceneNode",
+              "text": "HostIntersection",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentClass",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "C",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentNodeOf",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "C",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -479,7 +719,7 @@
           "params": [
             {
               "name": "predicate",
-              "type": "(node: SceneNode, ...components: ComponentQueryComponents<T>) => boolean",
+              "type": "(node: HostIntersection<T[number] extends ComponentClass<C> ? ComponentNodeOf<C> : never>, ...components: ComponentQueryComponents<T>) => boolean",
               "optional": false
             }
           ],
@@ -488,7 +728,7 @@
         },
         {
           "name": "without",
-          "signature": "without(...types: ComponentClass[]): ComponentQuery<T>",
+          "signature": "without(...types: ComponentToken[]): ComponentQuery<T>",
           "signatureTokens": [
             {
               "text": "without",
@@ -511,7 +751,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "ComponentClass",
+              "text": "ComponentToken",
               "kind": "type"
             },
             {
@@ -546,7 +786,7 @@
           "params": [
             {
               "name": "types",
-              "type": "ComponentClass[]",
+              "type": "ComponentToken[]",
               "optional": false
             }
           ],

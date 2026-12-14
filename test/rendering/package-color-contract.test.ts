@@ -68,6 +68,19 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
     outcome: 'TEST',
     evidence: [{ file: 'packages/exojs-skeleton/test/skeleton.test.ts', includes: 'slot colors tint' }],
   },
+  'exojs-spatial': {
+    outcome: 'CHANGE',
+    evidence: [
+      {
+        file: 'packages/exojs-spatial/test/spatial-geometry.test.ts',
+        includes: 'converts sRGB straight RGBA to linear premultiplied bytes',
+      },
+      {
+        file: 'packages/exojs-spatial/test/browser/_rendererContracts.ts',
+        includes: 'linear alpha, native numeric textures and texture-array changes use the correct sample interpretation',
+      },
+    ],
+  },
   'exojs-physics': {
     outcome: 'TEST',
     evidence: [{ file: 'packages/exojs-physics/test/debug.test.ts', includes: 'PhysicsDebugDraw colours' }],

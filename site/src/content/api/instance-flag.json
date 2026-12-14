@@ -1,0 +1,141 @@
+{
+  "title": "InstanceFlag",
+  "description": "Flags carried in the native instance record.",
+  "symbol": "InstanceFlag",
+  "kind": "enum",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 7,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Flags carried in the native instance record."
+      ],
+      "importLine": "import { InstanceFlag } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "members",
+      "title": "Members",
+      "members": [
+        {
+          "name": "AlphaCutout",
+          "signature": "AlphaCutout",
+          "signatureTokens": [
+            {
+              "text": "AlphaCutout",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "BillboardCylindrical",
+          "signature": "BillboardCylindrical",
+          "signatureTokens": [
+            {
+              "text": "BillboardCylindrical",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "BillboardSpherical",
+          "signature": "BillboardSpherical",
+          "signatureTokens": [
+            {
+              "text": "BillboardSpherical",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "CastShadow",
+          "signature": "CastShadow",
+          "signatureTokens": [
+            {
+              "text": "CastShadow",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "None",
+          "signature": "None",
+          "signatureTokens": [
+            {
+              "text": "None",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "ReceiveShadow",
+          "signature": "ReceiveShadow",
+          "signatureTokens": [
+            {
+              "text": "ReceiveShadow",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "Unlit",
+          "signature": "Unlit",
+          "signatureTokens": [
+            {
+              "text": "Unlit",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/spatialTypes.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/spatialTypes.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/spatialTypes.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/spatialTypes.ts"
+}

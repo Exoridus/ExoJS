@@ -60,7 +60,12 @@
     // tsconfig.examples.json does for the example catalog. Without this the
     // program silently falls back to `dist/`, which makes the result depend on
     // whether the machine has built - green locally, red in CI.
-    "customConditions": ["@codexo/exojs-source", "@codexo/exojs-particles-source", "@codexo/exojs-vfx-source"],
+    "customConditions": [
+      "@codexo/exojs-source",
+      "@codexo/exojs-particles-source",
+      "@codexo/exojs-vfx-source",
+      "@codexo/exojs-spatial-source"
+    ],
     "paths": {
       "@codexo/exojs": ["../src/index.ts"],
       "@codexo/exojs/extensions": ["../src/extensions/index.ts"],
@@ -85,6 +90,7 @@
       "@codexo/exojs/lighting": ["../packages/exojs-lighting/src/index.ts"],
       "@codexo/exojs/pathfinding": ["../packages/exojs-pathfinding/src/index.ts"],
       "@codexo/exojs/vfx": ["../packages/exojs-vfx/src/index.ts"],
+      "@codexo/exojs/spatial": ["../packages/exojs-spatial/src/index.ts"],
       "@codexo/exojs/skeleton/spine": ["../packages/exojs-skeleton/src/spine.ts"],
       "@codexo/exojs/skeleton/formats": ["../packages/exojs-skeleton/src/formats.ts"],
       "@codexo/exojs/skeleton": ["../packages/exojs-skeleton/src/index.ts"]

@@ -145,6 +145,11 @@
       "types": "./dist/esm/vfx/lighting/index.d.ts",
       "import": "./dist/esm/vfx/lighting/index.js",
       "default": "./dist/esm/vfx/lighting/index.js"
+    },
+    "./spatial": {
+      "types": "./dist/esm/spatial/index.d.ts",
+      "import": "./dist/esm/spatial/index.js",
+      "default": "./dist/esm/spatial/index.js"
     }
   },
   "imports": {
@@ -364,6 +369,44 @@
       "ignore": [
         "../index.js",
         "../../index.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/spatial (all)",
+      "path": "dist/esm/spatial/index.js",
+      "limit": "54 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/spatial (math)",
+      "path": "dist/esm/spatial/index.js",
+      "import": "{ Vector3, Quaternion, Matrix4, Ray3, Plane3, Box3, Sphere3, Frustum }",
+      "limit": "6.3 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/spatial (rendering)",
+      "path": "dist/esm/spatial/index.js",
+      "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
+      "limit": "44 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
       ]
     },
     {

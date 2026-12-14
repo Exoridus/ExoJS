@@ -14,7 +14,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runNodeCheck } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'vfx'] as const;
+const RUNTIME_SUBPATHS = [
+  'spatial',
+  'tilemap',
+  'particles',
+  'audio-fx',
+  'physics',
+  'tilemap-physics',
+  'lighting',
+  'pathfinding',
+  'vfx',
+] as const;
 const ADAPTERS = ['packages/exojs-tiled', 'packages/exojs-ldtk', 'packages/exojs-aseprite'] as const;
 const OPTIONAL_TREES = [...RUNTIME_SUBPATHS, 'debug'] as const;
 
@@ -176,6 +186,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
       [
         "export { Application } from '@codexo/exojs';",
         "export { TileMap } from '@codexo/exojs/tilemap';",
+        "export { SpatialView, Node3D, Camera3D } from '@codexo/exojs/spatial';",
         "export { PhysicsWorld } from '@codexo/exojs/physics';",
         "export { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';",
         "export { ParticleSystem } from '@codexo/exojs/particles';",
@@ -195,6 +206,6 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: one Cor
     expect({ one: shape(one), several: shape(several) }).toEqual({ one: single, several: single });
 
     expect(shippedTrees(one)).toEqual(['tilemap']);
-    expect(shippedTrees(several).sort()).toEqual(['debug', 'particles', 'physics', 'tilemap', 'tilemap-physics']);
+    expect(shippedTrees(several).sort()).toEqual(['debug', 'particles', 'physics', 'spatial', 'tilemap', 'tilemap-physics']);
   }, 120_000);
 });

@@ -1,9 +1,29 @@
 // @vitest-environment node
 import fs from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import examples from '../../examples/examples.json';
+import { detectRuntimeSupport, getAvailabilityForBackend } from '../../site/src/lib/runtime-support';
+import type { ExampleBackend } from '../../site/src/lib/types';
+
+vi.mock('@codexo/exojs', () => ({
+  Capabilities: {
+    ready: Promise.resolve({
+      webgpuAdapter: null,
+      webgl2: true,
+      pointer: true,
+      keyboard: true,
+      gamepad: false,
+      touch: false,
+      audio: true,
+      fullscreen: true,
+      vibration: false,
+      offscreenCanvas: true,
+      webWorkers: true,
+    }),
+  },
+}));
 
 interface CatalogEntry {
   readonly slug: string;
@@ -28,5 +48,17 @@ describe('example backend declarations', () => {
       .map(entry => entry.slug);
 
     expect(undeclared).toEqual([]);
+  });
+
+  it('keeps native spatial examples available when only WebGL2 is present', async () => {
+    await detectRuntimeSupport();
+
+    for (const entry of examples.spatial) {
+      expect({ slug: entry.slug, ...getAvailabilityForBackend(entry.backend as ExampleBackend) }).toEqual({
+        slug: entry.slug,
+        available: true,
+        reason: null,
+      });
+    }
   });
 });

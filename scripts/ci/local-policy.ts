@@ -382,7 +382,8 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         packageDirectory === 'exojs-tilemap' ||
         packageDirectory === 'exojs-tiled' ||
         packageDirectory === 'exojs-lighting' ||
-        packageDirectory === 'exojs-vfx'
+        packageDirectory === 'exojs-vfx' ||
+        packageDirectory === 'exojs-spatial'
       ) {
         browsers.add('webgl');
         browsers.add('webgpu');

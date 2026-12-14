@@ -1,4 +1,5 @@
 import { Component } from './Component';
+import type { ComponentNode } from './ComponentNode';
 import type { SceneNode } from './SceneNode';
 import type { Synchronous } from './types';
 import type { Seconds } from './units';
@@ -42,7 +43,7 @@ import type { Seconds } from './units';
  * sprite.addComponent(new Spin());
  * ```
  */
-export abstract class BehaviorComponent<N extends SceneNode = SceneNode> extends Component<N> {
+export abstract class BehaviorComponent<N extends ComponentNode = SceneNode> extends Component<N> {
   /**
    * Advance by one fixed-timestep `step`, after the scene's own
    * {@link Scene.fixedUpdate} and before its systems. Must be synchronous.
