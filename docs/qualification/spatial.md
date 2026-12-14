@@ -239,6 +239,14 @@ node --import tsx scripts/qualification/spatial/run.ts \
 
 This mode explicitly enables ANGLE SwiftShader and unsafe software support; the Vulkan option also selects SwiftShader Vulkan for live canvas presentation. It is never inherited by the physical procedure. The local HTTP server and browser live in the same runner process tree so container network namespaces cannot disconnect an independently launched preview server from its browser.
 
+## Numerical and fragmented-upload follow-up
+
+The independent competitive Spatial campaign in [PR #1307](https://github.com/Exoridus/ExoJS/pull/1307) supplies additional physical controls. Its frozen adapters use `setPositionFast`, orthographic cameras and complete native Application/SpatialView composition; the matrix-composition fixture above remains a separate workload. Preserve their source, executable, adapter and workload hashes rather than pooling the two execution boundaries. The sustained `sparse-changing` and `sparse-contiguous` controls reverse target positions on revisit; their analytic visual checkpoint is after the first revisit. A repeated same-value sparse setter is a different workload.
+
+For numerical or upload changes, compare mutation plus preparation and complete frame costs. Record isolated arithmetic or transfer results only as attribution. Include changed-linear matrices as a control for position-only specialization, transformed parents, mirrored/sheared records, geometry replacement and failed-sync retries. Test fragmented updates above 256 runs as well as contiguous and dense changes; report actual bytes and API calls. Increasing fragmentation must not require an unbounded temporary array or silently lose edits between renderer owners. Software transfer crossover diagnostics do not establish a hardware strategy recommendation.
+
+Geometry radius changes additionally require independent vertex containment at normal, subnormal and largest finite Float32 magnitudes. An exact binary-rational oracle can verify the squared inequality without reusing the implementation's square root as its reference. Public Float64 matrix/vector operations need their own domain proof before any corresponding shortcut is considered.
+
 ## Review disposition
 
 Keep reports tied to the exact candidate and compiled payloads. Complete canonical repository gates, fresh builds, browser regressions, installed-package checks and applicable size gates independently of these benchmarks. Benchmark success does not replace architecture, resource ownership, visual, API or integration review. Draft PRs remain subject to maintainer acceptance.

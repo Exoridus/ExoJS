@@ -61,7 +61,7 @@ export class InstancedMesh3D extends Node3D {
   public readonly geometry: Geometry3D;
   public readonly material: Material3D;
   public readonly label: string;
-  /** Exact changed records up to 256 runs; greater fragmentation uses one covering span. */
+  /** Reusable dirty ranges; native backends drain fragmented changes in bounded batches. */
   public readonly dirtyTracker = new DirtyRangeTracker(1, 256);
   public readonly uploadStrategy = 'persistent-dirty' as const;
   public frustumCulling: boolean;
@@ -94,6 +94,7 @@ export class InstancedMesh3D extends Node3D {
   private _dirtySlots = new Uint32Array(0);
   private _dirtyCount = 0;
   private _instanceWorldVersion = -1;
+  private _retainedWorld = false;
   private readonly _free: number[] = [];
   private _order = new Uint32Array(0);
   private _previous = new Uint32Array(0);
@@ -468,7 +469,7 @@ export class InstancedMesh3D extends Node3D {
       }
     }
 
-    this._markTransform(slot);
+    this._markTransform(slot, 1);
   }
 
   /** @internal Compiled scene groups are identity nodes; write their world rows directly. */
@@ -506,7 +507,7 @@ export class InstancedMesh3D extends Node3D {
     this._local[offset] = x;
     this._local[offset + 1] = y;
     this._local[offset + 2] = z;
-    this._markTransform(slot);
+    this._markTransform(slot, 2);
   }
 
   public setColor(slot: number, r: number, g: number, b: number, a = 1): void {
@@ -634,10 +635,18 @@ export class InstancedMesh3D extends Node3D {
   /** Synchronize world records once per scene mutation, independently of camera motion. */
   public syncWorldData(): void {
     this._syncMaterialData();
+    // Classify before calling virtual providers: they may replace themselves.
+    const retained = this.getWorldMatrix === Node3D.prototype.getWorldMatrix && this.getWorldVersion === Node3D.prototype.getWorldVersion;
     const version = this.getWorldVersion();
 
+    if (version === this._instanceWorldVersion && this._dirtyCount === 0) {
+      return;
+    }
+
+    const world = this.getWorldMatrix().elements;
+
     if (version !== this._instanceWorldVersion) {
-      const world = this.getWorldMatrix().elements;
+      this._retainedWorld = retained;
 
       for (let slot = 0; slot < this._count; slot++) {
         if (this._active[slot] === 1) {
@@ -648,17 +657,27 @@ export class InstancedMesh3D extends Node3D {
       this._instanceWorldVersion = version;
       this._localDirty.fill(0);
       this._dirtyCount = 0;
-    } else if (this._dirtyCount > 0) {
-      const world = this.getWorldMatrix().elements;
+    } else {
+      this._retainedWorld &&= retained;
+      let index = 0;
 
-      for (let index = 0; index < this._dirtyCount; index++) {
-        const slot = this._dirtySlots[index]!;
+      try {
+        for (; index < this._dirtyCount; index++) {
+          const slot = this._dirtySlots[index]!;
+          const dirty = this._localDirty[slot]!;
 
-        if (this._active[slot] === 1 && this._localDirty[slot] === 1) {
-          this._syncSlot(slot, world);
+          if (this._active[slot] === 1 && dirty !== 0) {
+            this._syncSlot(slot, world, !this._retainedWorld || dirty === 1);
+          }
+
+          this._localDirty[slot] = 0;
         }
+      } catch (error) {
+        // Completed slots may be edited again before retry; keep the queue unique.
+        this._dirtySlots.copyWithin(0, index, this._dirtyCount);
+        this._dirtyCount -= index;
 
-        this._localDirty[slot] = 0;
+        throw error;
       }
 
       this._dirtyCount = 0;
@@ -925,13 +944,13 @@ export class InstancedMesh3D extends Node3D {
     }
   }
 
-  private _syncSlot(slot: number, world: Float64Array): void {
+  private _syncSlot(slot: number, world: Float64Array, linearChanged = true): void {
     const local = this._local;
     const offset = slot * 12;
     const output = slot * INSTANCE_FLOATS;
     const d = this._data;
 
-    for (let column = 0; column < 4; column++) {
+    for (let column = linearChanged ? 0 : 3; column < 4; column++) {
       const x = local[offset + column * 3]!;
       const y = local[offset + column * 3 + 1]!;
       const z = local[offset + column * 3 + 2]!;
@@ -943,46 +962,53 @@ export class InstancedMesh3D extends Node3D {
       }
     }
 
-    this._writeBounds(slot);
+    this._writeBounds(slot, linearChanged);
   }
 
-  private _writeBounds(slot: number): void {
+  private _writeBounds(slot: number, linearChanged = true): void {
     const d = this._data;
     const output = slot * INSTANCE_FLOATS;
-    const a = d[output]!;
-    const b = d[output + 1]!;
-    const c = d[output + 2]!;
-    const e = d[output + 4]!;
-    const f = d[output + 5]!;
-    const g = d[output + 6]!;
-    const i = d[output + 8]!;
-    const j = d[output + 9]!;
-    const k = d[output + 10]!;
-    // Float32 products cannot overflow or underflow a double. Round the
-    // Frobenius bound outward to cover summation, square-root and radius rounding.
-    const scale = Math.sqrt(a * a + b * b + c * c + e * e + f * f + g * g + i * i + j * j + k * k) * (1 + 4 * Number.EPSILON);
-    const reflected = a * (f * k - g * j) - e * (b * k - c * j) + i * (b * g - c * f) < 0 ? 1 : 0;
+    const center = slot * 4;
 
-    if (this._winding[slot] !== reflected) {
-      this._winding[slot] = reflected;
-      this._windingVersion++;
+    if (linearChanged) {
+      const a = d[output]!;
+      const b = d[output + 1]!;
+      const c = d[output + 2]!;
+      const e = d[output + 4]!;
+      const f = d[output + 5]!;
+      const g = d[output + 6]!;
+      const i = d[output + 8]!;
+      const j = d[output + 9]!;
+      const k = d[output + 10]!;
+      // Float32 products cannot overflow or underflow a double. Round the
+      // Frobenius bound outward to cover summation, square-root and radius rounding.
+      const scale = Math.sqrt(a * a + b * b + c * c + e * e + f * f + g * g + i * i + j * j + k * k) * (1 + 4 * Number.EPSILON);
+      const reflected = a * (f * k - g * j) - e * (b * k - c * j) + i * (b * g - c * f) < 0 ? 1 : 0;
+
+      if (this._winding[slot] !== reflected) {
+        this._winding[slot] = reflected;
+        this._windingVersion++;
+      }
+
+      this._centers[center + 3] = this.geometry.boundingRadius * scale;
     }
 
-    const center = slot * 4;
     this._centers[center] = d[output + 3]!;
     this._centers[center + 1] = d[output + 7]!;
     this._centers[center + 2] = d[output + 11]!;
-    this._centers[center + 3] = this.geometry.boundingRadius * scale;
     this._boundsTree?.markSlot(slot);
     this.dirtyTracker.markSlot(slot);
     this._dataVersion++;
     this._recordVersion++;
   }
 
-  private _markTransform(slot: number): void {
+  /** 1 requires all affine rows; 2 retains the synchronized linear transform. */
+  private _markTransform(slot: number, dirty: 1 | 2): void {
     if (this._localDirty[slot] === 0) {
-      this._localDirty[slot] = 1;
+      this._localDirty[slot] = dirty;
       this._dirtySlots[this._dirtyCount++] = slot;
+    } else if (dirty === 1) {
+      this._localDirty[slot] = 1;
     }
 
     this.markChanged();

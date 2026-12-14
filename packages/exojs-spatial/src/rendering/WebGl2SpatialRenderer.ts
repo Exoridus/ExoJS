@@ -388,14 +388,22 @@ export class WebGl2SpatialRenderer {
       const full =
         resource.dataVersion < 0 || resource.consumptionVersion !== source.dirtyTracker.consumptionVersion || !source.dirtyTracker.hasDirty;
       const transformsOnly = !full && resource.appearanceVersion === source.appearanceVersion;
-      const dirty = source.dirtyTracker.consume(source.count);
 
-      if (full && source.count > 0) {
+      if (full) {
+        source.dirtyTracker.clear();
         this._uploadInstanceRange(data, 0, source.count);
       } else {
-        for (let index = 0; index < dirty.count; index++) {
-          const range = dirty.ranges[index]!;
-          this._uploadInstanceRange(data, range.start, range.count, transformsOnly && range.count === 1);
+        for (;;) {
+          const dirty = source.dirtyTracker.consumeNext(source.count, 32);
+
+          if (dirty.count === 0) {
+            break;
+          }
+
+          for (let index = 0; index < dirty.count; index++) {
+            const range = dirty.ranges[index]!;
+            this._uploadInstanceRange(data, range.start, range.count, transformsOnly && range.count === 1);
+          }
         }
       }
 

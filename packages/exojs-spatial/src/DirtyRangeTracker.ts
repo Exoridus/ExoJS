@@ -105,15 +105,24 @@ export class DirtyRangeTracker {
     }
   }
 
-  /**
-   * Collect coalesced dirty slot ranges into reusable internal structs and reset dirty bits.
-   * Returns the number of valid entries written into `outRanges`.
-   */
+  /** Collect all dirty slots, using one covering span when the run limit is exceeded. */
   public consume(activeSlotCount: number): { readonly ranges: readonly DirtyRange[]; readonly count: number } {
+    return this._consume(activeSlotCount, -1);
+  }
+
+  /**
+   * Consume at most maxRuns ranges, leaving any remainder dirty for the next call.
+   * Short clean gaps may be included to reduce upload calls. Returned storage is reused.
+   */
+  public consumeNext(activeSlotCount: number, maxGap: number): { readonly ranges: readonly DirtyRange[]; readonly count: number } {
+    return this._consume(activeSlotCount, maxGap);
+  }
+
+  private _consume(activeSlotCount: number, maxGap: number): { readonly ranges: readonly DirtyRange[]; readonly count: number } {
+    this._result.count = 0;
+
     if (activeSlotCount <= 0 || !this.hasDirty) {
       this.clear();
-
-      this._result.count = 0;
 
       return this._result;
     }
@@ -122,7 +131,6 @@ export class DirtyRangeTracker {
       this._ranges[0]!.start = 0;
       this._ranges[0]!.count = activeSlotCount;
       this.clear();
-
       this._result.count = 1;
 
       return this._result;
@@ -130,70 +138,57 @@ export class DirtyRangeTracker {
 
     const maxValidBlock = Math.min(this._maxBlock, Math.ceil(activeSlotCount / this.blockSize) - 1);
     let runCount = 0;
-    let inRun = false;
-    let runStartBlock = 0;
+    let runStart = -1;
+    let previous: DirtyRange | undefined;
 
-    for (let block = this._minBlock; block <= maxValidBlock; block++) {
-      const word = this._words[block >>> 5] ?? 0;
-      const bit = (word >>> (block & 31)) & 1;
+    // A final zero bit closes the last run through the same path as interior runs.
+    for (let block = this._minBlock; block <= maxValidBlock + 1; block++) {
+      const word = block <= maxValidBlock ? (this._words[block >>> 5] ?? 0) : 0;
 
-      if (bit === 1) {
-        if (!inRun) {
-          inRun = true;
-          runStartBlock = block;
+      if ((word & (1 << (block & 31))) !== 0) {
+        if (runStart < 0) {
+          runStart = block;
         }
-      } else if (inRun) {
-        inRun = false;
+      } else if (runStart >= 0) {
+        const start = runStart * this.blockSize;
+        const end = Math.min(block * this.blockSize, activeSlotCount);
 
-        if (runCount < this.maxRuns) {
-          const start = runStartBlock * this.blockSize;
-          const end = Math.min(block * this.blockSize, activeSlotCount);
-          this._ranges[runCount]!.start = start;
-          this._ranges[runCount]!.count = end - start;
-          runCount++;
+        if (maxGap >= 0 && previous !== undefined && start - previous.start - previous.count <= maxGap) {
+          previous.count = end - previous.start;
+        } else if (runCount < this.maxRuns) {
+          previous = this._ranges[runCount++]!;
+          previous.start = start;
+          previous.count = end - start;
         } else {
-          // Collapse scattered updates into one covering span.
-          const firstStart = this._minBlock * this.blockSize;
-          const lastEnd = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount);
-          this._ranges[0]!.start = firstStart;
-          this._ranges[0]!.count = lastEnd - firstStart;
-          this.clear();
+          if (maxGap >= 0) {
+            // Retain the unreturned run, including bits sharing the last consumed word.
+            const nextWord = runStart >>> 5;
+            this._words.fill(0, this._minBlock >>> 5, nextWord);
+            this._words[nextWord] = this._words[nextWord]! & (-1 << (runStart & 31));
+            this._minBlock = runStart;
+            this._consumptionVersion++;
+          } else {
+            this._ranges[0]!.start = this._minBlock * this.blockSize;
+            this._ranges[0]!.count = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount) - this._ranges[0]!.start;
+            runCount = 1;
+            this.clear();
+          }
 
-          this._result.count = 1;
+          this._result.count = runCount;
 
           return this._result;
         }
+
+        runStart = -1;
       }
 
-      if (word === 0) {
-        // Fine-grained sparse edits can be far apart. Skip the rest of an empty
-        // bitmap word after closing any preceding run, without scanning slots.
-        block += 31 - (block & 31);
-      }
-    }
-
-    if (inRun) {
-      if (runCount < this.maxRuns) {
-        const start = runStartBlock * this.blockSize;
-        const end = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount);
-        this._ranges[runCount]!.start = start;
-        this._ranges[runCount]!.count = end - start;
-        runCount++;
-      } else {
-        const firstStart = this._minBlock * this.blockSize;
-        const lastEnd = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount);
-        this._ranges[0]!.start = firstStart;
-        this._ranges[0]!.count = lastEnd - firstStart;
-        this.clear();
-
-        this._result.count = 1;
-
-        return this._result;
+      if (block < maxValidBlock && (word === 0 || word === 0xffffffff)) {
+        // Skip uniform words after handling their first bit, without crossing the sentinel.
+        block = Math.min(maxValidBlock, block + 31 - (block & 31));
       }
     }
 
     this.clear();
-
     this._result.count = runCount;
 
     return this._result;
