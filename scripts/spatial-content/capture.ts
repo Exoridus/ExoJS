@@ -1,0 +1,492 @@
+/** Capture the actual authored Playground examples and native UI interactions on both backends. */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
+import { parseArgs } from 'node:util';
+
+import type { Application } from '@codexo/exojs';
+import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
+import { buildSync } from 'esbuild';
+import { type BrowserContext, chromium, type Page } from 'playwright';
+
+import { getVfxLaunchArgs, verifyVfxAdapter } from '../qualification/vfx-performance-report.ts';
+
+interface CaptureWindow extends Window {
+  __NATIVE_CONTENT_APP__?: Application;
+  __EXAMPLE_RENDERER_STATUS__?: { phase: string; actual: string | null; reason: string | null };
+}
+
+interface CaptureNode {
+  readonly text?: unknown;
+  readonly label?: unknown;
+  readonly children?: Iterable<CaptureNode>;
+}
+
+const root = resolve(import.meta.dirname, '../..');
+const supported = ['asset-gallery', 'material-environment', 'imported-character'];
+const { values } = parseArgs({
+  options: {
+    output: { type: 'string' },
+    examples: { type: 'string', default: supported.join(',') },
+    backends: { type: 'string', default: 'webgl2,webgpu' },
+    'executable-path': { type: 'string' },
+    'expect-adapter': { type: 'string', default: 'RTX 5070 Ti' },
+    software: { type: 'boolean', default: false },
+    'software-vulkan': { type: 'boolean', default: false },
+    source: { type: 'boolean', default: false },
+    'allow-dirty': { type: 'boolean', default: false },
+    headless: { type: 'boolean', default: false },
+    help: { type: 'boolean', default: false },
+  },
+});
+
+if (values.help) {
+  console.log(
+    'Native Playground PNG/WebM: --output <new directory> --backends webgl2,webgpu --examples asset-gallery,material-environment,imported-character',
+  );
+  console.log(
+    'Use --software --software-vulkan --source --allow-dirty only for explicit software diagnostics. Physical captures require fresh dist, clean source and the expected adapter.',
+  );
+  process.exit(0);
+}
+
+const hash = (bytes: string | Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
+const git = (...args: string[]): string => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+const status = git('status', '--porcelain=v1');
+assert(values.software || (!values.source && !values['allow-dirty'] && !values['software-vulkan']), 'Diagnostic flags require --software.');
+assert(values['allow-dirty'] || status === '', 'Capture requires clean source unless explicitly diagnostic.');
+
+if (!values.source) {
+  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/check-dist-fresh.ts'], { cwd: root, stdio: 'pipe' });
+}
+
+const examples = values.examples.split(',');
+const backends = values.backends.split(',') as Array<'webgl2' | 'webgpu'>;
+assert(examples.length > 0 && examples.every(example => supported.includes(example)), 'Unknown example.');
+assert(backends.length > 0 && backends.every(backend => ['webgl2', 'webgpu'].includes(backend)), 'Unknown backend.');
+assert(values.output !== undefined, 'Provide --output <new directory>.');
+const output = resolve(values.output);
+assert(!existsSync(output), 'Preserve previous captures; use a new directory.');
+mkdirSync(output, { recursive: true });
+const extension = values.source ? '.ts' : '.js';
+const spatial = join(root, values.source ? 'packages/exojs-spatial/src' : 'dist/esm/spatial');
+const bundles = new Map<string, Uint8Array>();
+const resources: Record<string, { bytes: number; sha256: string }> = {};
+const inputs: Record<string, string> = {};
+const results: Array<Record<string, unknown>> = [];
+const report: Record<string, unknown> = {
+  schema: 1,
+  status: 'running',
+  startedAt: new Date().toISOString(),
+  head: git('rev-parse', 'HEAD'),
+  tree: git('rev-parse', 'HEAD^{tree}'),
+  dirtyStatus: status,
+  trackedDiffSha256: hash(git('diff', 'HEAD')),
+  settings: values,
+  scope:
+    'Actual authored native examples. Observed wall-clock animation and native canvas UI. No frame-rate or physical-performance claim.',
+  visualAcceptance: 'maintainer-pending',
+  classification: values.software ? 'software-diagnostic' : 'physical-adapter-required',
+  resources,
+  inputs,
+  results,
+  harnessSha256: hash(readFileSync(import.meta.filename)),
+};
+const save = (): void => writeFileSync(join(output, 'report.json'), JSON.stringify(report, null, 2));
+
+const bounded = async <T>(operation: Promise<T>, stage: string): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${stage} exceeded 30 seconds.`)), 30000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+for (const example of examples) {
+  const file = join(root, 'examples/spatial', `${example}.ts`);
+  const built = buildSync({
+    absWorkingDir: root,
+    stdin: {
+      contents: `import { app } from ${JSON.stringify(file)}; window.__NATIVE_CONTENT_APP__ = app;`,
+      resolveDir: root,
+      loader: 'ts',
+    },
+    outfile: join(output, `${example}.js`),
+    platform: 'browser',
+    format: 'esm',
+    bundle: true,
+    minify: true,
+    sourcemap: 'external',
+    metafile: true,
+    target: 'es2022',
+    write: false,
+    loader: { '.vert': 'text', '.frag': 'text', '.wgsl': 'text' },
+    conditions: values.source ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source'] : [],
+    define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
+    alias: {
+      '@codexo/exojs': join(root, values.source ? 'src/index.ts' : 'dist/esm/index.js'),
+      '@codexo/exojs/renderer-sdk': join(root, values.source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
+      '@codexo/exojs/spatial': join(spatial, `index${extension}`),
+      '@codexo/exojs/spatial/gltf': join(spatial, `gltf/index${extension}`),
+      '@codexo/exojs/spatial/pbr': join(spatial, `pbr/index${extension}`),
+      '@codexo/exojs/spatial/animation': join(spatial, `animation/index${extension}`),
+      '@codexo/exojs-demo-assets': join(root, 'packages/exojs-demo-assets/src/index.ts'),
+      '@examples/runtime': join(root, 'examples/shared/runtime.ts'),
+      '@examples/spatial-showcase': join(root, 'examples/shared/spatial-showcase.ts'),
+    },
+    logLevel: 'silent',
+  });
+
+  for (const artifact of built.outputFiles) {
+    writeFileSync(artifact.path, artifact.contents);
+  }
+
+  writeFileSync(join(output, `${example}.meta.json`), JSON.stringify(built.metafile, null, 2));
+
+  for (const input of Object.keys(built.metafile.inputs)) {
+    const file = resolve(root, input);
+
+    if (!existsSync(file)) {
+      continue;
+    }
+
+    const digest = hash(readFileSync(file));
+    assert(inputs[input] === undefined || inputs[input] === digest, `Source moved while bundling: ${input}`);
+    inputs[input] = digest;
+  }
+
+  const bundle = readFileSync(join(output, `${example}.js`));
+  bundles.set(`/example/${example}.js`, bundle);
+  resources[`/example/${example}.js`] = { bytes: bundle.byteLength, sha256: hash(bundle) };
+  resources[`source/${example}.ts`] = { bytes: readFileSync(file).byteLength, sha256: hash(readFileSync(file)) };
+}
+
+const media = join(root, 'examples/assets');
+const server = createServer((request, response) => {
+  const url = new URL(request.url ?? '/', 'http://localhost');
+  const bundle = bundles.get(url.pathname);
+
+  if (bundle !== undefined) {
+    response.setHeader('content-type', 'text/javascript');
+    response.end(bundle);
+
+    return;
+  }
+
+  if (url.pathname.startsWith('/media/')) {
+    const file = resolve(media, decodeURIComponent(url.pathname.slice('/media/'.length)));
+
+    if (file.startsWith(media + sep) && existsSync(file)) {
+      const bytes = readFileSync(file);
+      resources[url.pathname] = { bytes: bytes.byteLength, sha256: hash(bytes) };
+      response.setHeader(
+        'content-type',
+        ({ '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg' } as Record<string, string>)[
+          extname(file)
+        ] ?? 'application/octet-stream',
+      );
+      response.end(bytes);
+
+      return;
+    }
+  }
+
+  const example = url.searchParams.get('example');
+
+  if (url.pathname === '/' && example !== null && examples.includes(example)) {
+    response.setHeader('content-type', 'text/html');
+    response.end(
+      `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101923}canvas{display:block}</style></head><body><script type="module" src="/example/${example}.js"></script></body></html>`,
+    );
+
+    return;
+  }
+
+  if (url.pathname === '/favicon.ico') {
+    response.statusCode = 204;
+    response.end();
+
+    return;
+  }
+
+  response.statusCode = 404;
+  response.end('Missing capture resource');
+});
+await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+const address = server.address();
+assert(address !== null && typeof address !== 'string');
+const base = `http://127.0.0.1:${address.port}`;
+
+const snapshot = async (page: Page, directory: string, label: string): Promise<Record<string, unknown>> => {
+  await page.waitForTimeout(650);
+  const state = await page.evaluate(() => {
+    const app = (window as CaptureWindow).__NATIVE_CONTENT_APP__!;
+
+    const ui: string[] = [];
+    const pending = [app.scenes.currentScene!.ui as unknown as CaptureNode];
+
+    while (pending.length > 0) {
+      const node = pending.pop()!;
+
+      if (typeof node.text === 'string') {
+        ui.push(node.text);
+      }
+
+      if (typeof node.label === 'string') {
+        ui.push(node.label);
+      }
+
+      if (node.children !== undefined) {
+        pending.push(...node.children);
+      }
+    }
+
+    return {
+      renderer: (window as CaptureWindow).__EXAMPLE_RENDERER_STATUS__,
+      frameCount: app.frameCount,
+      canvasFocused: app.input.canvasFocused,
+      ui,
+      stats: { ...app.backend.stats },
+      assets: app.loader.inspect().map(entry => ({ locator: entry.locator, state: entry.state })),
+    };
+  });
+  const path = join(directory, `${label}.png`);
+  await page.screenshot({ path });
+
+  return { label, capturedAt: new Date().toISOString(), sha256: hash(readFileSync(path)), ...state };
+};
+
+try {
+  for (const backend of backends) {
+    const launch = {
+      executablePath: values['executable-path'],
+      headless: values.headless,
+      args: getVfxLaunchArgs(backend, values.software, values['software-vulkan']),
+    };
+    const browser = await chromium.launch(launch);
+
+    try {
+      for (const example of examples) {
+        const directory = join(output, `${backend}-${example}`);
+        mkdirSync(directory);
+        const errors: string[] = [];
+        const captures: Array<Record<string, unknown>> = [];
+        const result: Record<string, unknown> = {
+          example,
+          backend,
+          launch,
+          browser: browser.version(),
+          status: 'running',
+          errors,
+          captures,
+        };
+        results.push(result);
+        save();
+        let context: BrowserContext | undefined;
+        let page: Page | undefined;
+
+        const fail = (error: unknown): void => {
+          result['status'] = 'failed';
+          result['failure'] ??= error instanceof Error ? error.message : String(error);
+        };
+
+        try {
+          context = await browser.newContext({
+            viewport: { width: 1280, height: 720 },
+            recordVideo: { dir: directory, size: { width: 1280, height: 720 } },
+          });
+          page = await context.newPage();
+          page.on('pageerror', error => errors.push(error.message));
+          page.on('console', message => {
+            if (message.type() === 'error') {
+              errors.push(message.text());
+            }
+          });
+          await page.goto(`${base}/?example=${example}&backend=${backend}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+          await page.waitForFunction(
+            () =>
+              (window as CaptureWindow).__NATIVE_CONTENT_APP__ !== undefined ||
+              (window as CaptureWindow).__EXAMPLE_RENDERER_STATUS__?.phase === 'failed',
+            undefined,
+            { timeout: 90000 },
+          );
+          const identity = await page.evaluate(() => {
+            const app = (window as CaptureWindow).__NATIVE_CONTENT_APP__;
+
+            if (app === undefined) {
+              throw new Error(JSON.stringify((window as CaptureWindow).__EXAMPLE_RENDERER_STATUS__));
+            }
+
+            if (app.backend.backendType === 'webgl2') {
+              const gl = (app.backend as WebGl2Backend).context;
+              const debug = gl.getExtension('WEBGL_debug_renderer_info');
+
+              return {
+                backend: 'webgl2' as const,
+                source: debug === null ? ('unavailable' as const) : ('webgl-debug-renderer-info' as const),
+                vendor: debug === null ? '' : String(gl.getParameter(debug.UNMASKED_VENDOR_WEBGL)),
+                renderer: debug === null ? '' : String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)),
+                architecture: '',
+                device: '',
+                fallback: null,
+              };
+            }
+
+            const info = (app.backend as WebGpuBackend).device.adapterInfo;
+
+            return {
+              backend: 'webgpu' as const,
+              source: 'webgpu-device-adapter-info' as const,
+              vendor: info.vendor,
+              renderer: info.description,
+              architecture: info.architecture,
+              device: info.device,
+              fallback: (info as GPUAdapterInfo & { isFallbackAdapter?: boolean }).isFallbackAdapter ?? null,
+            };
+          });
+          result['adapter'] = identity;
+          result['adapterVerification'] = verifyVfxAdapter(identity, values['expect-adapter'], values.software);
+          assert(values.software || verifyVfxAdapter(identity, values['expect-adapter'], false).verified, 'Unexpected adapter.');
+          assert.equal(identity.backend, backend, 'The requested backend did not become active.');
+          captures.push(await snapshot(page, directory, '01-initial'));
+
+          if (example === 'imported-character') {
+            await page.mouse.click(850, 610);
+
+            for (const [key, label, expected] of [
+              ['2', '02-walk', 'Walk'],
+              ['3', '03-run', 'Run'],
+              ['4', '04-action', 'A friendly wave'],
+              ['s', '05-smile', 'Smile: on'],
+              ['b', '06-blink', 'Blink: on'],
+              ['c', '07-crowd', 'Crowd: 49'],
+            ]) {
+              await page.keyboard.press(key, { delay: 80 });
+              const capture = await snapshot(page, directory, label);
+              captures.push(capture);
+              assert(
+                (capture['ui'] as string[]).some(value => value === expected || value.startsWith(`${expected} / `)),
+                `Native UI did not confirm ${expected}.`,
+              );
+            }
+          } else if (example === 'material-environment') {
+            await page.mouse.click(1180, 252);
+            captures.push(await snapshot(page, directory, '02-roughness'));
+            await page.mouse.click(1002, 539);
+            captures.push(await snapshot(page, directory, '03-environment-only'));
+            await page.mouse.click(1170, 467);
+            captures.push(await snapshot(page, directory, '04-environment-rotation'));
+            await page.mouse.click(970, 686);
+            await page.waitForTimeout(1500);
+          } else {
+            await page.mouse.click(1045, 550);
+            captures.push(await snapshot(page, directory, '02-duplicate'));
+            await page.mouse.click(1160, 550);
+            captures.push(await snapshot(page, directory, '03-unloaded'));
+            await page.mouse.click(1160, 550);
+            captures.push(await snapshot(page, directory, '04-reloaded'));
+            await page.mouse.click(110, 142);
+            captures.push(await snapshot(page, directory, '05-gltf-inspection'));
+          }
+
+          await page.mouse.move(640, 380);
+          await page.mouse.down({ button: 'right' });
+          await page.mouse.move(745, 402, { steps: 12 });
+          await page.mouse.up({ button: 'right' });
+          captures.push(await snapshot(page, directory, '08-camera'));
+          assert.equal(errors.length, 0, errors.join('\n'));
+          result['status'] = 'passed';
+        } catch (error) {
+          fail(error);
+          await page?.screenshot({ path: join(directory, 'failure.png') }).catch(() => undefined);
+        } finally {
+          try {
+            if (page !== undefined && !page.isClosed()) {
+              const teardown = await bounded(
+                page.evaluate(async () => {
+                  const app = (window as CaptureWindow).__NATIVE_CONTENT_APP__;
+
+                  if (app === undefined) {
+                    return null;
+                  }
+
+                  await app.destroy();
+
+                  return { status: app.destroyOutcome?.status, errors: app.destroyOutcome?.errors.map(error => String(error)) };
+                }),
+                'Application teardown',
+              );
+              result['teardown'] = teardown;
+              assert.equal(teardown?.status, 'completed', 'Native application teardown did not complete cleanly.');
+            }
+          } catch (error) {
+            fail(error);
+          }
+
+          let contextClosed = false;
+
+          try {
+            if (context !== undefined) {
+              await bounded(context.close(), 'Browser context close');
+              contextClosed = true;
+            }
+          } catch (error) {
+            fail(error);
+          }
+
+          try {
+            assert(contextClosed, 'Video unavailable because its context did not close.');
+            const recording = page?.video();
+            assert(recording !== null && recording !== undefined, 'Missing motion recorder.');
+            const video = await bounded(recording.path(), 'Motion recording finalization');
+            assert(video !== undefined && existsSync(video), 'Missing native motion recording.');
+            result['video'] = { file: video, sha256: hash(readFileSync(video)) };
+          } catch (error) {
+            fail(error);
+          }
+
+          if (errors.length > 0) {
+            fail(new Error(errors.join('\n')));
+          }
+
+          writeFileSync(join(directory, 'capture.json'), JSON.stringify(result, null, 2));
+          save();
+          console.log(`${result['status']}: ${backend}/${example}`);
+        }
+      }
+    } finally {
+      await bounded(browser.close(), 'Browser close');
+    }
+  }
+
+  for (const [file, digest] of Object.entries(inputs)) {
+    assert.equal(hash(readFileSync(resolve(root, file))), digest, `Source moved during capture: ${file}`);
+  }
+
+  assert.equal(git('rev-parse', 'HEAD'), report['head'], 'Source revision moved during capture.');
+  report['status'] = results.every(result => result['status'] === 'passed') ? 'passed' : 'failed';
+} catch (error) {
+  report['status'] = 'failed';
+  report['failure'] = error instanceof Error ? error.message : String(error);
+} finally {
+  await new Promise<void>((resolve, reject) => server.close(error => (error ? reject(error) : resolve())));
+  report['finishedAt'] = new Date().toISOString();
+  save();
+
+  if (report['status'] !== 'passed') {
+    process.exitCode = 1;
+  }
+
+  console.log(`${report['status']}: ${output}`);
+}

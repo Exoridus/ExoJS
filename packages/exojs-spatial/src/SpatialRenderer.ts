@@ -538,8 +538,8 @@ export class SpatialRenderer {
   }
 
   private _validateTextures(bindings: SpatialTextureBindingSet, target: RenderTexture): void {
-    if (bindings.textures.length > 12) {
-      throw new RangeError('Spatial texture tables support at most twelve textures.');
+    if (bindings.textures.length > 12 || (bindings.samplers?.length ?? 0) > 12) {
+      throw new RangeError('Spatial texture tables support at most twelve textures and samplers.');
     }
 
     if (bindings.textureArray?.destroyed === true) {

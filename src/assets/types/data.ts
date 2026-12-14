@@ -31,15 +31,53 @@ export class TextAssetType extends AssetType<string, string> {
   }
 }
 
+export interface BinaryAssetOptions {
+  /** Hard encoded-byte admission limit, including streaming, cached, container and direct inputs. Omit for the existing unrestricted behavior. */
+  readonly maxBytes?: number;
+}
+
 /** Arbitrary binary files, handed over as the bytes that arrived. */
-export class BinaryAssetType extends AssetType<ArrayBuffer, ArrayBuffer> {
+export class BinaryAssetType extends AssetType<ArrayBuffer, ArrayBuffer, BinaryAssetOptions> {
   public readonly id = 'binary';
   public override readonly extensions = ['bin'];
   public override readonly _token: AssetConstructor = BinaryAsset;
   public override readonly codec: AssetSourceCodec<ArrayBuffer> = binarySourceCodec;
 
-  public createFactory(): AssetFactory<ArrayBuffer, ArrayBuffer> {
-    return { reload: 'value', create: source => Promise.resolve(source) };
+  public override sourceByteLimit({ options }: AssetRequest<BinaryAssetOptions>): number | undefined {
+    const maximum = options?.maxBytes;
+
+    if (maximum !== undefined && (!Number.isSafeInteger(maximum) || maximum < 0)) {
+      throw new TypeError('Binary asset maxBytes must be a nonnegative safe integer.');
+    }
+
+    return maximum;
+  }
+
+  public override resourceIdentity(request: AssetRequest<BinaryAssetOptions>): string {
+    const maximum = this.sourceByteLimit(request);
+
+    return maximum === undefined ? '' : `maxBytes=${maximum}`;
+  }
+
+  public override sourceIdentity(request: AssetRequest<BinaryAssetOptions>): string {
+    // Admission changes the permitted read itself: sharing an unrestricted
+    // in-flight response/cache admission would defeat the streaming guarantee.
+    return this.resourceIdentity(request);
+  }
+
+  public createFactory(): AssetFactory<ArrayBuffer, ArrayBuffer, BinaryAssetOptions> {
+    return {
+      reload: 'value',
+      create: (source, context) => {
+        const maxBytes = this.sourceByteLimit(context);
+
+        return binarySourceCodec.decode(source, {
+          locator: context.locator,
+          signal: context.signal,
+          ...(maxBytes === undefined ? {} : { maxBytes }),
+        });
+      },
+    };
   }
 }
 

@@ -2,18 +2,19 @@
 
 ## Ownership
 
-Imported models use the existing Loader, asset registry, dependency claims and residency. A model owns geometry, authored materials, skeleton definitions, morph targets and clips; its loader claim owns external dependencies. Instances own nodes, animation state, poses, morph weights and explicit overrides. Destroying an instance must not destroy shared content. A live instance retains its model resources until its own teardown.
+Imported models use the existing Loader, asset registry, dependency claims and residency. A model owns geometry, authored materials, skeleton definitions, morph targets and clips; its loader claim owns external dependencies. Instances own nodes, animation state, poses and morph weights. They borrow the model and do not create an implicit Loader claim. Keep the model scope alive until every instance is destroyed. Destroying an instance does not destroy shared content. Explicit material clones remain caller-owned.
 
 Spatial owns scene preparation, instance records, visibility, draw scheduling, depth, shadows and native devices. Materials own BRDF semantics, texture roles and reusable environment response. Deformation owns joint palettes, morph deltas and their GPU representation. Animation remains scheduled through the existing AnimationController contract. No system acquires a second graphics device.
 
 ## Optional public entries
 
-| Entry                             | Responsibility                                                         |
-| --------------------------------- | ---------------------------------------------------------------------- |
-| `@codexo/exojs/spatial`           | Existing lightweight spatial graph and renderer                        |
-| `@codexo/exojs/spatial/gltf`      | Validated glTF/GLB import and reusable model instances                 |
-| `@codexo/exojs/spatial/pbr`       | Metallic-roughness materials and prepared image-based lighting         |
-| `@codexo/exojs/spatial/animation` | Shared spatial skeleton/morph resources and imported animation sources |
+| Entry                                | Responsibility                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| `@codexo/exojs/spatial`              | Existing lightweight spatial graph and renderer                        |
+| `@codexo/exojs/spatial/gltf`         | Validated glTF/GLB import and reusable model instances                 |
+| `@codexo/exojs/spatial/gltf/formats` | Node-safe typed import analysis and stable format identity             |
+| `@codexo/exojs/spatial/pbr`          | Metallic-roughness materials and prepared image-based lighting         |
+| `@codexo/exojs/spatial/animation`    | Shared spatial skeleton/morph resources and imported animation sources |
 
 The ordinary Spatial entry does not import these optional implementations. Runtime imports across these entries resolve to the same installed Core and Spatial modules.
 
@@ -34,7 +35,7 @@ Native materials may expose an explicit borrowed texture table. The usual materi
 
 Data tables use native numeric textures and exact texel loads, without color transforms or filtering. Static skin/morph resources are shared. Ordinary pose updates upload joint matrices and weights, not deformed vertex arrays. Shader deformation is applied before the ordinary model transform in both main and shadow passes. glTF uses right-handed coordinates, +Y up, XYZW quaternions and column-major matrices, matching native Spatial conventions.
 
-The local skin palette is `inverse(meshWorld) * jointWorld * inverseBind`. Morph position, normal and tangent deltas are applied before skinning. The world model transform therefore cancels the skinned mesh node transform correctly. Four and eight influences must be interpreted completely; unsupported influence sets fail explicitly. All active morph weights participate within validated limits.
+For the renderer's effective model matrix `M`, the local skin palette is `inverse(M) * jointWorld * inverseBind`. glTF skinning ignores the mesh node transform; `DeformedMesh3D` uses identity or a coherent reflection basis as `M`, rather than inverting a potentially singular mesh node transform. The palette cancels that basis. Morph position, normal and tangent deltas are applied before skinning. Four and eight influences are interpreted completely; higher influence sets fail explicitly. All active morph weights participate within validated limits.
 
 ## Illumination and effects
 

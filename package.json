@@ -150,6 +150,26 @@
       "types": "./dist/esm/spatial/index.d.ts",
       "import": "./dist/esm/spatial/index.js",
       "default": "./dist/esm/spatial/index.js"
+    },
+    "./spatial/gltf": {
+      "types": "./dist/esm/spatial/gltf/index.d.ts",
+      "import": "./dist/esm/spatial/gltf/index.js",
+      "default": "./dist/esm/spatial/gltf/index.js"
+    },
+    "./spatial/gltf/formats": {
+      "types": "./dist/esm/spatial/gltf/formats.d.ts",
+      "import": "./dist/esm/spatial/gltf/formats.js",
+      "default": "./dist/esm/spatial/gltf/formats.js"
+    },
+    "./spatial/pbr": {
+      "types": "./dist/esm/spatial/pbr/index.d.ts",
+      "import": "./dist/esm/spatial/pbr/index.js",
+      "default": "./dist/esm/spatial/pbr/index.js"
+    },
+    "./spatial/animation": {
+      "types": "./dist/esm/spatial/animation/index.d.ts",
+      "import": "./dist/esm/spatial/animation/index.js",
+      "default": "./dist/esm/spatial/animation/index.js"
     }
   },
   "imports": {

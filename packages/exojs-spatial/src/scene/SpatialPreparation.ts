@@ -3,6 +3,7 @@ import { type RenderTexture, Texture } from '@codexo/exojs';
 import type { Geometry3D } from '#Geometry3D';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
+import { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import type { Node3D } from '#Node3D';
@@ -29,27 +30,35 @@ class MeshGroup {
   public readonly material: Material3D;
   public members = 0;
   private readonly _textureReferences: number[] = [];
+  private readonly _ownsMaterial: boolean;
 
   public constructor(
     public readonly key: string,
     geometry: Geometry3D,
     source: Material3D,
   ) {
-    this.material = new Material3D({
-      transparency: source.transparency,
-      cullMode: source.cullMode,
-      shader: source.shader,
-      castShadow: true,
-    });
-    this.layer = new InstancedMesh3D(geometry, this.material, { textures: { textures: this.textures } });
+    this._ownsMaterial = source.textureBindings === null;
+    this.material = this._ownsMaterial
+      ? new Material3D({
+          transparency: source.transparency,
+          cullMode: source.cullMode,
+          shader: source.shader,
+          castShadow: true,
+        })
+      : source;
+    this.layer = new InstancedMesh3D(geometry, this.material, { textures: source.textureBindings ?? { textures: this.textures } });
   }
 
   public canUseTexture(texture: Texture | RenderTexture): boolean {
-    return this.textures.includes(texture) || this.textures.length < 12 || this._textureReferences.includes(0);
+    return !this._ownsMaterial || this.textures.includes(texture) || this.textures.length < 12 || this._textureReferences.includes(0);
   }
 
   /** Retain one member's sampler slot; vacant slots never move live members. */
   public acquireTexture(texture: Texture | RenderTexture): number {
+    if (!this._ownsMaterial) {
+      return 0;
+    }
+
     for (let slot = 0; slot < this.textures.length; slot++) {
       const references = this._textureReferences[slot] ?? 0;
 
@@ -74,6 +83,10 @@ class MeshGroup {
   }
 
   public releaseTexture(slot: number): void {
+    if (!this._ownsMaterial) {
+      return;
+    }
+
     const references = this._textureReferences[slot] ?? 0;
 
     if (references <= 0) {
@@ -98,7 +111,9 @@ class MeshGroup {
     try {
       this.layer.destroy();
     } finally {
-      this.material.destroy();
+      if (this._ownsMaterial) {
+        this.material.destroy();
+      }
     }
   }
 }
@@ -116,6 +131,7 @@ export class SpatialPreparation {
   private readonly _entries = new Map<Mesh3D, MeshEntry>();
   private readonly _groups: MeshGroup[] = [];
   private readonly _matrix = new Matrix4();
+  private readonly _bounds = new Box3();
   private readonly _color = new Float32Array(4);
   private readonly _uv = new Float32Array(4);
   private _version = -1;
@@ -253,8 +269,7 @@ export class SpatialPreparation {
     entry.group.members--;
   }
 
-  private _entry(mesh: Mesh3D, texture: Texture | RenderTexture): MeshEntry {
-    const material = mesh.material;
+  private _entry(mesh: Mesh3D, material: Material3D, texture: Texture | RenderTexture): MeshEntry {
     const geometry = mesh.geometry;
     const cached = this._entries.get(mesh);
 
@@ -268,7 +283,7 @@ export class SpatialPreparation {
       return cached;
     }
 
-    const key = `${mesh.geometry.id}/${material.transparency}/${material.cullMode}/${material.shader?.id ?? 0}`;
+    const key = `${mesh.geometry.id}/${material.transparency}/${material.cullMode}/${material.shader?.id ?? 0}/${material.textureBindings === null ? 0 : material.id}`;
     let entry = cached;
 
     if (entry !== undefined && (entry.group.key !== key || entry.texture !== texture)) {
@@ -321,14 +336,14 @@ export class SpatialPreparation {
   }
 
   private _prepareMesh(mesh: Mesh3D): void {
-    const material = mesh.material;
+    const material = mesh.renderMaterial;
     const texture = mesh instanceof Sprite3D ? mesh.sampleTexture : material.sampleTexture;
 
     if (texture instanceof Texture && texture.destroyed) {
       return;
     }
 
-    const entry = this._entry(mesh, texture);
+    const entry = this._entry(mesh, material, texture);
     entry.epoch = this._epoch;
     this._visited++;
     const worldVersion = mesh.getWorldVersion();
@@ -342,14 +357,22 @@ export class SpatialPreparation {
     }
 
     if (entry.renderVersion !== renderVersion || entry.materialVersion !== materialVersion) {
-      this._appearance(mesh, entry);
+      this._appearance(mesh, material, entry);
+
+      if (material.textureBindings !== null) {
+        layer.textureBindings = material.textureBindings;
+      }
+
       entry.renderVersion = renderVersion;
       entry.materialVersion = materialVersion;
     }
+
+    if (mesh.hasDeformedBounds) {
+      layer.setInstanceWorldBounds(entry.slot, mesh.getWorldBounds(this._bounds));
+    }
   }
 
-  private _appearance(mesh: Mesh3D, entry: MeshEntry): void {
-    const material = mesh.material;
+  private _appearance(mesh: Mesh3D, material: Material3D, entry: MeshEntry): void {
     const layer = entry.group.layer;
     material.writeColor(this._color, 0);
     layer.setColor(entry.slot, this._color[0] ?? 1, this._color[1] ?? 1, this._color[2] ?? 1, this._color[3] ?? 1);

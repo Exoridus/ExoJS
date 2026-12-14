@@ -21,6 +21,7 @@ import {
   type SpatialFrame,
   type SpatialFrameMetrics,
 } from './spatialRendering';
+import { spatialGpuSamplerDescriptor, spatialSamplerKey } from './spatialSamplers';
 import { spatialShaderSources } from './spatialShaderSources';
 
 interface GpuGeometry {
@@ -56,8 +57,7 @@ interface GpuLayer {
   shadowGroup: GPUBindGroup | null;
   controlWords: Uint32Array;
   materialGroups: Array<GpuMaterialGroup | null>;
-  tableViews: Array<GPUTextureView | null>;
-  tableSamplers: Array<GPUSampler | null>;
+  tableEntries: GPUBindGroupEntry[];
   tableGroup: GPUBindGroup | null;
   tableMask: number;
 }
@@ -72,6 +72,7 @@ interface GpuArray {
 interface GpuShader {
   module: GPUShaderModule;
   release: (() => void) | null;
+  defaults: GPUBuffer | null;
 }
 
 const sourceOver: GPUBlendState = {
@@ -98,6 +99,7 @@ const opaqueWhite = new Color(0xffffff);
 
 /** Native WebGPU execution. Uniform controls have stable per-population slots, never a wrapping draw ring. */
 export class WebGpuSpatialRenderer {
+  private readonly _samplers = new Map<number, GPUSampler>();
   private readonly _geometries = new Map<Geometry3D, GpuGeometry>();
   private readonly _layers = new Map<InstancedMesh3D, GpuLayer>();
   private readonly _arrays = new Map<TextureArray3D, GpuArray>();
@@ -113,8 +115,6 @@ export class WebGpuSpatialRenderer {
   private _controlStride = 256;
   private _sceneLayout: GPUBindGroupLayout | null = null;
   private _materialLayout: GPUBindGroupLayout | null = null;
-  private _tableLayout: GPUBindGroupLayout | null = null;
-  private _pipelineLayout: GPUPipelineLayout | null = null;
   private _clearLayout: GPUBindGroupLayout | null = null;
   private _clearGroup: GPUBindGroup | null = null;
   private _clearModule: GPUShaderModule | null = null;
@@ -139,10 +139,7 @@ export class WebGpuSpatialRenderer {
 
   public render(frame: SpatialFrame): void {
     this._initialize();
-    const device = this._device!;
-    device.queue.writeBuffer(this._scene!, 0, frame.uniforms.buffer, frame.uniforms.byteOffset, sceneUniformBytes);
-    this._backend.resourceAccounting.recordBufferUpload(sceneUniformBytes);
-    this._metrics.uniformUploadedBytes += sceneUniformBytes;
+    this._uploadBuffer(this._scene!, frame.uniforms, 'uniformUploadedBytes', 0, sceneUniformBytes);
 
     for (const layer of frame.layers) {
       if (layer.mainCount === 0 && layer.shadowCount === 0) {
@@ -250,8 +247,7 @@ export class WebGpuSpatialRenderer {
     this._fallbackArray?.destroy();
     this._scene = this._clearColor = this._fallbackDepth = this._fallbackArray = null;
     this._fallbackArrayView = this._fallbackDepthView = null;
-    this._sceneLayout = this._materialLayout = this._tableLayout = this._clearLayout = this._compositeLayout = null;
-    this._pipelineLayout = null;
+    this._sceneLayout = this._materialLayout = this._clearLayout = this._compositeLayout = null;
     this._clearGroup = this._compositeGroup = null;
     this._clearModule = this._compositeModule = null;
     this._compositeAccum = this._compositeReveal = null;
@@ -259,6 +255,7 @@ export class WebGpuSpatialRenderer {
     this._clearPipelines.clear();
     this._compositePipelines.clear();
     this._tableLayouts.clear();
+    this._samplers.clear();
     this._shadow?.destroy();
     this._weighted?.destroy();
     this._shadow = this._weighted = null;
@@ -306,16 +303,6 @@ export class WebGpuSpatialRenderer {
         { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
       ],
     });
-    const tableEntries: GPUBindGroupLayoutEntry[] = [];
-
-    for (let index = 0; index < 12; index++) {
-      tableEntries.push({ binding: index, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } });
-      tableEntries.push({ binding: index + 12, visibility: GPUShaderStage.FRAGMENT, sampler: { type: 'filtering' } });
-    }
-
-    this._tableLayout = device.createBindGroupLayout({ entries: tableEntries });
-    this._pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [this._sceneLayout, this._materialLayout, this._tableLayout] });
-    this._tableLayouts.set(0, { table: this._tableLayout, pipeline: this._pipelineLayout });
     this._clearLayout = device.createBindGroupLayout({
       entries: [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } }],
     });
@@ -414,15 +401,10 @@ export class WebGpuSpatialRenderer {
     }
 
     if (resource.version !== source.version) {
-      if (source.vertices.byteLength > 0) {
-        device.queue.writeBuffer(resource.vertex, 0, source.vertices.buffer, source.vertices.byteOffset, source.vertices.byteLength);
-      }
-
+      this._uploadBuffer(resource.vertex, source.vertices, 'geometryUploadedBytes');
       resource.indexBytes.fill(0);
       resource.indexBytes.set(new Uint8Array(source.indices.buffer, source.indices.byteOffset, source.indices.byteLength));
-      device.queue.writeBuffer(resource.index, 0, resource.indexBytes.buffer, resource.indexBytes.byteOffset, indexBytes);
-      this._backend.resourceAccounting.recordBufferUpload(source.vertices.byteLength + indexBytes);
-      this._metrics.geometryUploadedBytes += source.vertices.byteLength + indexBytes;
+      this._uploadBuffer(resource.index, resource.indexBytes, 'geometryUploadedBytes');
       resource.version = source.version;
     }
 
@@ -461,8 +443,7 @@ export class WebGpuSpatialRenderer {
         shadowGroup: null,
         controlWords: new Uint32Array(controlBytes / 4),
         materialGroups: [null, null, null],
-        tableViews: new Array<GPUTextureView | null>(12).fill(null),
-        tableSamplers: new Array<GPUSampler | null>(12).fill(null),
+        tableEntries: [],
         tableGroup: null,
         tableMask: 0,
       };
@@ -562,9 +543,7 @@ export class WebGpuSpatialRenderer {
         words[offset + 7] = this._masks[3]!;
       }
 
-      this._device!.queue.writeBuffer(resource.control, 0, words.buffer, words.byteOffset, words.byteLength);
-      this._backend.resourceAccounting.recordBufferUpload(words.byteLength);
-      this._metrics.uniformUploadedBytes += words.byteLength;
+      this._uploadBuffer(resource.control, words, 'uniformUploadedBytes');
     }
   }
 
@@ -587,21 +566,27 @@ export class WebGpuSpatialRenderer {
 
     const offset = start * instanceBytes;
     const bytes = count * instanceBytes;
-    this._device!.queue.writeBuffer(buffer, offset, data.buffer, data.byteOffset + offset, bytes);
-    this._backend.resourceAccounting.recordBufferUpload(bytes);
-    this._metrics.instanceUploadedBytes += bytes;
+    this._uploadBuffer(buffer, data, 'instanceUploadedBytes', offset, bytes);
     this._metrics.dirtyUploadRanges++;
   }
 
   private _uploadOrder(buffer: GPUBuffer, data: Uint32Array, count: number): void {
-    if (count === 0) {
-      return;
-    }
+    this._uploadBuffer(buffer, data, 'orderUploadedBytes', 0, count * 4);
+  }
 
-    const bytes = count * 4;
-    this._device!.queue.writeBuffer(buffer, 0, data.buffer, data.byteOffset, bytes);
-    this._backend.resourceAccounting.recordBufferUpload(bytes);
-    this._metrics.orderUploadedBytes += bytes;
+  /** Upload the same byte range of a persistent CPU view and its GPU buffer, with one accounting path. */
+  private _uploadBuffer(
+    buffer: GPUBuffer,
+    data: Float32Array | Uint32Array | Uint8Array,
+    metric: 'geometryUploadedBytes' | 'instanceUploadedBytes' | 'orderUploadedBytes' | 'uniformUploadedBytes',
+    offset = 0,
+    bytes = data.byteLength,
+  ): void {
+    if (bytes > 0) {
+      this._device!.queue.writeBuffer(buffer, offset, data.buffer, data.byteOffset + offset, bytes);
+      this._backend.resourceAccounting.recordBufferUpload(bytes);
+      this._metrics[metric] += bytes;
+    }
   }
 
   private _array(source: TextureArray3D): GpuArray {
@@ -657,12 +642,27 @@ export class WebGpuSpatialRenderer {
     let resource = this._modules.get(shader);
 
     if (resource === undefined) {
+      const attributes = shader?.attributes ?? [];
+      let defaults: GPUBuffer | null = null;
+
+      if (attributes.length > 0) {
+        const data = new Float32Array(64);
+
+        for (const attribute of attributes) {
+          data.set(attribute.defaultValue ?? [], attribute.location * 4);
+        }
+
+        defaults = this._buffer(data.byteLength, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST, 'spatial-attribute-defaults');
+        this._uploadBuffer(defaults, data, 'geometryUploadedBytes');
+      }
+
       resource = {
         module: this._device!.createShaderModule({
           code: shader?.gpuSource ?? spatialShaderSources.gpu,
           label: shader?.label ?? 'spatial-builtin',
         }),
         release: shader?.onDestroy.subscribe(() => this._disposeShader(shader)) ?? null,
+        defaults,
       };
       this._modules.set(shader, resource);
       this._metrics.cachedShaders++;
@@ -686,6 +686,22 @@ export class WebGpuSpatialRenderer {
     }
 
     const module = this._modules.get(shader)!.module;
+    const missing = (shader?.attributes ?? []).filter(
+      attribute => !source.geometry.attributes.some(value => value.location === attribute.location),
+    );
+    const buffers: GPUVertexBufferLayout[] = [geometry.layout];
+
+    if (missing.length > 0) {
+      buffers.push({
+        arrayStride: 0,
+        attributes: missing.map(attribute => ({
+          shaderLocation: attribute.location,
+          offset: attribute.location * 16,
+          format: attribute.components === 1 ? 'float32' : `float32x${attribute.components}`,
+        })),
+      });
+    }
+
     const vertexEntry = mode === 'shadow' ? 'shadowVertexMain' : 'vertexMain';
     const fragmentEntry = fragmentEntries[mode];
     const targets: GPUColorTargetState[] =
@@ -698,7 +714,7 @@ export class WebGpuSpatialRenderer {
     pipeline = this._device!.createRenderPipeline({
       label: `${shader?.label ?? 'spatial'}-${mode}`,
       layout: this._tableLayouts.get(mask)!.pipeline,
-      vertex: { module, entryPoint: vertexEntry, buffers: [geometry.layout] },
+      vertex: { module, entryPoint: vertexEntry, buffers },
       fragment: { module, entryPoint: fragmentEntry, targets },
       primitive: { topology: 'triangle-list', cullMode: source.cullMode, frontFace: run.reflected ? 'cw' : 'ccw' },
       ...(mode === 'wboit'
@@ -719,8 +735,8 @@ export class WebGpuSpatialRenderer {
   }
 
   private _tableGroup(prepared: PreparedLayer, resource: GpuLayer): GPUBindGroup {
-    let changed = resource.tableGroup === null;
     let mask = 0;
+    const entries = resource.tableEntries;
 
     for (let index = 0; index < 12; index++) {
       const texture = prepared.textures.textures[index] ?? Texture.white;
@@ -730,51 +746,64 @@ export class WebGpuSpatialRenderer {
       }
 
       const binding = this._backend.getTextureBinding(texture);
+      let sampler = binding.sampler;
+      const options = prepared.textures.samplers?.[index];
 
-      if (resource.tableViews[index] !== binding.view || resource.tableSamplers[index] !== binding.sampler) {
-        changed = true;
-        resource.tableViews[index] = binding.view;
-        resource.tableSamplers[index] = binding.sampler;
+      if (options != null) {
+        const key = spatialSamplerKey(options, (mask & (1 << index)) !== 0);
+        let override = this._samplers.get(key);
+
+        if (override === undefined) {
+          override = this._device!.createSampler(spatialGpuSamplerDescriptor(options));
+          this._samplers.set(key, override);
+        }
+
+        sampler = override;
+      }
+
+      const offset = index * 2;
+
+      if (entries[offset]?.resource !== binding.view || entries[offset + 1]?.resource !== sampler) {
+        entries[offset] = { binding: index, resource: binding.view };
+        entries[offset + 1] = { binding: index + 12, resource: sampler };
+        // Keep invalidation if a later slot rejects; a retried draw must rebuild the group.
+        resource.tableGroup = null;
       }
     }
 
     if (resource.tableMask !== mask) {
       resource.tableMask = mask;
-      changed = true;
+      resource.tableGroup = null;
     }
 
+    // The same cache builds mask zero and mixed filterability layouts; no eager duplicate is needed.
     if (!this._tableLayouts.has(mask)) {
-      const entries: GPUBindGroupLayoutEntry[] = [];
+      const layoutEntries: GPUBindGroupLayoutEntry[] = [];
 
       for (let index = 0; index < 12; index++) {
         const nonfilterable = (mask & (1 << index)) !== 0;
-        entries.push(
-          { binding: index, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' } },
+        layoutEntries.push(
+          {
+            binding: index,
+            visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+            texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' },
+          },
           { binding: index + 12, visibility: GPUShaderStage.FRAGMENT, sampler: { type: nonfilterable ? 'non-filtering' : 'filtering' } },
         );
       }
 
-      const table = this._device!.createBindGroupLayout({ entries });
+      const table = this._device!.createBindGroupLayout({ entries: layoutEntries });
       this._tableLayouts.set(mask, {
         table,
         pipeline: this._device!.createPipelineLayout({ bindGroupLayouts: [this._sceneLayout!, this._materialLayout!, table] }),
       });
     }
 
-    if (changed) {
-      const entries: GPUBindGroupEntry[] = [];
-
-      for (let index = 0; index < 12; index++) {
-        entries.push(
-          { binding: index, resource: resource.tableViews[index]! },
-          { binding: index + 12, resource: resource.tableSamplers[index]! },
-        );
-      }
-
+    if (resource.tableGroup === null) {
       resource.tableGroup = this._device!.createBindGroup({ layout: this._tableLayouts.get(mask)!.table, entries });
     }
 
-    return resource.tableGroup!;
+    return resource.tableGroup;
   }
 
   private _materialGroup(prepared: PreparedLayer, resource: GpuLayer, mode: DrawMode, frame: SpatialFrame): GPUBindGroup {
@@ -824,6 +853,12 @@ export class WebGpuSpatialRenderer {
     pass.setBindGroup(1, material);
     pass.setBindGroup(2, table);
     pass.setVertexBuffer(0, geometry.vertex);
+    const defaults = this._modules.get(source.material.shader)!.defaults;
+
+    if (defaults !== null) {
+      pass.setVertexBuffer(1, defaults);
+    }
+
     pass.setIndexBuffer(geometry.index, source.geometry.indices instanceof Uint32Array ? 'uint32' : 'uint16');
     pass.drawIndexed(source.geometry.indexCount, run.count, 0, 0, run.first);
     accountDraw(this._metrics, mode);
@@ -849,9 +884,7 @@ export class WebGpuSpatialRenderer {
       this._clearPipelines.set(key, pipeline);
     }
 
-    this._device!.queue.writeBuffer(this._clearColor!, 0, frame.clear!.buffer, frame.clear!.byteOffset, 16);
-    this._backend.resourceAccounting.recordBufferUpload(16);
-    this._metrics.uniformUploadedBytes += 16;
+    this._uploadBuffer(this._clearColor!, frame.clear!, 'uniformUploadedBytes', 0, 16);
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, this._clearGroup);
     pass.draw(3);
@@ -960,6 +993,8 @@ export class WebGpuSpatialRenderer {
 
     this._flush();
     resource.release?.();
+    resource.defaults?.destroy();
+    this._free(resource.defaults?.size ?? 0);
     this._modules.delete(shader);
     this._metrics.cachedShaders--;
     const prefix = `${shader?.id ?? 0}/`;

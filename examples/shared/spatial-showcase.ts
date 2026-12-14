@@ -1,6 +1,7 @@
 import {
   Button,
   Color,
+  type ColorTextureFormat,
   Graphics,
   type InteractionEvent,
   Label,
@@ -9,6 +10,7 @@ import {
   Scene,
   type Seconds,
   Texture,
+  TextureFormat,
   WrapModes,
 } from '@codexo/exojs';
 import {
@@ -84,6 +86,7 @@ export abstract class SpatialShowcaseScene extends Scene {
   protected readonly spatialRoot = new Node3D();
   protected readonly camera = new Camera3D({ fovY: 0.68, near: 0.15, far: 180 });
   protected readonly atmosphere = new SpatialEnvironment();
+  protected readonly spatialFormat: ColorTextureFormat = TextureFormat.Rgba8Srgb;
   protected view!: SpatialView;
   protected readonly status = new Label('', { fontSize: 13, fillColor: new Color(0xc8d7cb) });
   protected elapsed = 0;
@@ -144,6 +147,7 @@ export abstract class SpatialShowcaseScene extends Scene {
       new SpatialView(this.spatialRoot, this.camera, {
         width: 1280,
         height: 720,
+        format: this.spatialFormat,
         environment: this.atmosphere,
         clear: new Color(0x567d84),
         present: false,

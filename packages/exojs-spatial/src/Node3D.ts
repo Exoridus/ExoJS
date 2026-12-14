@@ -526,6 +526,8 @@ export class Node3D implements ComponentRoot {
     }
 
     this._destroying = true;
+    // Reentrant teardown observers must not reuse prepared state that still treats this node as live.
+    this.markChanged();
     const nodes: Node3D[] = [];
     const errors: unknown[] = [];
     let node = this._firstChild;

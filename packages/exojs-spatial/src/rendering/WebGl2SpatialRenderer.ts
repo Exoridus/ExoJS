@@ -1,9 +1,10 @@
-import { MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
+import { DataTexture, MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
 import { StencilAttachmentMode, type WebGl2Backend } from '@codexo/exojs/renderer-sdk';
 
 import type { Geometry3D } from '#Geometry3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
 import type { SpatialShader } from '#SpatialShader';
+import type { SpatialTextureBindingSet } from '#spatialTypes';
 import type { TextureArray3D } from '#TextureArray3D';
 
 import compositeFragment from './shaders/wboitComposite.frag';
@@ -23,6 +24,7 @@ import {
   type SpatialFrame,
   type SpatialFrameMetrics,
 } from './spatialRendering';
+import { spatialSamplerKey } from './spatialSamplers';
 import { spatialShaderSources } from './spatialShaderSources';
 
 const vertexComponents = [3, 3, 2, 4] as const;
@@ -70,6 +72,7 @@ interface GlProgram {
 
 /** Backend specialization. All raw state changes are scoped by the native renderer SDK bridge. */
 export class WebGl2SpatialRenderer {
+  private readonly _samplers = new Map<number, WebGLSampler>();
   private readonly _geometries = new Map<Geometry3D, GlGeometry>();
   private readonly _layers = new Map<InstancedMesh3D, GlLayer>();
   private readonly _arrays = new Map<TextureArray3D, GlArray>();
@@ -87,6 +90,7 @@ export class WebGl2SpatialRenderer {
   private _weighted: MultiRenderTarget | null = null;
   private _indexedBlend: OES_draw_buffers_indexed | null = null;
   private _maxVertexAttributes = 0;
+  private _float32Filterable = false;
   private _initialized = false;
   private _ownedBytes = 0;
 
@@ -214,6 +218,12 @@ export class WebGl2SpatialRenderer {
       this._disposeShader(shader);
     }
 
+    for (const sampler of this._samplers.values()) {
+      gl.deleteSampler(sampler);
+    }
+
+    this._samplers.clear();
+
     gl.deleteBuffer(this._uniform);
     gl.deleteTexture(this._fallbackArray);
     gl.deleteVertexArray(this._emptyVao);
@@ -244,6 +254,7 @@ export class WebGl2SpatialRenderer {
     }
 
     this._maxVertexAttributes = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number;
+    this._float32Filterable = this._backend.getColorFormatCapabilities(TextureFormat.Rgba32F).filterable;
     this._indexedBlend = this._forceTwoPass ? null : (gl.getExtension('OES_draw_buffers_indexed') as OES_draw_buffers_indexed | null);
     this._uniform = this._require(gl.createBuffer());
     gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniform);
@@ -614,9 +625,7 @@ export class WebGl2SpatialRenderer {
     gl.uniform1i(program.opaque, this._masks[2]!);
     gl.uniform1i(program.flipY, this._masks[3]!);
 
-    for (let index = 0; index < 12; index++) {
-      this._backend.bindTexture(textures.textures[index] ?? Texture.white, index);
-    }
+    this._bindTextures(textures);
 
     this._backend.bindTexture(mode !== 'shadow' && frame.uniforms[35]! > 0 ? this._shadow!.depthTexture : Texture.white, 12);
     this._backend.bindTexture(mode === 'wboit' ? frame.target.depthTexture : Texture.white, 13);
@@ -625,6 +634,9 @@ export class WebGl2SpatialRenderer {
     this._backend.bindTexture(null, 15);
     gl.bindTexture(gl.TEXTURE_2D, layer.texture);
     gl.bindVertexArray(geometry.vao);
+
+    this._attributeDefaults(source.geometry, source.material.shader);
+
     gl.bindBuffer(gl.ARRAY_BUFFER, mode === 'shadow' ? layer.shadowOrder : layer.mainOrder);
     gl.enableVertexAttribArray(4);
     gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, run.first * 4);
@@ -666,6 +678,59 @@ export class WebGl2SpatialRenderer {
     );
     accountDraw(this._metrics, mode);
     this._backend.stats.drawCalls++;
+
+    this._restoreSamplers(textures);
+  }
+
+  private _bindTextures(textures: SpatialTextureBindingSet): void {
+    const gl = this._backend.context;
+
+    for (let index = 0; index < 12; index++) {
+      const texture = textures.textures[index] ?? Texture.white;
+      this._backend.bindTexture(texture, index);
+      const options = textures.samplers?.[index];
+
+      if (options != null) {
+        const nonfilterable =
+          !this._float32Filterable &&
+          (texture instanceof DataTexture || texture instanceof RenderTexture) &&
+          (texture.format === TextureFormat.R32F || texture.format === TextureFormat.Rgba32F);
+        const key = spatialSamplerKey(options, nonfilterable);
+        let sampler = this._samplers.get(key);
+
+        if (sampler === undefined) {
+          sampler = this._require(gl.createSampler());
+          gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, options.minFilter);
+          gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, options.magFilter);
+          gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, options.wrapS);
+          gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, options.wrapT);
+          this._samplers.set(key, sampler);
+        }
+
+        gl.bindSampler(index, sampler);
+      }
+    }
+  }
+
+  private _attributeDefaults(geometry: Geometry3D, shader: SpatialShader | null): void {
+    const gl = this._backend.context;
+
+    for (const attribute of shader?.attributes ?? []) {
+      if (!geometry.attributes.some(value => value.location === attribute.location)) {
+        const values = attribute.defaultValue;
+        gl.vertexAttrib4f(attribute.location, values?.[0] ?? 0, values?.[1] ?? 0, values?.[2] ?? 0, values?.[3] ?? 0);
+      }
+    }
+  }
+
+  private _restoreSamplers(textures: SpatialTextureBindingSet): void {
+    if (textures.samplers !== undefined) {
+      for (let index = 0; index < textures.samplers.length; index++) {
+        if (textures.samplers[index] != null) {
+          this._backend.unbindMaterialSampler(index);
+        }
+      }
+    }
   }
 
   private _drawWeighted(frame: SpatialFrame): void {

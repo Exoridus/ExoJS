@@ -1,6 +1,7 @@
 import type { AnimationSystem } from '#animation/AnimationSystem';
 import type { CompletionOutcome } from '#core/Completion';
 import { Component } from '#core/Component';
+import type { ComponentNode } from '#core/ComponentNode';
 import { SceneAvailability } from '#core/scene/SceneAvailability';
 import { Signal } from '#core/Signal';
 
@@ -284,7 +285,7 @@ export class AnimationController<
   P extends AnimationParameterShape<P> = AnimationParameters,
   S extends string = string,
   const E extends AnimationEvent = AnimationEvent,
-> extends Component {
+> extends Component<ComponentNode> {
   /** Dispatched for every timeline event the playing state crosses. */
   public readonly onEvent = new Signal<[event: E, state: S]>();
   public readonly onStateEnter = new Signal<[state: S]>();

@@ -1,6 +1,6 @@
 import type { RenderTexture, Texture } from '@codexo/exojs';
 
-import type { Box3 } from '#math/Box3';
+import { Box3 } from '#math/Box3';
 import type { Frustum } from '#math/Frustum';
 import { Matrix4 } from '#math/Matrix4';
 import type { QuaternionLike } from '#math/Quaternion';
@@ -76,6 +76,7 @@ export class InstancedMesh3D extends Node3D {
   private _data = new Float32Array(0);
   private _local = new Float32Array(0);
   private _centers = new Float64Array(0);
+  private _worldBounds: Map<number, Box3> | null = null;
   private _active = new Uint8Array(0);
   private _ids = new Float64Array(0);
   private _localDirty = new Uint8Array(0);
@@ -180,7 +181,7 @@ export class InstancedMesh3D extends Node3D {
 
   /** Whether a caller supplied a table, distinct from the material's ergonomic default. */
   public get hasTextureBindingsOverride(): boolean {
-    return this._textureBindings !== null;
+    return this._textureBindings !== null || this.material.textureBindings !== null;
   }
 
   public get textureBatchMode(): 'multi-texture-table' | 'texture-array' {
@@ -191,7 +192,7 @@ export class InstancedMesh3D extends Node3D {
   public get textureBindings(): SpatialTextureBindingSet {
     this._defaultTextures[0] = this.material.sampleTexture;
 
-    return this._textureBindings ?? this._defaultBindings;
+    return this._textureBindings ?? this.material.textureBindings ?? this._defaultBindings;
   }
 
   public set textureBindings(value: SpatialTextureBindingSet | null) {
@@ -318,6 +319,7 @@ export class InstancedMesh3D extends Node3D {
     }
 
     this._active[slot] = 0;
+    this._worldBounds?.delete(slot);
     this._activeCount--;
     this._free.push(slot);
     this._orderDirty = true;
@@ -330,6 +332,7 @@ export class InstancedMesh3D extends Node3D {
   public clear(): void {
     this._assertPopulationAlive();
     this._active.fill(0);
+    this._worldBounds?.clear();
     this._localDirty.fill(0);
     this._free.length = 0;
     this._count = 0;
@@ -366,6 +369,47 @@ export class InstancedMesh3D extends Node3D {
     }
 
     this._markTransform(slot);
+  }
+
+  /**
+   * Supplies a conservative world envelope for deformation. The caller refreshes it when the pose or parent changes.
+   * Passing null restores the ordinary transformed geometry sphere. Does not upload vertex or instance data.
+   */
+  public setInstanceWorldBounds(slot: number, bounds: Box3 | null): void {
+    this._checkSlot(slot);
+
+    if (bounds === null) {
+      if (this._worldBounds?.delete(slot) === true) {
+        this._markTransform(slot);
+      }
+
+      return;
+    }
+
+    const { min, max } = bounds;
+
+    if (
+      bounds.empty ||
+      !Number.isFinite(min.x) ||
+      !Number.isFinite(min.y) ||
+      !Number.isFinite(min.z) ||
+      !Number.isFinite(max.x) ||
+      !Number.isFinite(max.y) ||
+      !Number.isFinite(max.z)
+    ) {
+      throw new RangeError('Instance world bounds require a finite, nonempty envelope.');
+    }
+
+    this._worldBounds ??= new Map();
+    let stored = this._worldBounds.get(slot);
+
+    if (stored === undefined) {
+      stored = new Box3();
+      this._worldBounds.set(slot, stored);
+    }
+
+    stored.copy(bounds);
+    this._applyWorldBounds(slot, stored);
   }
 
   public setPositionFast(slot: number, x: number, y: number, z: number): void {
@@ -794,8 +838,20 @@ export class InstancedMesh3D extends Node3D {
     this._centers[center + 1] = d[output + 7]!;
     this._centers[center + 2] = d[output + 11]!;
     this._centers[center + 3] = this.geometry.boundingRadius * scale;
+    const bounds = this._worldBounds?.get(slot);
+
+    if (bounds !== undefined) {
+      this._applyWorldBounds(slot, bounds);
+    }
+
     this.dirtyTracker.markSlot(slot);
     this._dataVersion++;
+  }
+
+  private _applyWorldBounds(slot: number, bounds: Box3): void {
+    const offset = slot * 4;
+    bounds.getCenter(sphere.center).toArray(this._centers, offset);
+    this._centers[offset + 3] = bounds.min.distanceTo(bounds.max) * 0.5;
   }
 
   private _markTransform(slot: number): void {
