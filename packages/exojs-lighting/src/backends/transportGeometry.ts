@@ -1,4 +1,4 @@
-import type { Color, ReadonlyRectangle } from '@codexo/exojs';
+import type { ReadonlyRectangle } from '@codexo/exojs';
 
 import type { Light } from '../lights/Light';
 import { LineLight } from '../lights/LineLight';
@@ -12,13 +12,6 @@ const GRID_EPSILON = 1e-7;
 // Reused across every emitter written per frame so decoding a colour never
 // allocates.
 const scratchLinearColor = new Float32Array(4);
-
-/** `color`'s RGB, decoded to linear light. */
-const emitterColorRgb = (color: Color): { r: number; g: number; b: number } => {
-  color.writeLinear(scratchLinearColor);
-
-  return { r: scratchLinearColor[0] ?? 0, g: scratchLinearColor[1] ?? 0, b: scratchLinearColor[2] ?? 0 };
-};
 
 /** Texels one occluder segment takes: `(ax, ay, bx, by)`. */
 const SEGMENT_TEXELS = 1;
@@ -143,7 +136,9 @@ export interface TransportTables {
  * far field, which puts the radiance scale alongside the lightmap falloff; it is
  * a chosen 2D calibration rather than photometry.
  *
- * Buffers grow to the largest frame seen and are reused afterwards.
+ * Buffers grow to the largest frame seen and are reused afterwards. The index
+ * is retained while its grid and primitive footprints are unchanged; changing
+ * only an emitter's colour, intensity or cone updates its records alone.
  * @internal
  */
 export class TransportGeometry {
@@ -166,6 +161,28 @@ export class TransportGeometry {
   private _segmentCursor = new Int32Array(1);
   private _emitterCursor = new Int32Array(1);
   private readonly _clippedSegment = new Float64Array(4);
+  private readonly _emitter = new Float32Array(EMITTER_TEXELS * CHANNELS);
+  private readonly _position = { x: 0, y: 0 };
+  private readonly _direction = { x: 0, y: 0 };
+  private _indexValid = false;
+  private _segmentsChanged = false;
+  private _emittersChanged = false;
+  private _indexRebuilt = false;
+
+  /** Whether the last build changed the packed segment records. */
+  public get segmentsChanged(): boolean {
+    return this._segmentsChanged;
+  }
+
+  /** Whether the last build changed the packed emitter records. */
+  public get emittersChanged(): boolean {
+    return this._emittersChanged;
+  }
+
+  /** Whether the last build rebuilt the cell ranges and primitive index. */
+  public get indexRebuilt(): boolean {
+    return this._indexRebuilt;
+  }
 
   /**
    * Rebuild from this frame's occluder segments and lights.
@@ -178,10 +195,27 @@ export class TransportGeometry {
    * a guaranteed texture dimension can address.
    */
   public build(segments: Float32Array, segmentCount: number, lights: readonly Light[], bounds: ReadonlyRectangle, cellSize: number): void {
-    this._layOutGrid(bounds, cellSize);
+    const valid = this._indexValid;
+
+    // A failed capacity check may leave partially written records. Such a build
+    // must never qualify the previous index for reuse on the next attempt.
+    this._indexValid = false;
+    this._indexRebuilt = false;
+    this._segmentsChanged = !valid;
+    this._emittersChanged = !valid;
+
+    const gridChanged = this._layOutGrid(bounds, cellSize);
+
     this._writeSegments(segments, segmentCount);
-    this._writeEmitters(lights);
-    this._buildIndex();
+
+    const footprintChanged = this._writeEmitters(lights);
+
+    if (!valid || gridChanged || this._segmentsChanged || footprintChanged) {
+      this._buildIndex();
+      this._indexRebuilt = true;
+    }
+
+    this._indexValid = true;
   }
 
   /** What the last {@link build} produced. */
@@ -205,7 +239,7 @@ export class TransportGeometry {
     };
   }
 
-  private _layOutGrid(bounds: ReadonlyRectangle, cellSize: number): void {
+  private _layOutGrid(bounds: ReadonlyRectangle, cellSize: number): boolean {
     const width = Math.max(0, bounds.width);
     const height = Math.max(0, bounds.height);
 
@@ -214,11 +248,21 @@ export class TransportGeometry {
     // field's own density can produce a grid wider than the walk's budget. The
     // floor below is what keeps `gridWidth + gridHeight - 1` within it for any
     // bounds a caller hands over: `ceil(w/s) + ceil(h/s) - 1 <= (w + h)/s + 1`.
-    this._cellSize = Math.max(cellSize, MIN_CELL, (width + height) / (MAX_CELL_STEPS - 1));
+    const nextCell = Math.max(cellSize, MIN_CELL, (width + height) / (MAX_CELL_STEPS - 1));
+    const nextWidth = Math.max(1, Math.ceil(width / nextCell));
+    const nextHeight = Math.max(1, Math.ceil(height / nextCell));
+    const changed =
+      this._originX !== bounds.x ||
+      this._originY !== bounds.y ||
+      this._cellSize !== nextCell ||
+      this._gridWidth !== nextWidth ||
+      this._gridHeight !== nextHeight;
+
+    this._cellSize = nextCell;
     this._originX = bounds.x;
     this._originY = bounds.y;
-    this._gridWidth = Math.max(1, Math.ceil(width / this._cellSize));
-    this._gridHeight = Math.max(1, Math.ceil(height / this._cellSize));
+    this._gridWidth = nextWidth;
+    this._gridHeight = nextHeight;
 
     const cells = this._gridWidth * this._gridHeight;
 
@@ -228,10 +272,9 @@ export class TransportGeometry {
       this._segmentCursor = new Int32Array(cells);
       this._emitterCursor = new Int32Array(cells);
       this._cells = new Float32Array(cells * CHANNELS);
-    } else {
-      this._segmentTally.fill(0, 0, cells);
-      this._emitterTally.fill(0, 0, cells);
     }
+
+    return changed;
   }
 
   private _writeSegments(segments: Float32Array, count: number): void {
@@ -241,6 +284,23 @@ export class TransportGeometry {
       throw new TransportCapacityError('occluder segments', needed, MAX_TABLE_TEXELS);
     }
 
+    let changed = this._segmentCount !== count;
+
+    if (!changed) {
+      for (let index = 0; index < count * CHANNELS; index++) {
+        if (!Object.is(this._segments[index], segments[index])) {
+          changed = true;
+
+          break;
+        }
+      }
+    }
+
+    if (!changed) {
+      return;
+    }
+
+    this._segmentsChanged = true;
     this._segments = fit(this._segments, needed * CHANNELS);
     this._segmentCount = count;
 
@@ -255,8 +315,8 @@ export class TransportGeometry {
     }
   }
 
-  private _writeEmitters(lights: readonly Light[]): void {
-    const placed: Light[] = [];
+  private _writeEmitters(lights: readonly Light[]): boolean {
+    let count = 0;
 
     for (const light of lights) {
       // Emission scales by the intensity, so a negative one would subtract
@@ -264,63 +324,94 @@ export class TransportGeometry {
       // would poison the table. Written as a positive test so that both are
       // left out, on the same terms the chain counts its sources by.
       if (light.enabled && isEmissive(light.intensity) && isEmissive(lightFalloff(light))) {
-        placed.push(light);
+        count++;
       }
     }
 
-    const needed = placed.length * EMITTER_TEXELS;
+    const needed = count * EMITTER_TEXELS;
 
     if (needed > MAX_TABLE_TEXELS) {
       throw new TransportCapacityError('emitters', needed, MAX_TABLE_TEXELS);
     }
 
-    this._emitters = fit(this._emitters, needed * CHANNELS);
-    this._emitterCount = placed.length;
+    let footprintChanged = this._emitterCount !== count;
 
-    const position = { x: 0, y: 0 };
-    const direction = { x: 0, y: 0 };
+    this._emittersChanged ||= footprintChanged;
 
-    for (let index = 0; index < placed.length; index++) {
-      const light = placed[index]!;
-      const radius = sourceRadius(light);
-      const halfLength = lightHalfLength(light);
-      const density = sourceDensity(light, radius, halfLength);
-      const target = index * EMITTER_TEXELS * CHANNELS;
+    if (this._emitters.length < needed * CHANNELS) {
+      const previous = this._emitters;
 
-      light.getWorldPosition(position);
+      this._emitters = fit(previous, needed * CHANNELS);
+      this._emitters.set(previous);
+    }
 
-      // A capsule needs its axis whatever the light does with direction; a spot
-      // needs it as the direction light leaves along. Both are stored
-      // normalized, never as an angle: two spots facing nearly opposite ways
-      // average to a lobe pointing at neither of them.
-      if (light instanceof SpotLight || light instanceof LineLight) {
-        light.getWorldDirection(direction);
-      } else {
-        direction.x = 1;
-        direction.y = 0;
+    this._emitterCount = count;
+
+    const packed = this._emitter;
+    let index = 0;
+
+    for (const light of lights) {
+      if (!light.enabled || !isEmissive(light.intensity) || !isEmissive(lightFalloff(light))) {
+        continue;
       }
 
-      const length = Math.hypot(direction.x, direction.y);
-      const axisX = length > 0 ? direction.x / length : 1;
-      const axisY = length > 0 ? direction.y / length : 0;
-      const outer = light instanceof SpotLight ? (Math.max(0, Math.min(90, light.angle)) * Math.PI) / 180 : 0;
-      const inner = light instanceof SpotLight ? outer * (1 - Math.min(1, Math.max(0, light.coneSoftness))) : 0;
+      const target = index * EMITTER_TEXELS * CHANNELS;
 
-      this._emitters[target] = position.x;
-      this._emitters[target + 1] = position.y;
-      this._emitters[target + 2] = radius;
-      this._emitters[target + 3] = halfLength;
-      this._emitters[target + 4] = axisX;
-      this._emitters[target + 5] = axisY;
-      this._emitters[target + 6] = Math.cos(outer);
-      this._emitters[target + 7] = Math.cos(inner);
-      const emitterRgb = emitterColorRgb(light.color);
+      this._packEmitter(light);
 
-      this._emitters[target + 8] = emitterRgb.r * density;
-      this._emitters[target + 9] = emitterRgb.g * density;
-      this._emitters[target + 10] = emitterRgb.b * density;
-      this._emitters[target + 11] = light instanceof SpotLight ? 1 : 0;
+      for (let channel = 0; channel < packed.length; channel++) {
+        if (!Object.is(this._emitters[target + channel], packed[channel])) {
+          this._emitters[target + channel] = packed[channel]!;
+          this._emittersChanged = true;
+          footprintChanged ||= channel < 6;
+        }
+      }
+
+      index++;
     }
+
+    if (this._emittersChanged) {
+      this._emitters.fill(0, needed * CHANNELS, Math.min(this._emitters.length, rowsFor(needed) * TABLE_WIDTH * CHANNELS));
+    }
+
+    return footprintChanged;
+  }
+
+  private _packEmitter(light: Light): void {
+    const position = this._position;
+    const direction = this._direction;
+    const packed = this._emitter;
+    const radius = sourceRadius(light);
+    const halfLength = lightHalfLength(light);
+    const density = sourceDensity(light, radius, halfLength);
+
+    light.getWorldPosition(position);
+
+    // Capsules need their axis; spots need the direction in which light leaves.
+    if (light instanceof SpotLight || light instanceof LineLight) {
+      light.getWorldDirection(direction);
+    } else {
+      direction.x = 1;
+      direction.y = 0;
+    }
+
+    const length = Math.hypot(direction.x, direction.y);
+    const outer = light instanceof SpotLight ? (Math.max(0, Math.min(90, light.angle)) * Math.PI) / 180 : 0;
+    const inner = light instanceof SpotLight ? outer * (1 - Math.min(1, Math.max(0, light.coneSoftness))) : 0;
+
+    packed[0] = position.x;
+    packed[1] = position.y;
+    packed[2] = radius;
+    packed[3] = halfLength;
+    packed[4] = length > 0 ? direction.x / length : 1;
+    packed[5] = length > 0 ? direction.y / length : 0;
+    packed[6] = Math.cos(outer);
+    packed[7] = Math.cos(inner);
+    light.color.writeLinear(scratchLinearColor);
+    packed[8] = (scratchLinearColor[0] ?? 0) * density;
+    packed[9] = (scratchLinearColor[1] ?? 0) * density;
+    packed[10] = (scratchLinearColor[2] ?? 0) * density;
+    packed[11] = light instanceof SpotLight ? 1 : 0;
   }
 
   /**
@@ -330,6 +421,9 @@ export class TransportGeometry {
    */
   private _buildIndex(): void {
     const cells = this._gridWidth * this._gridHeight;
+
+    this._segmentTally.fill(0, 0, cells);
+    this._emitterTally.fill(0, 0, cells);
 
     this._forEachSegmentCell(cell => {
       this._segmentTally[cell]!++;
