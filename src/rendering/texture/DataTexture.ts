@@ -151,6 +151,19 @@ export class DataTexture<F extends DataTextureFormat = DataTextureFormat> extend
    */
   private readonly _dirty: MutableDataTextureDirtyRegion = { full: false, x: 0, y: 0, width: 0, height: 0 };
   private _dirtyPending = false;
+  /**
+   * Version the texture stood at immediately before the current pending partial
+   * window opened. A backend whose last synced version matches this value can
+   * safely upload only `_dirty`; any lagging backend falls back to a full upload
+   * instead of dropping regions already consumed by another backend.
+   */
+  private _dirtyBaseVersion = -1;
+  /**
+   * Whether at least one multi-consumer backend has already read the current
+   * pending dirty window, so the next `commitRect` starts a fresh window rather
+   * than unioning with already-synced regions.
+   */
+  private _dirtyConsumed = false;
 
   public constructor(options: DataTextureOptions & { format: F }) {
     const textureOptions = { ...DataTexture.defaultOptions, ...options.textureOptions };
@@ -235,6 +248,8 @@ export class DataTexture<F extends DataTextureFormat = DataTextureFormat> extend
     this._dirty.width = this.width;
     this._dirty.height = this.height;
     this._dirtyPending = true;
+    this._dirtyBaseVersion = -1;
+    this._dirtyConsumed = false;
   }
 
   /**
@@ -294,13 +309,15 @@ export class DataTexture<F extends DataTextureFormat = DataTextureFormat> extend
 
     const dirty = this._dirty;
 
-    if (!this._dirtyPending) {
+    if (!this._dirtyPending || this._dirtyConsumed) {
       dirty.full = false;
       dirty.x = x;
       dirty.y = y;
       dirty.width = width;
       dirty.height = height;
       this._dirtyPending = true;
+      this._dirtyConsumed = false;
+      this._dirtyBaseVersion = this.version;
     } else if (!dirty.full) {
       // Union with the existing pending region, in place.
       const minX = Math.min(dirty.x, x);
@@ -331,12 +348,23 @@ export class DataTexture<F extends DataTextureFormat = DataTextureFormat> extend
    *
    * @internal
    */
-  public _consumeDirtyRegion(): DataTextureDirtyRegion | null {
+  public _consumeDirtyRegion(syncedVersion?: number): DataTextureDirtyRegion | null {
     if (!this._dirtyPending) {
       return null;
     }
 
+    if (syncedVersion !== undefined) {
+      if (!this._dirty.full && syncedVersion !== this._dirtyBaseVersion) {
+        return null;
+      }
+
+      this._dirtyConsumed = true;
+
+      return this._dirty;
+    }
+
     this._dirtyPending = false;
+    this._dirtyConsumed = false;
 
     return this._dirty;
   }

@@ -2936,7 +2936,12 @@ export class WebGl2Backend implements RenderBackend {
 
       const payload = instruction.payload as WebGl2RetainedBatchPayload | null;
 
-      if (payload === null || typeof payload !== 'object' || !(payload.bundle instanceof WebGl2RetainedGroupResources)) {
+      if (
+        payload === null ||
+        typeof payload !== 'object' ||
+        !(payload.bundle instanceof WebGl2RetainedGroupResources) ||
+        !this._retainedBundles.has(payload.bundle)
+      ) {
         return false;
       }
 
@@ -4378,7 +4383,7 @@ export class WebGl2Backend implements RenderBackend {
       // guarantees it is a `DataTextureFormat`, so restore that type here.
       const format: DataTextureFormat = texture.format;
       const formatInfo = webgl2DataTextureFormat(format);
-      const region = texture._consumeDirtyRegion();
+      const region = texture._consumeDirtyRegion(state.version);
       const needsAlloc = state.version === -1 || state.width !== texture.width || state.height !== texture.height;
 
       // Our DataTexture buffers are tightly packed (no per-row padding), but
