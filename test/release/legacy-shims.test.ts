@@ -35,6 +35,10 @@ describe('legacy shims: the release matrix', () => {
     expect(LEGACY_SHIMS.some(releasesWithEveryCut)).toBe(false);
   });
 
+  it('does not invent a separately published legacy package for the new spatial subpath', () => {
+    expect(LEGACY_SHIMS.some(shim => shim.subpath === 'spatial')).toBe(false);
+  });
+
   it('forwards the retired physics debug entry to the Core debug entry, nothing wider', () => {
     const physics = LEGACY_SHIMS.find(shim => shim.subpath === 'physics');
 

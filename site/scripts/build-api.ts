@@ -131,6 +131,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-pathfinding/src/',
   },
   {
+    importPath: '@codexo/exojs/spatial',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/',
+  },
+  {
     importPath: '@codexo/exojs/vfx',
     subsystem: 'vfx',
     entryPoint: 'packages/exojs-vfx/src/index.ts',

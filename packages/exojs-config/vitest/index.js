@@ -14,6 +14,7 @@ export const srcConditions = [
   '@codexo/exojs-source',
   '@codexo/exojs-particles-source',
   '@codexo/exojs-vfx-source',
+  '@codexo/exojs-spatial-source',
   'module',
   'browser',
   'import',

@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "ComponentQueryRow",
-          "signature": "readonly [SceneNode, ...ComponentQueryComponents<T>]",
+          "signature": "readonly [ComponentQueryNode<T>, ...ComponentQueryComponents<T>]",
           "signatureTokens": [
             {
               "text": "readonly",
@@ -45,8 +45,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "SceneNode",
+              "text": "ComponentQueryNode",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ", ",

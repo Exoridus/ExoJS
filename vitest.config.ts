@@ -55,6 +55,7 @@ const aliasConfig = [
     find: '@codexo/exojs/vfx/lighting',
     replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/lighting/index.ts', import.meta.url)),
   },
+  { find: '@codexo/exojs/spatial', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/skeleton/spine', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/spine.ts', import.meta.url)) },
   {
@@ -207,7 +208,11 @@ const firefoxWebglWorkloads = [
 ];
 
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
-const webgpuCoreTests = ['test/rendering/browser/webgpu-*.test.ts', 'test/rendering/parity/**/*.test.ts'];
+const webgpuCoreTests = [
+  'test/rendering/browser/webgpu-*.test.ts',
+  'test/rendering/parity/**/*.test.ts',
+  'packages/exojs-spatial/test/browser/webgpu-*.test.ts',
+];
 const webgpuCoreExclude = [...configDefaults.exclude, ...webgpuMediaTests];
 
 const releaseDistTests = [
@@ -216,6 +221,7 @@ const releaseDistTests = [
   'test/release/unified-vfx-package.test.ts',
   'test/release/unified-vfx-asset-types.test.ts',
   'test/release/native-vfx-transition-types.test.ts',
+  'test/release/spatial-installed-package.test.ts',
   'test/release/legacy-shims-tarball.test.ts',
 ];
 
@@ -315,6 +321,7 @@ export default defineConfig({
         'packages/exojs-lighting/src/**/*.ts',
         'packages/exojs-pathfinding/src/**/*.ts',
         'packages/exojs-vfx/src/**/*.ts',
+        'packages/exojs-spatial/src/**/*.ts',
         'packages/exojs-tiled/src/**/*.ts',
         'packages/exojs-physics/src/**/*.ts',
         'packages/exojs-audio-fx/src/**/*.ts',
@@ -453,6 +460,11 @@ export default defineConfig({
       createJsdomTestProject({
         name: 'exojs-pathfinding',
         include: ['packages/exojs-pathfinding/test/**/*.test.ts'],
+      }),
+      createJsdomTestProject({
+        name: 'exojs-spatial',
+        include: ['packages/exojs-spatial/test/**/*.test.ts'],
+        exclude: ['packages/exojs-spatial/test/browser/**'],
       }),
       createJsdomTestProject({
         name: 'exojs-vfx',
@@ -598,7 +610,7 @@ export default defineConfig({
           name: 'browser-webgl-chromium',
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
-          include: ['test/rendering/browser/webgl2-*.test.ts'],
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/browser/webgl2-*.test.ts'],
           // `--use-angle=swiftshader` renders on the CPU, so several Chromium
           // instances racing for the same cores contend rather than gain
           // anything: 78 files at default (parallel) concurrency measured no
@@ -650,7 +662,7 @@ export default defineConfig({
       ...[
         {
           name: 'browser-webgl-firefox',
-          include: ['test/rendering/browser/webgl2-*.test.ts'],
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/browser/webgl2-*.test.ts'],
           exclude: [...configDefaults.exclude, ...firefoxWebglWorkloads],
         },
         { name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads },

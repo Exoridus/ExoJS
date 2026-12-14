@@ -109,6 +109,12 @@ export interface RuntimeModule {
 
 export const RUNTIME_MODULES = [
   {
+    name: '@codexo/exojs-module-spatial',
+    dir: 'packages/exojs-spatial',
+    role: 'runtime-module',
+    subpath: 'spatial',
+  },
+  {
     name: '@codexo/exojs-module-tilemap',
     dir: 'packages/exojs-tilemap',
     role: 'runtime-module',

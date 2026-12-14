@@ -110,6 +110,10 @@ const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [s
   `${name}.vert`,
   'particle-simulate.frag',
 ]);
+const spatialProgramPairs: ReadonlyArray<readonly [string, string]> = [
+  ['spatial.vert', 'spatial.frag'],
+  ['wboitComposite.vert', 'wboitComposite.frag'],
+];
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -214,6 +218,7 @@ const needsColorHelpers: ReadonlySet<string> = new Set([
   'repeating-sprite-geo-path.vert',
   'repeating-sprite-shader-path.vert',
   'mesh.frag',
+  'spatial.frag',
   'tile-chunk.vert',
   'particle.vert',
   'mesh.vert',
@@ -362,6 +367,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   // Persistent-indexed sprite variant: same fragment stage, slot-fetching vertex stage.
   ['sprite-indexed.vert', 'sprite.frag'],
   ['mesh.vert', 'mesh.frag'],
+  ...spatialProgramPairs,
   ...analyticProgramPairs,
   ['particle.vert', 'particle.frag'],
   ['particle-simulate.vert', 'particle-simulate.frag'],
@@ -427,6 +433,7 @@ const programLinkCases = [
   ...programPairs.map(([vertex, fragment]) => [vertex, fragment, 'as authored'] as const),
   ...analyticProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
   ...particleProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
+  ...spatialProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
 ];
 
 const referencedShaderFiles = new Set(programPairs.flat());

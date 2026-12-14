@@ -21,6 +21,7 @@ export const API_SUBSYSTEM_ORDER = [
   'lighting',
   'pathfinding',
   'vfx',
+  'spatial',
   'skeleton',
   'skeleton-spine',
   'aseprite',
@@ -109,6 +110,11 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   vfx: {
     label: 'Visual effects (Core subpath)',
     description: 'The optional @codexo/exojs/vfx subpath: GPU fields, fluid simulation, shared distortion and procedural effect rendering.',
+  },
+  spatial: {
+    label: 'Native spatial rendering (Core subpath)',
+    description:
+      'The optional @codexo/exojs/spatial subpath: explicit 3D mathematics, scene nodes, cameras, geometry, lighting, instancing and native 2D composition.',
   },
   skeleton: {
     label: 'Skeleton (Core subpath)',

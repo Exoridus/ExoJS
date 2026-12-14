@@ -35,7 +35,7 @@ export interface GpuTrailParticlesOptions {
  */
 export class GpuTrailParticles extends ParticleRenderMode {
   public readonly instanced = false;
-  public override readonly gpuTrail: GpuTrailSettings;
+  declare public readonly gpuTrail: GpuTrailSettings;
   public readonly dataLayout = new ParticleBufferLayout({
     attributes: [
       { name: 'a_position', size: 2, type: 'f32', normalized: false, offset: 0 },

@@ -1,5 +1,6 @@
 import type { Scene } from '#core/scene/Scene';
 
+import type { ComponentNode, ComponentNodeRuntime } from './ComponentNode';
 import type { ComponentRuntime } from './ComponentRuntime';
 import type { SceneNode } from './SceneNode';
 import { hookOwnerName, requireSynchronousHook } from './syncHooks';
@@ -20,7 +21,13 @@ export const requireSynchronousComponentHook = (component: object, hook: string,
  * and {@link Scene.query} look components up by. Matching is by exact class
  * identity - a subclass is a different token.
  */
-export type ComponentClass<C extends Component = Component> = abstract new (...args: never[]) => C;
+export type ComponentClass<C extends Component<ComponentNode> = Component> = abstract new (...args: never[]) => C;
+
+/** Class token accepted by dimension-neutral queries and native component hosts. */
+export type ComponentToken = ComponentClass<Component<ComponentNode>>;
+
+/** The declared host type of a component, used to retain dimensional query inference. */
+export type ComponentNodeOf<C extends Component<ComponentNode>> = C[typeof componentHost];
 
 /**
  * The node type a component requires as its host - what a compile error names
@@ -38,7 +45,7 @@ export interface ComponentHost<H> {
  * contravariant function member, so the check also holds for consumers that
  * compile without `strictFunctionTypes`.
  */
-export type ComponentHostCheck<H, C extends Component> = H extends C[typeof componentHost]
+export type ComponentHostCheck<H, C extends Component<ComponentNode>> = H extends C[typeof componentHost]
   ? unknown
   : ComponentHost<C[typeof componentHost]>;
 
@@ -55,7 +62,7 @@ export type ComponentHostCheck<H, C extends Component> = H extends C[typeof comp
  */
 // `in H`: two ComponentFor types compare by their host types alone, never structurally, where the
 // branded parameters below would also match in the unsound direction.
-export interface ComponentFor<in H> extends Omit<Component, typeof componentHost | typeof componentHostSink> {
+export interface ComponentFor<in H> extends Omit<Component<ComponentNode>, typeof componentHost | typeof componentHostSink> {
   // The host is intersected with a ComponentHost no value carries, so even a bivariant parameter
   // comparison with a component's carrier holds in one direction only: H must extend its host type.
   readonly [componentHostSink]: { readonly accept: (host: H & ComponentHost<H>) => void };
@@ -109,7 +116,7 @@ const rethrowFirst = (errors: readonly unknown[]): void => {
  * enemy.getComponent(Health)?.current; // 100
  * ```
  */
-export abstract class Component<N extends SceneNode = SceneNode> {
+export abstract class Component<N extends ComponentNode = SceneNode> {
   /** Type-only carrier of the accepted host type, read by {@link ComponentHostCheck}. Never present at runtime. */
   declare public readonly [componentHost]: N;
   /** Type-only carrier of the accepted host type, read by {@link ComponentFor}. Never present at runtime. */
@@ -290,8 +297,8 @@ export abstract class Component<N extends SceneNode = SceneNode> {
   }
 
   /** Bind to `node` and run {@link onAttach}; rolls the binding back if the hook throws. @internal */
-  public _attachTo(node: SceneNode, rollback: () => void): void {
-    this._node = node as N;
+  public _attachTo(node: ComponentNodeRuntime, rollback: () => void): void {
+    this._node = node as unknown as N;
 
     try {
       requireSynchronousComponentHook(this, 'onAttach', this.onAttach());

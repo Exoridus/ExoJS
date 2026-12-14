@@ -1,5 +1,5 @@
 // #region guide:name-form
-import { Application, Button, Color, GamepadButton, Label, Scene, Stack, TextInput } from '@codexo/exojs';
+import { Application, Button, Color, GamepadButton, Keyboard, Label, Scene, Stack, TextInput } from '@codexo/exojs';
 
 class NameFormScene extends Scene {
   override init(): void {
@@ -19,6 +19,9 @@ class NameFormScene extends Scene {
     menu.addItem(field).addItem(save).addItem(status);
     menu.anchorIn(this.ui, 'center');
     this.ui.addChild(menu);
+
+    // Claim Tab for this menu so the browser does not move focus outside the canvas.
+    this.inputs.onTrigger(Keyboard.Tab);
 
     // D-pad navigation is built in; this one form opts into South as Confirm.
     // It shares the same validation as pointer/keyboard activation and text submit.

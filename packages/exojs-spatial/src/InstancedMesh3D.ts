@@ -1,0 +1,939 @@
+import type { RenderTexture, Texture } from '@codexo/exojs';
+
+import type { Box3 } from '#math/Box3';
+import type { Frustum } from '#math/Frustum';
+import { Matrix4 } from '#math/Matrix4';
+import type { QuaternionLike } from '#math/Quaternion';
+import { Sphere3 } from '#math/Sphere3';
+import type { Vector3Like } from '#math/Vector3';
+
+import type { Camera3D } from './Camera3D';
+import { DirtyRangeTracker } from './DirtyRangeTracker';
+import type { Geometry3D } from './Geometry3D';
+import { Material3D } from './Material3D';
+import { Node3D } from './Node3D';
+import { InstanceFlag, type SpatialCullMode, type SpatialTextureBindingSet, type TransparencyMode } from './spatialTypes';
+
+export const INSTANCE_FLOATS = 24;
+export const INSTANCE_BYTES = INSTANCE_FLOATS * 4;
+
+export interface SpatialInstanceInit {
+  readonly position: Vector3Like;
+  readonly rotation?: QuaternionLike;
+  readonly scale?: Vector3Like;
+  /** Linear RGBA multiplier. */
+  readonly color?: readonly [number, number, number, number];
+  readonly uvRect?: readonly [number, number, number, number];
+  readonly texSlot?: number;
+  readonly flags?: number;
+  /** Rotation about a camera-facing quad center, radians; ignored by fixed geometry. */
+  readonly billboardRoll?: number;
+  readonly emissive?: number;
+  readonly specular?: number;
+  readonly userId?: number;
+}
+
+export interface SpatialInstancingOptions {
+  readonly initialCapacity?: number;
+  readonly maxCapacity?: number;
+  readonly label?: string;
+  readonly frustumCulling?: boolean;
+  readonly textures?: SpatialTextureBindingSet;
+}
+
+const matrix = new Matrix4();
+const sphere = new Sphere3();
+const defaultRotation = { x: 0, y: 0, z: 0, w: 1 };
+const defaultScale = { x: 1, y: 1, z: 1 };
+let nextBatchId = 1;
+let nextInstanceId = 1;
+
+/**
+ * One spatial node for a population of indexed instances. Slots stay fixed until removal and are reused explicitly.
+ * Local instance transforms follow the node hierarchy; GPU records contain camera-independent world transforms.
+ */
+export class InstancedMesh3D extends Node3D {
+  public readonly id = nextBatchId++;
+  public readonly geometry: Geometry3D;
+  public readonly material: Material3D;
+  public readonly label: string;
+  /** Exact changed records up to 256 runs; greater fragmentation uses one covering span. */
+  public readonly dirtyTracker = new DirtyRangeTracker(1, 256);
+  public readonly uploadStrategy = 'persistent-dirty' as const;
+  public frustumCulling: boolean;
+  private _textureBindings: SpatialTextureBindingSet | null;
+  private readonly _defaultTextures: [Texture | RenderTexture];
+  private readonly _defaultBindings: SpatialTextureBindingSet;
+  private readonly _ownsMaterial: boolean;
+  private _materialVersion = -1;
+  private _inherited = new Uint8Array(0);
+
+  private readonly _maximum: number;
+  private _capacity = 0;
+  private _count = 0;
+  private _activeCount = 0;
+  private _dataVersion = 0;
+  private _data = new Float32Array(0);
+  private _local = new Float32Array(0);
+  private _centers = new Float64Array(0);
+  private _active = new Uint8Array(0);
+  private _ids = new Float64Array(0);
+  private _localDirty = new Uint8Array(0);
+  private _dirtySlots = new Uint32Array(0);
+  private _dirtyCount = 0;
+  private _instanceWorldVersion = -1;
+  private readonly _free: number[] = [];
+  private _order = new Uint32Array(0);
+  private _previous = new Uint32Array(0);
+  private _sortTemp = new Uint32Array(0);
+  private _depths = new Float64Array(0);
+  private _visibleCount = 0;
+  private _previousCount = -1;
+  private _orderDirty = true;
+  private readonly _planes = new Float64Array(24);
+  private readonly _onGeometryChanged = (): void => {
+    this._instanceWorldVersion = -1;
+    this.markChanged();
+  };
+
+  private readonly _onMaterialChanged = (): void => this.markChanged();
+
+  public lastCulledCount = 0;
+  public lastSortedCount = 0;
+
+  public constructor(geometry: Geometry3D, material?: Material3D, options: SpatialInstancingOptions = {}) {
+    super(options.label ?? geometry.label);
+
+    if (geometry.destroyed || material?.destroyed === true) {
+      throw new Error('Instances require live geometry and material.');
+    }
+
+    this.geometry = geometry;
+    this.material = material ?? new Material3D();
+    this._ownsMaterial = material === undefined;
+    this._defaultTextures = [this.material.sampleTexture];
+    this._defaultBindings = { textures: this._defaultTextures };
+    this.label = options.label ?? geometry.label;
+    this.frustumCulling = options.frustumCulling ?? true;
+    this._textureBindings = options.textures ?? null;
+    this._maximum = options.maxCapacity ?? 1_048_576;
+
+    if (!Number.isSafeInteger(this._maximum) || this._maximum < 1 || this._maximum > 16_777_216) {
+      throw new RangeError('Invalid spatial instance maximum capacity.');
+    }
+
+    this.reserve(options.initialCapacity ?? 0);
+    geometry.onChanged.add(this._onGeometryChanged);
+    this.material.onChanged.add(this._onMaterialChanged);
+    geometry.onDestroy.add(this._onGeometryChanged);
+    this.material.onDestroy.add(this._onMaterialChanged);
+  }
+
+  /** High-water slot count, including holes; activeCount reports live instances. */
+  public get count(): number {
+    return this._count;
+  }
+
+  public get activeCount(): number {
+    return this._activeCount;
+  }
+
+  public get capacity(): number {
+    return this._capacity;
+  }
+
+  public get dataVersion(): number {
+    this.syncWorldData();
+
+    return this._dataVersion;
+  }
+
+  public get instanceData(): Float32Array {
+    this.syncWorldData();
+
+    return this._data;
+  }
+
+  public get orderIndices(): Uint32Array {
+    return this._order;
+  }
+
+  public get visibleCount(): number {
+    return this._visibleCount;
+  }
+
+  public get orderDirty(): boolean {
+    return this._orderDirty;
+  }
+
+  public get transparencyMode(): TransparencyMode {
+    return this.material.transparency;
+  }
+
+  public get cullMode(): SpatialCullMode {
+    return this.material.cullMode;
+  }
+
+  public get castShadow(): boolean {
+    return this.material.castShadow && (this.material.shader === null || this.material.shader.castShadow);
+  }
+
+  /** Whether a caller supplied a table, distinct from the material's ergonomic default. */
+  public get hasTextureBindingsOverride(): boolean {
+    return this._textureBindings !== null;
+  }
+
+  public get textureBatchMode(): 'multi-texture-table' | 'texture-array' {
+    return this.textureBindings.textureArray != null ? 'texture-array' : 'multi-texture-table';
+  }
+
+  /** Native material texture by default; override for a table or texture-array population. */
+  public get textureBindings(): SpatialTextureBindingSet {
+    this._defaultTextures[0] = this.material.sampleTexture;
+
+    return this._textureBindings ?? this._defaultBindings;
+  }
+
+  public set textureBindings(value: SpatialTextureBindingSet | null) {
+    this._assertPopulationAlive();
+    this._textureBindings = value;
+    this.markChanged();
+  }
+
+  public clearOrderDirty(): void {
+    this._orderDirty = false;
+  }
+
+  public markOrderDirty(): void {
+    this._orderDirty = true;
+  }
+
+  public isActive(slot: number): boolean {
+    return Number.isInteger(slot) && slot >= 0 && slot < this._count && this._active[slot] === 1;
+  }
+
+  /** Preallocate without creating instances. Storage padding always covers complete WebGL2 rows. */
+  public reserve(required: number): this {
+    this._assertPopulationAlive();
+
+    if (!Number.isSafeInteger(required) || required < 0 || required > this._maximum) {
+      throw new RangeError('Spatial instance capacity is outside its configured range.');
+    }
+
+    if (required <= this._capacity) {
+      return this;
+    }
+
+    const capacity = Math.min(this._maximum, Math.max(required, this._capacity * 2, 16));
+    const padded = Math.ceil(capacity / 64) * 64;
+
+    const grow = <T extends Float32Array | Float64Array | Uint8Array | Uint32Array>(array: T, next: T): T => {
+      next.set(array);
+
+      return next;
+    };
+
+    this._data = grow(this._data, new Float32Array(padded * INSTANCE_FLOATS));
+    this._local = grow(this._local, new Float32Array(capacity * 12));
+    this._centers = grow(this._centers, new Float64Array(capacity * 4));
+    this._active = grow(this._active, new Uint8Array(capacity));
+    this._ids = grow(this._ids, new Float64Array(capacity));
+    this._inherited = grow(this._inherited, new Uint8Array(capacity));
+    this._localDirty = grow(this._localDirty, new Uint8Array(capacity));
+    this._dirtySlots = grow(this._dirtySlots, new Uint32Array(capacity));
+    this._order = grow(this._order, new Uint32Array(capacity));
+    this._previous = new Uint32Array(capacity);
+    this._sortTemp = new Uint32Array(capacity);
+    this._depths = new Float64Array(capacity);
+    this._capacity = capacity;
+    this._previousCount = -1;
+    this.dirtyTracker.ensureCapacity(capacity);
+    this.dirtyTracker.markAll(this._count);
+    this._dataVersion++;
+
+    return this;
+  }
+
+  /** Return a stable slot. All positions are local to this population's node. */
+  public add(init: SpatialInstanceInit): number {
+    if (this.destroyed) {
+      throw new Error('Cannot add instances to a destroyed population.');
+    }
+
+    matrix.compose(init.position, init.rotation ?? defaultRotation, init.scale ?? defaultScale);
+    this._validateMatrix(matrix.elements);
+    this._validateRecord(init);
+    const slot = this._free.length > 0 ? this._free[this._free.length - 1]! : this._count;
+    this.reserve(slot + 1);
+
+    if (this._free.length > 0) {
+      this._free.pop();
+    }
+
+    this._count = Math.max(this._count, slot + 1);
+    this._active[slot] = 1;
+    this._activeCount++;
+    this._ids[slot] = init.userId ?? nextInstanceId++;
+    this.setMatrix(slot, matrix);
+    const offset = slot * INSTANCE_FLOATS;
+    this.material.writeColor(this._data, offset + 12);
+    const color = init.color;
+
+    if (color) {
+      for (let channel = 0; channel < 4; channel++) {
+        this._data[offset + 12 + channel] = color[channel]!;
+      }
+    }
+
+    if (init.uvRect !== undefined) {
+      this.setUvRect(slot, ...init.uvRect);
+    } else {
+      this.material.writeUvRect(this._data, offset + 16);
+    }
+
+    this.setMaterialMeta(
+      slot,
+      init.texSlot ?? 0,
+      init.flags ?? this.material.flags,
+      init.emissive ?? this.material.emissive,
+      init.specular ?? this.material.specular,
+    );
+    this.setBillboardRoll(slot, init.billboardRoll ?? 0);
+    this._inherited[slot] =
+      (init.color === undefined ? 1 : 0) |
+      (init.uvRect === undefined ? 2 : 0) |
+      (init.flags === undefined ? 4 : 0) |
+      (init.emissive === undefined ? 8 : 0) |
+      (init.specular === undefined ? 16 : 0);
+    this._orderDirty = true;
+
+    return slot;
+  }
+
+  public remove(slot: number): boolean {
+    this._assertPopulationAlive();
+
+    if (!this.isActive(slot)) {
+      return false;
+    }
+
+    this._active[slot] = 0;
+    this._activeCount--;
+    this._free.push(slot);
+    this._orderDirty = true;
+    this._dataVersion++;
+    this.markChanged();
+
+    return true;
+  }
+
+  public clear(): void {
+    this._assertPopulationAlive();
+    this._active.fill(0);
+    this._localDirty.fill(0);
+    this._free.length = 0;
+    this._count = 0;
+    this._activeCount = 0;
+    this._visibleCount = 0;
+    this._previousCount = -1;
+    this._dirtyCount = 0;
+    this.dirtyTracker.clear();
+    this._orderDirty = true;
+    this._dataVersion++;
+    this.markChanged();
+  }
+
+  public setTransform(
+    slot: number,
+    position: Vector3Like,
+    rotation: QuaternionLike = defaultRotation,
+    scale: Vector3Like = defaultScale,
+  ): void {
+    matrix.compose(position, rotation, scale);
+    this.setMatrix(slot, matrix);
+  }
+
+  public setMatrix(slot: number, value: Matrix4 | ArrayLike<number>): void {
+    this._checkSlot(slot);
+    const elements = value instanceof Matrix4 ? value.elements : value;
+    this._validateMatrix(elements);
+    const offset = slot * 12;
+
+    for (let column = 0; column < 4; column++) {
+      for (let row = 0; row < 3; row++) {
+        this._local[offset + column * 3 + row] = elements[column * 4 + row]!;
+      }
+    }
+
+    this._markTransform(slot);
+  }
+
+  public setPositionFast(slot: number, x: number, y: number, z: number): void {
+    this._checkSlot(slot);
+    this._finite(x);
+    this._finite(y);
+    this._finite(z);
+    const offset = slot * 12 + 9;
+    this._local[offset] = x;
+    this._local[offset + 1] = y;
+    this._local[offset + 2] = z;
+    this._markTransform(slot);
+  }
+
+  public setColor(slot: number, r: number, g: number, b: number, a = 1): void {
+    this._checkSlot(slot);
+    this._finite(r);
+    this._finite(g);
+    this._finite(b);
+    this._finite(a);
+
+    if (r < 0 || g < 0 || b < 0 || a < 0 || a > 1) {
+      throw new RangeError('Invalid linear instance color.');
+    }
+
+    this._inherited[slot] = this._inherited[slot]! & ~1;
+    const offset = slot * INSTANCE_FLOATS + 12;
+    this._data[offset] = r;
+    this._data[offset + 1] = g;
+    this._data[offset + 2] = b;
+    this._data[offset + 3] = a;
+    this._markData(slot);
+  }
+
+  public setUvRect(slot: number, u: number, v: number, width: number, height: number): void {
+    this._checkSlot(slot);
+    this._finite(u);
+    this._finite(v);
+    this._finite(width);
+    this._finite(height);
+    this._inherited[slot] = this._inherited[slot]! & ~2;
+    const offset = slot * INSTANCE_FLOATS + 16;
+    this._data[offset] = u;
+    this._data[offset + 1] = v;
+    this._data[offset + 2] = width;
+    this._data[offset + 3] = height;
+    this._markData(slot);
+  }
+
+  public setMaterialMeta(slot: number, textureSlot: number, flags: number, emissive = 0, specular = 0.2): void {
+    this._checkSlot(slot);
+
+    if (!Number.isInteger(textureSlot) || textureSlot < 0 || textureSlot >= 2048 || !Number.isInteger(flags) || flags < 0 || flags > 63) {
+      throw new RangeError('Invalid spatial texture slot or instance flags.');
+    }
+
+    this._finite(emissive);
+    this._finite(specular);
+
+    if (emissive < 0 || specular < 0) {
+      throw new RangeError('Material strength must be nonnegative.');
+    }
+
+    this._inherited[slot] = this._inherited[slot]! & ~28;
+    const offset = slot * INSTANCE_FLOATS + 20;
+    this._data[offset] = textureSlot;
+    this._data[offset + 1] = (this._data[offset + 1]! & ~63) | flags;
+    this._data[offset + 2] = emissive;
+    this._data[offset + 3] = specular;
+    this._markData(slot);
+  }
+
+  /** Encodes a full-turn angle into 16 bits without increasing the 96-byte instance record. */
+  public setBillboardRoll(slot: number, radians: number): void {
+    this._checkSlot(slot);
+
+    if (!Number.isFinite(radians)) {
+      throw new RangeError('Billboard roll must be finite.');
+    }
+
+    const turn = Math.PI * 2;
+    const quantized = Math.round((((radians % turn) + turn) % turn) * (65536 / turn)) & 65535;
+    const offset = slot * INSTANCE_FLOATS + 21;
+    const packed = (this._data[offset]! & 63) | (quantized << 6);
+
+    if (this._data[offset] !== packed) {
+      this._data[offset] = packed;
+      this._markData(slot);
+    }
+  }
+
+  /** The stored GPU angle in [0, 2π), with maximum circular error below 0.00005 radians. */
+  public getBillboardRoll(slot: number): number {
+    this._checkSlot(slot);
+
+    return (this._data[slot * INSTANCE_FLOATS + 21]! >>> 6) * ((Math.PI * 2) / 65536);
+  }
+
+  public getTexSlot(slot: number): number {
+    this._checkSlot(slot);
+
+    return this._data[slot * INSTANCE_FLOATS + 20]!;
+  }
+
+  public getUserId(slot: number): number {
+    this._checkSlot(slot);
+
+    return this._ids[slot]!;
+  }
+
+  public getDepth(slot: number, camera: Camera3D): number {
+    this.syncWorldData();
+    const offset = slot * 4;
+    const view = camera.viewMatrix.elements;
+
+    return -(
+      view[2]! * this._centers[offset]! +
+      view[6]! * this._centers[offset + 1]! +
+      view[10]! * this._centers[offset + 2]! +
+      view[14]!
+    );
+  }
+
+  public getDeterminant(slot: number): number {
+    this.syncWorldData();
+    const d = this._data;
+    const o = slot * INSTANCE_FLOATS;
+
+    return (
+      d[o]! * (d[o + 5]! * d[o + 10]! - d[o + 6]! * d[o + 9]!) -
+      d[o + 4]! * (d[o + 1]! * d[o + 10]! - d[o + 2]! * d[o + 9]!) +
+      d[o + 8]! * (d[o + 1]! * d[o + 6]! - d[o + 2]! * d[o + 5]!)
+    );
+  }
+
+  /** Synchronize world records once per scene mutation, independently of camera motion. */
+  public syncWorldData(): void {
+    this._syncMaterialData();
+    const version = this.getWorldVersion();
+
+    if (version !== this._instanceWorldVersion) {
+      for (let slot = 0; slot < this._count; slot++) {
+        if (this._active[slot] === 1) {
+          this._syncSlot(slot);
+        }
+      }
+
+      this._instanceWorldVersion = version;
+      this._localDirty.fill(0);
+      this._dirtyCount = 0;
+    } else if (this._dirtyCount > 0) {
+      for (let index = 0; index < this._dirtyCount; index++) {
+        const slot = this._dirtySlots[index]!;
+
+        if (this._active[slot] === 1) {
+          this._syncSlot(slot);
+        }
+
+        this._localDirty[slot] = 0;
+      }
+
+      this._dirtyCount = 0;
+    }
+  }
+
+  /** Shadow preparation intentionally includes off-camera casters. */
+  public prepareVisibility(camera: Camera3D, shadow = false): number {
+    return this._prepareVisibility(camera, shadow, shadow ? null : camera.frustum);
+  }
+
+  /** @internal Shadow casters use the light frustum independently of the viewing camera. */
+  public _prepareVisibility(camera: Camera3D, shadow: boolean, frustum: Frustum | null): number {
+    this.syncWorldData();
+    let visible = 0;
+
+    if (this.worldVisible && !this.geometry.destroyed && !this.material.destroyed) {
+      const cull = this._loadFrustum(frustum);
+
+      for (let slot = 0; slot < this._count; slot++) {
+        if (this._active[slot] !== 1) {
+          continue;
+        }
+
+        if (shadow && (this._data[slot * INSTANCE_FLOATS + 21]! & InstanceFlag.CastShadow) === 0) {
+          continue;
+        }
+
+        if (cull && !this._insideFrustum(slot)) {
+          continue;
+        }
+
+        this._order[visible++] = slot;
+      }
+    }
+
+    this._visibleCount = visible;
+    this.lastCulledCount = this._activeCount - visible;
+    this.lastSortedCount = 0;
+
+    if (!shadow && this.transparencyMode === 'sorted' && visible > 1) {
+      for (let index = 0; index < visible; index++) {
+        const slot = this._order[index]!;
+        this._depths[slot] = this.getDepth(slot, camera);
+      }
+
+      this._sort(visible);
+      this.lastSortedCount = visible;
+    }
+
+    let changed = visible !== this._previousCount;
+
+    for (let index = 0; !changed && index < visible; index++) {
+      changed = this._order[index] !== this._previous[index];
+    }
+
+    if (changed) {
+      for (let index = 0; index < visible; index++) {
+        this._previous[index] = this._order[index]!;
+      }
+
+      this._previousCount = visible;
+      this._orderDirty = true;
+    }
+
+    return visible;
+  }
+
+  /** Flatten the planes once per call: the per-instance test is the hot loop of every frame. */
+  private _loadFrustum(frustum: Frustum | null): boolean {
+    if (frustum === null || !this.frustumCulling) {
+      return false;
+    }
+
+    const planes = this._planes;
+
+    for (let index = 0; index < 6; index++) {
+      const plane = frustum.planes[index]!;
+      planes[index * 4] = plane.normal.x;
+      planes[index * 4 + 1] = plane.normal.y;
+      planes[index * 4 + 2] = plane.normal.z;
+      planes[index * 4 + 3] = plane.constant;
+    }
+
+    return true;
+  }
+
+  /** Packed-plane sphere test, equivalent to Frustum.intersectsSphere without per-instance object traffic. */
+  private _insideFrustum(slot: number): boolean {
+    const planes = this._planes;
+    const offset = slot * 4;
+    const x = this._centers[offset]!;
+    const y = this._centers[offset + 1]!;
+    const z = this._centers[offset + 2]!;
+    const radius = this._centers[offset + 3]!;
+
+    if (radius < 0) {
+      return false;
+    }
+
+    for (let plane = 0; plane < 24; plane += 4) {
+      if (planes[plane]! * x + planes[plane + 1]! * y + planes[plane + 2]! * z + planes[plane + 3]! < -radius) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  public override getWorldBounds(out: Box3): Box3 {
+    this.syncWorldData();
+    out.makeEmpty();
+
+    for (let slot = 0; slot < this._count; slot++) {
+      if (this._active[slot] !== 1) {
+        continue;
+      }
+
+      const offset = slot * 4;
+      const x = this._centers[offset]!;
+      const y = this._centers[offset + 1]!;
+      const z = this._centers[offset + 2]!;
+      const radius = this._centers[offset + 3]!;
+      sphere.center.set(x - radius, y - radius, z - radius);
+      out.expandByPoint(sphere.center);
+      sphere.center.set(x + radius, y + radius, z + radius);
+      out.expandByPoint(sphere.center);
+    }
+
+    return out;
+  }
+
+  public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    try {
+      super.destroy();
+    } finally {
+      this.geometry.onChanged.remove(this._onGeometryChanged);
+      this.material.onChanged.remove(this._onMaterialChanged);
+      this.geometry.onDestroy.remove(this._onGeometryChanged);
+      this.material.onDestroy.remove(this._onMaterialChanged);
+
+      if (this._ownsMaterial) {
+        this.material.destroy();
+      }
+    }
+  }
+
+  /** Read an instance's current world matrix without allocating. */
+  public getInstanceWorldMatrix(slot: number, out: Matrix4): Matrix4 {
+    this._checkSlot(slot);
+    this.syncWorldData();
+    const offset = slot * INSTANCE_FLOATS;
+    const data = this._data;
+    const elements = out.elements;
+
+    for (let column = 0; column < 3; column++) {
+      for (let row = 0; row < 3; row++) {
+        elements[column * 4 + row] = data[offset + column * 4 + row]!;
+      }
+
+      elements[column * 4 + 3] = 0;
+    }
+
+    elements[12] = data[offset + 3]!;
+    elements[13] = data[offset + 7]!;
+    elements[14] = data[offset + 11]!;
+    elements[15] = 1;
+
+    return out;
+  }
+
+  public getInstanceWorldSphere(slot: number, out: Sphere3): Sphere3 {
+    this._checkSlot(slot);
+    this.syncWorldData();
+    const offset = slot * 4;
+    out.center.set(this._centers[offset]!, this._centers[offset + 1]!, this._centers[offset + 2]!);
+    out.radius = this._centers[offset + 3]!;
+
+    return out;
+  }
+
+  private _assertPopulationAlive(): void {
+    if (this.destroyed) {
+      throw new Error('Instance population has been destroyed.');
+    }
+  }
+
+  private _syncMaterialData(): void {
+    if (this._materialVersion === this.material.version || this.material.destroyed) {
+      return;
+    }
+
+    this._materialVersion = this.material.version;
+
+    for (let slot = 0; slot < this._count; slot++) {
+      if (this._active[slot] !== 1) {
+        continue;
+      }
+
+      const flags = this._inherited[slot]!;
+      const offset = slot * INSTANCE_FLOATS;
+
+      if ((flags & 1) !== 0) {
+        this.material.writeColor(this._data, offset + 12);
+      }
+
+      if ((flags & 2) !== 0) {
+        this.material.writeUvRect(this._data, offset + 16);
+      }
+
+      if ((flags & 4) !== 0) {
+        this._data[offset + 21] = (this._data[offset + 21]! & ~63) | this.material.flags;
+      }
+
+      if ((flags & 8) !== 0) {
+        this._data[offset + 22] = this.material.emissive;
+      }
+
+      if ((flags & 16) !== 0) {
+        this._data[offset + 23] = this.material.specular;
+      }
+
+      if (flags !== 0) {
+        this.dirtyTracker.markSlot(slot);
+        this._dataVersion++;
+      }
+    }
+  }
+
+  private _syncSlot(slot: number): void {
+    const world = this.getWorldMatrix().elements;
+    const local = this._local;
+    const offset = slot * 12;
+    const output = slot * INSTANCE_FLOATS;
+    const d = this._data;
+
+    for (let column = 0; column < 4; column++) {
+      const x = local[offset + column * 3]!;
+      const y = local[offset + column * 3 + 1]!;
+      const z = local[offset + column * 3 + 2]!;
+
+      for (let row = 0; row < 3; row++) {
+        const value = world[row]! * x + world[4 + row]! * y + world[8 + row]! * z + (column === 3 ? world[12 + row]! : 0);
+        this._finite(value);
+        d[output + (column === 3 ? row * 4 + 3 : column * 4 + row)] = value;
+      }
+    }
+
+    // Frobenius norm is a conservative singular-value bound, including shear from nested nonuniform TRS.
+    const scale = Math.hypot(
+      d[output]!,
+      d[output + 1]!,
+      d[output + 2]!,
+      d[output + 4]!,
+      d[output + 5]!,
+      d[output + 6]!,
+      d[output + 8]!,
+      d[output + 9]!,
+      d[output + 10]!,
+    );
+    const center = slot * 4;
+    this._centers[center] = d[output + 3]!;
+    this._centers[center + 1] = d[output + 7]!;
+    this._centers[center + 2] = d[output + 11]!;
+    this._centers[center + 3] = this.geometry.boundingRadius * scale;
+    this.dirtyTracker.markSlot(slot);
+    this._dataVersion++;
+  }
+
+  private _markTransform(slot: number): void {
+    if (this._localDirty[slot] === 0) {
+      this._localDirty[slot] = 1;
+      this._dirtySlots[this._dirtyCount++] = slot;
+    }
+
+    this.markChanged();
+  }
+
+  private _markData(slot: number): void {
+    this.dirtyTracker.markSlot(slot);
+    this._dataVersion++;
+    this.markChanged();
+  }
+
+  private _checkSlot(slot: number): void {
+    if (this.destroyed || !this.isActive(slot)) {
+      throw new RangeError('Instance slot is not active.');
+    }
+  }
+
+  private _finite(value: number): void {
+    if (!Number.isFinite(value) || Math.abs(value) > 3.402823466e38) {
+      throw new RangeError('Instance values must fit finite GPU float storage.');
+    }
+  }
+
+  private _validateMatrix(value: ArrayLike<number>): void {
+    if (value.length < 16 || value[3] !== 0 || value[7] !== 0 || value[11] !== 0 || value[15] !== 1) {
+      throw new RangeError('Instances require an affine Matrix4.');
+    }
+
+    for (let index = 0; index < 16; index++) {
+      this._finite(value[index]!);
+    }
+  }
+
+  private _validateRecord(init: SpatialInstanceInit): void {
+    if (init.color !== undefined) {
+      this._validateTuple(init.color, 'color');
+
+      if (init.color[0] < 0 || init.color[1] < 0 || init.color[2] < 0 || init.color[3] < 0 || init.color[3] > 1) {
+        throw new RangeError('Invalid instance color.');
+      }
+    }
+
+    if (init.uvRect !== undefined) {
+      this._validateTuple(init.uvRect, 'UV rectangle');
+    }
+
+    if (init.billboardRoll !== undefined && !Number.isFinite(init.billboardRoll)) {
+      throw new RangeError('Billboard roll must be finite.');
+    }
+
+    this._validateMetadata(init);
+  }
+
+  private _validateTuple(value: readonly number[], label: string): void {
+    if (!Array.isArray(value) || value.length !== 4) {
+      throw new RangeError(`Instance ${label} must contain exactly four components.`);
+    }
+
+    for (let index = 0; index < 4; index++) {
+      const component: unknown = value[index];
+
+      if (typeof component !== 'number') {
+        throw new RangeError(`Instance ${label} components must be numbers.`);
+      }
+
+      this._finite(component);
+    }
+  }
+
+  private _validateMetadata(init: SpatialInstanceInit): void {
+    if (init.texSlot !== undefined && (!Number.isInteger(init.texSlot) || init.texSlot < 0 || init.texSlot >= 2048)) {
+      throw new RangeError('Invalid instance texture slot.');
+    }
+
+    const flags = init.flags ?? this.material.flags;
+
+    if (!Number.isInteger(flags) || flags < 0 || flags > 63) {
+      throw new RangeError('Invalid instance flags.');
+    }
+
+    const emissive = init.emissive ?? this.material.emissive;
+    const specular = init.specular ?? this.material.specular;
+    this._finite(emissive);
+    this._finite(specular);
+
+    if (emissive < 0) {
+      throw new RangeError('Invalid instance emission.');
+    }
+
+    if (specular < 0) {
+      throw new RangeError('Invalid instance specular strength.');
+    }
+
+    if (init.userId !== undefined && !Number.isSafeInteger(init.userId)) {
+      throw new RangeError('Instance userId must be a safe integer.');
+    }
+  }
+
+  private _sort(count: number): void {
+    let source = this._order;
+    let destination = this._sortTemp;
+
+    for (let width = 1; width < count; width *= 2) {
+      for (let left = 0; left < count; left += width * 2) {
+        const middle = Math.min(left + width, count);
+        const right = Math.min(left + width * 2, count);
+        let a = left;
+        let b = middle;
+        let write = left;
+
+        while (a < middle && b < right) {
+          destination[write++] = this._depths[source[a]!]! >= this._depths[source[b]!]! ? source[a++]! : source[b++]!;
+        }
+
+        while (a < middle) {
+          destination[write++] = source[a++]!;
+        }
+
+        while (b < right) {
+          destination[write++] = source[b++]!;
+        }
+      }
+
+      const swap = source;
+      source = destination;
+      destination = swap;
+    }
+
+    if (source !== this._order) {
+      for (let index = 0; index < count; index++) {
+        this._order[index] = source[index]!;
+      }
+    }
+  }
+}

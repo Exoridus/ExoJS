@@ -27,7 +27,8 @@ import { Vector } from '#math/Vector';
 import type { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
 
-import type { Component, ComponentClass, ComponentHostCheck } from './Component';
+import type { Component, ComponentClass, ComponentHostCheck, ComponentToken } from './Component';
+import type { ComponentNode } from './ComponentNode';
 import type { ComponentAnchor, ComponentRuntime } from './ComponentRuntime';
 import {
   maxPreparationRounds,
@@ -113,13 +114,13 @@ const NO_PARENT_VERSION = 0;
 
 const noComponents: readonly Component[] = Object.freeze([]);
 
-const describeNode = (node: SceneNode): string => {
+const describeNode = (node: ComponentNode): string => {
   const type = node.constructor.name || 'SceneNode';
 
   return node.name === null ? type : `${type} "${node.name}"`;
 };
 
-const describeComponent = (component: Component): string => component.constructor.name || 'a component';
+const describeComponent = (component: Component<ComponentNode>): string => component.constructor.name || 'a component';
 
 /**
  * Transform-bearing leaf in the scene-graph hierarchy. Carries position,
@@ -275,7 +276,7 @@ export class SceneNode implements Collidable {
   protected _lifetimePhase: 0 | 1 | 2 = 0;
   // Allocated with the first component; a node without components keeps only
   // this null and the counter below.
-  private _components: Map<ComponentClass, Component> | null = null;
+  private _components: Map<ComponentToken, Component> | null = null;
   /**
    * How many nodes in this subtree, this one included, carry at least one
    * component. Lets structural changes skip component work entirely for a
@@ -1137,7 +1138,7 @@ export class SceneNode implements Collidable {
    *   already holds a different instance of the same class. If `onAttach`
    *   throws, the attachment is rolled back and the error rethrown.
    */
-  public addComponent<C extends Component>(component: C & ComponentHostCheck<this, C>): C {
+  public addComponent<C extends Component<ComponentNode>>(component: C & ComponentHostCheck<this, C>): C {
     if (component.attached && component.node === this) {
       return component;
     }
@@ -1157,7 +1158,7 @@ export class SceneNode implements Collidable {
       );
     }
 
-    const type = component.constructor as ComponentClass;
+    const type = component.constructor as ComponentToken;
 
     if (this._components?.has(type) === true) {
       throw new Error(
@@ -1173,7 +1174,8 @@ export class SceneNode implements Collidable {
 
     const slots = this._components;
 
-    slots.set(type, component);
+    // Admission proves this node satisfies the component's host requirement.
+    slots.set(type, component as unknown as Component);
     component._attachTo(this, () => this._releaseSlot(type));
 
     // onAttach may already have removed or destroyed it again.
@@ -1188,12 +1190,12 @@ export class SceneNode implements Collidable {
    * The component attached under exactly `type`, or `null`. A subclass
    * instance is not found under its base class.
    */
-  public getComponent<C extends Component>(type: ComponentClass<C>): C | null {
-    return (this._components?.get(type) as C | undefined) ?? null;
+  public getComponent<C extends Component<ComponentNode>>(type: ComponentClass<C>): C | null {
+    return (this._components?.get(type) as unknown as C | undefined) ?? null;
   }
 
   /** Whether a component of exactly `type` is attached. */
-  public hasComponent(type: ComponentClass): boolean {
+  public hasComponent(type: ComponentToken): boolean {
     return this._components?.has(type) === true;
   }
 
@@ -1203,16 +1205,19 @@ export class SceneNode implements Collidable {
    * component runs {@link Component.onDisable} if it was active, then
    * {@link Component.onDetach}, and can be attached again afterwards.
    */
-  public removeComponent<C extends Component>(target: ComponentClass<C> | C): C | null {
+  public removeComponent<C extends Component<ComponentNode>>(target: ComponentClass<C> | C): C | null {
     const slots = this._components;
 
     if (slots === null) {
       return null;
     }
 
-    const component = typeof target === 'function' ? (slots.get(target) as C | undefined) : target;
+    const component = typeof target === 'function' ? (slots.get(target) as unknown as C | undefined) : target;
 
-    if (component === undefined || slots.get(component.constructor as ComponentClass) !== component) {
+    if (
+      component === undefined ||
+      (slots.get(component.constructor as ComponentToken) as Component<ComponentNode> | undefined) !== component
+    ) {
       return null;
     }
 
@@ -1224,7 +1229,7 @@ export class SceneNode implements Collidable {
       errors.push(error);
     }
 
-    this._releaseSlot(component.constructor as ComponentClass);
+    this._releaseSlot(component.constructor as ComponentToken);
 
     try {
       component._detachFromNode();
@@ -1240,7 +1245,7 @@ export class SceneNode implements Collidable {
   }
 
   /** The component attached under exactly `type`, without a typed cast. @internal */
-  public _componentOf(type: ComponentClass): Component | undefined {
+  public _componentOf(type: ComponentToken): Component | undefined {
     return this._components?.get(type);
   }
 
@@ -1280,7 +1285,7 @@ export class SceneNode implements Collidable {
     return null;
   }
 
-  private _releaseSlot(type: ComponentClass): void {
+  private _releaseSlot(type: ComponentToken): void {
     const slots = this._components;
 
     if (slots === null || !slots.delete(type) || slots.size > 0) {

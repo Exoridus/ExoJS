@@ -1,10 +1,10 @@
 import type { Scene } from '#core/scene/Scene';
 
 import { BehaviorComponent } from './BehaviorComponent';
-import type { Component, ComponentClass } from './Component';
+import type { Component, ComponentToken } from './Component';
 import { requireSynchronousComponentHook } from './Component';
+import type { ComponentNode, ComponentNodeRuntime } from './ComponentNode';
 import { ComponentQuery } from './ComponentQuery';
-import type { SceneNode } from './SceneNode';
 import type { Seconds } from './units';
 
 /** What a {@link ComponentRuntime} needs of the scene activation that owns it. @internal */
@@ -28,9 +28,10 @@ export interface ComponentAnchor {
 type HookTask = () => void;
 
 // `instanceof` alone narrows to `BehaviorComponent<any>`; the host type is irrelevant to dispatch.
-const isBehavior = (component: Component): component is BehaviorComponent => component instanceof BehaviorComponent;
+const isBehavior = (component: Component<ComponentNode>): component is BehaviorComponent<ComponentNode> =>
+  component instanceof BehaviorComponent;
 
-const overrides = (component: BehaviorComponent, hook: 'update' | 'fixedUpdate'): boolean =>
+const overrides = (component: BehaviorComponent<ComponentNode>, hook: 'update' | 'fixedUpdate'): boolean =>
   component[hook] !== BehaviorComponent.prototype[hook];
 
 /**
@@ -60,14 +61,14 @@ export class ComponentRuntime {
   public readonly scene: Scene;
 
   private readonly _host: ComponentRuntimeHost;
-  private readonly _index = new Map<ComponentClass, Set<SceneNode>>();
-  private readonly _members = new Set<Component>();
-  private readonly _pendingJoins = new Set<Component>();
-  private readonly _pendingActivations = new Set<Component>();
-  private readonly _updateList: BehaviorComponent[] = [];
-  private readonly _fixedList: BehaviorComponent[] = [];
+  private readonly _index = new Map<ComponentToken, Set<ComponentNodeRuntime>>();
+  private readonly _members = new Set<Component<ComponentNode>>();
+  private readonly _pendingJoins = new Set<Component<ComponentNode>>();
+  private readonly _pendingActivations = new Set<Component<ComponentNode>>();
+  private readonly _updateList: Array<BehaviorComponent<ComponentNode>> = [];
+  private readonly _fixedList: Array<BehaviorComponent<ComponentNode>> = [];
   private readonly _hookQueue: HookTask[] = [];
-  private readonly _queries: Array<ComponentQuery<readonly ComponentClass[]>> = [];
+  private readonly _queries: Array<ComponentQuery<readonly ComponentToken[]>> = [];
   private _draining = false;
   private _holes = false;
   private _frameActive = false;
@@ -98,24 +99,24 @@ export class ComponentRuntime {
   }
 
   /** The nodes carrying a member of exactly `type`, or `undefined` when none does. */
-  public nodesOf(type: ComponentClass): ReadonlySet<SceneNode> | undefined {
+  public nodesOf(type: ComponentToken): ReadonlySet<ComponentNodeRuntime> | undefined {
     return this._index.get(type);
   }
 
   /** Stamp a change on `component`, in the same clock as publication. */
-  public markChanged(component: Component): void {
+  public markChanged(component: Component<ComponentNode>): void {
     if (component._runtime === this && !this._disposed) {
       component._changeStamp = ++this._stamp;
     }
   }
 
   /** Whether `component` is a member here, published no later than `stamp`. */
-  public isVisible(component: Component | undefined, stamp: number): boolean {
+  public isVisible(component: Component<ComponentNode> | undefined, stamp: number): boolean {
     return component !== undefined && component._runtime === this && component._member && component._joinStamp <= stamp;
   }
 
   /** The cached query for exactly this class tuple, created on first use. */
-  public query<T extends readonly ComponentClass[]>(types: T): ComponentQuery<T> {
+  public query<T extends readonly ComponentToken[]>(types: T): ComponentQuery<T> {
     for (const query of this._queries) {
       if (query._matches(types)) {
         return query as unknown as ComponentQuery<T>;
@@ -134,12 +135,12 @@ export class ComponentRuntime {
   // -------------------------------------------------------------------------
 
   /** A subtree carrying components entered one of this scene's anchors. */
-  public attachSubtree(root: SceneNode): void {
+  public attachSubtree(root: ComponentNodeRuntime): void {
     root._forEachComponent(component => this.join(component));
   }
 
   /** A subtree carrying components left this scene's anchors. */
-  public detachSubtree(root: SceneNode): void {
+  public detachSubtree(root: ComponentNodeRuntime): void {
     this._bulkDepth++;
 
     try {
@@ -149,13 +150,13 @@ export class ComponentRuntime {
     }
   }
 
-  public join(component: Component): void {
+  public join(component: Component<ComponentNode>): void {
     if (
       this._disposed ||
       component._runtime === this ||
       !component.attached ||
       component.destroyed ||
-      component.node._componentRuntime(false) !== this
+      (component.node as ComponentNodeRuntime)._componentRuntime(false) !== this
     ) {
       return;
     }
@@ -163,7 +164,12 @@ export class ComponentRuntime {
     component._runtime?.leave(component);
 
     // A departure hook may have moved or destroyed the node again.
-    if (component._runtime !== null || !component.attached || component.destroyed || component.node._componentRuntime(false) !== this) {
+    if (
+      component._runtime !== null ||
+      !component.attached ||
+      component.destroyed ||
+      (component.node as ComponentNodeRuntime)._componentRuntime(false) !== this
+    ) {
       return;
     }
 
@@ -178,7 +184,7 @@ export class ComponentRuntime {
     }
   }
 
-  public leave(component: Component): void {
+  public leave(component: Component<ComponentNode>): void {
     if (component._runtime !== this) {
       return;
     }
@@ -198,13 +204,13 @@ export class ComponentRuntime {
       component._member = false;
       this._members.delete(component);
 
-      const nodes = this._index.get(component.constructor as ComponentClass);
+      const nodes = this._index.get(component.constructor as ComponentToken);
 
       if (nodes !== undefined) {
-        nodes.delete(component.node);
+        nodes.delete(component.node as ComponentNodeRuntime);
 
         if (nodes.size === 0) {
-          this._index.delete(component.constructor as ComponentClass);
+          this._index.delete(component.constructor as ComponentToken);
         }
       }
     }
@@ -212,7 +218,7 @@ export class ComponentRuntime {
     this._changeRuntime(component, null);
   }
 
-  private _changeRuntime(component: Component, runtime: ComponentRuntime | null): boolean {
+  private _changeRuntime(component: Component<ComponentNode>, runtime: ComponentRuntime | null): boolean {
     try {
       component._setRuntime(runtime);
     } catch (error) {
@@ -222,7 +228,7 @@ export class ComponentRuntime {
     return component._runtime === runtime;
   }
 
-  private _publish(component: Component): void {
+  private _publish(component: Component<ComponentNode>): void {
     if (component._runtime !== this || component._member) {
       return;
     }
@@ -233,15 +239,15 @@ export class ComponentRuntime {
     component._changeStamp = 0;
     this._members.add(component);
 
-    const type = component.constructor as ComponentClass;
+    const type = component.constructor as ComponentToken;
     let nodes = this._index.get(type);
 
     if (nodes === undefined) {
-      nodes = new Set<SceneNode>();
+      nodes = new Set<ComponentNodeRuntime>();
       this._index.set(type, nodes);
     }
 
-    nodes.add(component.node);
+    nodes.add(component.node as ComponentNodeRuntime);
     this._tryActivate(component);
   }
 
@@ -273,7 +279,7 @@ export class ComponentRuntime {
     }
   }
 
-  public onEnabledChanged(component: Component): void {
+  public onEnabledChanged(component: Component<ComponentNode>): void {
     if (component.enabled) {
       this._tryActivate(component);
     } else {
@@ -285,7 +291,7 @@ export class ComponentRuntime {
     }
   }
 
-  private _tryActivate(component: Component): void {
+  private _tryActivate(component: Component<ComponentNode>): void {
     if (!component._member || !component.enabled || component.active || !this._host.isLive() || this._disposed) {
       return;
     }
@@ -316,7 +322,7 @@ export class ComponentRuntime {
     });
   }
 
-  private _deactivate(component: Component): void {
+  private _deactivate(component: Component<ComponentNode>): void {
     this._unschedule(component);
 
     this._runHook(() => {
@@ -355,7 +361,7 @@ export class ComponentRuntime {
   // Frame dispatch
   // -------------------------------------------------------------------------
 
-  private _schedule(component: BehaviorComponent): void {
+  private _schedule(component: BehaviorComponent<ComponentNode>): void {
     // A hook in a bulk removal can reactivate an earlier behaviour. Outside a
     // frame, drop its old entry first so it rejoins in activation order.
     if (this._dispatching === 0 && !this._frameActive) {
@@ -380,7 +386,7 @@ export class ComponentRuntime {
    * the flag cannot say whether THIS list has an entry. A component that left and came back before
    * compaction is the one case where it does: its old entry is revived instead of doubled.
    */
-  private _enlist(list: BehaviorComponent[], component: BehaviorComponent): void {
+  private _enlist(list: Array<BehaviorComponent<ComponentNode>>, component: BehaviorComponent<ComponentNode>): void {
     if (this._holes && list.includes(component)) {
       return;
     }
@@ -388,7 +394,7 @@ export class ComponentRuntime {
     list.push(component);
   }
 
-  private _unschedule(component: Component): void {
+  private _unschedule(component: Component<ComponentNode>): void {
     if (!component._ticking) {
       return;
     }
@@ -484,7 +490,7 @@ export class ComponentRuntime {
     }
   }
 
-  private _dispatch(list: readonly BehaviorComponent[], hook: 'update' | 'fixedUpdate', delta: Seconds): void {
+  private _dispatch(list: ReadonlyArray<BehaviorComponent<ComponentNode>>, hook: 'update' | 'fixedUpdate', delta: Seconds): void {
     this._dispatching++;
 
     try {
@@ -559,9 +565,9 @@ export class ComponentRuntime {
 
 /** Drop the entries that are no longer live, keeping the order of the rest. */
 const compactList = (
-  list: BehaviorComponent[],
-  isLive: (component: BehaviorComponent) => boolean,
-  release: (component: BehaviorComponent) => void,
+  list: Array<BehaviorComponent<ComponentNode>>,
+  isLive: (component: BehaviorComponent<ComponentNode>) => boolean,
+  release: (component: BehaviorComponent<ComponentNode>) => void,
 ): void => {
   let write = 0;
 

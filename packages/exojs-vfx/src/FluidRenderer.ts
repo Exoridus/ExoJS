@@ -9,6 +9,7 @@ import {
   Sprite,
   TextureFormat,
 } from '@codexo/exojs';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import fragment from '#shaders/vfx-fluid-display.frag';
 import wgsl from '#shaders/vfx-fluid-display.wgsl';
@@ -165,9 +166,27 @@ export class FluidRenderer extends RenderPass {
       return;
     }
 
-    this._fluid.scalars.prepare(context.backend);
-    this._fluid.dye.prepare(context.backend);
-    this._fluid.velocity.prepare(context.backend);
+    this.prepareTexture(context.backend);
+    context.render(this._sprite);
+  }
+
+  /**
+   * Colorize fields already advanced by a simulation pass without drawing a 2D
+   * sprite. The returned linear-PMA texture is borrowed and can be sampled by
+   * native spatial materials without copying or reading it back. This method
+   * does not advance transport or apply the presentation sprite's filters.
+   * An unavailable backend leaves the previous texture unchanged.
+   */
+  public prepareTexture(backend: RenderBackend): RenderTexture {
+    this._assertLive();
+
+    if (!isVfxBackendAvailable(backend)) {
+      return this._target;
+    }
+
+    this._fluid.scalars.prepare(backend);
+    this._fluid.dye.prepare(backend);
+    this._fluid.velocity.prepare(backend);
 
     if (!Object.hasOwn(modes, this.mode)) {
       throw new RangeError(`Unknown fluid display mode: ${String(this.mode)}.`);
@@ -209,9 +228,10 @@ export class FluidRenderer extends RenderPass {
     this._clock[0] = ((this.time % 65536) + 65536) % 65536;
     this._filter.setUniform('uDye', this._fluid.dye.texture);
     this._filter.setUniform('uVelocity', this._fluid.velocity.texture);
-    this._filter.apply(context.backend, this._fluid.scalars.texture, this._target);
+    this._filter.apply(backend, this._fluid.scalars.texture, this._target);
     this._sprite.setPosition(bounds.x, bounds.y).setScale(bounds.width / width, bounds.height / height);
-    context.render(this._sprite);
+
+    return this._target;
   }
 
   /** Releases presentation resources; safe to call more than once. */
