@@ -25,6 +25,7 @@ import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
 import { demoAssets } from '@codexo/exojs-demo-assets';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
+import { wayfarerUpperBody } from '@examples/wayfarer-animation';
 
 /** An authored studio sky, convolved once and shared by every imported material. */
 const courierEnvironment = (): PbrEnvironment => {
@@ -67,7 +68,8 @@ const faceClip = (nodeIndex: number, smile: number, blink: number): SpatialAnima
 class WayfarerWorkshopScene extends SpatialShowcaseScene {
   protected override readonly heading = 'Wayfarer workshop';
   protected override readonly subtitle = 'A courier, a small company, and a shared set of performances.';
-  protected override readonly instructions = '1-4 motion  ·  S smile  ·  B blink  ·  C crowd  ·  Right-drag orbit  ·  Scroll zoom';
+  protected override readonly instructions =
+    '1-4 motion  ·  U upper body  ·  S smile  ·  B blink  ·  C crowd  ·  Right-drag orbit  ·  Scroll zoom';
   protected override readonly pickOptions: SpatialPickOptions = { mode: 'bounds' };
   private model!: GltfModel;
   private hero!: GltfInstance;
@@ -78,10 +80,12 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
   private crowdMode = 0;
   private smile = false;
   private blink = false;
+  private upperBody = false;
   private motion = 'Idle';
   private crowdButton!: Button;
   private smileButton!: Button;
   private blinkButton!: Button;
+  private upperBodyButton!: Button;
   private readonly selected = new Label('Idle', { fontFamily: 'Georgia', fontSize: 24, fillColor: new Color(0xffefd0) });
   private readonly company = new Label('', { fontSize: 12, fillColor: new Color(0xc8d7cb) });
 
@@ -115,6 +119,7 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
     this.inputs.onTrigger(Keyboard.Two, () => this.playMotion('Walk'));
     this.inputs.onTrigger(Keyboard.Three, () => this.playMotion('Run'));
     this.inputs.onTrigger(Keyboard.Four, () => this.playMotion('Action'));
+    this.inputs.onTrigger(Keyboard.U, () => this.toggleUpperBody());
     this.inputs.onTrigger(Keyboard.S, () => this.toggleFace('smile'));
     this.inputs.onTrigger(Keyboard.B, () => this.toggleFace('blink'));
     this.inputs.onTrigger(Keyboard.C, () => this.changeCrowd());
@@ -167,6 +172,7 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
     this.hero.setPosition(-3.8, 0.23, 1.3).setScale(2).setRotationEuler(0.15);
     this.spatialRoot.addChild(this.hero);
     const states = Object.fromEntries(this.model.animations.map(clip => [clip.name, { clip, loop: true }]));
+    const upperBody = wayfarerUpperBody(this.model);
     const meshNode = this.model.nodes.findIndex(node => node.mesh !== undefined);
 
     if (this.hero.animator !== undefined) {
@@ -181,6 +187,10 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
         fade: 0.25,
         mask: path => (path.includes('/weights/') ? 0 : 1),
         layers: {
+          upper: {
+            states: { upperAction: { clip: upperBody.clip, loop: true } },
+            mask: upperBody.mask,
+          },
           face: {
             states: {
               faceNeutral: faceClip(meshNode, 0, 0),
@@ -235,29 +245,31 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
   private createControls(): void {
     const panel = new Graphics();
     panel.fillColor = new Color(0x10292c, 0.94);
-    panel.drawRoundedRectangle(1022, 149, 234, 412, 10);
+    panel.drawRoundedRectangle(1022, 149, 234, 460, 10);
     this.ui.addChild(panel);
     const title = new Label('LEAD PERFORMER', { fontSize: 11, fontWeight: '700', fillColor: new Color(0xe4c891) });
     title.setPosition(1040, 168);
     this.selected.setPosition(1040, 190);
-    this.company.setPosition(1040, 454);
+    this.company.setPosition(1040, 502);
     const face = new Label('Facial layer', { fontSize: 12, fillColor: new Color(0xc8d7cb) });
-    face.setPosition(1040, 323);
+    face.setPosition(1040, 371);
     const shared = new Label('THE COMPANY', { fontSize: 11, fontWeight: '700', fillColor: new Color(0xe4c891) });
-    shared.setPosition(1040, 398);
+    shared.setPosition(1040, 446);
     const provenance = new Label('Blender 4.3  /  MIT artwork', { fontSize: 11, fillColor: new Color(0x94b0ab) });
-    provenance.setPosition(1040, 532);
+    provenance.setPosition(1040, 580);
     this.ui.addChild(title, this.selected, face, shared, this.company, provenance);
     this.command('1  Idle', 1040, () => this.playMotion('Idle')).setPosition(1040, 237);
     this.command('2  Walk', 1144, () => this.playMotion('Walk')).setPosition(1144, 237);
     this.command('3  Run', 1040, () => this.playMotion('Run')).setPosition(1040, 278);
     this.command('4  Wave', 1144, () => this.playMotion('Action')).setPosition(1144, 278);
-    this.smileButton = this.command('Smile: off', 1040, () => this.toggleFace('smile')).setPosition(1040, 347);
-    this.blinkButton = this.command('Blink: off', 1144, () => this.toggleFace('blink')).setPosition(1144, 347);
-    this.crowdButton = this.command('Crowd: 13', 1040, () => this.changeCrowd()).setPosition(1040, 419);
+    this.upperBodyButton = this.command('Upper body: off', 1040, () => this.toggleUpperBody()).setPosition(1040, 323);
+    this.upperBodyButton.setSize(198, 32);
+    this.smileButton = this.command('Smile: off', 1040, () => this.toggleFace('smile')).setPosition(1040, 395);
+    this.blinkButton = this.command('Blink: off', 1144, () => this.toggleFace('blink')).setPosition(1144, 395);
+    this.crowdButton = this.command('Crowd: 13', 1040, () => this.changeCrowd()).setPosition(1040, 467);
     this.command('Turntable', 1144, () => {
       this.hero.setRotationEuler(this.hero.rotation.y > 0.5 ? 0.15 : Math.PI + 0.15);
-    }).setPosition(1144, 419);
+    }).setPosition(1144, 467);
   }
 
   private playMotion(name: string): void {
@@ -272,6 +284,18 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
     this.heroAnimation.play(state, { fade: 0.12 });
     this.smileButton.label = this.smile ? 'Smile: on' : 'Smile: off';
     this.blinkButton.label = this.blink ? 'Blink: on' : 'Blink: off';
+  }
+
+  private toggleUpperBody(): void {
+    this.upperBody = !this.upperBody;
+
+    if (this.upperBody) {
+      this.heroAnimation.play('upperAction', { fade: 0.25, restart: true });
+    } else {
+      this.heroAnimation.stop('upper', 0.25);
+    }
+
+    this.upperBodyButton.label = this.upperBody ? 'Upper body: on' : 'Upper body: off';
   }
 
   private changeCrowd(): void {

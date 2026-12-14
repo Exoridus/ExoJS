@@ -69,7 +69,9 @@ CPU samples retain median and p95 summaries. WebGL timer intervals include the f
 
 Character clips loop explicitly during measurement. Independently phased actors use the existing controller with a deterministic 1/60-second clock. The benchmark world is not registered as a component root, so those manual qualification updates are not duplicated by the native AnimationSystem. The Playground examples instead use ordinary automatic scene scheduling.
 
-The `hidden` case hides half the actors from rendering while still evaluating their animation. It measures the existing visibility policy, not an animation-rate LOD feature. The `morph` case changes facial weights while body animation continues. `multi-view` uses two independent native views. `shadows` includes the native shadow map. Material scenarios cover unlit, lightweight lit, PBR, textures, normal mapping, environment, emission, cutout and sorted blending.
+The `assets` case loads and instantiates the selected model, preserves its imported rest pose and renders its materials without requiring animation clips. It records zero animation layers and performs no animation sampling. It places instances at a 1.5-unit maximum span using the first instance's native current-pose bounds, centered horizontally and grounded vertically; the report records the original bounds and exact placement transform. Geometry and authored node transforms remain unchanged. Use it for static geometry, external glTF dependencies, embedded GLB, interleaved buffers and textured reference models. Loader readiness remains an aggregate acquisition/decode/validation measurement, with instantiation and first-frame preparation reported separately.
+
+The `hidden` case hides half the actors from rendering while still evaluating their animation. It measures the existing visibility policy, not an animation-rate LOD feature. The `morph` case changes facial weights while body animation continues. The `layers` case evaluates imported Walk and Action clips together, masking the action to the authored Spine subtree while locomotion continues below it. The report records the selected joints and actual layer metadata. `multi-view` uses two independent native views. `shadows` includes the native shadow map. Material scenarios cover unlit, lightweight lit, PBR, textures, normal mapping, environment, emission, cutout and sorted blending.
 
 ### Local RTX 5070 Ti run
 
@@ -96,14 +98,20 @@ if ($LASTEXITCODE -ne 0) { throw 'Unchanged size gate failed.' }
 
 Invoke-ContentCheck -Arguments @('scripts/spatial-content/capture.ts', '--output', "$ContentEvidence\showcases", '--executable-path', $ContentChromium, '--expect-adapter', 'RTX 5070 Ti')
 
-Invoke-ContentCheck -Arguments @('scripts/spatial-content/benchmark.ts', '--output', "$ContentEvidence\characters", '--executable-path', $ContentChromium, '--expect-adapter', 'RTX 5070 Ti', '--scenarios', 'characters,morph', '--counts', '1,10,100,500,1000', '--resolutions', '1280x720', '--warmup', '30', '--frames', '120', '--repeats', '3')
+Invoke-ContentCheck -Arguments @('scripts/spatial-content/benchmark.ts', '--output', "$ContentEvidence\characters", '--executable-path', $ContentChromium, '--expect-adapter', 'RTX 5070 Ti', '--scenarios', 'characters,morph,layers', '--counts', '1,10,100,500,1000', '--resolutions', '1280x720', '--warmup', '30', '--frames', '120', '--repeats', '3')
 
 Invoke-ContentCheck -Arguments @('scripts/spatial-content/benchmark.ts', '--output', "$ContentEvidence\passes", '--executable-path', $ContentChromium, '--expect-adapter', 'RTX 5070 Ti', '--scenarios', 'hidden,shadows,multi-view', '--counts', '10,100', '--resolutions', '1920x1080', '--warmup', '30', '--frames', '120', '--repeats', '3')
 
 Invoke-ContentCheck -Arguments @('scripts/spatial-content/benchmark.ts', '--output', "$ContentEvidence\materials", '--executable-path', $ContentChromium, '--expect-adapter', 'RTX 5070 Ti', '--scenarios', 'unlit,lit,pbr,textured,normal,environment,emissive,cutout,blend', '--counts', '100', '--resolutions', '1280x720,1920x1080,2560x1440', '--warmup', '30', '--frames', '120', '--repeats', '3')
+
+$ContentAssets = @('examples/assets/models/Triangle.gltf', 'examples/assets/models/BoxTextured.gltf', 'examples/assets/models/SimpleSkin.gltf', 'examples/assets/models/SimpleMorph.gltf', 'examples/assets/models/wayfarer.glb')
+foreach ($ContentAsset in $ContentAssets) {
+    $ContentName = [IO.Path]::GetFileNameWithoutExtension($ContentAsset)
+    Invoke-ContentCheck -Arguments @('scripts/spatial-content/benchmark.ts', '--output', "$ContentEvidence\assets-$ContentName", '--asset', $ContentAsset, '--executable-path', $ContentChromium, '--expect-adapter', 'RTX 5070 Ti', '--scenarios', 'assets', '--counts', '1', '--resolutions', '1280x720', '--warmup', '10', '--frames', '30', '--repeats', '3')
+}
 ```
 
-Both backends are selected by default. These blocks contain 60 character cells, 36 pass cells and 162 material cells. Keep unsuccessful cells: a timeout at 1,000 actors is an unfavorable result, not a reason to remove the workload. GPU telemetry may be unavailable on a supported adapter; retain that capability result instead of substituting CPU or queue time.
+Both backends are selected by default. These blocks contain 90 character cells, 36 pass cells, 162 material cells and 30 asset-loading cells. Additional reference models use the same `assets` case with an explicit local asset path; retain their source hashes and licenses. Keep unsuccessful cells: a timeout at 1,000 actors is an unfavorable result, not a reason to remove the workload. GPU telemetry may be unavailable on a supported adapter; retain that capability result instead of substituting CPU or queue time.
 
 For software correctness/diagnostics in an isolated Linux environment, add `--software --software-vulkan --headless --executable-path /path/to/chromium`. Use lower counts, frames or resolutions only with their exact settings reported. Such runs never set `physicalGpuQualified` and do not establish RTX throughput.
 
@@ -122,7 +130,7 @@ The script preserves raw, gzip and Brotli sizes, complete consumers, module cont
 
 ## Native visual evidence
 
-`capture.ts` runs three actual Playground examples: Native Asset Gallery, Material and Environment Studio, and Wayfarer Workshop. The workshop combines the imported-character, crowd and hybrid native UI/3D workflows. The gallery loads externally referenced glTF and embedded GLB, shares model resources, changes material parameters and unloads/reloads an exhibit. The material studio uses a linear HDR environment and the native HDR output transform. The workshop uses imported clips, crossfades, facial layers and a named hand attachment, with independent crowd phases.
+`capture.ts` runs three actual Playground examples: Native Asset Gallery, Material and Environment Studio, and Wayfarer Workshop. The workshop combines the imported-character, crowd and hybrid native UI/3D workflows. The gallery loads externally referenced glTF and embedded GLB, shares model resources, changes material parameters and unloads/reloads an exhibit. The material studio uses a linear HDR environment and the native HDR output transform. The workshop uses imported clips, crossfades, a masked upper-body action over continuing locomotion, facial layers and a named hand attachment, with independent crowd phases.
 
 Captures contain PNG states and one WebM per backend/example motion scenario. The harness verifies the actual requested backend and the visible native character-control labels after keyboard input. Recordings observe wall-clock playback; they are not deterministic frame-number claims. Review color, silhouettes, motion, UI legibility, shadows, model cleanup and backend differences. Keep Draft status until the maintainer grants visual acceptance.
 

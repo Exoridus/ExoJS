@@ -20,6 +20,7 @@ it('snapshots only supported editable helpers without retaining the caller recor
   expect(isEditableSharedFile('shared/graphics-lab.ts')).toBe(true);
   expect(isEditableSharedFile('shared/vfx-scene.ts')).toBe(true);
   expect(isEditableSharedFile('shared/spatial-showcase.ts')).toBe(true);
+  expect(isEditableSharedFile('shared/wayfarer-animation.ts')).toBe(true);
 });
 
 const loadPreview = (snapshot: string | null) => {
@@ -69,6 +70,19 @@ it('resolves native and JSON map and sprite imports to their separate entry poin
   expect(imports['@codexo/exojs-aseprite/binary']).toBe('./vendor/exojs-aseprite/esm/binary.js?no-cache=1');
 });
 
+it('resolves optional spatial imports through the same Core package tree as their declared exports', () => {
+  const { imports } = loadPreview('{}');
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { exports: Record<string, { import: string }> };
+
+  expect(imports['@codexo/exojs']).toBe('./vendor/exojs/esm/index.js?no-cache=1');
+
+  for (const subpath of ['spatial/gltf', 'spatial/gltf/formats', 'spatial/pbr', 'spatial/animation']) {
+    const entry = pkg.exports[`./${subpath}`];
+    expect(entry).toBeDefined();
+    expect(imports[`@codexo/exojs/${subpath}`]).toBe(`${entry!.import.replace('./dist/', './vendor/exojs/')}?no-cache=1`);
+  }
+});
+
 it('maps edited shared helpers to preview-owned modules and releases their URLs on pagehide', async () => {
   const preview = loadPreview(
     JSON.stringify({
@@ -78,6 +92,7 @@ it('maps edited shared helpers to preview-owned modules and releases their URLs 
       'shared/graphics-lab.ts': 'export const lab = "edited";',
       'shared/vfx-scene.ts': 'export const effect = "edited";',
       'shared/spatial-showcase.ts': 'export const world = "edited";',
+      'shared/wayfarer-animation.ts': 'export const action = "edited";',
       'tilemap/worker-streamed-terrain.worker.ts': 'throw new Error("read only");',
     }),
   );
@@ -88,13 +103,17 @@ it('maps edited shared helpers to preview-owned modules and releases their URLs 
   expect(preview.imports['@examples/graphics-lab']).toMatch(/^blob:/);
   expect(preview.imports['@examples/vfx-scene']).toMatch(/^blob:/);
   expect(preview.imports['@examples/spatial-showcase']).toMatch(/^blob:/);
-  expect(preview.blobs.size).toBe(5);
+  expect(preview.imports['@examples/wayfarer-animation']).toMatch(/^blob:/);
+  expect(preview.blobs.size).toBe(6);
   const runtime = await preview.blobs.get(preview.imports['@examples/runtime']!)!.text();
   expect(runtime).toContain('import.meta.url = "https://example.test/ExoJS/examples/shared/runtime.js?no-cache=1";');
   expect(runtime).toContain('export const edited = true;');
   const spatial = await preview.blobs.get(preview.imports['@examples/spatial-showcase']!)!.text();
   expect(spatial).toContain('import.meta.url = "https://example.test/ExoJS/examples/shared/spatial-showcase.js?no-cache=1";');
   expect(spatial).toContain('export const world = "edited";');
+  const wayfarer = await preview.blobs.get(preview.imports['@examples/wayfarer-animation']!)!.text();
+  expect(wayfarer).toContain('import.meta.url = "https://example.test/ExoJS/examples/shared/wayfarer-animation.js?no-cache=1";');
+  expect(wayfarer).toContain('export const action = "edited";');
   expect(preview.imports['./worker-streamed-terrain.worker.ts?worker']).toContain('./examples/tilemap/worker-streamed-terrain.worker.js');
   expect(preview.storage.removeItem).toHaveBeenCalledExactlyOnceWith('edited');
   preview.events.get('pagehide')!();

@@ -91,7 +91,9 @@ mkdirSync(output, { recursive: true });
 const asset = resolve(root, values.asset);
 const assetDirectory = dirname(asset);
 const assetName = asset.slice(assetDirectory.length + 1);
-const needsCharacter = scenarios.some(value => ['characters', 'morph', 'hidden', 'shadows', 'multi-view'].includes(value));
+const needsCharacter = scenarios.some(value =>
+  ['assets', 'characters', 'morph', 'layers', 'hidden', 'shadows', 'multi-view'].includes(value),
+);
 const head = git('rev-parse', 'HEAD');
 const trackedDiff = hash(git('diff', 'HEAD'));
 const inputHashes: Record<string, string> = {};

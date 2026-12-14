@@ -1,7 +1,9 @@
 import type { AdapterIdentity } from '../qualification/vfx-performance-report.ts';
 
 export const CONTENT_SCENARIOS = [
+  'assets',
   'characters',
+  'layers',
   'morph',
   'hidden',
   'shadows',

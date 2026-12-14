@@ -1,9 +1,30 @@
-import { Application, Color, DataTexture, type RenderingContext, Scene, Texture, TextureFormat } from '@codexo/exojs';
+import {
+  type AnimationController,
+  Application,
+  Color,
+  DataTexture,
+  type RenderingContext,
+  Scene,
+  Texture,
+  TextureFormat,
+} from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import { Camera3D, createBox3D, createSphere3D, Material3D, Mesh3D, Node3D, SpatialEnvironment, SpatialView } from '@codexo/exojs/spatial';
+import {
+  Box3,
+  Camera3D,
+  createBox3D,
+  createSphere3D,
+  Material3D,
+  Mesh3D,
+  Node3D,
+  SpatialEnvironment,
+  SpatialView,
+} from '@codexo/exojs/spatial';
+import { createSpatialAnimationController } from '@codexo/exojs/spatial/animation';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
 import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
 
+import { wayfarerUpperBody } from '../../examples/shared/wayfarer-animation.ts';
 import { finishMeasuredFrames } from '../qualification/spatial/completion.ts';
 import type { ContentResult, ContentWindow } from './benchmarkTypes.ts';
 
@@ -27,11 +48,12 @@ const fail = (error: unknown): void => {
   result.error ??= error instanceof Error ? error.message : String(error);
 };
 
-const characterScenario = ['characters', 'morph', 'hidden', 'shadows', 'multi-view'].includes(settings.scenario);
+const characterScenario = ['characters', 'layers', 'morph', 'hidden', 'shadows', 'multi-view'].includes(settings.scenario);
 
 class ContentScene extends Scene {
   private readonly _world = this.track(new Node3D());
-  private readonly _characters: GltfInstance[] = [];
+  private readonly _instances: GltfInstance[] = [];
+  private readonly _controllers: Array<AnimationController | null> = [];
   private readonly _views: SpatialView[] = [];
   private _model: GltfModel | null = null;
   private _frame = 0;
@@ -39,7 +61,7 @@ class ContentScene extends Scene {
   private _submissionMs = 0;
 
   public override async load(): Promise<void> {
-    if (characterScenario) {
+    if (characterScenario || settings.scenario === 'assets') {
       const started = performance.now();
       this._model = await this.assets.load({ type: GltfAssetType, source: settings.asset });
       result.modelReadyMs = performance.now() - started;
@@ -58,7 +80,7 @@ class ContentScene extends Scene {
     atmosphere.sunDirection.set(-0.4, 0.85, 0.45);
 
     if (this._model !== null) {
-      this._createCharacters(columns);
+      this._createModels(columns);
     } else {
       this._createMaterials(columns);
     }
@@ -91,7 +113,9 @@ class ContentScene extends Scene {
     result.metadata['viewCount'] = viewCount;
     result.metadata['shadowMapSize'] = atmosphere.shadowEnabled ? 1024 : 0;
     result.metadata['frameClock'] =
-      'Native AnimationController.update(1/60), manual deterministic qualification clock; no attached AnimationSystem';
+      settings.scenario === 'assets'
+        ? 'Native scene frames with the imported pose; no controller updates or attached AnimationSystem'
+        : 'Native AnimationController.update(1/60), manual deterministic qualification clock; no attached AnimationSystem';
     result.metadata['output'] = 'Native Spatial HDR RenderTexture, native 2D composite, Core reinhard output transform';
     result.metadata['modelReadyBoundary'] =
       'Loader total: request, dependency resolution, decoding, validation and native CPU resources; GPU preparation is the first rendered frame';
@@ -101,23 +125,96 @@ class ContentScene extends Scene {
     this._installMeasurements();
   }
 
-  private _createCharacters(columns: number): void {
+  private _createModels(columns: number): void {
     const model = this._model!;
     const clip = model.animations.find(value => /walk/i.test(value.name))?.name ?? 0;
+    const locomotion = characterScenario ? model.animations[model.animationIndex(clip)]! : null;
+    const upperBody = settings.scenario === 'layers' ? wayfarerUpperBody(model) : null;
+    let assetPlacement = { scale: 1, x: 0, y: 0, z: 0 };
 
     for (let index = 0; index < settings.count; index++) {
-      const character = model.instantiate({ loop: true });
-      character.setPosition(((index % columns) - (columns - 1) / 2) * 1.65, 0, (Math.floor(index / columns) - (columns - 1) / 2) * 1.65);
+      const instance = model.instantiate({ loop: characterScenario });
+      this._world.addChild(instance);
 
-      if (settings.scenario === 'hidden' && index % 2 !== 0) {
-        character.visible = false;
+      if (settings.scenario === 'assets' && index === 0) {
+        const bounds = new Box3();
+        const scratch = new Box3();
+        instance.traverse(node => bounds.union(node.getWorldBounds(scratch)));
+
+        if (bounds.empty) {
+          throw new Error('The assets workload requires renderable content in the selected scene.');
+        }
+
+        const span = Math.max(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y, bounds.max.z - bounds.min.z);
+        const scale = span > 0 ? 1.5 / span : 1;
+        assetPlacement = {
+          scale,
+          x: -(bounds.min.x * 0.5 + bounds.max.x * 0.5) * scale,
+          y: -bounds.min.y * scale,
+          z: -(bounds.min.z * 0.5 + bounds.max.z * 0.5) * scale,
+        };
+        result.metadata['assetPlacement'] = {
+          ...assetPlacement,
+          sourceBounds: { min: [bounds.min.x, bounds.min.y, bounds.min.z], max: [bounds.max.x, bounds.max.y, bounds.max.z] },
+          purpose: 'Frame imported content at a 1.5-unit maximum span without editing geometry or its authored hierarchy',
+        };
       }
 
-      character.playAnimation(clip);
-      character.animator!.seek((index * 0.61803398875) % Math.max(model.animations[model.animationIndex(clip)]!.duration, 0.01));
-      this._world.addChild(character);
-      this._characters.push(character);
+      instance
+        .setScale(assetPlacement.scale)
+        .setPosition(
+          ((index % columns) - (columns - 1) / 2) * 1.65 + assetPlacement.x,
+          assetPlacement.y,
+          (Math.floor(index / columns) - (columns - 1) / 2) * 1.65 + assetPlacement.z,
+        );
+
+      if (settings.scenario === 'hidden' && index % 2 !== 0) {
+        instance.visible = false;
+      }
+
+      let controller: AnimationController | null = null;
+
+      if (locomotion !== null) {
+        controller = instance.animator!;
+
+        if (upperBody === null) {
+          instance.playAnimation(clip);
+        } else {
+          instance.removeComponent(controller);
+          controller = instance.addComponent(
+            createSpatialAnimationController({
+              target: instance.animationTarget,
+              states: { locomotion: { clip: locomotion, loop: true } },
+              initial: 'locomotion',
+              layers: {
+                upper: {
+                  states: { upperAction: { clip: upperBody.clip, loop: true } },
+                  initial: 'upperAction',
+                  mask: upperBody.mask,
+                },
+              },
+            }),
+          );
+          controller.evaluate();
+          controller.seek((index * 0.38196601125) % Math.max(upperBody.clip.duration, 0.01), 'upper');
+        }
+
+        controller.seek((index * 0.61803398875) % Math.max(locomotion.duration, 0.01));
+      }
+
+      this._instances.push(instance);
+      this._controllers.push(controller);
     }
+
+    result.metadata['animationLayers'] = {
+      activeLayers: locomotion === null ? 0 : upperBody === null ? 1 : 2,
+      baseClip: locomotion?.name ?? null,
+      upperClip: upperBody?.clip.name ?? null,
+      upperJointNames: upperBody?.jointNames ?? [],
+      upperMask: upperBody?.mask ?? [],
+      upperWeight: upperBody === null ? 0 : 1,
+      blending: locomotion === null ? null : 'native normalized quaternion override',
+    };
 
     const primitives = model.meshes.flatMap(mesh => mesh.primitives);
     result.metadata['model'] = {
@@ -130,8 +227,8 @@ class ContentScene extends Scene {
       clips: model.animations.map(clip => ({ name: clip.name, duration: clip.duration })),
       morphTargets: model.meshes.map(mesh => mesh.targetNames),
       influenceSets: primitives.map(primitive => [...primitive.skinWeights.values()].map(skin => skin.influences)),
-      sharedGeometryCount: new Set(this._characters.flatMap(character => character.meshes.map(mesh => mesh.geometry))).size,
-      sharedMaterialCount: new Set(this._characters.flatMap(character => character.meshes.map(mesh => mesh.material))).size,
+      sharedGeometryCount: new Set(this._instances.flatMap(instance => instance.meshes.map(mesh => mesh.geometry))).size,
+      sharedMaterialCount: new Set(this._instances.flatMap(instance => instance.meshes.map(mesh => mesh.material))).size,
     };
   }
 
@@ -219,11 +316,15 @@ class ContentScene extends Scene {
     const started = performance.now();
     this._frame++;
 
-    for (const [index, character] of this._characters.entries()) {
-      character.animator!.update(1 / 60);
+    for (const [index, instance] of this._instances.entries()) {
+      const controller = this._controllers[index]!;
+
+      if (controller !== null) {
+        controller.update(1 / 60);
+      }
 
       if (settings.scenario === 'morph') {
-        for (const weights of character.morphWeights.values()) {
+        for (const weights of instance.morphWeights.values()) {
           weights.set(0, (Math.sin(this._frame * 0.08 + index) + 1) * 0.5);
         }
       }

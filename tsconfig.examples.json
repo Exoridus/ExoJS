@@ -99,6 +99,7 @@
       "@examples/graphics-lab": ["./examples/shared/graphics-lab.ts"],
       "@examples/vfx-scene": ["./examples/shared/vfx-scene.ts"],
       "@examples/spatial-showcase": ["./examples/shared/spatial-showcase.ts"],
+      "@examples/wayfarer-animation": ["./examples/shared/wayfarer-animation.ts"],
       "@examples/terrain-noise": ["./examples/shared/terrain-noise.ts"],
       "@examples/gallery-transitions": ["./examples/shared/gallery-transitions.ts"]
     }

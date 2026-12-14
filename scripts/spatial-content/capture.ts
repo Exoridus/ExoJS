@@ -7,8 +7,9 @@ import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import type { Application } from '@codexo/exojs';
+import type { AnimationController, AnimationStateInfo, Application } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import type { Node3D } from '@codexo/exojs/spatial';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { type BrowserContext, chromium, type Page } from 'playwright';
@@ -144,6 +145,7 @@ for (const example of examples) {
       '@codexo/exojs-demo-assets': join(root, 'packages/exojs-demo-assets/src/index.ts'),
       '@examples/runtime': join(root, 'examples/shared/runtime.ts'),
       '@examples/spatial-showcase': join(root, 'examples/shared/spatial-showcase.ts'),
+      '@examples/wayfarer-animation': join(root, 'examples/shared/wayfarer-animation.ts'),
     },
     logLevel: 'silent',
   });
@@ -252,11 +254,18 @@ const snapshot = async (page: Page, directory: string, label: string): Promise<R
       }
     }
 
+    const world = (app.scenes.currentScene as unknown as { spatialRoot?: Node3D }).spatialRoot;
+    const hero = world?.children.find(node => node.name === 'Wayfarer / lead performer');
+    const animation = hero?.components.find(
+      component => typeof (component as unknown as Partial<AnimationController>).info === 'function',
+    ) as AnimationController | undefined;
+
     return {
       renderer: (window as CaptureWindow).__EXAMPLE_RENDERER_STATUS__,
       frameCount: app.frameCount,
       canvasFocused: app.input.canvasFocused,
       ui,
+      animation: animation === undefined ? null : Object.fromEntries(animation.layers.map(layer => [layer, animation.info(layer)])),
       stats: { ...app.backend.stats },
       assets: app.loader.inspect().map(entry => ({ locator: entry.locator, state: entry.state })),
     };
@@ -363,22 +372,54 @@ try {
 
           if (example === 'imported-character') {
             await page.mouse.click(850, 610);
+            let baseState = 'Idle';
+            let faceState = 'faceNeutral';
+            let upperEnabled = false;
+            let previousBase: AnimationStateInfo | null = null;
 
             for (const [key, label, expected] of [
-              ['2', '02-walk', 'Walk'],
-              ['3', '03-run', 'Run'],
-              ['4', '04-action', 'A friendly wave'],
-              ['s', '05-smile', 'Smile: on'],
-              ['b', '06-blink', 'Blink: on'],
-              ['c', '07-crowd', 'Crowd: 49'],
-            ]) {
+              ['2', '02-walk', ['Walk']],
+              ['u', '03-walk-upper-body', ['Walk', 'Upper body: on']],
+              ['s', '04-smile', ['Walk', 'Upper body: on', 'Smile: on']],
+              ['b', '05-blink', ['Walk', 'Upper body: on', 'Smile: on', 'Blink: on']],
+              ['c', '06-crowd', ['Walk', 'Upper body: on', 'Crowd: 49']],
+              ['3', '07-run', ['Run', 'Upper body: on']],
+              ['4', '08-action', ['A friendly wave']],
+              ['u', '09-upper-body-off', ['A friendly wave', 'Upper body: off']],
+            ] as const) {
               await page.keyboard.press(key, { delay: 80 });
               const capture = await snapshot(page, directory, label);
               captures.push(capture);
-              assert(
-                (capture['ui'] as string[]).some(value => value === expected || value.startsWith(`${expected} / `)),
-                `Native UI did not confirm ${expected}.`,
+
+              for (const state of expected) {
+                assert(
+                  (capture['ui'] as string[]).some(value => value === state || value.startsWith(`${state} / `)),
+                  `Native UI did not confirm ${state}.`,
+                );
+              }
+
+              baseState = key === '2' ? 'Walk' : key === '3' ? 'Run' : key === '4' ? 'Action' : baseState;
+              faceState = key === 's' ? 'faceSmile' : key === 'b' ? 'faceSmileBlink' : faceState;
+              upperEnabled = key === 'u' ? !upperEnabled : upperEnabled;
+              const animation = capture['animation'] as Record<string, AnimationStateInfo | null> | null;
+              const base = animation?.['base'];
+              assert.equal(base?.name, baseState, 'Native base animation state did not match the selected motion.');
+              assert.equal(animation?.['face']?.name, faceState, 'Native facial layer did not match its controls.');
+              assert.equal(
+                animation?.['upper']?.name ?? null,
+                upperEnabled ? 'upperAction' : null,
+                'Native upper-body layer did not match its toggle.',
               );
+
+              if (upperEnabled && previousBase?.name === baseState && (baseState === 'Walk' || baseState === 'Run')) {
+                assert(base !== null && base !== undefined);
+                assert(
+                  base.loops + base.progress > previousBase.loops + previousBase.progress,
+                  'Base locomotion stopped while the masked upper-body action was active.',
+                );
+              }
+
+              previousBase = base ?? null;
             }
           } else if (example === 'material-environment') {
             await page.mouse.click(1180, 252);
@@ -404,7 +445,7 @@ try {
           await page.mouse.down({ button: 'right' });
           await page.mouse.move(745, 402, { steps: 12 });
           await page.mouse.up({ button: 'right' });
-          captures.push(await snapshot(page, directory, '08-camera'));
+          captures.push(await snapshot(page, directory, example === 'imported-character' ? '10-camera' : '08-camera'));
           assert.equal(errors.length, 0, errors.join('\n'));
           result['status'] = 'passed';
         } catch (error) {
