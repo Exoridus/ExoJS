@@ -2677,9 +2677,12 @@ export class WebGl2Backend implements RenderBackend {
     if (owned instanceof WebGl2RetainedGroupResources && this._retainedBundles.has(owned)) {
       bundle = owned;
     } else {
-      // No bundle yet, or one owned by a different backend instance (backend
-      // switch): start fresh. The stale bundle stays owned by its backend and
-      // is released by that backend's destroy().
+      // No bundle yet, or one owned by a different backend (the group moved to
+      // another Application): only this set could ever reuse it, so release it
+      // now instead of leaving its GPU memory with the previous backend until
+      // that backend is destroyed. Destroying bumps its generation, which
+      // invalidates any outer recording that still references it.
+      owned?.destroy?.();
       bundle = new WebGl2RetainedGroupResources(destroyed => this._retainedBundles.delete(destroyed));
       this._retainedBundles.add(bundle);
       set.ownedBundle = bundle;

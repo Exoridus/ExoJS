@@ -2235,12 +2235,12 @@ export class WebGpuBackend implements RenderBackend {
     let bundle = owned instanceof WebGpuRetainedGroupBundle && this._retainedBundles.has(owned) ? owned : null;
 
     if (bundle === null) {
-      // Only destroy a foreign bundle when switching backend types; a live
-      // WebGpuRetainedGroupBundle belonging to another Application's device
-      // stays owned by its backend and is released when that backend destroys.
-      if (!(owned instanceof WebGpuRetainedGroupBundle)) {
-        owned?.destroy?.();
-      }
+      // A bundle owned by another backend (the group moved to another
+      // Application or device) can only ever be reused by this set, so release
+      // it now instead of leaving its buffers with the previous device until
+      // that backend is destroyed. Destroying bumps its generation, which
+      // invalidates any outer recording that still references it.
+      owned?.destroy?.();
 
       bundle = new WebGpuRetainedGroupBundle(this._accountant, released => this._retainedBundles.delete(released));
       this._retainedBundles.add(bundle);

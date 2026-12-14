@@ -341,6 +341,12 @@ export class RetainedContainer extends Container {
   /** @internal */
   protected override _collectContent(builder: RenderPlanBuilder): void {
     if (this._children.length === 0) {
+      // Nothing to replay: an emptied group must not keep its removed
+      // drawables, nested sets or view alive until it is filled again.
+      if (this._fragment.hasCapture || this._fragmentView !== null) {
+        this._releaseCapture();
+      }
+
       return;
     }
 
@@ -425,16 +431,27 @@ export class RetainedContainer extends Container {
 
     const viewReadVersion = builder._viewReadVersion;
 
-    for (let index = 0; index < this._children.length; index++) {
-      // In-bounds: index < length.
-      this._children[index]!.collect(builder, index);
+    try {
+      for (let index = 0; index < this._children.length; index++) {
+        // In-bounds: index < length.
+        this._children[index]!.collect(builder, index);
+      }
+    } catch (error) {
+      // The previous capture is already stale (this frame failed its key), so
+      // a failed collect must not leave it holding the old subtree.
+      this._releaseCapture();
+
+      throw error;
     }
 
     if (__DEV__) {
       this._trackRetention(invalidated);
     }
 
-    if (!suppressCapture) {
+    if (suppressCapture) {
+      // No capture holds the view any more (suppression already dropped it).
+      this._fragmentView = null;
+    } else {
       this._fragmentView = builder._viewReadVersion === viewReadVersion ? null : view;
       this._fragmentViewUpdateId = view.updateId;
       this._fragment.capture(
@@ -445,6 +462,13 @@ export class RetainedContainer extends Container {
         builder._peekCurrentScopeEntryCount(),
       );
     }
+  }
+
+  /** Drop the capture and its view key; pooled records and the GPU bundle stay for reuse. */
+  private _releaseCapture(): void {
+    this._fragment.invalidate();
+    this._fragmentView = null;
+    this._fragmentViewUpdateId = -1;
   }
 
   /**
@@ -518,6 +542,8 @@ export class RetainedContainer extends Container {
       } catch (error) {
         (errors ??= []).push(error);
       }
+
+      this._fragmentView = null;
 
       this._groupAggregate.destroy();
       this._renderGroupAggregate?.destroy();
