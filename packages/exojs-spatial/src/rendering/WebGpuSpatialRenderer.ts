@@ -91,8 +91,9 @@ const fragmentEntries: Readonly<Record<DrawMode, string>> = {
   transparent: 'fragmentMain',
   shadow: 'shadowFragmentMain',
   wboit: 'weightedFragmentMain',
+  capture: 'surfaceFragmentMain',
 };
-const materialGroupIndices: Readonly<Record<DrawMode, number>> = { opaque: 1, transparent: 1, shadow: 0, wboit: 2 };
+const materialGroupIndices: Readonly<Record<DrawMode, number>> = { opaque: 1, transparent: 1, shadow: 0, wboit: 2, capture: 1 };
 const transparentBlack = new Color(0, 0);
 const opaqueWhite = new Color(0xffffff);
 
@@ -160,6 +161,10 @@ export class WebGpuSpatialRenderer {
       this._module(layer.source.material.shader);
     }
 
+    if (frame.illumination !== null) {
+      this._module(frame.illumination.shader);
+    }
+
     if (frame.uniforms[35]! > 0) {
       if (this._shadow?.width !== frame.shadowMapSize) {
         this._shadow?.destroy();
@@ -197,16 +202,56 @@ export class WebGpuSpatialRenderer {
             this._draw(pass, run, 'opaque', frame);
           }
 
-          for (const run of frame.transparent) {
-            this._draw(pass, run, 'transparent', frame);
+          if (frame.illumination === null) {
+            for (const run of frame.transparent) {
+              this._draw(pass, run, 'transparent', frame);
+            }
           }
         });
       },
     );
 
+    if (frame.illumination !== null) {
+      this._captureIllumination(frame);
+      frame.illumination.compose(this._backend, frame.view, frame.target);
+
+      if (frame.transparent.length > 0) {
+        this._backend.passCoordinator.withChildPass(
+          { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+          () => {
+            this._backend.passCoordinator.withDepthWrites(() => {
+              const pass = this._backend.passCoordinator.acquirePass().pass;
+              this._viewport(pass, frame);
+
+              for (const run of frame.transparent) {
+                this._draw(pass, run, 'transparent', frame);
+              }
+            });
+          },
+        );
+      }
+    }
+
     if (frame.wboit.length > 0) {
       this._drawWeighted(frame);
     }
+  }
+
+  private _captureIllumination(frame: SpatialFrame): void {
+    const target = frame.illumination!.target;
+    this._backend.passCoordinator.withChildPass(
+      { target, view: null, load: 'clear', clearColor: transparentBlack, stencil: StencilAttachmentMode.None },
+      () => {
+        this._backend.passCoordinator.withDepthWrites(() => {
+          const pass = this._backend.passCoordinator.acquirePass().pass;
+          this._viewport(pass, frame);
+
+          for (const run of frame.opaque) {
+            this._draw(pass, run, 'capture', frame);
+          }
+        });
+      },
+    );
   }
 
   public disposeLayer(source: InstancedMesh3D): void {
@@ -671,11 +716,12 @@ export class WebGpuSpatialRenderer {
     return resource.module;
   }
 
-  private _pipeline(run: SpatialDrawRun, mode: DrawMode, target: RenderTexture): GPURenderPipeline {
+  private _pipeline(run: SpatialDrawRun, mode: DrawMode, frame: SpatialFrame): GPURenderPipeline {
+    const target = mode === 'shadow' ? this._shadow! : frame.target;
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
-    const shader = source.material.shader;
-    const samples = mode === 'wboit' ? 1 : this._backend.getRenderTargetSampleCount(target);
+    const shader = mode === 'capture' ? frame.illumination!.shader : source.material.shader;
+    const samples = mode === 'wboit' || mode === 'capture' ? 1 : this._backend.getRenderTargetSampleCount(target);
     const format = this._backend.getTextureFormat(target);
     const mask = this._layers.get(source)!.tableMask;
     const key = `${shader?.id ?? 0}/${mode}/${format}/${samples}/${source.cullMode}/${run.reflected ? 1 : 0}/${mask}`;
@@ -688,13 +734,21 @@ export class WebGpuSpatialRenderer {
     const module = this._modules.get(shader)!.module;
     const vertexEntry = mode === 'shadow' ? 'shadowVertexMain' : 'vertexMain';
     const fragmentEntry = fragmentEntries[mode];
-    const targets: GPUColorTargetState[] =
-      mode === 'wboit'
-        ? [
-            { format: 'rgba16float', blend: accumulate },
-            { format: 'rgba8unorm', blend: reveal },
-          ]
-        : [{ format, ...(mode === 'transparent' ? { blend: sourceOver } : {}), writeMask: mode === 'shadow' ? 0 : GPUColorWrite.ALL }];
+    let targets: GPUColorTargetState[];
+
+    if (mode === 'capture') {
+      targets = frame.illumination!.target.attachments.map(attachment => ({ format: this._backend.getTextureFormat(attachment) }));
+    } else if (mode === 'wboit') {
+      targets = [
+        { format: 'rgba16float', blend: accumulate },
+        { format: 'rgba8unorm', blend: reveal },
+      ];
+    } else {
+      targets = [
+        { format, ...(mode === 'transparent' ? { blend: sourceOver } : {}), writeMask: mode === 'shadow' ? 0 : GPUColorWrite.ALL },
+      ];
+    }
+
     pipeline = this._device!.createRenderPipeline({
       label: `${shader?.label ?? 'spatial'}-${mode}`,
       layout: this._tableLayouts.get(mask)!.pipeline,
@@ -818,7 +872,7 @@ export class WebGpuSpatialRenderer {
     const resource = this._layers.get(source)!;
     const table = this._tableGroup(run.layer, resource);
     const material = this._materialGroup(run.layer, resource, mode, frame);
-    pass.setPipeline(this._pipeline(run, mode, mode === 'shadow' ? this._shadow! : frame.target));
+    pass.setPipeline(this._pipeline(run, mode, frame));
     this._dynamicOffset[0] = drawModeIndex[mode] * this._controlStride;
     pass.setBindGroup(0, mode === 'shadow' ? resource.shadowGroup : resource.mainGroup, this._dynamicOffset);
     pass.setBindGroup(1, material);

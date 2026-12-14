@@ -150,6 +150,11 @@
       "types": "./dist/esm/spatial/index.d.ts",
       "import": "./dist/esm/spatial/index.js",
       "default": "./dist/esm/spatial/index.js"
+    },
+    "./spatial/lighting": {
+      "types": "./dist/esm/spatial/lighting/index.d.ts",
+      "import": "./dist/esm/spatial/lighting/index.js",
+      "default": "./dist/esm/spatial/lighting/index.js"
     }
   },
   "imports": {
@@ -420,6 +425,18 @@
         "../../index.js",
         "../renderer-sdk.js",
         "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/spatial/lighting",
+      "path": "dist/esm/spatial/lighting/index.js",
+      "limit": "18 KB",
+      "gzip": true,
+      "ignore": [
+        "../../index.js",
+        "../../../index.js",
+        "../../renderer-sdk.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {

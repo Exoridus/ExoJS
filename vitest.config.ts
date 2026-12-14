@@ -12,6 +12,7 @@ import { fileProgressReporterPlugin } from './scripts/ci/file-progress-reporter.
 import { emitAllocationRecord, startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
 import { prepareGuideMedia } from './test/rendering/browser/guideMediaCommand.ts';
 import { startGuideMotion, stopGuideMotion } from './test/rendering/browser/guideMotionCommands.ts';
+import { writeLightingVisualEvidence } from './test/rendering/browser/lightingVisualCommand.ts';
 import { resetParityEvidence, writeParityEvidence } from './test/rendering/parity/evidenceSink.ts';
 
 // Note: Vite alias matching uses longest-first order. Subpath aliases must come
@@ -21,6 +22,7 @@ import { resetParityEvidence, writeParityEvidence } from './test/rendering/parit
 // package's own package.json#imports map via the source conditions (see
 // @codexo/exojs-config/vitest `srcConditions`).
 const aliasConfig = [
+  { find: '@examples/runtime', replacement: fileURLToPath(new URL('./examples/shared/runtime.ts', import.meta.url)) },
   { find: '@codexo/exojs/extensions', replacement: fileURLToPath(new URL('./src/extensions/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/renderer-sdk', replacement: fileURLToPath(new URL('./src/renderer-sdk.ts', import.meta.url)) },
   { find: '@codexo/exojs/formats', replacement: fileURLToPath(new URL('./src/formats.ts', import.meta.url)) },
@@ -54,6 +56,10 @@ const aliasConfig = [
   {
     find: '@codexo/exojs/vfx/lighting',
     replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/lighting/index.ts', import.meta.url)),
+  },
+  {
+    find: '@codexo/exojs/spatial/lighting',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/lighting/index.ts', import.meta.url)),
   },
   { find: '@codexo/exojs/spatial', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
@@ -222,6 +228,7 @@ const releaseDistTests = [
   'test/release/unified-vfx-asset-types.test.ts',
   'test/release/native-vfx-transition-types.test.ts',
   'test/release/spatial-installed-package.test.ts',
+  'test/release/spatial-lighting-installed-package.test.ts',
   'test/release/legacy-shims-tarball.test.ts',
 ];
 
@@ -269,7 +276,7 @@ const renderingBrowserSetupFiles = browserSetupFiles;
 
 // The parity runner executes in the browser and cannot write files, so it hands
 // its evidence rows to these node-side commands.
-const parityCommands = { writeParityEvidence, resetParityEvidence };
+const parityCommands = { writeParityEvidence, resetParityEvidence, writeLightingVisualEvidence };
 
 // The WebGPU allocation cell runs in the page; V8's allocation sampler is
 // reachable only over CDP, which lives on the node side. See the command module.
@@ -624,7 +631,7 @@ export default defineConfig({
           browser: {
             ...browserDefaults,
             enabled: true,
-            commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion },
+            commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion, writeLightingVisualEvidence },
             headless: webgl2Headless,
             provider: playwright({
               launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
@@ -682,7 +689,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: !firefoxCiHeaded,
-            commands: { prepareGuideMedia },
+            commands: { prepareGuideMedia, writeLightingVisualEvidence },
             provider: playwright({
               launchOptions: {
                 firefoxUserPrefs: { ...FIREFOX_WEBGL2_PREFS },

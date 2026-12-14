@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 24,
+  "memberCount": 25,
   "counts": {
     "constructors": 1,
     "methods": 9,
-    "properties": 14,
+    "properties": 15,
     "events": 0
   },
   "sections": [
@@ -854,6 +854,35 @@
             {
               "text": "SpatialEnvironment",
               "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "illumination",
+          "signature": "illumination: SpatialIllumination | null",
+          "signatureTokens": [
+            {
+              "text": "illumination",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialIllumination",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
             }
           ],
           "params": [],

@@ -28,6 +28,7 @@ export * from './Node3D';
 export * from './PointLight3D';
 export { createSpatialShaderSources, spatialShaderSources } from './rendering/spatialShaderSources';
 export * from './SpatialEnvironment';
+export type { SpatialIllumination, SpatialIlluminationCapture } from './SpatialIllumination';
 export * from './SpatialRaycaster';
 export * from './SpatialRenderer';
 export * from './SpatialShader';

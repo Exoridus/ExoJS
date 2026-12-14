@@ -1242,6 +1242,17 @@
       "tags": ["lighting", "shadows", "shader"],
       "capabilities": [],
       "level": "advanced"
+    },
+    {
+      "slug": "radiance-rooms-next",
+      "path": "lighting/radiance-rooms-next.js",
+      "language": "typescript",
+      "title": "Radiance Rooms / Next",
+      "description": "Explore native 2D colored bounce, raster silhouettes, thin vector walls, normal surfaces and live fire emission. Compare full and half field resolution explicitly, pause motion and inspect light, mask and normal buffers.",
+      "backend": "core",
+      "tags": ["lighting", "radiance", "normals", "vfx"],
+      "capabilities": ["keyboard"],
+      "level": "advanced"
     }
   ],
   "particles": [
@@ -1953,6 +1964,48 @@
       "notes": [
         "The physics and fluid simulation are explicitly planar (XZ), not general 3D physics or volumetric fluid.",
         "Requires native renderable/filterable RGBA16F color targets on WebGL2 or WebGPU."
+      ]
+    },
+    {
+      "slug": "dynamic-interior-lighting",
+      "path": "spatial/dynamic-interior-lighting.js",
+      "language": "typescript",
+      "title": "The Chromatic Archive",
+      "description": "Compare direct and indirect diffuse illumination on moving emissive surfaces, thin walls and mirrored props. Switch deterministic gathering techniques and quality; orbit the camera to reveal screen-space limits.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
+      ]
+    },
+    {
+      "slug": "atmospheric-hd2d-lighting",
+      "path": "spatial/atmospheric-hd2d-lighting.js",
+      "language": "typescript",
+      "title": "The Lantern Courtyard",
+      "description": "Native meshes and a cutout pixel character share dynamic indirect illumination, ambient occlusion and atmospheric depth. Compare direct lighting, camera motion and internal lighting resolution.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
+      ]
+    },
+    {
+      "slug": "emissive-vfx-lighting",
+      "path": "spatial/emissive-vfx-lighting.js",
+      "language": "typescript",
+      "title": "The Ember Observatory",
+      "description": "A native GPU fire field on a spatial cutout surface contributes visible emission to screen-space indirect illumination. The field stays planar; hidden and transparent media are deliberately outside this approximation.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
       ]
     }
   ]

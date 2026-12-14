@@ -50,6 +50,8 @@ const packageAliases = new Map([
   ['@codexo/exojs/tilemap-physics', 'packages/exojs-tilemap-physics/src/index.ts'],
   ['@codexo/exojs/lighting', 'packages/exojs-lighting/src/index.ts'],
   ['@codexo/exojs/pathfinding', 'packages/exojs-pathfinding/src/index.ts'],
+  ['@codexo/exojs/spatial/lighting', 'packages/exojs-spatial/src/lighting/index.ts'],
+  ['@codexo/exojs/spatial', 'packages/exojs-spatial/src/index.ts'],
   ['@codexo/exojs/vfx/formats', 'packages/exojs-vfx/src/formats/index.ts'],
   ['@codexo/exojs/vfx/lighting', 'packages/exojs-vfx/src/lighting/index.ts'],
   ['@codexo/exojs/vfx', 'packages/exojs-vfx/src/index.ts'],

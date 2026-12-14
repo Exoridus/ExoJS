@@ -1,0 +1,86 @@
+# Native spatial illumination integration
+
+## Scope and ownership
+
+`ScreenSpaceLighting` is an optional capability imported from `@codexo/exojs/spatial/lighting`. A `SpatialView` borrows it through `illumination`. The capability owns its capture, gather and composition resources; it does not own the view, camera, world, geometry, material, shadow map, graphics device or VFX simulation. Callers must destroy their illumination owner. Scene tracking can own the view and illumination independently.
+
+Ordinary spatial views have no illumination capture, gather texture or illumination shader. Pure 2D applications do not import spatial code. Existing `RadianceLighting`, `ForwardLighting` and `LightmapLighting` retain their dimensional contracts. There are no optional Z coordinates in existing lights or occluders.
+
+```ts
+import { TextureFormat } from '@codexo/exojs';
+import { SpatialView } from '@codexo/exojs/spatial';
+import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
+
+const illumination = scene.track(
+  new ScreenSpaceLighting({
+    quality: 'high',
+    resolutionScale: 0.5,
+    radius: 4,
+    thickness: 0.18,
+    ambientOcclusion: 0.5,
+  }),
+);
+const view = scene.track(
+  new SpatialView(world, camera, {
+    width: 1920,
+    height: 1080,
+    format: TextureFormat.Rgba16F,
+    environment,
+    illumination,
+  }),
+);
+```
+
+This selects a candidate quality configuration, not a certified 2 ms preset. The hardware and motion acceptance procedure is separate. The default technique is projected screen-space hemisphere traversal. `visibility-bitmask` remains an explicitly experimental comparison with significant known underestimation in the independent numerical scenes.
+
+## Native pass sequence
+
+The existing spatial renderer prepares its own visibility, instances and shadows. It renders opaque/cutout geometry normally, captures the same selected opaque runs into lighting-owned MRT attachments, runs low-resolution gathering and full-resolution reconstruction/composition, then resumes native sorted and weighted transparent rendering. Composition preserves the native destination depth.
+
+The extra surface pass is deliberately counted as GI work. It currently repeats material evaluation rather than claiming that a G-buffer already existed for free. Future fusion into the main opaque pass requires coordination with native pass scheduling and material ownership. The capture callback and `SpatialIlluminationCapture` keep that integration narrow.
+
+| Capture attachment | Format                  | Meaning                                                                                                         |
+| ------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 0                  | RGBA16F                 | World normal XYZ and positive camera-forward linear depth; zero depth denotes background                        |
+| 1                  | RGBA16F                 | Linear diffuse response; zero for unlit receivers                                                               |
+| 2                  | RGBA16F                 | Outgoing direct diffuse plus explicit emission, before ambient, specular, fog and indirect lighting             |
+| 3                  | RGBA16F                 | The native shaded opaque result, used to preserve direct/specular/emissive/fog contributions during composition |
+| Depth              | Native depth attachment | Capture visibility; lighting does not take ownership of the main view depth                                     |
+
+Linear color, HDR, premultiplied native output, normal transforms, billboard orientation, alpha testing, point-light attenuation and the existing shared shadow map retain their native definitions. The implementation uses native resource and shader infrastructure on WebGL2 and WebGPU. It requires four renderable RGBA16F attachments and a single-sample spatial target. Camera far distance is limited to 60,000 world units by half-float linear-depth storage. Unsupported custom spatial shaders are rejected rather than silently interpreted as native materials.
+
+## Material and effect contracts
+
+The material session owns material representations and PBR behavior. The capture's **diffuse response** is the future integration point for `baseColor * diffuseFraction`; a metallic material must reduce its diffuse fraction rather than receive the full diffuse GI contribution. Roughness, metallic specular response, environment specular and normal textures remain material-owned. No second PBR implementation is introduced here.
+
+The current native LitMaterial3D and UnlitMaterial3D surfaces are supported. Direct diffuse and emission provide GI source radiance; hemisphere ambient and previously gathered indirect light are excluded, preventing accidental feedback. Unlit geometry can emit explicitly without becoming an indirect diffuse receiver.
+
+The VFX session owns spatial particle simulation and geometry, ribbons, trails, transparent effects and spatial fields. Lighting consumes visible native material emission. A planar `FluidField` displayed through a cutout `Sprite3D` already follows that contract and can illuminate captured nearby surfaces. This is neither a 3D fluid simulation nor a volumetric density input. Transparent smoke, hidden fire, offscreen particles and particle populations do not acquire an implicit per-particle light. A future aggregated emission provider needs bounded spatial support and matching visibility; it must share the spatial/VFX owners rather than allocate a competing light/particle runtime.
+
+The advanced spatial session owns shared shadow caches, acceleration, light assignment and instance storage. This change borrows the existing shadow map and opaque runs. A future tiled/clustered implementation should publish its direct-light result to the same radiance contract. No duplicate visibility tree, shadow cache or many-light manager is added.
+
+## Reconstruction, atmosphere and temporal behavior
+
+A deterministic cosine-weighted hemisphere is traversed in projected screen space. Homogeneous clipping and perspective-correct interpolation bound the ray to the current view. Captured local surface planes and reprojection checks distinguish grazing intersections from depth discontinuities. The high quality budget has 64 rays and at most 128 projected steps per ray; balanced has 24 by 64 and low has 12 by 32. The step budget is a ceiling, not a claim that every scene consumes it. The raw reference records expose actual query counts.
+
+The gather texture stores incident diffuse RGB and ambient visibility in alpha. Full-resolution composition uses depth- and normal-aware reconstruction. AO subtracts only the captured hemisphere-ambient component. Direct diffuse, direct specular and emission are not multiplied by AO. Added indirect light and ambient correction use the same existing distance-fog transmittance; the fog's own color is not darkened again.
+
+Spatial GI has no temporal history. Camera cuts, light changes and disocclusion therefore do not wait for history convergence. Deterministic sampling can still change with camera visibility, and no-history operation does not prove flicker-free motion. Native recordings remain an acceptance requirement. Existing 2D Radiance bounce history is unchanged.
+
+No new contact-shadow pass, height-fog model, light-shaft system or general volumetric renderer is included. These remain separate measured choices; their absence is explicit rather than counted as implemented functionality.
+
+## Storage and failure boundaries
+
+The additional logical texture storage is `width * height * 36 + lightingWidth * lightingHeight * 8` bytes, including capture depth but excluding native driver metadata. At half-resolution gathering:
+
+| Actual output | Additional logical texture storage |
+| ------------- | ---------------------------------: |
+| 1280 x 720    |       35,020,800 bytes (33.40 MiB) |
+| 1920 x 1080   |       78,796,800 bytes (75.15 MiB) |
+| 2560 x 1440   |     140,083,200 bytes (133.59 MiB) |
+
+These resources are meaningful memory costs even though the implementation is optional. They are reused and resized in place; ordinary direct views allocate none of them. `metrics.textureBytes` is logical texture storage, while backend accounting includes native allocations. Query/readback instrumentation is separately reported and does not exist in ordinary rendering.
+
+A single-layer capture cannot represent hidden geometry, offscreen sources or a wall that is exactly edge-on and absent from the capture. The independent edge-on thin-wall scene intentionally demonstrates illumination leaking into a truly dark receiver. Increasing ray counts cannot reconstruct absent geometry. A bounded world-space complement could address that limitation only after a shared visibility source is available. The feature must not be described as general scene-space GI or guaranteed light-tight occlusion.
+
+Context/device loss releases private native composition resources through existing backend signals. CPU texture owners follow native reconstruction on recovery. Browser regressions cover partial texture uploads, fresh backend reuse, shared views, composition depth, HDR source separation and context restoration; authored tests alone do not count as executed acceptance.

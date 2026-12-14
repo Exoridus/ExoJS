@@ -18,6 +18,7 @@ import { SpatialPreparation } from '#scene/SpatialPreparation';
 import { Camera3D } from './Camera3D';
 import { Node3D } from './Node3D';
 import { SpatialEnvironment } from './SpatialEnvironment';
+import type { SpatialIllumination } from './SpatialIllumination';
 import { type SpatialPickOptions, type SpatialPickResult, SpatialRaycaster } from './SpatialRaycaster';
 import { type SpatialFrameMetrics, SpatialRenderer } from './SpatialRenderer';
 import type { SpatialRenderView } from './spatialTypes';
@@ -37,6 +38,8 @@ export interface SpatialViewOptions extends RenderPassOptions {
   /** Redraw only on scene/camera changes or requestRender. Live textures/lights need explicit requests. */
   readonly onDemand?: boolean;
   readonly shadowMapSize?: number;
+  /** Borrowed optional lighting; destroy it after the last view using it. */
+  readonly illumination?: SpatialIllumination | null;
 }
 
 const createViewTarget = (options: SpatialViewOptions): RenderTexture => {
@@ -80,6 +83,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   public clear: Color | null;
   public present: boolean;
   public onDemand: boolean;
+  public illumination: SpatialIllumination | null;
 
   private readonly _prepared: SpatialPreparation;
   private readonly _ownsTarget: boolean;
@@ -94,6 +98,8 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
   private _snapshotRequest = -1;
   private _snapshotContent = -1;
   private _snapshotCamera = -1;
+  private _snapshotIllumination: SpatialIllumination | null = null;
+  private _snapshotIlluminationVersion = -1;
   private readonly _surface = new Float64Array(14);
   private readonly _snapshotSurface = new Float64Array(14);
   private _lastBackend: RenderBackend | null = null;
@@ -124,6 +130,7 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     this.viewport = { x: 0, y: 0, width: 1, height: 1, ...options.viewport };
     this.present = options.present ?? true;
     this.onDemand = options.onDemand ?? false;
+    this.illumination = options.illumination ?? null;
     this._shadowMapSize = options.shadowMapSize ?? 1024;
     this._prepared = SpatialPreparation.acquire(root);
   }
@@ -179,6 +186,8 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
       this._snapshotRequest === this._request &&
       this._snapshotContent === content &&
       this._snapshotCamera === cameraVersion &&
+      this._snapshotIllumination === this.illumination &&
+      this._snapshotIlluminationVersion === (this.illumination?.version ?? 0) &&
       this._surfaceUnchanged()
     ) {
       return false;
@@ -198,6 +207,8 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     this._snapshotRequest = this._request;
     this._snapshotContent = content;
     this._snapshotCamera = cameraVersion;
+    this._snapshotIllumination = this.illumination;
+    this._snapshotIlluminationVersion = this.illumination?.version ?? 0;
     this._snapshotSurface.set(this._surface);
 
     return true;

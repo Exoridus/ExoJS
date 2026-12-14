@@ -32,6 +32,7 @@ export class SpatialRenderer {
     geometryUploadedBytes: 0,
     weightedExecution: 'disabled',
     shadowDrawCalls: 0,
+    illuminationCaptureDrawCalls: 0,
     opaqueDrawCalls: 0,
     transparentDrawCalls: 0,
     wboitCompositeDraws: 0,
@@ -129,6 +130,7 @@ export class SpatialRenderer {
       m.clearDrawCalls =
       m.geometryUploadedBytes =
       m.shadowDrawCalls =
+      m.illuminationCaptureDrawCalls =
       m.opaqueDrawCalls =
       m.transparentDrawCalls =
       m.wboitCompositeDraws =
@@ -189,11 +191,22 @@ export class SpatialRenderer {
       this._clear[2] = this._clear[2]! * this._clear[3]!;
     }
 
+    const illumination = view.illumination?.prepare(this.backend, view, target, environment) ?? null;
+
+    if (illumination !== null) {
+      for (const layer of layers) {
+        if (layer.material.shader !== null) {
+          throw new TypeError('Spatial illumination requires the native material surface contract. Custom shaders are unsupported.');
+        }
+      }
+    }
+
     // This is a submission boundary, never a readback or a wait for GPU completion.
     this.backend.flushPending();
     const frame: SpatialFrame = {
       view,
       target,
+      illumination,
       layers: this._active,
       opaque: this._opaque,
       transparent: this._transparent,

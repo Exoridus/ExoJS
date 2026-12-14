@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 13,
+  "memberCount": 14,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 13,
+    "properties": 14,
     "events": 0
   },
   "sections": [
@@ -158,6 +158,39 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "illumination",
+          "signature": "illumination?: SpatialIllumination | null",
+          "signatureTokens": [
+            {
+              "text": "illumination",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialIllumination",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Borrowed optional lighting; destroy it after the last view using it."
         },
         {
           "name": "label",

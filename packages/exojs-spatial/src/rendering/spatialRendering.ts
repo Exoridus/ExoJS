@@ -2,6 +2,7 @@ import { type RenderTexture, Texture } from '@codexo/exojs';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { InstancedMesh3D } from '#InstancedMesh3D';
+import type { SpatialIlluminationCapture } from '#SpatialIllumination';
 import type { SpatialRenderView, SpatialTextureBindingSet } from '#spatialTypes';
 
 export const sceneUniformFloats = 132;
@@ -17,6 +18,7 @@ export interface SpatialFrameMetrics {
   geometryUploadedBytes: number;
   weightedExecution: 'disabled' | 'sorted-fallback' | 'mrt' | 'two-pass';
   shadowDrawCalls: number;
+  illuminationCaptureDrawCalls: number;
   opaqueDrawCalls: number;
   transparentDrawCalls: number;
   wboitCompositeDraws: number;
@@ -37,8 +39,8 @@ export interface SpatialFrameMetrics {
   transparencyFallback: 'none' | 'mixed-modes' | 'no-sampled-depth' | 'unsupported-float-target' | 'custom-shader';
 }
 
-export type DrawMode = 'opaque' | 'transparent' | 'shadow' | 'wboit';
-export const drawModeIndex: Readonly<Record<DrawMode, number>> = { opaque: 0, transparent: 1, wboit: 2, shadow: 3 };
+export type DrawMode = 'opaque' | 'transparent' | 'shadow' | 'wboit' | 'capture';
+export const drawModeIndex: Readonly<Record<DrawMode, number>> = { opaque: 0, transparent: 1, wboit: 2, shadow: 3, capture: 0 };
 
 /** Retained CPU selections; world records remain owned by the instance population. */
 export class PreparedLayer {
@@ -116,6 +118,7 @@ export interface SpatialDrawRun {
 
 export interface SpatialFrame {
   readonly view: SpatialRenderView;
+  readonly illumination: SpatialIlluminationCapture | null;
   readonly target: RenderTexture;
   readonly layers: readonly PreparedLayer[];
   readonly opaque: readonly SpatialDrawRun[];
@@ -170,7 +173,9 @@ export const defaultTextureBindings: SpatialTextureBindingSet = Object.freeze({ 
 export const accountDraw = (metrics: SpatialFrameMetrics, mode: DrawMode): void => {
   metrics.drawCalls++;
 
-  if (mode === 'shadow') {
+  if (mode === 'capture') {
+    metrics.illuminationCaptureDrawCalls++;
+  } else if (mode === 'shadow') {
     metrics.shadowDrawCalls++;
   } else if (mode === 'opaque') {
     metrics.opaqueDrawCalls++;

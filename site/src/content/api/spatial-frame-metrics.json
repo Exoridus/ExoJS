@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 21,
+  "memberCount": 22,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 21,
+    "properties": 22,
     "events": 0
   },
   "sections": [
@@ -179,6 +179,27 @@
           "signatureTokens": [
             {
               "text": "gpuMemoryBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "illuminationCaptureDrawCalls",
+          "signature": "illuminationCaptureDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "illuminationCaptureDrawCalls",
               "kind": "name"
             },
             {
