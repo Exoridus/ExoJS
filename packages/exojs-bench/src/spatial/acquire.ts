@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 
-import { type Browser, chromium } from 'playwright';
+import { type Browser, type CDPSession, chromium } from 'playwright';
 
 import { acquireSegment, writeJson } from '../shared/acquisition';
 import { withBenchmarkLock } from '../shared/benchmarkLock';
@@ -12,7 +12,7 @@ import { REPO_ROOT, sha256 } from '../shared/execution';
 import { hostStamp } from '../shared/host';
 import { parseNvidiaReading, startLoadMonitor } from '../shared/loadGuard';
 import { buildBundles } from './bundles';
-import { inspectVisual, loadPolicy, type Manifest, visualFrame, writeSpatialReport } from './evidence';
+import { type AllocationReceipt, inspectVisual, loadPolicy, type Manifest, visualFrame, writeSpatialReport } from './evidence';
 import { armKey, type Cell, parseSpatialOptions, scheduled } from './plan';
 import type { Observation, Settings } from './types';
 import { unsupported } from './workload';
@@ -159,7 +159,13 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
       signal.signal.addEventListener('abort', closeBrowser, { once: true });
 
       try {
-        browser = await chromium.launch({ executablePath: executable, headless: !physical, args: flags, timeout: 30_000 });
+        browser = await chromium.launch({
+          executablePath: executable,
+          headless: !physical,
+          args: flags,
+          ...(physical && { ignoreDefaultArgs: ['--enable-unsafe-swiftshader'] }),
+          timeout: 30_000,
+        });
         signal.signal.throwIfAborted();
         const session = await browser.newBrowserCDPSession();
         const commandLine = await session.send('Browser.getBrowserCommandLine');
@@ -216,6 +222,8 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
           const frame = visualFrame(cell);
           let observation: Observation;
           let hash: string | undefined;
+          let allocation: AllocationReceipt | undefined;
+          let profiler: CDPSession | undefined;
 
           try {
             const page = await context.newPage();
@@ -236,6 +244,24 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
             await page.addInitScript(config => {
               globalThis.spatialSettings = config;
             }, settings);
+
+            if (!visual && plan.instrumentation === 'allocation') {
+              await page.route('**/bundles/**/main.js', async route => {
+                try {
+                  profiler = await context.newCDPSession(page);
+                  await profiler.send('HeapProfiler.startSampling', {
+                    samplingInterval: 32_768,
+                    includeObjectsCollectedByMajorGC: true,
+                    includeObjectsCollectedByMinorGC: true,
+                  });
+                  await route.continue();
+                } catch (error) {
+                  errors.push(String(error));
+                  await route.abort();
+                }
+              });
+            }
+
             await page.goto(`${url}/${armKey(cell.engine, cell.backend)}`);
 
             try {
@@ -260,16 +286,28 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
           } catch (error) {
             observation = failedObservation(error);
           } finally {
+            if (profiler) {
+              try {
+                const { profile } = await profiler.send('HeapProfiler.stopSampling');
+                const file = `${cell.key}-r${cell.repetition}.heap.json`;
+                const path = join(directory, file);
+                writeJson(path, profile);
+                allocation = { file, sha256: sha256(readFileSync(path)), samplingInterval: 32_768 };
+              } catch (error) {
+                errors.push(String(error));
+              }
+            }
+
             await context.close().catch(error => errors.push(String(error)));
           }
 
-          return { observation, errors, ...(visual && { frame, sha256: hash }) };
+          return { observation, errors, ...(allocation && { allocation }), ...(visual && { frame, sha256: hash }) };
         };
 
         const cells = scheduled(plan);
         const admitted = new Set<string>();
 
-        for (const cell of cells.filter(row => row.repetition === 1)) {
+        for (const cell of cells.filter(row => row.repetition === 1 && row.unsupported === undefined)) {
           const directory = join(out, 'visual', cell.key);
           mkdirSync(directory, { recursive: true });
           const result = await sample(cell, true, directory);

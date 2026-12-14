@@ -165,10 +165,50 @@ export const observeUploads = (gl: WebGL2RenderingContext) => {
     });
   }
 
+  let textureBytes = 0;
+  let textureCalls = 0;
+  let uncountedTextureCalls = 0;
+  const channels = new Map<number, number>([
+    [gl.RED, 1],
+    [gl.RG, 2],
+    [gl.RGB, 3],
+    [gl.RGBA, 4],
+  ]);
+
+  for (const method of ['texImage2D', 'texSubImage2D'] as const) {
+    const original = gl[method];
+    Object.defineProperty(gl, method, {
+      configurable: true,
+      value: (...args: unknown[]) => {
+        const image = method === 'texImage2D';
+        const explicit = args.length >= 9;
+        const compactSourceIndex = image ? 5 : 6;
+        const sourceIndex = explicit ? 8 : compactSourceIndex;
+        const source = args[sourceIndex] as { width?: number; height?: number } | null;
+
+        if (source !== null) {
+          textureCalls++;
+          const type = args[sourceIndex - 1];
+          const components = channels.get(Number(args[sourceIndex - 2]));
+          const width = Number(explicit ? args[image ? 3 : 4] : source?.width);
+          const height = Number(explicit ? args[image ? 4 : 5] : source?.height);
+
+          if (type === gl.UNSIGNED_BYTE && components && width > 0 && height > 0) {
+            textureBytes += width * height * components;
+          } else {
+            uncountedTextureCalls++;
+          }
+        }
+
+        return Reflect.apply(original, gl, args);
+      },
+    });
+  }
+
   return {
     reset: () => {
-      bufferBytes = calls = draws = 0;
+      bufferBytes = calls = draws = textureBytes = textureCalls = uncountedTextureCalls = 0;
     },
-    sample: (frame: number) => ({ frame, bufferBytes, calls, draws }),
+    sample: (frame: number) => ({ frame, bufferBytes, calls, draws, textureBytes, textureCalls, uncountedTextureCalls }),
   };
 };

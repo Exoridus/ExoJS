@@ -51,13 +51,23 @@ export interface VisualReceipt {
   readonly frame: number;
   readonly errors: readonly string[];
 }
+export interface AllocationReceipt {
+  readonly file: string;
+  readonly sha256: string;
+  readonly samplingInterval: number;
+}
+
 export interface TimingReceipt {
   readonly observation: Observation;
+  readonly allocation?: AllocationReceipt;
   readonly errors: readonly string[];
 }
 
 const validTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const canonicalPci = (value: string): string => value.toLowerCase().replace(/^0x/, '').replace(/^0+/, '');
+
+export const forcesSoftware = (flag: string): boolean =>
+  /^--(?:use-angle|use-vulkan|use-gl)=(?:swiftshader(?:-webgl)?|software|llvmpipe|lavapipe|warp)$/i.test(flag) || flag === '--disable-gpu';
 
 export const validateAdapter = (identity: AdapterIdentity | null, backend: Cell['backend'], hardware: Hardware | null): void => {
   if (!identity || identity.backend !== backend) {
@@ -99,6 +109,14 @@ export const validateObservation = (
   validateAdapter(observation.identity, cell.backend, manifest.hardware);
 
   if (
+    manifest.plan.mode === 'software' &&
+    observation.identity?.fallback !== true &&
+    !/swiftshader|llvmpipe|lavapipe|software|basic render|warp/i.test(observation.identity?.renderer ?? '')
+  ) {
+    throw new Error('Software smoke did not select a software adapter.');
+  }
+
+  if (
     observation.surface?.width !== cell.workload.width ||
     observation.surface.height !== cell.workload.height ||
     observation.surface.dpr !== 1
@@ -108,6 +126,10 @@ export const validateObservation = (
 
   if (![observation.initializationMs, observation.firstRenderMs, observation.queueDrainMs, observation.destructionMs].every(validTime)) {
     throw new Error('Missing or invalid lifecycle observations.');
+  }
+
+  if (manifest.plan.exoVisibility === 'gpu' && !(typeof observation.indirectDraws === 'number' && observation.indirectDraws > 0)) {
+    throw new Error('The GPU visibility cell did not report native indirect draws.');
   }
 
   if (visual) {
@@ -146,9 +168,11 @@ export const validateObservation = (
 
   if (
     observation.uploads.some(
-      ({ frame, bufferBytes, calls, draws, dispatches }, index) =>
+      ({ frame, bufferBytes, calls, draws, dispatches, textureBytes, textureCalls, uncountedTextureCalls }, index) =>
         frame !== warmup + index + 1 ||
-        ![bufferBytes, calls, draws, dispatches ?? 0].every(value => Number.isSafeInteger(value) && value >= 0),
+        ![bufferBytes, calls, draws, dispatches ?? 0, textureBytes ?? 0, textureCalls ?? 0, uncountedTextureCalls ?? 0].every(
+          value => Number.isSafeInteger(value) && value >= 0,
+        ),
     ) ||
     (observation.uploads.length > 0 && (observation.uploads.length !== frames || instrumentation !== 'uploads'))
   ) {
@@ -216,7 +240,7 @@ export const inspectSpatial = (file: string) => {
     plan.mode === 'physical' &&
     (!hardware ||
       manifest.browser.headless ||
-      (manifest.browser.effectiveFlags ?? manifest.browser.flags).some(flag => /swiftshader|use-vulkan=software/i.test(flag)) ||
+      (manifest.browser.effectiveFlags ?? manifest.browser.flags).some(forcesSoftware) ||
       plan.frames < 180 ||
       plan.warmup < 60 ||
       plan.repetitions < 3)
@@ -298,6 +322,16 @@ export const inspectSpatial = (file: string) => {
       throw new Error('An engine arm has no identified production bundle.');
     }
 
+    if (cell.unsupported !== undefined) {
+      return {
+        ...cell,
+        admission: { passed: false, reason: cell.unsupported },
+        status: 'unsupported',
+        reason: cell.unsupported,
+        metrics: null,
+      };
+    }
+
     if (!visual.has(cell.key)) {
       try {
         visual.set(cell.key, { ...inspectVisual(out, cell, manifest), passed: true });
@@ -326,6 +360,34 @@ export const inspectSpatial = (file: string) => {
 
       const result = JSON.parse(raw.toString()) as TimingReceipt;
       validateObservation(result, cell, manifest);
+      let allocation: { readonly sampledBytes: number; readonly samples: number; readonly interval: number } | null = null;
+
+      if (plan.instrumentation === 'allocation') {
+        const info = result.allocation;
+
+        if (!info || info.samplingInterval !== 32_768 || info.file !== filename.replace(/\.json$/, '.heap.json')) {
+          throw new Error('Missing allocation sampling receipt.');
+        }
+
+        const profile = readFileSync(join(out, 'timing-attempt-1', info.file));
+
+        if (sha256(profile) !== info.sha256) {
+          throw new Error('Allocation profile identity mismatch.');
+        }
+
+        const document = JSON.parse(profile.toString()) as { samples: Array<{ size: number }> };
+
+        if (!Array.isArray(document.samples) || document.samples.some(sample => !validTime(sample.size))) {
+          throw new Error('Invalid allocation samples.');
+        }
+
+        allocation = {
+          sampledBytes: document.samples.reduce((sum, sample) => sum + sample.size, 0),
+          samples: document.samples.length,
+          interval: info.samplingInterval,
+        };
+      }
+
       const obs = result.observation;
 
       return {
@@ -340,15 +402,21 @@ export const inspectSpatial = (file: string) => {
           gpu: distribution(obs.gpuSamples.map(row => row.ms)),
           gpuRender: distribution(obs.gpuSamples.flatMap(row => row.renderMs ?? [])),
           gpuCompute: distribution(obs.gpuSamples.flatMap(row => row.computeMs ?? [])),
+          allocation,
           gpuValidSamples: obs.gpuSamples.length,
           gpuStatus: obs.gpuStatus,
           bufferUploadBytes: distribution(obs.uploads.map(row => row.bufferBytes)),
           uploadCalls: distribution(obs.uploads.map(row => row.calls)),
+          textureBytes: distribution(obs.uploads.flatMap(row => row.textureBytes ?? [])),
+          textureCalls: distribution(obs.uploads.flatMap(row => row.textureCalls ?? [])),
+          uncountedTextureCalls: distribution(obs.uploads.flatMap(row => row.uncountedTextureCalls ?? [])),
           drawCalls: distribution(obs.uploads.map(row => row.draws)),
           dispatchCalls: distribution(obs.uploads.flatMap(row => row.dispatches ?? [])),
           initializationMs: obs.initializationMs,
           firstRenderCpuMs: obs.firstRenderMs,
           queueDrainMs: obs.queueDrainMs,
+          nativeResources: obs.nativeResources ?? null,
+          indirectDraws: obs.indirectDraws ?? null,
           destructionMs: obs.destructionMs,
         },
       };
@@ -362,7 +430,10 @@ export const inspectSpatial = (file: string) => {
   return {
     manifest,
     rows,
-    status: rows.every(row => row.metrics !== null) ? completed : 'incomplete',
+    status:
+      rows.some(row => row.metrics !== null) && rows.every(row => row.metrics !== null || row.status === 'unsupported')
+        ? completed
+        : 'incomplete',
     unsupported,
   };
 };
@@ -464,8 +535,18 @@ export const writeSpatialReport = (manifestPath: string, out = dirname(manifestP
   lines.push('', '## Admission failures', '');
 
   for (const row of analysis.rows) {
-    if ('reason' in row) {
+    if (row.status === 'failed' && 'reason' in row) {
       lines.push(`- ${row.key} repetition ${row.repetition} — ${row.reason}`);
+    }
+  }
+
+  const unavailable = analysis.rows.filter(row => row.status === 'unsupported' && row.repetition === 1);
+
+  if (unavailable.length > 0) {
+    lines.push('', '## Unavailable engine arms', '');
+
+    for (const row of unavailable) {
+      lines.push(`- ${row.key} — ${'reason' in row ? row.reason : 'Unavailable'}`);
     }
   }
 
@@ -475,8 +556,8 @@ export const writeSpatialReport = (manifestPath: string, out = dirname(manifestP
     '',
     ...Object.entries(unsupported).map(([name, reason]) => `- ${name} — ${reason}`),
     '- Render callback time combines scene preparation and CPU submission. RAF intervals describe browser scheduling. Queue drain is a separate wall-clock observation.',
-    '- WebGL2 queries cover the GL command stream. WebGPU timestamps sum render and compute pass intervals and exclude queue uploads. Temporary allocation and persistent GPU storage are unavailable.',
-    '- The upload pass counts GL buffer API traffic and WebGPU queue.writeBuffer traffic plus observed draws and dispatches. Texture uploads and browser-internal transfers are unavailable.',
+    '- WebGL2 queries cover the GL command stream. WebGPU timestamps sum render and compute pass intervals and exclude queue uploads. The separate V8 sampling pass includes startup, rendering, harness retention and teardown. Persistent storage is available only as native ExoJS GPU byte accounting.',
+    '- The upload pass counts GL buffer API traffic and WebGPU queue.writeBuffer traffic plus observed draws and dispatches. Texture byte counts cover observed GL unsigned-byte and WebGPU RGBA8/BGRA8 payloads. Other texture transfer formats and browser-internal traffic remain unattributed.',
     '',
   );
   const csv = [

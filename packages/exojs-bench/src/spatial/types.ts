@@ -6,6 +6,8 @@ export interface Adapter {
   readonly population: Population;
   render(timestamp: number): void;
   destroy(): void | Promise<void>;
+  indirectDraws?(): number | null;
+  nativeResources?(): { storageBytes: number | null; preparations: number | null };
 }
 
 export type CreateAdapter = (canvas: HTMLCanvasElement, workload: Workload, backend: Backend) => Promise<Adapter>;
@@ -25,7 +27,7 @@ export interface Settings {
   readonly warmup: number;
   readonly frames: number;
   readonly visual: boolean;
-  readonly instrumentation: 'timing' | 'gpu' | 'uploads';
+  readonly instrumentation: 'timing' | 'gpu' | 'uploads' | 'allocation';
 }
 
 export interface Frame {
@@ -44,9 +46,20 @@ export interface Observation {
   samples: Frame[];
   gpuSamples: Array<{ frame: number; ms: number; renderMs?: number; computeMs?: number }>;
   gpuStatus: 'disabled' | 'unavailable' | 'available' | 'disjoint';
-  uploads: Array<{ frame: number; bufferBytes: number; calls: number; draws: number; dispatches?: number }>;
+  uploads: Array<{
+    frame: number;
+    bufferBytes: number;
+    calls: number;
+    draws: number;
+    dispatches?: number;
+    textureBytes?: number;
+    textureCalls?: number;
+    uncountedTextureCalls?: number;
+  }>;
   initializationMs: number | null;
   firstRenderMs: number | null;
   queueDrainMs: number | null;
   destructionMs: number | null;
+  indirectDraws?: number | null;
+  nativeResources?: { storageBytes: number | null; preparations: number | null };
 }

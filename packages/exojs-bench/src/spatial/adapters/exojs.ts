@@ -6,18 +6,23 @@ import type { CreateAdapter } from '../types';
 import {
   alternateEdge,
   appearance,
-  baseX,
   baseY,
   cameraZ,
   geometry,
   layout,
+  materialColor,
   materialCount,
+  objectX,
   palette,
   type Population,
   scenarios,
   textureCanvas,
   usesTextures,
+  viewCount,
+  viewShift,
 } from '../workload';
+
+declare const __SPATIAL_GPU_VISIBILITY__: boolean;
 
 export const create: CreateAdapter = async (canvas, workload, backend) => {
   class BenchmarkPlatform extends BrowserPlatform {
@@ -48,9 +53,13 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
   app.onBackendLost.add(() => errors.push(new Error('ExoJS lost the active backend.')));
   const grid = layout(workload);
   let population: Population | undefined;
+  let currentView: SpatialView | undefined;
+  const gpu = __SPATIAL_GPU_VISIBILITY__
+    ? await import('@codexo/exojs/spatial/gpu').then(module => module.gpuSpatialVisibility)
+    : undefined;
 
   class BenchmarkScene extends Scene {
-    private view!: SpatialView;
+    private views: SpatialView[] = [];
 
     public override init(): void {
       const root = this.track(new Node3D());
@@ -61,9 +70,17 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
           : box;
       const textured = usesTextures(workload.scenario);
       const cutout = workload.scenario === 'graph-alpha-test';
-      const materials = palette.slice(0, materialCount(workload.scenario)).map((color, id) => {
+      const sorted = workload.scenario === 'graph-sorted';
+      const opaqueOrSorted = sorted ? 'sorted' : 'opaque';
+      const materials = Array.from({ length: materialCount(workload.scenario) }, (_, id) => {
+        const color = materialColor(workload.scenario, id);
         const material = this.track(
-          new Material3D({ color: textured ? appearance.mesh : color, unlit: true, transparency: cutout ? 'cutout' : 'opaque' }),
+          new Material3D({
+            color: textured ? appearance.mesh : color,
+            unlit: true,
+            transparency: cutout ? 'cutout' : opaqueOrSorted,
+            opacity: sorted ? 0.5 : 1,
+          }),
         );
 
         if (textured) {
@@ -74,27 +91,49 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
 
         return material;
       });
-      const camera = this.track(
-        new Camera3D({ projection: 'orthographic', orthoHeight: grid.viewHeight, near: appearance.near, far: appearance.far }),
-      );
-      camera.setPosition(0, 0, cameraZ);
-      this.view = this.track(
-        new SpatialView(root, camera, { width: workload.width, height: workload.height, clear: new Color(appearance.clear) }),
-      );
+      const count = viewCount(workload.scenario);
+      const width = workload.width / count;
+
+      for (let i = 0; i < count; i++) {
+        const camera = this.track(
+          new Camera3D({ projection: 'orthographic', orthoHeight: grid.viewHeight, near: appearance.near, far: appearance.far }),
+        );
+        camera.setPosition(i * viewShift, 0, cameraZ);
+        const view = this.track(
+          new SpatialView(root, camera, {
+            width,
+            height: workload.height,
+            clear: new Color(appearance.clear),
+            ...(gpu !== undefined && { gpuVisibility: gpu, gpuVisibilityThreshold: 1 }),
+          }),
+        );
+        view.display.position.x = width * i;
+        this.views.push(view);
+      }
+
+      currentView = this.views[0]!;
+      const camera = currentView.camera;
 
       if (scenarios[workload.scenario] === 'instances') {
-        const batch = new InstancedMesh3D(box, materials[0]!, { initialCapacity: workload.count, frustumCulling: false });
+        const batch = new InstancedMesh3D(box, materials[0]!, {
+          initialCapacity: workload.count,
+          frustumCulling: workload.scenario === 'instance-culling',
+        });
         root.addChild(batch);
         const slots = new Uint32Array(workload.count);
 
         for (let id = 0; id < workload.count; id++) {
-          slots[id] = batch.add({ position: { x: baseX(id, grid), y: baseY(id, grid), z: 0 } });
+          slots[id] = batch.add({ position: { x: objectX(workload, id, grid), y: baseY(id, grid), z: 0 } });
         }
 
         population = {
           ...instanceOperations(),
           move: (id, x, y) => batch.setPositionFast(slots[id]!, x, y, 0),
           commit: () => undefined,
+          appearance: (id, index) => {
+            const color = palette[index]!;
+            batch.setColor(slots[id]!, (color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255);
+          },
           moveCamera: x => {
             camera.setPosition(x, 0, cameraZ);
           },
@@ -143,7 +182,9 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
     }
 
     public override draw(context: RenderingContext): void {
-      this.view.execute(context);
+      for (const view of this.views) {
+        view.execute(context);
+      }
     }
   }
 
@@ -171,6 +212,12 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
         throw new Error(String(errors[0]));
       }
     },
+    indirectDraws: () => {
+      const metrics = currentView?.metrics;
+
+      return metrics && 'gpuIndirectDrawCalls' in metrics ? Number(metrics.gpuIndirectDrawCalls) : null;
+    },
+    nativeResources: () => ({ storageBytes: app.backend.stats.gpuMemoryBytes, preparations: currentView?.preparationCount ?? null }),
     destroy: async () => {
       try {
         await app.destroy();

@@ -163,6 +163,42 @@ export const observeWebGpuUploads = (device: GPUDevice) => {
     Reflect.apply(writeBuffer, this, [buffer, destinationOffset, data, sourceOffset, size]);
   };
 
+  let textureBytes = 0;
+  let textureCalls = 0;
+  let uncountedTextureCalls = 0;
+
+  const countTexture = (texture: GPUTexture, size: GPUExtent3DDict | Iterable<number>): void => {
+    textureCalls++;
+
+    if (!/^(?:rgba|bgra)8unorm(?:-srgb)?$/.test(texture.format)) {
+      uncountedTextureCalls++;
+
+      return;
+    }
+
+    if ('width' in size) {
+      const { width, height = 1, depthOrArrayLayers = 1 } = size;
+      textureBytes += width * height * depthOrArrayLayers * 4;
+    } else {
+      const [width = 1, height = 1, depth = 1] = size;
+      textureBytes += width * height * depth * 4;
+    }
+  };
+
+  const writeTexture = queue.writeTexture;
+
+  queue.writeTexture = function (destination, data, layout, size) {
+    countTexture(destination.texture, size);
+    Reflect.apply(writeTexture, this, [destination, data, layout, size]);
+  };
+
+  const copyExternal = queue.copyExternalImageToTexture;
+
+  queue.copyExternalImageToTexture = function (source, destination, size) {
+    countTexture(destination.texture, size);
+    copyExternal.call(this, source, destination, size);
+  };
+
   for (const method of ['draw', 'drawIndexed', 'drawIndirect', 'drawIndexedIndirect'] as const) {
     const original = GPURenderPassEncoder.prototype[method];
     Object.defineProperty(GPURenderPassEncoder.prototype, method, {
@@ -191,8 +227,8 @@ export const observeWebGpuUploads = (device: GPUDevice) => {
 
   return {
     reset: () => {
-      bufferBytes = calls = draws = dispatches = 0;
+      bufferBytes = calls = draws = dispatches = textureBytes = textureCalls = uncountedTextureCalls = 0;
     },
-    sample: (frame: number) => ({ frame, bufferBytes, calls, draws, dispatches }),
+    sample: (frame: number) => ({ frame, bufferBytes, calls, draws, dispatches, textureBytes, textureCalls, uncountedTextureCalls }),
   };
 };

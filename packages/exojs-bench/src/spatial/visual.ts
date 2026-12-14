@@ -1,4 +1,4 @@
-import { baseX, baseY, cameraX, expected, gridId, layout, type Workload } from './workload';
+import { baseX, baseY, cameraX, expected, gridId, layout, viewCount, viewShift, type Workload } from './workload';
 
 export interface ScreenshotPixels {
   readonly width: number;
@@ -22,6 +22,8 @@ export const validateImage = (image: ScreenshotPixels, workload: Workload, frame
   let unexpectedPixels = 0;
   let missingPixels = 0;
   const edgeTolerance = 0.2;
+  const views = viewCount(scenario);
+  const viewWidth = width / views;
 
   const pixelMatches = (offset: number, rgb: number): boolean => {
     const i = offset * 3;
@@ -33,40 +35,43 @@ export const validateImage = (image: ScreenshotPixels, workload: Workload, frame
     );
   };
 
-  for (let id = 0; id < count; id++) {
-    const { dx, visible, rgb, edge } = expected(scenario, count, id, frame);
+  for (let view = 0; view < views; view++) {
+    for (let id = 0; id < count; id++) {
+      const { dx, visible, rgb, edge, contributors } = expected(scenario, count, id, frame);
 
-    if (!visible) {
-      continue;
-    }
+      if (!visible) {
+        continue;
+      }
 
-    expectedVisible++;
-    const radius = (edge * pixelsPerUnit) / 2;
-    const cx = width / 2 + (baseX(gridId(scenario, id), grid) + dx - cameraX(scenario, frame)) * pixelsPerUnit;
-    const cy = height / 2 - baseY(gridId(scenario, id), grid) * pixelsPerUnit;
-    let seen = false;
+      expectedVisible += contributors;
+      const radius = (edge * pixelsPerUnit) / 2;
+      const cx =
+        (view + 0.5) * viewWidth + (baseX(gridId(scenario, id), grid) + dx - cameraX(scenario, frame) - view * viewShift) * pixelsPerUnit;
+      const cy = height / 2 - baseY(gridId(scenario, id), grid) * pixelsPerUnit;
+      let seen = false;
 
-    for (let y = Math.floor(cy - radius); y <= Math.floor(cy + radius); y++) {
-      for (let x = Math.floor(cx - radius); x <= Math.floor(cx + radius); x++) {
-        const distance = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy));
-        const index = y * width + x;
+      for (let y = Math.floor(cy - radius); y <= Math.floor(cy + radius); y++) {
+        for (let x = Math.floor(cx - radius); x <= Math.floor(cx + radius); x++) {
+          const distance = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy));
+          const index = y * width + x;
 
-        if (distance <= radius + edgeTolerance) {
-          mask[index] = 1;
-        }
+          if (distance <= radius + edgeTolerance) {
+            mask[index] = 1;
+          }
 
-        if (distance < radius - edgeTolerance) {
-          if (pixelMatches(index, rgb)) {
-            seen = true;
-          } else {
-            missingPixels++;
+          if (distance < radius - edgeTolerance) {
+            if (pixelMatches(index, rgb)) {
+              seen = true;
+            } else {
+              missingPixels++;
+            }
           }
         }
       }
-    }
 
-    if (!seen) {
-      missingObjects++;
+      if (!seen) {
+        missingObjects++;
+      }
     }
   }
 

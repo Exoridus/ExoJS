@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   CanvasTexture,
+  Color,
   DynamicDrawUsage,
   Group,
   InstancedMesh,
@@ -13,7 +14,6 @@ import {
   PlaneGeometry,
   Scene,
   SRGBColorSpace,
-  type Texture,
   WebGLRenderTarget,
 } from 'three';
 
@@ -25,6 +25,7 @@ import {
   cameraZ,
   geometry,
   layout,
+  materialColor,
   materialCount,
   palette,
   type Population,
@@ -32,6 +33,8 @@ import {
   textureCanvas,
   translationBuffer,
   usesTextures,
+  viewCount,
+  viewShift,
 } from '../workload';
 
 declare const __SPATIAL_WEBGPU__: boolean;
@@ -61,39 +64,46 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
   renderer.toneMapping = NoToneMapping;
   renderer.setClearColor(appearance.clear, 1);
 
-  const targetFor = (depthBuffer: boolean) => {
+  const targetFor = (depthBuffer: boolean, width: number) => {
     const options = { depthBuffer, colorSpace: SRGBColorSpace, minFilter: LinearFilter, magFilter: LinearFilter };
 
-    return new WebGLRenderTarget(workload.width, workload.height, options);
+    return new WebGLRenderTarget(width, workload.height, options);
   };
 
-  const target = targetFor(true);
-  const working = targetFor(false);
-  const plane = new PlaneGeometry(2, 2);
+  const views = viewCount(workload.scenario);
+  const targets = Array.from({ length: views }, () => targetFor(true, workload.width / views));
+  const working = targetFor(false, workload.width);
+  const outputPlane = new PlaneGeometry(2, 2);
+  const tile = new PlaneGeometry(2 / views, 2);
+  const composition = new Scene();
+  const materialsForView = targets.map((target, index) => {
+    const material = new MeshBasicMaterial({ map: target.texture, depthTest: false, depthWrite: false, toneMapped: false });
+    const quad = new Mesh(tile, material);
+    quad.position.x = (2 * (index + 0.5)) / views - 1;
+    composition.add(quad);
 
-  const pass = (texture: Texture) => {
-    const material = new MeshBasicMaterial({ map: texture, depthTest: false, depthWrite: false, toneMapped: false });
-    const scene = new Scene();
-    scene.add(new Mesh(plane, material));
-
-    return { scene, material };
-  };
-
-  const composition = pass(target.texture);
-  const output = pass(working.texture);
+    return material;
+  });
+  const finalMaterial = new MeshBasicMaterial({ map: working.texture, depthTest: false, depthWrite: false, toneMapped: false });
+  const output = new Scene();
+  output.add(new Mesh(outputPlane, finalMaterial));
   const outputCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 2);
   outputCamera.position.z = 1;
-
   const grid = layout(workload);
-  const camera = new OrthographicCamera(
-    -grid.viewWidth / 2,
-    grid.viewWidth / 2,
-    grid.viewHeight / 2,
-    -grid.viewHeight / 2,
-    appearance.near,
-    appearance.far,
-  );
-  camera.position.z = cameraZ;
+  const cameras = targets.map((_, index) => {
+    const camera = new OrthographicCamera(
+      -grid.viewWidth / 2,
+      grid.viewWidth / 2,
+      grid.viewHeight / 2,
+      -grid.viewHeight / 2,
+      appearance.near,
+      appearance.far,
+    );
+    camera.position.set(index * viewShift, 0, cameraZ);
+
+    return camera;
+  });
+  const camera = cameras[0]!;
   const scene = new Scene();
   const root = new Group();
   scene.add(root);
@@ -101,7 +111,9 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
   const small = workload.scenario === 'graph-resource' ? new BoxGeometry(alternateEdge, alternateEdge, alternateEdge) : box;
   const textured = usesTextures(workload.scenario);
   const cutout = workload.scenario === 'graph-alpha-test';
-  const materials = palette.slice(0, materialCount(workload.scenario)).map((color, id) => {
+  const sorted = workload.scenario === 'graph-sorted';
+  const materials = Array.from({ length: materialCount(workload.scenario) }, (_, id) => {
+    const color = materialColor(workload.scenario, id);
     const texture = textured ? new CanvasTexture(textureCanvas(color, cutout && id % 2 === 1)) : null;
 
     if (texture) {
@@ -114,6 +126,9 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
       color: textured ? appearance.mesh : color,
       map: texture,
       alphaTest: cutout ? 0.5 : 0,
+      transparent: sorted,
+      opacity: sorted ? 0.5 : 1,
+      depthWrite: !sorted,
       toneMapped: false,
     });
   });
@@ -130,6 +145,15 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
       attribute.setUsage(DynamicDrawUsage);
     }
 
+    const changingColor = workload.scenario === 'sparse-appearance';
+    const color = new Color();
+
+    if (changingColor) {
+      batch.setColorAt(0, color.setHex(appearance.mesh));
+      batch.instanceColor!.setUsage(DynamicDrawUsage);
+    }
+
+    const instances = batch;
     const matrices = attribute.array;
     root.add(batch);
     nodes = {
@@ -138,18 +162,22 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
         matrices[id * 16 + 12] = x;
         matrices[id * 16 + 13] = y;
       },
+      appearance: (id, index) => instances.setColorAt(id, color.setHex(palette[index]!)),
       commit: (first, end, stride) => {
+        const edited = changingColor ? instances.instanceColor! : attribute;
+        const components = edited.itemSize;
+
         if (stride === 1) {
           if (end < workload.count) {
-            attribute.addUpdateRange(first * 16, (end - first) * 16);
+            edited.addUpdateRange(first * components, (end - first) * components);
           }
         } else {
           for (let id = first; id < end; id += stride) {
-            attribute.addUpdateRange(id * 16, 16);
+            edited.addUpdateRange(id * components, components);
           }
         }
 
-        attribute.needsUpdate = true;
+        edited.needsUpdate = true;
       },
     };
   } else {
@@ -201,12 +229,15 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
       },
     },
     render: () => {
-      renderer.setRenderTarget(target);
-      renderer.render(scene, camera);
+      for (let i = 0; i < targets.length; i++) {
+        renderer.setRenderTarget(targets[i]!);
+        renderer.render(scene, cameras[i]!);
+      }
+
       renderer.setRenderTarget(working);
-      renderer.render(composition.scene, outputCamera);
+      renderer.render(composition, outputCamera);
       renderer.setRenderTarget(null);
-      renderer.render(output.scene, outputCamera);
+      renderer.render(output, outputCamera);
     },
     destroy: () => {
       scene.clear();
@@ -222,11 +253,19 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
         material.dispose();
       }
 
-      target.dispose();
+      for (const target of targets) {
+        target.dispose();
+      }
+
       working.dispose();
-      composition.material.dispose();
-      output.material.dispose();
-      plane.dispose();
+
+      for (const material of materialsForView) {
+        material.dispose();
+      }
+
+      finalMaterial.dispose();
+      tile.dispose();
+      outputPlane.dispose();
       renderer.dispose();
     },
   };

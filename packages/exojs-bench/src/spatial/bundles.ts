@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
@@ -33,7 +33,9 @@ export const freezeExo = (checkout: string, commit: string, destination: string)
   }
 
   execFileSync(process.execPath, ['--import', 'tsx', 'scripts/check-dist-fresh.ts'], { cwd: checkout, stdio: 'pipe' });
-  const version = (JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')) as { version: string }).version;
+  const packagePath = join(checkout, 'package.json');
+  const packageBytes = readFileSync(packagePath);
+  const version = (JSON.parse(packageBytes.toString()) as { version: string }).version;
   const buildInfo = readFileSync(join(checkout, 'dist/esm/core/BuildInfo.js'), 'utf8');
   const compiled = /revision:\s*["']([0-9a-f]+)["']/.exec(buildInfo)?.[1];
 
@@ -48,15 +50,23 @@ export const freezeExo = (checkout: string, commit: string, destination: string)
 
   const fingerprint = fingerprintProductionExecutable(checkout);
   cpSync(join(checkout, 'dist/esm'), join(destination, 'dist/esm'), { recursive: true, errorOnExist: true, force: false });
+  copyFileSync(packagePath, join(destination, 'package.json'));
 
   if (
     fingerprintProductionExecutable(destination) !== fingerprint ||
+    sha256(readFileSync(join(destination, 'package.json'))) !== sha256(packageBytes) ||
     JSON.stringify(readSourceStamp(checkout)) !== JSON.stringify(source)
   ) {
     throw new Error('ExoJS source or executable changed while freezing the candidate.');
   }
 
-  return { source, version, fingerprint, sourceStamp: sha256(readFileSync(join(checkout, 'dist/source-stamp.json'))) };
+  return {
+    source,
+    version,
+    fingerprint,
+    packageSha256: sha256(packageBytes),
+    sourceStamp: sha256(readFileSync(join(checkout, 'dist/source-stamp.json'))),
+  };
 };
 
 const referenceIdentity = (engine: Exclude<Engine, 'exojs'>) => {
@@ -88,6 +98,11 @@ const referenceIdentity = (engine: Exclude<Engine, 'exojs'>) => {
 export const buildBundles = async (out: string, plan: Plan, checkout: string | undefined, commit: string | undefined) => {
   const snapshot = join(out, 'candidate');
   const exo = plan.engines.includes('exojs') ? freezeExo(checkout!, commit!, snapshot) : null;
+  const candidateEntries: Record<string, string> = {
+    '@codexo/exojs': 'index.js',
+    '@codexo/exojs/spatial': 'spatial/index.js',
+    '@codexo/exojs/spatial/gpu': 'spatial/gpu.js',
+  };
   const buildSettings = {
     target: 'chrome130',
     minify: true,
@@ -113,13 +128,17 @@ export const buildBundles = async (out: string, plan: Plan, checkout: string | u
         sourcefile: 'entry.ts',
         loader: 'ts',
       },
-      define: { 'process.env.NODE_ENV': '"production"', __SPATIAL_WEBGPU__: String(webgpu) },
+      define: {
+        'process.env.NODE_ENV': '"production"',
+        __SPATIAL_WEBGPU__: String(webgpu),
+        __SPATIAL_GPU_VISIBILITY__: String(plan.exoVisibility === 'gpu'),
+      },
       plugins: [
         {
           name: 'frozen-candidate',
           setup: context => {
-            context.onResolve({ filter: /^@codexo\/exojs(?:\/spatial)?$/ }, args => ({
-              path: join(snapshot, 'dist/esm', args.path.endsWith('/spatial') ? 'spatial/index.js' : 'index.js'),
+            context.onResolve({ filter: /^(?:@codexo\/exojs|@codexo\/exojs\/spatial|@codexo\/exojs\/spatial\/gpu)$/ }, args => ({
+              path: join(snapshot, 'dist/esm', candidateEntries[args.path]!),
             }));
           },
         },

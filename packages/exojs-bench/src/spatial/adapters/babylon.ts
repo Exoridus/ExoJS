@@ -11,6 +11,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { ImageProcessingPostProcess } from '@babylonjs/core/PostProcesses/imageProcessingPostProcess';
 import { PassPostProcess } from '@babylonjs/core/PostProcesses/passPostProcess';
 import { Scene } from '@babylonjs/core/scene';
 
@@ -22,6 +23,7 @@ import {
   cameraZ,
   geometry,
   layout,
+  materialColor,
   materialCount,
   palette,
   type Population,
@@ -66,16 +68,26 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
   camera.minZ = appearance.near;
   camera.maxZ = appearance.far;
   new PassPostProcess('composition', 1, camera);
-  new PassPostProcess('output', 1, camera);
+  const sorted = workload.scenario === 'graph-sorted';
+
+  if (sorted) {
+    const output = new ImageProcessingPostProcess('output', 1, camera);
+    output.fromLinearSpace = true;
+  } else {
+    new PassPostProcess('output', 1, camera);
+  }
+
   const textured = usesTextures(workload.scenario);
   const cutout = workload.scenario === 'graph-alpha-test';
-  const materials = palette.slice(0, materialCount(workload.scenario)).map((color, id) => {
+  const materials = Array.from({ length: materialCount(workload.scenario) }, (_, id) => {
+    const color = materialColor(workload.scenario, id);
     const material = new StandardMaterial('unlit', scene);
     material.disableLighting = true;
     material.diffuseColor = Color3.Black();
     material.emissiveColor =
       textured && !cutout ? Color3.Black() : Color3.FromHexString(`#${(cutout ? appearance.mesh : color).toString(16).padStart(6, '0')}`);
     material.specularColor = Color3.Black();
+    material.alpha = sorted ? 0.5 : 1;
 
     if (textured) {
       const texture = new DynamicTexture(
@@ -108,18 +120,33 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
     const matrices = translationBuffer(workload);
     box.alwaysSelectAsActiveMesh = true;
     box.thinInstanceSetBuffer('matrix', matrices, 16, !['sparse', 'dense', 'mixed'].includes(workload.scenario));
+    const changingColor = workload.scenario === 'sparse-appearance';
+    const colors = changingColor ? new Float32Array(workload.count * 4).fill(1) : null;
+
+    if (colors) {
+      box.thinInstanceSetBuffer('color', colors, 4, false);
+    }
+
     nodes = {
       ...instanceOperations(),
       move: (id, x, y) => {
         matrices[id * 16 + 12] = x;
         matrices[id * 16 + 13] = y;
       },
+      appearance: (id, index) => {
+        const color = palette[index]!;
+        colors![id * 4] = (color >> 16) / 255;
+        colors![id * 4 + 1] = ((color >> 8) & 255) / 255;
+        colors![id * 4 + 2] = (color & 255) / 255;
+      },
       commit: (first, end, stride) => {
+        const kind = changingColor ? 'color' : 'matrix';
+
         if (stride === 1) {
-          box.thinInstancePartialBufferUpdate('matrix', end - first, first);
+          box.thinInstancePartialBufferUpdate(kind, end - first, first);
         } else {
           for (let id = first; id < end; id += stride) {
-            box.thinInstancePartialBufferUpdate('matrix', 1, id);
+            box.thinInstancePartialBufferUpdate(kind, 1, id);
           }
         }
       },

@@ -1,6 +1,7 @@
 import {
   AppBase,
   AppOptions,
+  BLEND_NORMAL,
   BoxGeometry,
   BUFFER_DYNAMIC,
   BUFFER_STATIC,
@@ -33,8 +34,8 @@ import {
   cameraZ,
   geometry,
   layout,
+  materialColor,
   materialCount,
-  palette,
   type Population,
   scenarios,
   textureCanvas,
@@ -86,7 +87,9 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
 
   const textured = usesTextures(workload.scenario);
   const cutout = workload.scenario === 'graph-alpha-test';
-  const materials = palette.slice(0, materialCount(workload.scenario)).map((color, id) => {
+  const sorted = workload.scenario === 'graph-sorted';
+  const materials = Array.from({ length: materialCount(workload.scenario) }, (_, id) => {
+    const color = materialColor(workload.scenario, id);
     const material = new StandardMaterial();
     material.useLighting = false;
     material.diffuse.set(0, 0, 0);
@@ -109,6 +112,12 @@ export const create: CreateAdapter = async (canvas, workload, backend) => {
         material.opacityMapChannel = 'a';
         material.alphaTest = 0.5;
       }
+    }
+
+    if (sorted) {
+      material.blendType = BLEND_NORMAL;
+      material.depthWrite = false;
+      material.opacity = 0.5;
     }
 
     material.update();

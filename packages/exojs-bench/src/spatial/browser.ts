@@ -110,6 +110,13 @@ export const run = async (create: CreateAdapter): Promise<void> => {
       await gpu?.close();
       destroyed = true;
       const teardown = performance.now();
+      state.indirectDraws = adapter.indirectDraws?.() ?? null;
+      const native = adapter.nativeResources?.();
+
+      if (native) {
+        state.nativeResources = native;
+      }
+
       await adapter.destroy();
       state.destructionMs = performance.now() - teardown;
 

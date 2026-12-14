@@ -11,6 +11,7 @@ import {
   matrix,
   palette,
   textureSize,
+  unsupportedFor,
   type Workload,
 } from './workload';
 
@@ -25,7 +26,8 @@ export interface Plan {
   readonly frames: number;
   readonly repetitions: number;
   readonly mode: 'software' | 'physical';
-  readonly instrumentation: 'timing' | 'gpu' | 'uploads';
+  readonly exoVisibility?: 'cpu' | 'gpu';
+  readonly instrumentation: 'timing' | 'gpu' | 'uploads' | 'allocation';
 }
 
 export const workloadHash = (workload: Workload): string =>
@@ -39,13 +41,14 @@ export const workloadHash = (workload: Workload): string =>
       geometry,
       appearance,
       ...(workload.scenario === 'graph-resource' && { alternateEdge, palette }),
-      ...(workload.scenario === 'graph-materials' && { palette }),
+      ...(['graph-materials', 'sparse-appearance'].includes(workload.scenario) && { palette }),
       ...(['graph-textures', 'graph-alpha-test'].includes(workload.scenario) && { palette, textureSize }),
     }),
   );
 
 export const parseSpatialOptions = (args: readonly string[]) => {
-  const { values } = parseArgs({
+  const { values, tokens } = parseArgs({
+    tokens: true,
     args: args.filter(arg => arg !== '--'),
     options: {
       domain: { type: 'string' },
@@ -57,6 +60,7 @@ export const parseSpatialOptions = (args: readonly string[]) => {
       frames: { type: 'string' },
       'warmup-frames': { type: 'string' },
       instrumentation: { type: 'string' },
+      'exo-visibility': { type: 'string' },
       'exo-checkout': { type: 'string' },
       'exo-commit': { type: 'string' },
       executable: { type: 'string' },
@@ -67,6 +71,16 @@ export const parseSpatialOptions = (args: readonly string[]) => {
       list: { type: 'boolean' },
     },
   });
+  const flags = tokens.flatMap(token => (token.kind === 'option' ? token.name : []));
+
+  if (new Set(flags).size !== flags.length || (values.domain !== undefined && values.domain !== 'spatial')) {
+    throw new Error('Spatial options may appear once and require --domain=spatial.');
+  }
+
+  if (values['exo-visibility']?.includes(',') || values['exo-visibility'] === 'all') {
+    throw new Error('Choose a single native visibility implementation per campaign.');
+  }
+
   const software = values.software === true || values.smoke === true;
 
   const select = <T extends string>(given: string | undefined, all: readonly T[], flag: string): T[] => {
@@ -95,7 +109,12 @@ export const parseSpatialOptions = (args: readonly string[]) => {
     'scenario',
   );
   const loads = select(values.load ?? (values.smoke ? '1000,10000' : undefined), ['1000', '10000', '100000'], 'load').map(Number);
-  const workloads = matrix.filter(row => names.includes(row.scenario) && loads.includes(row.count));
+  const workloads = matrix.filter(
+    row =>
+      names.includes(row.scenario) &&
+      loads.includes(row.count) &&
+      (row.scenario !== 'instance-culling' || values.scenario?.split(',').includes(row.scenario)),
+  );
 
   if (workloads.length === 0) {
     throw new Error('No canonical workloads match the spatial selectors.');
@@ -106,7 +125,8 @@ export const parseSpatialOptions = (args: readonly string[]) => {
     backends: select(values.backend ?? (values.smoke ? 'webgl2' : undefined), backends, 'backend'),
     workloads: workloads.map(row => ({ ...row, hash: workloadHash(row) })),
     mode: software ? 'software' : 'physical',
-    instrumentation: select(values.instrumentation ?? 'timing', ['timing', 'gpu', 'uploads'] as const, 'instrumentation')[0]!,
+    exoVisibility: select(values['exo-visibility'] ?? 'cpu', ['cpu', 'gpu'] as const, 'exo-visibility')[0]!,
+    instrumentation: select(values.instrumentation ?? 'timing', ['timing', 'gpu', 'uploads', 'allocation'] as const, 'instrumentation')[0]!,
     warmup: integer(values['warmup-frames'], values.smoke ? 2 : 60, 3000),
     frames: integer(values.frames, values.smoke ? 5 : 180, 3000),
     repetitions: integer(values.runs, values.smoke ? 1 : 3, 10),
@@ -118,6 +138,17 @@ export const parseSpatialOptions = (args: readonly string[]) => {
 
   if (plan.mode === 'physical' && (plan.warmup < 60 || plan.frames < 180 || plan.repetitions < 3)) {
     throw new Error('Physical acquisition requires at least 60 warmup frames, 180 measured frames and three repetitions.');
+  }
+
+  if (
+    plan.exoVisibility === 'gpu' &&
+    (plan.engines.length !== 1 ||
+      plan.engines[0] !== 'exojs' ||
+      plan.backends.length !== 1 ||
+      plan.backends[0] !== 'webgpu' ||
+      plan.workloads.some(workload => workload.scenario !== 'instance-culling'))
+  ) {
+    throw new Error('GPU visibility requires the ExoJS-only WebGPU instance-culling cell.');
   }
 
   return { plan, values };
@@ -137,7 +168,14 @@ export const scheduled = (plan: Plan) => {
         const order = [...plan.engines.slice(offset), ...plan.engines.slice(0, offset)];
 
         for (const engine of order) {
-          rows.push({ engine, backend, workload, repetition: repetition + 1, key: cellKey(engine, backend, workload) });
+          rows.push({
+            engine,
+            backend,
+            workload,
+            repetition: repetition + 1,
+            key: cellKey(engine, backend, workload),
+            unsupported: unsupportedFor(engine, workload.scenario),
+          });
         }
       }
     }

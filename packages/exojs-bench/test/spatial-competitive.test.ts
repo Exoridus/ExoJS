@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateAdapter, validateObservation } from '../src/spatial/evidence';
+import { forcesSoftware, validateAdapter, validateObservation } from '../src/spatial/evidence';
 import { parseSpatialOptions, scheduled, workloadHash } from '../src/spatial/plan';
 import type { AdapterIdentity, Observation } from '../src/spatial/types';
 import { validateImage } from '../src/spatial/visual';
@@ -73,6 +73,16 @@ describe('competitive Spatial workloads', () => {
     expect(() => parseSpatialOptions(['--instrumentation=gpu,uploads'])).toThrow('separate campaigns');
   });
 
+  it('expects sparse colors, paired depth and two disjoint native views', () => {
+    expect(expected('sparse-appearance', 1000, 0, 1)).toMatchObject({ rgb: 0x00ff00, dx: 0 });
+    expect(expected('sparse-appearance', 1000, 4, 1)).toMatchObject({ rgb: 0xffffff, dx: 0 });
+    expect(expected('graph-sorted', 1000, 0, 1)).toMatchObject({ visible: true, rgb: 0xbc0089, contributors: 2 });
+    expect(expected('graph-sorted', 1000, 1, 1)).toMatchObject({ visible: false });
+    expect(layout({ ...workload, scenario: 'graph-multi-view' }).viewHeight).toBeGreaterThan(board.viewHeight);
+    const { plan } = parseSpatialOptions(['--smoke', '--scenario=sparse-appearance']);
+    expect(scheduled(plan).find(cell => cell.engine === 'playcanvas')?.unsupported).toContain('per-instance color shader');
+  });
+
   it('rejects a missing rendered object and a surplus pixel', () => {
     const input = { ...workload, scenario: 'static', count: 2 } as const;
     const { viewHeight, ...grid } = layout(input);
@@ -102,6 +112,9 @@ describe('competitive Spatial workloads', () => {
 
 describe('competitive Spatial evidence admission', () => {
   it('rejects fallback, software and unidentified physical devices', () => {
+    expect(forcesSoftware('--use-angle=swiftshader')).toBe(true);
+    expect(forcesSoftware('--use-vulkan=swiftshader')).toBe(true);
+    expect(forcesSoftware('--enable-unsafe-swiftshader')).toBe(false);
     expect(() => validateAdapter(adapter, 'webgl2', hardware)).not.toThrow();
     expect(() => validateAdapter(adapter, 'webgpu', hardware)).toThrow('backend');
     expect(() => validateAdapter({ ...adapter, renderer: 'ANGLE SwiftShader' }, 'webgl2', hardware)).toThrow('adapter mismatch');
@@ -115,7 +128,7 @@ describe('competitive Spatial evidence admission', () => {
     const { plan } = parseSpatialOptions(['--smoke', '--scenario=static', '--load=1000', '--frames=1']);
     const cell = scheduled(plan)[0]!;
     const obs: Observation = {
-      identity: adapter,
+      identity: { ...adapter, renderer: 'ANGLE SwiftShader' },
       surface: { width: 960, height: 600, dpr: 1 },
       status: 'complete',
       error: null,

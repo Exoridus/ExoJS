@@ -6,6 +6,8 @@ export const scenarios = {
   static: 'instances',
   camera: 'instances',
   sparse: 'instances',
+  'sparse-appearance': 'instances',
+  'instance-culling': 'instances',
   dense: 'instances',
   mixed: 'instances',
   'graph-flat': 'nodes',
@@ -21,6 +23,8 @@ export const scenarios = {
   'graph-resource': 'nodes',
   'graph-depth': 'nodes',
   'graph-alpha-test': 'nodes',
+  'graph-sorted': 'nodes',
+  'graph-multi-view': 'nodes',
 } as const;
 export type Scenario = keyof typeof scenarios;
 
@@ -30,6 +34,28 @@ export interface Workload {
   readonly width: number;
   readonly height: number;
 }
+
+export const unsupportedFor = (engine: Engine, scenario: Scenario): string | undefined => {
+  if (scenario === 'instance-culling' && engine !== 'exojs') {
+    return 'This cell exercises ExoJS per-instance visibility. Reference engines provide separate visibility mechanisms that require their own equivalence admission.';
+  }
+
+  if (scenario === 'graph-multi-view') {
+    if (engine === 'babylon') {
+      return 'Babylon.js post-process viewport resampling did not satisfy the fixed edge-alignment check.';
+    }
+
+    if (engine === 'playcanvas') {
+      return 'PlayCanvas camera-target composition did not satisfy the fixed placement and edge-alignment checks.';
+    }
+  }
+
+  if (engine === 'playcanvas' && scenario === 'sparse-appearance') {
+    return 'The comparison uses PlayCanvas native matrix instancing. A matched per-instance color shader has not been admitted.';
+  }
+
+  return undefined;
+};
 
 export const geometry = { edge: 0.6, vertices: 24, triangles: 12 } as const;
 export const cameraZ = 10;
@@ -53,20 +79,21 @@ export const matrix: readonly Workload[] = [
 ];
 
 export const unsupported = {
-  'sparse-instance-appearance': 'Needs matched per-instance color or material metadata and an independent appearance oracle.',
   'instance-culling':
     'Instanced arms use whole-population rendering. Comparable per-instance culling needs separately validated submission and survival counts.',
-  'gpu-driven': 'Needs distinct compute and indirect-draw variants with validated visibility.',
+  'cross-engine-gpu-driven': 'The native ExoJS culling cell has no cross-engine GPU-driven admission.',
   'texture-array': 'Needs equivalent texture layers or another explicitly identified batching strategy.',
-  'sorted-and-weighted-transparency': 'Needs matched linear-light blending and independent overlapping-surface admission.',
+  'weighted-transparency': 'Needs equivalent accumulation, revealage and resolve behavior across eligible backends.',
   shadows: 'Needs matched directional light, filtering, depth bias and moving shadow-caster fixtures.',
-  'multi-view-and-targets': 'Needs equivalent view and target topology with explicit sharing boundaries.',
   hybrid: 'Native 2D and external compositing dependencies require separate capability and rendering comparisons.',
 } as const;
 
+export const viewCount = (scenario: Scenario): number => (scenario === 'graph-multi-view' ? 2 : 1);
+export const viewShift = 0.24;
+
 export const layout = ({ count, scenario, width, height }: Workload) => {
-  const slots = scenario === 'graph-depth' ? Math.ceil(count / 2) : count;
-  const aspect = width / height;
+  const slots = pairedPlanes(scenario) ? Math.ceil(count / 2) : count;
+  const aspect = width / (height * viewCount(scenario));
   const columns = Math.ceil(Math.sqrt(slots * aspect));
   const rows = Math.ceil(slots / columns);
   const viewHeight = Math.max(rows + 4, (columns + 4) / aspect);
@@ -86,7 +113,7 @@ export const groupDepth = (scenario: Scenario): number => {
 
 export const motion = (frame: number): number => (frame % 2 === 0 ? 0.24 : -0.24);
 export const cameraX = (scenario: Scenario, frame: number): number =>
-  scenario === 'camera' || scenario === 'graph-culling' ? motion(frame) : 0;
+  ['camera', 'graph-culling', 'instance-culling'].includes(scenario) ? motion(frame) : 0;
 
 export const indices = (count: number, frame: number) => ({
   first: (frame - 1) % 100,
@@ -98,19 +125,30 @@ export const baseX = (id: number, { columns }: ReturnType<typeof layout>): numbe
 export const baseY = (id: number, { columns, rows }: ReturnType<typeof layout>): number => (rows - 1) / 2 - Math.floor(id / columns);
 
 export const materialCount = (scenario: Scenario): number => {
-  if (scenario === 'graph-depth' || scenario === 'graph-alpha-test') {
+  if (pairedPlanes(scenario) || scenario === 'graph-alpha-test') {
     return 2;
   }
 
   return ['graph-materials', 'graph-textures', 'graph-resource'].includes(scenario) ? palette.length : 1;
 };
 
-export const gridId = (scenario: Scenario, id: number): number => (scenario === 'graph-depth' ? Math.floor(id / 2) : id);
-export const objectZ = (scenario: Scenario, id: number): number => 0.6 * (1 - 2 * (id % 2)) * Number(scenario === 'graph-depth');
+export const pairedPlanes = (scenario: Scenario): boolean => scenario === 'graph-depth' || scenario === 'graph-sorted';
+export const gridId = (scenario: Scenario, id: number): number => (pairedPlanes(scenario) ? Math.floor(id / 2) : id);
+export const objectZ = (scenario: Scenario, id: number): number => 0.6 * (1 - 2 * (id % 2)) * Number(pairedPlanes(scenario));
+
+export const materialColor = (scenario: Scenario, id: number): number => {
+  if (scenario === 'graph-sorted') {
+    return id === 0 ? 0xff0000 : 0x0000ff;
+  }
+
+  return palette[id]!;
+};
+
 export const usesTextures = (scenario: Scenario): boolean => scenario === 'graph-textures' || scenario === 'graph-alpha-test';
 
 export const objectX = (workload: Workload, id: number, grid: ReturnType<typeof layout>): number =>
-  baseX(gridId(workload.scenario, id), grid) + (workload.scenario === 'graph-culling' && id % 10 !== 0 ? grid.viewWidth * 2 : 0);
+  baseX(gridId(workload.scenario, id), grid) +
+  (['graph-culling', 'instance-culling'].includes(workload.scenario) && id % 10 !== 0 ? grid.viewWidth * 2 : 0);
 
 export const textureCanvas = (color: number, transparent = false): HTMLCanvasElement => {
   const canvas = document.createElement('canvas');
@@ -166,6 +204,7 @@ export const mutator = (workload: Workload, population: Population) => {
     switch (scenario) {
       case 'camera':
       case 'graph-culling':
+      case 'instance-culling':
         population.moveCamera(cameraX(scenario, frame));
         break;
       case 'dense':
@@ -205,6 +244,16 @@ export const mutator = (workload: Workload, population: Population) => {
         }
 
         break;
+      case 'sparse-appearance': {
+        const { first, end, stride } = indices(count, frame);
+
+        for (let id = first; id < end; id += stride) {
+          population.appearance(id, 1 + (frame % 2), false);
+        }
+
+        population.commit(first, end, stride);
+        break;
+      }
       case 'graph-resource': {
         const { first, end, stride } = indices(count, frame);
 
@@ -249,13 +298,20 @@ export const expected = (scenario: Scenario, count: number, id: number, frame: n
 
   const generation = scenario === 'graph-resource' && frame >= firstWrite ? Math.floor((lastWrite - 1) / 100) + 1 : 0;
 
+  const sorted = scenario === 'graph-sorted';
+  const material = (id + generation) % materialCount(scenario);
+  // sRGB codes for linear 0.5 red over 0.5 blue on black.
+  const blend = id + 1 < count ? 0xbc0089 : 0xbc0000;
+  const colorIndex = scenario === 'sparse-appearance' && frame >= firstWrite ? 1 + (lastWrite % 2) : material;
+
   return {
     dx,
     visible:
       (scenario !== 'graph-visibility' || id % 2 === frame % 2) &&
-      (scenario !== 'graph-culling' || id % 10 === 0) &&
-      ((scenario !== 'graph-depth' && scenario !== 'graph-alpha-test') || id % 2 === 0),
-    rgb: palette[(id + generation) % materialCount(scenario)]!,
+      (!['graph-culling', 'instance-culling'].includes(scenario) || id % 10 === 0) &&
+      ((!pairedPlanes(scenario) && scenario !== 'graph-alpha-test') || id % 2 === 0),
+    rgb: sorted ? blend : palette[colorIndex]!,
+    contributors: sorted && id + 1 < count ? 2 : 1,
     edge: generation % 2 === 1 ? alternateEdge : geometry.edge,
   };
 };
