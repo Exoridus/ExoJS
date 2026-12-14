@@ -4,8 +4,8 @@ import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { expect } from 'vitest';
 import { commands, server } from 'vitest/browser';
 
-import { AdvancedLightingScene, type LightingShowcaseKind } from '../../../examples/shared/advanced-lighting';
-import { RadianceRoomsNextScene } from '../../../examples/shared/radiance-showcase';
+import { AdvancedLightingScene, type LightingShowcaseKind } from '../../../examples/shared/advanced-lighting.ts';
+import { RadianceRoomsNextScene } from '../../../examples/shared/radiance-showcase.ts';
 import type { LightingVisualFrame, LightingVisualPayload, LightingVisualPhaseTiming, LightingVisualScene } from './lightingVisualCommand';
 
 const width = 480;
