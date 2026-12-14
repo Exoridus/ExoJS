@@ -148,8 +148,8 @@ export class AdvancedLightingScene extends Scene {
     this.environment.fogDensity = this._kind === 'hd2d' ? 0.38 : 0;
     this.view = this.track(
       new SpatialView(this.world, this.camera, {
-        width: this.app.canvas.width,
-        height: this.app.canvas.height,
+        width: this.app.width,
+        height: this.app.height,
         environment: this.environment,
         illumination: this.illumination,
         format: TextureFormat.Rgba16F,

@@ -6,6 +6,7 @@ import { LightingGpuProbe } from '../../../scripts/qualification/lighting/gpuPro
 const nativeTimer = (nanoseconds = 1250000) => {
   let disjoint = false;
   let ready = false;
+  let interruptOnReady = false;
   const queries: object[] = [];
   const deleted: object[] = [];
   const context = {
@@ -27,7 +28,18 @@ const nativeTimer = (nanoseconds = 1250000) => {
 
       return value;
     },
-    getQueryParameter: (_query: object, parameter: number) => (parameter === 1 ? ready : nanoseconds),
+    getQueryParameter: (_query: object, parameter: number) => {
+      if (parameter !== 1) {
+        return nanoseconds;
+      }
+
+      if (interruptOnReady) {
+        disjoint = true;
+        interruptOnReady = false;
+      }
+
+      return ready;
+    },
     deleteQuery: (query: object) => deleted.push(query),
   };
   const coordinator = { withChildPass: (_descriptor: unknown, body: () => void) => body() };
@@ -47,6 +59,10 @@ const nativeTimer = (nanoseconds = 1250000) => {
     },
     interrupt: () => {
       disjoint = true;
+    },
+    interruptWhenReady: () => {
+      ready = true;
+      interruptOnReady = true;
     },
   };
 };
@@ -100,6 +116,19 @@ describe('lighting qualification timestamp integrity', () => {
     expect(probe.samples).toEqual([]);
     expect(probe.errors).toHaveLength(1);
     expect(probe.errors[0]).toContain('Invalid GPU timer duration at frame 1:');
+    expect(timer.deleted).toEqual(timer.queries);
+    probe.destroy();
+  });
+
+  test('checks the disjoint interval after the final query becomes available', async () => {
+    const timer = nativeTimer();
+    const probe = new LightingGpuProbe(timer.backend, () => 'scene');
+    probe.begin(1);
+    probe.end();
+    timer.interruptWhenReady();
+    await probe.finish();
+    expect(probe.samples).toEqual([]);
+    expect(probe.errors).toEqual(['GPU clock was disjoint; all pending timestamps were discarded.']);
     expect(timer.deleted).toEqual(timer.queries);
     probe.destroy();
   });

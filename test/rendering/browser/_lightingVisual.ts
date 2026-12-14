@@ -1,5 +1,5 @@
 /** Actual native Playground scenes, captured before teardown with explicit diagnostic settings. */
-import { Application, Color, FixedResolutionCanvasSizing, type Scene, type Seconds } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { expect } from 'vitest';
 import { commands, server } from 'vitest/browser';
@@ -57,6 +57,7 @@ const captureRun = async (
   // promise below still rejects, without an unrelated unhandled-rejection race.
   void complete.catch(() => undefined);
   const host = document.createElement('div');
+  host.style.cssText = `position: fixed; left: 0; top: 0; width: ${width}px; height: ${height}px;`;
   document.body.append(host);
   const scratch = document.createElement('canvas');
   scratch.width = width;
@@ -225,6 +226,7 @@ const captureRun = async (
     }
   }
   const app = new Application({
+    scenes: { SpatialCapture, RoomsCapture },
     canvas: { width, height, pixelRatio: 1, mount: host, sizing: new FixedResolutionCanvasSizing() },
     backend: { type: backendChoice },
     rendering: {
@@ -241,7 +243,7 @@ const captureRun = async (
   const deadline = setTimeout(() => fail('Native lighting visual capture exceeded 120 seconds.'), 120000);
 
   try {
-    await app.start((kind === 'radiance-rooms' ? RoomsCapture : SpatialCapture) as new () => Scene);
+    await app.start(kind === 'radiance-rooms' ? RoomsCapture : SpatialCapture);
     const backend = app.backend;
 
     if (!(backend instanceof WebGl2Backend) && !(backend instanceof WebGpuBackend)) {

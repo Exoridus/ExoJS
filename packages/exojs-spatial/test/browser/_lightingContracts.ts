@@ -1,6 +1,7 @@
 import { Color, RenderingContext, RenderTexture, TextureFormat } from '@codexo/exojs';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { describe, expect, test } from 'vitest';
+import { commands, server } from 'vitest/browser';
 
 import { Camera3D } from '#Camera3D';
 import { createQuad3D } from '#geometryPrimitives';
@@ -13,12 +14,14 @@ import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
 import { SpatialView } from '#SpatialView';
 
+import { LightingGpuProbe } from '../../../../scripts/qualification/lighting/gpuProbe';
 import {
   referenceCameraPosition,
   referenceDiffuse,
   referenceProject,
   referenceQuad,
 } from '../../../../scripts/qualification/lighting/reference';
+import type { LightingGpuProbePayload } from '../../../../test/rendering/browser/lightingVisualCommand';
 
 type NativeBackend = WebGl2Backend | WebGpuBackend;
 const size = 48;
@@ -72,6 +75,119 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
         backend.destroy();
       }
     };
+
+    test('native GPU probes resolve unique finite samples after timestamp slot reuse', async () => {
+      const result: { payload: LightingGpuProbePayload | null } = { payload: null };
+      let completed = false;
+
+      try {
+        await run(async backend => {
+          const geometry = createQuad3D(1.8, 1.8, { centeredY: true });
+          const material = new Material3D({ color: 0xffffff, emissive: 1, specular: 0, cullMode: 'none' });
+          const population = new InstancedMesh3D(geometry, material);
+          population.add({ position: { x: 0, y: 0, z: 0 } });
+          const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+          const renderer = new SpatialRenderer(backend);
+          const eye = camera();
+          const env = environment();
+          const illumination = new ScreenSpaceLighting({ quality: 'low', resolutionScale: 0.25 });
+          const view = { camera: eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.black, illumination };
+          let probe: LightingGpuProbe | null = null;
+
+          try {
+            renderer.renderView(view, target, [population], env);
+            backend.flushPending();
+            probe = new LightingGpuProbe(backend, output =>
+              output === illumination.target
+                ? 'gi-capture'
+                : output === illumination.indirectTexture
+                  ? 'gi-gather'
+                  : 'native-direct-and-composition',
+            );
+
+            for (let batch = 0; batch < 2; batch++) {
+              for (let frame = 1; frame <= 3; frame++) {
+                probe.begin(batch * 3 + frame);
+                renderer.renderView(view, target, [population], env);
+                backend.flushPending();
+                probe.end();
+              }
+
+              await probe.finish();
+            }
+
+            await probe.finish();
+            expect(probe.errors).toEqual([]);
+            expect(probe.missedFrames).toBe(0);
+            expect(probe.samples.map(sample => sample.frame).sort((a, b) => a - b)).toEqual(probe.available ? [1, 2, 3, 4, 5, 6] : []);
+
+            for (const sample of probe.samples) {
+              const durations = [sample.queueSpanMs, ...Object.values(sample.stagesMs)];
+
+              if (backend instanceof WebGpuBackend) {
+                durations.push(sample.renderPassSumMs);
+                expect(Object.keys(sample.stagesMs)).toEqual(
+                  expect.arrayContaining(['gi-capture', 'gi-gather', 'native-direct-and-composition']),
+                );
+              }
+
+              for (const duration of durations) {
+                expect(Number.isFinite(duration)).toBe(true);
+                expect(duration).toBeGreaterThanOrEqual(0);
+              }
+            }
+          } finally {
+            try {
+              if (probe !== null) {
+                let adapter: Record<string, unknown>;
+
+                if (backend instanceof WebGpuBackend) {
+                  const info = backend.device.adapterInfo;
+                  adapter =
+                    info === undefined
+                      ? { unavailable: true }
+                      : { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description };
+                } else {
+                  const gl = backend.context;
+                  const extension = gl.getExtension('WEBGL_debug_renderer_info');
+                  adapter = {
+                    vendor: extension === null ? null : gl.getParameter(extension.UNMASKED_VENDOR_WEBGL),
+                    renderer: extension === null ? null : gl.getParameter(extension.UNMASKED_RENDERER_WEBGL),
+                    version: gl.getParameter(gl.VERSION),
+                  };
+                }
+
+                result.payload = {
+                  backend: backend instanceof WebGl2Backend ? 'webgl2' : 'webgpu',
+                  browser: server.browser,
+                  measurement: {
+                    adapter,
+                    userAgent: navigator.userAgent,
+                    outputPixels: [size, size],
+                    lighting: { ...illumination.metrics },
+                    timerAvailable: probe.available,
+                    boundary: probe.boundary,
+                    instrumentationBytes: probe.instrumentationBytes,
+                    samples: probe.samples,
+                    missedFrames: probe.missedFrames,
+                    errors: probe.errors,
+                  },
+                };
+              }
+            } finally {
+              probe?.destroy();
+              close(renderer, illumination, population, material, geometry, target, eye);
+            }
+          }
+        });
+        completed = true;
+      } finally {
+        if (result.payload !== null) {
+          const evidence = commands as unknown as { writeLightingGpuProbeEvidence(payload: LightingGpuProbePayload): Promise<string> };
+          await evidence.writeLightingGpuProbeEvidence({ ...result.payload, measurement: { ...result.payload.measurement, completed } });
+        }
+      }
+    });
 
     test.each<ScreenSpaceLightingTechnique>(['ray-march', 'visibility-bitmask'])(
       'preserves direct HDR and excludes ambient/fog/specular from %s transport',
@@ -247,14 +363,18 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
             settings.eye[2] + (world[2] - settings.eye[2]) * distance,
           ] as const;
           const expected = referenceDiffuse(referenceQuad([0, 2, 0], [1, 0, 0], [0, 0, 1], [4, 4, 4]), receiver, [0, 1, 0], 65536, 6);
-          const observed = await backend.readPixels(
-            indirect,
-            x,
-            backend instanceof WebGl2Backend ? indirect.height - 1 - y : y,
-            1,
-            1,
-            'float32',
-          );
+          // Both native readback APIs accept top-left coordinates; WebGL2
+          // converts them to its framebuffer origin inside readPixels.
+          const observed = await backend.readPixels(indirect, x, y, 1, 1, 'float32');
+          const diagnostic = JSON.stringify({
+            backend: name,
+            gatherPixel: [x, y],
+            sourcePixel: [sourceX, sourceY],
+            receiver,
+            observed: Array.from(observed),
+            expected: expected.incoming,
+          });
+          console.info(`Spatial GI grazing reference: ${diagnostic}`);
 
           for (let channel = 0; channel < 3; channel++) {
             expect(Math.abs(observed[channel]! - expected.incoming[channel]) / expected.incoming[channel]).toBeLessThan(0.2);

@@ -267,9 +267,18 @@ export class LightingGpuProbe {
     }
 
     const gl = this._backend.context;
+    let readyCount = 0;
 
-    // Reading the flag resets its interval. One disjoint invalidates the run,
-    // not merely the first query returned from that interval.
+    for (const pending of this._glPending) {
+      if (!gl.getQueryParameter(pending.query, gl.QUERY_RESULT_AVAILABLE)) {
+        break;
+      }
+
+      readyCount++;
+    }
+
+    // Test completion before reading the flag: a clock interruption can happen
+    // while a final query becomes available. One disjoint invalidates the run.
     if (gl.getParameter(this._glExtension.GPU_DISJOINT_EXT)) {
       this.errors.push('GPU clock was disjoint; all pending timestamps were discarded.');
       this.missedFrames += this._glPending.length;
@@ -283,7 +292,7 @@ export class LightingGpuProbe {
       return;
     }
 
-    while (this._glPending.length > 0 && gl.getQueryParameter(this._glPending[0].query, gl.QUERY_RESULT_AVAILABLE)) {
+    for (let index = 0; index < readyCount; index++) {
       const { frame, query } = this._glPending.shift()!;
       const queueSpanMs = Number(gl.getQueryParameter(query, gl.QUERY_RESULT)) / 1e6;
 

@@ -61,6 +61,7 @@ import {
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleGlShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
+import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -113,6 +114,10 @@ const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [s
 const spatialProgramPairs: ReadonlyArray<readonly [string, string]> = [
   ['spatial.vert', 'spatial.frag'],
   ['wboitComposite.vert', 'wboitComposite.frag'],
+  ['spatial.vert', 'captureSurface.frag'],
+  ['default-vertex.vert', 'rayMarch.frag'],
+  ['default-vertex.vert', 'visibilityBitmask.frag'],
+  ['compose.vert', 'compose.frag'],
 ];
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
@@ -164,6 +169,7 @@ const composedCascade = transportCascadeShader(cascadeUniforms);
 const composedGather = transportGatherShader(gatherUniforms);
 const composedNormalGather = transportGatherShader(gatherUniforms, true);
 const composedFragments: ReadonlyMap<string, string> = new Map([
+  ...Object.entries(spatialLightingShaderSources).map(([name, { glsl }]): [string, string] => [`${name}.frag`, glsl.fragment]),
   [
     'cascade-transport.frag',
     withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformSchema!)),

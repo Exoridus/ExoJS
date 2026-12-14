@@ -12,7 +12,7 @@ import { fileProgressReporterPlugin } from './scripts/ci/file-progress-reporter.
 import { emitAllocationRecord, startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
 import { prepareGuideMedia } from './test/rendering/browser/guideMediaCommand.ts';
 import { startGuideMotion, stopGuideMotion } from './test/rendering/browser/guideMotionCommands.ts';
-import { writeLightingVisualEvidence } from './test/rendering/browser/lightingVisualCommand.ts';
+import { writeLightingGpuProbeEvidence, writeLightingVisualEvidence } from './test/rendering/browser/lightingVisualCommand.ts';
 import { resetParityEvidence, writeParityEvidence } from './test/rendering/parity/evidenceSink.ts';
 
 // Note: Vite alias matching uses longest-first order. Subpath aliases must come
@@ -276,7 +276,7 @@ const renderingBrowserSetupFiles = browserSetupFiles;
 
 // The parity runner executes in the browser and cannot write files, so it hands
 // its evidence rows to these node-side commands.
-const parityCommands = { writeParityEvidence, resetParityEvidence, writeLightingVisualEvidence };
+const parityCommands = { writeParityEvidence, resetParityEvidence, writeLightingVisualEvidence, writeLightingGpuProbeEvidence };
 
 // The WebGPU allocation cell runs in the page; V8's allocation sampler is
 // reachable only over CDP, which lives on the node side. See the command module.
@@ -631,7 +631,7 @@ export default defineConfig({
           browser: {
             ...browserDefaults,
             enabled: true,
-            commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion, writeLightingVisualEvidence },
+            commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion, writeLightingVisualEvidence, writeLightingGpuProbeEvidence },
             headless: webgl2Headless,
             provider: playwright({
               launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
@@ -689,7 +689,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: !firefoxCiHeaded,
-            commands: { prepareGuideMedia, writeLightingVisualEvidence },
+            commands: { prepareGuideMedia, writeLightingVisualEvidence, writeLightingGpuProbeEvidence },
             provider: playwright({
               launchOptions: {
                 firefoxUserPrefs: { ...FIREFOX_WEBGL2_PREFS },

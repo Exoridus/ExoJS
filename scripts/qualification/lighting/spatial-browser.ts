@@ -1,4 +1,4 @@
-import { Application, Color, type RenderingContext, TextureFormat } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, TextureFormat } from '@codexo/exojs';
 import { Camera3D, SpatialView } from '@codexo/exojs/spatial';
 import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 
@@ -141,7 +141,14 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
 }
 
 const app = new Application({
-  canvas: { width: settings.width, height: settings.height, pixelRatio: 1, mount: document.body },
+  scenes: { SpatialLightingBenchmark },
+  canvas: {
+    width: settings.width,
+    height: settings.height,
+    pixelRatio: 1,
+    mount: document.body,
+    sizing: new FixedResolutionCanvasSizing(),
+  },
   backend: { type: settings.backend },
   hello: false,
   clearColor: Color.black,

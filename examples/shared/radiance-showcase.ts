@@ -318,7 +318,7 @@ export class RadianceRoomsNextScene extends Scene {
           nextStatus = this.app.frameCount + 20;
           const gpu = this.app.backend.stats.gpuFrameTimeMs;
           panel.status(
-            `${this.lights.length} lights | ${this._casters.length} casters | ${this.app.canvas.width} x ${this.app.canvas.height} output | field scale ${this._lightResolution} | GPU frame ${gpu === null ? 'unavailable' : `${gpu.toFixed(2)} ms`}`,
+            `${this.lights.length} lights | ${this._casters.length} casters | ${this.app.width} x ${this.app.height} view | DPR ${this.app.pixelRatio} | field scale ${this._lightResolution} | GPU frame ${gpu === null ? 'unavailable' : `${gpu.toFixed(2)} ms`}`,
           );
         }
       },

@@ -180,7 +180,7 @@ The archived raw set retains the initial, refined, local-plane and 48-ray projec
 2. Grinding Gear Games, _ExileCon 2023 - Rendering Path of Exile 2_, published November 1, 2023: <https://www.youtube.com/watch?v=TrHHTQqmAaM>.
 3. Rouli Freeman, Alexander Sannikov and Adrian Margel, _Holographic Radiance Cascades for 2D Global Illumination_, May 2025: <https://arxiv.org/abs/2505.02041>.
 4. Author reference implementation and co-author explanation: <https://github.com/entropylost/amitabha> and <https://adrianmargel.ca/projects/holographicRadianceCascades/>.
-5. Rouli Freeman and Alexander Sannikov, _Split Radiance Cascades: Real-Time Global Illumination via Sparse Radiance Probes_, July 2026 abstract: <https://arxiv.org/abs/2607.20384>. The abstract indexed for this review identifies two authors; later-version metadata may differ.
+5. Rouli Freeman, Alexander Sannikov and Joe Pitt-Francis, _Split Radiance Cascades: Real-Time Global Illumination via Sparse Radiance Probes_, July 2026, revised October 2026 (v2): <https://arxiv.org/abs/2607.20384v2>.
 6. Author Split Radiance Cascades reference implementation: <https://github.com/entropylost/chandra>.
 7. Olivier Therrien, Yannick Levesque and Guillaume Gilet, _Screen Space Indirect Lighting with Visibility Bitmask_, January 2023: <https://arxiv.org/abs/2301.11376>.
 8. Olivier Therrien, _SSAO using Visibility Bitmasks_, May 11, 2023: <https://cdrinmatane.github.io/posts/ssaovb-code/>.

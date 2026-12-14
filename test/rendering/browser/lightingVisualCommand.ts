@@ -29,6 +29,12 @@ export interface LightingVisualPayload {
   readonly completed: boolean;
 }
 
+export interface LightingGpuProbePayload {
+  readonly backend: 'webgl2' | 'webgpu';
+  readonly browser: string;
+  readonly measurement: Readonly<Record<string, unknown>>;
+}
+
 const digest = (data: Uint8Array | string): string => createHash('sha256').update(data).digest('hex');
 const provenanceCache = new Map<string, Record<string, unknown>>();
 
@@ -50,6 +56,7 @@ const sourceIdentity = (root: string): Record<string, unknown> => {
     'src',
     'packages',
     'examples',
+    'scripts/qualification/lighting',
     'test/rendering/browser',
     'vitest.config.ts',
     'package.json',
@@ -75,6 +82,22 @@ const sourceIdentity = (root: string): Record<string, unknown> => {
   provenanceCache.set(root, value);
 
   return value;
+};
+
+/** Native timestamp transport evidence; this small fixture has no performance target. */
+export const writeLightingGpuProbeEvidence = (context: BrowserCommandContext, payload: LightingGpuProbePayload): string => {
+  assert(['webgl2', 'webgpu'].includes(payload.backend));
+  assert(/^[a-z0-9-]+$/.test(payload.browser));
+  const root = context.project.config.root;
+  const directory = resolve(root, '.workspace/visual-review/current');
+  mkdirSync(directory, { recursive: true });
+  const path = join(directory, `lighting-timer-${payload.backend}-${payload.browser}.json`);
+  writeFileSync(
+    path,
+    `${JSON.stringify({ schema: 1, source: sourceIdentity(root), ...payload, scope: 'Native timestamp transport and query reuse only; no physical GPU or performance qualification.' }, null, 2)}\n`,
+  );
+
+  return path;
 };
 
 export const writeLightingVisualEvidence = (

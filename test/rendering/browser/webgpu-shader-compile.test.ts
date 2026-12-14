@@ -88,6 +88,7 @@ import {
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleWgslShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
+import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
 import { particleFieldShaderSources, vfxShaderSources } from '../vfxShaderSources';
 
 interface ShaderEntry {
@@ -107,6 +108,7 @@ const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTA
 const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 const shaders: readonly ShaderEntry[] = [
+  ...Object.entries(spatialLightingShaderSources).map(([name, { wgsl }]) => ({ name: `spatial lighting ${name}`, source: wgsl })),
   ...particleWgslShaderSources,
   ...particleFieldShaderSources,
   ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),

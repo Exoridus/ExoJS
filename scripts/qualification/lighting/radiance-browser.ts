@@ -213,6 +213,7 @@ if (settings.arm !== 'baseline' && settings.arm !== 'candidate') {
   fail(new Error('Radiance qualification expects the baseline or candidate source arm.'));
 } else {
   const app = new Application({
+    scenes: { HistoricalRadianceBenchmark, RadianceRoomsBenchmark },
     canvas: {
       width: settings.width,
       height: settings.height,
