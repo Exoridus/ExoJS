@@ -287,33 +287,22 @@ export const supportsWebGpuSpatialVisibility = (device: GPUDevice, source: Insta
   );
 };
 
-export interface BufferSpec {
-  readonly bytes: number;
-  readonly usage: GPUBufferUsageFlags;
-  readonly label: string;
-}
-
-/** Allocate a group of GPU buffers atomically, destroying and freeing partial allocations on failure. */
+/** Allocate a buffer group atomically so callers only account for completed groups. */
 export const allocateGpuBuffers = (
-  create: (bytes: number, usage: GPUBufferUsageFlags, label: string) => GPUBuffer,
-  free: (bytes: number) => void,
-  specs: readonly BufferSpec[],
+  device: GPUDevice,
+  specs: readonly GPUBufferDescriptor[],
 ): { readonly buffers: GPUBuffer[]; readonly bytes: number } => {
   const buffers: GPUBuffer[] = [];
   let bytes = 0;
 
   try {
     for (const spec of specs) {
-      buffers.push(create(spec.bytes, spec.usage, spec.label));
-      bytes += spec.bytes;
+      buffers.push(device.createBuffer(spec));
+      bytes += spec.size;
     }
   } catch (error) {
     for (const buffer of buffers) {
       buffer.destroy();
-    }
-
-    if (bytes > 0) {
-      free(bytes);
     }
 
     throw error;

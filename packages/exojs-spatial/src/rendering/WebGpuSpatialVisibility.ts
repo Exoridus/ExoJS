@@ -285,20 +285,17 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
     const capacity = Math.max(alignment, Math.ceil(source.capacity / alignment) * alignment);
     const words = new Uint32Array(parametersBytes / 4);
     words[1] = capacity;
-    const { buffers, bytes } = allocateGpuBuffers(
-      (size, usage, label) => this._buffer(size, usage, label),
-      size => this._free(size),
-      [
-        { bytes: capacity, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-active-slots' },
-        { bytes: capacity * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, label: 'spatial-compacted-visibility' },
-        {
-          bytes: indirectBytes,
-          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC,
-          label: 'spatial-indirect',
-        },
-        { bytes: parametersBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, label: 'spatial-visibility-parameters' },
-      ],
-    );
+    const { buffers, bytes } = allocateGpuBuffers(this._backend.device, [
+      { size: capacity, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-active-slots' },
+      { size: capacity * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, label: 'spatial-compacted-visibility' },
+      {
+        size: indirectBytes,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC,
+        label: 'spatial-indirect',
+      },
+      { size: parametersBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, label: 'spatial-visibility-parameters' },
+    ]);
+    this._allocate(bytes);
 
     return {
       active: buffers[0]!,
@@ -355,10 +352,14 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
 
   private _buffer(bytes: number, usage: GPUBufferUsageFlags, label: string): GPUBuffer {
     const buffer = this._backend.device.createBuffer({ label, size: bytes, usage });
-    this._backend.resourceAccounting.allocate(bytes);
-    this._metrics.gpuMemoryBytes += bytes;
+    this._allocate(bytes);
 
     return buffer;
+  }
+
+  private _allocate(bytes: number): void {
+    this._backend.resourceAccounting.allocate(bytes);
+    this._metrics.gpuMemoryBytes += bytes;
   }
 
   private _upload(buffer: GPUBuffer, values: Float32Array | Uint32Array | Uint8Array, bytes: number): void {

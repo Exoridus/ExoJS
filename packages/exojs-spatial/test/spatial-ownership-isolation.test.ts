@@ -84,9 +84,17 @@ const createContext = (backend: RenderBackend): RenderingContext =>
   }) as unknown as RenderingContext;
 
 const rendererOf = (view: SpatialView, backend: RenderBackend): SpatialRenderer | null => {
-  const map = (view as unknown as { _renderers: WeakMap<RenderBackend, { shared: { renderer: SpatialRenderer } }> })._renderers;
+  const refs = (view as unknown as { _renderers: Set<WeakRef<{ renderer: SpatialRenderer }>> })._renderers;
 
-  return map.get(backend)?.shared.renderer ?? null;
+  for (const ref of refs) {
+    const renderer = ref.deref()?.renderer;
+
+    if (renderer?.backend === backend) {
+      return renderer;
+    }
+  }
+
+  return null;
 };
 
 describe('Sprite3D shared default quad geometry protection', () => {

@@ -384,14 +384,7 @@ export class WebGpuSpatialRenderer {
 
     if (resource === undefined) {
       const attributes = buildWebGpuSpatialVertexAttributes(source, device.limits.maxVertexAttributes);
-      const { buffers, bytes } = allocateGpuBuffers(
-        (size, usage, label) => this._buffer(size, usage, label),
-        size => this._free(size),
-        [
-          { bytes: vertexBytes, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST, label: source.label },
-          { bytes: indexBytes, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST, label: `${source.label}-indices` },
-        ],
-      );
+      const { buffers, bytes } = this._allocateGeometryBuffers(source.label, vertexBytes, indexBytes);
 
       resource = {
         vertex: buffers[0]!,
@@ -405,16 +398,8 @@ export class WebGpuSpatialRenderer {
       };
       this._geometries.set(source, resource);
     } else if (resource.vertex.size !== vertexBytes || resource.index.size !== indexBytes) {
-      const { buffers, bytes } = allocateGpuBuffers(
-        (size, usage, label) => this._buffer(size, usage, label),
-        size => this._free(size),
-        [
-          { bytes: vertexBytes, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST, label: source.label },
-          { bytes: indexBytes, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST, label: `${source.label}-indices` },
-        ],
-      );
-
       this._flush();
+      const { buffers, bytes } = this._allocateGeometryBuffers(source.label, vertexBytes, indexBytes);
       resource.vertex.destroy();
       resource.index.destroy();
       this._free(resource.bytes);
@@ -439,6 +424,16 @@ export class WebGpuSpatialRenderer {
     }
 
     return resource;
+  }
+
+  private _allocateGeometryBuffers(label: string, vertexBytes: number, indexBytes: number): ReturnType<typeof allocateGpuBuffers> {
+    const allocation = allocateGpuBuffers(this._device!, [
+      { size: vertexBytes, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST, label },
+      { size: indexBytes, usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST, label: `${label}-indices` },
+    ]);
+    this._allocate(allocation.bytes);
+
+    return allocation;
   }
 
   private _syncLayer(prepared: PreparedLayer): GpuLayer {
@@ -492,18 +487,15 @@ export class WebGpuSpatialRenderer {
 
   private _createLayerResource(source: InstancedMesh3D, capacity: number, bytes: number): GpuLayer {
     const controlBytes = this._controlStride * 4;
-    const { buffers, bytes: allocated } = allocateGpuBuffers(
-      (size, usage, label) => this._buffer(size, usage, label),
-      size => this._free(size),
-      [
-        { bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: source.label },
-        { bytes: 256, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-visible' },
-        { bytes: 256, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-casters' },
-        { bytes: controlBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, label: 'spatial-draw-controls' },
-      ],
-    );
     const controlWords = new Uint32Array(controlBytes / 4);
     controlWords.fill(0xffffffff);
+    const { buffers, bytes: allocated } = allocateGpuBuffers(this._device!, [
+      { size: bytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: source.label },
+      { size: 256, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-visible' },
+      { size: 256, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-casters' },
+      { size: controlBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, label: 'spatial-draw-controls' },
+    ]);
+    this._allocate(allocated);
 
     return {
       instance: buffers[0]!,
@@ -571,16 +563,12 @@ export class WebGpuSpatialRenderer {
         throw new RangeError('Spatial visibility order buffer exceeds native WebGPU storage limits.');
       }
 
-      const { buffers } = allocateGpuBuffers(
-        (size, usage, label) => this._buffer(size, usage, label),
-        size => this._free(size),
-        [
-          { bytes: orderBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-visible' },
-          { bytes: orderBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-casters' },
-        ],
-      );
-
       this._flush();
+      const { buffers, bytes } = allocateGpuBuffers(device, [
+        { size: orderBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-visible' },
+        { size: orderBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-casters' },
+      ]);
+      this._allocate(bytes);
       resource.mainOrder.destroy();
       resource.shadowOrder.destroy();
       this._free(resource.orderCapacity * 8);
