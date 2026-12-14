@@ -150,32 +150,6 @@ interface ManagedWebGpuTextureState {
   multisample: ManagedMultisampleColor | null;
   sharedBitmap?: SharedWebGpuBitmap;
   /**
-   * Reusable packing buffer for a partial `DataTexture` upload (see
-   * `_syncTexture`'s partial branch), sized to the largest region packed so
-   * far and never shrunk. Kept per-texture (not a shared backend scratch) so
-   * concurrently-tracked `DataTexture`s (e.g. the transform + tint pair, each
-   * syncing every flush of a barrier-heavy scene) never race over one buffer.
-   * `null` until the first partial upload; the array kind narrows to the
-   * texture's own buffer kind (`Float32Array` for `rgba32f`/`r32f`, `Uint8Array`
-   * for `rgba8`/`r8`) and never changes for a given texture instance.
-   */
-  partialUploadScratch: Float32Array | Uint8Array | null;
-  /**
-   * Cached exact-length view over `partialUploadScratch` for the region size
-   * last uploaded. Keeps a steady-state partial upload (same region size every
-   * sync) allocation-free instead of minting a fresh `subarray` per call.
-   * Invalidated whenever the backing scratch is replaced.
-   */
-  partialUploadView: Float32Array | Uint8Array | null;
-  /**
-   * Cached exact-length view over the texture's own buffer for the last
-   * full-width dirty region. Full-width rows need no packing at all (see
-   * `_syncTexture`'s partial branch), so this view replaces the scratch
-   * entirely; caching it keeps a steady-state band - the transform/tint pair's
-   * usual shape - allocation-free.
-   */
-  contiguousUploadView: Float32Array | Uint8Array | null;
-  /**
    * The `(view, sampler)` pair `getTextureBinding` hands out for this texture
    * when no material sampler override is in play. Owned by the state and
    * refreshed in place rather than minted per call: the renderers resolve one
@@ -3393,9 +3367,6 @@ export class WebGpuBackend implements RenderBackend {
         hasContent: true,
         accountedBytes: 0,
         multisample: null,
-        partialUploadScratch: null,
-        partialUploadView: null,
-        contiguousUploadView: null,
         binding: { view: attachment.sampleView, sampler },
       };
       this._depthTextureStates.set(texture, state);
@@ -3492,9 +3463,6 @@ export class WebGpuBackend implements RenderBackend {
       hasContent: false,
       accountedBytes: sharedBitmap === undefined ? accountedBytes : 0,
       multisample: null,
-      partialUploadScratch: null,
-      partialUploadView: null,
-      contiguousUploadView: null,
       binding: { view, sampler },
       ...(sharedBitmap === undefined ? {} : { sharedBitmap }),
     };
@@ -3653,98 +3621,6 @@ export class WebGpuBackend implements RenderBackend {
     }
   }
 
-  /**
-   * Return a packing scratch view sized exactly `length`, backed by
-   * `state.partialUploadScratch` (grown on demand, never shrunk, kind-matched
-   * to `format`). Reusing this buffer across every partial `DataTexture`
-   * upload - instead of allocating a fresh temporary array per sync - is what
-   * keeps a barrier-heavy scene's per-frame CPU garbage flat instead of
-   * scaling with flush count: each flush's transform (and separate tint) sync
-   * would otherwise allocate its own throwaway packing buffer.
-   *
-   * The exact-length view over an over-sized scratch is cached alongside it
-   * (`partialUploadView`), so a texture whose dirty region keeps the same size
-   * - the steady state for the transform/tint pair - allocates nothing at all
-   * rather than a fresh `subarray` per sync. Handing `writeTexture` the whole
-   * scratch instead would also be legal (it derives its read extent from
-   * `dataLayout` + `size`, and an over-sized `data` only has to satisfy
-   * `offset + requiredBytesInCopy <= byteLength`), but this path has no
-   * real-device test coverage, so the exact-length view stays: it is the same
-   * bytes either way and does not depend on every implementation matching the
-   * spec's upper bound.
-   */
-  private _acquirePartialUploadScratch(
-    state: ManagedWebGpuTextureState,
-    format: DataTextureFormat,
-    length: number,
-  ): Float32Array | Uint8Array {
-    const isFloat = format === TextureFormat.R32F || format === TextureFormat.Rgba32F;
-    let scratch = state.partialUploadScratch;
-
-    if (scratch === null || scratch.length < length || isFloat !== scratch instanceof Float32Array) {
-      scratch = isFloat ? new Float32Array(length) : new Uint8Array(length);
-      state.partialUploadScratch = scratch;
-      // The cached view belongs to the replaced buffer - drop it with it.
-      state.partialUploadView = null;
-    }
-
-    if (scratch.length === length) {
-      return scratch;
-    }
-
-    let view = state.partialUploadView;
-
-    if (view?.length !== length) {
-      view = scratch.subarray(0, length);
-      state.partialUploadView = view;
-    }
-
-    return view;
-  }
-
-  /**
-   * Return an exact-length view over `source` covering `length` elements from
-   * `start`, for a dirty region whose rows span the full texture width and are
-   * therefore already contiguous in the row-major buffer.
-   *
-   * `writeTexture` copies out of whatever `ArrayBufferView` it is handed, so a
-   * contiguous region needs no packing step at all - the packing scratch would
-   * only add a full memcpy of the region per sync. The view is exact-length
-   * rather than the whole buffer plus a `dataLayout.offset`, so validation
-   * never has to lean on the spec's `offset + requiredBytesInCopy <=
-   * byteLength` upper bound.
-   *
-   * The view is cached the same way the scratch's is: a band of the same size
-   * at the same offset - a scrolling ring buffer's steady state - then
-   * allocates nothing. Identity is re-checked against the source, so a texture
-   * whose region moves or resizes simply mints a new view.
-   */
-  private _acquireContiguousUploadView(
-    state: ManagedWebGpuTextureState,
-    source: Float32Array | Uint8Array,
-    start: number,
-    length: number,
-  ): Float32Array | Uint8Array {
-    const view = state.contiguousUploadView;
-    const byteOffset = source.byteOffset + start * source.BYTES_PER_ELEMENT;
-
-    if (
-      view !== null &&
-      view.length === length &&
-      view.byteOffset === byteOffset &&
-      view.buffer === source.buffer &&
-      view instanceof Float32Array === source instanceof Float32Array
-    ) {
-      return view;
-    }
-
-    const fresh = source.subarray(start, start + length);
-
-    state.contiguousUploadView = fresh;
-
-    return fresh;
-  }
-
   private _syncTexture(texture: Texture | RenderTexture): ManagedWebGpuTextureState {
     assertLiveTexture(texture);
 
@@ -3859,41 +3735,19 @@ export class WebGpuBackend implements RenderBackend {
           );
           this._accountant.recordTextureUpload(texture.width * texture.height * formatInfo.bytesPerPixel);
         } else {
-          // Partial upload. `queue.writeTexture` reads a tightly packed block,
-          // so unless the dirty rows span the full texture width they have to
-          // be lifted out of the row-major buffer first - into a reusable
-          // scratch view (grown once, never reallocated per call - see
-          // `_acquirePartialUploadScratch`). `queue.writeTexture` snapshots the
-          // bytes at call time, so the same buffer is free to be repacked on
-          // the very next sync.
-          const channels = formatInfo.channels;
+          // writeTexture accepts the source row stride and a byte offset relative
+          // to the supplied view. Read the rectangle directly; no packed copy or
+          // per-row TypedArray views need to survive on the texture state.
           const bytesPerPixel = formatInfo.bytesPerPixel;
-          const rowChannels = texture.width * channels;
-          const subRowChannels = region.width * channels;
-          const length = region.width * region.height * channels;
-          let subBuffer: Float32Array | Uint8Array;
-
-          if (region.x === 0 && region.width === texture.width) {
-            // Full-width rows are already contiguous and tightly packed - hand
-            // `writeTexture` a view straight onto the texture buffer and skip
-            // the packing copy entirely. This is the shape every ring-buffer
-            // style upload takes (transform/tint rows, scrolling spectrograms),
-            // so it is the common case rather than a corner one.
-            subBuffer = this._acquireContiguousUploadView(state, texture.buffer, region.y * rowChannels, length);
-          } else {
-            subBuffer = this._acquirePartialUploadScratch(state, format, length);
-
-            for (let row = 0; row < region.height; row++) {
-              const sourceStart = (region.y + row) * rowChannels + region.x * channels;
-              const targetStart = row * subRowChannels;
-              subBuffer.set(texture.buffer.subarray(sourceStart, sourceStart + subRowChannels), targetStart);
-            }
-          }
 
           this.device.queue.writeTexture(
             { texture: state.texture, origin: { x: region.x, y: region.y } },
-            subBuffer,
-            { bytesPerRow: region.width * bytesPerPixel, rowsPerImage: region.height },
+            texture.buffer,
+            {
+              offset: (region.y * texture.width + region.x) * bytesPerPixel,
+              bytesPerRow: texture.width * bytesPerPixel,
+              rowsPerImage: region.height,
+            },
             { width: region.width, height: region.height },
           );
           this._accountant.recordTextureUpload(region.width * region.height * bytesPerPixel);

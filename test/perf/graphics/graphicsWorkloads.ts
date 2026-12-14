@@ -1,8 +1,9 @@
 export interface GraphicsWorkload {
   readonly name: string;
   readonly count: number;
-  readonly shape: 'rectangle' | 'circle' | 'varied-rounded-rectangle' | 'mixed';
-  readonly mode: 'static' | 'transform' | 'redraw' | 'append' | 'cache';
+  readonly shape: 'rectangle' | 'circle' | 'varied-rounded-rectangle' | 'mixed' | 'textured-quad';
+  readonly mode: 'static' | 'transform' | 'redraw' | 'append' | 'cache' | 'texture';
+  readonly textureRegion?: number;
 }
 
 export const graphicsWorkloads: readonly GraphicsWorkload[] = [
@@ -15,4 +16,6 @@ export const graphicsWorkloads: readonly GraphicsWorkload[] = [
   { name: 'incremental-append', count: 9000, shape: 'rectangle', mode: 'append' },
   { name: 'large-rectangles', count: 18000, shape: 'rectangle', mode: 'static' },
   { name: 'raster-cache', count: 2048, shape: 'rectangle', mode: 'cache' },
+  { name: 'texture-region-32', count: 1, shape: 'textured-quad', mode: 'texture', textureRegion: 32 },
+  { name: 'texture-region-256', count: 1, shape: 'textured-quad', mode: 'texture', textureRegion: 256 },
 ];

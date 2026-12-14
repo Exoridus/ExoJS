@@ -1,21 +1,4 @@
-/**
- * WebGL2 partial `DataTexture` upload: the full-width fast path.
- *
- * A dirty region spanning the full texture width is already contiguous and
- * tightly packed in the row-major buffer, so packing it into the per-texture
- * scratch is a pure memcpy that changes none of the bytes GL reads. WebGL2's
- * `texSubImage2D(..., srcData, srcOffset)` overload takes the band straight out
- * of the texture buffer at an element offset, which removes that copy entirely
- * - and with it the reason to grow a scratch buffer for the shape every
- * ring-buffer style upload takes (transform/tint rows, scrolling
- * spectrograms).
- *
- * These tests drive the REAL `WebGl2Backend._syncTexture` against the recording
- * fake context and inspect the arguments handed to `texSubImage2D`, so they
- * assert the call shape directly. The bytes that reach a real driver are
- * covered by the Chromium WebGL2 lane in
- * `test/rendering/browser/webgl2-data-texture-partial-upload.test.ts`.
- */
+/** Partial DataTexture source-layout regressions; real pixels are qualified in both browser lanes. */
 
 import { runInNewContext } from 'node:vm';
 
@@ -69,6 +52,22 @@ const createUploadHarness = (): UploadHarness => {
   };
 };
 
+const readRows = (call: readonly unknown[], width: number, channels: number): number[] => {
+  const source = call[8] as Float32Array | Uint8Array;
+  const offset = call[9] as number;
+  const regionWidth = call[4] as number;
+  const regionHeight = call[5] as number;
+  const result: number[] = [];
+
+  for (let y = 0; y < regionHeight; y++) {
+    for (let x = 0; x < regionWidth * channels; x++) {
+      result.push(source[offset + y * width * channels + x]!);
+    }
+  }
+
+  return result;
+};
+
 describe('WebGL2 partial DataTexture upload: full-width fast path', () => {
   let harness: UploadHarness;
 
@@ -81,7 +80,7 @@ describe('WebGL2 partial DataTexture upload: full-width fast path', () => {
   });
 
   test.each([TextureFormat.R32F, TextureFormat.Rgba32F] as const)(
-    'packs foreign-realm %s samples without conversion and reuses scratch',
+    'reads foreign-realm %s samples without conversion or packing',
     format => {
       const channels = format === TextureFormat.R32F ? 1 : 4;
       const data = runInNewContext('new Float32Array(40 * 4 * CHANNELS + 4).subarray(4)', { CHANNELS: channels }) as Float32Array;
@@ -102,8 +101,8 @@ describe('WebGL2 partial DataTexture upload: full-width fast path', () => {
       const packed = harness.calls[0]![8] as Float32Array;
       const expected = [...data.subarray(41 * channels, 61 * channels), ...data.subarray(81 * channels, 101 * channels)];
 
-      expect(packed).toBeInstanceOf(Float32Array);
-      expect(Array.from(packed)).toEqual(expected);
+      expect(packed).toBe(data);
+      expect(readRows(harness.calls[0]!, 40, channels)).toEqual(expected);
 
       texture.commitRect(1, 1, 2, 2);
       syncTexture(harness.backend, texture);
@@ -115,7 +114,10 @@ describe('WebGL2 partial DataTexture upload: full-width fast path', () => {
 
       expect(first.buffer).toBe(packed.buffer);
       expect(second).toBe(first);
-      expect(Array.from(first.subarray(0, 2 * channels))).toEqual(Array.from(data.subarray(41 * channels, 43 * channels)));
+      expect(readRows(harness.calls[1]!, 40, channels)).toEqual([
+        ...data.subarray(41 * channels, 43 * channels),
+        ...data.subarray(81 * channels, 83 * channels),
+      ]);
       texture.destroy();
     },
   );
@@ -161,7 +163,7 @@ describe('WebGL2 partial DataTexture upload: full-width fast path', () => {
     texture.destroy();
   });
 
-  test('a region narrower than the texture still goes through the packing scratch', () => {
+  test('a region narrower than the texture reads the original source with a stride', () => {
     const texture = new DataTexture({ width: 8, height: 8, format: TextureFormat.R32F });
 
     syncTexture(harness.backend, texture);
@@ -173,19 +175,14 @@ describe('WebGL2 partial DataTexture upload: full-width fast path', () => {
     const [packed] = harness.calls;
 
     expect(packed).toBeDefined();
-    // Packed into the per-texture scratch, which is at least the region's size
-    // and handed to GL through the same `(srcData, srcOffset)` overload - the
-    // rectangle's dimensions fix how much is read, so the scratch never has to
-    // be narrowed to an exact-length view.
     expect(packed).toHaveLength(10);
-    expect(packed![8]).not.toBe(texture.buffer);
-    expect((packed![8] as Float32Array).length).toBeGreaterThanOrEqual(7 * 8);
+    expect(packed![8]).toBe(texture.buffer);
     expect(packed![9]).toBe(0);
 
     texture.destroy();
   });
 
-  test('the packed rows still carry exactly the sub-region contents', () => {
+  test('the strided rows carry exactly the sub-region contents', () => {
     const texture = new DataTexture({ width: 4, height: 4, format: TextureFormat.R8 });
 
     for (let index = 0; index < texture.buffer.length; index++) {
@@ -200,10 +197,8 @@ describe('WebGL2 partial DataTexture upload: full-width fast path', () => {
 
     const [packed] = harness.calls;
 
-    // Only the region's own elements are read (2x2 from offset 0); whatever the
-    // scratch holds past them is never uploaded.
-    expect(Array.from((packed![8] as Uint8Array).subarray(0, 4))).toEqual([5, 6, 9, 10]);
-    expect(packed![9]).toBe(0);
+    expect(readRows(packed!, 4, 1)).toEqual([5, 6, 9, 10]);
+    expect(packed![9]).toBe(5);
 
     texture.destroy();
   });
