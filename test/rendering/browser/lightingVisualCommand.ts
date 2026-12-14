@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 
 import type { BrowserCommandContext } from 'vitest/node';
 
-import { decodeScreenshot } from '../../../scripts/qualification/spatial/pixel-evidence.ts';
+import { decodeScreenshot } from '../../../scripts/qualification/spatial/pixel-evidence';
 
 export type LightingVisualScene = 'interior' | 'hd2d' | 'vfx' | 'radiance-rooms';
 export interface LightingVisualFrame {
