@@ -6,7 +6,13 @@ import { commands, server } from 'vitest/browser';
 
 import { AdvancedLightingScene, type LightingShowcaseKind } from '../../../examples/shared/advanced-lighting.ts';
 import { RadianceRoomsNextScene } from '../../../examples/shared/radiance-showcase.ts';
-import type { LightingVisualFrame, LightingVisualPayload, LightingVisualPhaseTiming, LightingVisualScene } from './lightingVisualCommand';
+import type {
+  LightingVisualFrame,
+  LightingVisualObservation,
+  LightingVisualPayload,
+  LightingVisualPhaseTiming,
+  LightingVisualScene,
+} from './lightingVisualCommand';
 
 const width = 480;
 const height = 270;
@@ -52,7 +58,10 @@ const captureRun = async (
   frames: LightingVisualFrame[],
   errors: string[],
   phaseTimings: LightingVisualPhaseTiming[],
-): Promise<Record<string, unknown>> => {
+  observations: LightingVisualObservation[],
+  adapters: Record<string, unknown>,
+  checkpoint: () => Promise<void>,
+): Promise<void> => {
   let frame = 0;
   let finished = false;
   let phase: LightingVisualPhaseTiming['phase'] = 'warmup-and-still';
@@ -77,6 +86,7 @@ const captureRun = async (
     });
     phaseStarted = null;
     clearTimeout(deadline);
+    console.info('[lighting-visual phase]', JSON.stringify({ scene: kind, ...phaseTimings.at(-1) }));
 
     // Synchronous canvas readback can return after an overdue timer was queued.
     // Do not cancel that timer and accept a phase which already exceeded its bound.
@@ -97,20 +107,13 @@ const captureRun = async (
   const host = document.createElement('div');
   host.style.cssText = `position: fixed; left: 0; top: 0; width: ${width}px; height: ${height}px;`;
   document.body.append(host);
-  const scratch = document.createElement('canvas');
-  scratch.width = width;
-  scratch.height = height;
-  const pixels = scratch.getContext('2d', { willReadFrequently: true });
-
-  if (pixels === null) {
-    throw new Error('Cannot inspect the captured native frame.');
-  }
 
   const fail = (error: unknown): void => {
     recordPhase('failed');
     const detail = error instanceof Error ? error.message : String(error);
     errors.push(detail);
     finished = true;
+    app.stop();
     rejectFrames(new Error(detail));
   };
 
@@ -118,10 +121,44 @@ const captureRun = async (
     phase = next;
     phaseStartFrame = frame;
     phaseStarted = performance.now();
+    console.info(
+      '[lighting-visual phase start]',
+      JSON.stringify({ scene: kind, comparison: indirect ? 'indirect' : 'direct', phase, frame }),
+    );
     deadline = setTimeout(() => {
       recordPhase('timed-out');
       fail(`Native lighting visual ${phase} phase exceeded 120 seconds.`);
     }, phaseBudgetMs);
+  };
+
+  const beginObservation = (
+    stage: LightingVisualObservation['stage'],
+    simulationFrame: number | null = null,
+  ): LightingVisualObservation => {
+    const observation: LightingVisualObservation = {
+      comparison: indirect ? 'indirect' : 'direct',
+      stage,
+      simulationFrame,
+      startedAtMs: performance.now(),
+      durationMs: null,
+      outcome: 'running',
+    };
+    observations.push(observation);
+
+    if (stage !== 'native-png-readback') {
+      console.info('[lighting-visual cleanup start]', JSON.stringify({ scene: kind, ...observation }));
+    }
+
+    return observation;
+  };
+
+  const finishObservation = (observation: LightingVisualObservation, success: boolean): void => {
+    observation.durationMs = performance.now() - observation.startedAtMs;
+    observation.outcome = success ? 'completed' : 'failed';
+
+    if (observation.stage !== 'native-png-readback') {
+      console.info('[lighting-visual cleanup end]', JSON.stringify({ scene: kind, ...observation }));
+    }
   };
 
   const pose = (scene: Showcase): void => {
@@ -184,36 +221,18 @@ const captureRun = async (
           }
 
           const canvas = scene.app.canvas as HTMLCanvasElement;
-          // Both operations occur in the same postFrame callback, after Application.flush.
+          // The original native PNG is captured after Application.flush.
           // No screenshot depends on the compositor retaining a destroyed scene's image.
-          const png = canvas.toDataURL('image/png');
-          pixels.drawImage(canvas, 0, 0);
-          const data = pixels.getImageData(0, 0, width, height).data;
-          let low = 255;
-          let high = 0;
+          const readback = beginObservation('native-png-readback', frame - 1);
+          let png: string;
 
-          for (let index = 0; index < data.length; index += 4) {
-            low = Math.min(low, data[index], data[index + 1], data[index + 2]);
-            high = Math.max(high, data[index], data[index + 1], data[index + 2]);
-          }
+          try {
+            png = canvas.toDataURL('image/png');
+            finishObservation(readback, true);
+          } catch (error) {
+            finishObservation(readback, false);
 
-          let warmForegroundPixels: number | null = null;
-
-          if (kind === 'vfx' && frame === warmup + 1) {
-            warmForegroundPixels = 0;
-
-            for (let y = foreground.top; y < foreground.bottom; y++) {
-              for (let x = foreground.left; x < foreground.right; x++) {
-                const index = (y * width + x) * 4;
-                const red = data[index];
-                const green = data[index + 1];
-                const blue = data[index + 2];
-
-                if (red >= 170 && green >= 70 && red >= green && green - blue >= 20) {
-                  warmForegroundPixels++;
-                }
-              }
-            }
+            throw error;
           }
 
           const motionIndex = frame > warmup + 1 ? frame - warmup - 2 : null;
@@ -230,8 +249,6 @@ const captureRun = async (
                     ? 'flash extinguished'
                     : 'native scene motion',
             png,
-            colorRange: high - low,
-            warmForegroundPixels,
           });
 
           if (frame === warmup + 1) {
@@ -318,6 +335,9 @@ const captureRun = async (
   app.onBackendLost.add(() => fail('Native backend was lost during visual capture.'));
   let native: WebGl2Backend | WebGpuBackend | null = null;
   let scope = false;
+  let framesCompleted = false;
+  let captureError: Error | null = null;
+  const cleanupErrors: Error[] = [];
   // Warmup/still and recording are independently bounded artifact phases.
   // Their wall-clock budgets do not change simulation steps or lighting quality.
   beginPhase('warmup-and-still');
@@ -332,6 +352,7 @@ const captureRun = async (
 
     native = backend;
     const adapter = adapterIdentity(native);
+    adapters[indirect ? 'indirect' : 'direct'] = adapter;
 
     if (native instanceof WebGpuBackend) {
       native.device.pushErrorScope('validation');
@@ -340,32 +361,63 @@ const captureRun = async (
     }
 
     await complete;
+    framesCompleted = true;
+  } catch (error) {
+    captureError = error instanceof Error ? error : new Error(String(error));
 
-    if (native instanceof WebGpuBackend) {
-      await native.device.queue.onSubmittedWorkDone();
-      const error = await native.device.popErrorScope();
-      scope = false;
-
-      if (error !== null) {
-        throw new Error(error.message);
-      }
+    if (!errors.includes(captureError.message)) {
+      errors.push(captureError.message);
     }
-
-    return adapter;
   } finally {
+    // A watchdog/startup/backend error can arrive outside postFrame. Stop the
+    // scheduler before any promise so cleanup cannot keep adding GPU work.
+    app.stop();
     recordPhase('failed');
     clearTimeout(deadline);
 
-    if (scope && native instanceof WebGpuBackend) {
-      const error = await native.device.popErrorScope();
+    const cleanup = async (stage: LightingVisualObservation['stage'], operation: () => Promise<unknown>): Promise<void> => {
+      const observation = beginObservation(stage);
 
-      if (error !== null) {
-        errors.push(error.message);
+      try {
+        await operation();
+        finishObservation(observation, true);
+      } catch (error) {
+        const detail = error instanceof Error ? error : new Error(String(error));
+        cleanupErrors.push(detail);
+        errors.push(detail.message);
+        finishObservation(observation, false);
       }
+    };
+
+    // Bounded to one checkpoint per direct/indirect run (at most 26 PNGs).
+    // It is explicitly incomplete and never encodes a clip. A slow native
+    // validation/destroy cannot erase the already captured failed evidence.
+    await cleanup('checkpoint', checkpoint);
+
+    if (framesCompleted && native instanceof WebGpuBackend) {
+      const device = native.device;
+      await cleanup('queue-drain', () => device.queue.onSubmittedWorkDone());
     }
 
-    await app.destroy();
+    if (scope && native instanceof WebGpuBackend) {
+      const device = native.device;
+      await cleanup('validation-scope', async () => {
+        const error = await device.popErrorScope();
+
+        if (error !== null) {
+          throw new Error(error.message);
+        }
+      });
+    }
+
+    await cleanup('application-destroy', () => app.destroy());
     host.remove();
+  }
+
+  const failure = captureError ?? cleanupErrors[0];
+
+  if (failure !== undefined) {
+    throw failure;
   }
 };
 
@@ -373,40 +425,11 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
   const frames: LightingVisualFrame[] = [];
   const errors: string[] = [];
   const phaseTimings: LightingVisualPhaseTiming[] = [];
+  const observations: LightingVisualObservation[] = [];
   const adapter: Record<string, unknown> = {};
   let completed = false;
 
-  try {
-    adapter['direct'] = await captureRun(scene, backend, false, frames, errors, phaseTimings);
-    adapter['indirect'] = await captureRun(scene, backend, true, frames, errors, phaseTimings);
-    expect(errors).toEqual([]);
-    expect(frames).toHaveLength(26);
-    expect(frames.every(frame => frame.colorRange > 25)).toBe(true);
-    expect(frames[0].png).not.toBe(frames[1].png);
-    expect(new Set(frames.filter(frame => frame.phase === 'motion').map(frame => frame.png)).size).toBeGreaterThan(1);
-    expect(phaseTimings.map(({ comparison, phase, renderedFrames, outcome }) => ({ comparison, phase, renderedFrames, outcome }))).toEqual([
-      { comparison: 'direct', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
-      { comparison: 'indirect', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
-      { comparison: 'indirect', phase: 'motion', renderedFrames: motionFrames, outcome: 'completed' },
-    ]);
-
-    for (const timing of phaseTimings) {
-      expect(timing.durationMs).toBeGreaterThanOrEqual(0);
-      expect(timing.durationMs).toBeLessThanOrEqual(timing.budgetMs);
-    }
-
-    if (scene === 'vfx') {
-      for (const still of frames.filter(frame => frame.phase !== 'motion')) {
-        expect(still.warmForegroundPixels ?? 0).toBeGreaterThanOrEqual(4);
-      }
-    }
-
-    completed = true;
-  } catch (error) {
-    errors.push(error instanceof Error ? error.message : String(error));
-
-    throw error;
-  } finally {
+  const save = async (checkpoint: boolean): Promise<void> => {
     await captureCommands.writeLightingVisualEvidence({
       scene,
       backend,
@@ -428,7 +451,7 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
         hdr: true,
         toneMapping: 'reinhard',
         timingInstrumentation: false,
-        nativeReadback: 'Canvas capture and image-integrity inspection only; not a performance run.',
+        nativeReadback: 'One original native canvas PNG readback; decoded pixel checks on Node. Not a performance run.',
         cameraCutMotionIndex: 12,
         directLightFlashMotionIndices: scene === 'radiance-rooms' ? null : [16, 19],
         foregroundEmissionAcceptance:
@@ -445,8 +468,41 @@ export const captureLightingShowcase = async (scene: LightingVisualScene, backen
       adapter,
       frames,
       phaseTimings,
+      observations,
       errors,
-      completed,
+      completed: checkpoint ? false : completed,
+      checkpoint,
     });
+  };
+
+  try {
+    await captureRun(scene, backend, false, frames, errors, phaseTimings, observations, adapter, () => save(true));
+    await captureRun(scene, backend, true, frames, errors, phaseTimings, observations, adapter, () => save(true));
+    expect(errors).toEqual([]);
+    expect(frames).toHaveLength(26);
+    expect(phaseTimings.map(({ comparison, phase, renderedFrames, outcome }) => ({ comparison, phase, renderedFrames, outcome }))).toEqual([
+      { comparison: 'direct', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
+      { comparison: 'indirect', phase: 'warmup-and-still', renderedFrames: warmup + 1, outcome: 'completed' },
+      { comparison: 'indirect', phase: 'motion', renderedFrames: motionFrames, outcome: 'completed' },
+    ]);
+
+    for (const timing of phaseTimings) {
+      expect(timing.durationMs).toBeGreaterThanOrEqual(0);
+      expect(timing.durationMs).toBeLessThanOrEqual(timing.budgetMs);
+    }
+
+    // Decoded color/foreground/difference gates run in the Node evidence
+    // command, against these exact native PNG bytes, before marking success.
+    completed = true;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+
+    if (!errors.includes(detail)) {
+      errors.push(detail);
+    }
+
+    throw error;
+  } finally {
+    await save(false);
   }
 };

@@ -7,6 +7,8 @@ import { join, resolve } from 'node:path';
 
 import type { BrowserCommandContext } from 'vitest/node';
 
+import { decodeScreenshot } from '../../../scripts/qualification/spatial/pixel-evidence.ts';
+
 export type LightingVisualScene = 'interior' | 'hd2d' | 'vfx' | 'radiance-rooms';
 export interface LightingVisualFrame {
   readonly phase: 'direct' | 'indirect' | 'motion';
@@ -14,8 +16,6 @@ export interface LightingVisualFrame {
   readonly motionIndex: number | null;
   readonly event: string;
   readonly png: string;
-  readonly colorRange: number;
-  readonly warmForegroundPixels: number | null;
 }
 export interface LightingVisualPhaseTiming {
   readonly comparison: 'direct' | 'indirect';
@@ -35,8 +35,18 @@ export interface LightingVisualPayload {
   readonly adapter: Readonly<Record<string, unknown>>;
   readonly frames: readonly LightingVisualFrame[];
   readonly phaseTimings: readonly LightingVisualPhaseTiming[];
+  readonly observations: readonly LightingVisualObservation[];
   readonly errors: readonly string[];
   readonly completed: boolean;
+  readonly checkpoint?: boolean;
+}
+export interface LightingVisualObservation {
+  readonly comparison: 'direct' | 'indirect';
+  readonly stage: 'native-png-readback' | 'checkpoint' | 'queue-drain' | 'validation-scope' | 'application-destroy';
+  readonly simulationFrame: number | null;
+  readonly startedAtMs: number;
+  durationMs: number | null;
+  outcome: 'running' | 'completed' | 'failed';
 }
 
 export interface LightingGpuProbePayload {
@@ -67,6 +77,7 @@ const sourceIdentity = (root: string): Record<string, unknown> => {
     'packages',
     'examples',
     'scripts/qualification/lighting',
+    'scripts/qualification/spatial/pixel-evidence.ts',
     'test/rendering/browser',
     'vitest.config.ts',
     'package.json',
@@ -123,7 +134,11 @@ export const writeLightingVisualEvidence = (
   const directory = resolve(root, '.workspace/visual-review/current', `lighting-${payload.scene}-${payload.backend}-${payload.browser}`);
   mkdirSync(directory, { recursive: true });
   const clip = join(directory, 'motion.webm');
-  rmSync(clip, { force: true });
+
+  if (payload.checkpoint !== true) {
+    rmSync(clip, { force: true });
+  }
+
   const frames = payload.frames.map(frame => {
     assert(['direct', 'indirect', 'motion'].includes(frame.phase));
     assert(Number.isInteger(frame.simulationFrame) && frame.simulationFrame >= 0);
@@ -139,16 +154,46 @@ export const writeLightingVisualEvidence = (
     assert.equal(bytes.readUInt32BE(20), payload.height);
     const file = frame.phase === 'motion' ? `frame-${String(frame.motionIndex).padStart(3, '0')}.png` : `${frame.phase}.png`;
     writeFileSync(join(directory, file), bytes);
+    const pixels = decodeScreenshot(bytes);
+    assert.equal(pixels.width, payload.width);
+    assert.equal(pixels.height, payload.height);
+    let low = 255;
+    let high = 0;
+
+    for (const value of pixels.rgb) {
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+
+    let warmForegroundPixels: number | null = null;
+
+    if (payload.scene === 'vfx' && frame.phase !== 'motion') {
+      warmForegroundPixels = 0;
+
+      for (let y = Math.floor(payload.height * 0.6); y < Math.ceil(payload.height * 0.9); y++) {
+        for (let x = Math.floor(payload.width * 0.28); x < Math.ceil(payload.width * 0.7); x++) {
+          const index = (y * payload.width + x) * 3;
+          const red = pixels.rgb[index];
+          const green = pixels.rgb[index + 1];
+          const blue = pixels.rgb[index + 2];
+
+          if (red >= 170 && green >= 70 && red >= green && green - blue >= 20) {
+            warmForegroundPixels++;
+          }
+        }
+      }
+    }
 
     return {
       file,
       sha256: digest(bytes),
+      rgbSha256: digest(pixels.rgb),
       simulationFrame: frame.simulationFrame,
       phase: frame.phase,
       motionIndex: frame.motionIndex,
       event: frame.event,
-      colorRange: frame.colorRange,
-      warmForegroundPixels: frame.warmForegroundPixels,
+      colorRange: high - low,
+      warmForegroundPixels,
     };
   });
   assert.equal(new Set(frames.map(frame => frame.file)).size, frames.length, 'Native capture names must be unique.');
@@ -167,17 +212,65 @@ export const writeLightingVisualEvidence = (
     simulationStepSeconds: 1 / 60,
     playbackFps: 12,
     playback: 'Every consecutive 1/60-second simulation frame is played at 12 fps: five times slower than simulation time.',
-    outcome: payload.completed ? 'captured' : 'failed',
+    outcome: payload.checkpoint === true ? 'checkpoint' : 'failed',
     outcomeScope:
       'Native frame execution and artifact integrity only. Human visual acceptance and physical GPU performance are unqualified.',
     frames,
     phaseTimings: payload.phaseTimings,
-    errors: payload.errors,
+    observations: payload.observations,
+    pixelValidation: 'Original native PNG decoded on Node; opaque RGB identity excludes ancillary PNG metadata. No image re-encoding.',
+    errors: [...payload.errors],
     clip: null,
     encoderLimitation: null,
   };
-  const save = (): void => writeFileSync(join(directory, 'capture.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  const save = (): void =>
+    writeFileSync(
+      join(directory, payload.checkpoint === true ? 'capture-checkpoint.json' : 'capture.json'),
+      `${JSON.stringify(manifest, null, 2)}\n`,
+    );
   save();
+
+  if (payload.checkpoint === true || !payload.completed) {
+    const encoderLimitation =
+      payload.checkpoint === true
+        ? 'Partial checkpoint; native validation and cleanup have not completed.'
+        : 'Native capture failed; raw frames are retained.';
+    manifest['encoderLimitation'] = encoderLimitation;
+    save();
+
+    return { directory, clip: null, encoderLimitation };
+  }
+
+  try {
+    assert.equal(frames.length, 26, 'Native capture must contain both stills and all 24 motion frames.');
+    assert(
+      frames.every(frame => frame.colorRange > 25),
+      'Every native frame must have a nontrivial color range.',
+    );
+    const direct = frames.find(frame => frame.phase === 'direct');
+    const indirect = frames.find(frame => frame.phase === 'indirect');
+    assert(direct !== undefined && indirect !== undefined, 'Both comparison stills are required.');
+    assert.notEqual(direct.rgbSha256, indirect.rgbSha256, 'Direct and indirect native pixels must differ.');
+    const motion = frames.filter(frame => frame.phase === 'motion');
+    assert.equal(motion.length, 24);
+    assert(new Set(motion.map(frame => frame.rgbSha256)).size > 1, 'Native motion must change decoded pixels.');
+
+    if (payload.scene === 'vfx') {
+      assert(
+        (direct.warmForegroundPixels ?? 0) >= 4 && (indirect.warmForegroundPixels ?? 0) >= 4,
+        'Both VFX stills must contain at least four warm foreground pixels.',
+      );
+    }
+
+    manifest['outcome'] = 'captured';
+    save();
+  } catch (error) {
+    manifest['errors'] = [...payload.errors, error instanceof Error ? error.message : String(error)];
+    save();
+
+    throw error;
+  }
+
   let encoderLimitation: string | null = null;
 
   if (frames.filter(frame => frame.phase === 'motion').length === 24) {
