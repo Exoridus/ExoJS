@@ -5,7 +5,8 @@
  *
  * Transform mode measures CPU row packing and snapshot hashing, not a render frame.
  * Retention mode forces GC with the dirty index alive, then resets it as a control.
- * Neither mode measures a GPU or samples allocations during timing.
+ * Mutation mode measures explicit generation advance and dense index marks only.
+ * These modes do not measure a GPU or sample allocations during timing.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { Color } from '#core/Color';
-import { detachedNodeDirtyIndex, DirtyChannel } from '#core/nodeDirtyIndex';
+import { detachedNodeDirtyIndex, DirtyChannel, NodeDirtyIndex } from '#core/nodeDirtyIndex';
 import { Matrix } from '#math/Matrix';
 import { Container } from '#rendering/Container';
 import { type PixelSnapMode } from '#rendering/pixelSnap';
@@ -179,8 +180,121 @@ const measureRetention = async (): Promise<object> => {
   };
 };
 
-if (values.mode !== 'transform' && values.mode !== 'dirty-retention') {
-  throw new Error('mode must be transform or dirty-retention.');
+const measureDirtyMutation = (): object => {
+  // Pinned internal policy, checked against observed generation movement below.
+  // This is a direct-index diagnostic, not the Application/render driver.
+  const marksPerGeneration = 16_384;
+  const automaticRotationsPerLoop = Math.floor((count - 1) / marksPerGeneration);
+  const generationsPerLoop = automaticRotationsPerLoop + 1;
+  const totalLoops = warmup + frames;
+  const expectedSequence = totalLoops * count;
+
+  if (!Number.isSafeInteger(expectedSequence)) {
+    throw new Error('The requested loop count exceeds exact mark-sequence arithmetic.');
+  }
+
+  const index = new NodeDirtyIndex();
+  const nodes = Array.from({ length: count }, () => new Container());
+  const samplesMs = new Array<number>(frames);
+  const internal = index as unknown as { _generation: number; _buckets: Array<{ count: number }> };
+  index.retainConsumer();
+
+  const run = (): void => {
+    index.advance();
+
+    for (let nodeIndex = 0; nodeIndex < count; nodeIndex++) {
+      index.mark(nodes[nodeIndex]!, DirtyChannel.Transform);
+    }
+  };
+
+  const validateLoop = (completedLoops: number): void => {
+    if (index.sequence !== completedLoops * count || internal._generation !== completedLoops * generationsPerLoop) {
+      throw new Error(`Dirty-index sequence or generation mismatch after ${completedLoops} loops.`);
+    }
+  };
+
+  try {
+    for (let loop = 0; loop < warmup; loop++) {
+      run();
+      validateLoop(loop + 1);
+    }
+
+    globalThis.gc?.();
+
+    for (let loop = 0; loop < frames; loop++) {
+      const started = performance.now();
+      run();
+      samplesMs[loop] = performance.now() - started;
+      validateLoop(warmup + loop + 1);
+    }
+
+    // Validate the final population outside timing; reading the index is not
+    // part of this mutation-cost boundary. 100k marks span seven generations,
+    // still within the eight-generation retained window.
+    const lastLoopStartSequence = expectedSequence - count;
+    let lastLoopReadCount = 0;
+    const lastLoopCovered = index.readSince(lastLoopStartSequence, DirtyChannel.Transform, (_node, channels) => {
+      if ((channels ^ DirtyChannel.Transform) !== 0) {
+        throw new Error('Dirty-index read returned an unexpected channel.');
+      }
+
+      lastLoopReadCount++;
+
+      return true;
+    });
+
+    if (!lastLoopCovered || lastLoopReadCount !== count) {
+      throw new Error('Dirty-index final population is incomplete or duplicated.');
+    }
+
+    for (let nodeIndex = 0; nodeIndex < count; nodeIndex++) {
+      if (nodes[nodeIndex]!._transformMarkSequence !== lastLoopStartSequence + nodeIndex + 1) {
+        throw new Error(`Dirty-index final node sequence mismatch at ${nodeIndex}.`);
+      }
+    }
+
+    const sorted = [...samplesMs].sort((a, b) => a - b);
+    const percentile = (fraction: number): number => sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1)]!;
+
+    return {
+      boundary:
+        'NodeDirtyIndex.advance + one dense Transform mark per preallocated Container; CPU index mutation only, not a render or application frame',
+      count,
+      marksPerNodePerLoop: 1,
+      warmup,
+      frames,
+      samplesMs,
+      medianMs: percentile(0.5),
+      p95Ms: percentile(0.95),
+      worstMs: sorted[sorted.length - 1],
+      initialSequence: 0,
+      finalSequence: index.sequence,
+      expectedSequence,
+      finalGeneration: internal._generation,
+      expectedGeneration: totalLoops * generationsPerLoop,
+      marksPerGeneration,
+      explicitAdvancesPerLoop: 1,
+      automaticRotationsPerLoop,
+      retainedGenerations: internal._buckets.length,
+      finalBucketCounts: internal._buckets.map(bucket => bucket.count),
+      lastLoopStartSequence,
+      lastLoopReadCount,
+      lastLoopCovered,
+      note: 'Creation, destruction, validation, final reads and forced GC are outside timing. At 100k nodes the 16,384-entry cap causes six additional rotations per loop; this is not a single-generation workload.',
+    };
+  } finally {
+    for (const node of nodes) {
+      index.release(node);
+      node.destroy();
+    }
+
+    index.releaseConsumer();
+    index.reset();
+  }
+};
+
+if (values.mode !== 'transform' && values.mode !== 'dirty-retention' && values.mode !== 'dirty-mutation') {
+  throw new Error('mode must be transform, dirty-retention or dirty-mutation.');
 }
 
 const result = {
@@ -188,7 +302,8 @@ const result = {
   mode: values.mode,
   recordedAt: new Date().toISOString(),
   provenance,
-  measurement: values.mode === 'transform' ? packTransforms() : await measureRetention(),
+  measurement:
+    values.mode === 'transform' ? packTransforms() : values.mode === 'dirty-mutation' ? measureDirtyMutation() : await measureRetention(),
 };
 const serialized = `${JSON.stringify(result, null, 2)}\n`;
 
