@@ -2,6 +2,8 @@
 
 The spatial qualification tools exercise the production public API through the actual `Application` frame loop, including offscreen spatial targets, ordinary native 2D composition and the final output transform. They do not embed another renderer into ExoJS. An optional, separately installed Three.js package is used only as an independent benchmark reference.
 
+For the competitive comparisons across Three.js, Babylon.js and PlayCanvas, use [the canonical native 3D benchmark](../../packages/exojs-bench/docs/spatial-comparison.md). The qualification instructions below retain the original workloads, reference variants and release evidence contract.
+
 ## Required inputs and evidence
 
 Use two independent checkouts: the production candidate and the exact production baseline selected for review. Build each checkout with its own dependencies and generated output. Record the base commit before implementation; do not silently substitute a later baseline. Fetch and reconcile any concurrently completed prerequisite work before the final candidate build.
