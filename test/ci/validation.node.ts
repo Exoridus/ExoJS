@@ -1154,7 +1154,11 @@ void test('CLI executes only the requested lane, passes its budget, and labels t
     .trim()
     .split('\n')
     .map(line => JSON.parse(line) as string[]);
-  assert.deepEqual(calls, [['test:browser:webgpu', '--no-file-parallelism'], ['test:browser:webgpu:media']]);
+  assert.deepEqual(calls, [
+    ['test:browser:webgpu', '--no-file-parallelism'],
+    ['test:browser:webgpu:lighting-visual'],
+    ['test:browser:webgpu:media'],
+  ]);
   const logs = join(cwd, '.workspace/logs');
   const summary = JSON.parse(
     readFileSync(
