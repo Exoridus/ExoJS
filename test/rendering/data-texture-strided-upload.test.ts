@@ -52,14 +52,15 @@ describe('partial texture uploads read the original strided source', () => {
       expect(stores.mock.calls).toContainEqual([gl.UNPACK_ROW_LENGTH, 0]);
       expect(stores.mock.calls.at(-1)).toEqual([gl.UNPACK_ALIGNMENT, 4]);
 
-      // The failed upload never stamped the version, so retry still uploads.
+      // The failed upload left this backend's journal cursor unchanged.
       writes.mockClear();
       fullWrites.mockClear();
       sync(backend, texture);
-      expect(writes).not.toHaveBeenCalled();
-      expect(fullWrites).toHaveBeenCalledTimes(1);
-      expect(fullWrites.mock.calls[0]![8]).toBe(texture.buffer);
-      // Consumed dirty metadata conservatively retries the complete texture.
+      expect(writes).toHaveBeenCalledTimes(1);
+      expect(writes.mock.calls[0]!.slice(2, 6)).toEqual([2, 3, 4, 2]);
+      expect(writes.mock.calls[0]![8]).toBe(texture.buffer);
+      expect(writes.mock.calls[0]![9]).toBe(3 * 13 + 2);
+      expect(fullWrites).not.toHaveBeenCalled();
     } finally {
       texture.destroy();
       backend.destroy();

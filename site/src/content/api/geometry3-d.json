@@ -214,7 +214,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Releases renderer-owned copies. Meshes borrow geometry and do not destroy it."
+          "description": "Releases renderer-owned copies. Meshes borrow geometry and do not destroy it. Built-in shared primitives ignore destroy."
         },
         {
           "name": "update",

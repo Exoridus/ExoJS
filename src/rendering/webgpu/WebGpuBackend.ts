@@ -3161,6 +3161,10 @@ export class WebGpuBackend implements RenderBackend {
     this._format = null;
     this._hasPresentedFrame = false;
 
+    if (!this._isRecovering) {
+      this._initializePromise = null;
+    }
+
     // Every resource cache above was cleared by dropping dead handles rather
     // than by the individual free() calls that normally keep the tally
     // correct (the dead device already reclaimed them; there is nothing left
