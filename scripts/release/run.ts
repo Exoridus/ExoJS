@@ -554,14 +554,22 @@ switch (command) {
   case 'full-zip':
     doFullZip();
     break;
+  case 'verify-bundle':
   case 'verify-publication': {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
 
-    if (manifest.revision !== freezeRevision() || manifest.tag !== process.env['TARGET_TAG']) {
-      die('Prepared manifest does not describe this release checkout and tag.');
+    if (manifest.revision !== freezeRevision()) {
+      die('Prepared manifest does not describe this release checkout.');
     }
 
-    readBenchmarkAuthorization(manifest);
+    if (command === 'verify-publication') {
+      if (manifest.tag !== process.env['TARGET_TAG']) {
+        die('Prepared manifest does not describe the selected release tag.');
+      }
+
+      readBenchmarkAuthorization(manifest);
+    }
+
     const issues = [
       ...verifyManifestArtifacts(manifest, file => resolve(stagingDir, file)),
       ...verifyFullReleaseZip(manifest, file => resolve(releaseDir, file)),
@@ -571,6 +579,7 @@ switch (command) {
       die(issues.map(issue => `${issue.file}: ${issue.reason}`).join('\n'));
     }
 
+    log(`Verified the prepared v${manifest.version} ZIP and ${manifest.packages.length} npm tarballs.`);
     break;
   }
   case 'verify-registry': {

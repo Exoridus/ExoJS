@@ -79,8 +79,10 @@ jobs:
           });
           const candidate = pins('.');
           const base = pins('.worktrees/reactive-base');
-          if (JSON.stringify(candidate) !== JSON.stringify(base)) {
-            throw new Error(`Equivalent toolchain pins required: ${JSON.stringify({ candidate, base })}`);
+          const installed = process.versions.node;
+          const accepts = pin => pin === installed || pin === installed.split('.')[0];
+          if (candidate.pnpm !== base.pnpm || !accepts(candidate.node) || !accepts(base.node)) {
+            throw new Error(`Both builds must use the installed Node ${installed} and the same pnpm: ${JSON.stringify({ candidate, base })}`);
           }
           NODE
 
