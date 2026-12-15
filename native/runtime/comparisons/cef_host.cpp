@@ -155,6 +155,13 @@ private:
         if (!self) return DefWindowProcW(window, message, wparam, lparam);
         switch (message) {
         case WM_CLOSE:
+            self->closing_ = true;
+            if (!self->browser_) return 0;
+            self->browser_->GetHost()->CloseDevTools();
+            // CEF sends WM_CLOSE again after unload handling completes. The
+            // parent must then be destroyed before OnBeforeClose can finish.
+            if (!self->browser_->GetHost()->TryCloseBrowser()) return 0;
+            break;
         case WM_TIMER:
             self->close(false);
             return 0;

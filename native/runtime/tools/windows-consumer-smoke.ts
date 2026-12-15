@@ -211,7 +211,18 @@ async function main(): Promise<void> {
     };
     initialPage.on('pageerror', initialError);
     try {
-      await initialPage.waitForFunction('globalThis.__EXO_CONSUMER__?.ready === true', undefined, { timeout: 45000 });
+      await initialPage.waitForFunction(
+        () => {
+          const consumer = (
+            globalThis as unknown as {
+              __EXO_CONSUMER__?: { ready: boolean; snapshot(): { startup: { firstCompletedFrameMs: number } } };
+            }
+          ).__EXO_CONSUMER__;
+          return consumer?.ready === true && consumer.snapshot().startup.firstCompletedFrameMs > 0;
+        },
+        undefined,
+        { timeout: 45000 },
+      );
       const state = await initialPage.evaluate(() => {
         const consumer = (
           globalThis as unknown as {
