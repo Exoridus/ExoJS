@@ -67,6 +67,7 @@
       "@codexo/exojs-spatial-source"
     ],
     "paths": {
+      "@examples/runtime": ["../examples/shared/runtime.ts"],
       "@codexo/exojs": ["../src/index.ts"],
       "@codexo/exojs/extensions": ["../src/extensions/index.ts"],
       "@codexo/exojs/renderer-sdk": ["../src/renderer-sdk.ts"],
@@ -92,6 +93,7 @@
       "@codexo/exojs/lighting": ["../packages/exojs-lighting/src/index.ts"],
       "@codexo/exojs/pathfinding": ["../packages/exojs-pathfinding/src/index.ts"],
       "@codexo/exojs/vfx": ["../packages/exojs-vfx/src/index.ts"],
+      "@codexo/exojs/spatial/lighting": ["../packages/exojs-spatial/src/lighting/index.ts"],
       "@codexo/exojs/spatial": ["../packages/exojs-spatial/src/index.ts"],
       "@codexo/exojs/spatial/gltf": ["../packages/exojs-spatial/src/gltf/index.ts"],
       "@codexo/exojs/spatial/gltf/formats": ["../packages/exojs-spatial/src/gltf/formats.ts"],

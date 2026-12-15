@@ -861,6 +861,35 @@
           "description": ""
         },
         {
+          "name": "illumination",
+          "signature": "illumination: SpatialIllumination | null",
+          "signatureTokens": [
+            {
+              "text": "illumination",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialIllumination",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "label",
           "signature": "label: string",
           "signatureTokens": [

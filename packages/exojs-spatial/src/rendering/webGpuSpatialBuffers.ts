@@ -79,8 +79,15 @@ export const spatialFragmentEntries: Readonly<Record<DrawMode, string>> = {
   transparent: 'fragmentMain',
   shadow: 'shadowFragmentMain',
   wboit: 'weightedFragmentMain',
+  capture: 'surfaceFragmentMain',
 };
-export const spatialMaterialGroupIndices: Readonly<Record<DrawMode, number>> = { opaque: 1, transparent: 1, shadow: 0, wboit: 2 };
+export const spatialMaterialGroupIndices: Readonly<Record<DrawMode, number>> = {
+  opaque: 1,
+  transparent: 1,
+  shadow: 0,
+  wboit: 2,
+  capture: 1,
+};
 
 export interface WebGpuSpatialSharedLayouts {
   readonly sceneLayout: GPUBindGroupLayout;
@@ -215,16 +222,20 @@ export const createWebGpuSpatialPipeline = (
   cullMode: GPUCullMode,
   reflected: boolean,
   label: string,
+  captureTargets?: GPUColorTargetState[],
 ): GPURenderPipeline => {
   const vertexEntry = mode === 'shadow' ? 'shadowVertexMain' : 'vertexMain';
   const fragmentEntry = spatialFragmentEntries[mode];
   const targets: GPUColorTargetState[] =
-    mode === 'wboit'
+    captureTargets ??
+    (mode === 'wboit'
       ? [
           { format: 'rgba16float', blend: spatialAccumulate },
           { format: 'rgba8unorm', blend: spatialReveal },
         ]
-      : [{ format, ...(mode === 'transparent' ? { blend: spatialSourceOver } : {}), writeMask: mode === 'shadow' ? 0 : GPUColorWrite.ALL }];
+      : [
+          { format, ...(mode === 'transparent' ? { blend: spatialSourceOver } : {}), writeMask: mode === 'shadow' ? 0 : GPUColorWrite.ALL },
+        ]);
 
   return device.createRenderPipeline({
     label,

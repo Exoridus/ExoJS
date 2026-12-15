@@ -1,0 +1,206 @@
+{
+  "title": "SpatialIllumination",
+  "description": "Optional, caller-owned illumination. Ordinary views allocate no capture or illumination resources.",
+  "symbol": "SpatialIllumination",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 1,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Optional, caller-owned illumination. Ordinary views allocate no capture or illumination resources."
+      ],
+      "importLine": "import { SpatialIllumination } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "prepare",
+          "signature": "prepare(backend: WebGl2Backend | WebGpuBackend, view: SpatialRenderView, destination: RenderTexture, environment: SpatialEnvironment): SpatialIlluminationCapture | null",
+          "signatureTokens": [
+            {
+              "text": "prepare",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGpuBackend",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "view",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialRenderView",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "destination",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "environment",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialEnvironment",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialIlluminationCapture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "WebGl2Backend | WebGpuBackend",
+              "optional": false
+            },
+            {
+              "name": "view",
+              "type": "SpatialRenderView",
+              "optional": false
+            },
+            {
+              "name": "destination",
+              "type": "RenderTexture",
+              "optional": false
+            },
+            {
+              "name": "environment",
+              "type": "SpatialEnvironment",
+              "optional": false
+            }
+          ],
+          "returnType": "SpatialIlluminationCapture | null",
+          "description": "Return null to keep the direct-lighting path. The returned resources remain owned by this effect. Calls for separate views execute sequentially; no scene preparation, material ownership or shadow ownership is transferred."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "version",
+          "signature": "version: number",
+          "signatureTokens": [
+            {
+              "text": "version",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Changes whenever authored settings require an on-demand view to render again."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/SpatialIllumination.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/SpatialIllumination.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/SpatialIllumination.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/SpatialIllumination.ts"
+}

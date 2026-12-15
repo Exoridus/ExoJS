@@ -101,6 +101,10 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/physics-vfx-arena.ts',
         'examples/spatial/retained-archipelago.ts',
         'examples/spatial/gpu-crystal-dunes.ts',
+        'examples/spatial/dynamic-interior-lighting.ts',
+        'examples/spatial/atmospheric-hd2d-lighting.ts',
+        'examples/spatial/emissive-vfx-lighting.ts',
+        'examples/lighting/radiance-rooms-next.ts',
       ].sort(),
     );
 

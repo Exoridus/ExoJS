@@ -175,6 +175,11 @@
       "types": "./dist/esm/spatial/animation/index.d.ts",
       "import": "./dist/esm/spatial/animation/index.js",
       "default": "./dist/esm/spatial/animation/index.js"
+    },
+    "./spatial/lighting": {
+      "types": "./dist/esm/spatial/lighting/index.d.ts",
+      "import": "./dist/esm/spatial/lighting/index.js",
+      "default": "./dist/esm/spatial/lighting/index.js"
     }
   },
   "imports": {
@@ -252,11 +257,13 @@
     "test:skips": "pnpm test --reporter=default --reporter=junit --outputFile.junit=./test-results/unit.junit.xml && tsx scripts/check-skipped-tests.ts",
     "test:skips:check": "tsx scripts/check-skipped-tests.ts",
     "test:skips:update-baseline": "tsx scripts/check-skipped-tests.ts --update-baseline",
-    "test:browser": "pnpm test:browser:webgl && pnpm test:browser:webgpu && pnpm test:browser:webgpu:media && pnpm test:browser:webgl:firefox && pnpm test:browser:webgpu:firefox && pnpm test:browser:webgpu:firefox:media && pnpm test:browser:webgpu:firefox:isolated && pnpm test:browser:build",
+    "test:browser": "pnpm test:browser:webgl && pnpm test:browser:webgl:lighting-visual && pnpm test:browser:webgpu && pnpm test:browser:webgpu:lighting-visual && pnpm test:browser:webgpu:media && pnpm test:browser:webgl:firefox && pnpm test:browser:webgpu:firefox && pnpm test:browser:webgpu:firefox:media && pnpm test:browser:webgpu:firefox:isolated && pnpm test:browser:build",
     "test:browser:webgl": "vitest run --project=browser-webgl-chromium",
+    "test:browser:webgl:lighting-visual": "vitest run --project=browser-webgl-lighting-visual",
     "test:browser:webgl:firefox": "vitest run --project=browser-webgl-firefox --project=browser-webgl-firefox-workloads",
     "test:browser:webgl:firefox:workloads": "vitest run --project=browser-webgl-firefox-workloads",
     "test:browser:webgpu": "vitest run --project=browser-webgpu",
+    "test:browser:webgpu:lighting-visual": "vitest run --project=browser-webgpu-lighting-visual",
     "test:browser:webgpu:media": "vitest run --project=browser-webgpu-media",
     "test:browser:webgpu:firefox": "vitest run --project=browser-webgpu-firefox",
     "test:browser:webgpu:firefox:stock": "vitest run --project=browser-webgpu-firefox-stock",
@@ -445,6 +452,18 @@
         "../../index.js",
         "../renderer-sdk.js",
         "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/spatial/lighting",
+      "path": "dist/esm/spatial/lighting/index.js",
+      "limit": "18 KB",
+      "gzip": true,
+      "ignore": [
+        "../../index.js",
+        "../../../index.js",
+        "../../renderer-sdk.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {

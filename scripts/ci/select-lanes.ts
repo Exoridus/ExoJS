@@ -80,6 +80,13 @@ const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...RUNTIME_MODULES, ...INDEPENDE
  */
 const isDocPath = (file: string): boolean => /\.mdx?$/.test(file) || /(^|\/)LICENSE$/.test(file);
 
+/** Example sources imported directly by the required native lighting captures. */
+export const LIGHTING_VISUAL_INPUTS: ReadonlySet<string> = new Set([
+  'examples/shared/advanced-lighting.ts',
+  'examples/shared/radiance-showcase.ts',
+  'examples/shared/runtime.ts',
+]);
+
 /**
  * Engine area: core runtime code, shared root tooling, and runtime-package CODE.
  * Gates the unit/coverage, package-build-and-verify and browser lanes.
@@ -95,6 +102,10 @@ const isEnginePath = (file: string): boolean => {
 
   if (isDocPath(file)) {
     return false;
+  }
+
+  if (LIGHTING_VISUAL_INPUTS.has(file)) {
+    return true;
   }
 
   // Core engine source, in-repo tests (incl. the browser/perf suites that import

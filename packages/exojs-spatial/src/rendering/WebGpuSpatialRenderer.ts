@@ -119,8 +119,21 @@ export class WebGpuSpatialRenderer {
       this._visibility = null;
     }
 
+    if (frame.illumination !== null) {
+      this._module(frame.illumination.shader);
+    }
+
     this._renderShadowPass(frame);
     this._renderMainPass(frame);
+
+    if (frame.illumination !== null) {
+      this._captureIllumination(frame);
+      frame.illumination.compose(this._backend, frame.view, frame.target);
+
+      if (frame.transparent.length > 0) {
+        this._renderMainPass(frame, true);
+      }
+    }
 
     if (frame.wboit.length > 0) {
       this._drawWeighted(frame);
@@ -212,7 +225,7 @@ export class WebGpuSpatialRenderer {
     );
   }
 
-  private _renderMainPass(frame: SpatialFrame): void {
+  private _renderMainPass(frame: SpatialFrame, transparentOnly = false): void {
     this._backend.passCoordinator.withChildPass(
       { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
       () => {
@@ -220,16 +233,37 @@ export class WebGpuSpatialRenderer {
           const pass = this._backend.passCoordinator.acquirePass().pass;
           this._viewport(pass, frame);
 
-          if (frame.clear !== null) {
-            this._drawClear(pass, frame);
+          if (!transparentOnly) {
+            if (frame.clear !== null) {
+              this._drawClear(pass, frame);
+            }
+
+            for (const run of frame.opaque) {
+              this._draw(pass, run, 'opaque', frame);
+            }
           }
+
+          if (transparentOnly || frame.illumination === null) {
+            for (const run of frame.transparent) {
+              this._draw(pass, run, 'transparent', frame);
+            }
+          }
+        });
+      },
+    );
+  }
+
+  private _captureIllumination(frame: SpatialFrame): void {
+    const target = frame.illumination!.target;
+    this._backend.passCoordinator.withChildPass(
+      { target, view: null, load: 'clear', clearColor: transparentBlack, stencil: StencilAttachmentMode.None },
+      () => {
+        this._backend.passCoordinator.withDepthWrites(() => {
+          const pass = this._backend.passCoordinator.acquirePass().pass;
+          this._viewport(pass, frame);
 
           for (const run of frame.opaque) {
-            this._draw(pass, run, 'opaque', frame);
-          }
-
-          for (const run of frame.transparent) {
-            this._draw(pass, run, 'transparent', frame);
+            this._draw(pass, run, 'capture', frame);
           }
         });
       },
@@ -733,11 +767,12 @@ export class WebGpuSpatialRenderer {
     return resource.module;
   }
 
-  private _pipeline(run: SpatialDrawRun, mode: DrawMode, target: RenderTexture): GPURenderPipeline {
+  private _pipeline(run: SpatialDrawRun, mode: DrawMode, frame: SpatialFrame): GPURenderPipeline {
+    const target = mode === 'shadow' ? this._shadow! : frame.target;
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
-    const shader = source.material.shader;
-    const samples = mode === 'wboit' ? 1 : this._backend.getRenderTargetSampleCount(target);
+    const shader = mode === 'capture' ? frame.illumination!.shader : source.material.shader;
+    const samples = mode === 'wboit' || mode === 'capture' ? 1 : this._backend.getRenderTargetSampleCount(target);
     const format = this._backend.getTextureFormat(target);
     const mask = this._layers.get(source)!.tableMask;
     const key = `${shader?.id ?? 0}/${mode}/${format}/${samples}/${source.cullMode}/${run.reflected ? 1 : 0}/${mask}`;
@@ -775,6 +810,9 @@ export class WebGpuSpatialRenderer {
       source.cullMode,
       run.reflected,
       `${shader?.label ?? 'spatial'}-${mode}`,
+      mode === 'capture'
+        ? frame.illumination!.target.attachments.map(attachment => ({ format: this._backend.getTextureFormat(attachment) }))
+        : undefined,
     );
     geometry.pipelines.set(key, pipeline);
     this._metrics.cachedPipelines++;
@@ -807,9 +845,11 @@ export class WebGpuSpatialRenderer {
 
       let sampler = defaultSampler;
       const options = prepared.textures.samplers?.[index];
+
       if (options != null) {
         const key = spatialSamplerKey(options, textureNonfilterable);
         sampler = this._samplers.get(key) ?? null;
+
         if (sampler === null) {
           sampler = this._device!.createSampler(spatialGpuSamplerDescriptor(options));
           this._samplers.set(key, sampler);
@@ -887,7 +927,7 @@ export class WebGpuSpatialRenderer {
     const resource = this._layers.get(source)!;
     const table = resource.tableGroup!;
     const material = this._materialGroup(run.layer, resource, mode, frame);
-    pass.setPipeline(this._pipeline(run, mode, mode === 'shadow' ? this._shadow! : frame.target));
+    pass.setPipeline(this._pipeline(run, mode, frame));
     this._dynamicOffset[0] = drawModeIndex[mode] * this._controlStride;
     const gpuVisibility = mode === 'shadow' ? run.layer.gpuShadow : run.layer.gpuMain;
     const selection = (mode === 'shadow' ? 2 : 0) + (run.reflected ? 1 : 0);

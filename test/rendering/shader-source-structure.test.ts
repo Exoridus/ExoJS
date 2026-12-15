@@ -47,6 +47,15 @@ interface ChunkRole {
  */
 const CHUNKS: ReadonlyMap<string, ChunkRole> = new Map([
   [
+    'captureSurface.frag',
+    {
+      opens: false,
+      entry: false,
+      reason:
+        'native spatial surface capture, composed after the native material shader with an entry wrapper by createSurfaceCaptureShader',
+    },
+  ],
+  [
     'transport-filter.frag',
     { opens: true, entry: false, reason: "the preamble the transport filters share; the walked textures' bindings are appended to it" },
   ],

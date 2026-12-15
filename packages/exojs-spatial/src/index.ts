@@ -30,6 +30,7 @@ export { createSpatialShaderSources, spatialShaderSources } from './rendering/sp
 export type { SpatialVisibilityProvider } from './rendering/spatialVisibility';
 export type { SpatialPreparationMetrics } from './scene/SpatialPreparation';
 export * from './SpatialEnvironment';
+export type { SpatialIllumination, SpatialIlluminationCapture } from './SpatialIllumination';
 export * from './SpatialRaycaster';
 export * from './SpatialRenderer';
 export * from './SpatialShader';

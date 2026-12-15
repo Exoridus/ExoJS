@@ -90,6 +90,7 @@
       "@codexo/exojs/spatial/pbr": ["./packages/exojs-spatial/src/pbr/index.ts"],
       "@codexo/exojs/spatial/animation": ["./packages/exojs-spatial/src/animation/index.ts"],
       "@codexo/exojs/spatial/gltf/formats": ["./packages/exojs-spatial/src/gltf/formats.ts"],
+      "@codexo/exojs/spatial/lighting": ["./packages/exojs-spatial/src/lighting/index.ts"],
       "@codexo/exojs/spatial": ["./packages/exojs-spatial/src/index.ts"],
       "@codexo/exojs/spatial/gpu": ["./packages/exojs-spatial/src/gpu.ts"],
       "@codexo/exojs/skeleton/spine": ["./packages/exojs-skeleton/src/spine.ts"],
@@ -101,6 +102,8 @@
       "@examples/vfx-scene": ["./examples/shared/vfx-scene.ts"],
       "@examples/spatial-showcase": ["./examples/shared/spatial-showcase.ts"],
       "@examples/wayfarer-animation": ["./examples/shared/wayfarer-animation.ts"],
+      "@examples/advanced-lighting": ["./examples/shared/advanced-lighting.ts"],
+      "@examples/radiance-showcase": ["./examples/shared/radiance-showcase.ts"],
       "@examples/terrain-noise": ["./examples/shared/terrain-noise.ts"],
       "@examples/gallery-transitions": ["./examples/shared/gallery-transitions.ts"]
     }

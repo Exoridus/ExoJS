@@ -197,6 +197,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     functionsTitle: 'Spatial glTF Formats Functions',
   },
   {
+    importPath: '@codexo/exojs/spatial/lighting',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/lighting/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/lighting/',
+  },
+  {
     importPath: '@codexo/exojs/vfx',
     subsystem: 'vfx',
     entryPoint: 'packages/exojs-vfx/src/index.ts',

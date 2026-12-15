@@ -97,7 +97,7 @@ it('resolves optional spatial imports through the same Core package tree as thei
 
   expect(imports['@codexo/exojs']).toBe('./vendor/exojs/esm/index.js?no-cache=1');
 
-  for (const subpath of ['spatial/gltf', 'spatial/gltf/formats', 'spatial/pbr', 'spatial/animation']) {
+  for (const subpath of ['spatial/gltf', 'spatial/gltf/formats', 'spatial/pbr', 'spatial/animation', 'spatial/lighting']) {
     const entry = pkg.exports[`./${subpath}`];
     expect(entry).toBeDefined();
     expect(imports[`@codexo/exojs/${subpath}`]).toBe(`${entry!.import.replace('./dist/', './vendor/exojs/')}?no-cache=1`);

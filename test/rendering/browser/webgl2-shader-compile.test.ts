@@ -62,6 +62,7 @@ import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSource
 import { particleGlShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
 import { spatialContentShaderSources, spatialDeformationShaderSources } from '../spatialContentShaderSources';
+import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
 
 // Core shaders plus extension-owned stages and chunks. A glob over `src/`
 // alone would miss particles, lighting, spatial materials and other modules.
@@ -116,6 +117,10 @@ const spatialProgramPairs: ReadonlyArray<readonly [string, string]> = [
   // The raw PBR fragment discovered by the glob has the native PBR vertex contract.
   ['spatial-pbr.vert', 'pbr.frag'],
   ...spatialContentShaderSources.map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]),
+  ['spatial.vert', 'captureSurface.frag'],
+  ['default-vertex.vert', 'rayMarch.frag'],
+  ['default-vertex.vert', 'visibilityBitmask.frag'],
+  ['compose.vert', 'compose.frag'],
 ];
 
 // These files have neither a directive nor an entry point. Compile their actual
@@ -174,6 +179,7 @@ const composedCascade = transportCascadeShader(cascadeUniforms);
 const composedGather = transportGatherShader(gatherUniforms);
 const composedNormalGather = transportGatherShader(gatherUniforms, true);
 const composedFragments: ReadonlyMap<string, string> = new Map([
+  ...Object.entries(spatialLightingShaderSources).map(([name, { glsl }]): [string, string] => [`${name}.frag`, glsl.fragment]),
   [
     'cascade-transport.frag',
     withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformSchema!)),

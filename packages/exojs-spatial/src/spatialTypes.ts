@@ -1,6 +1,7 @@
 import type { Color, RenderTexture, ScaleModes, Texture, WrapModes } from '@codexo/exojs';
 
 import type { Camera3D } from './Camera3D';
+import type { SpatialIllumination } from './SpatialIllumination';
 import type { TextureArray3D } from './TextureArray3D';
 
 export type TransparencyMode = 'opaque' | 'cutout' | 'sorted' | 'wboit';
@@ -21,6 +22,7 @@ export enum InstanceFlag {
 /** Normalized viewport inside the destination. Camera picking uses pixel viewports explicitly. */
 export interface SpatialRenderView {
   readonly camera: Camera3D;
+  readonly illumination?: SpatialIllumination | null;
   readonly viewport: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   readonly clear: Color | null;
 }

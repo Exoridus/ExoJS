@@ -62,6 +62,7 @@ const createMetrics = (): SpatialFrameMetrics => ({
   geometryUploadedBytes: 0,
   weightedExecution: 'disabled',
   shadowDrawCalls: 0,
+  illuminationCaptureDrawCalls: 0,
   opaqueDrawCalls: 0,
   transparentDrawCalls: 0,
   wboitCompositeDraws: 0,
@@ -288,6 +289,7 @@ const createMockWebGpuHarness = (limitOverrides: Partial<GPUSupportedLimits> = {
 const emptyFrame = (target: RenderTexture, layers: PreparedLayer[] = []): SpatialFrame => ({
   view: { camera: new Camera3D(), viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: null },
   target,
+  illumination: null,
   layers,
   opaque: [],
   transparent: [],

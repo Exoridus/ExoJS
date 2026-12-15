@@ -21,6 +21,7 @@ import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
 import type { Camera3D } from './Camera3D';
 import type { InstancedMesh3D } from './InstancedMesh3D';
 import type { SpatialEnvironment } from './SpatialEnvironment';
+import type { SpatialIlluminationCapture } from './SpatialIllumination';
 import type { SpatialRenderView, SpatialTextureBindingSet } from './spatialTypes';
 
 export type { SpatialFrameMetrics } from '#rendering/spatialRendering';
@@ -35,6 +36,7 @@ export class SpatialRenderer {
     geometryUploadedBytes: 0,
     weightedExecution: 'disabled',
     shadowDrawCalls: 0,
+    illuminationCaptureDrawCalls: 0,
     opaqueDrawCalls: 0,
     transparentDrawCalls: 0,
     wboitCompositeDraws: 0,
@@ -149,6 +151,7 @@ export class SpatialRenderer {
       m.clearDrawCalls =
       m.geometryUploadedBytes =
       m.shadowDrawCalls =
+      m.illuminationCaptureDrawCalls =
       m.opaqueDrawCalls =
       m.transparentDrawCalls =
       m.wboitCompositeDraws =
@@ -218,11 +221,14 @@ export class SpatialRenderer {
       this._clear[2] = this._clear[2]! * this._clear[3]!;
     }
 
+    const illumination = this._prepareIllumination(view, target, environment, layers);
+
     // This is a submission boundary, never a readback or a wait for GPU completion.
     this.backend.flushPending();
     const frame: SpatialFrame = {
       view,
       target,
+      illumination,
       layers: this._active,
       opaque: this._opaque,
       transparent: this._transparent,
@@ -254,6 +260,21 @@ export class SpatialRenderer {
       this.metrics.uniformUploadedBytes +
       this.metrics.textureUploadedBytes +
       this.metrics.gpuVisibilityUploadedBytes;
+  }
+
+  private _prepareIllumination(
+    view: SpatialRenderView,
+    target: RenderTexture,
+    environment: SpatialEnvironment,
+    layers: readonly InstancedMesh3D[],
+  ): SpatialIlluminationCapture | null {
+    const illumination = view.illumination?.prepare(this.backend, view, target, environment) ?? null;
+
+    if (illumination !== null && layers.some(layer => layer.material.shader !== null)) {
+      throw new TypeError('Spatial illumination requires the native material surface contract. Custom shaders are unsupported.');
+    }
+
+    return illumination;
   }
 
   /** @internal Reconcile the populations borrowed by a SpatialView's shared root. */

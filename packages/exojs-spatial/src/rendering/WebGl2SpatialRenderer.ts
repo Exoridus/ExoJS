@@ -129,6 +129,10 @@ export class WebGl2SpatialRenderer {
         }
       }
 
+      if (frame.illumination !== null) {
+        this._program(frame.illumination.shader);
+      }
+
       if (frame.uniforms[35]! > 0) {
         let shadowRecreated = false;
 
@@ -176,18 +180,68 @@ export class WebGl2SpatialRenderer {
             this._draw(run, 'opaque', frame);
           }
 
-          for (const run of frame.transparent) {
-            this._draw(run, 'transparent', frame);
+          if (frame.illumination === null) {
+            for (const run of frame.transparent) {
+              this._draw(run, 'transparent', frame);
+            }
           }
         },
       );
 
-      if (frame.wboit.length > 0) {
+      if (frame.illumination !== null) {
+        this._captureIllumination(frame);
+      } else if (frame.wboit.length > 0) {
         this._drawWeighted(frame);
       }
 
       this._backend.resolveRenderTarget(frame.target);
     }, 16);
+
+    if (frame.illumination !== null) {
+      frame.illumination.compose(this._backend, frame.view, frame.target);
+      this._backend.withNativeState(() => {
+        if (frame.transparent.length > 0) {
+          this._backend.passCoordinator.withChildPass(
+            { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+            () => {
+              this._viewport(frame);
+
+              for (const run of frame.transparent) {
+                this._draw(run, 'transparent', frame);
+              }
+            },
+          );
+        }
+
+        if (frame.wboit.length > 0) {
+          this._drawWeighted(frame);
+        }
+
+        this._backend.resolveRenderTarget(frame.target);
+      }, 16);
+    }
+  }
+
+  private _captureIllumination(frame: SpatialFrame): void {
+    const gl = this._backend.context;
+    const target = frame.illumination!.target;
+    this._backend.passCoordinator.withChildPass(
+      { target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+      () => {
+        gl.disable(gl.SCISSOR_TEST);
+        gl.depthMask(true);
+        gl.colorMask(true, true, true, true);
+        gl.clearDepth(1);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        this._viewport(frame);
+
+        for (const run of frame.opaque) {
+          this._draw(run, 'capture', frame);
+        }
+      },
+    );
+    this._backend.resolveRenderTarget(target);
   }
 
   public disposeLayer(source: InstancedMesh3D): void {
@@ -649,7 +703,7 @@ export class WebGl2SpatialRenderer {
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
     const layer = this._layers.get(source)!;
-    const program = this._programs.get(source.material.shader)!;
+    const program = this._programs.get(mode === 'capture' ? frame.illumination!.shader : source.material.shader)!;
     const textures = run.layer.textures;
     gl.useProgram(program.program);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
