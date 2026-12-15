@@ -19,8 +19,8 @@ export interface EffectLayerCheckpoint {
 }
 
 /** An instance-owned layer; node is an ordinary native render node. */
-export interface EffectLayerRuntime {
-  readonly node: RenderNode;
+export interface EffectLayerRuntime<N = RenderNode> {
+  readonly node: N;
   readonly complete: boolean;
   /** The device this layer simulates on, if any; seeking rebuilds replayable layers on it. */
   readonly device?: GPUDevice | null;
@@ -37,6 +37,8 @@ export interface EffectLayerRuntime {
   execute?(backend: RenderBackend): void;
   /** Called only for authored bindings/tracks; native properties retain their own ownership. */
   set(property: EffectProperty, value: EffectParameterValue): void;
+  /** Route an explicitly named gameplay trigger to this active layer. */
+  trigger?(event: string): boolean;
   destroy(): void;
 }
 

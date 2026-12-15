@@ -1,0 +1,101 @@
+{
+  "title": "GltfComponentType",
+  "description": "",
+  "symbol": "GltfComponentType",
+  "kind": "type",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/gltf",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { GltfComponentType } from '@codexo/exojs/spatial/gltf'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "GltfComponentType",
+          "signature": "5120 | 5121 | 5122 | 5123 | 5125 | 5126",
+          "signatureTokens": [
+            {
+              "text": "5120",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "5121",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "5122",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "5123",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "5125",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "5126",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/gltf/GltfAccessor.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/gltf/GltfAccessor.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/gltf/GltfAccessor.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/gltf/GltfAccessor.ts"
+}

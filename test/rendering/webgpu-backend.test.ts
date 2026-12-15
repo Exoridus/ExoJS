@@ -164,47 +164,54 @@ const createMockWebGpuEnvironment = (): MockWebGpuEnvironment => {
   const createSampler = vi.fn(() => ({}) as GPUSampler);
   const buffers: Array<{ destroy: MockInstance }> = [];
   const textures: Array<{ destroy: MockInstance; createView: MockInstance }> = [];
-  let _resolveLost: ((info: GPUDeviceLostInfo) => void) | null = null;
-  const lostPromise = new Promise<GPUDeviceLostInfo>(resolve => {
-    _resolveLost = resolve;
-  });
+  let loseCurrentDevice: ((info: GPUDeviceLostInfo) => void) | null = null;
 
   const simulateDeviceLost = (info: Partial<GPUDeviceLostInfo> = {}): void => {
-    _resolveLost?.({
+    loseCurrentDevice?.({
       reason: 'unknown' as GPUDeviceLostReason,
       message: 'simulated device loss',
       ...info,
     } as GPUDeviceLostInfo);
   };
 
-  // Mirrors the platform contract: destroying a device resolves its `lost`
-  // promise with reason `'destroyed'`, which is what distinguishes an
-  // intentional teardown from a driver-side loss.
-  const destroyDevice = vi.fn(() => {
-    _resolveLost?.({ reason: 'destroyed' as GPUDeviceLostReason, message: 'device destroyed' } as GPUDeviceLostInfo);
-  });
-  const device = {
-    destroy: destroyDevice,
-    createShaderModule: vi.fn(() => ({}) as GPUShaderModule),
-    createBindGroupLayout,
-    createPipelineLayout: vi.fn(() => ({}) as GPUPipelineLayout),
-    createBindGroup: vi.fn(() => ({}) as GPUBindGroup),
-    createRenderPipeline,
-    createCommandEncoder: vi.fn(() => encoder as unknown as GPUCommandEncoder),
-    createBuffer: vi.fn(() => {
-      const buffer = {
-        destroy: vi.fn(),
-      };
+  const destroyDevice = vi.fn();
 
-      buffers.push(buffer);
+  const createDevice = (): GPUDevice => {
+    // A replacement device has its own pending loss promise, even after the previous device is lost.
+    let resolveLost!: (info: GPUDeviceLostInfo) => void;
+    const lost = new Promise<GPUDeviceLostInfo>(resolve => {
+      resolveLost = resolve;
+    });
 
-      return buffer as unknown as GPUBuffer;
-    }),
-    createTexture,
-    createSampler,
-    lost: lostPromise,
-    queue,
-  } as unknown as GPUDevice;
+    loseCurrentDevice = resolveLost;
+
+    return {
+      destroy: () => {
+        destroyDevice();
+        resolveLost({ reason: 'destroyed', message: 'device destroyed' } as GPUDeviceLostInfo);
+      },
+      createShaderModule: vi.fn(() => ({}) as GPUShaderModule),
+      createBindGroupLayout,
+      createPipelineLayout: vi.fn(() => ({}) as GPUPipelineLayout),
+      createBindGroup: vi.fn(() => ({}) as GPUBindGroup),
+      createRenderPipeline,
+      createCommandEncoder: vi.fn(() => encoder as unknown as GPUCommandEncoder),
+      createBuffer: vi.fn(() => {
+        const buffer = {
+          destroy: vi.fn(),
+        };
+
+        buffers.push(buffer);
+
+        return buffer as unknown as GPUBuffer;
+      }),
+      createTexture,
+      createSampler,
+      lost,
+      queue,
+    } as unknown as GPUDevice;
+  };
+
   const context = {
     configure: vi.fn(),
     unconfigure: vi.fn(),
@@ -219,7 +226,7 @@ const createMockWebGpuEnvironment = (): MockWebGpuEnvironment => {
     requestAdapter: vi.fn(
       async () =>
         ({
-          requestDevice: vi.fn(async () => device),
+          requestDevice: vi.fn(async () => createDevice()),
         }) as unknown as GPUAdapter,
     ),
     getPreferredCanvasFormat: vi.fn(() => 'bgra8unorm' as GPUTextureFormat),
@@ -492,6 +499,8 @@ describe('WebGpuBackend', () => {
     Object.defineProperty(device, 'createRenderPipelineAsync', {
       value: vi.fn(() => new Promise<GPURenderPipeline>(resolve => pending.push(() => resolve({} as GPURenderPipeline)))),
     });
+    vi.mocked(adapter.requestDevice).mockResolvedValueOnce(device);
+    vi.mocked(navigator.gpu.requestAdapter).mockResolvedValueOnce(adapter);
 
     const manager = new WebGpuBackend({ canvas: environment.canvas, options: {} } as Application);
 
@@ -2774,6 +2783,7 @@ describe('WebGpuBackend', () => {
 
       await manager.initialize();
 
+      const lostDevice = manager.device;
       const restored = vi.fn();
 
       manager.onDeviceRestored.add(restored);
@@ -2788,6 +2798,7 @@ describe('WebGpuBackend', () => {
       );
 
       expect(manager.deviceLost).toBe(false);
+      expect(manager.device).not.toBe(lostDevice);
     } finally {
       manager?.destroy();
       environment.restore();
@@ -2820,7 +2831,7 @@ describe('WebGpuBackend', () => {
     }
   });
 
-  test('destroy drops an open render pass instead of leaving it on the coordinator', async () => {
+  test('destroy discards pending draw work and the open render pass', async () => {
     const environment = createMockWebGpuEnvironment();
 
     try {
@@ -2837,16 +2848,22 @@ describe('WebGpuBackend', () => {
 
       await manager.initialize();
 
-      // A renderer switch no longer ends the pass, so destroy() can be reached
-      // with one open - which used to be impossible, because switching to a
-      // null renderer ended it.
+      const renderer = createCustomRenderer<CustomDrawableA>();
+
+      manager.rendererRegistry.registerRenderer(CustomDrawableA, renderer);
+      manager.draw(new CustomDrawableA());
       manager.passCoordinator.acquirePass();
+
+      const submissions = vi.mocked(environment.queue.submit).mock.calls.length;
 
       expect(manager.passCoordinator.hasActivePass).toBe(true);
 
       manager.destroy();
 
       expect(manager.passCoordinator.hasActivePass).toBe(false);
+      expect(renderer.flush).not.toHaveBeenCalled();
+      expect(renderer.disconnect).toHaveBeenCalledTimes(1);
+      expect(environment.queue.submit).toHaveBeenCalledTimes(submissions);
     } finally {
       environment.restore();
     }

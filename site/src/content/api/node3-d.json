@@ -1,6 +1,6 @@
 {
   "title": "Node3D",
-  "description": "Spatial hierarchy node, independent of the compact 2D scene graph. Child insertion/removal is constant-time. Transform mutations do not walk descendants.",
+  "description": "Spatial hierarchy node, independent of the compact 2D scene graph. Child links update in constant time. Change propagation visits ancestors, never descendants.",
   "symbol": "Node3D",
   "kind": "class",
   "subsystem": "spatial",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Spatial hierarchy node, independent of the compact 2D scene graph. Child insertion/removal is constant-time. Transform mutations do not walk descendants."
+        "Spatial hierarchy node, independent of the compact 2D scene graph. Child links update in constant time. Change propagation visits ancestors, never descendants."
       ],
       "importLine": "import { Node3D } from '@codexo/exojs/spatial'",
       "sourceLink": null

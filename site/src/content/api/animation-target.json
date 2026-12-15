@@ -6,10 +6,10 @@
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
-    "methods": 2,
+    "methods": 3,
     "properties": 1,
     "events": 0
   },
@@ -60,6 +60,141 @@
           "params": [],
           "returnType": "void",
           "description": "Called after the system's evaluators wrote their poses, before controller events are dispatched. Shared targets are finalized once per pass. Manual controller updates and evaluations call this immediately. Derive world transforms and attached nodes here so events observe the final pose."
+        },
+        {
+          "name": "animationLayerBlending",
+          "signature": "animationLayerBlending?(pose: AnimationPose, current: Float64Array, values: Float64Array, weights: Float64Array, additive: boolean): void",
+          "signatureTokens": [
+            {
+              "text": "animationLayerBlending",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "pose",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationPose",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "current",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float64Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "values",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float64Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "weights",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float64Array",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "additive",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "pose",
+              "type": "AnimationPose",
+              "optional": false
+            },
+            {
+              "name": "current",
+              "type": "Float64Array",
+              "optional": false
+            },
+            {
+              "name": "values",
+              "type": "Float64Array",
+              "optional": false
+            },
+            {
+              "name": "weights",
+              "type": "Float64Array",
+              "optional": false
+            },
+            {
+              "name": "additive",
+              "type": "boolean",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Optional preparation for coupled numeric channels, such as a quaternion. Called before the ordinary layer fold. current is the pose below the layer; values contains weighted contribution sums, and weights their totals. A target may normalize or align its channel groups in current and values. It must not change weights, bind channels, or retain these borrowed arrays. Targets without this hook keep the scalar blend path."
         },
         {
           "name": "resolveAnimationChannel",

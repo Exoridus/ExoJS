@@ -184,6 +184,7 @@ const makeWebGl2Backend = (): RenderBackend & WebGl2Backend => {
   return {
     backendType: RenderBackendType.WebGl2,
     onContextLost,
+    _onDestroy: new Signal(),
     stats,
     context: gl,
     get renderTarget() {

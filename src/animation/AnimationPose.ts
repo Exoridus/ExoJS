@@ -39,6 +39,15 @@ export interface AnimationTarget {
   /** The channel for `path`, or `undefined` to fall back to property-path resolution. */
   resolveAnimationChannel(path: string): AnimationChannel | undefined;
   /**
+   * Optional preparation for coupled numeric channels, such as a quaternion.
+   * Called before the ordinary layer fold. `current` is the pose below the
+   * layer; `values` contains weighted contribution sums, and `weights` their
+   * totals. A target may normalize or align its channel groups in `current`
+   * and `values`. It must not change weights, bind channels, or retain these
+   * borrowed arrays. Targets without this hook keep the scalar blend path.
+   */
+  animationLayerBlending?(pose: AnimationPose, current: Float64Array, values: Float64Array, weights: Float64Array, additive: boolean): void;
+  /**
    * Called after the system's evaluators wrote their poses, before controller
    * events are dispatched. Shared targets are finalized once per pass.
    * Manual controller updates and evaluations call this immediately. Derive
@@ -169,8 +178,11 @@ export class AnimationPose {
   private _discreteWritten: unknown[] = [];
   private _discreteSet = new Uint8Array(0);
   private _additive = false;
+  private readonly _blendLayer: AnimationTarget['animationLayerBlending'];
 
-  public constructor(public readonly target: object) {}
+  public constructor(public readonly target: object) {
+    this._blendLayer = (target as Partial<AnimationTarget>).animationLayerBlending?.bind(target);
+  }
 
   /** Number of channels resolved so far. Grows as sources bind. */
   public get size(): number {
@@ -261,6 +273,15 @@ export class AnimationPose {
     return this._channels[index]!.kind === 'discrete' ? this._discreteCurrent[index] : this._current[index];
   }
 
+  /**
+   * Weighted numeric contribution sum in the current layer, or `undefined`
+   * before a contribution. Coupled sources can align subsequent contributions
+   * to the same layer instead of to a previous frame's finalized target.
+   */
+  public getLayerContribution(index: number): number | undefined {
+    return this._weight[index]! > 0 ? this._value[index] : undefined;
+  }
+
   /** @internal Reset every channel to its rest value. */
   public _begin(): void {
     const count = this._channels.length;
@@ -287,6 +308,8 @@ export class AnimationPose {
    */
   public _endLayer(weight: number, mask: Float32Array | null): void {
     const count = this._channels.length;
+
+    this._blendLayer?.(this, this._current, this._value, this._weight, this._additive);
 
     for (let i = 0; i < count; i++) {
       const effective = mask === null ? weight : weight * mask[i]!;

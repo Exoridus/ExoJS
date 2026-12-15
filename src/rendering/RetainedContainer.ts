@@ -109,6 +109,16 @@ export class RetainedContainer extends Container {
     }
   }
 
+  protected override _onChildListChanged(): void {
+    super._onChildListChanged();
+
+    if (this._children.length === 0 && !this._destroying) {
+      this._fragmentView = null;
+      this._fragmentViewUpdateId = -1;
+      this._fragment.dispose();
+    }
+  }
+
   /**
    * The boundary is ALWAYS engaged: a deep barrier now pushes
    * only its own direct-child branch out of the group via
@@ -425,18 +435,27 @@ export class RetainedContainer extends Container {
 
     const viewReadVersion = builder._viewReadVersion;
 
-    for (let index = 0; index < this._children.length; index++) {
-      // In-bounds: index < length.
-      this._children[index]!.collect(builder, index);
+    try {
+      for (let index = 0; index < this._children.length; index++) {
+        // In-bounds: index < length.
+        this._children[index]!.collect(builder, index);
+      }
+    } catch (error) {
+      // The previous capture is already stale (this frame failed its key), so
+      // a failed collect must not leave it holding the old subtree.
+      this._releaseCapture();
+
+      throw error;
     }
 
     if (__DEV__) {
       this._trackRetention(invalidated);
     }
 
+    this._fragmentView = null;
+    this._fragmentViewUpdateId = -1;
+
     if (!suppressCapture) {
-      this._fragmentView = builder._viewReadVersion === viewReadVersion ? null : view;
-      this._fragmentViewUpdateId = view.updateId;
       this._fragment.capture(
         this._contentRevision,
         this._structureRevision,
@@ -444,7 +463,16 @@ export class RetainedContainer extends Container {
         builder._peekCurrentScopeEntries(),
         builder._peekCurrentScopeEntryCount(),
       );
+      this._fragmentView = builder._viewReadVersion === viewReadVersion ? null : view;
+      this._fragmentViewUpdateId = view.updateId;
     }
+  }
+
+  /** Drop the capture and its view key; pooled records and the GPU bundle stay for reuse. */
+  private _releaseCapture(): void {
+    this._fragment.invalidate();
+    this._fragmentView = null;
+    this._fragmentViewUpdateId = -1;
   }
 
   /**
@@ -518,6 +546,8 @@ export class RetainedContainer extends Container {
       } catch (error) {
         (errors ??= []).push(error);
       }
+
+      this._fragmentView = null;
 
       this._groupAggregate.destroy();
       this._renderGroupAggregate?.destroy();

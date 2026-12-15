@@ -18,6 +18,7 @@ export { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } fr
 export { Drawable } from '#rendering/Drawable';
 export type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
 export type { MaterialKey } from '#rendering/material/MaterialKey';
+export { observeNativeBackendLifetime } from '#rendering/observeNativeBackendLifetime';
 export type { RenderPassCoordinator, RenderPassCoordinatorHost } from '#rendering/pass/RenderPassCoordinator';
 export type { RenderPassDescriptor, RenderPassLoad } from '#rendering/pass/RenderPassDescriptor';
 export { StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';

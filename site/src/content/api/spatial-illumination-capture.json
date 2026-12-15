@@ -1,0 +1,249 @@
+{
+  "title": "SpatialIlluminationCapture",
+  "description": "A lighting-owned capture, executed with the existing opaque selection and shadow resources.",
+  "symbol": "SpatialIlluminationCapture",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 2,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A lighting-owned capture, executed with the existing opaque selection and shadow resources."
+      ],
+      "importLine": "import { SpatialIlluminationCapture } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "compose",
+          "signature": "compose(backend: WebGl2Backend | WebGpuBackend, view: SpatialRenderView, destination: RenderTexture): void",
+          "signatureTokens": [
+            {
+              "text": "compose",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGl2Backend",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "WebGpuBackend",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "view",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialRenderView",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "destination",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "WebGl2Backend | WebGpuBackend",
+              "optional": false
+            },
+            {
+              "name": "view",
+              "type": "SpatialRenderView",
+              "optional": false
+            },
+            {
+              "name": "destination",
+              "type": "RenderTexture",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Runs after opaque capture and before transparent rendering. Must preserve the destination depth."
+        },
+        {
+          "name": "shaderFor",
+          "signature": "shaderFor?(shader: SpatialShader): SpatialShader",
+          "signatureTokens": [
+            {
+              "text": "shaderFor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shader",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialShader",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialShader",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "shader",
+              "type": "SpatialShader",
+              "optional": false
+            }
+          ],
+          "returnType": "SpatialShader",
+          "description": "Resolve the matching surface capture variant for a material shader."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "shader",
+          "signature": "shader: SpatialShader",
+          "signatureTokens": [
+            {
+              "text": "shader",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialShader",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Uses the native scene, instance, texture and shadow bindings. GL uses main; WGSL uses vertexMain and surfaceFragmentMain. Vertex deformation, alpha rejection and surface orientation must agree with the ordinary opaque pass."
+        },
+        {
+          "name": "target",
+          "signature": "target: MultiRenderTarget",
+          "signatureTokens": [
+            {
+              "text": "target",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MultiRenderTarget",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Lighting-owned single-sample color attachments and depth, matching the destination's pixel extent."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/SpatialIllumination.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/SpatialIllumination.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/SpatialIllumination.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/SpatialIllumination.ts"
+}

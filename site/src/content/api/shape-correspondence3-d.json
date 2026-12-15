@@ -1,0 +1,422 @@
+{
+  "title": "ShapeCorrespondence3D",
+  "description": "Immutable fixed-count pairing of two spatial point distributions. Spatial pairing normalizes each shape's bounds and sorts ten-bit-per-axis Morton keys in O(n log n), using original indices to break ties. It approximates nearby neighborhoods, not a globally minimal-distance assignment. Preparation is reusable and its index mapping can be serialized independently of a particle population.",
+  "symbol": "ShapeCorrespondence3D",
+  "kind": "class",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 9,
+  "counts": {
+    "constructors": 1,
+    "methods": 4,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Immutable fixed-count pairing of two spatial point distributions.",
+        "Spatial pairing normalizes each shape's bounds and sorts ten-bit-per-axis Morton keys in O(n log n), using original indices to break ties. It approximates nearby neighborhoods, not a globally minimal-distance assignment. Preparation is reusable and its index mapping can be serialized independently of a particle population."
+      ],
+      "importLine": "import { ShapeCorrespondence3D } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(source: ParticleShape3D, target: ParticleShape3D, options?: ShapeCorrespondenceOptions3D): ShapeCorrespondence3D",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCorrespondenceOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCorrespondence3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "ParticleShape3D",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "ParticleShape3D",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ShapeCorrespondenceOptions3D",
+              "optional": true
+            }
+          ],
+          "returnType": "ShapeCorrespondence3D",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "copySourceIndices",
+          "signature": "copySourceIndices(): Uint32Array",
+          "signatureTokens": [
+            {
+              "text": "copySourceIndices",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint32Array",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "Uint32Array",
+          "description": ""
+        },
+        {
+          "name": "copyTargetIndices",
+          "signature": "copyTargetIndices(): Uint32Array",
+          "signatureTokens": [
+            {
+              "text": "copyTargetIndices",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint32Array",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "Uint32Array",
+          "description": ""
+        },
+        {
+          "name": "toJSON",
+          "signature": "toJSON(): ShapeCorrespondenceData3D",
+          "signatureTokens": [
+            {
+              "text": "toJSON",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCorrespondenceData3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "ShapeCorrespondenceData3D",
+          "description": ""
+        },
+        {
+          "name": "fromJSON",
+          "signature": "fromJSON(source: ParticleShape3D, target: ParticleShape3D, data: unknown): ShapeCorrespondence3D",
+          "signatureTokens": [
+            {
+              "text": "fromJSON",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "data",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCorrespondence3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "ParticleShape3D",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "ParticleShape3D",
+              "optional": false
+            },
+            {
+              "name": "data",
+              "type": "unknown",
+              "optional": false
+            }
+          ],
+          "returnType": "ShapeCorrespondence3D",
+          "description": "Restores cached indices without sorting. Shape identity/content remains the asset owner's responsibility."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "count",
+          "signature": "count: number",
+          "signatureTokens": [
+            {
+              "text": "count",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "source",
+          "signature": "source: ParticleShape3D",
+          "signatureTokens": [
+            {
+              "text": "source",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "strategy",
+          "signature": "strategy: ShapeCorrespondenceStrategy3D",
+          "signatureTokens": [
+            {
+              "text": "strategy",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCorrespondenceStrategy3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "target",
+          "signature": "target: ParticleShape3D",
+          "signatureTokens": [
+            {
+              "text": "target",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/spatial/ShapeCorrespondence3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/spatial/ShapeCorrespondence3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/spatial/ShapeCorrespondence3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/spatial/ShapeCorrespondence3D.ts"
+}

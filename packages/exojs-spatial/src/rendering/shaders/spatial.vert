@@ -30,6 +30,8 @@ layout(location = 2) in vec2 a_uv;
 layout(location = 3) in vec4 a_color;
 layout(location = 4) in uint a_instanceIndex;
 
+// #exo-spatial-vertex-declarations
+
 out vec3 v_worldPos;
 out vec3 v_normal;
 out vec2 v_uv;
@@ -51,20 +53,46 @@ vec3 normalizeSpatial(vec3 value, vec3 fallback) {
   return scaled * inversesqrt(dot(scaled, scaled));
 }
 
-mat3 spatialNormalMatrix(mat3 matrix) {
-  vec3 largest = max(max(abs(matrix[0]), abs(matrix[1])), abs(matrix[2]));
-  float maximum = max(max(largest.x, largest.y), largest.z);
-  if (maximum == 0.0) { return mat3(0.0); }
-  mat3 scaled = matrix / maximum;
+float spatialMaximum(vec3 value) {
+  return max(max(abs(value.x), abs(value.y)), abs(value.z));
+}
+
+vec3 spatialColumn(vec3 value) {
+  float maximum = spatialMaximum(value);
+  if (maximum == 0.0) { return vec3(0.0); }
+  return value / maximum;
+}
+
+float spatialAxisOffset(float position, vec3 axis) {
+  float maximum = spatialMaximum(axis);
+  if (maximum == 0.0) { return 0.0; }
+  return (position * maximum) * length(axis / maximum);
+}
+
+vec3 spatialNormal(mat3 matrix, vec3 normal) {
+  vec3 scales = vec3(spatialMaximum(matrix[0]), spatialMaximum(matrix[1]), spatialMaximum(matrix[2]));
+  mat3 scaled = mat3(spatialColumn(matrix[0]), spatialColumn(matrix[1]), spatialColumn(matrix[2]));
   vec3 c0 = cross(scaled[1], scaled[2]);
   vec3 c1 = cross(scaled[2], scaled[0]);
   vec3 c2 = cross(scaled[0], scaled[1]);
   float orientation = dot(scaled[0], c0) < 0.0 ? -1.0 : 1.0;
-  // Inverse-transpose direction without dividing by a tiny determinant.
-  return mat3(c0, c1, c2) * orientation;
+  vec3 weights = normalizeSpatial(normal, vec3(0.0));
+  if (all(greaterThan(scales, vec3(0.0)))) {
+    // Scale only participating inverse-transpose columns; unused tiny axes
+    // must not erase a valid normal through a common underflowing cofactor.
+    float reference = max(max(scales.x, scales.y), scales.z);
+    if (weights.x != 0.0) { reference = min(reference, scales.x); }
+    if (weights.y != 0.0) { reference = min(reference, scales.y); }
+    if (weights.z != 0.0) { reference = min(reference, scales.z); }
+    weights *= vec3(reference) / max(scales, vec3(reference));
+  }
+  return normalizeSpatial((c0 * weights.x + c1 * weights.y + c2 * weights.z) * orientation, vec3(0.0, 1.0, 0.0));
 }
 
 void main() {
+  vec3 spatialPosition = a_position;
+  vec3 vertexNormal = a_normal;
+  // #exo-spatial-vertex-deformation
   int slot = int(a_instanceIndex);
   vec4 r0 = fetchInstTexel(slot, 0);
   vec4 r1 = fetchInstTexel(slot, 1);
@@ -78,11 +106,9 @@ void main() {
   vec3 worldNormal;
 
   vec3 instOrigin = vec3(r0.w, r1.w, r2.w);
-  float orientation = dot(r0.xyz, cross(r1.xyz, r2.xyz)) < 0.0 ? -1.0 : 1.0;
-  float sx = length(r0.xyz) * orientation;
-  float sy = length(r1.xyz);
+  float orientation = dot(spatialColumn(r0.xyz), cross(spatialColumn(r1.xyz), spatialColumn(r2.xyz))) < 0.0 ? -1.0 : 1.0;
   float roll = float(flags >> 6) * (6.283185307179586 / 65536.0);
-  vec2 scaledPosition = a_position.xy * vec2(sx, sy);
+  vec2 scaledPosition = vec2(spatialAxisOffset(spatialPosition.x, r0.xyz) * orientation, spatialAxisOffset(spatialPosition.y, r1.xyz));
   vec2 billboardPosition = vec2(cos(roll) * scaledPosition.x - sin(roll) * scaledPosition.y,
     sin(roll) * scaledPosition.x + cos(roll) * scaledPosition.y);
 
@@ -105,10 +131,9 @@ void main() {
     worldNormal = (cLen > 1e-4) ? (toCam / cLen) : vec3(0.0, 1.0, 0.0);
   } else {
     mat3 m3 = mat3(r0.xyz, r1.xyz, r2.xyz);
-    worldPos = m3 * a_position + instOrigin;
+    worldPos = m3 * spatialPosition + instOrigin;
     // Cofactor / inverse-transpose for non-uniform scale & reflections
-    vec3 transformedNormal = spatialNormalMatrix(m3) * a_normal;
-    worldNormal = normalizeSpatial(transformedNormal, vec3(0.0, 1.0, 0.0));
+    worldNormal = spatialNormal(m3, vertexNormal);
   }
 
   v_worldPos = worldPos;

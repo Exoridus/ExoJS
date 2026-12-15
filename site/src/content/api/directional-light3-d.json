@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 11,
   "counts": {
     "constructors": 1,
     "methods": 0,
-    "properties": 7,
+    "properties": 10,
     "events": 0
   },
   "sections": [
@@ -175,6 +175,27 @@
           "description": ""
         },
         {
+          "name": "shadowDistance",
+          "signature": "shadowDistance: number",
+          "signatureTokens": [
+            {
+              "text": "shadowDistance",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Distance from shadowTarget toward the light. The shadow volume does not follow a camera."
+        },
+        {
           "name": "shadowExtent",
           "signature": "shadowExtent: number",
           "signatureTokens": [
@@ -194,6 +215,48 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "shadowFar",
+          "signature": "shadowFar: number",
+          "signatureTokens": [
+            {
+              "text": "shadowFar",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "shadowNear",
+          "signature": "shadowNear: number",
+          "signatureTokens": [
+            {
+              "text": "shadowNear",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Light-view clipping distances; lateral coverage is controlled separately by shadowExtent."
         },
         {
           "name": "shadows",

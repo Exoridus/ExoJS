@@ -86,7 +86,13 @@
       "@codexo/exojs/vfx/formats": ["./packages/exojs-vfx/src/formats/index.ts"],
       "@codexo/exojs/vfx/lighting": ["./packages/exojs-vfx/src/lighting/index.ts"],
       "@codexo/exojs/vfx": ["./packages/exojs-vfx/src/index.ts"],
+      "@codexo/exojs/spatial/gltf": ["./packages/exojs-spatial/src/gltf/index.ts"],
+      "@codexo/exojs/spatial/pbr": ["./packages/exojs-spatial/src/pbr/index.ts"],
+      "@codexo/exojs/spatial/animation": ["./packages/exojs-spatial/src/animation/index.ts"],
+      "@codexo/exojs/spatial/gltf/formats": ["./packages/exojs-spatial/src/gltf/formats.ts"],
+      "@codexo/exojs/spatial/lighting": ["./packages/exojs-spatial/src/lighting/index.ts"],
       "@codexo/exojs/spatial": ["./packages/exojs-spatial/src/index.ts"],
+      "@codexo/exojs/spatial/gpu": ["./packages/exojs-spatial/src/gpu.ts"],
       "@codexo/exojs/skeleton/spine": ["./packages/exojs-skeleton/src/spine.ts"],
       "@codexo/exojs/skeleton/formats": ["./packages/exojs-skeleton/src/formats.ts"],
       "@codexo/exojs/skeleton": ["./packages/exojs-skeleton/src/index.ts"],
@@ -95,6 +101,9 @@
       "@examples/graphics-lab": ["./examples/shared/graphics-lab.ts"],
       "@examples/vfx-scene": ["./examples/shared/vfx-scene.ts"],
       "@examples/spatial-showcase": ["./examples/shared/spatial-showcase.ts"],
+      "@examples/wayfarer-animation": ["./examples/shared/wayfarer-animation.ts"],
+      "@examples/advanced-lighting": ["./examples/shared/advanced-lighting.ts"],
+      "@examples/radiance-showcase": ["./examples/shared/radiance-showcase.ts"],
       "@examples/terrain-noise": ["./examples/shared/terrain-noise.ts"],
       "@examples/gallery-transitions": ["./examples/shared/gallery-transitions.ts"]
     }

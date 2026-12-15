@@ -73,6 +73,7 @@ import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
 import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
+import spatialVisibilityWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/spatialVisibility.wgsl';
 import spatialViewportClearWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
 import spatialCompositeWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
 import { spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
@@ -88,6 +89,8 @@ import {
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleWgslShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
+import { spatialContentShaderSources } from '../spatialContentShaderSources';
+import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
 import { particleFieldShaderSources, vfxShaderSources } from '../vfxShaderSources';
 
 interface ShaderEntry {
@@ -107,6 +110,7 @@ const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTA
 const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 const shaders: readonly ShaderEntry[] = [
+  ...Object.entries(spatialLightingShaderSources).map(([name, { wgsl }]) => ({ name: `spatial lighting ${name}`, source: wgsl })),
   ...particleWgslShaderSources,
   ...particleFieldShaderSources,
   ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),
@@ -120,8 +124,10 @@ const shaders: readonly ShaderEntry[] = [
   // The scene module includes the native color helpers and every material pass;
   // clear and weighted composition are the renderer's two other fixed modules.
   { name: 'WebGpuSpatialRenderer (scene, shadows and weighted transparency)', source: spatialShaderSources.gpu },
+  ...spatialContentShaderSources.map(({ name, wgsl }) => ({ name: `WebGpuSpatialRenderer (${name})`, source: wgsl })),
   { name: 'WebGpuSpatialRenderer (viewport clear)', source: spatialViewportClearWgsl },
   { name: 'WebGpuSpatialRenderer (weighted composite)', source: spatialCompositeWgsl },
+  { name: 'WebGpuSpatialVisibility (reset and compaction)', source: spatialVisibilityWgsl },
   ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
     ({ name, wgsl }) => ({ name, source: wgsl }),
   ),

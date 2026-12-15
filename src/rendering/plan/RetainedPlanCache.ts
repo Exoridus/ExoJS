@@ -8,6 +8,7 @@ import {
   copyRetainedDrawData,
   type MutableRetainedDrawData,
   releasePooledDrawables,
+  releaseUnusedPooledDrawables,
   type RetainedDrawData,
   RetainedRecordPool,
 } from './RetainedRecordPool';
@@ -161,6 +162,7 @@ export class RetainedPlanCache {
     backend: RenderBackend,
     view: View,
   ): void {
+    releaseUnusedPooledDrawables(this._slotPool);
     this._contentRevision = contentRevision;
     this._structureRevision = structureRevision;
     this._transformRevision = transformRevision;
@@ -174,7 +176,7 @@ export class RetainedPlanCache {
   public invalidate(): void {
     releasePooledDrawables(this._slotPool);
     this._view = null;
+    this._backend = null;
     this._hasCapture = false;
-    this._slotPool.rewind();
   }
 }

@@ -1,0 +1,58 @@
+{
+  "title": "Spatial GPU Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/spatial/gpu.",
+  "symbol": "Spatial GPU Functions",
+  "kind": "namespace",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/gpu",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/spatial/gpu. Import any of them directly, for example `import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "gpuSpatialVisibility",
+          "signature": "gpuSpatialVisibility: SpatialVisibilityProvider",
+          "signatureTokens": [
+            {
+              "text": "gpuSpatialVisibility",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialVisibilityProvider",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opt-in GPU frustum compaction and native indexed indirect execution on the existing WebGPU device. Pass to SpatialRenderer or SpatialView as gpuVisibility. WebGL2 and unsupported populations retain CPU visibility; no readback is required."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

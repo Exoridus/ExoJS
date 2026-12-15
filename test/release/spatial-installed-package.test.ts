@@ -86,5 +86,17 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
       expect(spatial.every(path => path.includes('/math/'))).toBe(true);
       expect(modules.filter(path => /\/dist\/esm\/(?:physics|vfx)\//.test(path))).toEqual([]);
     });
+
+    test('includes GPU visibility only when its optional provider is imported', () => {
+      const base =
+        "import {Node3D,SpatialView,InstancedMesh3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,SpatialView,InstancedMesh3D};";
+      const optional = /WebGpuSpatialVisibility|gpuSpatialVisibility|spatialVisibility\.wgsl/;
+      expect(emittedModules('spatial-native', base).filter(path => optional.test(path))).toEqual([]);
+      const extended = emittedModules(
+        'spatial-gpu',
+        `${base}import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';globalThis.gpu=gpuSpatialVisibility;`,
+      );
+      expect(extended.some(path => path.includes('WebGpuSpatialVisibility'))).toBe(true);
+    });
   },
 );

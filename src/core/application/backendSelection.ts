@@ -109,3 +109,15 @@ export const createBackend = (
 
   return backend;
 };
+
+/** Preserve the startup failure when the canvas cannot acquire a WebGL2 context. @internal */
+export const assertWebGl2FallbackAvailable = (backend: RenderBackend, cause: unknown): void => {
+  if (backend instanceof WebGpuBackend && backend._hasAcquiredCanvasContext) {
+    throw new Error(
+      'WebGPU initialization failed after acquiring the canvas WebGPU context, preventing WebGL2 fallback on the same canvas.',
+      {
+        cause,
+      },
+    );
+  }
+};

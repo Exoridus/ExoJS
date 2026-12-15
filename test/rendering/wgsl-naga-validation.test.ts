@@ -62,6 +62,7 @@ import lightQuadWgsl from '../../packages/exojs-lighting/src/backends/shaders/li
 import { shadowMarchShader, sunShadowMarchShader } from '../../packages/exojs-lighting/src/backends/shadowMarch';
 import { createFieldEmissionShader } from '../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
+import spatialVisibilityWgsl from '../../packages/exojs-spatial/src/rendering/shaders/spatialVisibility.wgsl';
 import spatialViewportClearWgsl from '../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
 import spatialCompositeWgsl from '../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
 import { spatialShaderSources } from '../../packages/exojs-spatial/src/rendering/spatialShaderSources';
@@ -71,6 +72,8 @@ import { densityMediumShaderSources } from './densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from './gpuGraphicsStrokeShaderSources';
 import { particleWgslShaderSources } from './particleShaderSources';
 import { particleTransitionShaderSources } from './particleTransitionShaderSources';
+import { spatialContentShaderSources } from './spatialContentShaderSources';
+import { spatialLightingShaderSources } from './spatialLightingShaderSources';
 import { particleFieldShaderSources, vfxShaderSources } from './vfxShaderSources';
 
 // Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
@@ -80,6 +83,7 @@ const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolve
 
 /** Kept in step with the entries in `test/rendering/browser/webgpu-shader-compile.test.ts`. */
 const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
+  ...Object.entries(spatialLightingShaderSources).map(([name, { wgsl }]): readonly [string, string] => [`spatial lighting ${name}`, wgsl]),
   ...particleFieldShaderSources.map(({ name, source }): readonly [string, string] => [name, source]),
   ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }): readonly [string, string] => [name, wgsl]),
   ...particleWgslShaderSources.map(({ name, source }): readonly [string, string] => [name, source]),
@@ -91,8 +95,10 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['WebGpuMeshRenderer (default)', meshShaderSource],
   ['WebGpuMeshRenderer (instanced)', instancedMeshShaderSource],
   ['WebGpuSpatialRenderer (scene, shadows and weighted transparency)', spatialShaderSources.gpu],
+  ...spatialContentShaderSources.map(({ name, wgsl }): readonly [string, string] => [`WebGpuSpatialRenderer (${name})`, wgsl]),
   ['WebGpuSpatialRenderer (viewport clear)', spatialViewportClearWgsl],
   ['WebGpuSpatialRenderer (weighted composite)', spatialCompositeWgsl],
+  ['WebGpuSpatialVisibility (reset and compaction)', spatialVisibilityWgsl],
   ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
     ({ name, wgsl }): readonly [string, string] => [name, wgsl],
   ),

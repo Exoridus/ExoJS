@@ -57,10 +57,10 @@ describe('profiles: standard and extended are separate deliveries', () => {
 });
 
 describe('source layout', () => {
-  test('the authoring tree contains exactly the catalog files in seven flat directories', () => {
+  test('the authoring tree contains exactly the catalog files in eight flat directories', () => {
     const directories = readdirSync(catalog.sourceRoot);
 
-    expect(directories.sort()).toEqual(['audio', 'fonts', 'images', 'licenses', 'maps', 'vfx', 'video']);
+    expect(directories.sort()).toEqual(['audio', 'fonts', 'images', 'licenses', 'maps', 'models', 'vfx', 'video']);
 
     const paths = directories.flatMap(directory =>
       readdirSync(resolve(catalog.sourceRoot, directory), { withFileTypes: true }).map(file => {
@@ -75,7 +75,7 @@ describe('source layout', () => {
 
   test('published files use one directory level by media type', () => {
     for (const file of catalog.files) {
-      expect(file.path).toMatch(/^(?:images|audio|fonts|maps|video|licenses|vfx)\/[^/]+$/);
+      expect(file.path).toMatch(/^(?:images|audio|fonts|maps|models|video|licenses|vfx)\/[^/]+$/);
     }
   });
 
@@ -85,6 +85,26 @@ describe('source layout', () => {
     expect(images).toHaveLength(6);
     expect(images.every(file => file.provenance === 'kenney-isometric-tiles-landscape')).toBe(true);
     expect(catalog.files.some(file => file.path === 'licenses/kenney-isometric-tiles-landscape.txt')).toBe(true);
+  });
+
+  test('independent glTF examples retain complete external buffer closure and provenance', () => {
+    const skin = catalog.entries.find(entry => entry.key === 'gltfSimpleSkin');
+    const morph = catalog.entries.find(entry => entry.key === 'gltfSimpleMorph');
+    const triangle = catalog.entries.find(entry => entry.key === 'gltfTriangle');
+    const textured = catalog.entries.find(entry => entry.key === 'gltfBoxTextured');
+    expect(skin?.transitive).toEqual([
+      'models/SimpleSkin_geometry.bin',
+      'models/SimpleSkin_skinningData.bin',
+      'models/SimpleSkin_inverseBindMatrices.bin',
+      'models/SimpleSkin_animation.bin',
+    ]);
+    expect(morph?.transitive).toEqual(['models/SimpleMorph_geometry.bin', 'models/SimpleMorph_animation.bin']);
+    expect(triangle?.transitive).toEqual(['models/Triangle.bin']);
+    expect(textured?.transitive).toEqual(['models/BoxTextured0.bin', 'models/CesiumLogoFlat.png']);
+    expect(catalog.files.filter(file => file.path.startsWith('models/Simple')).every(file => file.provenance === 'khronos-gltf-cc0')).toBe(
+      true,
+    );
+    expect(catalog.entries.find(entry => entry.key === 'spatialWayfarer')?.transitive).toEqual([]);
   });
 
   test('unknown provenance for a transitive image is rejected', () => {

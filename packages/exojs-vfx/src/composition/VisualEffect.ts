@@ -1,6 +1,7 @@
 import type { Texture } from '@codexo/exojs';
 
 import type { EffectParameterDeclarations, EffectTimelineEntry, VisualEffectDocument } from './EffectDefinition';
+import { freezeEffectDocument } from './effectDefinitionData';
 import { EffectFormatError } from './EffectFormatError';
 import type { AnyEffectLayerType } from './EffectLayerType';
 import { EffectTimeline } from './EffectTimeline';
@@ -20,16 +21,6 @@ export interface VisualEffectOptions<D extends EffectParameterDeclarations = Eff
   readonly textures?: ReadonlyMap<string, Texture>;
   readonly layerTypes?: readonly AnyEffectLayerType[];
 }
-
-const freeze = (value: object): void => {
-  for (const child of Object.values(value) as unknown[]) {
-    if (typeof child === 'object' && child !== null && !Object.isFrozen(child)) {
-      freeze(child);
-    }
-  }
-
-  Object.freeze(value);
-};
 
 /** Built-in layer types whose runtimes ship separately, keyed to the class that registers them. */
 const separateRuntimes: ReadonlyMap<string, string> = new Map([
@@ -52,6 +43,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
     return assetType;
   }
 
+  public readonly dimension = '2d' as const;
   public readonly document: VisualEffectDocument<D>;
   public readonly duration: number;
   public readonly analytic: boolean;
@@ -102,7 +94,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
       }
     }
 
-    freeze(document);
+    freezeEffectDocument(document);
     this.document = document as unknown as VisualEffectDocument<D>;
     this.duration = Math.max(
       0,

@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 27,
+  "memberCount": 28,
   "counts": {
     "constructors": 1,
     "methods": 6,
-    "properties": 18,
+    "properties": 19,
     "events": 2
   },
   "sections": [
@@ -810,6 +810,35 @@
           "description": ""
         },
         {
+          "name": "textureBindings",
+          "signature": "textureBindings: SpatialTextureBindingSet | null",
+          "signatureTokens": [
+            {
+              "text": "textureBindings",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialTextureBindingSet",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional fixed texture table for a shader-backed material; entries remain caller-owned."
+        },
+        {
           "name": "transparency",
           "signature": "transparency: TransparencyMode",
           "signatureTokens": [
@@ -944,7 +973,7 @@
       "members": [
         {
           "name": "onChanged",
-          "signature": "onChanged: Signal<[]>",
+          "signature": "onChanged: Signal<unknown[]>",
           "signatureTokens": [
             {
               "text": "onChanged",
@@ -963,11 +992,11 @@
               "kind": "punctuation"
             },
             {
-              "text": "[",
-              "kind": "punctuation"
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
-              "text": "]",
+              "text": "[]",
               "kind": "punctuation"
             },
             {
@@ -981,7 +1010,7 @@
         },
         {
           "name": "onDestroy",
-          "signature": "onDestroy: Signal<[]>",
+          "signature": "onDestroy: Signal<unknown[]>",
           "signatureTokens": [
             {
               "text": "onDestroy",
@@ -1000,11 +1029,11 @@
               "kind": "punctuation"
             },
             {
-              "text": "[",
-              "kind": "punctuation"
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
-              "text": "]",
+              "text": "[]",
               "kind": "punctuation"
             },
             {

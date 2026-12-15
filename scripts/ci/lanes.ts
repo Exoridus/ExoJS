@@ -111,6 +111,14 @@ const webgl2Row = (coverage: boolean): QualifiedRow => ({
   command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
 });
 
+const webgl2LightingVisualRow: QualifiedRow = {
+  name: 'Chromium / WebGL2 Lighting Visual',
+  preflight: 'chromium-webgl2',
+  requires: ['webgl2'],
+  timeoutMinutes: 6,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-lighting-visual ${junit('lighting-visual')}`,
+};
+
 /** Chromium suites with no GPU contract of their own: the build output, the asset cache and core surfaces jsdom cannot host. */
 const chromiumHostRows: QualifiedRow[] = [
   {
@@ -205,8 +213,42 @@ export const LANES: readonly Lane[] = [
     local: 'browser',
     junit: true,
     affectedProjects: ['browser-webgpu', 'browser-webgpu-media'],
-    // Above both rows (20 + 6) plus setup, so a row deadline fires first.
+    // Core and Media retain independent row deadlines inside the existing job cap.
     timeoutMinutes: 35,
+  },
+  {
+    id: 'lighting-visual',
+    stage: 'test',
+    when: 'browserWebgl2',
+    run: 'pnpm test:browser:webgl:lighting-visual && pnpm test:browser:webgpu:lighting-visual',
+    ciRun: rows(
+      webgl2LightingVisualRow,
+      {
+        name: 'Chromium / WebGPU Lighting Visual',
+        preflight: 'chromium-webgpu',
+        requires: ['webgpu-device'],
+        timeoutMinutes: 6,
+        env: webgpuEnv,
+        xvfb: true,
+        command: `node scripts/ci/affected-run.ts --project=browser-webgpu-lighting-visual ${junit('webgpu-lighting-visual')}`,
+      },
+      {
+        name: 'Chromium / WebGPU Radiance Visual',
+        preflight: 'chromium-webgpu',
+        requires: ['webgpu-device'],
+        timeoutMinutes: 6,
+        env: webgpuEnv,
+        xvfb: true,
+        command: `node scripts/ci/affected-run.ts --project=browser-webgpu-radiance-visual ${junit('webgpu-radiance-visual')}`,
+      },
+    ),
+    browser: 'chromium',
+    local: 'browser',
+    junit: true,
+    affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
+    // Each of the three supervised recordings can use its six-minute bound.
+    // Leave room for setup and receipt collection before the job deadline.
+    timeoutMinutes: 20,
   },
   {
     id: 'firefox',

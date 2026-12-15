@@ -15,7 +15,7 @@ import {
   resolveRenderingOptions,
 } from '#core/application/ApplicationOptions';
 import { ApplicationSizing } from '#core/application/ApplicationSizing';
-import { type BackendType, createBackend, resolveBackendType } from '#core/application/backendSelection';
+import { assertWebGl2FallbackAvailable, type BackendType, createBackend, resolveBackendType } from '#core/application/backendSelection';
 import { onAppInitialized } from '#core/application/devHooks';
 import { defaultFixedStepMs, FrameLoop } from '#core/application/FrameLoop';
 import { createDefaultCanvas, isRenderSurface } from '#core/applicationCanvas';
@@ -749,6 +749,8 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       this._releaseDom();
     });
 
+    attempt(() => this._dirtyIndex.reset());
+
     // Extensions that did install go first - installation is the last
     // construction step, so undoing it is the first thing rollback owes them.
     // Not wrapped in `attempt`: `disposeExtensions` guards every disposer on
@@ -1431,7 +1433,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
         // per render instead would rotate the window several times in a frame
         // that draws more than one root and push every consumer out of it.
         this._dirtyIndex.advance();
-        detachedNodeDirtyIndex.advance();
+        detachedNodeDirtyIndex.advanceFrame(timestamp);
 
         this.backend.resetStats();
         this.backend.stats.rawFrameDeltaMs = rawDeltaMs;
@@ -2068,6 +2070,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
     attempt(() => this.interaction.destroy());
     attempt(() => this.input.destroy());
     attempt(() => this._backend.destroy());
+    attempt(() => this._dirtyIndex.reset());
 
     // Only what this application created is ours to tear down; an injected
     // adapter or connectivity may outlive us or be shared.
@@ -2229,49 +2232,32 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
 
     try {
       await this._backend.initialize();
-      const formats = await imageFormats;
-
-      if (this._destroyPromise !== null) {
-        return;
-      }
-
-      this.publishAssetVariantProfile(formats);
-      this._validateWorkingColorFormatCapability();
     } catch (error) {
       if (this._destroyPromise !== null || this.options.backend?.type !== 'auto' || this._backendType !== 'webgpu') {
         throw error;
       }
 
-      this._backend.destroy();
+      assertWebGl2FallbackAvailable(this._backend, error);
+      const backend = this._createBackend('webgl2');
+      const previousBackend = this._backend;
+      this._backend = backend;
       this._backendType = 'webgl2';
-      this._backend = this._createBackend(this._backendType);
-
-      // Swap in a rendering context bound to the rebuilt backend. Everything
-      // holding the outgoing context has to be repointed, not just the field:
-      // the registry drives the systems it was handed at registration time,
-      // so leaving the old entry in place would tick a destroyed context every
-      // frame and never the live one.
       const previousRendering = this._rendering;
 
+      // The registry ticks the context it was handed at registration time.
       this.systems._removeCoreSystem(previousRendering);
       previousRendering.destroy();
-      this._rendering = new RenderingContext(this._backend);
+      this._rendering = new RenderingContext(backend);
       this.systems._addCoreSystem(this._rendering, { order: SystemOrder.CoreRendering });
       this._coreSystems = this._coreSystems.map(system => (system === previousRendering ? this._rendering : system));
-
-      // A backend sizes its root target from the base resolution, which is not
-      // where a sizing policy may have taken the logical view by now - and the
-      // surface it is about to configure already carries that policy's backing
-      // store.
       this._resizeRenderRoot();
+      previousBackend.destroy();
+      await backend.initialize();
+    }
 
-      await this._backend.initialize();
-      const formats = await imageFormats;
+    const formats = await imageFormats;
 
-      if (this._destroyPromise !== null) {
-        return;
-      }
-
+    if (this._destroyPromise === null) {
       this.publishAssetVariantProfile(formats);
       this._validateWorkingColorFormatCapability();
     }

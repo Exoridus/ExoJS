@@ -150,6 +150,36 @@
       "types": "./dist/esm/spatial/index.d.ts",
       "import": "./dist/esm/spatial/index.js",
       "default": "./dist/esm/spatial/index.js"
+    },
+    "./spatial/gpu": {
+      "types": "./dist/esm/spatial/gpu.d.ts",
+      "import": "./dist/esm/spatial/gpu.js",
+      "default": "./dist/esm/spatial/gpu.js"
+    },
+    "./spatial/gltf": {
+      "types": "./dist/esm/spatial/gltf/index.d.ts",
+      "import": "./dist/esm/spatial/gltf/index.js",
+      "default": "./dist/esm/spatial/gltf/index.js"
+    },
+    "./spatial/gltf/formats": {
+      "types": "./dist/esm/spatial/gltf/formats.d.ts",
+      "import": "./dist/esm/spatial/gltf/formats.js",
+      "default": "./dist/esm/spatial/gltf/formats.js"
+    },
+    "./spatial/pbr": {
+      "types": "./dist/esm/spatial/pbr/index.d.ts",
+      "import": "./dist/esm/spatial/pbr/index.js",
+      "default": "./dist/esm/spatial/pbr/index.js"
+    },
+    "./spatial/animation": {
+      "types": "./dist/esm/spatial/animation/index.d.ts",
+      "import": "./dist/esm/spatial/animation/index.js",
+      "default": "./dist/esm/spatial/animation/index.js"
+    },
+    "./spatial/lighting": {
+      "types": "./dist/esm/spatial/lighting/index.d.ts",
+      "import": "./dist/esm/spatial/lighting/index.js",
+      "default": "./dist/esm/spatial/lighting/index.js"
     }
   },
   "imports": {
@@ -227,11 +257,13 @@
     "test:skips": "pnpm test --reporter=default --reporter=junit --outputFile.junit=./test-results/unit.junit.xml && tsx scripts/check-skipped-tests.ts",
     "test:skips:check": "tsx scripts/check-skipped-tests.ts",
     "test:skips:update-baseline": "tsx scripts/check-skipped-tests.ts --update-baseline",
-    "test:browser": "pnpm test:browser:webgl && pnpm test:browser:webgpu && pnpm test:browser:webgpu:media && pnpm test:browser:webgl:firefox && pnpm test:browser:webgpu:firefox && pnpm test:browser:webgpu:firefox:media && pnpm test:browser:webgpu:firefox:isolated && pnpm test:browser:build",
+    "test:browser": "pnpm test:browser:webgl && pnpm test:browser:webgl:lighting-visual && pnpm test:browser:webgpu && pnpm test:browser:webgpu:lighting-visual && pnpm test:browser:webgpu:media && pnpm test:browser:webgl:firefox && pnpm test:browser:webgpu:firefox && pnpm test:browser:webgpu:firefox:media && pnpm test:browser:webgpu:firefox:isolated && pnpm test:browser:build",
     "test:browser:webgl": "vitest run --project=browser-webgl-chromium",
-    "test:browser:webgl:firefox": "vitest run --project=browser-webgl-firefox --project=browser-webgl-firefox-workloads",
+    "test:browser:webgl:lighting-visual": "vitest run --project=browser-webgl-lighting-visual",
+    "test:browser:webgl:firefox": "vitest run --project=browser-webgl-firefox && pnpm test:browser:webgl:firefox:workloads",
     "test:browser:webgl:firefox:workloads": "vitest run --project=browser-webgl-firefox-workloads",
     "test:browser:webgpu": "vitest run --project=browser-webgpu",
+    "test:browser:webgpu:lighting-visual": "vitest run --project=browser-webgpu-lighting-visual && vitest run --project=browser-webgpu-radiance-visual",
     "test:browser:webgpu:media": "vitest run --project=browser-webgpu-media",
     "test:browser:webgpu:firefox": "vitest run --project=browser-webgpu-firefox",
     "test:browser:webgpu:firefox:stock": "vitest run --project=browser-webgpu-firefox-stock",
@@ -375,7 +407,7 @@
     {
       "name": "@codexo/exojs/spatial (all)",
       "path": "dist/esm/spatial/index.js",
-      "limit": "54 KB",
+      "limit": "62.7 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -401,7 +433,7 @@
       "name": "@codexo/exojs/spatial (rendering)",
       "path": "dist/esm/spatial/index.js",
       "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
-      "limit": "44 KB",
+      "limit": "52.8 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -413,13 +445,27 @@
     {
       "name": "@codexo/exojs/vfx",
       "path": "dist/esm/vfx/index.js",
-      "limit": "125 KB",
+      "limit": "179.5 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/spatial/lighting",
+      "path": "dist/esm/spatial/lighting/index.js",
+      "limit": "18.7 KB",
+      "gzip": true,
+      "ignore": [
+        "../../index.js",
+        "../../../index.js",
+        "../../renderer-sdk.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -442,7 +488,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -455,7 +503,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -468,7 +518,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -494,7 +546,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -507,7 +561,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -520,7 +576,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -533,7 +591,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -546,7 +606,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -559,7 +621,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -572,8 +636,55 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (minimal spatial particles)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ ParticleSystem3D }",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
+      ],
+      "limit": "30.6 KB"
+    },
+    {
+      "name": "@codexo/exojs/vfx (spatial composition)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ VisualEffect3D, VisualEffectSystem3D, EffectTimeline3D }",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
+      ],
+      "limit": "18.9 KB"
+    },
+    {
+      "name": "@codexo/exojs/vfx (advanced spatial effects)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ ParticleSystem3D, ParticleShape3D, ShapeCorrespondence3D, MorphToShape3D, ParticleColliders3D, SweptTrail3D, Ribbon3D, EnergyBeam3D, DistortionSource3D, VisualEffect3D, VisualEffectSystem3D, ParticleEffectLayerType3D }",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
+      ],
+      "limit": "63.6 KB"
     },
     {
       "path": "dist/exo.debug.esm.js",

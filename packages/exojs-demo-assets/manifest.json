@@ -4,8 +4,8 @@
   "version": "0.1.1",
   "profiles": {
     "standard": {
-      "files": 208,
-      "bytes": 34804163
+      "files": 225,
+      "bytes": 35411899
     },
     "extended": {
       "files": 1,
@@ -179,6 +179,73 @@
       "bytes": 3184,
       "sha256": "ef437be639d0fe55b9fd48c599d44653492bde1333d9c619b656f4cd8e70f26e",
       "provenance": "exojs"
+    },
+    {
+      "key": "spatialWayfarer",
+      "type": "binary",
+      "category": "models",
+      "profile": "standard",
+      "path": "models/wayfarer.glb",
+      "bytes": 570084,
+      "sha256": "ba8a91b478d9821cb904aef2f2ed257385c3b1680e1f14361d46699adc294218",
+      "provenance": "exojs-wayfarer"
+    },
+    {
+      "key": "gltfTriangle",
+      "type": "binary",
+      "category": "models",
+      "profile": "standard",
+      "path": "models/Triangle.gltf",
+      "bytes": 1037,
+      "sha256": "6f4a8a1fbefbac2d0adde0800864279fd98c3f119077380e6840810ed62b6cfc",
+      "provenance": "khronos-gltf-cc0",
+      "transitive": [
+        "models/Triangle.bin"
+      ]
+    },
+    {
+      "key": "gltfBoxTextured",
+      "type": "binary",
+      "category": "models",
+      "profile": "standard",
+      "path": "models/BoxTextured.gltf",
+      "bytes": 3695,
+      "sha256": "1e9003a4a2a8822ff60da529357bd8e4dec4a59b1a479017993e7e2ad5fcebef",
+      "provenance": "khronos-box-textured",
+      "transitive": [
+        "models/BoxTextured0.bin",
+        "models/CesiumLogoFlat.png"
+      ]
+    },
+    {
+      "key": "gltfSimpleSkin",
+      "type": "binary",
+      "category": "models",
+      "profile": "standard",
+      "path": "models/SimpleSkin.gltf",
+      "bytes": 2386,
+      "sha256": "8d92e9888340eb98e82a65a1f8b037d9a1d9f09e5fd0b6ba6d40fd93700b3239",
+      "provenance": "khronos-gltf-cc0",
+      "transitive": [
+        "models/SimpleSkin_geometry.bin",
+        "models/SimpleSkin_skinningData.bin",
+        "models/SimpleSkin_inverseBindMatrices.bin",
+        "models/SimpleSkin_animation.bin"
+      ]
+    },
+    {
+      "key": "gltfSimpleMorph",
+      "type": "binary",
+      "category": "models",
+      "profile": "standard",
+      "path": "models/SimpleMorph.gltf",
+      "bytes": 2737,
+      "sha256": "99ec94e30b326077edb3958f5d2b68b4d8ad181529da86f5adf883065e68a2d2",
+      "provenance": "khronos-gltf-cc0",
+      "transitive": [
+        "models/SimpleMorph_geometry.bin",
+        "models/SimpleMorph_animation.bin"
+      ]
     },
     {
       "key": "cinderSheet",
@@ -3370,6 +3437,22 @@
       "provenance": "kenney-ui-pack"
     },
     {
+      "path": "licenses/khronos-box-textured.txt",
+      "bytes": 14178,
+      "sha256": "6cacb1af2d87b11ca1f7ce67024a6e886580c9d1b2c0fe119c45f80eda18b409",
+      "role": "license",
+      "profile": "standard",
+      "provenance": "khronos-box-textured"
+    },
+    {
+      "path": "licenses/khronos-gltf-cc0.txt",
+      "bytes": 6533,
+      "sha256": "a43fc2004d1e073f1107a1f6146664d08dae6cea93cb828742a4bec6da828e91",
+      "role": "license",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
       "path": "licenses/music-action-synth-rock.txt",
       "bytes": 7323,
       "sha256": "3e9dd1b3ec79a4968b84d97e8b027de1cbb28c9b506e2e7e0cc91f736a0decf9",
@@ -3432,6 +3515,14 @@
       "role": "license",
       "profile": "standard",
       "provenance": "pixelfx-transitions"
+    },
+    {
+      "path": "licenses/wayfarer-character.txt",
+      "bytes": 1420,
+      "sha256": "97a90f97a5550430c281de15b9e73c221b57a4ab11a3b9e382139ca2c8269c6b",
+      "role": "license",
+      "profile": "standard",
+      "provenance": "exojs-wayfarer"
     },
     {
       "path": "licenses/william-hector-war-drums.txt",
@@ -3512,6 +3603,118 @@
       "role": "transitive",
       "profile": "standard",
       "provenance": "exojs"
+    },
+    {
+      "path": "models/BoxTextured.gltf",
+      "bytes": 3695,
+      "sha256": "1e9003a4a2a8822ff60da529357bd8e4dec4a59b1a479017993e7e2ad5fcebef",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "khronos-box-textured"
+    },
+    {
+      "path": "models/BoxTextured0.bin",
+      "bytes": 840,
+      "sha256": "2e8c0483fa6665c686ec345f89dcbb2a694a587442584d09f8a83a59633327bc",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-box-textured"
+    },
+    {
+      "path": "models/CesiumLogoFlat.png",
+      "bytes": 3750,
+      "sha256": "9c22b05c5b136d03c5621a8765e50a8322be6c35b9de53e9fe22685840d7f469",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-box-textured"
+    },
+    {
+      "path": "models/SimpleMorph.gltf",
+      "bytes": 2737,
+      "sha256": "99ec94e30b326077edb3958f5d2b68b4d8ad181529da86f5adf883065e68a2d2",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/SimpleMorph_animation.bin",
+      "bytes": 60,
+      "sha256": "bba8e6c8579b04fca092057a83266582a2f22fbe390d16f0eb92b577c60f9776",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/SimpleMorph_geometry.bin",
+      "bytes": 116,
+      "sha256": "44e308fa30e6864c143c44d43bcf0dd3a48c0e21b8abd33344cf4949166c12ea",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/SimpleSkin.gltf",
+      "bytes": 2386,
+      "sha256": "8d92e9888340eb98e82a65a1f8b037d9a1d9f09e5fd0b6ba6d40fd93700b3239",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/SimpleSkin_animation.bin",
+      "bytes": 240,
+      "sha256": "ff21b1bc3d0abbe53f7665060ec6c22d873b6e85a7669171a2b6b8ae01c39347",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/SimpleSkin_geometry.bin",
+      "bytes": 168,
+      "sha256": "35f0ca6bc07976c0aadc163d4737758989cfcc9870a99800004c4478fe698b63",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/SimpleSkin_inverseBindMatrices.bin",
+      "bytes": 128,
+      "sha256": "5844ab221cd2ad367420a248f6387b46e5f8498604427730a37ee96b4d4ec599",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/SimpleSkin_skinningData.bin",
+      "bytes": 320,
+      "sha256": "413bc8a8c0da673df767874e6f05f0b00c9261756a08586b9d555bd5535414b5",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/Triangle.bin",
+      "bytes": 44,
+      "sha256": "898ed7f560dca9907a80c98be57fbbc0f3a092d2e3683b964ffcfa75c549ac62",
+      "role": "transitive",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/Triangle.gltf",
+      "bytes": 1037,
+      "sha256": "6f4a8a1fbefbac2d0adde0800864279fd98c3f119077380e6840810ed62b6cfc",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "khronos-gltf-cc0"
+    },
+    {
+      "path": "models/wayfarer.glb",
+      "bytes": 570084,
+      "sha256": "ba8a91b478d9821cb904aef2f2ed257385c3b1680e1f14361d46699adc294218",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs-wayfarer"
     },
     {
       "path": "vfx/campfire.vfx.json",
@@ -3618,6 +3821,34 @@
       "license": "MIT",
       "licenseUrl": "https://opensource.org/license/mit",
       "source": "https://github.com/Exoridus/ExoJS"
+    },
+    "exojs-wayfarer": {
+      "title": "Wayfarer animated courier",
+      "author": "ExoJS contributors",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS/tree/next/scripts/spatial-content",
+      "licenseFile": "licenses/wayfarer-character.txt",
+      "note": "Original geometry, rig, materials and animation generated by scripts/spatial-content/generate_character.py and independently exported by Blender 4.3.2's Khronos glTF exporter. Includes 24 joints, four skeletal and facial animation clips, and Smile/Blink morph targets."
+    },
+    "khronos-gltf-cc0": {
+      "title": "Khronos glTF tutorial models",
+      "author": "Marco Hutter (2017)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+      "licenseFile": "licenses/khronos-gltf-cc0.txt",
+      "note": "Triangle, SimpleSkin and SimpleMorph glTF documents and their external buffers are byte-exact upstream copies. Their unique basenames share the models directory without modifying document contents."
+    },
+    "khronos-box-textured": {
+      "title": "Khronos BoxTextured",
+      "author": "Cesium",
+      "license": "CC-BY-4.0; LicenseRef-LegalMark-Cesium",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/BoxTextured",
+      "licenseFile": "licenses/khronos-box-textured.txt",
+      "attribution": "Model and texture copyright (c) 2017 Cesium. Cesium logo copyright (c) 2015 Cesium; the upstream legal mark notice is retained.",
+      "note": "Unmodified glTF, external binary buffer and PNG from the pinned Khronos sample. The model license does not grant use of the Cesium mark in other contexts."
     },
     "kenney-background-elements-remastered": {
       "title": "Kenney Background Elements Remastered",

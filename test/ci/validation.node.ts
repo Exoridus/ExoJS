@@ -890,6 +890,7 @@ void test('the shared lane budget is finite and preserves the longer bench timeo
   const { LANES, laneTimeoutMinutes } = await import('../../scripts/ci/lanes.ts');
   assert.equal(typeof laneTimeoutMinutes, 'function');
   assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'webgpu')!), 35);
+  assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'lighting-visual')!), 20);
   assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'bench')!), 30);
 });
 
@@ -899,6 +900,7 @@ void test('local WebGPU bounds file concurrency while CI delegates selection to 
   assert.match(lane.run, /--no-file-parallelism/);
   assert.match(lane.ciRun!, /node scripts\/ci\/affected-run\.ts --project=browser-webgpu --reporter=minimal/);
   assert.match(lane.ciRun!, /node scripts\/ci\/affected-run\.ts --project=browser-webgpu-media --reporter=minimal/);
+  assert.doesNotMatch(lane.run + lane.ciRun, /lighting-visual/);
   assert.doesNotMatch(lane.run + lane.ciRun, /--retry|--exclude|--bail|\|\| true/);
 });
 
@@ -1138,37 +1140,43 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-void test('CLI executes only the requested lane, passes its budget, and labels the result diagnostic', async () => {
-  const { spawnSync } = await import('node:child_process');
-  const { readdirSync } = await import('node:fs');
-  const { cwd, env } = await prepareCli(0);
-  const result = spawnSync(
-    process.execPath,
-    [...process.execArgv, resolve(import.meta.dirname, '../../scripts/lanes.ts'), '--run', '--only=webgpu', '--output=compact'],
-    { cwd, env, encoding: 'utf8', timeout: 8000 },
-  );
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /diagnostic subset passed; full validation is still required/);
-  const calls = readFileSync(join(cwd, 'pnpm-calls.jsonl'), 'utf8')
-    .trim()
-    .split('\n')
-    .map(line => JSON.parse(line) as string[]);
-  assert.deepEqual(calls, [['test:browser:webgpu', '--no-file-parallelism'], ['test:browser:webgpu:media']]);
-  const logs = join(cwd, '.workspace/logs');
-  const summary = JSON.parse(
-    readFileSync(
-      join(
-        logs,
-        readdirSync(logs).find(name => name.endsWith('.json'))!,
+for (const [lane, expectedCalls, timeoutMs] of [
+  ['webgl', [['test:browser:webgl'], ['test:browser:build'], ['test:browser:assets'], ['test:browser:core']], 2100000],
+  ['webgpu', [['test:browser:webgpu', '--no-file-parallelism'], ['test:browser:webgpu:media']], 2100000],
+  ['lighting-visual', [['test:browser:webgl:lighting-visual'], ['test:browser:webgpu:lighting-visual']], 1200000],
+] as const) {
+  void test(`CLI executes only ${lane}, passes its budget, and labels the result diagnostic`, async () => {
+    const { spawnSync } = await import('node:child_process');
+    const { readdirSync } = await import('node:fs');
+    const { cwd, env } = await prepareCli(0);
+    const result = spawnSync(
+      process.execPath,
+      [...process.execArgv, resolve(import.meta.dirname, '../../scripts/lanes.ts'), '--run', `--only=${lane}`, '--output=compact'],
+      { cwd, env, encoding: 'utf8', timeout: 8000 },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /diagnostic subset passed; full validation is still required/);
+    const calls = readFileSync(join(cwd, 'pnpm-calls.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map(line => JSON.parse(line) as string[]);
+    assert.deepEqual(calls, expectedCalls);
+    const logs = join(cwd, '.workspace/logs');
+    const summary = JSON.parse(
+      readFileSync(
+        join(
+          logs,
+          readdirSync(logs).find(name => name.endsWith('.json'))!,
+        ),
+        'utf8',
       ),
-      'utf8',
-    ),
-  ) as { completed: boolean; diagnostic: boolean; results: Array<{ result: { logPath: string } }> };
-  assert.equal(summary.completed, true);
-  assert.equal(summary.diagnostic, true);
-  assert.match(readFileSync(summary.results[0]!.result.logPath, 'utf8'), /timeoutMs=2100000/);
-  assert.throws(() => readFileSync(join(cwd, '.git/exojs-validation.lock')));
-});
+    ) as { completed: boolean; diagnostic: boolean; results: Array<{ result: { logPath: string } }> };
+    assert.equal(summary.completed, true);
+    assert.equal(summary.diagnostic, true);
+    assert.match(readFileSync(summary.results[0]!.result.logPath, 'utf8'), new RegExp(`timeoutMs=${timeoutMs}`));
+    assert.throws(() => readFileSync(join(cwd, '.git/exojs-validation.lock')));
+  });
+}
 
 void test('CLI is fail-fast and records not-completed instead of running the next lane after a failure', async () => {
   const { spawnSync } = await import('node:child_process');
@@ -1252,7 +1260,7 @@ void test('all existing stage selections, coverage mode and JUnit names remain a
   assert.equal(plan.coverage, true);
   assert.deepEqual(
     plan.test.map(lane => lane.id),
-    ['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'bench'],
+    ['unit', 'webgl', 'webgpu', 'lighting-visual', 'firefox', 'firefox-workloads', 'bench'],
   );
   assert.match(
     plan.test.find(lane => lane.id === 'unit')!.run,

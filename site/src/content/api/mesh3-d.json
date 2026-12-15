@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 41,
+  "memberCount": 43,
   "counts": {
     "constructors": 1,
     "methods": 23,
-    "properties": 17,
+    "properties": 19,
     "events": 0
   },
   "sections": [
@@ -1616,6 +1616,27 @@
           "description": ""
         },
         {
+          "name": "hasDeformedBounds",
+          "signature": "hasDeformedBounds: boolean",
+          "signatureTokens": [
+            {
+              "text": "hasDeformedBounds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Override when vertex deformation changes the authored geometry envelope."
+        },
+        {
           "name": "material",
           "signature": "material: Material3D",
           "signatureTokens": [
@@ -1706,6 +1727,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "renderMaterial",
+          "signature": "renderMaterial: Material3D",
+          "signatureTokens": [
+            {
+              "text": "renderMaterial",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Material3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Material consumed by native preparation; specialized meshes may supply a borrowed-resource variant."
         },
         {
           "name": "renderRevision",

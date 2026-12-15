@@ -4989,7 +4989,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Raw bytes, kept and handed on unchanged."
+          "description": "Raw bytes, kept unchanged. An optional source-byte limit rejects before accumulating an oversized body."
         },
         {
           "name": "binaryType",

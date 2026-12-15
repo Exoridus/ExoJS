@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "fixedOn": "2026-12-14",
+  "fixedBefore": "Projected-line traversal evaluation; initial uniform-step models had failed.",
+  "scope": "Independent CPU estimator selection only; native shader, image, motion and GPU acceptance remain separate.",
+  "captureResolution": [192, 128],
+  "referenceSamples": 65536,
+  "probe": "center",
+  "quality": "high",
+  "technique": "ray-march",
+  "radius": 6,
+  "thickness": 0.15,
+  "relativeL1Limits": {
+    "parallel-area-emitter": 0.2,
+    "colored-interior": 0.2,
+    "thin-wall": 0.25
+  },
+  "zeroRadianceScenes": ["occluder-closed"],
+  "finiteNonnegativeRadiance": true,
+  "visibilityRange": [0, 1],
+  "excludedFromFullSceneAcceptance": [
+    "Offscreen emitter contribution is absent.",
+    "Edge-on or hidden occluders missing from the first camera layer can leak.",
+    "A center receiver does not establish temporal visual stability."
+  ]
+}

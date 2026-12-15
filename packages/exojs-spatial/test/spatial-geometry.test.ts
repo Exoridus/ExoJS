@@ -82,6 +82,83 @@ describe('indexed native spatial geometry', () => {
     expect(changed).toBe(1);
   });
 
+  test.each([
+    [0, 0, 0],
+    [1, 1, 1],
+    [3, 4, 0],
+    [3.4028234663852886e38, 3.4028234663852886e38, 3.4028234663852886e38],
+    [2 ** -149, 2 ** -149, 2 ** -149],
+    [3.4028234663852886e38, 2 ** -149, -3.4028234663852886e38],
+    [1e-30, -1e-30, 1e-30],
+    [1e30, -1e30, 1e30],
+    [0.33333334, 0.1, -0.7],
+  ])('radius encloses the exact squared Float32 position (%s, %s, %s)', (x, y, z) => {
+    const vertices = new Float32Array(12);
+    vertices.set([x, y, z]);
+    const geometry = new Geometry3D(vertices, new Uint16Array());
+
+    try {
+      const radius = geometry.boundingRadius;
+      const point = [vertices[0]!, vertices[1]!, vertices[2]!];
+      const bits = new DataView(new ArrayBuffer(8));
+      // Compare exact binary rational squares, independently of floating norm rounding.
+      const terms = [radius, ...point].map(value => {
+        bits.setFloat64(0, Math.abs(value));
+        const encoded = bits.getBigUint64(0);
+        const field = Number((encoded >> 52n) & 2047n);
+        const significand = (encoded & ((1n << 52n) - 1n)) | (field === 0 ? 0n : 1n << 52n);
+
+        return { square: significand * significand, exponent: 2 * (field === 0 ? -1074 : field - 1075) };
+      });
+      const exponent = Math.min(...terms.map(term => term.exponent));
+      const exact = terms.map(term => term.square << BigInt(term.exponent - exponent));
+      expect(Number.isFinite(radius)).toBe(true);
+      expect(exact[0]!).toBeGreaterThanOrEqual(exact[1]! + exact[2]! + exact[3]!);
+      expect(radius).toBeLessThanOrEqual(Math.hypot(...point) * (1 + 8 * Number.EPSILON));
+    } finally {
+      geometry.destroy();
+    }
+  });
+
+  test('custom-stride position edits shrink bounds without treating extra attributes as positions', () => {
+    const vertices = new Float32Array(3 * 18);
+    vertices.set([3, 4, 0]);
+    vertices.set([-4.5, 0, 0], 18);
+    vertices.set([1, 1, 1], 36);
+    vertices.fill(1e30, 12, 18);
+    const geometry = new Geometry3D(vertices, new Uint16Array([0, 1, 2]), 'extended', {
+      stride: 72,
+      attributes: [
+        { location: 5, components: 4, offset: 48 },
+        { location: 6, components: 2, offset: 64 },
+      ],
+    });
+    let changed = 0;
+    geometry.onChanged.add(() => {
+      changed++;
+    });
+
+    try {
+      expect(geometry.boundingRadius).toBeGreaterThanOrEqual(5);
+      expect(geometry.boundingRadius).toBeLessThan(5.000000000001);
+      expect(geometry.localBounds.min.x).toBe(-4.5);
+
+      for (let offset = 0; offset < vertices.length; offset += 18) {
+        vertices.fill(0, offset, offset + 3);
+      }
+
+      geometry.update();
+      expect(geometry.vertices).toBe(vertices);
+      expect(geometry.boundingRadius).toBe(0);
+      expect(geometry.localBounds.min).toEqual(new Vector3());
+      expect(geometry.localBounds.max).toEqual(new Vector3());
+      expect(geometry.version).toBe(2);
+      expect(changed).toBe(1);
+    } finally {
+      geometry.destroy();
+    }
+  });
+
   test('custom attribute layout preserves built-ins and rejects collisions', () => {
     const vertices = new Float32Array(3 * 14);
     const geometry = new Geometry3D(vertices, new Uint16Array([0, 1, 2]), 'custom', {

@@ -1,32 +1,12 @@
-import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, type Texture } from '@codexo/exojs';
+import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec } from '@codexo/exojs';
 
 import { visualEffectFormat } from '#formats/visualEffectFormat';
 
+import { loadEffectTextures } from './effectAssetResources';
 import type { VisualEffectDocument } from './EffectDefinition';
 import type { AnyEffectLayerType } from './EffectLayerType';
 import { effectRecord, normalizeEffectDocument } from './effectValidation';
 import { VisualEffect } from './VisualEffect';
-
-const origin = 'https://exojs.invalid/';
-
-/** Resolve dependency source identity before the native loader applies its base path. */
-const resolveResource = (reference: string, source: string): string => {
-  if (/^(?:[a-z][a-z\d+.-]*:|\/\/|\/)/i.test(reference)) {
-    return reference;
-  }
-
-  if (/^[a-z][a-z\d+.-]*:/i.test(source)) {
-    return new URL(reference, source).href;
-  }
-
-  const relative = new URL(reference, origin + source.replace(/^\/+/, '')).href.slice(origin.length);
-
-  if (source.startsWith('//')) {
-    return `//${relative}`;
-  }
-
-  return source.startsWith('/') ? `/${relative}` : relative;
-};
 
 /**
  * Converts a parsed document whose `version` is missing or unknown into version 1 or 2 data. The
@@ -82,19 +62,9 @@ export class VisualEffectAssetType extends AssetType<VisualEffectDocument, Visua
 
     return {
       async create(document, context) {
-        const entries = await Promise.all(
-          Object.entries(document.resources).flatMap(([name, resource]) =>
-            resource.type === 'texture'
-              ? [
-                  context.dependencies
-                    .load({ type: 'texture', source: resolveResource(resource.source, context.source) })
-                    .then((texture: Texture) => [name, texture] as const),
-                ]
-              : [],
-          ),
-        );
+        const textures = await loadEffectTextures(document.resources, context);
 
-        return VisualEffect.fromJSON(document, { textures: new Map(entries), layerTypes });
+        return VisualEffect.fromJSON(document, { textures, layerTypes });
       },
     };
   }

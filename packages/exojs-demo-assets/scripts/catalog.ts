@@ -85,7 +85,7 @@ export const readCatalogSource = (): CatalogSource =>
 
 /**
  * Files an asset names relative to itself: tilesets and images of a Tiled or
- * LDtk map, and the pages of a bitmap font. Atlas JSON is deliberately not
+ * LDtk map, external buffers/images of a glTF model, and the pages of a bitmap font. Atlas JSON is deliberately not
  * followed because its texture is supplied explicitly by the caller.
  */
 const referencedFiles = (sourceRoot: string, path: string): string[] => {
@@ -108,6 +108,23 @@ const referencedFiles = (sourceRoot: string, path: string): string[] => {
     };
 
     walk(JSON.parse(readFileSync(absolute, 'utf8')));
+  } else if (lower.endsWith('.gltf')) {
+    const document = JSON.parse(readFileSync(absolute, 'utf8')) as {
+      readonly buffers?: ReadonlyArray<{ readonly uri?: string }>;
+      readonly images?: ReadonlyArray<{ readonly uri?: string }>;
+    };
+
+    for (const resource of [...(document.buffers ?? []), ...(document.images ?? [])]) {
+      if (resource.uri === undefined || resource.uri.startsWith('data:')) {
+        continue;
+      }
+
+      if (/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(resource.uri)) {
+        throw new Error(`${path}: packaged glTF dependencies must use local relative URIs.`);
+      }
+
+      names.push(decodeURIComponent(resource.uri.split(/[?#]/)[0] ?? ''));
+    }
   } else if (/\.(fnt|tsx|tx|tmx)$/.test(lower)) {
     const text = readFileSync(absolute, 'utf8');
 
