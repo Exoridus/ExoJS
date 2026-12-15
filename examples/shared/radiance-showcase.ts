@@ -314,7 +314,9 @@ export class RadianceRoomsNextScene extends Scene {
       },
     });
 
-    // Read focus after earlier keys in the frame have moved it.
+    // Keep browser-default capture while dispatching the shortcut in native key order.
+    this.inputs.onStart(Keyboard.Space);
+
     const handleSpace = (channel: number): void => {
       if (channel === Keyboard.Space && this.app.scenes.currentScene === this && !this.paused && this.app.interaction.focused === null) {
         toggleMotion();
