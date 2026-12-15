@@ -1008,18 +1008,33 @@ export class InstancedMesh3D extends Node3D {
     const output = slot * INSTANCE_FLOATS;
     const d = this._data;
 
-    for (let column = linearChanged ? 0 : 3; column < 4; column++) {
-      const x = local[offset + column * 3]!;
-      const y = local[offset + column * 3 + 1]!;
-      const z = local[offset + column * 3 + 2]!;
+    if (linearChanged) {
+      for (let column = 0; column < 3; column++) {
+        const x = local[offset + column * 3]!;
+        const y = local[offset + column * 3 + 1]!;
+        const z = local[offset + column * 3 + 2]!;
 
-      for (let row = 0; row < 3; row++) {
-        const value = world[row]! * x + world[4 + row]! * y + world[8 + row]! * z + (column === 3 ? world[12 + row]! : 0);
-        this._finite(value);
-        d[output + (column === 3 ? row * 4 + 3 : column * 4 + row)] = value;
+        for (let row = 0; row < 3; row++) {
+          // Keep the addition of +0 for signed-zero parity with the packed linear rows.
+          const value = world[row]! * x + world[4 + row]! * y + world[8 + row]! * z + 0;
+          this._finite(value);
+          d[output + column * 4 + row] = value;
+        }
       }
     }
 
+    const x = local[offset + 9]!;
+    const y = local[offset + 10]!;
+    const z = local[offset + 11]!;
+    const tx = world[0]! * x + world[4]! * y + world[8]! * z + world[12]!;
+    const ty = world[1]! * x + world[5]! * y + world[9]! * z + world[13]!;
+    const tz = world[2]! * x + world[6]! * y + world[10]! * z + world[14]!;
+    this._finite(tx);
+    d[output + 3] = tx;
+    this._finite(ty);
+    d[output + 7] = ty;
+    this._finite(tz);
+    d[output + 11] = tz;
     this._writeBounds(slot, linearChanged);
   }
 
