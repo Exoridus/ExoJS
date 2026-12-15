@@ -243,6 +243,7 @@ export const BENCHMARK_HELP = `One benchmark acquisition, multiple evidence cons
 pnpm bench                              All implemented workloads, primary loads, one repetition; --runs=3 adds independent repetitions
 pnpm bench --engine=exojs --backend=webgpu
 pnpm bench --domain=physics --scenario=raycast --load=low
+pnpm bench --domain=spatial --dry-run   Native 3D comparison with its own frozen production and visual admission protocol
 pnpm bench --scenario=particles --load=all --runs=7
 pnpm bench --smoke                       Small software functional check; never hardware qualification
 pnpm bench --domain=rendering --engine=exojs --backend=webgl2 --scenario=dirty-10 --cpu-profile
