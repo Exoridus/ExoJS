@@ -178,14 +178,17 @@ const createMockWebGpuEnvironment = (): MockWebGpuEnvironment => {
 
   const createDevice = (): GPUDevice => {
     // A replacement device has its own pending loss promise, even after the previous device is lost.
-    const { promise: lost, resolve } = Promise.withResolvers<GPUDeviceLostInfo>();
+    let resolveLost!: (info: GPUDeviceLostInfo) => void;
+    const lost = new Promise<GPUDeviceLostInfo>(resolve => {
+      resolveLost = resolve;
+    });
 
-    loseCurrentDevice = resolve;
+    loseCurrentDevice = resolveLost;
 
     return {
       destroy: () => {
         destroyDevice();
-        resolve({ reason: 'destroyed', message: 'device destroyed' });
+        resolveLost({ reason: 'destroyed', message: 'device destroyed' } as GPUDeviceLostInfo);
       },
       createShaderModule: vi.fn(() => ({}) as GPUShaderModule),
       createBindGroupLayout,
