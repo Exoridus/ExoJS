@@ -164,47 +164,51 @@ const createMockWebGpuEnvironment = (): MockWebGpuEnvironment => {
   const createSampler = vi.fn(() => ({}) as GPUSampler);
   const buffers: Array<{ destroy: MockInstance }> = [];
   const textures: Array<{ destroy: MockInstance; createView: MockInstance }> = [];
-  let _resolveLost: ((info: GPUDeviceLostInfo) => void) | null = null;
-  const lostPromise = new Promise<GPUDeviceLostInfo>(resolve => {
-    _resolveLost = resolve;
-  });
+  let loseCurrentDevice: ((info: GPUDeviceLostInfo) => void) | null = null;
 
   const simulateDeviceLost = (info: Partial<GPUDeviceLostInfo> = {}): void => {
-    _resolveLost?.({
+    loseCurrentDevice?.({
       reason: 'unknown' as GPUDeviceLostReason,
       message: 'simulated device loss',
       ...info,
     } as GPUDeviceLostInfo);
   };
 
-  // Mirrors the platform contract: destroying a device resolves its `lost`
-  // promise with reason `'destroyed'`, which is what distinguishes an
-  // intentional teardown from a driver-side loss.
-  const destroyDevice = vi.fn(() => {
-    _resolveLost?.({ reason: 'destroyed' as GPUDeviceLostReason, message: 'device destroyed' } as GPUDeviceLostInfo);
-  });
-  const device = {
-    destroy: destroyDevice,
-    createShaderModule: vi.fn(() => ({}) as GPUShaderModule),
-    createBindGroupLayout,
-    createPipelineLayout: vi.fn(() => ({}) as GPUPipelineLayout),
-    createBindGroup: vi.fn(() => ({}) as GPUBindGroup),
-    createRenderPipeline,
-    createCommandEncoder: vi.fn(() => encoder as unknown as GPUCommandEncoder),
-    createBuffer: vi.fn(() => {
-      const buffer = {
-        destroy: vi.fn(),
-      };
+  const destroyDevice = vi.fn();
 
-      buffers.push(buffer);
+  const createDevice = (): GPUDevice => {
+    // A replacement device has its own pending loss promise, even after the previous device is lost.
+    const { promise: lost, resolve } = Promise.withResolvers<GPUDeviceLostInfo>();
 
-      return buffer as unknown as GPUBuffer;
-    }),
-    createTexture,
-    createSampler,
-    lost: lostPromise,
-    queue,
-  } as unknown as GPUDevice;
+    loseCurrentDevice = resolve;
+
+    return {
+      destroy: () => {
+        destroyDevice();
+        resolve({ reason: 'destroyed', message: 'device destroyed' });
+      },
+      createShaderModule: vi.fn(() => ({}) as GPUShaderModule),
+      createBindGroupLayout,
+      createPipelineLayout: vi.fn(() => ({}) as GPUPipelineLayout),
+      createBindGroup: vi.fn(() => ({}) as GPUBindGroup),
+      createRenderPipeline,
+      createCommandEncoder: vi.fn(() => encoder as unknown as GPUCommandEncoder),
+      createBuffer: vi.fn(() => {
+        const buffer = {
+          destroy: vi.fn(),
+        };
+
+        buffers.push(buffer);
+
+        return buffer as unknown as GPUBuffer;
+      }),
+      createTexture,
+      createSampler,
+      lost,
+      queue,
+    } as unknown as GPUDevice;
+  };
+
   const context = {
     configure: vi.fn(),
     unconfigure: vi.fn(),
@@ -219,7 +223,7 @@ const createMockWebGpuEnvironment = (): MockWebGpuEnvironment => {
     requestAdapter: vi.fn(
       async () =>
         ({
-          requestDevice: vi.fn(async () => device),
+          requestDevice: vi.fn(async () => createDevice()),
         }) as unknown as GPUAdapter,
     ),
     getPreferredCanvasFormat: vi.fn(() => 'bgra8unorm' as GPUTextureFormat),
@@ -492,6 +496,8 @@ describe('WebGpuBackend', () => {
     Object.defineProperty(device, 'createRenderPipelineAsync', {
       value: vi.fn(() => new Promise<GPURenderPipeline>(resolve => pending.push(() => resolve({} as GPURenderPipeline)))),
     });
+    vi.mocked(adapter.requestDevice).mockResolvedValueOnce(device);
+    vi.mocked(navigator.gpu.requestAdapter).mockResolvedValueOnce(adapter);
 
     const manager = new WebGpuBackend({ canvas: environment.canvas, options: {} } as Application);
 
@@ -2774,6 +2780,7 @@ describe('WebGpuBackend', () => {
 
       await manager.initialize();
 
+      const lostDevice = manager.device;
       const restored = vi.fn();
 
       manager.onDeviceRestored.add(restored);
@@ -2788,6 +2795,7 @@ describe('WebGpuBackend', () => {
       );
 
       expect(manager.deviceLost).toBe(false);
+      expect(manager.device).not.toBe(lostDevice);
     } finally {
       manager?.destroy();
       environment.restore();
