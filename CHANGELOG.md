@@ -32,6 +32,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Optional Spatial diffuse illumination samples visible screen-space surfaces on supported views. Its coverage is limited to those samples, and depth-loaded views retain direct lighting. ([#1302](https://github.com/Exoridus/ExoJS/pull/1302))
 - Firefox WebGPU video upload and stress device-loss checks retain the known informational limitations from the runtime qualification. ([#1310](https://github.com/Exoridus/ExoJS/pull/1310))
 
+### Documentation
+
+- **Record Radiance correction and final browser parity.**
+- **Record changelog and browser parity for v0.22.0.**
+
 ## [0.21.0] - 2026-12-07
 
 ### Changed
