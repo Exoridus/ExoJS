@@ -282,6 +282,11 @@ export class RadianceRoomsNextScene extends Scene {
     });
     caption.setPosition(34, 69);
     this.ui.addChild(heading, caption);
+
+    const toggleMotion = (): void => {
+      this.moving = !this.moving;
+    };
+
     const panel = demoPanel({
       scene: this,
       title: 'Radiance transport',
@@ -291,8 +296,8 @@ export class RadianceRoomsNextScene extends Scene {
         normals: toggle('Normals', this._normals),
         quality: choice('Field resolution', ['1', '0.5'] as const, '1'),
         debug: choice('View', ['lit', 'light', 'mask', 'normals'] as const),
-        moving: toggle('Motion', true),
       },
+      actions: { 'Play / Pause': toggleMotion },
       hint: 'Space pauses. Lower field resolution is a separate quality setting; retained transport does not change ray sampling.',
       onChange: (_key, _value, values) => {
         const changed =
@@ -300,7 +305,6 @@ export class RadianceRoomsNextScene extends Scene {
         this._bounce = values.bounce;
         this._normals = values.normals;
         this._lightResolution = Number(values.quality);
-        this.moving = values.moving;
 
         if (changed) {
           this._buildLighting();
@@ -309,7 +313,18 @@ export class RadianceRoomsNextScene extends Scene {
         this.lighting.debug = values.debug === 'lit' ? null : values.debug;
       },
     });
-    this.inputs.onTrigger(Keyboard.Space, () => panel.step('moving'));
+
+    // Keep browser-default capture while dispatching the shortcut in native key order.
+    this.inputs.onStart(Keyboard.Space);
+
+    const handleSpace = (channel: number): void => {
+      if (channel === Keyboard.Space && this.app.scenes.currentScene === this && !this.paused && this.app.interaction.focused === null) {
+        toggleMotion();
+      }
+    };
+
+    this.app.input.onKeyDown.add(handleSpace);
+    this.track({ destroy: () => this.app.input.onKeyDown.remove(handleSpace) });
     this.app.backend.setGpuTimingEnabled(true);
     let nextStatus = 0;
     this.systems.add({
