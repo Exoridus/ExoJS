@@ -1,4 +1,10 @@
-import type { SiteBuildInfo } from './site-build-info';
+/** Structural identity shared by Astro and the standalone Pages composer. */
+export interface VersionBuildIdentity {
+  readonly channel: 'stable' | 'next';
+  readonly basePath: string;
+  readonly sourceSha: string;
+  readonly packageVersion: string;
+}
 
 export interface VersionNotice {
   readonly tone: 'development' | 'historical' | 'archive';
@@ -9,7 +15,7 @@ export interface VersionNotice {
 
 const stableHref = '/ExoJS/en/';
 
-export const channelVersionLabel = (build: SiteBuildInfo): string => {
+export const channelVersionLabel = (build: VersionBuildIdentity): string => {
   if (build.basePath.startsWith('/ExoJS/pr/')) {
     return 'PR preview';
   }
@@ -17,7 +23,7 @@ export const channelVersionLabel = (build: SiteBuildInfo): string => {
   return build.channel === 'next' ? 'Next' : `Stable · v${build.packageVersion}`;
 };
 
-export const channelVersionNotice = (build: SiteBuildInfo): VersionNotice | null => {
+export const channelVersionNotice = (build: VersionBuildIdentity): VersionNotice | null => {
   if (build.basePath.startsWith('/ExoJS/pr/')) {
     return {
       tone: 'development',

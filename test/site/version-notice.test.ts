@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SiteBuildInfo } from '../../site/src/lib/site-build-info';
-import { archiveVersionNotice, channelVersionLabel, channelVersionNotice } from '../../site/src/lib/version-notice';
+import {
+  archiveVersionNotice,
+  channelVersionLabel,
+  channelVersionNotice,
+  type VersionBuildIdentity,
+} from '../../site/src/lib/version-notice';
 
-const stable: SiteBuildInfo = {
+const stable: VersionBuildIdentity = {
   channel: 'stable',
   basePath: '/ExoJS/',
   sourceSha: 'a'.repeat(40),
   packageVersion: '0.21.0',
-  createdAt: '',
 };
 
 describe('version notices', () => {
