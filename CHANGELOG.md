@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Keep Radiance Rooms controls within the toolbar budget.** Pause and resume use a dedicated action alongside the four rendering controls. The Space shortcut follows native focus. ([#1315](https://github.com/Exoridus/ExoJS/pull/1315))
 - **Invalidate retained captures made during context loss.** ([#1296](https://github.com/Exoridus/ExoJS/pull/1296))
 - **Harden depth attachments and native renderer SDK.** ([#1290](https://github.com/Exoridus/ExoJS/pull/1290))
 - **V0.22 lifecycle, ownership and context-loss hardening.** ([#1288](https://github.com/Exoridus/ExoJS/pull/1288))

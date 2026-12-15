@@ -2,12 +2,12 @@
   "stamps": {
     "chromium": {
       "measuredAt": "2026-12-15",
-      "commit": "e36acb6ab",
+      "commit": "fed6e3785",
       "platform": "win32"
     },
     "firefox": {
       "measuredAt": "2026-12-15",
-      "commit": "e36acb6ab",
+      "commit": "fed6e3785",
       "platform": "win32"
     },
     "webkit": {
