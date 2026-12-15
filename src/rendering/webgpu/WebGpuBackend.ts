@@ -1668,11 +1668,9 @@ export class WebGpuBackend implements RenderBackend {
     this.onDeviceLost.destroy();
     this.onDeviceRestored.destroy();
     this.onRenderError.destroy();
-    attempt(() => this._setActiveRenderer(null));
-    // A renderer switch no longer ends the pass, so `_setActiveRenderer(null)`
-    // can leave one open here. Drop it rather than submit it: the teardown below
-    // destroys the very buffers those draws bind, and the frame's pixels have
-    // nowhere left to go.
+    // Drop pending renderer work and the open pass together. Flushing here can
+    // touch disposed draw resources even though the frame will never be submitted.
+    this._renderer = null;
     attempt(() => this._passCoordinatorInstance?.discardPass());
     attempt(() => this.rendererRegistry.destroy());
     this._destroyManagedTextures();

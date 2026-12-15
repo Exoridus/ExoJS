@@ -2831,7 +2831,7 @@ describe('WebGpuBackend', () => {
     }
   });
 
-  test('destroy drops an open render pass instead of leaving it on the coordinator', async () => {
+  test('destroy discards pending draw work and the open render pass', async () => {
     const environment = createMockWebGpuEnvironment();
 
     try {
@@ -2848,16 +2848,22 @@ describe('WebGpuBackend', () => {
 
       await manager.initialize();
 
-      // A renderer switch no longer ends the pass, so destroy() can be reached
-      // with one open - which used to be impossible, because switching to a
-      // null renderer ended it.
+      const renderer = createCustomRenderer<CustomDrawableA>();
+
+      manager.rendererRegistry.registerRenderer(CustomDrawableA, renderer);
+      manager.draw(new CustomDrawableA());
       manager.passCoordinator.acquirePass();
+
+      const submissions = vi.mocked(environment.queue.submit).mock.calls.length;
 
       expect(manager.passCoordinator.hasActivePass).toBe(true);
 
       manager.destroy();
 
       expect(manager.passCoordinator.hasActivePass).toBe(false);
+      expect(renderer.flush).not.toHaveBeenCalled();
+      expect(renderer.disconnect).toHaveBeenCalledTimes(1);
+      expect(environment.queue.submit).toHaveBeenCalledTimes(submissions);
     } finally {
       environment.restore();
     }
