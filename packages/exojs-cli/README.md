@@ -14,6 +14,8 @@ Serves an already-built app over HTTP. It is a file server, not a toolchain: not
 - `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, which is what makes `SharedArrayBuffer` and a high-resolution clock available.
 - A fallback to `index.html` for a path that matches no file, so client-side routes resolve.
 
+File responses support byte ranges, strong SHA-256 ETags and `If-Match`, so an ExoPack with its default version-binding policy works through `exo serve`. Responses stream from an open file handle with bounded buffers. The preview server hashes a file once on first access to each observed filesystem version and caches up to 64 small version records; it does not retain entire packs in memory. That first hash is a sequential server-side read, even when the client requests only a small range. Publish changed content by atomic file replacement; the production pipeline already does so. A CDN or production content service can provide its own stable validators without this preview-server startup work.
+
 ```sh
 npx --package @codexo/exojs-cli exo serve dist --port 8080
 npx --package @codexo/exojs-cli exo serve dist --no-spa
@@ -46,7 +48,7 @@ import { defineConfig } from '@codexo/exojs-build';
 export default defineConfig({ assets: { root: './assets', pack: true } });
 ```
 
-Use `exo assets init --config exo.config.json` for a JSON configuration. Configuration paths resolve from the config file, independently of the working directory. `--config <path>` selects a standalone config explicitly; automatic discovery rejects ambiguous competing files.
+Use `exo assets init --config exo.config.json` for a JSON configuration. Default initialization rejects any existing canonical config before creating files; an explicit `--config` can intentionally select a separate standalone destination. Configuration paths resolve from the config file, independently of the working directory. Automatic discovery rejects ambiguous competing files. The CLI loads configuration through Node ESM/type stripping: use erasable TypeScript and explicit local import extensions, without relying on bundler aliases or TypeScript path mappings.
 
 ```sh
 exo assets init
@@ -60,7 +62,7 @@ exo assets pack --watch
 
 Complete asset-root inclusion is the default, so dynamic strings do not silently disappear from production. Include/exclude globs, multiple roots and prefixes, content groups, target overrides, cooking rules and generated path definitions use one configuration. Known references to excluded or missing content fail the build. `types` is independent of cooking; it follows additions, changes and deletions, preserves unchanged timestamps and exits 1 in `--check` mode when generated files are stale.
 
-`pack` cooks only missing or changed representations, then writes one or more immutable `<group>.<indexHash>.exopack` files and atomically publishes `assets.manifest.json`. The old files remain available for the previous deployment. With Vite's default output-directory cleanup, run `exo assets types && vite build && exo assets pack`, or configure separate output ownership.
+`pack` cooks only missing or changed representations, then writes one or more immutable `<group>.<fileHash>.exopack` files and atomically publishes `assets.manifest.json`. The file hash covers all physical bytes, including signatures; the manifest's separate `indexHash` describes the active asset index. Old files remain available for the previous deployment, including when a signing key rotates without changing logical content. With Vite's default output-directory cleanup, run `exo assets types && vite build && exo assets pack`, or configure separate output ownership.
 
 The runtime mounts packs explicitly and loads the same logical references through its existing Loader. Mounting reads metadata; it does not instantiate every resource. Browser tools are optional, and ordinary loose-file loading remains available.
 
@@ -77,7 +79,7 @@ exo assets compact game.exopack --out compact.exopack
 exo assets reconstruct old.exopack new.exopack --out staged.exopack
 ```
 
-Extraction requires a new output directory and uses the actual cooked suffix. A logical PNG cooked to KTX2 extracts as KTX2; extraction does not reconstruct the original lossy source. Verification checks the active blocks and full asset hashes. Inspection and mounting never execute stored scripts. `reconstruct` demonstrates verified reuse of active blocks; obsolete patch gaps may be zero-filled, so whole physical files can differ while their active authenticated version is identical.
+Extraction requires a new output directory and uses the actual cooked suffix. A logical PNG cooked to KTX2 extracts as KTX2; extraction does not reconstruct the original lossy source. Verification checks the active blocks and full asset hashes. Inspection and mounting never execute stored scripts. `reconstruct` demonstrates verified reuse of active blocks; obsolete patch gaps may be zero-filled, so whole physical files can differ while their validated active index and payload match. Publisher authenticity requires signature verification with independently trusted keys.
 
 ### Protected builds
 

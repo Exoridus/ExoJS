@@ -2,16 +2,25 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, webcrypto } from 'node:crypto';
-import { mkdir, open, readFile, stat, writeFile } from 'node:fs/promises';
+import { glob, mkdir, open, readFile, stat, writeFile } from 'node:fs/promises';
 import { cpus, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance, PerformanceObserver } from 'node:perf_hooks';
 import { parseArgs } from 'node:util';
 import { deflateRawSync, inflateRawSync, zstdCompressSync, zstdDecompressSync } from 'node:zlib';
 
-import { AssetPack } from '../../dist/esm/exopack.js';
-import { ContainerReader, Loader } from '../../dist/esm/index.js';
-import { type AssetPackInput, diffAssetPacks, encodeContainer, writeAssetPack } from '../../packages/exojs-build/dist/esm/index.js';
+import type { AssetPackInput } from '../../packages/exojs-build/src/assetPack.ts';
+import type { Loader as LoaderInstance } from '../../src/assets/Loader.ts';
+import type { AssetPack as AssetPackInstance } from '../../src/assets/pack/AssetPack.ts';
+
+// Typecheck on a clean checkout, but measure only the built runtime artifacts.
+const { AssetPack } = (await import(new URL('../../dist/esm/exopack.js', import.meta.url).href)) as typeof import('../../src/exopack.ts');
+const { ContainerReader, Loader } = (await import(
+  new URL('../../dist/esm/index.js', import.meta.url).href
+)) as typeof import('../../src/index.ts');
+const { diffAssetPacks, encodeContainer, writeAssetPack } = (await import(
+  new URL('../../packages/exojs-build/dist/esm/index.js', import.meta.url).href
+)) as typeof import('../../packages/exojs-build/src/index.ts');
 
 const root = resolve(import.meta.dirname, '../..');
 const { values } = parseArgs({
@@ -28,6 +37,27 @@ const repeats = Number(values.repeats);
 assert(Number.isSafeInteger(count) && count > 0 && count <= 100_000);
 assert(Number.isSafeInteger(repeats) && repeats > 0 && repeats <= 20);
 const digest = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
+
+const artifactIdentity = async (directory: string): Promise<{ sha256: string; javaScriptFiles: number }> => {
+  const paths = [];
+
+  for await (const path of glob('**/*.js', { cwd: directory })) {
+    paths.push(path);
+  }
+
+  paths.sort();
+  const hash = createHash('sha256');
+
+  for (const path of paths) {
+    hash
+      .update(path)
+      .update('\0')
+      .update(await readFile(join(directory, path)))
+      .update('\0');
+  }
+
+  return { sha256: hash.digest('hex'), javaScriptFiles: paths.length };
+};
 
 const gc = (): void => {
   (globalThis as unknown as { gc?: () => void }).gc?.();
@@ -110,8 +140,8 @@ const measureReader = async (kind: string, filePath: string): Promise<Record<str
 
   const originalFetch = globalThis.fetch;
   globalThis.fetch = fetcher;
-  let pack: AssetPack | undefined;
-  let loader: Loader | undefined;
+  let pack: AssetPackInstance | undefined;
+  let loader: LoaderInstance | undefined;
   const garbageCollections: Array<{ durationMs: number }> = [];
   gc();
   const baseline = process.memoryUsage();
@@ -410,7 +440,7 @@ if (values.cell !== undefined) {
   for (const index of new Set(Array.from({ length: 100 }, (_, i) => (i * 997) % count))) {
     const input = inputs[index];
     assert(input !== undefined && input.bytes !== undefined);
-    await writeFile(join(output, 'loose', input.key), input.bytes);
+    await writeFile(join(output, 'loose', input.key), input.bytes instanceof Uint8Array ? input.bytes : new Uint8Array(input.bytes));
   }
 
   await writeFile(join(output, 'loose/large/geometry.bin'), new Uint8Array(geometry.buffer));
@@ -484,6 +514,10 @@ if (values.cell !== undefined) {
     },
     source: {
       scriptSha256: digest(await readFile(import.meta.filename)),
+      runtimeArtifacts: await artifactIdentity(join(root, 'dist/esm')),
+      buildArtifacts: await artifactIdentity(join(root, 'packages/exojs-build/dist/esm')),
+      artifactIdentityMethod:
+        'SHA-256 of sorted relative JavaScript paths, NUL, exact file bytes, NUL; includes all transitive package modules.',
       generatedCatalogEntries: count,
       actualAssetEntries: inputs.length,
       rawBytes: inputs.reduce((sum, item) => sum + (item.bytes as Uint8Array).byteLength, 0),
@@ -511,6 +545,7 @@ if (values.cell !== undefined) {
     ],
     methodology: [
       'Fresh Node process per reader cell; alternating order; raw samples retained without outlier removal.',
+      'Fresh reader caches, but OS filesystem pages may already be warm from writing the fixtures. These are not cold physical-storage measurements.',
       'Local positional file reads exposed through Fetch Response range semantics; no network latency simulation. Real HTTP/browser qualification is a separate harness.',
       'ExoPack mount verifies index hash and block acquisition verifies cryptographic hashes; existing ExoA behavior is not modified to equalize security work.',
       'Loose baseline reads actual individual files for the same 100 selected assets and geometry. It has no network or asset verification and is an I/O lower bound, not an equivalent security/HTTP workload.',

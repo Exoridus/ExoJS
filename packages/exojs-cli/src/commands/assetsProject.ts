@@ -1,4 +1,4 @@
-import { existsSync, watch } from 'node:fs';
+import { existsSync, readdirSync, watch } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, relative, resolve } from 'node:path';
 
@@ -217,6 +217,21 @@ export const runAssetsInit = async (argv: readonly string[]): Promise<number> =>
   }
 
   const projectRoot = resolve(args.positionals[0] ?? '.');
+
+  // Detect existing canonical configurations without evaluating project code.
+  // An explicit --config intentionally selects a standalone destination.
+  if (!args.options.has('config') && existsSync(projectRoot)) {
+    const existing = readdirSync(projectRoot)
+      .sort()
+      .find(name => /^(?:exo\.config\.(?:ts|mts|js|mjs|json)|exopack\.config\.(?:ts|json))$/.test(name));
+
+    if (existing !== undefined) {
+      throw new CliError(`Project configuration already exists at "${resolve(projectRoot, existing)}".`, {
+        hint: 'Edit its assets settings, or pass --config to intentionally create a separate standalone configuration.',
+      });
+    }
+  }
+
   const path = resolve(projectRoot, text(args, 'config', 'exo.config.ts'));
   const root = text(args, 'root', './assets');
   const config = { assets: { root, pack: true } } as const;

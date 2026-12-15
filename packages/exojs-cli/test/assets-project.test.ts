@@ -43,6 +43,31 @@ const packPath = (): string =>
   );
 
 describe('ExoPack project commands', () => {
+  test.each([
+    'exo.config.ts',
+    'exo.config.mts',
+    'exo.config.js',
+    'exo.config.mjs',
+    'exo.config.json',
+    'exopack.config.ts',
+    'exopack.config.json',
+  ])('default initialization preserves an existing %s without creating competing files', async name => {
+    write(name, 'authored configuration; do not evaluate');
+    await expect(runAssetsInit([])).rejects.toThrow(join(work, name));
+    expect(readdirSync(work)).toEqual([name]);
+    expect(readFileSync(join(work, name), 'utf8')).toBe('authored configuration; do not evaluate');
+  });
+
+  test('explicit standalone initialization preserves another project configuration', async () => {
+    write('exo.config.json', { assets: { root: 'original-assets' } });
+    const existing = readFileSync(join(work, 'exo.config.json'));
+
+    expect(await runAssetsInit(['--config', 'standalone.json', '--json'])).toBe(0);
+    expect(readFileSync(join(work, 'exo.config.json'))).toEqual(existing);
+    expect(JSON.parse(readFileSync(join(work, 'standalone.json'), 'utf8'))).toEqual({ assets: { root: './assets', pack: true } });
+    expect(existsSync(join(work, 'exo.config.ts'))).toBe(false);
+  });
+
   test('initializes definitions, checks staleness and preserves authored configuration', async () => {
     mkdirSync(join(work, 'src'));
     expect(await runAssetsInit(['--config', 'exo.config.json', '--json'])).toBe(0);

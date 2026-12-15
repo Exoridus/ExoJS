@@ -4,6 +4,7 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { AssetPack } from '@codexo/exojs/exopack';
+import { startStaticServer } from '@codexo/exojs-cli';
 import {
   AssetPipeline, FileNonceSequence, writeAssetPack,
   verifyAssetPack, inspectAssetPack, extractAssetPack,
@@ -141,6 +142,18 @@ const info = {
   multi: grouped.manifest.packs.map(item => ({ ...item, url: `multi/${item.path}` })),
   entries: (await inspectAssetPack(single.path)).summary.assets,
 };
+const served = await startStaticServer({ root: join(root, 'public'), port: 0, host: '127.0.0.1', spaFallback: false });
+const servedPack = new AssetPack(new URL(info.single, served.url).href);
+try {
+  await servedPack.open();
+  assert.equal(servedPack.stats.fetchedBlocks, 0);
+  assert.deepEqual(await servedPack.read('large.bin', { offset: 131072, length: 64 }), large.subarray(131072, 131136));
+  assert.equal(servedPack.stats.fetchedBlocks, 1);
+  record('C: installed exo serve supports default strong-version ExoPack ranges', servedPack.stats);
+} finally {
+  await servedPack.close();
+  await served.close();
+}
 try {
   await access(join(root, 'cooked-player.ktx2'));
   await writeAssetPack(join(root, 'public/cooked.exopack'), [

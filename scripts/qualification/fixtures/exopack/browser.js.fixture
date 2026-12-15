@@ -15,12 +15,16 @@ const require = (condition, name, detail) => {
 };
 const backend = new URLSearchParams(location.search).get('backend') ?? 'webgl2';
 const frames = [];
+const timings = {};
 let phase = 'idle';
 let activeScene;
 class StreamingScene extends Scene {
+  previousFrameTime;
   init() { activeScene = this; }
   update(delta) {
-    if (phase !== 'idle') frames.push({ phase, milliseconds: Number(delta) * 1000 });
+    const now = performance.now();
+    if (phase !== 'idle' && this.previousFrameTime !== undefined) frames.push({ phase, milliseconds: now - this.previousFrameTime, engineDeltaMilliseconds: Number(delta) * 1000 });
+    this.previousFrameTime = now;
     for (const [index, sprite] of this.root.children.entries()) sprite.rotation += Number(delta) * (index % 2 ? 10 : -10);
   }
 }
@@ -52,7 +56,9 @@ try {
 
   const info = await fetch('/runtime-info.json').then(response => response.json());
   const loose = await createApp('/loose/');
+  const looseStarted = performance.now();
   const texture = await loose.app.loader.load(player);
+  timings.looseTextureAcquisitionAndDecodeMs = performance.now() - looseStarted;
   require(texture.width === 16 && texture.height === 16, 'A: ordinary loose texture with base path', { width: texture.width, height: texture.height });
   const logo = new Sprite(texture).setPosition(80, 80).setScale(8);
   loose.scene.root.addChild(logo);
@@ -60,9 +66,13 @@ try {
   await loose.app.destroy();
 
   const production = await createApp('/unavailable-loose/');
+  const mountStarted = performance.now();
   const pack = await mounted(production.app.loader, `/${info.single}`);
-  require(pack.stats.fetchedBlocks === 0 && production.app.loader.inspect().length === 0, 'C: mounting reads authenticated metadata and creates no resources');
+  timings.mountMs = performance.now() - mountStarted;
+  require(pack.stats.fetchedBlocks === 0 && production.app.loader.inspect().length === 0, 'C: mounting validates metadata and creates no resources');
+  const packedStarted = performance.now();
   const packedTexture = await production.app.loader.load(player);
+  timings.packedTextureAcquisitionAndDecodeMs = performance.now() - packedStarted;
   const same = await production.app.loader.load('textures/player.png');
   require(same === packedTexture, 'C: typed descriptor and handwritten path share one resource');
   const dynamicId = 3;
@@ -111,7 +121,9 @@ try {
   if (info.cooked !== undefined) {
     const cooked = await createApp('/missing/');
     await mounted(cooked.app.loader, `/${info.cooked}`);
+    const cookedStarted = performance.now();
     const result = await cooked.app.loader.load(player);
+    timings.cookedTextureAcquisitionAndDecodeMs = performance.now() - cookedStarted;
     require(result.width === 16 && result.height === 16, 'C: logical PNG loads actual cooked KTX2 through native texture decoder', { width: result.width, height: result.height });
     cooked.scene.root.addChild(new Sprite(result).setPosition(100, 100).setScale(8));
     await pauseFrames(3);
@@ -126,7 +138,17 @@ try {
     globalThis.exopackResult.checks = checks;
     return true;
   };
-  globalThis.exopackResult = { status: 'passed', backend, checks, frames, streamingMs, renderer: production.app.backend?.type ?? backend, userAgent: navigator.userAgent, hardware: false };
+  let adapterInfo;
+  if (backend === 'webgpu' && navigator.gpu !== undefined) {
+    const adapter = await navigator.gpu.requestAdapter();
+    adapterInfo = adapter === null ? null : { vendor: adapter.info.vendor, architecture: adapter.info.architecture, device: adapter.info.device, description: adapter.info.description };
+  } else {
+    const probe = document.createElement('canvas').getContext('webgl2');
+    const debugInfo = probe?.getExtension('WEBGL_debug_renderer_info');
+    adapterInfo = debugInfo === null || debugInfo === undefined ? null : { vendor: probe.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL), description: probe.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) };
+    probe?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  globalThis.exopackResult = { status: 'passed', backend, checks, frames, timings, streamingMs, adapterInfo, renderer: production.app.backend?.type ?? backend, userAgent: navigator.userAgent, hardware: false };
   document.querySelector('#status').textContent = `${checks.length} checks passed — ${backend}`;
 } catch (error) {
   globalThis.exopackResult = { status: 'failed', checks, error: error.stack ?? String(error) };
