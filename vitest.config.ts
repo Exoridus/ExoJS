@@ -235,6 +235,7 @@ const firefoxWebglWorkloads = [
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
 const webglLightingVisualTests = ['test/rendering/browser/webgl2-lighting-showcases.test.ts'];
 const webgpuLightingVisualTests = ['test/rendering/browser/webgpu-lighting-showcases.test.ts'];
+const webgpuRadianceVisualTests = ['test/rendering/browser/webgpu-radiance-rooms-visual.test.ts'];
 const webgpuCoreTests = [
   'test/rendering/browser/webgpu-*.test.ts',
   'test/rendering/parity/**/*.test.ts',
@@ -762,7 +763,7 @@ export default defineConfig({
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
           include: webgpuCoreTests,
-          exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests],
+          exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests, ...webgpuRadianceVisualTests],
           ...browserWorkers('EXOJS_CHROMIUM_WEBGPU_WORKERS', 4),
           browser: {
             ...browserDefaults,
@@ -785,6 +786,27 @@ export default defineConfig({
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
           include: webgpuLightingVisualTests,
+          fileParallelism: false,
+          browser: {
+            ...browserDefaults,
+            enabled: true,
+            commands: parityCommands,
+            headless: !webgpuCiHeaded,
+            provider: playwright({
+              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+            }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+
+      // The software-adapter Radiance recording has its own supervisor and browser lifetime.
+      {
+        test: {
+          name: 'browser-webgpu-radiance-visual',
+          globals: true,
+          setupFiles: renderingBrowserSetupFiles,
+          include: webgpuRadianceVisualTests,
           fileParallelism: false,
           browser: {
             ...browserDefaults,

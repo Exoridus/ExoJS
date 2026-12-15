@@ -126,10 +126,11 @@ describe('local validation policy', () => {
     expect(webgpu.match(/affected-plan\.ts/g)).toHaveLength(2);
     expect(webgpu.split(' && ')[0]).toContain('--no-file-parallelism');
     expect(webgpu.split(' && ')[1]).toContain('--project="browser-webgpu-media"');
-    expect(lighting.match(/affected-plan\.ts/g)).toHaveLength(2);
+    expect(lighting.match(/affected-plan\.ts/g)).toHaveLength(3);
     expect([...lighting.matchAll(/--project="([^"]+)"/g)].map(match => match[1])).toEqual([
       'browser-webgl-lighting-visual',
       'browser-webgpu-lighting-visual',
+      'browser-webgpu-radiance-visual',
     ]);
     expect(lanes.find(lane => lane.id === 'unit')!.run).toContain('pnpm test:alloc');
   });
@@ -297,6 +298,7 @@ describe('local validation policy', () => {
       expect(lanesFor(file).find(lane => lane.id === 'lighting-visual')?.affectedProjects).toEqual([
         'browser-webgl-lighting-visual',
         'browser-webgpu-lighting-visual',
+        'browser-webgpu-radiance-visual',
       ]);
     },
   );

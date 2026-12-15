@@ -89,7 +89,7 @@ describe('lane table', () => {
         browser: 'chromium',
         junit: true,
         timeoutMinutes: 15,
-        affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual'],
+        affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
       });
     },
   );
@@ -344,7 +344,7 @@ describe('affected execution modes in the CI matrix', () => {
   const projects = {
     webgl: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
     webgpu: ['browser-webgpu', 'browser-webgpu-media'],
-    'lighting-visual': ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual'],
+    'lighting-visual': ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
     firefox: ['browser-webgl-firefox'],
     'firefox-workloads': ['browser-webgl-firefox-workloads'],
     audio: ['browser-audio-chromium'],
