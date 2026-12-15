@@ -51,7 +51,7 @@ it('bounds concurrent declaration requests and resumes the queue after a failure
     }),
   });
   const urls = ['failed.d.ts', ...Array.from({ length: 64 }, (_, index) => `${index}.d.ts`)];
-  const files = urls.map(download);
+  const files = urls.map(url => download(url));
   expect(active).toBe(16);
   release();
   const results = await Promise.allSettled(files);
