@@ -938,7 +938,13 @@ export default defineConfig([
   // before entering either backend. The fixed uniform/instance records and
   // prepared resource caches below are indexed only within those bounds.
   {
-    files: ['packages/exojs-spatial/src/SpatialRenderer.ts', 'packages/exojs-spatial/src/rendering/**'],
+    files: [
+      'packages/exojs-spatial/src/SpatialRenderer.ts',
+      'packages/exojs-spatial/src/rendering/**',
+      // Optional lighting owns a fixed 64-float uniform block and four texture bindings.
+      'packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts',
+      'packages/exojs-spatial/src/lighting/LightingComposite.ts',
+    ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
     },

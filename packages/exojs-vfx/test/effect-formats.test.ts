@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { generateAssetModule } from '@codexo/exojs-build';
 import { describe, expect, test } from 'vitest';
 
-import { visualEffectImport } from '../src/formats';
+import { spatialVisualEffectImport, visualEffectImport } from '../src/formats';
 
 const fixture = () => ({
   format: 'exojs.vfx',
@@ -66,4 +66,33 @@ describe('native VFX build formats', () => {
     expect(result.problems).toEqual([]);
     expect(result.code).toBe(readFileSync(new URL('./fixtures/effects.generated.ts', import.meta.url), 'utf8'));
   });
+});
+
+test('generates explicit spatial descriptors with typed parameters and the same .vfx.json suffix', () => {
+  const content = JSON.stringify({
+    format: 'exojs.vfx',
+    version: 3,
+    dimension: '3d',
+    id: 'sparks',
+    parameters: { power: { type: 'number', default: 1 } },
+    timeline: [{ id: 'particles', at: 0, duration: 1, layer: { type: 'particles3d', capacity: 64, burst: 8 } }],
+  });
+  const result = generateAssetModule({
+    files: ['effects/sparks.vfx.json'],
+    formats: [spatialVisualEffectImport],
+    rootLabel: 'assets',
+    fileSystem: { read: () => content, exists: () => true },
+  });
+  expect(result.problems).toEqual([]);
+  expect(result.code).toContain('VisualEffect3D<');
+  expect(result.code).toContain('type: VisualEffect3D');
+  expect(result.code).toContain('NumberEffectParameter');
+  expect(result.code).not.toContain('unknown');
+  const invalid = generateAssetModule({
+    files: ['effects/sparks.vfx.json'],
+    formats: [visualEffectImport],
+    rootLabel: 'assets',
+    fileSystem: { read: () => content, exists: () => true },
+  });
+  expect(invalid.problems).toHaveLength(1);
 });

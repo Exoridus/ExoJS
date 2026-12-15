@@ -28,6 +28,7 @@ export const playRenderTree = (node: RenderNode, backend: RenderBackend): void =
     RenderPlanOptimizer.optimize(plan);
     RenderPlanPlayer.play(plan, backend);
   } finally {
+    builder._releasePlanReferences();
     RenderPlanBuilder.release(builder);
   }
 };

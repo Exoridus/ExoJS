@@ -1,0 +1,215 @@
+# Native glTF assets
+
+`@codexo/exojs/spatial/gltf` adds glTF 2.0 JSON and GLB as an opt-in native asset format. `GltfAssetType` uses the ordinary Loader for the document, external buffers, encoded images and decoded textures. It builds native geometry, PBR materials, skeleton definitions, morph targets and animation sources. A model instance is an ordinary `Node3D` hierarchy whose controller participates in the existing scene animation lifecycle.
+
+The implementation follows the [Khronos glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html), with the explicit feature and resource limits below. It does not import a third-party scene runtime, renderer, asset registry or animation scheduler.
+
+## Load, instantiate and release
+
+```ts
+import { Node3D } from '@codexo/exojs/spatial';
+import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+
+const scope = app.loader.createScope({ name: 'characters' });
+const model = await scope.load({
+  type: GltfAssetType,
+  source: 'models/wayfarer.glb',
+});
+
+const hero = model.instantiate({ name: 'Hero', loop: true });
+const companion = model.instantiate({ name: 'Companion', loop: true });
+world.addChild(hero, companion);
+companion.position.x = 2;
+hero.playAnimation('Idle');
+companion.playAnimation('Walk');
+hero.playAnimation('Run', { fade: 0.25 });
+hero.attach('RightHandSocket', new Node3D('held-object'));
+
+// Remove the borrowers before releasing their shared resource scope.
+hero.destroy();
+companion.destroy();
+scope.destroy();
+```
+
+In this example, `world` is the application's spatial root. Register it once with its owning scene through `scene.attachComponentRoot(world)`, as the spatial showcase helper does. A model with clips attaches its native `AnimationController` to the instance during construction. The scene's existing component lifecycle then schedules it; do not also register the same controller manually. An instance outside a registered component tree can be driven explicitly through the existing `AnimationSystem` for offline evaluation or tests.
+
+Clips do not start automatically. `playAnimation` accepts a source index or unique authored name and ordinary native `AnimationPlayOptions`, including `fade`. `animator` is undefined for a model without clips. Otherwise the familiar controller controls pause, speed, seek, transitions, events and evaluation. `instantiate({ clock: 'fixed' })` selects the native fixed clock; frame is the default. glTF declares no looping policy, so imported clips default to one-shot playback. `instantiate({ loop: true })` configures every default controller state to loop through native state options, without changing shared clip data. Custom controllers can choose looping independently per state.
+
+Direct input is also supported:
+
+```ts
+const fromGlb = await scope.load({ type: GltfAssetType, source: glbArrayBuffer });
+const fromDocument = await scope.load({
+  type: GltfAssetType,
+  source: { json: parsedDocument, buffers: [firstBuffer, secondBuffer] },
+});
+```
+
+Supplied buffers are indexed by the document's buffer table. Missing entries use their authored URI. Direct input has no document locator, so its relative external references resolve from the Loader's normal base path. URL-backed documents resolve references relative to the document before the Loader applies its base path. The parser copies the needed source buffer ranges before native construction, so later caller mutations do not change a loaded model.
+
+Naming `GltfAssetType` directly installs it and its typed dependencies on a fresh Loader; no hidden binary or texture registry bootstrap is required. Applications wanting suffix-based loading can also install an instance on their existing extension's `assets` list.
+
+## Shared resources and independent instances
+
+| Value                 | Owner and behavior                                                                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GltfModel`           | Loader-owned reusable resource. Its native geometries, materials, skin weights, skeleton definitions, morph targets and clip data are shared by all instances.                                 |
+| Model definitions     | Frozen source relationships, names, scene roots, transforms, material/image descriptions, camera metadata and accessor layouts. They contain no parser `DataView` or source buffer references. |
+| `GltfInstance.nodes`  | Independent source-indexed `Node3D` transforms. Source indices remain stable even for nodes outside the selected scene.                                                                        |
+| `GltfInstance.meshes` | Independent native `Mesh3D` or `DeformedMesh3D` nodes borrowing the model's resources.                                                                                                         |
+| Skeleton poses        | One per source skin per instance, resolving the shared definition against that instance's nodes.                                                                                               |
+| Morph weights         | One independent vector per source mesh node, shared by its primitive children. Node weights override mesh defaults.                                                                            |
+| Controller and target | Independent playback, transition, layer and channel-binding state. Clip keys remain shared.                                                                                                    |
+| Texture dependencies  | Owned by normal Loader claims. Model materials borrow them; destroying a model does not directly destroy a texture another model still uses.                                                   |
+
+Destroy every instance before releasing its last required model scope. An instance does not create an implicit Loader claim. Releasing the last scope destroys the model's native resources; keeping a JavaScript reference to the model or an instance does not keep those resources resident.
+
+Instance destruction attempts all owned cleanup, including source nodes or primitive nodes a caller detached from the hierarchy. A thrown destroy listener does not skip the remaining resources. Model destruction follows the same attempt-all policy. Both are idempotent. Scope cancellation propagates to pending document, buffer and image dependencies; completed dependencies from an ultimately failed load are released by ordinary Loader ownership.
+
+Resource definitions and clip data are immutable by contract. Native geometry and material objects retain their existing editable APIs. Editing a shared material changes all meshes that still borrow it. For an instance-specific finish, clone and own the replacement:
+
+```ts
+const mesh = hero.getMesh('Wayfarer', 0);
+const original = hero.getMaterial('Teal canvas');
+const local = original.clone({ roughnessFactor: 0.25 });
+mesh.material = local;
+
+// Later, after the mesh stops using it:
+hero.destroy();
+local.destroy();
+```
+
+The clone owns its material parameters and borrows textures, environment and the shared native shader. The model does not adopt or destroy a caller-created replacement. See [native PBR ownership](spatial-pbr.md) for binding edits and environment lifetimes.
+
+## Lookup and scene selection
+
+An instance accepts `instantiate({ scene: nameOrIndex })`. The default is the document's `scene`, otherwise its first scene. A document with no scenes creates an empty instance root. The full source node index space remains available for binding and inspection, while only the chosen scene's roots are attached to the instance.
+
+Use `instance.getNode(nameOrIndex)` for a transform node, `instance.getMesh(nodeNameOrIndex, primitiveIndex)` for one of its native primitive children, and `instance.getMaterial(materialNameOrIndex)` for a shared PBR material. `model.getMesh(meshNameOrIndex)` returns the shared source mesh resource. Duplicate authored names are valid glTF, but name-based lookup rejects ambiguity; use the original numeric index.
+
+`setMorphWeight(node, target, value)` accepts a target index or an unambiguous `mesh.extras.targetNames` entry. It uses native weight invalidation. Negative and greater-than-one values are supported. A clip targeting the same weights owns those channels when evaluated, so independent facial control should use an appropriate native layer or mask.
+
+Wayfarer's body clips also contain facial weight channels. The [Wayfarer Workshop example](../../examples/spatial/imported-character.ts) uses a masked facial layer so expressions remain active while locomotion continues.
+
+`attach(node, child)` delegates to the ordinary hierarchy. Attaching to a named joint or socket inherits animation without an attachment updater. The child retains its local transform and belongs to that node's destruction lifetime.
+
+## Coordinates and native layout
+
+The loader preserves the [glTF coordinate conventions](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units): a right-handed world, +Y up, +Z forward and meters. Matrices are column-major. Node matrices compose as `T * R * S`, so scale applies first to a column-vector vertex. Authored matrices are decomposed once into native TRS; non-affine or sheared matrices are rejected. Zero scales and reflected transforms are supported. An animated TRS node must not also carry an authored matrix.
+
+The existing native geometry representation requires an interleaved float layout, so imported attributes are repacked once:
+
+| Offset in bytes | Attribute                          |
+| --------------- | ---------------------------------- |
+| 0               | Position, three floats             |
+| 12              | Normal, three floats               |
+| 24              | UV0, two floats                    |
+| 32              | Linear vertex color, four floats   |
+| 48              | Tangent, four floats at location 5 |
+| 64              | UV1, two floats at location 6      |
+
+The stride is 72 bytes. Unsigned 16-bit and 32-bit triangle indices are retained when their topology and normal generation permit; unsigned 8-bit indices are widened because the native index contract supports 16-bit and 32-bit indices. Triangle strips and fans become triangle lists. Sparse values and normalized components are read with their declared semantics. Source component type, normalization, stride, offset, sparse flag and bounds remain available as compact metadata. Parser accessor objects and copied input buffers are not retained by the model after conversion.
+
+For standalone inspection, `readGltfBufferViews(definitions, buffers)` and `new GltfAccessor(definition, views)` expose validated component reads and explicit `copyArray()` or `copyFloat32()` conversion. These utilities borrow their supplied parser buffers. Retaining one is a caller choice; model runtime metadata does not retain one.
+
+Missing base normals produce flat triangles, expanding vertices where needed. Supplied tangents are ignored in that case, as required by glTF. Each morph target receives a flat normal delta derived from its fully applied target positions. Runtime normal deltas then follow the glTF weighted attribute calculation. This interpolated result is not a recomputation of the exact face normal for every arbitrary combination of target weights. Authored normals and target normal deltas are preferable when the asset requires a particular intermediate shading response.
+
+Missing tangents use a zero-W sentinel and the PBR shader's derivative frame. UV1 normal maps and transformed normal-map coordinates also use the selected mapped UV derivatives. This fallback does not generate MikkTSpace tangents. Export tangents for assets whose normal maps depend on that specific basis.
+
+Skinning and morphing use the native GPU deformation path, with morph deltas applied before skinning. Joint transforms include non-joint ancestors. The skinned mesh node's transform is ignored according to glTF; the native effective rendering basis preserves this behavior without requiring that node's transform to be invertible. See [spatial animation and deformation](spatial-animation.md) for matrix equations, conservative bounds, crossfade behavior and picking limits.
+
+## Images, color and sampling
+
+Core glTF PNG and JPEG images may use external URIs, base64 data URIs or GLB buffer views. All referenced images pass a bounded PNG/JPEG header preflight before any browser image decoder runs. It verifies the actual format, declared MIME type, dimensions and aggregate RGBA-plus-mip expansion. The browser remains responsible for complete raster decoding.
+
+Color textures use sRGB storage; metallic/roughness, normal and occlusion textures use numeric storage. glTF vertex colors and material factors are linear. The browser is instructed to ignore embedded color-profile conversion, and decoded textures use straight alpha, no premultiplication and no vertical flip. One encoded image used in both color and numeric roles has two native decode identities. Different samplers using the same image and role share a decoded texture.
+
+The narrow Core prerequisite is `TextureAssetOptions.colorSpaceConversion: 'none'`. It preserves sRGB storage for color data while suppressing ICC/browser conversion; it is separate from `textureOptions.colorSpace: 'none'`, which denotes numeric data. Unsupported image-decoder environments fail explicitly. Normal texture loads without this option retain their existing behavior. Compressed texture metadata retains its existing authoritative role.
+
+External images first become bounded native Binary assets, then native Texture assets over those acquired bytes. Models using the same external image under the same admission policy share the Binary resource and the role-specific decode. A separately loaded URL Texture uses its own URL decode identity; it is not the same resource as the glTF path's preflighted direct-byte Texture. There is no separate glTF texture cache.
+
+Each PBR binding preserves independent minification, magnification, S wrap and T wrap settings. Omitted sampler fields use linear mipmapped minification, linear magnification and repeat wrapping. Mip generation is requested. UV0 and UV1 are supported, including `KHR_texture_transform` offsets, rotation, scale and coordinate-set overrides. See [spatial PBR](spatial-pbr.md) for channel packing and alpha behavior.
+
+## Validation and admission limits
+
+Malformed input fails with a source path and an invalid, unsupported or limit diagnostic. Native acquisition and image-decoder failures retain their native Loader error wrapping. The parser checks required extensions before acquiring dependencies. It validates safe integer arithmetic, accessor byte ranges, strides and component alignment; matrix column padding; sparse indices; finite values and declared min/max; triangle and joint indices; influence sums; hierarchy cycles and parent ownership; inverse bind matrices; strictly increasing nonnegative timestamps; sampler/output shapes; and quaternion keys.
+
+Hard limits are exposed as the frozen `GLTF_LIMITS` object:
+
+| Limit                                              | Value       |
+| -------------------------------------------------- | ----------- |
+| JSON source                                        | 32 MiB      |
+| Aggregate declared buffer data                     | 256 MiB     |
+| Accounted decoded numeric data and image expansion | 256 MiB     |
+| One encoded image                                  | 32 MiB      |
+| Image width or height                              | 16,384      |
+| Accessors / buffer views / nodes                   | 16,384 each |
+| Elements in one accessor                           | 3,145,728   |
+| Buffers / scenes                                   | 256 each    |
+| Hierarchy depth                                    | 256         |
+| Meshes / materials / textures / images / samplers  | 4,096 each  |
+| Source primitives / expanded instance primitives   | 16,384 each |
+| Skins / animations                                 | 1,024 each  |
+| Aggregate skin joints                              | 65,536      |
+| Animation channels                                 | 16,384      |
+| Morph targets in one mesh                          | 64          |
+
+The expanded primitive limit counts every source node's mesh references before any instance allocates native primitive nodes. Reusing one small mesh many times cannot multiply the instance beyond this cap. Structural counts and numeric budgets are admission policy, not a byte-exact bound on total JavaScript heap, browser decoder internals, GPU storage or application-created instance count. Backend texture and rendering limits still apply.
+
+The main document stream is bounded before concatenation. External buffer streams are bounded by their declared `byteLength`; oversized trailing network data is rejected. External image streams are bounded by the smaller of the per-image cap and remaining aggregate budget. Images are acquired and charged sequentially, so parallel acquisitions cannot independently spend the same remaining budget. All distinct image-role expansion is charged before browser decoding begins.
+
+These downloads use the existing `BinaryAssetType` with its optional `maxBytes`. The limit must be a nonnegative safe integer. It is checked while reading responses and again for cached, container and direct inputs. Exceeding it cancels the stream. The admission limit participates in source and resource identity, preventing a resident, cached or in-flight request with a different limit from bypassing the stricter read. Requests with different limits may therefore acquire the same URL separately. Omitting `maxBytes` preserves ordinary unrestricted Binary behavior.
+
+## Supported and explicit unsupported features
+
+| Feature                                         | Behavior                                                                                                                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| glTF 2.0 JSON and GLB 2                         | Supported, including external, data-URI and embedded resources. Unknown GLB chunks are ignored after structural validation.                                                      |
+| Triangle lists, strips and fans                 | Supported through native triangle geometry. Points and lines are rejected.                                                                                                       |
+| Metallic-roughness materials                    | All five core texture roles, factors, alpha modes, alpha cutoff and double-sided state are supported.                                                                            |
+| Required extensions                             | `KHR_materials_unlit`, `KHR_texture_transform` and `KHR_mesh_quantization` are supported. Other required extensions fail explicitly.                                             |
+| Optional unknown extensions                     | A diagnostic records that the core fallback is used. A valid core fallback must still exist.                                                                                     |
+| Skinning                                        | Four or eight influences, independent poses, shared inverse binds and joint attachments. Higher influence sets are rejected.                                                     |
+| Morphs                                          | Position, normal and tangent deltas. Unsupported UV, color or custom target semantics are rejected.                                                                              |
+| Animation                                       | Translation, rotation, scale and morph weights; STEP, LINEAR and CUBICSPLINE. Channels without a target node are reported and ignored.                                           |
+| Cameras                                         | Validated projection and node-reference metadata is retained. The model does not instantiate or select an application camera; referenced cameras produce an explicit diagnostic. |
+| Texture compression and alternate image formats | Draco, Meshopt, BasisU/KTX2, WebP and AVIF glTF extension paths are not implemented. Required use fails; optional extensions can use a valid core PNG/JPEG fallback.             |
+| Additional material extensions                  | Clearcoat, transmission, volume, sheen and other unsupported required material extensions fail. Optional use retains only the core fallback.                                     |
+
+Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createSpatialAnimationController`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.
+
+## Typed imports
+
+The optional Node-safe `@codexo/exojs/spatial/gltf/formats` entry exports `gltfImport` and the shared `gltfFormat`. Its stable id is `spatial-gltf`, matching the runtime type. Register it with the existing build plugin:
+
+```ts
+import { exojs } from '@codexo/exojs-build';
+import { gltfImport } from '@codexo/exojs/spatial/gltf/formats';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: exojs({ assetTypes: [gltfImport] }) });
+```
+
+```ts
+import character from '../public/models/wayfarer.glb';
+
+const model = await scene.loader.load(character);
+const actor = model.instantiate();
+actor.playAnimation('Walk');
+actor.getNode('RightHandSocket');
+actor.setMorphWeight('Wayfarer', 'Smile', 0.5);
+```
+
+The generated descriptor narrows model/instance helpers to unique authored node, mesh, material, animation, scene and morph-target names. Numeric indices remain available. Duplicate names are omitted from generated name unions. Analysis only extracts metadata; it does not fetch external resources, decode images or initialize the renderer. Runtime loading still performs complete validation.
+
+The build plugin keeps multi-file relative references under its asset root and generates adjacent declarations. Enable `allowArbitraryExtensions`; use the existing `exo assets types` command or build plugin declaration check for generated-type freshness. See the [build package's typed-import documentation](../../packages/exojs-build/README.md#typed-asset-imports).
+
+## Fixtures and qualification
+
+The parser tests use six byte-exact fixtures from the maintained Khronos glTF Sample Assets repository, pinned to commit `e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea`. Original Git blob hashes are checked by tests. [Fixture attribution and complete licenses](../../packages/exojs-spatial/test/gltf/fixtures/README.md) identify Triangle, SimpleSkin, SimpleMorph, SimpleSparseAccessor, BoxInterleaved and AnimatedMorphCube.
+
+An additional integration test loads the original BoxTextured document, external binary and PNG from the public demo assets through actual native Loader dependencies. It verifies byte acquisition, image preflight, decode options, sampler settings, sharing and last-owner release. Its browser image decoder is mocked in the unit environment; this test alone is not image rasterization evidence.
+
+The Wayfarer integration test uses the actual Blender-exported GLB with 24 joints, five primitives, four clips, named facial targets and a hand socket. It verifies native loading, independent animation and morph state, resource sharing, crossfades, attachment motion and cleanup. The [authoring and independent Khronos-validator workflow](../../scripts/spatial-content/README.md) records exporter versions, source provenance, licenses and validator diagnostics. Numerical tests and official format validation complement backend rendering tests; they do not prove GPU execution by themselves.
+
+The Native Asset Gallery loads BoxTextured, SimpleSkin, SimpleMorph and Wayfarer from separate native Loader scopes. Its inspector changes shared roughness, switches materials, duplicates independent animated instances and unloads/reloads one exhibit while the others remain resident. It uses the existing spatial showcase, native widgets and native renderer. The gallery's HDR target requires renderable and filterable RGBA16F support.

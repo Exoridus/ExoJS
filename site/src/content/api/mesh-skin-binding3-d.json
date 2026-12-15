@@ -1,0 +1,90 @@
+{
+  "title": "MeshSkinBinding3D",
+  "description": "",
+  "symbol": "MeshSkinBinding3D",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/animation",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { MeshSkinBinding3D } from '@codexo/exojs/spatial/animation'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "pose",
+          "signature": "pose: SkeletonPose3D",
+          "signatureTokens": [
+            {
+              "text": "pose",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonPose3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "weights",
+          "signature": "weights: SkinWeights3D",
+          "signatureTokens": [
+            {
+              "text": "weights",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkinWeights3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/deformation/MeshDeformation3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/deformation/MeshDeformation3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/deformation/MeshDeformation3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/deformation/MeshDeformation3D.ts"
+}

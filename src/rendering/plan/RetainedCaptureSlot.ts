@@ -218,7 +218,16 @@ export class RetainedCaptureSlot {
    * survives the move.
    */
   public retarget(backend: RenderBackend, target: RenderTargetIdentity | null, view: View | null): void {
+    const backendChanged = this._backend !== null && this._backend !== backend;
+
     this.invalidate();
+
+    if (backendChanged) {
+      // A retained GPU bundle belongs to one backend/device; moving this slot
+      // to another backend must release it even if the new backend never records.
+      this.fragment.dispose();
+    }
+
     this._backend = backend;
     this._target = target;
     this._keyView = view;
@@ -451,6 +460,8 @@ export class RetainedCaptureSlot {
     this._ancestryStamp = ancestryStamp;
     this._view = view;
     this._viewUpdateId = view.updateId;
+    this._observedView = null;
+    this._observedViewUpdateId = -1;
     this._hasCapture = true;
     this._thrash.markCaptured();
   }
@@ -474,6 +485,10 @@ export class RetainedCaptureSlot {
     this._viewDependentCapture = false;
     this._hasCaptureCullRect = false;
     this._view = null;
+    // The observed key only feeds the suppression window `reset()` just closed;
+    // keeping the view would pin a presentation the slot no longer describes.
+    this._observedView = null;
+    this._observedViewUpdateId = -1;
   }
 
   /** Release the product and the retained GPU resources behind it. */

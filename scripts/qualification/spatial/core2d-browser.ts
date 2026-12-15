@@ -2,6 +2,8 @@ import { Application, Color, Graphics, type RenderingContext, type RenderNode, S
 
 import { fail, installMeasurement, observation, type SceneMeasurements, settings, startScene } from './browser-common.ts';
 
+declare const __EXO_SPATIAL_CPU_PROFILE__: boolean;
+
 class Core2dBenchmarkScene extends Scene {
   private readonly _metrics: SceneMeasurements = { updateMs: 0, drawMs: 0, preparationCount: null, spatial: null };
   private readonly _leaves: Array<{ node: RenderNode; x: number; y: number }> = [];
@@ -70,6 +72,11 @@ class Core2dBenchmarkScene extends Scene {
 
   public override update(): void {
     const started = performance.now();
+
+    if (__EXO_SPATIAL_CPU_PROFILE__) {
+      this._metrics.updateStartedMs = started;
+    }
+
     const frame = ++this._frame;
     const offset = Math.sin(frame * 0.031) * 3;
 
@@ -89,6 +96,11 @@ class Core2dBenchmarkScene extends Scene {
 
   public override draw(context: RenderingContext): void {
     const started = performance.now();
+
+    if (__EXO_SPATIAL_CPU_PROFILE__) {
+      this._metrics.drawStartedMs = started;
+    }
+
     context.render(this.root, { view: this._view });
     this._metrics.drawMs = performance.now() - started;
   }

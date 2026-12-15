@@ -91,13 +91,13 @@ const transformUniformByteLength = 128; // mat3x3<f32> projection (48B) + mat3x3
 const customMeshUniformBytes = 128;
 
 interface MeshDrawCall {
-  readonly mesh: Mesh;
+  mesh: Mesh;
   customShader: AnyMaterial | null;
   dataRevision: number;
-  readonly command: DrawCommand | null;
-  readonly blendMode: BlendModes;
-  readonly texture: Texture | RenderTexture;
-  readonly premultiplySample: boolean;
+  command: DrawCommand | null;
+  blendMode: BlendModes;
+  texture: Texture | RenderTexture;
+  premultiplySample: boolean;
   vertexByteOffset: number;
   vertexCount: number;
   indexByteOffset: number;
@@ -106,6 +106,12 @@ interface MeshDrawCall {
   batchLength: number;
   automaticMesh: Mesh | null;
 }
+
+/** Queue slots outlive a flush; their scene references do not. */
+type ReusableMeshDrawCall = Omit<MeshDrawCall, 'mesh' | 'texture'> & {
+  mesh: Mesh | null;
+  texture: Texture | RenderTexture | null;
+};
 
 /**
  * How a pipeline relates to the depth aspect of the pass it runs in.
@@ -333,6 +339,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
   private readonly _combinedTransform: Matrix = new Matrix();
   private readonly _drawCalls: MeshDrawCall[] = [];
+  private readonly _drawCallPool: ReusableMeshDrawCall[] = [];
   private readonly _flushRenderData = (): void => this.flush();
   private readonly _pipelines = new Map<string, GPURenderPipeline>();
   private readonly _instancedPipelines = new Map<string, GPURenderPipeline>();
@@ -468,27 +475,49 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // Plan offsets within the shared (default) or per-shader (custom) buffers;
     // actual data packing happens in flush() after all drawcalls are known so
     // a single writeBuffer per resource covers the whole frame.
-    const drawCall: MeshDrawCall = {
-      mesh,
-      customShader,
-      dataRevision: mesh._renderDataRevision,
-      command,
-      blendMode,
-      texture: meshTexture,
-      premultiplySample,
-      vertexByteOffset: 0,
-      vertexCount,
-      indexByteOffset: 0,
-      indexCount,
-      indexFormat,
-      batchLength: 1,
-      automaticMesh: null,
-    };
-
-    // Use mutable record (interface readonly is for type safety against
-    // callers; the renderer fills these slots in flush()).
+    // A failed lease transfer must leave the free slots available for retry.
     mesh._retainRenderData(this._flushRenderData);
-    this._drawCalls[this._drawCallCount++] = drawCall;
+
+    let drawCall = this._drawCallPool[this._drawCallCount];
+
+    if (drawCall === undefined) {
+      drawCall = {
+        mesh,
+        customShader,
+        dataRevision: mesh._renderDataRevision,
+        command,
+        blendMode,
+        texture: meshTexture,
+        premultiplySample,
+        vertexByteOffset: 0,
+        vertexCount,
+        indexByteOffset: 0,
+        indexCount,
+        indexFormat,
+        batchLength: 1,
+        automaticMesh: null,
+      };
+      this._drawCallPool.push(drawCall);
+    } else {
+      // Rewrite the whole record, including layout computed by the last flush.
+      drawCall.mesh = mesh;
+      drawCall.customShader = customShader;
+      drawCall.dataRevision = mesh._renderDataRevision;
+      drawCall.command = command;
+      drawCall.blendMode = blendMode;
+      drawCall.texture = meshTexture;
+      drawCall.premultiplySample = premultiplySample;
+      drawCall.vertexByteOffset = 0;
+      drawCall.vertexCount = vertexCount;
+      drawCall.indexByteOffset = 0;
+      drawCall.indexCount = indexCount;
+      drawCall.indexFormat = indexFormat;
+      drawCall.batchLength = 1;
+      drawCall.automaticMesh = null;
+    }
+
+    // Active slots have both references; unused pool slots permit nulls.
+    this._drawCalls[this._drawCallCount++] = drawCall as MeshDrawCall;
   }
 
   /**
@@ -819,7 +848,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     }
 
     for (let i = 0; i < this._drawCallCount; i++) {
-      const dc = this._drawCalls[i] as { -readonly [K in keyof MeshDrawCall]: MeshDrawCall[K] };
+      const dc = this._drawCalls[i]!;
       const batchLength = dc.batchLength;
 
       // Instanced draws bind cached geometry and their own uniforms, so they
@@ -1574,6 +1603,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       this._backend = null;
       this._drawCallCount = 0;
       this._drawCalls.length = 0;
+      this._drawCallPool.length = 0;
       this._customVertexCursors.clear();
       this._customIndexCursors.clear();
       this._vertexBufferCapacity = 0;
@@ -2856,10 +2886,15 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       draw.automaticMesh = null;
       draw.batchLength = 1;
       draw.mesh._releaseRenderData(this._flushRenderData);
+
+      const slot: ReusableMeshDrawCall = draw;
+      slot.mesh = null;
+      slot.customShader = null;
+      slot.command = null;
+      slot.texture = null;
     }
 
     this._drawCallCount = 0;
-    // Stale slots would keep last frame's meshes, materials and textures alive.
     this._drawCalls.length = 0;
     this._resetCustomDrawCounts();
   }

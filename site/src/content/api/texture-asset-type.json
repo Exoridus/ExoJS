@@ -6,10 +6,10 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 12,
   "counts": {
     "constructors": 1,
-    "methods": 5,
+    "methods": 6,
     "properties": 5,
     "events": 0
   },
@@ -366,6 +366,77 @@
           ],
           "returnType": "string",
           "description": "MIME type and no-conversion data decoding are identity. Sampler and upload state belong to the individual handle - two handles for one image share a single decode and keep independent samplers - so folding them in would decode the same bytes twice."
+        },
+        {
+          "name": "sourceByteLimit",
+          "signature": "sourceByteLimit?(request: AssetRequest<TextureAssetOptions>): number | undefined",
+          "signatureTokens": [
+            {
+              "text": "sourceByteLimit",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "request",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetRequest",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TextureAssetOptions",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "request",
+              "type": "AssetRequest<TextureAssetOptions>",
+              "optional": false
+            }
+          ],
+          "returnType": "number | undefined",
+          "description": "Select a hard acquired-byte admission limit for a codec that supports it. Include the limit in both source and resource identity: an in-flight or resident request with a different limit must not bypass this admission. The codec sees only this number, never the complete request option bag."
         },
         {
           "name": "sourceIdentity",

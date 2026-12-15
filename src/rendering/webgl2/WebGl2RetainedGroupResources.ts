@@ -217,7 +217,11 @@ export class WebGl2RetainedGroupResources implements RetainedGroupBundle {
 
   private _destroyed = false;
 
-  public constructor(private readonly _onDestroyed: ((bundle: WebGl2RetainedGroupResources) => void) | null = null) {}
+  private _onDestroyed: ((bundle: WebGl2RetainedGroupResources) => void) | null;
+
+  public constructor(onDestroyed: ((bundle: WebGl2RetainedGroupResources) => void) | null = null) {
+    this._onDestroyed = onDestroyed;
+  }
 
   /** Monotonic resource generation (see {@link RetainedGroupBundle.generation}). */
   public get generation(): number {
@@ -509,7 +513,13 @@ export class WebGl2RetainedGroupResources implements RetainedGroupBundle {
     this._instanceFloats = new Float32Array(0);
     this._gl = null;
     this._accountant = null;
-    this._onDestroyed?.(this);
+
+    // The callback closes over the owning backend; an instruction set may keep
+    // this destroyed bundle referenced after that backend is gone.
+    const onDestroyed = this._onDestroyed;
+
+    this._onDestroyed = null;
+    onDestroyed?.(this);
   }
 
   private _ensureInstanceCapacity(requiredWords: number): void {

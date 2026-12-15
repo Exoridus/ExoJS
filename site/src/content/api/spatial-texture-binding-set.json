@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 2,
+  "memberCount": 3,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 2,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -26,6 +26,51 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "samplers",
+          "signature": "samplers?: readonly SpatialSamplerOptions | null[]",
+          "signatureTokens": [
+            {
+              "text": "samplers",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialSamplerOptions",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Independent sampling identity for each table slot; omitted entries use their native texture sampler."
+        },
         {
           "name": "textureArray",
           "signature": "textureArray?: TextureArray3D | null",

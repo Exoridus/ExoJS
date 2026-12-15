@@ -15,7 +15,7 @@ import {
 
 import type { EffectParameterValue, EffectProperty, ParticleEffectLayer } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
-import type { EffectLayerContext, EffectLayerRuntime } from './EffectLayerType';
+import type { EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime } from './EffectLayerType';
 
 /** Host channels a checkpoint copies. CPU steps compact live particles into `[0, count)`. */
 const channels = [
@@ -38,7 +38,7 @@ const channels = [
 ] as const;
 
 /** A host copy of one particle layer's simulation and spawn state. */
-export interface ParticleLayerCheckpoint {
+export interface ParticleLayerCheckpoint extends EffectLayerCheckpoint {
   readonly random: RandomState;
   readonly accumulator: number;
   readonly burst: readonly number[];
@@ -178,12 +178,13 @@ export class ParticleEffectRuntime implements EffectLayerRuntime {
   }
 
   /** @internal - undefined while the population is simulated on a device, which has no host copy. */
-  public _capture(): ParticleLayerCheckpoint | undefined {
+  public capture(): ParticleLayerCheckpoint | undefined {
     if (this.node.simulationBackend !== 'cpu') {
       return undefined;
     }
 
     const storage = this.node._storage;
+    const copies = channels.map(name => storage[name].slice(0, storage.count));
 
     return {
       random: this._random.captureState(),
@@ -192,12 +193,19 @@ export class ParticleEffectRuntime implements EffectLayerRuntime {
       stopped: this._stopped,
       spawnId: storage._nextSpawnId,
       count: storage.count,
-      channels: channels.map(name => storage[name].slice(0, storage.count)),
+      channels: copies,
+      destroy: () => {
+        copies.length = 0;
+      },
     };
   }
 
   /** @internal - expects a fresh runtime of the same layer, activated at the checkpoint time. */
-  public _restore(state: ParticleLayerCheckpoint): void {
+  public restore(state: ParticleLayerCheckpoint): void {
+    if (state.channels.length !== channels.length) {
+      throw new Error('The particle layer checkpoint has been released.');
+    }
+
     if (state.stopped && !this._stopped) {
       this._stopped = true;
       this.node.clearSpawnModules();

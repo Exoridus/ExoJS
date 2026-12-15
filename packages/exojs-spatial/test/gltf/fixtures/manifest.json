@@ -1,0 +1,112 @@
+{
+  "repository": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+  "commit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+  "assets": [
+    {
+      "name": "Triangle",
+      "license": "CC0-1.0",
+      "author": "Marco Hutter",
+      "files": [
+        {
+          "path": "Triangle.gltf",
+          "gitBlob": "0bb222c8dfb44405687c1034aee6af7258f5ceb3"
+        },
+        {
+          "path": "Triangle.bin",
+          "gitBlob": "d642500b9bf7c2f30d58d48514abd23345dcd9cd"
+        }
+      ]
+    },
+    {
+      "name": "SimpleSkin",
+      "license": "CC0-1.0",
+      "author": "Marco Hutter",
+      "files": [
+        {
+          "path": "SimpleSkin.gltf",
+          "gitBlob": "1d586df94521220f0e63d108ea5bb8d8eb3bfd5d"
+        },
+        {
+          "path": "SimpleSkin_geometry.bin",
+          "gitBlob": "15375c4a2f1d4aee53d1517fc644669c5e1d29ed"
+        },
+        {
+          "path": "SimpleSkin_skinningData.bin",
+          "gitBlob": "fd0c16505314f10b917a25a5e52e3c42722153d0"
+        },
+        {
+          "path": "SimpleSkin_inverseBindMatrices.bin",
+          "gitBlob": "5af0b5ecbf8eaa6aa5759d4866bfd33b14f30c07"
+        },
+        {
+          "path": "SimpleSkin_animation.bin",
+          "gitBlob": "ff550c6f76dc67961d2080d360a79cde6937c52a"
+        }
+      ]
+    },
+    {
+      "name": "SimpleMorph",
+      "license": "CC0-1.0",
+      "author": "Marco Hutter",
+      "files": [
+        {
+          "path": "SimpleMorph.gltf",
+          "gitBlob": "0d5f9609b351f9b5b1fd2522062754b07fa83340"
+        },
+        {
+          "path": "SimpleMorph_geometry.bin",
+          "gitBlob": "70b73c2c8b4df90596f96d1009cc1e2cfcf5a01b"
+        },
+        {
+          "path": "SimpleMorph_animation.bin",
+          "gitBlob": "bbd0ee6864279ad20ec5c36b2f42d1bdacc347e0"
+        }
+      ]
+    },
+    {
+      "name": "SimpleSparseAccessor",
+      "license": "CC-BY-4.0",
+      "author": "Marco Hutter",
+      "files": [
+        {
+          "path": "SimpleSparseAccessor.gltf",
+          "gitBlob": "b0c003b0cffad8915183fadb078aed33b3ef40ad"
+        },
+        {
+          "path": "SimpleSparseAccessor.bin",
+          "gitBlob": "99eaf3351002c9614375e98d2c07dcead161cb25"
+        }
+      ]
+    },
+    {
+      "name": "BoxInterleaved",
+      "license": "CC-BY-4.0",
+      "author": "Cesium",
+      "files": [
+        {
+          "path": "BoxInterleaved.gltf",
+          "gitBlob": "9e94c5382ef9b3369defb4f7b3d3a80a93c52611"
+        },
+        {
+          "path": "BoxInterleaved.bin",
+          "gitBlob": "c046b77b5db2c5706a60d23935fe8ae7b9086e4d"
+        }
+      ]
+    },
+    {
+      "name": "AnimatedMorphCube",
+      "license": "CC0-1.0",
+      "author": "Microsoft",
+      "files": [
+        {
+          "path": "AnimatedMorphCube.gltf",
+          "gitBlob": "b1b72014733ac6603611f819ef8a1c71c0f93366"
+        },
+        {
+          "path": "AnimatedMorphCube.bin",
+          "gitBlob": "7b14a1793452ffe0860fe0ef1f0d7a60187b99d8"
+        }
+      ]
+    }
+  ]
+}

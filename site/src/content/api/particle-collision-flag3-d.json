@@ -1,0 +1,89 @@
+{
+  "title": "ParticleCollisionFlag3D",
+  "description": "Bit flags returned by the CPU and GPU contact functions.",
+  "symbol": "ParticleCollisionFlag3D",
+  "kind": "enum",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Bit flags returned by the CPU and GPU contact functions."
+      ],
+      "importLine": "import { ParticleCollisionFlag3D } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "members",
+      "title": "Members",
+      "members": [
+        {
+          "name": "Contact",
+          "signature": "Contact",
+          "signatureTokens": [
+            {
+              "text": "Contact",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "Kill",
+          "signature": "Kill",
+          "signatureTokens": [
+            {
+              "text": "Kill",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "Trigger",
+          "signature": "Trigger",
+          "signatureTokens": [
+            {
+              "text": "Trigger",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts"
+}

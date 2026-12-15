@@ -1,0 +1,300 @@
+{
+  "title": "ScreenSpaceLightingMetrics",
+  "description": "",
+  "symbol": "ScreenSpaceLightingMetrics",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/lighting",
+  "tier": "stable",
+  "memberCount": 12,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 12,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { ScreenSpaceLightingMetrics } from '@codexo/exojs/spatial/lighting'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "capturePasses",
+          "signature": "capturePasses: number",
+          "signatureTokens": [
+            {
+              "text": "capturePasses",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "compositionPasses",
+          "signature": "compositionPasses: number",
+          "signatureTokens": [
+            {
+              "text": "compositionPasses",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "frames",
+          "signature": "frames: number",
+          "signatureTokens": [
+            {
+              "text": "frames",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gatherPasses",
+          "signature": "gatherPasses: number",
+          "signatureTokens": [
+            {
+              "text": "gatherPasses",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "lightingHeight",
+          "signature": "lightingHeight: number",
+          "signatureTokens": [
+            {
+              "text": "lightingHeight",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "lightingWidth",
+          "signature": "lightingWidth: number",
+          "signatureTokens": [
+            {
+              "text": "lightingWidth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxSteps",
+          "signature": "maxSteps: number",
+          "signatureTokens": [
+            {
+              "text": "maxSteps",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum samples per ray or per signed bitmask slice."
+        },
+        {
+          "name": "outputHeight",
+          "signature": "outputHeight: number",
+          "signatureTokens": [
+            {
+              "text": "outputHeight",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "outputWidth",
+          "signature": "outputWidth: number",
+          "signatureTokens": [
+            {
+              "text": "outputWidth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "rayCount",
+          "signature": "rayCount: number",
+          "signatureTokens": [
+            {
+              "text": "rayCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cosine hemisphere directions, or zero for the experimental bitmask estimator."
+        },
+        {
+          "name": "sliceCount",
+          "signature": "sliceCount: number",
+          "signatureTokens": [
+            {
+              "text": "sliceCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Angular slices, or zero for the selected ray estimator."
+        },
+        {
+          "name": "textureBytes",
+          "signature": "textureBytes: number",
+          "signatureTokens": [
+            {
+              "text": "textureBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Logical texture storage including the capture depth; excludes native shader/driver metadata."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts"
+}

@@ -136,6 +136,7 @@ export class NodeDirtyIndex {
   private _sequence = 0;
   private _windowStartSequence = 0;
   private _consumerCount = 0;
+  private _lastFrameTimestamp: number | undefined;
   private readonly _buckets: DirtyBucket[] = Array.from({ length: RETAINED_GENERATIONS }, createBucket);
 
   public constructor() {
@@ -211,6 +212,14 @@ export class NodeDirtyIndex {
     }
   }
 
+  /** Shared detached roots advance once when several applications receive the same frame timestamp. */
+  public advanceFrame(timestamp: number): void {
+    if (timestamp !== this._lastFrameTimestamp) {
+      this._lastFrameTimestamp = timestamp;
+      this.advance();
+    }
+  }
+
   /**
    * Record that `node` changed on `channels`, and stamp each of those channels
    * with a fresh mark sequence. A node already marked in this generation keeps
@@ -269,7 +278,9 @@ export class NodeDirtyIndex {
     const carried = held ? live.channels[node._dirtyMarkSlot]! : 0;
 
     if (held) {
-      live.channels[node._dirtyMarkSlot] = 0;
+      // Only the newest slot owns the node. Keeping an older reference here
+      // would survive release() when no further frame recycles that bucket.
+      live.nodes[node._dirtyMarkSlot] = null;
     }
 
     const slot = bucket.count++;
@@ -411,6 +422,8 @@ export class NodeDirtyIndex {
 
   /** Drop every mark and start over - for tests and for a full teardown. */
   public reset(): void {
+    this._lastFrameTimestamp = undefined;
+
     for (const bucket of this._buckets) {
       bucket.generation = -1;
       bucket.firstSequence = 0;

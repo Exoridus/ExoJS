@@ -74,6 +74,8 @@ export default defineConfig({
   },
   build: {
     assets: '_astro',
+    // The static API reference repeats these styles across thousands of pages.
+    inlineStylesheets: 'never',
   },
   vite: {
     define: {

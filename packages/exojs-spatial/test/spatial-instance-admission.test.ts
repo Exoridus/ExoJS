@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { createQuad3D } from '#geometryPrimitives';
 import { InstancedMesh3D, type SpatialInstanceInit } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
+import { Sphere3 } from '#math/Sphere3';
 
 describe('atomic native instance admission', () => {
   test.each([
@@ -85,6 +86,7 @@ describe('atomic native instance admission', () => {
       layer.add({ position: { x: 1, y: 2, z: 3 } });
       layer.add({ position: { x: 4, y: 5, z: 6 } });
       const original = layer.instanceData.slice();
+      const originalRadius = layer.getInstanceWorldSphere(0, new Sphere3()).radius;
       const transforms = vi.spyOn(layer, 'getWorldMatrix');
       material.color = 0xff0000;
       layer.syncWorldData();
@@ -98,8 +100,27 @@ describe('atomic native instance admission', () => {
       geometry.vertices[0] = -4;
       geometry.update();
       layer.syncWorldData();
-      expect(transforms).toHaveBeenCalledTimes(3);
+      // One version lookup and one parent read serve every refitted instance.
+      expect(transforms).toHaveBeenCalledTimes(2);
       transforms.mockRestore();
+
+      for (const [slot, position] of [
+        [0, [1, 2, 3]],
+        [1, [4, 5, 6]],
+      ] as const) {
+        const sphere = layer.getInstanceWorldSphere(slot, new Sphere3());
+        expect(sphere.radius).toBeGreaterThan(originalRadius);
+
+        // Independent authored-vertex enclosure reference after geometry changed.
+        for (let offset = 0; offset < geometry.vertices.length; offset += geometry.stride / 4) {
+          const distance = Math.hypot(
+            geometry.vertices[offset]! + position[0] - sphere.center.x,
+            geometry.vertices[offset + 1]! + position[1] - sphere.center.y,
+            geometry.vertices[offset + 2]! + position[2] - sphere.center.z,
+          );
+          expect(distance).toBeLessThanOrEqual(sphere.radius + 1e-6);
+        }
+      }
     } finally {
       layer.destroy();
       geometry.destroy();

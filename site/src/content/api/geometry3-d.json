@@ -214,7 +214,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Releases renderer-owned copies. Meshes borrow geometry and do not destroy it."
+          "description": "Releases renderer-owned copies. Meshes borrow geometry and do not destroy it. Built-in shared primitives ignore destroy."
         },
         {
           "name": "update",
@@ -652,7 +652,7 @@
       "members": [
         {
           "name": "onChanged",
-          "signature": "onChanged: Signal<[]>",
+          "signature": "onChanged: Signal<unknown[]>",
           "signatureTokens": [
             {
               "text": "onChanged",
@@ -671,11 +671,11 @@
               "kind": "punctuation"
             },
             {
-              "text": "[",
-              "kind": "punctuation"
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
-              "text": "]",
+              "text": "[]",
               "kind": "punctuation"
             },
             {
@@ -689,7 +689,7 @@
         },
         {
           "name": "onDestroy",
-          "signature": "onDestroy: Signal<[]>",
+          "signature": "onDestroy: Signal<unknown[]>",
           "signatureTokens": [
             {
               "text": "onDestroy",
@@ -708,11 +708,11 @@
               "kind": "punctuation"
             },
             {
-              "text": "[",
-              "kind": "punctuation"
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
-              "text": "]",
+              "text": "[]",
               "kind": "punctuation"
             },
             {

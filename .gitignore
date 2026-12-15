@@ -49,6 +49,11 @@ skills-lock.json
 !/docs/architecture/
 /docs/architecture/*
 !/docs/architecture/native-spatial.md
+!/docs/architecture/spatial-content-contracts.md
+!/docs/architecture/gltf-assets.md
+!/docs/architecture/spatial-pbr.md
+!/docs/architecture/spatial-animation.md
+!/docs/qualification/spatial-content.md
 
 # === Dotfiles: blanket-ignore, then allowlist tracked ones ===
 # Anything starting with `.` is ignored by default. Protects against tool

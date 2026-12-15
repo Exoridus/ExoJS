@@ -39,7 +39,7 @@ export interface Lane {
   dist?: boolean;
   /** Needs a browser locally too (skipped by `lanes --quick`). */
   local?: 'browser' | 'gate';
-  /** Runs on CI only: its assertions hold for the runner's software rasteriser, not a developer's GPU. */
+  /** Has a dedicated hosted job and no separate local invocation. */
   ciOnly?: boolean;
   /** Lowest output mode this lane permits; useful for reportable measurements. */
   minimumOutput?: 'compact' | 'normal' | 'silent' | 'verbose';
@@ -111,6 +111,14 @@ const webgl2Row = (coverage: boolean): QualifiedRow => ({
   command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
 });
 
+const webgl2LightingVisualRow: QualifiedRow = {
+  name: 'Chromium / WebGL2 Lighting Visual',
+  preflight: 'chromium-webgl2',
+  requires: ['webgl2'],
+  timeoutMinutes: 6,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-lighting-visual ${junit('lighting-visual')}`,
+};
+
 /** Chromium suites with no GPU contract of their own: the build output, the asset cache and core surfaces jsdom cannot host. */
 const chromiumHostRows: QualifiedRow[] = [
   {
@@ -149,11 +157,20 @@ export const LANES: readonly Lane[] = [
     run: `${supervisorTests}pnpm test && pnpm test:alloc && pnpm test:physics-perf`,
     // The WGSL tests validate through Naga when it is on PATH and skip
     // otherwise; CI installs it and refuses the skip.
-    ciRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test ${junit('unit')} && pnpm test:alloc && pnpm test:physics-perf`,
-    coverageRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test:coverage ${junit('unit')} && pnpm test:alloc && pnpm test:physics-perf`,
+    ciRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test ${junit('unit')}`,
+    coverageRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test:coverage ${junit('unit')}`,
     naga: true,
     junit: true,
     affectedProjects: ['exojs*', 'rendering-perf'],
+  },
+  {
+    id: 'unit-perf',
+    stage: 'test',
+    when: 'unit',
+    // Coverage can consume the whole unit job window. Keep these checks in
+    // their own hosted job and in the existing sequential local unit run.
+    run: 'pnpm test:alloc && pnpm test:physics-perf',
+    ciOnly: true,
   },
   {
     id: 'webgl',
@@ -205,8 +222,42 @@ export const LANES: readonly Lane[] = [
     local: 'browser',
     junit: true,
     affectedProjects: ['browser-webgpu', 'browser-webgpu-media'],
-    // Above both rows (20 + 6) plus setup, so a row deadline fires first.
+    // Core and Media retain independent row deadlines inside the existing job cap.
     timeoutMinutes: 35,
+  },
+  {
+    id: 'lighting-visual',
+    stage: 'test',
+    when: 'browserWebgl2',
+    run: 'pnpm test:browser:webgl:lighting-visual && pnpm test:browser:webgpu:lighting-visual',
+    ciRun: rows(
+      webgl2LightingVisualRow,
+      {
+        name: 'Chromium / WebGPU Lighting Visual',
+        preflight: 'chromium-webgpu',
+        requires: ['webgpu-device'],
+        timeoutMinutes: 6,
+        env: webgpuEnv,
+        xvfb: true,
+        command: `node scripts/ci/affected-run.ts --project=browser-webgpu-lighting-visual ${junit('webgpu-lighting-visual')}`,
+      },
+      {
+        name: 'Chromium / WebGPU Radiance Visual',
+        preflight: 'chromium-webgpu',
+        requires: ['webgpu-device'],
+        timeoutMinutes: 6,
+        env: webgpuEnv,
+        xvfb: true,
+        command: `node scripts/ci/affected-run.ts --project=browser-webgpu-radiance-visual ${junit('webgpu-radiance-visual')}`,
+      },
+    ),
+    browser: 'chromium',
+    local: 'browser',
+    junit: true,
+    affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
+    // Each of the three supervised recordings can use its six-minute bound.
+    // Leave room for setup and receipt collection before the job deadline.
+    timeoutMinutes: 20,
   },
   {
     id: 'firefox',
