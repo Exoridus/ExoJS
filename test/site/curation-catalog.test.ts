@@ -99,6 +99,7 @@ describe('curated curriculum preservation', () => {
         'examples/vfx/spatial-inferno.ts',
         'examples/spatial/hd2d-adventure.ts',
         'examples/spatial/imported-character.ts',
+        'examples/spatial/lantern-relay.ts',
         'examples/spatial/material-environment.ts',
         'examples/spatial/native-environment.ts',
         'examples/spatial/physics-vfx-arena.ts',
