@@ -34,6 +34,12 @@ import { expectPixelNear } from './_pixels';
 
 const canvasSize = 64;
 
+beforeEach(async ctx => {
+  if (!(await webGpuAvailable())) {
+    ctx.skip('no WebGPU adapter available');
+  }
+});
+
 const createSolidCanvasTexture = (cssColor: string, size = 16): Texture => {
   const source = document.createElement('canvas');
 
@@ -90,13 +96,7 @@ const readPixel = (app: Application, x: number, y: number): readonly [number, nu
 };
 
 describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
-  test('two simultaneous WebGPU Applications own distinct GPUDevices and stay isolated through mutation and destruction', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('two simultaneous WebGPU Applications own distinct GPUDevices and stay isolated through mutation and destruction', async () => {
     const first = await createApp('webgpu');
     const second = await createApp('webgpu');
     const redTexture = createSolidCanvasTexture('#ff0000');
@@ -166,13 +166,7 @@ describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
     }
   });
 
-  test('simultaneous WebGL2 and WebGPU Applications share CPU Texture & Geometry independently across destruction', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('simultaneous WebGL2 and WebGPU Applications share CPU Texture & Geometry independently across destruction', async () => {
     const glApp = await createApp('webgl2');
     const gpuApp = await createApp('webgpu');
     const sharedTexture = createSolidCanvasTexture('#00ff00');
@@ -232,13 +226,7 @@ describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
     }
   });
 
-  test('destroying GPUDevice A notifies App A without disturbing WebGPU App B', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('destroying GPUDevice A notifies App A without disturbing WebGPU App B', async () => {
     const first = await createApp('webgpu');
     const second = await createApp('webgpu');
     const redTexture = createSolidCanvasTexture('#ff0000');
@@ -289,13 +277,7 @@ describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
     }
   });
 
-  test('shared DataTexture interleaved partial commitRect updates reach both WebGPU Applications', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('shared DataTexture interleaved partial commitRect updates reach both WebGPU Applications', async () => {
     const first = await createApp('webgpu');
     const second = await createApp('webgpu');
     const dataTexture = new DataTexture({
@@ -356,13 +338,7 @@ describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
     }
   });
 
-  test('reparenting a retained Container across two WebGPU Applications avoids cross-device GPUBuffer validation errors', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('reparenting a retained Container across two WebGPU Applications avoids cross-device GPUBuffer validation errors', async () => {
     const first = await createApp('webgpu');
     const second = await createApp('webgpu');
     const redTexture = createSolidCanvasTexture('#ff0000', 32);
@@ -412,13 +388,7 @@ describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
     }
   });
 
-  test('shared SDF Text across two WebGPU Applications via default GlyphAtlasPool does not drop glyphs', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('shared SDF Text across two WebGPU Applications via default GlyphAtlasPool does not drop glyphs', async () => {
     const first = await createApp('webgpu');
     const second = await createApp('webgpu');
     const rootA = new Container();
@@ -470,13 +440,7 @@ describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
     }
   });
 
-  test('shared ShaderFilter across two simultaneous WebGPU Applications avoids validation errors', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('shared ShaderFilter across two simultaneous WebGPU Applications avoids validation errors', async () => {
     const first = await createApp('webgpu');
     const second = await createApp('webgpu');
     const whiteTexture = createSolidCanvasTexture('#ffffff', 32);
@@ -523,13 +487,7 @@ describe('Multi-Application WebGPU & Mixed-Backend qualification', () => {
 });
 
 describe('WebGPU capability probing, reduced-capability fallback and rendering parity', () => {
-  test('real reduced-capability WebGPU device enforces float32, compressed and timestamp contracts cleanly', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('real reduced-capability WebGPU device enforces float32, compressed and timestamp contracts cleanly', async () => {
     // Acquire a real GPU adapter and inspect its actual advertised capabilities.
     const realAdapter = await navigator.gpu.requestAdapter();
 
@@ -677,13 +635,7 @@ describe('WebGPU capability probing, reduced-capability fallback and rendering p
     }
   });
 
-  test('mipmap generation on Rgba32F RenderTexture without float32-filterable produces no WebGPU validation error', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('mipmap generation on Rgba32F RenderTexture without float32-filterable produces no WebGPU validation error', async () => {
     const originalRequestAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
     const requestAdapterSpy = vi.spyOn(navigator.gpu, 'requestAdapter').mockImplementation(async options => {
       const adapter = await originalRequestAdapter(options);
@@ -747,13 +699,7 @@ describe('WebGPU capability probing, reduced-capability fallback and rendering p
     }
   });
 
-  test('WebGL2, full WebGPU and reduced WebGPU parity across opacity, partial DataTexture and multi-view', async ctx => {
-    if (!(await webGpuAvailable())) {
-      ctx.skip('no WebGPU adapter available');
-
-      return;
-    }
-
+  test('WebGL2, full WebGPU and reduced WebGPU parity across opacity, partial DataTexture and multi-view', async () => {
     const originalRequestAdapter = navigator.gpu.requestAdapter.bind(navigator.gpu);
     const glHandle = await createApp('webgl2');
     const fullGpuHandle = await createApp('webgpu');
