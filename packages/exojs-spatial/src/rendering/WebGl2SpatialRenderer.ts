@@ -248,10 +248,6 @@ export class WebGl2SpatialRenderer {
     this._initialized = false;
   }
 
-  public destroy(): void {
-    this.reset();
-  }
-
   private _initialize(gl: WebGL2RenderingContext): void {
     if (this._initialized) {
       return;

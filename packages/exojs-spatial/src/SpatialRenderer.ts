@@ -1,4 +1,4 @@
-import { DepthTexture, type RenderTexture, type Signal, TextureFormat } from '@codexo/exojs';
+import { DepthTexture, type RenderTexture, TextureFormat } from '@codexo/exojs';
 import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import { Frustum } from '#math/Frustum';
@@ -120,37 +120,22 @@ export class SpatialRenderer {
       this.depthMode = 'webgl2';
       this._gpu = null;
       this._gl = new WebGl2SpatialRenderer(backend, this.metrics, options.webglWboit === 'two-pass');
-      this._releases.push(
-        backend.onContextLost.subscribe(() => this._lose()),
-        backend.onContextRestored.subscribe(() => {
-          this._lost = false;
-        }),
-      );
-
-      const onDestroy = (backend as { readonly _onDestroy?: Signal })._onDestroy;
-
-      if (onDestroy !== undefined) {
-        this._releases.push(onDestroy.subscribe(() => this.destroy()));
-      }
-    } else if (backend instanceof WebGpuBackend) {
+    } else {
       this.depthMode = 'webgpu';
       this._gl = null;
       this._gpu = new WebGpuSpatialRenderer(backend, this.metrics, options);
-      this._releases.push(
-        backend.onDeviceLost.subscribe(() => this._lose()),
-        backend.onDeviceRestored.subscribe(() => {
-          this._lost = false;
-        }),
-      );
-
-      const onDestroy = (backend as { readonly _onDestroy?: Signal })._onDestroy;
-
-      if (onDestroy !== undefined) {
-        this._releases.push(onDestroy.subscribe(() => this.destroy()));
-      }
-    } else {
-      throw new TypeError('SpatialRenderer requires an ExoJS WebGL2 or WebGPU backend.');
     }
+
+    const lost = backend instanceof WebGl2Backend ? backend.onContextLost : backend.onDeviceLost;
+    const restored = backend instanceof WebGl2Backend ? backend.onContextRestored : backend.onDeviceRestored;
+    this._releases.push(
+      lost.subscribe(() => this._lose()),
+      restored.subscribe(() => {
+        this._lost = false;
+      }),
+    );
+
+    this._releases.push(backend._onDestroy.subscribe(() => this.destroy()));
   }
 
   public get destroyed(): boolean {
@@ -329,8 +314,7 @@ export class SpatialRenderer {
     this._clearPreparedReferences();
     this._sortLayers = this._sortOffsets = this._sortOrder = this._sortScratch = new Uint32Array(0);
     this._sortDepth = new Float64Array(0);
-    this._gl?.destroy();
-    this._gpu?.destroy();
+    (this._gl ?? this._gpu)?.reset();
   }
 
   private _clearPreparedReferences(): void {
@@ -343,8 +327,7 @@ export class SpatialRenderer {
   private _lose(): void {
     this._lost = true;
     this._shadowCache.invalidate();
-    this._gl?.reset();
-    this._gpu?.reset();
+    (this._gl ?? this._gpu)?.reset();
   }
 
   private _configureViewport(view: SpatialRenderView, target: RenderTexture): void {

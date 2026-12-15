@@ -314,7 +314,7 @@ describe('WebGpuSpatialRenderer initialization, admission and failure rollback',
       expect(harness.submitCalls).toHaveLength(1);
       expect(harness.submitCalls[0]?.writesTarget).toBe(false);
     } finally {
-      renderer.destroy();
+      renderer.reset();
       target.destroy();
     }
   });
@@ -338,7 +338,7 @@ describe('WebGpuSpatialRenderer initialization, admission and failure rollback',
         expect(metrics.gpuMemoryBytes).toBe(0);
         // Retry must not bypass initialization by seeing a published _device.
         expect(() => renderer.render(emptyFrame(target))).toThrow();
-        renderer.destroy();
+        renderer.reset();
       }
     } finally {
       target.destroy();
@@ -367,7 +367,7 @@ describe('WebGpuSpatialRenderer initialization, admission and failure rollback',
       expect(harness.liveBytes).toBeGreaterThan(0);
       expect(metrics.gpuMemoryBytes).toBe(harness.liveBytes);
 
-      renderer.destroy();
+      renderer.reset();
       expect(harness.liveBytes).toBe(0);
       expect(metrics.gpuMemoryBytes).toBe(0);
     } finally {
@@ -421,7 +421,7 @@ describe('WebGpuSpatialRenderer initialization, admission and failure rollback',
 
       // Clear fault and destroy: accounting returns to exact zero (no double-free, no leak).
       harness.failBufferAt = null;
-      renderer.destroy();
+      renderer.reset();
       expect(harness.liveBytes).toBe(0);
       expect(metrics.gpuMemoryBytes).toBe(0);
     } finally {
@@ -543,7 +543,7 @@ describe('WebGpuSpatialVisibility failure cleanup and strategy transitions', () 
       expect(metrics.gpuMemoryBytes).toBe(cpuOnlyBytes);
       expect((renderer as unknown as { _visibility: unknown })._visibility).toBeNull();
 
-      renderer.destroy();
+      renderer.reset();
       expect(harness.liveBytes).toBe(0);
       expect(metrics.gpuMemoryBytes).toBe(0);
     } finally {

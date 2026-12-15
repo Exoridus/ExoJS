@@ -35,6 +35,7 @@ import {
   type GpuShader,
   spatialMaterialGroupIndices,
   spatialSourceOver,
+  type WebGpuSpatialSharedLayouts,
 } from './webGpuSpatialBuffers';
 
 const transparentBlack = new Color(0, 0);
@@ -55,13 +56,7 @@ export class WebGpuSpatialRenderer {
   private _scene: GPUBuffer | null = null;
   private _clearColor: GPUBuffer | null = null;
   private _controlStride = 256;
-  private _sceneLayout: GPUBindGroupLayout | null = null;
-  private _materialLayout: GPUBindGroupLayout | null = null;
-  private _clearLayout: GPUBindGroupLayout | null = null;
-  private _clearGroup: GPUBindGroup | null = null;
-  private _clearModule: GPUShaderModule | null = null;
-  private _compositeLayout: GPUBindGroupLayout | null = null;
-  private _compositeModule: GPUShaderModule | null = null;
+  private _shared: WebGpuSpatialSharedLayouts | null = null;
   private _compositeGroup: GPUBindGroup | null = null;
   private _compositeAccum: GPUTextureView | null = null;
   private _compositeReveal: GPUTextureView | null = null;
@@ -69,7 +64,6 @@ export class WebGpuSpatialRenderer {
   private _fallbackDepthView: GPUTextureView | null = null;
   private _fallbackArray: GPUTexture | null = null;
   private _fallbackArrayView: GPUTextureView | null = null;
-  private _linearSampler: GPUSampler | null = null;
   private _shadow: RenderTexture | null = null;
   private _weighted: MultiRenderTarget | null = null;
   private _visibility: SpatialVisibilityExecutor | null = null;
@@ -284,11 +278,8 @@ export class WebGpuSpatialRenderer {
     this._fallbackArray?.destroy();
     this._scene = this._clearColor = this._fallbackDepth = this._fallbackArray = null;
     this._fallbackArrayView = this._fallbackDepthView = null;
-    this._sceneLayout = this._materialLayout = this._clearLayout = this._compositeLayout = null;
-    this._clearGroup = this._compositeGroup = null;
-    this._clearModule = this._compositeModule = null;
+    this._shared = this._compositeGroup = null;
     this._compositeAccum = this._compositeReveal = null;
-    this._linearSampler = null;
     this._clearPipelines.clear();
     this._compositePipelines.clear();
     this._tableLayouts.clear();
@@ -303,10 +294,6 @@ export class WebGpuSpatialRenderer {
     }
 
     this._device = null;
-  }
-
-  public destroy(): void {
-    this.reset();
   }
 
   private _initialize(): void {
@@ -326,15 +313,7 @@ export class WebGpuSpatialRenderer {
       this._controlStride = Math.max(32, device.limits.minUniformBufferOffsetAlignment);
       this._scene = this._createBuffer(device, sceneUniformBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-scene');
       this._clearColor = this._createBuffer(device, 16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-clear');
-      const shared = createWebGpuSpatialSharedLayouts(device, this._clearColor);
-      this._sceneLayout = shared.sceneLayout;
-      this._materialLayout = shared.materialLayout;
-      this._clearLayout = shared.clearLayout;
-      this._clearGroup = shared.clearGroup;
-      this._clearModule = shared.clearModule;
-      this._compositeLayout = shared.compositeLayout;
-      this._compositeModule = shared.compositeModule;
-      this._linearSampler = shared.linearSampler;
+      this._shared = createWebGpuSpatialSharedLayouts(device, this._clearColor);
       this._fallbackArray = device.createTexture({
         size: [1, 1, 1],
         format: 'rgba8unorm',
@@ -625,7 +604,7 @@ export class WebGpuSpatialRenderer {
 
   private _sceneGroup(resource: GpuLayer, order: GPUBuffer, offset = 0, size = order.size): GPUBindGroup {
     return this._device!.createBindGroup({
-      layout: this._sceneLayout!,
+      layout: this._shared!.sceneLayout,
       entries: [
         { binding: 0, resource: { buffer: this._scene! } },
         { binding: 1, resource: { buffer: resource.control, size: 32 } },
@@ -804,7 +783,8 @@ export class WebGpuSpatialRenderer {
     }
 
     if (!this._tableLayouts.has(mask)) {
-      this._tableLayouts.set(mask, createWebGpuSpatialTableLayout(this._device!, this._sceneLayout!, this._materialLayout!, mask));
+      const { sceneLayout, materialLayout } = this._shared!;
+      this._tableLayouts.set(mask, createWebGpuSpatialTableLayout(this._device!, sceneLayout, materialLayout, mask));
     }
 
     if (resource.tableGroup === null) {
@@ -824,7 +804,7 @@ export class WebGpuSpatialRenderer {
     const textureArray = prepared.textures.textureArray;
     const arrayResource = textureArray != null ? this._arrays.get(textureArray)! : null;
     const array = arrayResource?.view ?? this._fallbackArrayView!;
-    const sampler = arrayResource?.sampler ?? this._linearSampler!;
+    const sampler = arrayResource?.sampler ?? this._shared!.linearSampler;
     const shadow =
       mode !== 'shadow' && frame.uniforms[35]! > 0
         ? this._backend.getTextureBinding(this._shadow!.depthTexture!).view
@@ -839,7 +819,7 @@ export class WebGpuSpatialRenderer {
         shadow,
         depth,
         group: this._device!.createBindGroup({
-          layout: this._materialLayout!,
+          layout: this._shared!.materialLayout,
           entries: [
             { binding: 0, resource: sampler },
             { binding: 1, resource: array },
@@ -902,9 +882,9 @@ export class WebGpuSpatialRenderer {
 
     if (pipeline === undefined) {
       pipeline = this._device!.createRenderPipeline({
-        layout: this._device!.createPipelineLayout({ bindGroupLayouts: [this._clearLayout!] }),
-        vertex: { module: this._clearModule!, entryPoint: 'vs_main' },
-        fragment: { module: this._clearModule!, entryPoint: 'fs_main', targets: [{ format }] },
+        layout: this._device!.createPipelineLayout({ bindGroupLayouts: [this._shared!.clearLayout] }),
+        vertex: { module: this._shared!.clearModule, entryPoint: 'vs_main' },
+        fragment: { module: this._shared!.clearModule, entryPoint: 'fs_main', targets: [{ format }] },
         primitive: { topology: 'triangle-list' },
         depthStencil: { format: 'depth24plus-stencil8', depthWriteEnabled: true, depthCompare: 'always' },
         multisample: { count: samples },
@@ -916,7 +896,7 @@ export class WebGpuSpatialRenderer {
     this._backend.resourceAccounting.recordBufferUpload(16);
     this._metrics.uniformUploadedBytes += 16;
     pass.setPipeline(pipeline);
-    pass.setBindGroup(0, this._clearGroup);
+    pass.setBindGroup(0, this._shared!.clearGroup);
     pass.draw(3);
     this._metrics.drawCalls++;
     this._metrics.clearDrawCalls++;
@@ -967,9 +947,9 @@ export class WebGpuSpatialRenderer {
       this._compositeAccum = accumulation;
       this._compositeReveal = revealage;
       this._compositeGroup = this._device!.createBindGroup({
-        layout: this._compositeLayout!,
+        layout: this._shared!.compositeLayout,
         entries: [
-          { binding: 0, resource: this._linearSampler! },
+          { binding: 0, resource: this._shared!.linearSampler },
           { binding: 1, resource: accumulation },
           { binding: 2, resource: revealage },
         ],
@@ -988,9 +968,9 @@ export class WebGpuSpatialRenderer {
 
         if (pipeline === undefined) {
           pipeline = this._device!.createRenderPipeline({
-            layout: this._device!.createPipelineLayout({ bindGroupLayouts: [this._compositeLayout!] }),
-            vertex: { module: this._compositeModule!, entryPoint: 'vs_main' },
-            fragment: { module: this._compositeModule!, entryPoint: 'fs_main', targets: [{ format, blend: spatialSourceOver }] },
+            layout: this._device!.createPipelineLayout({ bindGroupLayouts: [this._shared!.compositeLayout] }),
+            vertex: { module: this._shared!.compositeModule, entryPoint: 'vs_main' },
+            fragment: { module: this._shared!.compositeModule, entryPoint: 'fs_main', targets: [{ format, blend: spatialSourceOver }] },
             primitive: { topology: 'triangle-list' },
             multisample: { count: samples },
           });

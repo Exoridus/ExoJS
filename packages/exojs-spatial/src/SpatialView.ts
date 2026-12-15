@@ -302,17 +302,20 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     super.destroy();
     const errors: unknown[] = [];
 
+    const destroy = (resource: { destroy(): void }): void => {
+      try {
+        resource.destroy();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+
     for (const ref of this._renderers) {
       const shared = ref.deref();
 
       if (shared !== undefined && shared.views.delete(this) && shared.views.size === 0) {
         releaseSharedRenderer(shared);
-
-        try {
-          shared.renderer.destroy();
-        } catch (error) {
-          errors.push(error);
-        }
+        destroy(shared.renderer);
       }
     }
 
@@ -326,25 +329,13 @@ export class SpatialView extends RenderPass implements SpatialRenderView {
     }
 
     if (this._ownsCamera) {
-      try {
-        this.camera.destroy();
-      } catch (error) {
-        errors.push(error);
-      }
+      destroy(this.camera);
     }
 
-    try {
-      this.display.destroy();
-    } catch (error) {
-      errors.push(error);
-    }
+    destroy(this.display);
 
     if (this._ownsTarget) {
-      try {
-        this.texture.destroy();
-      } catch (error) {
-        errors.push(error);
-      }
+      destroy(this.texture);
     }
 
     if (errors.length > 0) {
