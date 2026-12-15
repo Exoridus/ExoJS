@@ -273,6 +273,18 @@ const address = server.address();
 assert(address !== null && typeof address !== 'string');
 const base = `http://127.0.0.1:${address.port}`;
 
+const switchLanternLighting = async (page: Page, expected: 'Direct only' | 'Indirect on'): Promise<void> => {
+  await page.waitForFunction(() => (window as CaptureWindow).__NATIVE_CONTENT_APP__!.frameCount >= 2);
+  await page.mouse.click(981, 686);
+  await page.waitForFunction(
+    label =>
+      Array.from((window as CaptureWindow).__NATIVE_CONTENT_APP__!.scenes.currentScene!.ui.children).some(
+        child => 'label' in child && child.label === label,
+      ),
+    expected,
+  );
+};
+
 const snapshot = async (page: Page, directory: string, label: string): Promise<Record<string, unknown>> => {
   await page.waitForTimeout(650);
   const state = await page.evaluate(() => {
@@ -414,13 +426,7 @@ try {
 
           if (benchmark !== undefined) {
             if (values['direct-only']) {
-              await page.mouse.click(981, 686);
-              const isDirect = await page.evaluate(() =>
-                Array.from((window as CaptureWindow).__NATIVE_CONTENT_APP__!.scenes.currentScene!.ui.children).some(
-                  child => 'label' in child && child.label === 'Direct only',
-                ),
-              );
-              assert(isDirect, 'Native direct-only mode was not enabled.');
+              await switchLanternLighting(page, 'Direct only');
             }
 
             const cdp = benchmark === 'allocation' ? await context.newCDPSession(page) : null;
@@ -564,11 +570,11 @@ try {
             await page.mouse.click(970, 686);
             await page.waitForTimeout(1500);
           } else if (example === 'lantern-relay') {
-            await page.mouse.click(981, 686);
+            await switchLanternLighting(page, 'Direct only');
             const direct = await snapshot(page, directory, '02-direct-light');
             captures.push(direct);
             assert((direct['ui'] as string[]).includes('Direct only'), 'Native lighting toggle did not run.');
-            await page.mouse.click(981, 686);
+            await switchLanternLighting(page, 'Indirect on');
             await page.waitForTimeout(3500);
             const lifecycle = await bounded(
               page.evaluate(() => (window as CaptureWindow).__NATIVE_CONTENT_RECREATE__!()),
