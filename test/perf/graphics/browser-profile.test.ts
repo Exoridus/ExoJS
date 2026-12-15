@@ -18,7 +18,7 @@ describe('Graphics benchmark browser profile', () => {
     expect(graphicsBrowserArguments('webgl2', 'ci')).toBe(CHROMIUM_WEBGL2_ARGS);
     expect(graphicsBrowserArguments('webgpu', 'ci')).toBe(CHROMIUM_WEBGPU_ARGS);
     expect(graphicsBrowserArguments('webgl2', 'native')).toEqual(['--enable-webgl']);
-    expect(graphicsBrowserArguments('webgpu', 'native')).toBe(CHROMIUM_WEBGPU_ARGS);
+    expect(graphicsBrowserArguments('webgpu', 'native')).toEqual([...CHROMIUM_WEBGPU_ARGS, '--enable-webgpu-developer-features']);
     expect(() => graphicsBrowserArguments('canvas', 'ci')).toThrow('Unknown Graphics backend');
   });
 

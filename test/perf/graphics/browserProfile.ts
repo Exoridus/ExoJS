@@ -18,7 +18,7 @@ export const parseGraphicsBrowserProfile = (value: string | undefined): Graphics
 
 export const graphicsBrowserArguments = (backend: string, profile: GraphicsBrowserProfile): readonly string[] => {
   if (backend === 'webgpu') {
-    return CHROMIUM_WEBGPU_ARGS;
+    return profile === 'ci' ? CHROMIUM_WEBGPU_ARGS : [...CHROMIUM_WEBGPU_ARGS, '--enable-webgpu-developer-features'];
   }
 
   if (backend === 'webgl2') {
