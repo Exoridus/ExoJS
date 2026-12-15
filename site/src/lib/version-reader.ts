@@ -1,5 +1,12 @@
 import { apiMemberAnchor } from './api-navigation';
-import { searchVersionRecords, type VersionSearchRecord } from './version-content';
+import { missingPageQuery } from './not-found';
+import {
+  ARCHIVE_GUIDE_TAGS,
+  archiveGuideHref,
+  type ArchiveGuideNode,
+  type VersionSearchRecord,
+  type VersionSearchScope,
+} from './version-content';
 import { VersionContentClient } from './version-content-client';
 
 const client = new VersionContentClient();
@@ -41,6 +48,39 @@ const code = (parent: HTMLElement, value: string): void => {
   const pre = element('pre');
   pre.append(element('code', value));
   parent.append(pre);
+};
+
+/** Render only inert allowlisted nodes, even if a future archive generator is defective. */
+const renderGuideNode = (node: ArchiveGuideNode, version: string, locale: 'en' | 'de', route: string): Node => {
+  if (typeof node === 'string') {
+    return document.createTextNode(node);
+  }
+
+  if (!ARCHIVE_GUIDE_TAGS.has(node.tag) || !Array.isArray(node.children)) {
+    throw new Error('Invalid rendered guide node');
+  }
+
+  const result = document.createElement(node.tag);
+
+  for (const key of ['id', 'colspan', 'rowspan', 'aria-label'] as const) {
+    const value = node.attrs?.[key];
+
+    if (typeof value === 'string') {
+      result.setAttribute(key, value);
+    }
+  }
+
+  if (node.tag === 'a' && typeof node.attrs?.href === 'string') {
+    const href = archiveGuideHref(node.attrs.href, version, locale, route);
+
+    if (href) {
+      result.setAttribute('href', href);
+    }
+  }
+
+  result.append(...node.children.map(child => renderGuideNode(child, version, locale, route)));
+
+  return result;
 };
 
 const render = async (container: HTMLElement): Promise<void> => {
@@ -114,17 +154,27 @@ const render = async (container: HTMLElement): Promise<void> => {
       throw new Error('Guide not present in this release');
     }
 
-    body.append(element('h1', guide), element('p', 'Original MDX source (interactive components are not executed in this archive).'));
-    code(body, await client.text(entry, path));
-    const snippets = await client.json<Record<string, { source: string; region: string; resource: string }[]>>(
-      entry,
-      'indexes/snippets.json',
-    );
+    const rendered = `rendered-guides/${locale}/${guide}.json`;
 
-    for (const snippet of snippets[guide] ?? []) {
-      body.append(element('h2', snippet.region));
-      code(body, await client.text(entry, snippet.resource));
-      sourceLink(snippet.source);
+    if (manifest.resources.some(ref => ref.path === rendered)) {
+      const nodes = await client.json<ArchiveGuideNode[]>(entry, rendered);
+      body.append(
+        element('p', 'Guide rendered from the exact verified website artifact. Interactive components and media are not executed.'),
+      );
+      body.append(...nodes.map(node => renderGuideNode(node, id, locale, route)));
+    } else {
+      body.append(element('h1', guide), element('p', 'Original MDX source (interactive components are not executed in this archive).'));
+      code(body, await client.text(entry, path));
+      const snippets = await client.json<Record<string, { source: string; region: string; resource: string }[]>>(
+        entry,
+        'indexes/snippets.json',
+      );
+
+      for (const snippet of snippets[guide] ?? []) {
+        body.append(element('h2', snippet.region));
+        code(body, await client.text(entry, snippet.resource));
+        sourceLink(snippet.source);
+      }
     }
 
     sourceLink(path);
@@ -150,7 +200,7 @@ const render = async (container: HTMLElement): Promise<void> => {
       code(body, await client.text(entry, path));
       sourceLink(path);
     } else {
-      const index = await client.json<VersionSearchRecord[]>(entry, 'indexes/search.json');
+      const index = await client.searchIndex(entry);
       body.append(element('h1', 'Example catalog'));
 
       for (const item of index.filter(row => row.kind === 'example')) {
@@ -160,7 +210,7 @@ const render = async (container: HTMLElement): Promise<void> => {
       }
     }
   } else {
-    const index = await client.json<VersionSearchRecord[]>(entry, 'indexes/search.json');
+    const index = await client.searchIndex(entry);
     let kind: 'api' | 'guide' | null = null;
     let title = 'Release content';
 
@@ -185,7 +235,7 @@ const render = async (container: HTMLElement): Promise<void> => {
     for (const [value, title] of [
       ['selected', 'This release'],
       ['stable', 'Latest stable'],
-      ['all', 'All archived versions'],
+      ['all', 'All release archives and Next'],
     ]) {
       const option = element('option', title);
       option.value = value;
@@ -213,35 +263,22 @@ const render = async (container: HTMLElement): Promise<void> => {
       event.preventDefault();
       const request = ++generation;
       void (async () => {
-        const indexes = new Map<string, readonly VersionSearchRecord[]>([[id, index]]);
-        let searchTarget = id;
-
-        if (select.value === 'stable') {
-          const stable = await client.resolve('latest');
-          searchTarget = stable.id;
-          indexes.set(stable.id, await client.json<VersionSearchRecord[]>(stable, 'indexes/search.json'));
-        } else if (select.value === 'all') {
-          for (const version of (await client.registry()).versions.filter(version => version.id.startsWith('v'))) {
-            if (version.id !== id) {
-              indexes.set(version.id, await client.json<VersionSearchRecord[]>(version, 'indexes/search.json'));
-            }
-          }
-        }
+        const hits = await client.searchArchives(id, input.value, select.value as VersionSearchScope);
 
         if (generation !== request) {
           return;
         }
 
         list.replaceChildren();
-        const hits = searchVersionRecords(indexes, searchTarget, input.value, select.value === 'all' ? 'all' : 'selected');
 
         for (const hit of hits.slice(0, 100)) {
-          show([hit], hit.available ? searchTarget : hit.versions[0]);
+          show([hit], hit.versions.includes(id) ? id : hit.versions[0]);
         }
 
         status.textContent = `${hits.length} matching revisions. Results retain their version identity.`;
       })().catch(error => {
         if (generation === request) {
+          list.replaceChildren();
           status.textContent = String(error);
         }
       });
@@ -253,7 +290,11 @@ const render = async (container: HTMLElement): Promise<void> => {
   const anchor = location.hash.slice(1);
 
   if (anchor) {
-    document.getElementById(decodeURIComponent(anchor))?.scrollIntoView();
+    try {
+      document.getElementById(decodeURIComponent(anchor))?.scrollIntoView();
+    } catch {
+      // Malformed URL fragments must not hide otherwise valid documentation.
+    }
   }
 };
 
@@ -261,4 +302,61 @@ if (shell) {
   void render(shell).catch(error => {
     shell.replaceChildren(element('p', `The selected archived content is unavailable: ${String(error)}`));
   });
+}
+
+const recovery = document.querySelector<HTMLElement>('[data-archive-recovery]');
+
+if (recovery) {
+  const form = recovery.querySelector('form')!;
+  const input = form.querySelector('input')!;
+  const scope = form.querySelector('select')!;
+  const status = recovery.querySelector<HTMLElement>('[role="status"]')!;
+  const list = recovery.querySelector('ul')!;
+  input.value = missingPageQuery(location.pathname);
+  let generation = 0;
+
+  const search = async (): Promise<void> => {
+    const request = ++generation;
+    list.replaceChildren();
+
+    if (!input.value.trim()) {
+      status.textContent = '';
+
+      return;
+    }
+
+    status.textContent = 'Searching available archives…';
+
+    try {
+      const hits = await client.searchArchives(null, input.value, scope.value as VersionSearchScope);
+
+      if (request !== generation) {
+        return;
+      }
+
+      for (const hit of hits.slice(0, 12)) {
+        const item = element('li');
+        appendLink(item, `${hit.title} (${hit.versions[0]})`, `/ExoJS/${hit.versions[0]}/en/${hit.route}`);
+        list.append(item);
+      }
+
+      status.textContent = hits.length
+        ? `${hits.length} matching revisions; showing up to 12.`
+        : 'No matching content in the selected archive scope.';
+    } catch {
+      if (request === generation) {
+        status.textContent = 'Archive search is unavailable. Use the navigation links instead.';
+      }
+    }
+  };
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    void search();
+  });
+  scope.addEventListener('change', () => void search());
+
+  if (input.value) {
+    void search();
+  }
 }

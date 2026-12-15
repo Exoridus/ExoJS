@@ -5,10 +5,13 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ContentStore, jsonBytes } from '../../scripts/pages/versioned/store';
+import { englishCompatibilityHref } from '../../site/src/lib/site-locales';
 import { extractSnippetRegionFromText } from '../../site/src/lib/source-snippets';
 import {
+  archiveGuideHref,
   parseVersionManifest,
   parseVersionRegistry,
+  parseVersionSearchIndex,
   resolveVersion,
   resolveVersionResource,
   resourceBlobPath,
@@ -99,6 +102,49 @@ describe('versioned content storage', () => {
     );
     expect(versionNavigationHref({ ...entry, applicationBase: null }, '/ExoJS/', '/ExoJS/en/')).toBeNull();
     expect(versionNavigationHref(entry, '/ExoJS/', '/elsewhere/')).toBeNull();
+  });
+
+  it('preserves the application base and deep route for German compatibility paths', () => {
+    expect(englishCompatibilityHref('/ExoJS/', '/ExoJS/de/')).toBe('/ExoJS/en/');
+    expect(englishCompatibilityHref('/ExoJS/next/', '/ExoJS/next/de/api/application/')).toBe('/ExoJS/next/en/api/application/');
+    expect(englishCompatibilityHref('/ExoJS/next/', '/ExoJS/next/de/guide/start')).toBe('/ExoJS/next/en/guide/start/');
+    expect(englishCompatibilityHref('/ExoJS/v0.21.0/', '/ExoJS/v0.21.0/de/playground/')).toBe('/ExoJS/v0.21.0/en/playground/');
+    expect(() => englishCompatibilityHref('/ExoJS/next/', '/ExoJS/de/api/application/')).toThrow();
+  });
+
+  it('retains explicit release identity in rendered guide navigation and denies active or current-version-only content', () => {
+    const href = (value: string) => archiveGuideHref(value, release.id, 'en', 'guide/start/');
+    expect(href('/ExoJS/de/api/sprite/#methods')).toBe('/ExoJS/v0.21.0/de/api/sprite/#methods');
+    expect(href('/ExoJS/next/en/playground/#/current/2d/sprite')).toBe('/ExoJS/v0.21.0/en/playground/?example=2d%2Fsprite.js');
+    expect(href('#setup')).toBe('#setup');
+    expect(href('javascript:alert(1)')).toBeNull();
+    expect(href('/ExoJS/en/tools/asset-browser/')).toBeNull();
+    expect(href('https://github.com/Exoridus/ExoJS')).toBe('https://github.com/Exoridus/ExoJS');
+  });
+
+  it('rejects external, traversing and mismatched archive search destinations', () => {
+    const row = { id: 'api/sprite', kind: 'api', title: 'Sprite', text: 'sprite', route: 'api/sprite/' };
+    expect(parseVersionSearchIndex([row])).toEqual([row]);
+
+    for (const route of ['//evil.example/', 'api/../sprite/', 'api/%2e%2e/', 'api/other/', 'javascript:alert(1)']) {
+      expect(() => parseVersionSearchIndex([{ ...row, route }])).toThrow();
+    }
+
+    expect(() => parseVersionSearchIndex([row, row])).toThrow();
+    expect(
+      parseVersionSearchIndex([{ ...row, kind: 'example', id: 'example/2d/sprite.js', route: 'playground/?example=2d%2Fsprite.js' }]),
+    ).toHaveLength(1);
+    expect(() =>
+      parseVersionSearchIndex([{ ...row, kind: 'example', id: 'example/../x.js', route: 'playground/?example=..%2Fx.js' }]),
+    ).toThrow();
+  });
+
+  it('ranks an exact missing-slug title ahead of symbols that only mention it in their text', () => {
+    const records: VersionSearchRecord[] = [
+      { id: 'api/alpha', kind: 'api', title: 'Alpha', text: 'sprite', route: 'api/alpha/' },
+      { id: 'api/sprite', kind: 'api', title: 'Sprite', text: 'transform', route: 'api/sprite/' },
+    ];
+    expect(searchVersionRecords(new Map([[release.id, records]]), release.id, 'sprite')[0]?.title).toBe('Sprite');
   });
 
   it('groups unchanged search revisions but marks new and changed API data unavailable in the old release', () => {

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createSiteBuildManifest, SITE_BUILD_FILE, verifySiteTree } from '../../scripts/pages/site-manifest';
 import { archiveApplication, materializeApplication } from '../../scripts/pages/versioned/application';
+import { projectRenderedGuide } from '../../scripts/pages/versioned/rendered-guide';
 import { composeArchivePlatform } from '../../scripts/pages/versioned/static-platform';
 import { ContentStore, jsonBytes } from '../../scripts/pages/versioned/store';
 import { VersionContentClient } from '../../site/src/lib/version-content-client';
@@ -23,6 +24,15 @@ const write = (dir: string, path: string, value: string): void => {
 const build = (path: string, channel: 'stable' | 'next', sourceSha: string): void => {
   write(path, 'index.html', `fixture ${channel}`);
   write(path, 'en/api/sprite/index.html', `fixture sprite ${channel}`);
+
+  for (const locale of ['en', 'de']) {
+    write(
+      path,
+      `${locale}/guide/start/index.html`,
+      `<article class="chapter-prose"><h1 id="start">${channel} start</h1><p>Guide prose.</p><pre><code>setup()</code></pre></article>`,
+    );
+  }
+
   const manifest = createSiteBuildManifest(path, {
     channel,
     sourceSha,
@@ -71,20 +81,97 @@ describe('versioned application and source composition', () => {
       const index = store.resource(
         'indexes/search.json',
         'search',
-        jsonBytes([{ id: 'api/sprite', kind: 'api', title: 'Sprite', text: 'sprite', route: 'api/sprite/' }]),
+        jsonBytes([
+          { id: 'api/sprite', kind: 'api', title: 'Sprite', text: 'sprite', route: 'api/sprite/' },
+          { id: 'guide/start', kind: 'guide', title: 'Start', text: 'setup', route: 'guide/start/' },
+        ]),
       );
       const entry = store.manifest(release, [resource, index]);
-      store.publish({ schemaVersion: 1, stable: release.id, next: null, versions: [entry] });
+      const next = store.manifest({ id: `next-${nextSha}`, sourceSha: nextSha, packageVersion: '0.21.0', applicationBase: null }, [
+        resource,
+        index,
+      ]);
+      store.publish({ schemaVersion: 1, stable: release.id, next: next.id, versions: [entry, next] });
       const output = join(work, 'output');
-      expect(composeArchivePlatform(composed, store.root, output).pages).toBeGreaterThan(0);
+      const projection = composeArchivePlatform(composed, store.root, output);
+      expect(projection.pages).toBeGreaterThan(0);
+      expect(projection.renderedGuides).toBe(2);
+      const readerStore = new ContentStore(join(output, '_versions'));
+      const releaseEntry = readerStore.readRegistry().versions.find(version => version.id === release.id)!;
+      const guide = readerStore.loadManifest(releaseEntry).resources.find(ref => ref.path === 'rendered-guides/en/start.json')!;
+      expect(readerStore.read(guide.sha256).toString()).toContain('stable start');
+      expect(readerStore.loadManifest(releaseEntry).resources.some(ref => ref.path === 'provenance/rendered-guides.json')).toBe(true);
       expect(readFileSync(join(output, 'en/api/sprite/index.html'), 'utf8')).toBe('fixture sprite stable');
       expect(readFileSync(join(output, 'next/en/api/sprite/index.html'), 'utf8')).toBe('fixture sprite next');
       expect(readFileSync(join(output, 'latest/en/api/sprite/index.html'), 'utf8')).toContain('location.search+location.hash');
-      const archive = readFileSync(join(output, 'v0.21.0/de/api/sprite/index.html'), 'utf8');
+      const alias = readFileSync(join(output, 'v0.21.0/de/api/sprite/index.html'), 'utf8');
+      expect(alias).toContain('/ExoJS/v0.21.0/en/api/sprite/');
+      expect(alias).toContain('location.search+(location.hash||');
+      const archive = readFileSync(join(output, 'v0.21.0/en/api/sprite/index.html'), 'utf8');
       expect(archive).toContain('data-version="v0.21.0"');
       expect(archive).toContain('not a qualified historical runtime');
+      expect(readFileSync(join(output, next.id, 'en/api/sprite/index.html'), 'utf8')).toContain(`data-version="${next.id}"`);
+      const mismatch = join(work, 'mismatch');
+      build(mismatch, 'stable', nextSha);
+      expect(() => composeArchivePlatform(mismatch, store.root, join(work, 'rejected'))).toThrow('qualified channel identities');
       expect(readFileSync(join(output, '_versions/version-content-client.js'), 'utf8')).toContain('./version-content.js');
       expect(() => composeArchivePlatform(composed, store.root, output)).toThrow('empty');
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
+  it('projects rendered guide headings, snippets and links without executing HTML or scripts', () => {
+    const nodes = projectRenderedGuide(`<script>throw new Error('never run')</script><article class="chapter-prose">
+      <h2 id="setup">Setup</h2><pre><code><span>first()</span>\n<span>second()</span></code></pre>
+      <a href="/ExoJS/en/api/sprite/" onclick="alert(1)">Sprite</a><script>bad()</script><iframe src="https://example.com"></iframe>
+      <img src="some.png" alt="Example screenshot"><astro-island><p>Static fallback</p></astro-island></article>`);
+    const serialized = JSON.stringify(nodes);
+    expect(serialized).toContain('"id":"setup"');
+    expect(serialized).toContain('first()\\nsecond()');
+    expect(serialized).toContain('Static fallback');
+    expect(serialized).toContain('Example screenshot');
+    expect(serialized).not.toMatch(/onclick|bad\(\)|iframe|script|some\.png/);
+    expect(() => projectRenderedGuide('<article>Wrong article</article>')).toThrow('Unsupported');
+  });
+
+  it('searches published exact revisions, never presents unpublished PRs or stale Next snapshots', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'version-search-'));
+
+    try {
+      const store = new ContentStore(work);
+      const row = { id: 'api/sprite', kind: 'api', title: 'Sprite', text: 'sprite', route: 'api/sprite/' };
+      const fresh = { id: 'api/spatial', kind: 'api', title: 'Spatial', text: 'spatial', route: 'api/spatial/' };
+      const index = (rows: object[]) => store.resource('indexes/search.json', 'search', jsonBytes(rows));
+      const stable = store.manifest(release, [index([row])]);
+      const next = store.manifest({ id: `next-${nextSha}`, sourceSha: nextSha, packageVersion: '0.21.0', applicationBase: null }, [
+        index([row, fresh]),
+      ]);
+      const stale = store.manifest({ id: `next-${sha}`, sourceSha: sha, packageVersion: '0.21.0', applicationBase: null }, [
+        index([{ ...fresh, title: 'Stale spatial' }]),
+      ]);
+      store.publish({ schemaVersion: 1, stable: stable.id, next: next.id, versions: [stable, next, stale] });
+      let requests = 0;
+
+      const request: typeof fetch = async input => {
+        requests++;
+
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        return new Response(new Uint8Array(readFileSync(join(work, url.replace('/test/', '')))));
+      };
+
+      const client = new VersionContentClient('/test/', request);
+      expect(await client.searchArchives(stable.id, 'spatial', 'selected')).toEqual([]);
+      expect(await client.searchArchives(next.id, 'spatial', 'stable')).toEqual([]);
+      expect(await client.searchArchives(stable.id, 'spatial', 'all')).toMatchObject([
+        { title: 'Spatial', available: false, versions: [next.id] },
+      ]);
+      expect(await client.searchArchives(stable.id, 'sprite', 'all')).toMatchObject([{ title: 'Sprite', available: true }]);
+      const count = requests;
+      await client.searchArchives(stable.id, 'sprite', 'all');
+      expect(requests).toBe(count);
+      await expect(client.searchArchives(stale.id, 'spatial', 'selected')).rejects.toThrow('not available');
     } finally {
       rmSync(work, { recursive: true, force: true });
     }

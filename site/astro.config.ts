@@ -8,6 +8,7 @@ import react from '@astrojs/react';
 import codecovAstroPlugin from '@codecov/astro-plugin';
 import { defineConfig } from 'astro/config';
 
+import { generateEnglishCompatibilityAliases } from '../scripts/pages/locale-aliases';
 import { isGeneratedAstroDirective } from './scripts/astro-warning-policy';
 import { getGalleryRuntimeFingerprint } from './scripts/gallery-runtime-fingerprint';
 import { installSiteBaseLinks } from './scripts/site-base-links';
@@ -43,7 +44,11 @@ export default defineConfig({
       name: 'exojs-site-build',
       hooks: {
         'astro:config:setup': ({ config }) => installSiteBaseLinks(config.markdown.processor, siteBuild.basePath),
-        'astro:build:done': ({ dir }) => writeProvisionalSiteBuild(fileURLToPath(dir), siteBuild),
+        'astro:build:done': ({ dir }) => {
+          const output = fileURLToPath(dir);
+          generateEnglishCompatibilityAliases(output, siteBuild.basePath);
+          writeProvisionalSiteBuild(output, siteBuild);
+        },
       },
     },
     ...codecovIntegrations,
@@ -52,10 +57,9 @@ export default defineConfig({
   base: siteBuild.basePath,
   redirects: {
     '/en/playground/tools': `${siteBuild.basePath}en/playground/`,
-    '/de/playground/tools': `${siteBuild.basePath}de/playground/`,
   },
   i18n: {
-    locales: ['en', 'de'],
+    locales: ['en'],
     defaultLocale: 'en',
     routing: {
       prefixDefaultLocale: true,

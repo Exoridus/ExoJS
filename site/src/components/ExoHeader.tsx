@@ -5,7 +5,6 @@ import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts
 import { BottomSheet } from './BottomSheet';
 import styles from './ExoHeader.module.scss';
 import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
-import { LanguagePicker } from './LanguagePicker';
 import { css, cx } from './react-utils';
 import { ThemeToggle } from './ThemeToggle';
 import { VersionPicker } from './VersionPicker';
@@ -125,7 +124,6 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
           </div>
           <VersionPicker locale={normalizedLocale} baseUrl={baseUrl} currentPath={currentPath} />
           <ThemeToggle />
-          <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
         </div>
         <div className={css(styles, 'mobile-tools')}>
           <button
@@ -176,10 +174,6 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
           <section className={css(styles, 'sheet-block')}>
             <h3>THEME</h3>
             <ThemeToggle />
-          </section>
-          <section className={css(styles, 'sheet-block')}>
-            <h3>LANGUAGE</h3>
-            <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
           </section>
           <section className={css(styles, 'sheet-block')}>
             <h3>PROJECT</h3>

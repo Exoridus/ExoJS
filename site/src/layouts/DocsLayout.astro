@@ -119,7 +119,7 @@ const isWideVariant = variant === 'wide';
     )}
   </section>
 
-  {hasSidebar && !isGuideVariant && <script is:inline>
+  <script>
     (() => {
       const root = document.querySelector('.docs-shell');
       const toggle = root?.querySelector('[data-docs-toggle]');
@@ -147,7 +147,7 @@ const isWideVariant = variant === 'wide';
       }
 
       const mediaQuery = window.matchMedia('(max-width: 960px)');
-      let restoreFocusTo = null;
+      let restoreFocusTo: Element | null = null;
 
       const focusableSelector = [
         'a[href]',
@@ -159,13 +159,13 @@ const isWideVariant = variant === 'wide';
       ].join(',');
 
       const listFocusable = () =>
-        Array.from(sidebar.querySelectorAll(focusableSelector)).filter(
+        Array.from(sidebar.querySelectorAll<HTMLElement>(focusableSelector)).filter(
           node => node instanceof HTMLElement && !node.hasAttribute('inert') && !node.hasAttribute('hidden'),
         );
 
       const isOpen = () => root.dataset.sidebarOpen === 'true';
 
-      const setInert = value => {
+      const setInert = (value: boolean) => {
         if (value) {
           content.setAttribute('inert', '');
           header?.setAttribute('inert', '');
@@ -209,7 +209,7 @@ const isWideVariant = variant === 'wide';
         }
       };
 
-      const onKeyDown = event => {
+      const onKeyDown = (event: KeyboardEvent) => {
         if (!isOpen()) {
           return;
         }
@@ -274,8 +274,8 @@ const isWideVariant = variant === 'wide';
 
       document.addEventListener('keydown', onKeyDown);
     })();
-  </script>}
-  {isGuideVariant && hasSidebar && <script is:inline>
+  </script>
+  <script>
     (() => {
       const root = document.querySelector('.docs-shell--guide');
       if (!(root instanceof HTMLElement)) {
@@ -325,12 +325,12 @@ const isWideVariant = variant === 'wide';
 
       const mediaQuery = window.matchMedia('(max-width: 760px)');
       const SOURCE_TOC_SELECTOR = '[data-guide-toc-link], [data-guide-toc] a[href^="#"], .toc ul a[href^="#"]';
-      let sourceTocLinks = [];
-      let clonedTocLinks = [];
-      let observer = null;
-      let sheetOpener = null;
+      let sourceTocLinks: HTMLAnchorElement[] = [];
+      let clonedTocLinks: HTMLAnchorElement[] = [];
+      let observer: MutationObserver | null = null;
+      let sheetOpener: Element | null = null;
 
-      const openSheet = opener => {
+      const openSheet = (opener: HTMLElement) => {
         if (!mediaQuery.matches) {
           return;
         }
@@ -441,8 +441,10 @@ const isWideVariant = variant === 'wide';
       };
 
       const buildOnPageList = () => {
-        sourceTocLinks = Array.from(rail.querySelectorAll(SOURCE_TOC_SELECTOR)).filter(node => node instanceof HTMLAnchorElement);
-        const deduped = [];
+        sourceTocLinks = Array.from(rail?.querySelectorAll<HTMLAnchorElement>(SOURCE_TOC_SELECTOR) ?? []).filter(
+          node => node instanceof HTMLAnchorElement,
+        );
+        const deduped: HTMLAnchorElement[] = [];
         const seen = new Set();
         sourceTocLinks.forEach(link => {
           const href = link.getAttribute('href');
@@ -492,7 +494,7 @@ const isWideVariant = variant === 'wide';
         sourceTocLinks.forEach(link => observer?.observe(link, { attributes: true, attributeFilter: ['data-active'] }));
       };
 
-      const setTab = tab => {
+      const setTab = (tab: 'contents' | 'onpage') => {
         const isContents = tab === 'contents';
         panelContents.hidden = !isContents;
         panelOnPage.hidden = isContents;
@@ -544,7 +546,7 @@ const isWideVariant = variant === 'wide';
 
       document.addEventListener('hashchange', () => syncActiveOnPageLink());
     })();
-  </script>}
+  </script>
 </AppShell>
 
 <style>

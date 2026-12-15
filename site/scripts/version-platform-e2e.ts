@@ -92,6 +92,34 @@ try {
     await page.screenshot({ path: join(evidence, `${name}.png`) });
   };
 
+  await scenario('english-default-no-language-selector', async page => {
+    await page.goto(`${origin}/ExoJS/next/`);
+    await page.evaluate(() => localStorage.setItem('exo-language', 'de'));
+    await page.goto(`${origin}/ExoJS/next/?retain=1#test`);
+    await page.waitForURL('**/ExoJS/next/en/?retain=1#test');
+    assert.equal(await page.getByLabel('Language selector').count(), 0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /menu/i }).first().click();
+    assert.equal(await page.getByLabel('Language selector').count(), 0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}/ExoJS/next/de/api/application/?retain=1#methods`);
+    await page.waitForURL('**/ExoJS/next/en/api/application/?retain=1#methods');
+    assert.equal(await page.getByLabel('Language selector').count(), 0);
+  });
+  await scenario('next-version-notice', async page => {
+    await page.goto(`${origin}/ExoJS/next/en/`);
+    const notice = page.locator('.version-notice[data-tone="development"]');
+    await notice.waitFor();
+    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/en/');
+    assert((await notice.textContent())?.includes('Development preview'));
+  });
+  await scenario('historic-version-notice', async page => {
+    await page.goto(`${origin}/ExoJS/v0.20.0/en/`);
+    const notice = page.locator('.version-notice[data-tone="historical"]');
+    await notice.waitFor();
+    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/en/');
+    assert((await notice.textContent())?.includes('v0.20.0'));
+  });
   await scenario('next-api-desktop', async page => {
     await page.goto(`${origin}/ExoJS/next/en/api/application/#methods`);
     await page.locator('[data-api-navigation-list] a').filter({ hasText: 'Application' }).first().waitFor();
@@ -110,7 +138,8 @@ try {
     await page.goto(`${origin}/ExoJS/v0.20.0/de/api/application/#methods`);
     await page.getByText('Read-only source archive', { exact: false }).waitFor();
     await page.locator('#methods').waitFor({ state: 'visible' });
-    assert(page.url().includes('/v0.20.0/de/'));
+    assert(page.url().includes('/v0.20.0/en/'));
+    assert(page.url().endsWith('#methods'));
     await page.reload();
     await page.locator('#methods').waitFor({ state: 'visible' });
   });
@@ -127,10 +156,69 @@ try {
     await page.goBack();
     assert(page.url().includes('/v0.21.0/en/'));
   });
+  await scenario('historic-rendered-guide', async page => {
+    await page.goto(`${origin}/ExoJS/v0.20.0/en/guide/getting-started/what-is-exojs/#the-model-in-one-minute`);
+    await page.getByText('Guide rendered from the exact verified website artifact.', { exact: false }).waitFor();
+    await page.locator('#the-model-in-one-minute').waitFor({ state: 'visible' });
+    assert((await page.locator('main a[href^="/ExoJS/v0.20.0/"]').count()) > 0);
+    await page.reload();
+    await page.locator('#the-model-in-one-minute').waitFor({ state: 'visible' });
+  });
+  await scenario('next-global-search-version-scope', async page => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}/ExoJS/next/en/api/application/`);
+    await page
+      .getByRole('button', { name: /Search/ })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Search site' });
+    const scope = dialog.getByLabel('Search version scope');
+    assert.equal(await scope.inputValue(), 'selected');
+    await dialog.getByRole('combobox', { name: 'Search site' }).fill('sprite');
+    await dialog.getByRole('listbox').getByRole('option').first().waitFor();
+    await scope.selectOption('stable');
+    await dialog.locator('a[href^="/ExoJS/v0.21.0/"]').first().waitFor();
+    await scope.selectOption('all');
+    await dialog.locator('a[href*="/ExoJS/next-"]').first().waitFor();
+    await scope.selectOption('stable');
+    await dialog.locator('a[href^="/ExoJS/v0.21.0/"]').first().waitFor();
+    await dialog.getByRole('combobox', { name: 'Search site' }).press('Enter');
+    await page.waitForURL('**/ExoJS/v0.21.0/**');
+  });
+  await scenario('unknown-content-404', async page => {
+    const missing = `${origin}/ExoJS/v99.99.99/en/api/removed/`;
+    const response = await page.goto(missing);
+    assert.equal(response?.status(), 404);
+    await page.getByRole('heading', { name: 'Page not found' }).waitFor();
+    assert.equal(page.url(), missing);
+    assert.equal(await page.getByLabel('Search', { exact: true }).inputValue(), 'removed');
+    await page.getByLabel('Search', { exact: true }).fill('sprite');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.locator('[data-archive-recovery] li a').first().waitFor();
+    assert.equal(page.url(), missing);
+    const missingGerman = `${origin}/ExoJS/next/de/unknown-page/`;
+    assert.equal((await page.goto(missingGerman))?.status(), 404);
+    assert.equal(page.url(), missingGerman);
+  });
+  await scenario('next-branded-404', async page => {
+    const missing = `${origin}/ExoJS/next/en/api/spatial-sprite/invalid/`;
+    await page.route(missing, async route => {
+      await route.fulfill({ status: 404, contentType: 'text/html', body: await readFile(join(root, 'next/404.html')) });
+    });
+    assert.equal((await page.goto(missing))?.status(), 404);
+    await page.getByRole('heading', { name: 'Page not found' }).waitFor();
+    const search = page.locator('main').getByRole('combobox', { name: 'Search site' });
+    await search.waitFor();
+    assert.equal(await search.inputValue(), 'invalid');
+    await search.fill('sprite');
+    await page.locator('main').getByRole('listbox').getByRole('option').first().waitFor();
+    assert.equal(page.url(), missing);
+  });
   await scenario('latest-alias', async page => {
     await page.goto(`${origin}/ExoJS/latest/en/api/application/?test=1#methods`);
     await page.waitForURL('**/ExoJS/en/api/application/?test=1#methods');
     assert(page.url().includes('?test=1#methods'));
+    assert.equal(await page.locator('.version-notice').count(), 0);
   });
   await writeFile(
     join(evidence, 'network.json'),

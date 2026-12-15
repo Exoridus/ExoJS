@@ -188,3 +188,23 @@
     margin-top: 8vh;
   }
 }
+
+.scope-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: 8px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--color-border-soft);
+
+  select {
+    max-width: 100%;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-control);
+    padding: 4px;
+  }
+}

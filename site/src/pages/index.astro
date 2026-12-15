@@ -14,11 +14,7 @@ const baseUrl = import.meta.env.BASE_URL;
     <script is:inline define:vars={{ baseUrl }}>
       (() => {
         const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-        const stored = localStorage.getItem('exo-language');
-        const browser = navigator.languages?.[0] ?? navigator.language ?? 'en';
-        const browserLocale = browser.toLowerCase().startsWith('de') ? 'de' : 'en';
-        const locale = stored === 'de' || stored === 'en' ? stored : browserLocale;
-        window.location.replace(`${normalizedBase}${locale}/`);
+        window.location.replace(`${normalizedBase}en/${location.search}${location.hash}`);
       })();
     </script>
     <noscript>

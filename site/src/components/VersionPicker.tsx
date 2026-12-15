@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { siteBuild } from '../lib/site-build-info';
 import { type VersionRegistry } from '../lib/version-content';
 import { versionContent } from '../lib/version-content-client';
+import { channelVersionLabel } from '../lib/version-notice';
 
 interface Props {
   locale: 'en' | 'de';
@@ -18,7 +19,7 @@ export const VersionPicker = ({ locale, baseUrl, currentPath }: Props): JSX.Elem
   const [locationSuffix, setLocationSuffix] = useState('');
   const route = currentPath.startsWith(baseUrl) ? currentPath.slice(baseUrl.length) : `${locale}/`;
   const href = (base: string): string => base + route + locationSuffix;
-  const label = siteBuild.channel === 'next' ? 'Next' : `v${siteBuild.packageVersion}`;
+  const label = channelVersionLabel(siteBuild);
 
   const load = (): void => {
     if (registry || loading) {
@@ -46,8 +47,8 @@ export const VersionPicker = ({ locale, baseUrl, currentPath }: Props): JSX.Elem
     >
       <summary aria-label={`ExoJS version: ${label}`}>{label}</summary>
       <div className="version-picker-links">
-        <a href={href('/ExoJS/')}>Latest stable</a>
-        <a href={href('/ExoJS/next/')}>Next</a>
+        <a href={href('/ExoJS/')}>Stable{registry?.stable ? ` · ${registry.stable}` : ' (latest release)'}</a>
+        <a href={href('/ExoJS/next/')}>Next (development preview)</a>
         {registry?.versions
           .filter(entry => entry.id.startsWith('v'))
           .map(entry => (

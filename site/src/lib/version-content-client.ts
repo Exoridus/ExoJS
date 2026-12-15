@@ -1,18 +1,24 @@
 import {
   parseVersionManifest,
   parseVersionRegistry,
+  parseVersionSearchIndex,
   resolveVersion,
   resolveVersionResource,
   resourceBlobPath,
+  searchVersionRecords,
   VERSION_CONTENT_ROOT,
   type VersionContentManifest,
   type VersionEntry,
   type VersionRegistry,
+  type VersionSearchHit,
+  type VersionSearchRecord,
+  type VersionSearchScope,
 } from './version-content';
 
 /** Fetch only from the chosen store; no latest-version fallback, npm fetch or arbitrary manifest URLs. */
 export class VersionContentClient {
   private registryPromise: Promise<VersionRegistry> | null = null;
+  private readonly indexes = new Map<string, Promise<VersionSearchRecord[]>>();
   private readonly manifests = new Map<string, Promise<VersionContentManifest>>();
 
   constructor(
@@ -88,6 +94,42 @@ export class VersionContentClient {
     }
 
     return entry;
+  }
+
+  async searchIndex(entry: VersionEntry): Promise<VersionSearchRecord[]> {
+    let pending = this.indexes.get(entry.manifest);
+
+    if (!pending) {
+      pending = this.json<unknown>(entry, 'indexes/search.json').then(parseVersionSearchIndex);
+      this.indexes.set(entry.manifest, pending);
+      void pending.catch(() => this.indexes.delete(entry.manifest));
+    }
+
+    return pending;
+  }
+
+  /** Only publicly routed source readers: releases and the exact qualified Next snapshot. */
+  async searchArchives(selected: string | null, query: string, scope: VersionSearchScope): Promise<VersionSearchHit[]> {
+    const registry = await this.registry();
+    const target = scope === 'stable' ? registry.stable : selected;
+
+    if (scope !== 'all' && !target) {
+      throw new Error('Requested search version is not available');
+    }
+
+    const entries = registry.versions.filter(
+      entry => (entry.id.startsWith('v') || entry.id === registry.next) && (scope === 'all' || entry.id === target),
+    );
+
+    if (scope !== 'all' && entries.length !== 1) {
+      throw new Error('Requested search version is not available');
+    }
+
+    const indexes = new Map<string, readonly VersionSearchRecord[]>(
+      await Promise.all(entries.map(async entry => [entry.id, await this.searchIndex(entry)] as const)),
+    );
+
+    return searchVersionRecords(indexes, target ?? '', query, scope === 'all' ? 'all' : 'selected');
   }
 
   async text(entry: VersionEntry, path: string): Promise<string> {

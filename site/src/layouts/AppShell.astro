@@ -8,13 +8,15 @@ import '../styles/global.scss';
 
 import ChannelHead from '../components/ChannelHead.astro';
 import { ExoHeader } from '../components/ExoHeader';
+import VersionStatus from '../components/VersionStatus.astro';
 
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
-const { title = 'ExoJS', description = 'ExoJS docs' } = Astro.props;
+const { title = 'ExoJS', description = 'ExoJS docs', noindex = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 const currentLocale = Astro.currentLocale === 'de' ? 'de' : 'en';
 ---
@@ -25,6 +27,7 @@ const currentLocale = Astro.currentLocale === 'de' ? 'de' : 'en';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <ChannelHead />
     <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
     <link rel="icon" type="image/png" sizes="96x96" href={`${import.meta.env.BASE_URL}favicon-96x96.png`} />
@@ -54,6 +57,7 @@ const currentLocale = Astro.currentLocale === 'de' ? 'de' : 'en';
     </a>
     <div class="app-shell">
       <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} locale={currentLocale} />
+      <VersionStatus />
       <main id="main-content" tabindex="-1" class="app-shell__main">
         <slot />
       </main>

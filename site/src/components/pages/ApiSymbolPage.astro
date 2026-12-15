@@ -271,7 +271,7 @@ const sidebarGroups = [
     </article>
   </div>
 
-  <script is:inline>
+  <script>
     (() => {
       const links = Array.from(document.querySelectorAll('[data-api-toc-link]'));
       const mobileTabs = Array.from(document.querySelectorAll('[data-api-mobile-tab]'));
@@ -287,7 +287,7 @@ const sidebarGroups = [
         }
       };
 
-      const setActiveMobileTab = id => {
+      const setActiveMobileTab = (id: string) => {
         for (const button of mobileTabs) {
           if (!(button instanceof HTMLButtonElement)) {
             continue;
@@ -302,7 +302,7 @@ const sidebarGroups = [
         }
       };
 
-      const setMobileSection = (id, options = {}) => {
+      const setMobileSection = (id: string, options: { scroll?: boolean } = {}) => {
         const sectionId = typeof id === 'string' && id.length > 0 ? id : 'overview';
         const shouldScroll = options.scroll === true;
         setActiveMobileTab(sectionId);
@@ -399,13 +399,13 @@ const sidebarGroups = [
           }
           return { link, target };
         })
-        .filter(Boolean);
+        .filter(item => item !== null);
 
       if (targets.length === 0) {
         return;
       }
 
-      const setActive = activeLink => {
+      const setActive = (activeLink: HTMLAnchorElement) => {
         for (const node of links) {
           if (node instanceof HTMLAnchorElement) {
             node.setAttribute('data-active', node === activeLink ? 'true' : 'false');

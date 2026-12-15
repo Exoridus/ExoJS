@@ -202,6 +202,58 @@ export interface VersionSearchHit extends VersionSearchRecord {
   available: boolean;
 }
 
+/** Archive routes are relative to the explicit release reader, never arbitrary URLs. */
+export const parseVersionSearchIndex = (value: unknown): VersionSearchRecord[] => {
+  if (!Array.isArray(value)) {
+    throw new Error('Invalid version search index');
+  }
+
+  const ids = new Set<string>();
+
+  for (const row of value) {
+    if (
+      !record(row) ||
+      typeof row.id !== 'string' ||
+      typeof row.title !== 'string' ||
+      !row.title ||
+      typeof row.text !== 'string' ||
+      typeof row.route !== 'string' ||
+      typeof row.kind !== 'string' ||
+      ids.has(row.id)
+    ) {
+      throw new Error('Invalid or duplicate version search record');
+    }
+
+    if (row.kind === 'example') {
+      const match = /^playground\/\?example=([^&#]+)$/.exec(row.route);
+
+      if (!match) {
+        throw new Error('Invalid example search route');
+      }
+
+      const path = decodeURIComponent(match[1]);
+
+      if (!isResourcePath(path) || row.id !== `example/${path}` || encodeURIComponent(path) !== match[1]) {
+        throw new Error('Invalid example search identity');
+      }
+    } else if (
+      !['api', 'guide', 'tool', 'blog'].includes(row.kind) ||
+      !/^[-\w/]+\/$/.test(row.route) ||
+      !isResourcePath(row.route.slice(0, -1)) ||
+      row.route !== `${row.id}/` ||
+      !row.id.startsWith(`${row.kind}/`)
+    ) {
+      throw new Error('Invalid version search route');
+    }
+
+    ids.add(row.id);
+  }
+
+  return value as VersionSearchRecord[];
+};
+
+export type VersionSearchScope = 'selected' | 'stable' | 'all';
+
 /** Group revisions, not just logical IDs: changed signatures/descriptions do not inherit old availability. */
 export const searchVersionRecords = (
   indexes: ReadonlyMap<string, readonly VersionSearchRecord[]>,
@@ -239,5 +291,128 @@ export const searchVersionRecords = (
     }
   }
 
-  return [...hits.values()].sort((a, b) => Number(b.available) - Number(a.available) || a.title.localeCompare(b.title));
+  const normalizedQuery = terms.join(' ');
+
+  const relevance = (hit: VersionSearchRecord): number => {
+    const title = hit.title.toLowerCase();
+
+    if (title === normalizedQuery) {
+      return 3;
+    }
+
+    if (title.startsWith(normalizedQuery)) {
+      return 2;
+    }
+
+    if (terms.every(term => title.includes(term))) {
+      return 1;
+    }
+
+    return 0;
+  };
+
+  return [...hits.values()].sort(
+    (a, b) => relevance(b) - relevance(a) || Number(b.available) - Number(a.available) || a.title.localeCompare(b.title),
+  );
+};
+
+export const ARCHIVE_GUIDE_TAGS: ReadonlySet<string> = new Set([
+  'a',
+  'abbr',
+  'article',
+  'b',
+  'blockquote',
+  'br',
+  'caption',
+  'code',
+  'dd',
+  'details',
+  'div',
+  'dl',
+  'dt',
+  'em',
+  'figcaption',
+  'figure',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'i',
+  'kbd',
+  'li',
+  'mark',
+  'ol',
+  'p',
+  'pre',
+  's',
+  'samp',
+  'section',
+  'small',
+  'span',
+  'strong',
+  'sub',
+  'summary',
+  'sup',
+  'table',
+  'tbody',
+  'td',
+  'th',
+  'thead',
+  'tr',
+  'ul',
+]);
+
+/** Inert, pre-rendered guide tree, projected from an independently verified channel artifact. */
+export type ArchiveGuideNode = string | { tag: string; attrs?: Record<string, string>; children: ArchiveGuideNode[] };
+
+/** Rewrite original channel links to the exact reader identity, never the current engine. */
+export const archiveGuideHref = (href: string, version: string, locale: 'en' | 'de', route: string): string | null => {
+  if (!isVersionId(version)) {
+    return null;
+  }
+
+  if (href.startsWith('#')) {
+    return href;
+  }
+
+  const origin = 'https://exoridus.github.io';
+  let url: URL;
+
+  try {
+    url = new URL(href, `${origin}/ExoJS/${locale}/${route}`);
+  } catch {
+    return null;
+  }
+
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    return null;
+  }
+
+  if (url.origin !== origin) {
+    return url.href;
+  }
+
+  const match = /^\/ExoJS\/(?:next\/)?(en|de)\/(.*)$/.exec(url.pathname);
+
+  if (!match) {
+    return null;
+  }
+
+  const [, language, suffix] = match;
+  const base = `/ExoJS/${version}/${language}/`;
+
+  if (suffix === 'playground/' && url.hash.startsWith('#/current/')) {
+    const example = url.hash.slice('#/current/'.length);
+
+    return isResourcePath(example) ? `${base}playground/?example=${encodeURIComponent(`${example}.js`)}` : null;
+  }
+
+  if (suffix === '' || /^(guide|api)\/(?:[-\w/]*\/)?$/.test(suffix) || suffix === 'playground/') {
+    return `${base}${suffix}${url.search}${url.hash}`;
+  }
+
+  return null;
 };

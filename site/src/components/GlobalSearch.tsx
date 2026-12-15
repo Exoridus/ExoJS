@@ -2,6 +2,8 @@ import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, us
 
 import { searchExamples } from '../lib/example-search';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
+import { type VersionSearchScope } from '../lib/version-content';
+import { versionContent } from '../lib/version-content-client';
 import styles from './GlobalSearch.module.scss';
 import { css, useClientValue } from './react-utils';
 
@@ -76,28 +78,38 @@ interface SearchHit {
   marked?: boolean;
 }
 
-type SearchStatus = 'idle' | 'searching' | 'done' | 'unavailable';
+type SearchStatus = 'idle' | 'searching' | 'done' | 'partial' | 'unavailable';
 
 // A settled search, tagged with the query it was computed for. Keeping the
 // query alongside the results is what lets `status` and `hits` be derived
 // during render instead of reset from inside the effect.
 interface SearchResult {
   query: string;
+  scope: VersionSearchScope;
   hits: ReadonlyArray<SearchHit>;
-  status: 'done' | 'unavailable';
+  status: 'done' | 'partial' | 'unavailable';
 }
 
 const MAX_HITS = 12;
 const DEBOUNCE_MS = 140;
 
 const NO_HITS: ReadonlyArray<SearchHit> = [];
-const NO_RESULT: SearchResult = { query: '', hits: NO_HITS, status: 'done' };
+const NO_RESULT: SearchResult = { query: '', scope: 'selected', hits: NO_HITS, status: 'done' };
 
 const useGlobalSearch = (
   baseUrl: string,
   locale: 'en' | 'de',
-): { query: string; setQuery: (value: string) => void; hits: ReadonlyArray<SearchHit>; status: SearchStatus } => {
-  const [query, setQuery] = useState('');
+  initialQuery = '',
+): {
+  query: string;
+  setQuery: (value: string) => void;
+  scope: VersionSearchScope;
+  setScope: (value: VersionSearchScope) => void;
+  hits: ReadonlyArray<SearchHit>;
+  status: SearchStatus;
+} => {
+  const [query, setQuery] = useState(initialQuery);
+  const [scope, setScope] = useState<VersionSearchScope>('selected');
   const [result, setResult] = useState<SearchResult>(NO_RESULT);
   const requestIdRef = useRef(0);
   const trimmed = query.trim();
@@ -114,7 +126,25 @@ const useGlobalSearch = (
     const id = ++requestIdRef.current;
     const timer = window.setTimeout(() => {
       void (async () => {
-        const [pagefind, examples] = await Promise.all([loadPagefind(baseUrl), searchExamples(baseUrl, locale, trimmed)]);
+        const archive =
+          scope === 'selected'
+            ? Promise.resolve([])
+            : versionContent
+                .searchArchives(null, trimmed, scope)
+                .then(rows =>
+                  rows.map(row => ({
+                    href: `/ExoJS/${row.versions[0]}/${locale}/${row.route}`,
+                    title: row.title,
+                    excerpt: row.text.slice(0, 220),
+                    group: `${row.kind} · ${row.versions.map(version => (version.startsWith('next-') ? `Next ${version.slice(5, 13)}` : version)).join(', ')} · archive`,
+                  })),
+                )
+                .catch(() => null);
+        const [pagefind, examples, archived] = await Promise.all([
+          scope === 'stable' ? null : loadPagefind(baseUrl),
+          scope === 'stable' ? null : searchExamples(baseUrl, locale, trimmed),
+          archive,
+        ]);
 
         if (id !== requestIdRef.current) {
           return;
@@ -141,27 +171,41 @@ const useGlobalSearch = (
         const exampleHits = examples ?? [];
         const combined = [...exampleHits.slice(0, 6), ...documentation, ...exampleHits.slice(6)];
         const unique = [...new Map(combined.map(hit => [hit.href, hit])).values()];
-        setResult({
-          query: trimmed,
-          hits: unique.slice(0, MAX_HITS),
-          status: data === null && examples === null ? 'unavailable' : 'done',
-        });
+        const localAvailable = data !== null || examples !== null;
+        const currentHits = unique.slice(0, archived?.length ? 6 : MAX_HITS);
+        const hits = scope === 'stable' ? (archived ?? []) : [...currentHits, ...(archived ?? [])];
+        let status: SearchResult['status'] = 'done';
+
+        if (scope === 'stable') {
+          if (archived === null) {
+            status = 'unavailable';
+          }
+        } else if (!localAvailable && (archived === null || scope === 'selected')) {
+          status = 'unavailable';
+        } else if (scope === 'all' && (!localAvailable || archived === null)) {
+          status = 'partial';
+        }
+
+        setResult({ query: trimmed, scope, hits: hits.slice(0, MAX_HITS), status });
       })();
     }, DEBOUNCE_MS);
 
-    return () => window.clearTimeout(timer);
-  }, [trimmed, baseUrl, locale]);
+    return () => {
+      window.clearTimeout(timer);
+      requestIdRef.current += 1;
+    };
+  }, [trimmed, baseUrl, locale, scope]);
 
   // Everything the UI needs falls out of comparing the live query to the one
   // the last settled result was computed for - no state writes in the effect.
-  const settled = result.query === trimmed;
+  const settled = result.query === trimmed && result.scope === scope;
   let status: SearchStatus = 'idle';
 
   if (trimmed) {
     status = settled ? result.status : 'searching';
   }
 
-  return { query, setQuery, hits: settled ? result.hits : NO_HITS, status };
+  return { query, setQuery, scope, setScope, hits: settled ? result.hits : NO_HITS, status };
 };
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -224,11 +268,12 @@ const renderExcerpt = (excerpt: string): ReactNode[] => {
 export interface GlobalSearchPanelProps {
   baseUrl: string;
   onNavigate?: () => void;
+  initialQuery?: string;
   locale?: 'en' | 'de';
 }
 
-export const GlobalSearchPanel = ({ baseUrl, locale = 'en', onNavigate }: GlobalSearchPanelProps): JSX.Element => {
-  const { query, setQuery, hits, status } = useGlobalSearch(baseUrl, locale);
+export const GlobalSearchPanel = ({ baseUrl, locale = 'en', initialQuery = '', onNavigate }: GlobalSearchPanelProps): JSX.Element => {
+  const { query, setQuery, scope, setScope, hits, status } = useGlobalSearch(baseUrl, locale, initialQuery);
   const resultsId = useId();
   const [activeIndex, setActiveIndex] = useState(0);
   const [indexedHits, setIndexedHits] = useState(hits);
@@ -297,6 +342,24 @@ export const GlobalSearchPanel = ({ baseUrl, locale = 'en', onNavigate }: Global
           onKeyDown={onKeyDown}
         />
       </div>
+      <div className={css(styles, 'scope-row')}>
+        <label htmlFor={`${resultsId}-scope`}>Version</label>
+        <select
+          id={`${resultsId}-scope`}
+          aria-label="Search version scope"
+          value={scope}
+          onChange={event => setScope(event.target.value as VersionSearchScope)}
+        >
+          <option value="selected">This version</option>
+          <option value="stable">Latest stable (archive)</option>
+          <option value="all">This version, release archives and Next</option>
+        </select>
+      </div>
+      {status === 'partial' && (
+        <p role="status" className={css(styles, 'status')}>
+          Some version indexes are unavailable. Showing available results only.
+        </p>
+      )}
       {status === 'unavailable' && <p className={css(styles, 'status')}>Search is temporarily unavailable. Please try again.</p>}
       {status === 'done' && hits.length === 0 && <p className={css(styles, 'status')}>No results for “{query.trim()}”.</p>}
       {hits.length > 0 && (
