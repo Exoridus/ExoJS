@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { readBenchmarkSession } from '../../packages/exojs-bench/src/unified/evidence.ts';
+import { canonicalJson } from '../../packages/exojs-bench/src/unified/plan.ts';
 import { RELEASE_BENCHMARK_RESULT, renderReleaseBenchmark } from '../../packages/exojs-bench/src/unified/release-result.ts';
 import { extractReleaseArchive, MAX_RELEASE_ARCHIVE_BYTES } from './archive.ts';
 import type { CommandRunner } from './command-runner.ts';
@@ -298,9 +299,10 @@ export const qualifyPublicationBenchmark = async (
         blockers.push(`Benchmark harness or dependencies changed after measurement: ${inputChanges.split('\n').join(', ')}.`);
       }
 
-      const canonical = renderResult(path, evidence.documentSha256);
+      const canonical: unknown = JSON.parse(renderResult(path, evidence.documentSha256));
+      const checkedIn: unknown = JSON.parse(readFileSync(join(rootDir, RELEASE_BENCHMARK_RESULT), 'utf8'));
 
-      if (readFileSync(join(rootDir, RELEASE_BENCHMARK_RESULT), 'utf8') !== canonical) {
+      if (canonicalJson(checkedIn) !== canonicalJson(canonical)) {
         blockers.push('The committed benchmark results differ from the approved raw evidence.');
       }
     } catch (error) {

@@ -1,5 +1,6 @@
 import { validateUnifiedEvidence } from './evidence.ts';
 import type { BenchmarkSession } from './model.ts';
+import { requiredPlan } from './plan.ts';
 import { analyzeUnifiedSession } from './report.ts';
 
 export const RELEASE_BENCHMARK_RESULT = 'packages/exojs-bench/results/release.json';
@@ -12,23 +13,28 @@ const releaseResult = (session: BenchmarkSession, evidenceSha256: string) => {
     throw new Error(`Invalid release evidence: ${qualification.blockers.join('; ')}`);
   }
 
+  const plan = requiredPlan(session.plan.settings);
+  const required = new Set(plan.cells.map(cell => cell.workloadHash));
   const analysis = analyzeUnifiedSession(session);
-  const cells = analysis.cells.map(({ cell, runMedians, medianCpuMs, medianP95Ms, medianP99Ms, reasons }) => ({
-    domain: cell.domain,
-    scenario: cell.scenario,
-    load: cell.load,
-    unit: cell.unit,
-    engine: cell.engine,
-    config: cell.config,
-    backend: cell.backend,
-    instrumentation: cell.instrumentation,
-    cycle: cell.domain === 'rendering' ? (cell.spec.measurement?.cycle ?? 0) + 1 : null,
-    runs: runMedians.length,
-    medianCpuMs,
-    medianP95Ms,
-    medianP99Ms,
-    reasons,
-  }));
+  const cells = analysis.cells
+    .filter(({ cell }) => required.has(cell.workloadHash))
+    .map(({ cell, runMedians, medianCpuMs, medianP95Ms, medianP99Ms, reasons }) => ({
+      domain: cell.domain,
+      scenario: cell.scenario,
+      load: cell.load,
+      unit: cell.unit,
+      engine: cell.engine,
+      config: cell.config,
+      backend: cell.backend,
+      instrumentation: cell.instrumentation,
+      cycle: cell.domain === 'rendering' ? (cell.spec.measurement?.cycle ?? 0) + 1 : null,
+      runs: runMedians.length,
+      medianCpuMs,
+      medianP95Ms,
+      medianP99Ms,
+      reasons,
+    }));
+  const observations = analysis.observations.filter(({ cell }) => required.has(cell.workloadHash));
 
   return {
     schemaVersion: 1 as const,
@@ -38,9 +44,9 @@ const releaseResult = (session: BenchmarkSession, evidenceSha256: string) => {
     execution: session.execution,
     host: session.host,
     cells,
-    unsupported: session.plan.unsupported,
-    browsers: [...new Set(analysis.observations.flatMap(observation => observation.browserIdentity ?? []))],
-    libraries: [...new Set(analysis.observations.flatMap(observation => observation.libraryIdentity))].sort(),
+    unsupported: plan.unsupported,
+    browsers: [...new Set(observations.flatMap(observation => observation.browserIdentity ?? []))],
+    libraries: [...new Set(observations.flatMap(observation => observation.libraryIdentity))].sort(),
   };
 };
 

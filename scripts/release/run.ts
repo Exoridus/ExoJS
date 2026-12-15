@@ -508,7 +508,9 @@ const prepareCandidate = (): void => {
   const blockers = blockingFindings(projection.findings);
 
   if (blockers.length > 0) {
-    die(blockers.map(({ message }) => message).join('\n'));
+    die(
+      blockers.map(({ package: name, message, action }) => `${name ? `${name}: ` : ''}${message}${action ? `\n${action}` : ''}`).join('\n'),
+    );
   }
 
   if (has('--check')) {

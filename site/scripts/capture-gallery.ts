@@ -25,6 +25,7 @@ import { parseArgs, promisify } from 'node:util';
 import { chromium, type Frame, type Page } from 'playwright';
 
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
+import { assertPromotableTree } from '../../scripts/ci/build-artifact.ts';
 import { type GalleryMedia, type GalleryMediaManifest, parseGalleryMediaManifest } from '../src/lib/gallery-media';
 import { hasVisibleCanvasContent } from './gallery-capture-image';
 import { GALLERY_CAPTURE_RECIPES, type GalleryCaptureRecipe } from './gallery-capture-recipes';
@@ -283,9 +284,12 @@ try {
         const revision = actual.revision.replace(/-dirty$/, '');
 
         if (revision.length < 7 || !sourceSha.startsWith(revision)) {
-          throw new Error(
-            `The runtime was built from ${actual.revision}, not this checkout. Rebuild the engine and site before capturing.`,
-          );
+          if (!/^[a-f0-9]{7,40}$/.test(actual.revision)) {
+            throw new Error('A previous dirty build cannot qualify a gallery capture. Rebuild the engine and site.');
+          }
+
+          const built = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { encoding: 'utf8', cwd: repoRoot }).trim();
+          assertPromotableTree(repoRoot, built, sourceSha, true);
         }
 
         const sourceResponse = await context.request.get(new URL(`examples/${recipe.path.replace(/\.js$/, '.ts')}`, base).toString());
