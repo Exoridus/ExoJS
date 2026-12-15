@@ -38,6 +38,11 @@ interface Exemption {
 
 const EXEMPTIONS: readonly Exemption[] = [
   {
+    path: 'native/runtime/comparisons/electron/main.cjs',
+    reason:
+      'Electron loads this isolated comparison entry before any TypeScript loader; its private tsconfig checks the entry with checkJs and native CI runs that check',
+  },
+  {
     path: 'src/assets/factories/basis/basis_transcoder.mjs',
     reason: 'pinned official Emscripten Basis Universal glue, executed only by the texture worker',
   },

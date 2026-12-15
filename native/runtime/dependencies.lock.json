@@ -1,0 +1,43 @@
+{
+  "formatVersion": 1,
+  "observedOn": "2026-12-15",
+  "verification": "Complete artifacts downloaded over HTTPS, SHA-256 calculated locally, and archive contents inspected. This is dependency provenance evidence, not native execution or GPU qualification.",
+  "webview2Fixed": {
+    "version": "159.0.4402.55",
+    "platform": "windows",
+    "architecture": "x64",
+    "url": "https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/23187849-6448-4ddb-a795-f73e2e5381e5/Microsoft.WebView2.FixedVersionRuntime.159.0.4402.55.x64.cab",
+    "sha256": "959cd7b6a485455e48c4434c8a91d41d35d2f46412ab4c9a75def82320be3fe4",
+    "archiveBytes": 437491712,
+    "archiveRoot": "Microsoft.WebView2.FixedVersionRuntime.159.0.4402.55.x64",
+    "extractedFileBytes": 985419707,
+    "extractedFileCount": 258,
+    "extractedTreeSha256": "381aa05aad2d6ae8bec078193e01f75f3f0b3ce1849028127dc429fa4ce956d2",
+    "inventoryAlgorithm": "SHA-256 of UTF-8 bytes with no BOM. For every regular file, use its path relative to archiveRoot with forward slashes, decimal byte length, and lowercase SHA-256. Sort paths with ordinal case-sensitive ordering. Concatenate each path + TAB + byte length + TAB + SHA-256 + LF, including the final LF. Directories are omitted. Reject symbolic links, reparse points, duplicate paths, and files outside the root.",
+    "metadataSource": "https://developer.microsoft.com/en-us/microsoft-edge/webview2/",
+    "distributionDocumentation": "https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution",
+    "licenseSource": "https://developer.microsoft.com/en-us/microsoft-edge/webview2/",
+    "thirdPartyNoticesCommand": "show_third_party_software_licenses.bat",
+    "retainAllArchiveFiles": true,
+    "automaticUpdates": false
+  },
+  "cefComparison": {
+    "version": "158.0.7+g8900448+chromium-158.0.8127.108",
+    "chromiumVersion": "158.0.8127.108",
+    "channel": "stable",
+    "platform": "windows",
+    "architecture": "x64",
+    "distribution": "minimal",
+    "url": "https://cef-builds.spotifycdn.com/cef_binary_158.0.7%2Bg8900448%2Bchromium-158.0.8127.108_windows64_minimal.tar.bz2",
+    "sha256": "023833365c59078555fc083642083dfdd047213bc91f2fbf54074089bfc3e9af",
+    "upstreamSha1": "2b5634cb982bdac9463a161e009240fcb2601726",
+    "archiveBytes": 181219954,
+    "archiveRoot": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_windows64_minimal",
+    "sandboxCompatibility": "289b33a8be8a12a3",
+    "metadataSource": "https://cef-builds.spotifycdn.com/index.json",
+    "distributionDocumentation": "https://github.com/chromiumembedded/cef/blob/master/tools/distrib/win/README.redistrib.txt",
+    "licenseSource": "https://github.com/chromiumembedded/cef/blob/master/LICENSE.txt",
+    "sandboxDocumentation": "https://chromiumembedded.github.io/cef/sandbox_setup",
+    "productionBackend": false
+  }
+}

@@ -1,0 +1,211 @@
+@font-face {
+  font-family: 'Kenney Future';
+  src: url('./assets/font.ttf') format('truetype');
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  font-family: Inter, 'Segoe UI', sans-serif;
+  color: #e6eceb;
+  background: #0c1419;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 720px;
+}
+header {
+  min-height: 74px;
+  padding: 18px 26px;
+  display: flex;
+  gap: 30px;
+  align-items: center;
+  border-bottom: 1px solid #26373d;
+}
+.brand {
+  color: #e6eceb;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: 3px;
+  white-space: nowrap;
+}
+.brand span {
+  display: block;
+  color: #8ca3a9;
+  letter-spacing: 2px;
+  font-size: 9px;
+  margin-top: 5px;
+}
+a {
+  text-decoration: none;
+}
+nav {
+  display: flex;
+  flex: 1;
+  gap: 20px;
+}
+nav a {
+  color: #8fa9ad;
+  font-size: 13px;
+}
+nav a[aria-current='page'] {
+  color: #8ce2b9;
+}
+label {
+  font-size: 11px;
+  color: #8fa9ad;
+}
+select,
+button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #36515a;
+  background: #14242c;
+  border-radius: 5px;
+  padding: 8px 11px;
+}
+select {
+  margin-left: 6px;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 286px;
+  min-height: calc(100vh - 74px);
+}
+#stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  min-height: 500px;
+}
+canvas {
+  width: 100%;
+  max-height: calc(100vh - 100px);
+  object-fit: contain;
+  outline: none;
+}
+aside {
+  background: #111d23;
+  border-left: 1px solid #26373d;
+  padding: 24px 20px;
+}
+.eyebrow {
+  color: #7cbba9;
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 1.6px;
+  margin: 0 0 12px;
+}
+h1 {
+  margin: 0 0 12px;
+  font-weight: 550;
+  font-size: 25px;
+  line-height: 1.1;
+}
+#description {
+  color: #9eb2b6;
+  font-size: 12px;
+  line-height: 1.6;
+  min-height: 54px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 10px 6px;
+  font-size: 11px;
+  padding: 14px 0;
+  border-top: 1px solid #26373d;
+  border-bottom: 1px solid #26373d;
+}
+dt {
+  color: #8b9fa4;
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 18px 0;
+}
+button {
+  cursor: pointer;
+  font-size: 10px;
+  padding: 9px 5px;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button:hover:enabled {
+  background: #1c3840;
+  border-color: #75b7aa;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #8ce2b9;
+  outline-offset: 3px;
+}
+#status {
+  color: #b7d7ca;
+  font-size: 11px;
+  line-height: 1.5;
+  min-height: 32px;
+}
+h2 {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #91a8ad;
+  margin: 24px 0 10px;
+}
+ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+li {
+  border-top: 1px solid #23343b;
+  padding: 7px 0;
+  font-size: 10px;
+  color: #a7bfc1;
+}
+li[data-status='pass']::before {
+  content: 'PASS  ';
+  color: #8ce2b9;
+}
+li[data-status='fail']::before {
+  content: 'FAIL  ';
+  color: #ff958d;
+}
+li[data-status='unsupported']::before {
+  content: 'N/A  ';
+  color: #d7bb7f;
+}
+.note {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #728c94;
+  margin-top: 22px;
+}
+audio {
+  width: 100%;
+  height: 28px;
+  margin-top: 12px;
+}
+@media (max-width: 1050px) {
+  main {
+    grid-template-columns: minmax(0, 1fr) 245px;
+  }
+  header {
+    gap: 20px;
+  }
+  nav {
+    gap: 12px;
+  }
+}

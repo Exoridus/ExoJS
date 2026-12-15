@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ExoJS native runtime qualification</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./modules/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./index.html">EXOJS <span>DESKTOP LAB</span></a>
+      <nav aria-label="Qualification consumers">
+        <a href="?fixture=minimal">Minimal</a>
+        <a href="?fixture=advanced2d">2D</a>
+        <a href="?fixture=spatial">Spatial</a>
+        <a href="?fixture=vfx">VFX</a>
+        <a href="?fixture=content">Content</a>
+      </nav>
+      <label
+        >Backend
+        <select id="backend">
+          <option value="auto">Auto</option>
+          <option value="webgl2">WebGL2</option>
+          <option value="webgpu">WebGPU</option>
+        </select></label
+      >
+    </header>
+    <main>
+      <section id="stage" aria-label="ExoJS application"><canvas id="game" tabindex="0"></canvas></section>
+      <aside>
+        <p class="eyebrow">NATIVE APPLICATION CONSUMER</p>
+        <h1 id="fixture-title">Starting application</h1>
+        <p id="description">Loading the same ExoJS engine used by browser applications.</p>
+        <dl>
+          <dt>Runtime</dt>
+          <dd id="host">Detecting</dd>
+          <dt>Rendering</dt>
+          <dd id="rendering">Initializing</dd>
+          <dt>Security</dt>
+          <dd id="security">Checking origin</dd>
+        </dl>
+        <div class="actions">
+          <button id="audio" type="button">Enable audio</button>
+          <button id="fullscreen" type="button">Fullscreen</button>
+          <button id="pointer-lock" type="button">Lock pointer</button>
+          <button id="save" type="button">Verify save round trip</button>
+          <button id="reload" type="button">Reload application</button>
+          <button id="shutdown" type="button">Close application</button>
+        </div>
+        <p id="status" role="status">Waiting for application startup.</p>
+        <h2>Feature checks</h2>
+        <ul id="checks"></ul>
+        <p class="note">Frame CPU measures the complete engine callback. Frame cadence is separate from visible presentation latency.</p>
+        <audio id="media" controls preload="metadata" src="./assets/tone.wav"></audio>
+      </aside>
+    </main>
+  </body>
+</html>
