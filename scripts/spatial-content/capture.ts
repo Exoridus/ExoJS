@@ -15,10 +15,12 @@ import { buildSync } from 'esbuild';
 import { type BrowserContext, chromium, type Page } from 'playwright';
 
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../qualification/vfx-performance-report.ts';
+import type { measureApplication } from './measureApplication.ts';
 
 interface CaptureWindow extends Window {
   __NATIVE_CONTENT_APP__?: Application;
-  __EXAMPLE_RENDERER_STATUS__?: { phase: string; actual: string | null; reason: string | null };
+  __NATIVE_CONTENT_RECREATE__?: () => Promise<{ replacedScene: boolean; recreatedApp: boolean }>;
+  __NATIVE_CONTENT_MEASURE__?: (warmup: number, frames: number, gpu: boolean) => ReturnType<typeof measureApplication>;
 }
 
 interface CaptureNode {
@@ -28,14 +30,19 @@ interface CaptureNode {
 }
 
 const root = resolve(import.meta.dirname, '../..');
-const supported = ['asset-gallery', 'material-environment', 'imported-character'];
+const contentExamples = ['asset-gallery', 'material-environment', 'imported-character'];
+const supported = [...contentExamples, 'lantern-relay'];
 const { values } = parseArgs({
   options: {
     output: { type: 'string' },
-    examples: { type: 'string', default: supported.join(',') },
+    examples: { type: 'string', default: contentExamples.join(',') },
     backends: { type: 'string', default: 'webgl2,webgpu' },
     'executable-path': { type: 'string' },
     'expect-adapter': { type: 'string', default: 'RTX 5070 Ti' },
+    benchmark: { type: 'string' },
+    'direct-only': { type: 'boolean', default: false },
+    warmup: { type: 'string', default: '60' },
+    frames: { type: 'string', default: '180' },
     software: { type: 'boolean', default: false },
     'software-vulkan': { type: 'boolean', default: false },
     source: { type: 'boolean', default: false },
@@ -46,12 +53,11 @@ const { values } = parseArgs({
 });
 
 if (values.help) {
-  console.log(
-    'Native Playground PNG/WebM: --output <new directory> --backends webgl2,webgpu --examples asset-gallery,material-environment,imported-character',
-  );
+  console.log(`Native Playground PNG/WebM: --output <new directory> --backends webgl2,webgpu --examples ${supported.join(',')}`);
   console.log(
     'Use --software --software-vulkan --source --allow-dirty only for explicit software diagnostics. Physical captures require fresh dist, clean source and the expected adapter.',
   );
+  console.log('Use --examples lantern-relay --benchmark timing|gpu|allocation [--direct-only] in a separate idle acquisition.');
   process.exit(0);
 }
 
@@ -70,6 +76,18 @@ const backends = values.backends.split(',') as Array<'webgl2' | 'webgpu'>;
 assert(examples.length > 0 && examples.every(example => supported.includes(example)), 'Unknown example.');
 assert(backends.length > 0 && backends.every(backend => ['webgl2', 'webgpu'].includes(backend)), 'Unknown backend.');
 assert(values.output !== undefined, 'Provide --output <new directory>.');
+const benchmark = values.benchmark;
+const warmup = Number(values.warmup);
+const frames = Number(values.frames);
+assert(!values['direct-only'] || benchmark !== undefined, '--direct-only requires --benchmark.');
+
+if (benchmark !== undefined) {
+  assert(['timing', 'gpu', 'allocation'].includes(benchmark), 'Unknown benchmark instrumentation mode.');
+  assert(examples.length === 1 && examples[0] === 'lantern-relay', 'Select only lantern-relay for the combined benchmark.');
+  assert(Number.isInteger(warmup) && warmup >= 1 && warmup <= 3600, 'Warmup must be an integer in [1, 3600].');
+  assert(Number.isInteger(frames) && frames >= 2 && frames <= 3600, 'Frames must be an integer in [2, 3600].');
+}
+
 const output = resolve(values.output);
 assert(!existsSync(output), 'Preserve previous captures; use a new directory.');
 mkdirSync(output, { recursive: true });
@@ -89,8 +107,10 @@ const report: Record<string, unknown> = {
   trackedDiffSha256: hash(git('diff', 'HEAD')),
   settings: values,
   scope:
-    'Actual authored native examples. Observed wall-clock animation and native canvas UI. No frame-rate or physical-performance claim.',
-  visualAcceptance: 'maintainer-pending',
+    benchmark === undefined
+      ? 'Actual authored native examples. Observed wall-clock animation and native canvas UI. No frame-rate or physical-performance claim.'
+      : 'Continuous native application frames from the production showcase. Animation uses the normal application clock. Timing, GPU probes and allocation sampling are separate acquisitions.',
+  visualAcceptance: benchmark === undefined ? 'maintainer-pending' : 'separate visual acquisition',
   classification: values.software ? 'software-diagnostic' : 'physical-adapter-required',
   resources,
   inputs,
@@ -116,10 +136,31 @@ const bounded = async <T>(operation: Promise<T>, stage: string): Promise<T> => {
 
 for (const example of examples) {
   const file = join(root, 'examples/spatial', `${example}.ts`);
+  const lifecycle =
+    example === 'lantern-relay'
+      ? `
+        import { createApplication } from ${JSON.stringify(file)};
+        import { startExample } from '@examples/runtime';
+        window.__NATIVE_CONTENT_RECREATE__ = async () => {
+          const scene = app.scenes.currentScene;
+          await app.scenes.change('LanternRelayScene');
+          const replacedScene = scene !== app.scenes.currentScene;
+          await app.destroy();
+          const recreated = createApplication();
+          await startExample(recreated, () => recreated.start('LanternRelayScene'));
+          window.__NATIVE_CONTENT_APP__ = recreated;
+          return { replacedScene, recreatedApp: app !== recreated };
+        };`
+      : '';
+  const measurement =
+    benchmark === undefined
+      ? ''
+      : `import { measureApplication } from ${JSON.stringify(join(root, 'scripts/spatial-content/measureApplication.ts'))};
+        window.__NATIVE_CONTENT_MEASURE__ = (warmup, frames, gpu) => measureApplication(app, warmup, frames, gpu);`;
   const built = buildSync({
     absWorkingDir: root,
     stdin: {
-      contents: `import { app } from ${JSON.stringify(file)}; window.__NATIVE_CONTENT_APP__ = app;`,
+      contents: `import { app } from ${JSON.stringify(file)}; window.__NATIVE_CONTENT_APP__ = app;${lifecycle}${measurement}`,
       resolveDir: root,
       loader: 'ts',
     },
@@ -142,6 +183,8 @@ for (const example of examples) {
       '@codexo/exojs/spatial/gltf': join(spatial, `gltf/index${extension}`),
       '@codexo/exojs/spatial/pbr': join(spatial, `pbr/index${extension}`),
       '@codexo/exojs/spatial/animation': join(spatial, `animation/index${extension}`),
+      '@codexo/exojs/spatial/lighting': join(spatial, `lighting/index${extension}`),
+      '@codexo/exojs/vfx': join(root, values.source ? 'packages/exojs-vfx/src/index.ts' : 'dist/esm/vfx/index.js'),
       '@codexo/exojs-demo-assets': join(root, 'packages/exojs-demo-assets/src/index.ts'),
       '@examples/runtime': join(root, 'examples/shared/runtime.ts'),
       '@examples/spatial-showcase': join(root, 'examples/shared/spatial-showcase.ts'),
@@ -313,7 +356,7 @@ try {
         try {
           context = await browser.newContext({
             viewport: { width: 1280, height: 720 },
-            recordVideo: { dir: directory, size: { width: 1280, height: 720 } },
+            ...(benchmark === undefined ? { recordVideo: { dir: directory, size: { width: 1280, height: 720 } } } : {}),
           });
           page = await context.newPage();
           page.on('pageerror', error => errors.push(error.message));
@@ -368,6 +411,47 @@ try {
           result['adapterVerification'] = verifyVfxAdapter(identity, values['expect-adapter'], values.software);
           assert(values.software || verifyVfxAdapter(identity, values['expect-adapter'], false).verified, 'Unexpected adapter.');
           assert.equal(identity.backend, backend, 'The requested backend did not become active.');
+
+          if (benchmark !== undefined) {
+            if (values['direct-only']) {
+              await page.mouse.click(981, 686);
+              const isDirect = await page.evaluate(() =>
+                Array.from((window as CaptureWindow).__NATIVE_CONTENT_APP__!.scenes.currentScene!.ui.children).some(
+                  child => 'label' in child && child.label === 'Direct only',
+                ),
+              );
+              assert(isDirect, 'Native direct-only mode was not enabled.');
+            }
+
+            const cdp = benchmark === 'allocation' ? await context.newCDPSession(page) : null;
+
+            try {
+              await cdp?.send('HeapProfiler.startSampling', {
+                samplingInterval: 32768,
+                includeObjectsCollectedByMajorGC: true,
+                includeObjectsCollectedByMinorGC: true,
+              });
+              const observation = await page.evaluate(
+                ([discard, count, gpu]) => (window as CaptureWindow).__NATIVE_CONTENT_MEASURE__!(discard, count, gpu),
+                [warmup, frames, benchmark === 'gpu'] as const,
+              );
+              result['observation'] = observation;
+
+              if (cdp !== null) {
+                const profile = await cdp.send('HeapProfiler.stopSampling');
+                result['allocation'] = { warmupIncluded: true, samplingInterval: 32768, ...profile };
+              }
+
+              assert.equal(observation.samples.length, frames, 'Missing application samples.');
+              assert.equal(observation.gpu?.errors.length ?? 0, 0, observation.gpu?.errors.join('\n'));
+              result['status'] = 'passed';
+            } finally {
+              await cdp?.detach();
+            }
+
+            continue;
+          }
+
           captures.push(await snapshot(page, directory, '01-initial'));
 
           if (example === 'imported-character') {
@@ -479,6 +563,22 @@ try {
             captures.push(await snapshot(page, directory, '04-environment-rotation'));
             await page.mouse.click(970, 686);
             await page.waitForTimeout(1500);
+          } else if (example === 'lantern-relay') {
+            await page.mouse.click(981, 686);
+            const direct = await snapshot(page, directory, '02-direct-light');
+            captures.push(direct);
+            assert((direct['ui'] as string[]).includes('Direct only'), 'Native lighting toggle did not run.');
+            await page.mouse.click(981, 686);
+            await page.waitForTimeout(3500);
+            const lifecycle = await bounded(
+              page.evaluate(() => (window as CaptureWindow).__NATIVE_CONTENT_RECREATE__!()),
+              'scene replacement and application recreation',
+            );
+            result['lifecycle'] = lifecycle;
+            assert(lifecycle.replacedScene && lifecycle.recreatedApp, 'The combined example did not recreate both lifetimes.');
+            const recreated = await snapshot(page, directory, '03-recreated');
+            captures.push(recreated);
+            assert((recreated['ui'] as string[]).includes('Courtyard overview'), 'The recreated secondary view is unavailable.');
           } else {
             await page.mouse.click(1045, 550);
             captures.push(await snapshot(page, directory, '02-duplicate'));
@@ -535,15 +635,17 @@ try {
             fail(error);
           }
 
-          try {
-            assert(contextClosed, 'Video unavailable because its context did not close.');
-            const recording = page?.video();
-            assert(recording !== null && recording !== undefined, 'Missing motion recorder.');
-            const video = await bounded(recording.path(), 'Motion recording finalization');
-            assert(video !== undefined && existsSync(video), 'Missing native motion recording.');
-            result['video'] = { file: video, sha256: hash(readFileSync(video)) };
-          } catch (error) {
-            fail(error);
+          if (benchmark === undefined) {
+            try {
+              assert(contextClosed, 'Video unavailable because its context did not close.');
+              const recording = page?.video();
+              assert(recording !== null && recording !== undefined, 'Missing motion recorder.');
+              const video = await bounded(recording.path(), 'Motion recording finalization');
+              assert(video !== undefined && existsSync(video), 'Missing native motion recording.');
+              result['video'] = { file: video, sha256: hash(readFileSync(video)) };
+            } catch (error) {
+              fail(error);
+            }
           }
 
           if (errors.length > 0) {

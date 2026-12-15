@@ -23,7 +23,6 @@ interface CaptureWindow extends Window {
   __CAPTURE_APP__: Application;
   __CAPTURE_ERRORS__: string[];
   __CAPTURE_FAILURE__?: string;
-  __EXAMPLE_RENDERER_STATUS__: { phase: string; actual: string | null; reason: string | null };
 }
 
 const root = resolve(import.meta.dirname, '../../..');
