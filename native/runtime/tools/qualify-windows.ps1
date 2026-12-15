@@ -175,9 +175,8 @@ try {
         }
         $development = Get-Content -Raw -LiteralPath $releaseManifest | ConvertFrom-Json
         $development.profile = 'development'
-        $development.id = 'org.exojs.desktop.qualification.dev'
-        $developmentManifest = Join-Path $portable 'application.development.json'
-        $development | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 $developmentManifest
+        $campaignId = [Guid]::NewGuid().ToString('N')
+        $summary.campaignId = $campaignId
         $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
         $listener.Start()
         $port = $listener.LocalEndpoint.Port
@@ -193,7 +192,7 @@ try {
         $configuration = [ordered]@{
             url = $url; repetitions = $Repetitions; samples = $Samples; warmup = $Warmup; population = $Population; expectedAdapter = 'RTX 5070 Ti';
             hosts = @(
-                @{ name = 'exo-webview2'; type = 'webview2'; executable = $hostExecutable; manifest = $developmentManifest },
+                @{ name = 'exo-webview2'; type = 'webview2'; executable = $hostExecutable; manifest = '' },
                 @{ name = 'cef'; type = 'cef'; executable = [IO.Path]::GetFullPath($Cef) },
                 @{ name = 'chromium'; type = 'chromium'; executable = [IO.Path]::GetFullPath($Chromium) },
                 @{ name = 'electron'; type = 'electron'; executable = [IO.Path]::GetFullPath($Electron); application = (Join-Path $root 'native/runtime/comparisons/electron') }
@@ -202,6 +201,13 @@ try {
         $measurements = @('timing', 'visual', 'memory')
         if ($PresentMon) { $configuration.presentmon = [IO.Path]::GetFullPath($PresentMon); $measurements += 'presentation' }
         foreach ($measurement in $measurements) {
+            # Each mode begins with a fresh browser profile for all four hosts.
+            # Retain this identity within the mode's repetitions, and keep the
+            # manifest beside the existing relative runtime/content roots.
+            $development.id = "org.exojs.desktop.qualification.$campaignId.$measurement"
+            $developmentManifest = Join-Path $portable "application.$measurement.json"
+            $development | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 $developmentManifest
+            $configuration.hosts[0].manifest = $developmentManifest
             $configPath = Join-Path $outputPath "comparison-$measurement.json"
             $configuration | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 $configPath
             $destination = Join-Path $outputPath "comparison/$measurement"

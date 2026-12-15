@@ -85,6 +85,33 @@ const portablePath = (value: string) => {
 
 const sameOrAncestor = (parent: string, child: string): boolean => child === parent || child.startsWith(`${parent}/`);
 
+/** Validates names before copying a directory into a case-insensitive Windows distribution. */
+export const validateInventoryPaths = (names: readonly string[]): void => {
+  const seen = new Set<string>();
+
+  for (const name of names) {
+    const key = portablePath(name).toLowerCase();
+
+    if (seen.has(key)) {
+      throw new Error(`Windows filename collision: ${name}`);
+    }
+
+    seen.add(key);
+  }
+};
+
+/** Includes equality and follows the selected filesystem's drive and case rules. */
+export const isOutputInsideInput = (
+  input: string,
+  output: string,
+  platform: 'win32' | 'posix' = process.platform === 'win32' ? 'win32' : 'posix',
+): boolean => {
+  const paths = platform === 'win32' ? path.win32 : path.posix;
+  const relative = paths.relative(paths.resolve(input), paths.resolve(output));
+
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${paths.sep}`) && !paths.isAbsolute(relative));
+};
+
 /** Packaging preflight only. The native executable remains the authority for the full manifest schema. */
 export const validatePackagingManifest = (manifest: PackagingManifest) => {
   if (manifest === null || typeof manifest !== 'object' || Array.isArray(manifest) || manifest.formatVersion !== 1) {
@@ -141,21 +168,13 @@ export const inventoryTree = async (directory: string) => {
   }
 
   const files: FileEntry[] = [];
-  const seen = new Set();
   const walk = async (relative: string): Promise<void> => {
     const entries = await readdir(path.join(base, relative), { withFileTypes: true });
     entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    validateInventoryPaths(entries.map(entry => (relative === '' ? entry.name : `${relative}/${entry.name}`)));
 
     for (const entry of entries) {
       const name = relative === '' ? entry.name : `${relative}/${entry.name}`;
-      portablePath(name);
-      const key = name.toLowerCase();
-
-      if (seen.has(key)) {
-        throw new Error(`Windows filename collision: ${name}`);
-      }
-
-      seen.add(key);
 
       if (entry.isSymbolicLink()) {
         throw new Error(`Artifact links are forbidden: ${name}`);
@@ -367,9 +386,7 @@ export const stagePortable = async ({
   const destination = path.resolve(out);
 
   for (const directory of [content, runtime, notices]) {
-    const input = path.resolve(directory);
-
-    if (destination === input || destination.startsWith(`${input}${path.sep}`)) {
+    if (isOutputInsideInput(directory, destination)) {
       throw new Error('Portable output must not be inside an input tree.');
     }
   }

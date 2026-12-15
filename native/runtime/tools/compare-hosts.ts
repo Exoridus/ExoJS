@@ -104,6 +104,7 @@ const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, enc
 const sourceStatus = execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim();
 const results: { label: string; status: string; error?: string; admission?: ReturnType<typeof admitPhysicalAdapter> }[] = [];
 const binaryHashes = new Map<string, string>();
+const canvasGeometry = new Map<string, { width: number; height: number; displayScale: number }>();
 for (const host of config.hosts) binaryHashes.set(host.name, await sha256File(resolve(host.executable)));
 
 if (sourceStatus !== '') {
@@ -322,7 +323,7 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
 
           await waitForCdp(port, child);
           result.debugEndpointReadyMs = performance.now() - started;
-          browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+          browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { noDefaults: true });
           page = browser
             .contexts()
             .flatMap(context => context.pages())
@@ -345,7 +346,48 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
           }
 
           await page.bringToFront();
-          result.viewport = await page.evaluate(() => {
+          await page.waitForFunction(() => globalThis.__EXO_CONSUMER__?.ready === true, null, { timeout: 60000 });
+          result.applicationReadyObservedMs = performance.now() - started;
+          const initialViewport = await page.evaluate(() => ({ innerWidth, innerHeight, devicePixelRatio }));
+          result.initialViewport = initialViewport;
+          if (child.pid === undefined || !Number.isFinite(initialViewport.devicePixelRatio) || initialViewport.devicePixelRatio <= 0)
+            throw new Error('Cannot normalize a missing native window or invalid display scale.');
+          let clientWidth = Math.round(1280 * initialViewport.devicePixelRatio);
+          let clientHeight = Math.round(800 * initialViewport.devicePixelRatio);
+          const normalization: unknown[] = [];
+          result.windowNormalization = normalization;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const resizeOutput = execFileSync(
+              'pwsh',
+              [
+                '-NoProfile',
+                '-File',
+                join(root, 'native/runtime/tools/resize-window.ps1'),
+                '-TargetProcessId',
+                String(child.pid),
+                '-ClientWidth',
+                String(clientWidth),
+                '-ClientHeight',
+                String(clientHeight),
+              ],
+              { encoding: 'utf8', timeout: 15000, windowsHide: true },
+            );
+            const resized = JSON.parse(resizeOutput) as { clientWidth: number; clientHeight: number };
+            if (!Number.isSafeInteger(resized.clientWidth) || !Number.isSafeInteger(resized.clientHeight))
+              throw new Error('Native window normalization returned invalid client dimensions.');
+            await page.evaluate(
+              () => new Promise<void>(resolveFrame => requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame()))),
+            );
+            const observed = await page.evaluate(() => ({ innerWidth, innerHeight, devicePixelRatio }));
+            normalization.push({ native: resized, browser: observed });
+            if (observed.innerWidth === 1280 && observed.innerHeight === 800) break;
+            // Chromium can draw its own non-page title area inside the Win32
+            // client. Correct the actual window, never emulate a viewport.
+            clientWidth = resized.clientWidth + Math.round((1280 - observed.innerWidth) * observed.devicePixelRatio);
+            clientHeight = resized.clientHeight + Math.round((800 - observed.innerHeight) * observed.devicePixelRatio);
+          }
+          await page.waitForFunction(() => innerWidth === 1280 && innerHeight === 800, null, { timeout: 5000 });
+          const viewport = await page.evaluate(() => {
             const canvas = document.querySelector('canvas');
             const box = canvas?.getBoundingClientRect();
             return {
@@ -355,12 +397,30 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
               outerHeight,
               devicePixelRatio,
               canvas: canvas
-                ? { backingWidth: canvas.width, backingHeight: canvas.height, cssWidth: box?.width, cssHeight: box?.height }
+                ? {
+                    backingWidth: canvas.width,
+                    backingHeight: canvas.height,
+                    cssWidth: box?.width,
+                    cssHeight: box?.height,
+                    visible: box !== undefined && box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+                  }
                 : null,
             };
           });
-          await page.waitForFunction(() => globalThis.__EXO_CONSUMER__?.ready === true, null, { timeout: 60000 });
-          result.applicationReadyObservedMs = performance.now() - started;
+          result.viewport = viewport;
+          if (viewport.canvas?.backingWidth !== 960 || viewport.canvas.backingHeight !== 600 || !viewport.canvas.visible)
+            throw new Error('The initialized comparison must present a fully visible 960x600 canvas at dpr=1.');
+          if (!viewport.canvas.cssWidth || !viewport.canvas.cssHeight)
+            throw new Error('The initialized comparison canvas has no presentation rectangle.');
+          const geometryKey = `${fixture}-${backend}`;
+          const previousGeometry = canvasGeometry.get(geometryKey);
+          if (
+            previousGeometry &&
+            (Math.abs(previousGeometry.width - viewport.canvas.cssWidth) > 0.01 ||
+              Math.abs(previousGeometry.height - viewport.canvas.cssHeight) > 0.01 ||
+              previousGeometry.displayScale !== viewport.devicePixelRatio)
+          )
+            throw new Error('Canvas CSS dimensions or display scale differ from the matched workload in this campaign.');
           const session = await browser.newBrowserCDPSession();
           result.browserVersion = await session.send('Browser.getVersion');
           const processInfo = await session.send('SystemInfo.getProcessInfo').catch(() => null);
@@ -404,6 +464,11 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
           }
 
           result.summary = summarizeConsumer(result.snapshot);
+          canvasGeometry.set(geometryKey, {
+            width: viewport.canvas.cssWidth,
+            height: viewport.canvas.cssHeight,
+            displayScale: viewport.devicePixelRatio,
+          });
           const pageSession = await page.context().newCDPSession(page);
           await pageSession.send('Performance.enable');
           result.pageMetrics = await pageSession.send('Performance.getMetrics');

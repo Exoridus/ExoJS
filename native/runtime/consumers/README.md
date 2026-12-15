@@ -49,7 +49,7 @@ The runner rejects samples with zero draw submission, backend loss, unexpected a
 
 `snapshot().input` holds bounded counters from real engine input signals: key down/up, pointer down/up/move, wheel, gamepad connection/disconnection, gamepad button and axis events. API presence does not imply a physical controller was tested. Keyboard or pointer automation is not physical latency evidence.
 
-`injectGpuLoss()` explicitly destroys the actual WebGPU device or uses the actual WebGL `WEBGL_lose_context` extension. The resulting errors and backend health remain visible. Explicit WebGPU destruction is intentional device loss; this helper does not promise automatic device recovery. Reload for a fresh application. After injected WebGL loss, call `restoreWebGlContext()` to request the existing engine restoration path. These functions belong only to the qualification fixture, not the native bridge or engine API.
+`injectGpuLoss()` explicitly destroys the actual WebGPU device or uses the actual WebGL `WEBGL_lose_context` extension. The resulting errors and backend health remain visible. `snapshot().gpuLifecycle` retains loss/restoration event counts, so a quickly restored WebGL context is observable even when polling misses its transient lost state. Explicit WebGPU destruction is intentional device loss; this helper does not promise automatic device recovery. Reload for a fresh application. The existing engine schedules WebGL restoration; `restoreWebGlContext()` can request it while loss is still pending and is a no-op once restored. These functions belong only to the qualification fixture, not the native bridge or engine API.
 
 ```sh
 pnpm exec tsc --noEmit -p native/runtime/consumers/tsconfig.json

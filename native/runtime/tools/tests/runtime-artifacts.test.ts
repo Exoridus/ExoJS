@@ -12,7 +12,9 @@ import {
   desktopLaunchArguments,
   hashInventory,
   inventoryTree,
+  isOutputInsideInput,
   stagePortable,
+  validateInventoryPaths,
   validatePackagingManifest,
   verifyRuntimeInventory,
 } from '../runtime-artifacts.ts';
@@ -151,13 +153,58 @@ test('missing files, extra files and changed inventories fail complete distribut
     await assert.rejects(verifyRuntimeInventory(options), /content failed/u);
   }));
 
-test('links and Windows case collisions are rejected before staging', () =>
+test('links and Windows junctions are rejected before staging without elevated privileges', () =>
   fixture(async ({ options, directory }) => {
-    await writeFile(path.join(directory, 'outside.txt'), 'not application content');
-    await symlink(path.join(directory, 'outside.txt'), path.join(options.content, 'linked.txt'));
+    const outside = path.join(directory, 'outside');
+    await mkdir(outside);
+    await writeFile(path.join(outside, 'outside.txt'), 'not application content');
+
+    if (process.platform === 'win32') {
+      await symlink(outside, path.join(options.content, 'linked'), 'junction');
+    } else {
+      await symlink(path.join(outside, 'outside.txt'), path.join(options.content, 'linked'));
+    }
+
     await assert.rejects(inventoryTree(options.content), /links/u);
-    await rm(path.join(options.content, 'linked.txt'));
-    await writeFile(path.join(options.content, 'INDEX.HTML'), 'collision');
+  }));
+
+test('portable path collision policy is enforced independently of filesystem case sensitivity', () => {
+  validateInventoryPaths(['index.html', 'assets', 'modules']);
+  validateInventoryPaths(['assets/index.html', 'modules/index.html']);
+  assert.throws(() => validateInventoryPaths(['index.html', 'INDEX.HTML']), /filename collision/u);
+  assert.throws(() => validateInventoryPaths(['assets', 'ASSETS']), /filename collision/u);
+  assert.throws(() => validateInventoryPaths(['game/ship.png', 'game/SHIP.PNG']), /filename collision/u);
+  assert.throws(() => validateInventoryPaths(['../outside']), /invalid component/u);
+});
+
+test('output overlap follows Windows case, drive and UNC boundaries independently of the test host', () => {
+  assert.equal(isOutputInsideInput('C:\\Game\\content', 'c:\\game\\CONTENT\\dist', 'win32'), true);
+  assert.equal(isOutputInsideInput('C:\\Game\\content', 'c:\\game\\CONTENT', 'win32'), true);
+  assert.equal(isOutputInsideInput('C:\\Game\\content', 'C:\\Game\\content-other', 'win32'), false);
+  assert.equal(isOutputInsideInput('C:\\Game\\content', 'D:\\Game\\content\\dist', 'win32'), false);
+  assert.equal(isOutputInsideInput('C:\\Game\\content', 'C:\\Game\\content\\..\\dist', 'win32'), false);
+  assert.equal(isOutputInsideInput('\\\\server\\share\\content', '\\\\SERVER\\SHARE\\CONTENT\\dist', 'win32'), true);
+  assert.equal(isOutputInsideInput('\\\\server\\share\\content', '\\\\server\\other\\content\\dist', 'win32'), false);
+  assert.equal(isOutputInsideInput('/game/content', '/game/content/dist', 'posix'), true);
+  assert.equal(isOutputInsideInput('/game/content', '/game/CONTENT/dist', 'posix'), false);
+});
+
+test('physical case-colliding entries are rejected when the filesystem supports distinct spellings', async context =>
+  fixture(async ({ options }) => {
+    const collision = path.join(options.content, 'INDEX.HTML');
+
+    try {
+      await writeFile(collision, 'collision', { flag: 'wx' });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        context.skip('Filesystem is case-insensitive; the pure production-policy test above covers collision rejection.');
+
+        return;
+      }
+
+      throw error;
+    }
+
     await assert.rejects(inventoryTree(options.content), /filename collision/u);
   }));
 

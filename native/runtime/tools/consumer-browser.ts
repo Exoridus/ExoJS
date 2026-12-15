@@ -349,7 +349,7 @@ export const runConsumers = async (options: RunOptions = {}) => {
     record.removedAutomationFlags = preservedDefaults;
     browser =
       options.cdp !== undefined
-        ? await chromium.connectOverCDP(options.cdp)
+        ? await chromium.connectOverCDP(options.cdp, { noDefaults: true })
         : await chromium.launch({
             ...(options.browser === undefined ? {} : { executablePath: path.resolve(options.browser) }),
             headless: options.headed !== true,

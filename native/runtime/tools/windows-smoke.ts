@@ -6,6 +6,7 @@ import { access, mkdir, open, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 interface ProtocolResponse {
   id?: number;
@@ -15,6 +16,7 @@ interface ProtocolResponse {
   error?: { message?: string };
 }
 interface PendingCommand {
+  method: string;
   resolve(value: Record<string, unknown>): void;
   reject(error: Error): void;
   timeout: ReturnType<typeof setTimeout>;
@@ -49,7 +51,7 @@ class Cdp {
         if (!pending) return;
         this.pending.delete(reply.id);
         clearTimeout(pending.timeout);
-        if (reply.error) pending.reject(new Error(reply.error.message ?? 'Native debugger command failed.'));
+        if (reply.error) pending.reject(new Error(`${pending.method}: ${reply.error.message ?? 'Native debugger command failed.'}`));
         else pending.resolve(reply.result ?? {});
       } catch (error) {
         this.rejectAll(error instanceof Error ? error : new Error(String(error)));
@@ -93,7 +95,7 @@ class Cdp {
         this.pending.delete(id);
         reject(new Error(`Native debugger command timed out: ${method}`));
       }, milliseconds);
-      this.pending.set(id, { resolve: resolveCommand, reject, timeout });
+      this.pending.set(id, { method, resolve: resolveCommand, reject, timeout });
       try {
         this.socket.send(JSON.stringify({ id, method, params }));
       } catch (error) {
@@ -171,6 +173,34 @@ const connectHost = async (run: HostRun, port: number): Promise<Cdp> => {
     await delay(100);
   }
   throw new Error('The local application did not expose its expected debugger page.');
+};
+
+const waitForDocument = async (run: HostRun, cdp: Cdp): Promise<void> => {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    if (run.error || run.child.exitCode !== null || run.child.signalCode !== null) {
+      throw new Error(`Host exited while its document was initializing: ${run.error ?? run.child.exitCode ?? run.child.signalCode}`);
+    }
+    try {
+      const state = await cdp.evaluate<{ origin: string; ready: string }>(
+        '({ origin: location.origin, ready: document.readyState })',
+        2000,
+      );
+      if (state.origin === 'https://app.exo.invalid' && (state.ready === 'interactive' || state.ready === 'complete')) return;
+    } catch (error) {
+      // CDP lists a newly navigating target before its default V8 context is
+      // available. Retry only that observed startup transition; a failed
+      // host, disconnected debugger or unrelated protocol error remains fatal.
+      if (
+        !(error instanceof Error) ||
+        !/Runtime\.evaluate: (?:Cannot find default execution context|Execution context was destroyed)/u.test(error.message)
+      ) {
+        throw error;
+      }
+    }
+    await delay(50);
+  }
+  throw new Error('Packaged page did not reach an initialized document within 15 seconds.');
 };
 
 // This function executes in the real hosted renderer. Its source is serialized
@@ -519,6 +549,40 @@ async function main(): Promise<void> {
       const pageConnectedElapsedMs = performance.now() - run.started;
       await cdp.request('Runtime.enable');
       await cdp.request('Log.enable');
+      await waitForDocument(run, cdp);
+      const documentReadyElapsedMs = performance.now() - run.started;
+      const viewportBeforeResize = await cdp.evaluate<{ width: number; height: number; dpr: number }>(
+        '({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })',
+      );
+      const nativeWindowResize = JSON.parse(
+        execFileSync(
+          'pwsh',
+          [
+            '-NoProfile',
+            '-File',
+            fileURLToPath(new URL('./resize-window.ps1', import.meta.url)),
+            '-TargetProcessId',
+            String(run.child.pid),
+            '-ClientWidth',
+            String(Math.round(640 * viewportBeforeResize.dpr)),
+            '-ClientHeight',
+            String(Math.round(480 * viewportBeforeResize.dpr)),
+          ],
+          { encoding: 'utf8', windowsHide: true, timeout: 15000 },
+        ),
+      ) as Record<string, unknown>;
+      const resizeDeadline = Date.now() + 5000;
+      let resizedViewport = await cdp.evaluate<{ width: number; height: number; dpr: number }>(
+        '({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })',
+      );
+      while ((resizedViewport.width !== 640 || resizedViewport.height !== 480) && Date.now() < resizeDeadline) {
+        await delay(50);
+        resizedViewport = await cdp.evaluate<{ width: number; height: number; dpr: number }>(
+          '({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })',
+        );
+      }
+      if (resizedViewport.width !== 640 || resizedViewport.height !== 480)
+        throw new Error('Native window sizing did not produce the requested browser viewport.');
       const result = await cdp.evaluate<Record<string, unknown>>(`(${exercisePage.toString()})(${round})`);
       const screenshot = await cdp.request('Page.captureScreenshot', { format: 'png' });
       if (typeof screenshot.data !== 'string') throw new Error('The native page did not produce its evidence screenshot.');
@@ -555,6 +619,10 @@ async function main(): Promise<void> {
         ...result,
         hostPid: run.child.pid,
         pageConnectedElapsedMs,
+        documentReadyElapsedMs,
+        viewportBeforeResize,
+        nativeWindowResize,
+        resizedViewport,
         startupBoundary: 'Node spawn invocation to first CDP connection for the packaged page; distinct from visible presentation',
         hostLog: log,
         exitCode: run.child.exitCode,

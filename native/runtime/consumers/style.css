@@ -15,6 +15,9 @@
 body {
   margin: 0;
   min-width: 720px;
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 header {
   min-height: 74px;
@@ -72,23 +75,24 @@ select {
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 286px;
-  min-height: calc(100vh - 74px);
+  min-height: 0;
 }
 #stage {
   position: relative;
+  min-height: 0;
+}
+#surface {
+  position: absolute;
+  inset: 18px;
   display: grid;
   place-items: center;
-  padding: 18px;
-  min-height: 500px;
 }
 canvas {
-  width: 100%;
-  max-width: 100%;
-  max-height: calc(100vh - 100px);
-  object-fit: contain;
   outline: none;
 }
 aside {
+  min-height: 0;
+  overflow-y: auto;
   background: #111d23;
   border-left: 1px solid #26373d;
   padding: 24px 20px;

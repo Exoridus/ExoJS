@@ -71,6 +71,12 @@ const factories: Record<string, () => Promise<typeof ConsumerScene>> = {
 };
 const MainScene = await (factories[runOptions.fixture] ?? factories.minimal!)();
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
+canvas.addEventListener('webglcontextlost', () => {
+  telemetry.gpuLifecycle.webglLosses = Math.min(1_000_000_000, telemetry.gpuLifecycle.webglLosses + 1);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  telemetry.gpuLifecycle.webglRestorations = Math.min(1_000_000_000, telemetry.gpuLifecycle.webglRestorations + 1);
+});
 const platform = new MeasuredBrowserPlatform(canvas);
 const app = new Application({
   scenes: { MainScene },
@@ -118,6 +124,7 @@ if (app.backend.backendType === 'webgl2') {
   const device = (app.backend as WebGpuBackend).device;
   void device.lost.then(info => {
     if (!destroyed) {
+      telemetry.gpuLifecycle.webgpuLosses = Math.min(1_000_000_000, telemetry.gpuLifecycle.webgpuLosses + 1);
       showError(new Error(`WebGPU device lost (${info.reason}): ${info.message}`));
     }
   });
@@ -250,7 +257,7 @@ let injectedContextLoss: WEBGL_lose_context | null = null;
     io: contentModule?.ioSamples ?? null,
     backendHealth: {
       deviceLost: app.backend.backendType === 'webgpu' ? (app.backend as WebGpuBackend).deviceLost : false,
-      contextLost: app.backend.backendType === 'webgl2' && !destroyed ? (app.backend as WebGl2Backend).context.isContextLost() : false,
+      contextLost: app.backend.backendType === 'webgl2' && !destroyed ? (app.backend as WebGl2Backend).contextLost : false,
     },
   }),
   get ready() {
@@ -283,7 +290,9 @@ let injectedContextLoss: WEBGL_lose_context | null = null;
       throw new Error('No restorable injected WebGL loss is pending.');
     }
 
-    injectedContextLoss.restoreContext();
+    if ((app.backend as WebGl2Backend).contextLost) {
+      injectedContextLoss.restoreContext();
+    }
   },
   destroy,
 };

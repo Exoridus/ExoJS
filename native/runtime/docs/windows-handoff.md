@@ -34,7 +34,11 @@ Without `-PresentMon`, the suite runs timing, visual and memory passes and leave
 
 The default comparison is three repetitions of five fixtures, two requested backends and four hosts: 120 cells per pass. Timing, visual and memory therefore produce 360 cells; the optional presentation pass adds 120. Each cell uses 180 warmup frames, 600 recorded frames and population 4000 where the fixture uses a configurable population. The runner rotates host order across repetitions. This is a substantial suite; preserve its complete output, including failed cells, before retrying.
 
+Each campaign receives a fresh identity, and each measurement mode has its own WebView2 application ID and retained `application.<mode>.json` manifest. The other hosts use fresh profile directories inside that mode's output. Profiles persist across cells and repetitions within a mode. This prevents a WebView2 profile from an earlier campaign or instrumentation pass from silently warming only that host.
+
 The four configurations are the production ExoJS WebView2 host, the minimal CEF windowed comparator, normal Chromium and the isolated secure Electron comparator. WebView2 uses the pinned Fixed Version directory. Chromium, CEF and Electron can have different Chromium revisions. These runs compare complete runtime products with recorded versions; a difference cannot be attributed solely to wrapper code when the browser engines differ. A separate minimal WebView2 executable is not required: the production executable is already the direct native host with optional services, and the minimal ExoJS fixture exercises its minimal application path.
+
+After the application is ready, the comparison helper resizes its actual owned Win32 client window to 1280 by 800 CSS pixels using the observed display scale. It does not emulate a viewport or change the graphics backend. Warmup starts only after the actual browser viewport reaches those dimensions and the canvas has the required 960 by 600 backing store. The harness requires the canvas to be fully visible and its CSS rectangle and display scale to match the other admitted cells for that workload. Retained window-normalization metadata records what the operating system actually supplied. Use a monitor whose available area can contain that client window and its native borders at the selected DPI; an unfitting window, changed monitor scale or rejected resize is a failed cell, not a reason to bypass admission.
 
 The runner performs the following work:
 
@@ -69,7 +73,7 @@ pwsh -NoProfile -File native/runtime/tools/qualify-windows.ps1 `
   -RuntimeArchive 'D:\Downloads\Microsoft.WebView2.FixedVersionRuntime.159.0.4402.55.x64.cab'
 ```
 
-Optional `-Chromium`, `-Electron` and `-Cef` arguments select existing executable paths. Keep the recorded executable identities and versions when using them; changing a control binary changes the comparison. `-Repetitions`, `-Samples`, `-Warmup` and `-Population` change recorded conditions. Do not silently combine results produced with different values.
+Optional `-Chromium`, `-Electron` and `-Cef` arguments select existing executable paths. Keep the recorded executable identities and versions when using them; changing a control binary changes the comparison. `-Repetitions`, `-Samples`, `-Warmup` and `-Population` change recorded conditions. Do not silently combine results produced with different values. Sample completion has a bounded 120-second wait; unusually large counts or a very slow workload can exceed it even when individual parameters are within their allowed ranges. Preserve that timeout as a failed cell.
 
 `-SkipComparison` is useful for native build, packaging and local-content lifecycle work on a Windows machine without the required physical GPU. Its summary explicitly reports `not-run-explicitly-skipped` for physical graphics. It is not a reduced physical qualification pass.
 
@@ -105,7 +109,9 @@ Inspect the following boundaries before drawing conclusions:
 - GPU timing is the last asynchronously reported engine timer result. The current record is not a per-frame GPU distribution; WebGL and WebGPU also have different timer scopes. Do not derive GPU p95/p99 from this last value.
 - Native process samples distinguish private bytes from resident working set and preserve each process. Summed working sets can count shared pages more than once. Engine GPU resource accounting is neither driver VRAM usage nor total GPU-process memory.
 - Startup observations distinguish process launch, debug endpoint availability, observed application readiness and in-page startup markers. Each cell creates a process and reuses a per-host profile; operating-system file caches are uncontrolled. The first repetition's new profile does not make it a cold-disk measurement.
+- Initial launch-to-ready observations precede native client-window normalization. They retain each host's initial launch geometry and are not an admitted matched-geometry startup ranking. Frame measurements start after actual window normalization and metadata collection.
 - Separate memory and presentation passes avoid treating their collector overhead as the ordinary timing pass. The timing pass still uses explicit development diagnostics/CDP. An unattached release-performance claim requires a separately recorded release capture.
+- PresentMon records a fixed 20-second interval beginning just before warmup starts. That interval can include warmup or continue after the callback sample array is complete; on a slow run it can end earlier. Review its time/process/swapchain boundaries explicitly instead of assuming every CSV row corresponds to one recorded CPU sample.
 
 Review matched visual-pass canvases across hosts for each fixture/backend before comparing performance. Confirm the recorded canvas backing size, CSS dimensions and pixel ratio. Reject blank, partial, materially different or failed workloads. Preserve unfavorable results and report unavailable metrics as unavailable.
 
@@ -144,7 +150,7 @@ Repeat with `backend=webgl2`. `dpr=2` selects the higher backing resolution for 
 
 Set a breakpoint in the original TypeScript through Developer Tools. Make a small visible consumer source or asset change, observe rebuild/reload, and verify that the same game code runs in the native window. Save relevant logs and screenshots, then revert only the deliberate qualification edit before any further clean-source benchmark run. Close the game through its UI before stopping the preview server; force-stopping the server's process is not a clean native lifecycle test.
 
-The development console can inspect `window.__EXO_CONSUMER__.snapshot()`. Save this JSON alongside screenshots when reviewing feature checks, actual adapter identity, backend health, input observations or native I/O. Its `input` counters record actual engine keyboard, pointer, wheel and gamepad signals with bounded counts; compare before/after snapshots during each physical interaction. These are fixture diagnostics, not a new public engine API.
+The development console can inspect `window.__EXO_CONSUMER__.snapshot()`. Save this JSON alongside screenshots when reviewing feature checks, actual adapter identity, backend health, input observations or native I/O. Its `input` counters record actual engine keyboard, pointer, wheel and gamepad signals with bounded counts; compare before/after snapshots during each physical interaction. Its `gpuLifecycle` retains WebGL loss/restoration and WebGPU loss event counts so brief state transitions remain observable. These are fixture diagnostics, not a new public engine API.
 
 ### Required manual result record
 
@@ -189,14 +195,14 @@ window.__EXO_CONSUMER__.snapshot();
 window.__EXO_CONSUMER__.injectGpuLoss();
 ```
 
-For WebGL2, allow the loss event to arrive and then request restoration:
+For WebGL2, inspect `snapshot().gpuLifecycle.webglLosses` and `webglRestorations` against their previous values. The existing engine schedules restoration, so a quickly restored context can already report `contextLost: false` when polled. Require the retained event evidence and healthy rendered output; do not fail solely because polling missed the transient lost state. If restoration is still pending, the explicit helper can request it:
 
 ```javascript
 window.__EXO_CONSUMER__.restoreWebGlContext();
 window.__EXO_CONSUMER__.snapshot();
 ```
 
-Record an unavailable `WEBGL_lose_context` extension explicitly. A requested restore is not a successful engine restore until rendering and resource ownership are verified. For WebGPU, injection calls the current engine device's `destroy()` and should produce the recorded lost/error state; it does not promise automatic device recreation. Reload to create a fresh application after collecting evidence. A GPU-process fault is a separate test from either API-level injection.
+The restore helper is a no-op after automatic restoration. Record an unavailable `WEBGL_lose_context` extension explicitly. A requested restore is not a successful engine restore until rendering and resource ownership are verified. For WebGPU, injection calls the current engine device's `destroy()` and should increment `gpuLifecycle.webgpuLosses` and produce the recorded lost/error state; it does not promise automatic device recreation. Reload to create a fresh application after collecting evidence. A GPU-process fault is a separate test from either API-level injection.
 
 To verify browser persistence without adding game features, write a unique record in the development console:
 
