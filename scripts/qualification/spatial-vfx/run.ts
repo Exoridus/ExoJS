@@ -158,6 +158,9 @@ const server = createServer((request, response) => {
     response.end(
       '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#030810}canvas{display:block}</style><script type="module" src="/benchmark.js"></script>',
     );
+  } else if (request.url === '/favicon.ico') {
+    response.writeHead(204);
+    response.end();
   } else {
     response.writeHead(404);
     response.end();
@@ -344,7 +347,8 @@ try {
                 page.on('pageerror', error => cell.pageErrors.push(error.message));
                 page.on('console', message => {
                   if (message.type() === 'error') {
-                    cell.consoleErrors.push(message.text());
+                    const { url } = message.location();
+                    cell.consoleErrors.push(url ? `${url}: ${message.text()}` : message.text());
                   }
                 });
 
