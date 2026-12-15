@@ -27,7 +27,7 @@ Physical offsets use u64. JavaScript implementations must read them as BigInt, r
 
 ## Binary index
 
-The index is one authenticated byte sequence. Its 64-byte header starts with ASCII `XIDX`, u16 version 1, u16 flags 0, then six u32 counts at offsets 8 through 28: assets, blocks, spans, dependency references, UTF-8 string bytes, and JSON metadata bytes. Offsets 32/36 hold the security-domain string's offset/length. Bytes 40 through 63 are zero.
+The index is one integrity-checked byte sequence, optionally authenticated by a trusted signature. Its 64-byte header starts with ASCII `XIDX`, u16 version 1, u16 flags 0, then six u32 counts at offsets 8 through 28: assets, blocks, spans, dependency references, UTF-8 string bytes, and JSON metadata bytes. Offsets 32/36 hold the security-domain string's offset/length. Bytes 40 through 63 are zero.
 
 Immediately following are asset rows (112 bytes each), block rows (112), spans (16), dependency references (8), the string table and the metadata table. Their extents are derived from checked counts; no padding appears between these sections. The exact calculated extent must equal the index length. String offsets are relative to the string table; metadata offsets are relative to the metadata table. UTF-8 decoding is fatal on invalid input. Strings are interned by the writer; no terminators are stored.
 

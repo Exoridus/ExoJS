@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { cpus } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -265,9 +265,23 @@ const measure = async (consumer: string, count: number): Promise<Measurement> =>
         'declare const app: Application;',
         'declare const scope: LoaderScope;',
         'declare const dynamic: string;',
+        'declare const dynamicArray: string[];',
+        'declare const dynamicTemplate: `textures/${string}.png`;',
+        'type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;',
+        'type Expect<T extends true> = T;',
+        `declare const known: ${JSON.stringify(keyOf(0))} | ${JSON.stringify(keyOf(count - 1))};`,
+        `declare const mixed: ${JSON.stringify(keyOf(0))} | 'missing.png';`,
+        `declare const knownArray: ReadonlyArray<${JSON.stringify(keyOf(0))} | ${JSON.stringify(keyOf(count - 1))}>;`,
         `export const first: LoadingQueue<Texture> = app.loader.load(${JSON.stringify(keyOf(0))});`,
         `export const last: LoadingQueue<Texture> = scope.load(${JSON.stringify(keyOf(count - 1))});`,
-        `export const group = app.loader.load({ first: ${JSON.stringify(keyOf(0))}, last: ${JSON.stringify(keyOf(count - 1))} });`,
+        `export const group: LoadingQueue<{ first: Texture; last: Texture }> = app.loader.load({ first: ${JSON.stringify(keyOf(0))}, last: ${JSON.stringify(keyOf(count - 1))} });`,
+        `export const inferredGroup = scope.load({ first: ${JSON.stringify(keyOf(0))}, last: ${JSON.stringify(keyOf(count - 1))} });`,
+        'export type ExactGroup = Expect<Equal<Awaited<typeof inferredGroup>, { first: Texture; last: Texture }>>;',
+        `export const tuple: LoadingQueue<[Texture, Texture]> = app.loader.load([${JSON.stringify(keyOf(0))}, ${JSON.stringify(keyOf(count - 1))}]);`,
+        `export const inferredTuple = scope.load([${JSON.stringify(keyOf(0))}, ${JSON.stringify(keyOf(count - 1))}]);`,
+        'export type ExactTuple = Expect<Equal<Awaited<typeof inferredTuple>, [Texture, Texture]>>;',
+        'export const array: LoadingQueue<Texture[]> = scope.load(knownArray);',
+        'export const union: LoadingQueue<Texture> = app.loader.load(known);',
         "export const explicit = app.loader.load({ type: 'texture', source: dynamic });",
         '// @ts-expect-error strict mode rejects missing literals',
         "app.loader.load('missing.png');",
@@ -275,6 +289,16 @@ const measure = async (consumer: string, count: number): Promise<Measurement> =>
         'app.loader.load(dynamic);',
         '// @ts-expect-error scopes obey strict paths',
         'scope.load(dynamic);',
+        '// @ts-expect-error strict mode rejects a missing group value',
+        `app.loader.load({ first: ${JSON.stringify(keyOf(0))}, bad: 'missing.png' });`,
+        '// @ts-expect-error strict mode rejects a missing tuple value',
+        `scope.load([${JSON.stringify(keyOf(0))}, 'missing.png']);`,
+        '// @ts-expect-error broad array entries must not bypass strict paths',
+        'app.loader.load(dynamicArray);',
+        '// @ts-expect-error unknown template literal paths require descriptors',
+        'scope.load(dynamicTemplate);',
+        '// @ts-expect-error a union containing a missing path is rejected',
+        'app.loader.load(mixed);',
         '',
       ].join('\n'),
     );
@@ -327,6 +351,7 @@ if (process.argv[2] === '--child') {
   const counts = argument('--counts', '1000,10000,100000').split(',').map(Number);
   const repetitions = Number(argument('--repetitions', '3'));
   const output = resolve(argument('--out', '.workspace/exopack/types-qualification.json'));
+  const samples = `${output.replace(/\.json$/, '')}.samples.jsonl`;
   const measurements: Array<Measurement & { repetition: number }> = [];
 
   assert(
@@ -335,6 +360,19 @@ if (process.argv[2] === '--child') {
   );
   assert(Number.isSafeInteger(repetitions) && repetitions > 0 && repetitions <= 20, 'Repetitions must be in [1, 20].');
   await installedBuild(consumer);
+  mkdirSync(dirname(output), { recursive: true });
+  writeFileSync(
+    samples,
+    `${JSON.stringify({
+      event: 'started',
+      time: new Date().toISOString(),
+      counts,
+      repetitions,
+      consumer,
+      scriptSha256: createHash('sha256').update(readFileSync(filename)).digest('hex'),
+    })}\n`,
+    { flag: 'wx' },
+  );
 
   for (let repetition = 0; repetition < repetitions; repetition++) {
     for (const count of [...counts.slice(repetition % counts.length), ...counts.slice(0, repetition % counts.length)]) {
@@ -344,8 +382,28 @@ if (process.argv[2] === '--child') {
         timeout: 240_000,
       });
 
+      if (child.status !== 0) {
+        appendFileSync(
+          samples,
+          `${JSON.stringify({
+            event: 'failure',
+            count,
+            repetition,
+            status: child.status,
+            signal: child.signal,
+            stdout: child.stdout,
+            stderr: child.stderr,
+            error: child.error?.message,
+          })}\n`,
+        );
+      }
+
       assert.equal(child.status, 0, child.stderr || String(child.error ?? 'Type benchmark child failed.'));
-      measurements.push({ ...(JSON.parse(child.stdout) as Measurement), repetition });
+
+      const measurement = { ...(JSON.parse(child.stdout) as Measurement), repetition };
+
+      measurements.push(measurement);
+      appendFileSync(samples, `${JSON.stringify({ event: 'sample', ...measurement })}\n`);
       process.stderr.write(`Measured ${count} installed asset paths, repetition ${repetition + 1}/${repetitions}.\n`);
     }
   }
@@ -365,6 +423,15 @@ if (process.argv[2] === '--child') {
       engine: version('@codexo/exojs'),
       build: version('@codexo/exojs-build'),
       scriptSha256: createHash('sha256').update(readFileSync(filename)).digest('hex'),
+      generatorSha256: createHash('sha256')
+        .update(readFileSync(join(consumer, 'node_modules/@codexo/exojs-build/dist/esm/assetImports/projectAssetDefinitions.js')))
+        .digest('hex'),
+      engineDeclarationSha256: createHash('sha256')
+        .update(readFileSync(join(consumer, 'node_modules/@codexo/exojs/dist/esm/index.d.ts')))
+        .digest('hex'),
+      assetLoadGroupSha256: createHash('sha256')
+        .update(readFileSync(join(consumer, 'node_modules/@codexo/exojs/dist/esm/assets/assetLoadGroup.d.ts')))
+        .digest('hex'),
     },
     methodology: {
       repetitions,

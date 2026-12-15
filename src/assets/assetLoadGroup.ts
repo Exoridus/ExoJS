@@ -38,10 +38,18 @@ export interface ProjectAssetOptions {}
 /** Known project paths, kept as a flat map so large projects need no combinatorial path unions. */
 export type ProjectAssetPath = Extract<keyof ProjectAssetMap, string>;
 
+// Keep membership separate from narrowing: intersecting each generic group
+// entry with a large catalog union makes TypeScript construct a cross-product.
+type IsProjectAssetPath<Path extends string> = [Path] extends [keyof ProjectAssetMap] ? true : false;
+
 /** The value one {@link AssetLoadEntry} resolves to. */
 export type LoadedAssetEntry<E> = E extends string
-  ? E extends keyof ProjectAssetMap
-    ? ProjectAssetMap[E]
+  ? IsProjectAssetPath<E> extends true
+    ? ProjectAssetMap extends Record<E, infer Resource>
+      ? Resource
+      : ProjectAssetMap extends Partial<Record<E, infer OptionalResource>>
+        ? OptionalResource | undefined
+        : never
     : [KindByPath<E>] extends [never]
       ? unknown
       : ResourceForKind<KindByPath<E>>
@@ -72,10 +80,10 @@ export type UnknownProjectAssetPath<S extends string> =
 
 type ValidatedEntry<E> = E extends string
   ? ProjectAssetOptions extends { strictPaths: true }
-    ? E extends ProjectAssetPath
+    ? IsProjectAssetPath<E> extends true
       ? E
       : UnknownProjectAssetPath<E>
-    : E extends ProjectAssetPath
+    : IsProjectAssetPath<E> extends true
       ? E
       : string extends E
         ? E

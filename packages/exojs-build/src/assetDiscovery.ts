@@ -500,7 +500,7 @@ const representation = (
     relativePath,
     sourceBytes,
     type: settings.type ?? defaultEntry?.format.id ?? inferredType(key),
-    format: settings.format ?? key.split('.').pop()?.toLowerCase() ?? 'bin',
+    format: settings.format ?? (posix.extname(key).slice(1).toLowerCase() || 'bin'),
     processor: settings.processor ?? 'copy',
     options: settings.options ?? {},
     compression: settings.compression ?? 'auto',

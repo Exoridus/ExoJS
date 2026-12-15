@@ -514,22 +514,24 @@ export class AssetPack {
   private async _fetchBlock(index: number, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
     const table = this._requireIndex();
     const block = table.block(index);
+    const store = this._options.store;
     let stored: Uint8Array<ArrayBuffer> | undefined;
 
     try {
-      stored = await this._options.store?.get(block.hash);
+      if (store !== undefined) {
+        stored = await waitFor(store.get(block.hash), signal);
+      }
     } catch {
       // Persistence is an optional cache; verified source acquisition remains authoritative.
     }
 
     if (stored !== undefined) {
-      stored = new Uint8Array(stored);
-
       try {
         if (stored.byteLength !== block.storedSize) {
           failAssetPack('cached block has incorrect length');
         }
 
+        stored = new Uint8Array(stored);
         await verifyPackHash(stored, block.hash);
         this._persistentHits++;
       } catch {
@@ -552,11 +554,15 @@ export class AssetPack {
       signal.throwIfAborted();
 
       try {
-        await this._options.store?.put(block.hash, new Uint8Array(stored));
+        if (store !== undefined) {
+          await waitFor(store.put(block.hash, new Uint8Array(stored)), signal);
+        }
       } catch {
         // Cache storage failures do not invalidate authenticated source bytes.
       }
     }
+
+    signal.throwIfAborted();
 
     if (block.keyId !== undefined && block.nonce !== undefined) {
       const provider = this._options.keyProvider;

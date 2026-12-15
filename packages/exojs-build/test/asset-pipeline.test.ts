@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -225,8 +226,115 @@ describe('incremental cooking', () => {
 });
 
 describe('complete packaging and definitions workflow', () => {
+  test('keeps immutable artifact paths distinct across signing transitions and key rotation', async () => {
+    write('assets/content.bin', 'content remains unchanged');
+    const config = defineConfig({ assets: { root: 'assets', types: false, pack: { compression: 'none' } } });
+    const first = await pipeline(config).pack();
+    const firstBytes = readFileSync(first.packs[0]!.path);
+    const signingKeys = (await Promise.all([
+      webcrypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']),
+      webcrypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']),
+    ])) as webcrypto.CryptoKeyPair[];
+    const trustedKeys = new Map(signingKeys.map((keys, index) => [`release-${index}`, keys.publicKey]));
+    const signedPipelines = signingKeys.map((keys, index) => {
+      const created = new AssetPipeline(config, {
+        projectRoot: work,
+        packOptions: { signing: { keyId: `release-${index}`, key: keys.privateKey }, verification: { trustedKeys } },
+      });
+
+      pipelines.push(created);
+
+      return created;
+    });
+    const signed = await signedPipelines[0]!.pack();
+    const signedBytes = readFileSync(signed.packs[0]!.path);
+    const rotated = await signedPipelines[1]!.pack();
+    const builds = [first, signed, rotated];
+
+    expect(new Set(builds.map(build => build.manifest.packs[0]!.indexHash)).size).toBe(1);
+    expect(new Set(builds.map(build => build.packs[0]!.path)).size).toBe(3);
+    expect(signed.packs[0]!.byteLength).toBe(rotated.packs[0]!.byteLength);
+    expect(readFileSync(first.packs[0]!.path)).toEqual(firstBytes);
+    expect(readFileSync(signed.packs[0]!.path)).toEqual(signedBytes);
+
+    for (const [index, build] of builds.entries()) {
+      const bytes = readFileSync(build.packs[0]!.path);
+      const fileHash = createHash('sha256').update(bytes).digest('hex');
+
+      expect(build.manifest.packs[0]).toMatchObject({ fileHash, path: `base.${fileHash}.exopack` });
+      const keys = signingKeys[index - 1];
+      const reader = new AssetPackFile(build.packs[0]!.path, keys === undefined ? {} : { trustedKeys, requireSignature: true });
+
+      try {
+        await reader.open();
+        expect(new TextDecoder().decode(await reader.read('content.bin'))).toBe('content remains unchanged');
+      } finally {
+        await reader.close();
+      }
+    }
+
+    expect((await signedPipelines[1]!.pack()).packs[0]!.path).toBe(rotated.packs[0]!.path);
+  });
+
+  test('compact builds reuse protected ciphertext and reject implicit protection removal before activation', async () => {
+    write('assets/content.bin', 'protected content remains unchanged');
+    const config = defineConfig({ assets: { root: 'assets', types: false, pack: { compression: 'none' } } });
+    const keys = (await webcrypto.subtle.generateKey('Ed25519', false, ['sign', 'verify'])) as webcrypto.CryptoKeyPair;
+    const rawKey = randomBytes(32);
+    const key = await webcrypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
+    const verification = {
+      trustedKeys: new Map([['release', keys.publicKey]]),
+      keyProvider: () => Promise.resolve(key),
+    };
+    let counter = 0;
+    // Test-only sequence: this newly generated key is never persisted or reused elsewhere.
+    const next = vi.fn(async () => {
+      const nonce = new Uint8Array(12);
+
+      new DataView(nonce.buffer).setUint32(8, ++counter);
+
+      return nonce;
+    });
+    const encryption = { keyId: 'payload', key: rawKey, nonces: { next } };
+    const signing = { keyId: 'release', key: keys.privateKey };
+    const protectedPipeline = new AssetPipeline(config, { projectRoot: work, packOptions: { encryption, signing, verification } });
+
+    pipelines.push(protectedPipeline);
+    const first = await protectedPipeline.pack();
+    const firstBytes = readFileSync(first.packs[0]!.path);
+    const firstNonceCalls = next.mock.calls.length;
+    const repeated = await protectedPipeline.pack();
+
+    expect(firstNonceCalls).toBeGreaterThan(0);
+    expect(next.mock.calls.length).toBe(firstNonceCalls);
+    expect(repeated.packs[0]!.reusedBlocks).toBe(first.packs[0]!.writtenBlocks);
+    expect(repeated.packs[0]!.writtenBlocks).toBe(0);
+    expect(repeated.packs[0]!.path).toBe(first.packs[0]!.path);
+    expect(readFileSync(first.packs[0]!.path)).toEqual(firstBytes);
+    const reader = new AssetPackFile(repeated.packs[0]!.path, verification);
+
+    try {
+      await reader.open();
+      expect(new TextDecoder().decode(await reader.read('content.bin'))).toBe('protected content remains unchanged');
+    } finally {
+      await reader.close();
+    }
+
+    const active = readFileSync(first.manifestPath);
+
+    for (const packOptions of [{ signing, verification }, { encryption, verification }, { verification }]) {
+      const unprotected = new AssetPipeline(config, { projectRoot: work, packOptions });
+
+      pipelines.push(unprotected);
+      await expect(unprotected.pack()).rejects.toThrow('cannot silently remove signing or encryption');
+      expect(readFileSync(first.manifestPath)).toEqual(active);
+      expect(readFileSync(first.packs[0]!.path)).toEqual(firstBytes);
+    }
+  });
+
   test('publishes readable cooked groups, stable logical keys, actual extraction formats and patch reuse', async () => {
     write('assets/source.png', 'test representation');
+    write('assets/legal/LICENSE', 'extensionless binary content');
     write('assets/shared.bin', new Uint8Array(20_000).fill(7));
     const custom: AssetProcessor = {
       id: 'fixture',
@@ -247,6 +355,8 @@ describe('complete packaging and definitions workflow', () => {
 
     try {
       await reader.open();
+      expect(reader.entry('legal/LICENSE')).toMatchObject({ format: 'bin', type: 'binary' });
+      expect(new TextDecoder().decode(await reader.read('legal/LICENSE'))).toBe('extensionless binary content');
       expect(reader.entry('source.png')).toMatchObject({ format: 'bin', type: 'binary' });
       expect(await reader.read('source.png')).toEqual(new Uint8Array([1, 2, 3]));
       expect(await reader.read('shared.bin', { offset: 4090, length: 20 })).toEqual(new Uint8Array(20).fill(7));
@@ -274,6 +384,22 @@ describe('complete packaging and definitions workflow', () => {
 
     write('assets/a.json', '{broken');
     await expect(created.pack()).rejects.toThrow();
+    expect(readFileSync(first.manifestPath)).toEqual(published);
+  });
+
+  test('refuses to reuse or replace another target deployment in the same output directory', async () => {
+    write('assets/content.bin', 'one source');
+    const config = defineConfig({
+      assets: { root: 'assets', types: false, targets: { desktop: { output: 'shared' }, mobile: { output: 'shared' } } },
+    });
+    const desktop = new AssetPipeline(config, { projectRoot: work, target: 'desktop' });
+    const mobile = new AssetPipeline(config, { projectRoot: work, target: 'mobile' });
+
+    pipelines.push(desktop, mobile);
+    const first = await desktop.pack();
+    const published = readFileSync(first.manifestPath);
+
+    await expect(mobile.pack()).rejects.toThrow('previous deployment target does not match');
     expect(readFileSync(first.manifestPath)).toEqual(published);
   });
 
@@ -315,6 +441,32 @@ describe('complete packaging and definitions workflow', () => {
       await vi.waitFor(() => expect(readFileSync(join(work, '.exo/assets.d.ts'), 'utf8')).toContain('second.png'));
       rmSync(join(work, 'assets/first.png'));
       await vi.waitFor(() => expect(readFileSync(join(work, '.exo/assets.d.ts'), 'utf8')).not.toContain('first.png'));
+      expect(onError).not.toHaveBeenCalled();
+      expect(onResult.mock.calls.length).toBeLessThan(8);
+    } finally {
+      watcher.close();
+    }
+  });
+
+  test('watches authored asset names containing .d. while ignoring generated declarations', async () => {
+    write('assets/first.d.png', 'source');
+    const created = pipeline();
+    const onResult = vi.fn();
+    const onError = vi.fn();
+    const watcher = await created.watch({ debounceMs: 10, onResult, onError });
+    const definitions = join(work, '.exo/assets.d.ts');
+
+    try {
+      await new Promise(settle => setTimeout(settle, 100));
+      expect(onResult).toHaveBeenCalledTimes(1);
+      write('assets/second.d.png', 'source');
+      await vi.waitFor(() => expect(readFileSync(definitions, 'utf8')).toContain('second.d.png'));
+      rmSync(join(work, 'assets/first.d.png'));
+      await vi.waitFor(() => expect(readFileSync(definitions, 'utf8')).not.toContain('first.d.png'));
+      const completed = onResult.mock.calls.length;
+
+      write('assets/second.d.png', 'changed source');
+      await vi.waitFor(() => expect(onResult.mock.calls.length).toBeGreaterThan(completed));
       expect(onError).not.toHaveBeenCalled();
       expect(onResult.mock.calls.length).toBeLessThan(8);
     } finally {

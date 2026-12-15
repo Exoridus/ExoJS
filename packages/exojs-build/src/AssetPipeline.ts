@@ -2,11 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, type FSWatcher, watch as watchFileSystem } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
 import { type ExoProjectConfig, resolveAssetConfig, type ResolvedAssetsConfig } from './assetConfig.js';
 import { type AssetDiscovery, discoverAssets, type DiscoveredAsset, isInsideAssetDirectory, nativeAssetImports } from './assetDiscovery.js';
+import { assetPathForDeclaration } from './assetImports/assetImportModule.js';
 import type { AssetImportFormat } from './assetImports/contract.js';
 import {
   type AssetDefinitionsReport,
@@ -56,6 +57,9 @@ export interface AssetDeploymentManifest {
   readonly packs: ReadonlyArray<{
     readonly name: string;
     readonly path: string;
+    /** SHA-256 of every physical byte, including the header and signature envelope. */
+    readonly fileHash: string;
+    /** SHA-256 of the embedded logical index; distinct from the artifact's physical identity. */
     readonly indexHash: string;
     readonly byteLength: number;
     readonly optional: boolean;
@@ -360,6 +364,10 @@ export class AssetPipeline {
         throw new Error(`Invalid previous content manifest "${previousPath}".`);
       }
 
+      if (candidate.target !== this.config.target) {
+        throw new Error('The previous deployment target does not match this build. Use a separate output directory for each target.');
+      }
+
       previous = candidate as AssetDeploymentManifest;
     }
 
@@ -386,10 +394,11 @@ export class AssetPipeline {
           {
             ...this.config.pack,
             ...this._packOptions,
-            ...(this.config.pack.layout === 'patch' && priorPath !== undefined ? { previous: priorPath } : {}),
+            ...(priorPath === undefined ? {} : { previous: priorPath }),
           },
         );
-        const path = `${group.name}.${result.indexHash}.exopack`;
+        const fileHash = await hashFile(temporary, options.signal);
+        const path = `${group.name}.${fileHash}.exopack`;
         const destination = join(this.config.output, path);
 
         await rename(temporary, destination);
@@ -397,6 +406,7 @@ export class AssetPipeline {
         manifests.push({
           name: group.name,
           path,
+          fileHash,
           indexHash: result.indexHash,
           byteLength: result.byteLength,
           optional: group.optional,
@@ -495,7 +505,7 @@ export class AssetPipeline {
             const path = resolve(root.root, file);
 
             if (
-              basename(path).includes('.d.') ||
+              assetPathForDeclaration(path) !== undefined ||
               isInsideAssetDirectory(this.config.output, path) ||
               (this.config.cache !== false && isInsideAssetDirectory(this.config.cache, path)) ||
               (this.config.types !== false && (path === this.config.types.out || path === this.config.types.catalog))

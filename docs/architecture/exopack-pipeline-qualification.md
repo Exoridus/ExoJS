@@ -10,7 +10,7 @@ Run the named suites from the repository after installing its pinned dependencie
 pnpm --filter @codexo/exojs-build exec exo-tsc --noEmit
 pnpm --filter @codexo/exojs-build exec exo-tsc --noEmit -p tsconfig.test.json
 pnpm --filter @codexo/exojs-cli exec exo-tsc --noEmit -p tsconfig.test.json
-pnpm exec vitest run --project=exojs-build packages/exojs-build/test/asset-pipeline.test.ts packages/exojs-build/test/asset-project-imports.test.ts packages/exojs-build/test/asset-imports.test.ts
+pnpm exec vitest run --project=exojs-build packages/exojs-build/test/asset-pipeline.test.ts packages/exojs-build/test/asset-project-imports.test.ts packages/exojs-build/test/asset-imports.test.ts packages/exojs-build/test/asset-discovery.test.ts
 pnpm exec vitest run --project=exojs-cli packages/exojs-cli/test/assets-project.test.ts packages/exojs-cli/test/cli.test.ts packages/exojs-cli/test/assets-types.test.ts packages/exojs-cli/test/assets-pack.test.ts
 ```
 
@@ -61,9 +61,29 @@ node --expose-gc scripts/qualification/exopack-types.ts \
   --out .workspace/exopack/types-qualification.json
 ```
 
-Each size runs in an isolated process, with three rotated repetitions by default. It records declaration size, generation, unchanged generation with preserved timestamp, a one-entry update, strict full declaration-check time, retained heap and peak RSS. TypeScript `getCompletionsAtPosition` is measured cold and warm at the existing `Loader.load` string argument; the script asserts that all generated paths are returned, including 100,000 entries. The consumer includes required failures for missing and broad string paths.
+Each size runs in an isolated process, with three rotated repetitions by default. It records declaration size, generation, unchanged generation with preserved timestamp, a one-entry update, strict full declaration-check time, retained heap and peak RSS. TypeScript `getCompletionsAtPosition` is measured on the first and repeated query at the existing `Loader.load` string argument; the script asserts that all generated paths are returned, including 100,000 entries. The first query constructs a fresh language-service program after a separate compilation in that process; it is not an end-to-end cold editor launch. The consumer checks exact named-group/tuple inference, arrays, unions and eight required failures for missing literals, missing group/tuple entries, broad strings/arrays and unknown template paths.
 
-The workload deliberately isolates a flat map with a shared resource type. Filesystem discovery, content-specific schemas, cooked payloads, editor rendering of a huge completion list and human interaction latency are outside this microbenchmark. Run it serially with other performance harnesses to avoid CPU/memory contention. Machine-readable measurement results, when recorded by the integration qualification, must be assessed separately from these reproducible instructions; this document does not substitute estimated numbers for an unexecuted benchmark.
+The recorded run used Node 24.24.0, TypeScript 6.0.3 and an AMD EPYC 9V74 host exposing nine logical CPUs to the environment. The packages are unreleased feature-branch npm artifacts retaining the baseline engine/build version numbers, not a published ExoPack release. The installed generator and asset-load declaration hashes are recorded with the results, and match the actual newly built artifacts. All nine samples passed without excluding any sample. Values below are medians of three independent processes per size; every underlying sample is in [`types-linux-x64.json`](../../scripts/qualification/results/exopack/types-linux-x64.json), with the original checkpoints in [`types-linux-x64.samples.jsonl`](../../scripts/qualification/results/exopack/types-linux-x64.samples.jsonl).
+
+|   Paths | Declaration bytes | Generate, ms | Unchanged generation, ms | Strict full check, s | First completion, s | Repeated completion, ms |
+| ------: | ----------------: | -----------: | -----------------------: | -------------------: | ------------------: | ----------------------: |
+|   1,000 |            60,311 |         8.87 |                     5.36 |                 3.20 |                1.02 |                    2.98 |
+|  10,000 |           600,311 |        48.90 |                    33.18 |                 3.98 |                1.01 |                   12.66 |
+| 100,000 |         6,000,311 |       571.20 |                   402.50 |                12.65 |                2.63 |                   91.78 |
+
+|   Paths | Retained compilation heap delta, MiB | Retained language-service heap delta, MiB | Process peak RSS, MiB |
+| ------: | -----------------------------------: | ----------------------------------------: | --------------------: |
+|   1,000 |                               159.58 |                                     84.31 |                450.82 |
+|  10,000 |                               175.76 |                                     97.38 |                488.70 |
+| 100,000 |                               333.20 |                                    217.89 |                789.75 |
+
+The one-entry update took median 3.88, 36.67 and 445.37 ms, respectively. At 100,000 entries, full checking ranged from 12.15 to 16.39 seconds, first completions from 2.09 to 3.06 seconds, and repeated completions from 80.92 to 108.89 ms. Every first and repeated query returned all 100,000 expected paths. The process RSS includes synthetic discovery, generation, compiler libraries, compilation and the language service; it is not the memory footprint of a browser application or a single declaration map.
+
+The first qualification attempt exposed TS2590 at only 10,000 paths for an ordinary two-entry named group. A separate controlled run reproduced the failure. The path validator's conditional narrowing forced a generic group entry through the entire catalog union; at 100,000 entries the corresponding resource lookup also exceeded the compiler's representation limit. Separating boolean membership from narrowing and deferring resource lookup removed those expansions without changing strictness or inferred resource types. The final benchmark keeps the failing group case and adds further positive and negative checks. The controlled failure is preserved in [`types-pre-fix.samples.jsonl`](../../scripts/qualification/results/exopack/types-pre-fix.samples.jsonl). An earlier attempt overlapped an unrelated static gate and is explicitly ineligible for latency comparison; its incomplete recording is disclosed in [`types-initial-failure.json`](../../scripts/qualification/results/exopack/types-initial-failure.json).
+
+These measurements justify keeping the flat map and optional catalog design, while documenting a real cost for very large projects. They do not justify truncating completion results, weakening strict paths, or selecting a universal automatic sharding threshold. A 100,000-path strict project is supported, but a first query taking seconds and a roughly 790 MiB process peak must be included in the editor/CI budget. Leave the optional runtime catalog unset unless the application needs it. `types.declarations: false` avoids per-import sidecar files when those imports are not used; it does not eliminate the flat map's compiler cost, and was already used in this measurement. `types: false` is an explicit opt-out for projects that prefer ordinary suffix typing and dynamic descriptors.
+
+The workload deliberately isolates a flat map with a shared resource type. Filesystem discovery, content-specific schemas, cooked payloads, editor rendering of a huge completion list and human interaction latency are outside this microbenchmark. The generator currently renders its optional catalog in memory even when only definitions are emitted; these measurements include that work, and do not claim a cached zero-work regeneration path. Run benchmarks serially to avoid CPU/memory contention. Use a new `--out` path for each attempt: the harness preserves append-only sample checkpoints and refuses to replace an existing checkpoint file.
 
 ## Remaining qualification boundaries
 

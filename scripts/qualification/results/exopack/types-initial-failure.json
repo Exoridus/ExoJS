@@ -1,0 +1,19 @@
+{
+  "status": "failed",
+  "phase": "preliminary installed declaration benchmark",
+  "eligibleForLatencyComparison": false,
+  "knownExternalInterference": "The repository pre-push static gate was still running. No latency samples from this attempt are used.",
+  "completedCounts": [1000],
+  "failedCount": 10000,
+  "repetition": 0,
+  "diagnostic": {
+    "code": 2590,
+    "message": "Expression produces a union type that is too complex to represent.",
+    "source": "export const group = app.loader.load({ first: \"textures/region-000/asset-000000.png\", last: \"textures/region-009/asset-009999.png\" });"
+  },
+  "numericSamplesRetained": false,
+  "reason": "The initial harness wrote measurements only after successful completion. The failed child terminated the parent before the successful 1k sample was persisted. The harness now checkpoints every sample and child failure in an append-only JSONL sibling.",
+  "notMeasured": [100000],
+  "generatorSha256": "b9e870df2a82e354869fd1be095e7c47cb9e23f8cb96f19d8ea278bb08e44ba6",
+  "engineDeclarationSha256": "b6b5f056ee4bec098f80f41138764aefa8173bc10d4c8b92dc2e192577a1025d"
+}

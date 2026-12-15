@@ -68,6 +68,8 @@ Compact writes only live blocks followed by the current index. Patch preserves c
 
 Patch mode defaults to 1 MiB alignment, while compact defaults to eight bytes. The larger value is an explicit physical-distribution trade-off, independent of logical block size. It can substantially increase padding when blocks are small. A project may choose a smaller alignment; qualification compares changed bytes, moved blocks, file growth and fixed-1-MiB chunk reuse. Those estimates are not SteamPipe output. Compaction is an explicit operation because it trades reclaimed space for offset changes and distribution work.
 
+Compaction is not secure erasure. A block still used by one asset may contain unreferenced bytes from a former neighbor, and eligible ciphertext is intentionally preserved. Rebuild without previous-block reuse into a new output when removal of such historical byte ranges is required; deletion of old files and storage-level erasure are separate platform operations.
+
 An unchanged authenticated block can be reused after a small edit within its larger asset, subject to decoded bytes, codec, size, security domain and key policy. The writer verifies old bytes before retaining or relocating them. Signed/encrypted incremental input cannot silently lose its protection because options were omitted; an intentional protection-policy change requires an explicit rebuild without `previous`.
 
 ## ADR 7: conservative discovery, small cooking contract, flat types

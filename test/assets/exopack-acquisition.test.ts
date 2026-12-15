@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { ContainerBlockStore } from '#assets/container/containerBlockStore';
 import { AssetPack } from '#assets/pack/AssetPack';
 import type { AssetPackSource } from '#assets/pack/AssetPackSource';
 
@@ -60,6 +61,18 @@ const fixture = async (maxPendingBlocks = 8) => {
       release();
     },
   };
+};
+
+const cacheFixture = async () => {
+  const contents = ['a.bin', 'b.bin'].map((key, index) => ({ key, type: 'binary', bytes: new Uint8Array(16).fill(index + 1) }));
+  const bytes = await encodeAssetPack(contents, { blockSize: 16, compression: 'none' });
+  const store = {
+    get: vi.fn<ContainerBlockStore['get']>(async () => undefined),
+    put: vi.fn<ContainerBlockStore['put']>(async () => undefined),
+  };
+  const pack = new AssetPack(bytes, { store, concurrency: 1, cacheBytes: 0 });
+
+  return { pack, store };
 };
 
 describe('ExoPack bounded shared acquisitions', () => {
@@ -142,5 +155,85 @@ describe('ExoPack bounded shared acquisitions', () => {
     expect(source.read).not.toHaveBeenCalled();
     await pack.close();
     expect(source.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ExoPack optional persistent cache cancellation', () => {
+  test.each(['get', 'put'] as const)('canceling a stalled %s releases the active slot and permits the next read', async stage => {
+    const { pack, store } = await cacheFixture();
+    const never = new Promise<never>(() => undefined);
+    store[stage].mockImplementationOnce(() => never);
+    const controller = new AbortController();
+
+    try {
+      const observed = pack.read('a.bin', { signal: controller.signal }).catch(error => error as Error);
+      await vi.waitFor(() => expect(store[stage]).toHaveBeenCalledOnce());
+      expect(pack.stats.activeReads).toBe(1);
+      controller.abort();
+      expect(await observed).toMatchObject({ name: 'AbortError' });
+      await vi.waitFor(() => expect(pack.stats.activeReads).toBe(0));
+      expect(pack.stats.pendingBlocks).toBe(0);
+      await expect(pack.read('b.bin')).resolves.toEqual(new Uint8Array(16).fill(2));
+      expect(store[stage]).toHaveBeenCalledTimes(2);
+    } finally {
+      await pack.close();
+    }
+  });
+
+  test.each(['get', 'put'] as const)('canceling one waiter during %s preserves the shared acquisition', async stage => {
+    const { pack, store } = await cacheFixture();
+    let release = (): void => undefined;
+    const stalled = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    store[stage].mockImplementationOnce(() => stalled.then(() => undefined));
+    const controller = new AbortController();
+
+    try {
+      await pack.open();
+      const observed = pack.read('a.bin', { signal: controller.signal }).catch(error => error as Error);
+      const retained = pack.read('a.bin');
+      await vi.waitFor(() => expect(store[stage]).toHaveBeenCalledOnce());
+      controller.abort();
+      expect(await observed).toMatchObject({ name: 'AbortError' });
+      expect(pack.stats.activeReads).toBe(1);
+      expect(pack.stats.pendingBlocks).toBe(1);
+      release();
+      await expect(retained).resolves.toEqual(new Uint8Array(16).fill(1));
+      expect(store.get).toHaveBeenCalledOnce();
+      expect(store.put).toHaveBeenCalledOnce();
+    } finally {
+      release();
+      await pack.close();
+    }
+  });
+
+  test('rejects an oversized cached value before allocating a snapshot', async () => {
+    const { pack, store } = await cacheFixture();
+    const corrupt = new Uint8Array(32);
+    store.get.mockResolvedValueOnce(corrupt);
+    let corruptCopies = 0;
+    vi.stubGlobal(
+      'Uint8Array',
+      new Proxy(Uint8Array, {
+        construct(target, argumentsList) {
+          if (argumentsList[0] === corrupt) {
+            corruptCopies++;
+          }
+
+          return Reflect.construct(target, argumentsList) as Uint8Array<ArrayBuffer>;
+        },
+      }),
+    );
+
+    try {
+      await expect(pack.read('a.bin')).resolves.toEqual(new Uint8Array(16).fill(1));
+      expect(corruptCopies).toBe(0);
+      expect(pack.stats.persistentHits).toBe(0);
+      expect(pack.stats.fetchedBlocks).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+      await pack.close();
+    }
   });
 });

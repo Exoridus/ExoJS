@@ -85,12 +85,12 @@ After the identity migration works, add selected cooking rules. PNG-to-KTX2 pres
 
 ```sh
 exo assets pack
-exo assets inspect dist/assets/base.<indexHash>.exopack --json
-exo assets verify dist/assets/base.<indexHash>.exopack
-exo assets extract dist/assets/base.<indexHash>.exopack textures/player.png --out cooked-player
+exo assets inspect dist/assets/base.<fileHash>.exopack --json
+exo assets verify dist/assets/base.<fileHash>.exopack
+exo assets extract dist/assets/base.<fileHash>.exopack textures/player.png --out cooked-player
 ```
 
-The `base.<indexHash>.exopack` name comes from the actual build report or deployment manifest. A PNG key cooked to KTX2 extracts as `textures/player.ktx2`; lossy source restoration is not promised. This release does not provide an ExoA-to-ExoPack binary converter. Rebuilding from the original source assets preserves information, ownership metadata and reproducible cooking settings. For content whose only remaining source is an ExoA archive, recover it with the existing qualified reader/export workflow and establish source files before rebuilding; do not feed unverified metadata to a new writer blindly.
+The `base.<fileHash>.exopack` name comes from the actual build report or deployment manifest. Its hash covers all physical bytes, including signatures. The manifest's separate `indexHash` describes the active index. Rotating a signing key preserves prior signed artifacts under their previous names. A PNG key cooked to KTX2 extracts as `textures/player.ktx2`; lossy source restoration is not promised. This release does not provide an ExoA-to-ExoPack binary converter. Rebuilding from the original source assets preserves information, ownership metadata and reproducible cooking settings. For content whose only remaining source is an ExoA archive, recover it with the existing qualified reader/export workflow and establish source files before rebuilding; do not feed unverified metadata to a new writer blindly.
 
 ## Typed imports and manifests
 
@@ -114,6 +114,6 @@ An invocation without a positional description uses the new project pipeline. CI
 
 Before removing the legacy path from a production application, qualify loose development, imported descriptors, dynamically addressed assets, parent-relative dependencies, duplicate-key policy, scene/scope release, lazy loading, installed package exports and the actual server's Range behavior. Protected content additionally needs independently trusted signing keys, valid/wrong-key cases, corrupted blocks and key-rotation checks. A block hash stored in an index is not proof that old ExoA acquisition verified it; ExoPack verifies its stated trust boundaries explicitly.
 
-Keep the previous deployment manifest and immutable pack files available during rollout. ExoPack patch placement and block reconstruction concern active authenticated content; they are not a replacement for SteamPipe or a complete native updater. Use Steam's own depot updates for Steam-managed installations. Native transactional activation and rollback services remain the future updater's responsibility.
+Keep the previous deployment manifest and immutable pack files available during rollout. ExoPack patch placement and block reconstruction concern active indexed content, whose authenticity requires trusted-signature verification; they are not a replacement for SteamPipe or a complete native updater. Use Steam's own depot updates for Steam-managed installations. Native transactional activation and rollback services remain the future updater's responsibility.
 
 The [binary specification](exopack-format.md), [pipeline guide](exopack-pipeline.md), [pipeline qualification report](exopack-pipeline-qualification.md) and installed-consumer qualification artifacts document the implemented interfaces and evidence. Final legacy-code retirement must be a reviewed integration change against the actual released v0.22 baseline, with the old examples/exports/commands removed or redirected only after consumers have been qualified. This branch does not claim that gate has already passed.

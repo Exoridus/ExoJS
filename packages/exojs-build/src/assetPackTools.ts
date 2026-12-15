@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { type FileHandle, lstat, mkdir, open, rename, rm } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
@@ -54,6 +54,49 @@ export const inspectAssetPack = async (path: string, options: AssetPackVerificat
   }
 };
 
+/** Hash each logical composition while retaining at most one authenticated block. */
+const verifyFileContents = async (file: AssetPackFile): Promise<number> => {
+  const verified = new Uint8Array(file.manifest.blocks.length);
+  let heldIndex = -1;
+  let heldBytes: Uint8Array<ArrayBuffer> | undefined;
+  let decodedBytes = 0;
+
+  const readBlock = async (index: number): Promise<Uint8Array<ArrayBuffer>> => {
+    if (heldIndex !== index || heldBytes === undefined) {
+      heldBytes = await file.readBlock(index);
+      heldIndex = index;
+      verified[index] = 1;
+    }
+
+    return heldBytes;
+  };
+
+  for (const entry of file.entries) {
+    const hash = createHash('sha256');
+
+    for (const span of entry.spans) {
+      const block = await readBlock(span.block);
+
+      hash.update(block.subarray(span.offset, span.offset + span.length));
+      decodedBytes += span.length;
+    }
+
+    if (hash.digest('hex') !== entry.hash) {
+      throw new Error(`ExoPack asset ${JSON.stringify(entry.key)} integrity failure`);
+    }
+  }
+
+  // A block table may contain blocks not referenced by any current asset.
+  // Compaction preserves those rows, so they also require full authentication.
+  for (let index = 0; index < verified.length; index++) {
+    if (verified[index] === 0) {
+      await readBlock(index);
+    }
+  }
+
+  return decodedBytes;
+};
+
 export const verifyAssetPack = async (
   path: string,
   options: AssetPackVerificationOptions = {},
@@ -62,19 +105,7 @@ export const verifyAssetPack = async (
 
   try {
     await file.open();
-
-    for (let i = 0; i < file.manifest.blocks.length; i++) {
-      await file.readBlock(i);
-    }
-
-    let decodedBytes = 0;
-
-    for (const entry of file.entries) {
-      for await (const part of file.stream(entry.key)) {
-        // The stream validates every block and the full decoded asset digest.
-        decodedBytes += part.byteLength;
-      }
-    }
+    const decodedBytes = await verifyFileContents(file);
 
     return { assets: file.entries.length, blocks: file.manifest.blocks.length, indexHash: file.header.indexHash, decodedBytes };
   } finally {
@@ -358,6 +389,7 @@ export const compactAssetPack = async (
       throw new Error('Invalid ExoPack compact alignment');
     }
 
+    await verifyFileContents(source);
     sink = await open(staged, 'wx', 0o600);
     const blocks: AssetPackBlock[] = [];
     let cursor = 160;
@@ -369,7 +401,6 @@ export const compactAssetPack = async (
         throw new Error('Missing ExoPack block');
       }
 
-      await source.readBlock(i);
       const bytes = await source.storedBlock(i);
 
       cursor = Math.ceil(cursor / alignment) * alignment;

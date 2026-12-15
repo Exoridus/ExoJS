@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { randomBytes, webcrypto } from 'node:crypto';
+import { createHash, randomBytes, webcrypto } from 'node:crypto';
 import { renameSync } from 'node:fs';
 import { lstat, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { writeAssetPack } from '../src/assetPack';
 import { AssetPackFile } from '../src/AssetPackFile';
+import { encodeAssetPackHeader, encodeAssetPackIndex } from '../src/assetPackFormat';
 import {
   compactAssetPack,
   diffAssetPacks,
@@ -131,6 +132,88 @@ describe('ExoPack inspection and safe extraction', () => {
 });
 
 describe('ExoPack block update tooling', () => {
+  test.each([0, 64, 130])('compaction rejects a false whole-asset digest for %s bytes before replacing output', async length => {
+    const input = join(work, 'bad-asset-hash.exopack');
+    const output = join(work, 'qualified.exopack');
+
+    await writeAssetPack(input, [{ key: 'a.bin', type: 'binary', bytes: content(length, 1) }], { blockSize: 64, compression: 'none' });
+    const raw = await readFile(input);
+    const header = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+    const indexOffset = Number(header.getBigUint64(32, true));
+    const indexLength = Number(header.getBigUint64(40, true));
+    const index = raw.subarray(indexOffset, indexOffset + indexLength);
+
+    // Keep every span, block digest and payload byte intact. Repair the index
+    // checksum so only the composed asset digest is inconsistent.
+    index.set(createHash('sha256').update('different asset bytes').digest(), 64 + 48);
+    raw.set(createHash('sha256').update(index).digest(), 64);
+    await writeFile(input, raw);
+    await writeFile(output, 'previous qualified activation');
+
+    await expect(compactAssetPack(input, output)).rejects.toThrow(/asset .*integrity failure/iu);
+    expect(await readFile(output, 'utf8')).toBe('previous qualified activation');
+    expect((await readdir(work)).some(name => name.includes('.stage-') || name.endsWith('.lock'))).toBe(false);
+  });
+
+  test('compaction and verification decode a shared block once for many small assets', async () => {
+    const input = join(work, 'small-assets.exopack');
+    const output = join(work, 'compact.exopack');
+    const built = await writeAssetPack(
+      input,
+      Array.from({ length: 256 }, (_, at) => ({
+        key: `asset-${at.toString().padStart(3, '0')}.bin`,
+        type: 'binary',
+        bytes: content(8, at),
+      })),
+      { blockSize: 4096, compression: 'deflate-raw' },
+    );
+
+    expect(built.blocks).toBe(1);
+    const decoded = vi.spyOn(AssetPackFile.prototype, 'readBlock');
+
+    try {
+      const compacted = await compactAssetPack(input, output);
+
+      expect(compacted.assets).toBe(256);
+      expect(decoded).toHaveBeenCalledTimes(1);
+      expect(await verifyAssetPack(output)).toMatchObject({ assets: 256, blocks: 1, decodedBytes: 2048 });
+      expect(decoded).toHaveBeenCalledTimes(2);
+    } finally {
+      decoded.mockRestore();
+    }
+  });
+
+  test('compaction authenticates preserved blocks without current asset references', async () => {
+    const input = join(work, 'unreferenced.exopack');
+    const output = join(work, 'compact.exopack');
+
+    await writeAssetPack(input, [{ key: 'a.bin', type: 'binary', bytes: content(64, 1) }], { compression: 'none' });
+    const inspected = await inspectAssetPack(input);
+    const blocks = inspected.manifest.blocks.map(block => ({
+      ...block,
+      contentHash: createHash('sha256').update('incorrect decoded block').digest('hex'),
+    }));
+    const index = encodeAssetPackIndex(inspected.manifest.domain, [], blocks);
+    const byteLength = inspected.header.indexOffset + index.length;
+    const raw = Buffer.alloc(byteLength);
+    const original = await readFile(input);
+
+    original.copy(raw, 0, 0, inspected.header.indexOffset);
+    raw.set(index, inspected.header.indexOffset);
+    raw.set(
+      encodeAssetPackHeader({
+        ...inspected.header,
+        byteLength,
+        indexLength: index.length,
+        indexHash: createHash('sha256').update(index).digest('hex'),
+      }),
+    );
+    await writeFile(input, raw);
+
+    await expect(compactAssetPack(input, output)).rejects.toThrow(/decoded integrity/iu);
+    expect(await missing(output)).toBe(true);
+  });
+
   test('patch builds never activate bytes copied from a replaced previous pathname', async () => {
     const previous = join(work, 'previous.exopack');
     const replacement = join(work, 'replacement.exopack');
