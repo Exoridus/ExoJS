@@ -3,7 +3,7 @@
  * Requires pnpm build, pnpm --filter @codexo/exojs-demo-assets build and
  * node --import tsx scripts/generate-examples.ts. Then run:
  * node --import tsx scripts/qualification/exopack-playground.ts
- * Optional: --browser-executable /path/to/chromium --output .workspace/exopack-playground
+ * Optional: --browser-executable /path/to/chromium --output /path/to/evidence
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
