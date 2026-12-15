@@ -57,6 +57,7 @@ export interface GpuArray {
 export interface GpuShader {
   module: GPUShaderModule;
   release: (() => void) | null;
+  defaults: GPUBuffer | null;
 }
 
 const maximumFloat = 3.402823466e38;
@@ -144,7 +145,11 @@ export const createWebGpuSpatialTableLayout = (
   for (let index = 0; index < 12; index++) {
     const nonfilterable = (mask & (1 << index)) !== 0;
     entries.push(
-      { binding: index, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' } },
+      {
+        binding: index,
+        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+        texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' },
+      },
       { binding: index + 12, visibility: GPUShaderStage.FRAGMENT, sampler: { type: nonfilterable ? 'non-filtering' : 'filtering' } },
     );
   }
@@ -203,7 +208,7 @@ export const createWebGpuSpatialPipeline = (
   device: GPUDevice,
   layout: GPUPipelineLayout,
   module: GPUShaderModule,
-  vertexLayout: GPUVertexBufferLayout,
+  vertexLayouts: GPUVertexBufferLayout[],
   mode: DrawMode,
   format: GPUTextureFormat,
   samples: number,
@@ -224,7 +229,7 @@ export const createWebGpuSpatialPipeline = (
   return device.createRenderPipeline({
     label,
     layout,
-    vertex: { module, entryPoint: vertexEntry, buffers: [vertexLayout] },
+    vertex: { module, entryPoint: vertexEntry, buffers: vertexLayouts },
     fragment: { module, entryPoint: fragmentEntry, targets },
     primitive: { topology: 'triangle-list', cullMode, frontFace: reflected ? 'cw' : 'ccw' },
     ...(mode === 'wboit'

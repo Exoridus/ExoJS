@@ -975,7 +975,8 @@ export class Texture {
     this._isDestroying = true;
     const errors: unknown[] = [];
 
-    // Backends must finish queued draws before the resource becomes unbindable.
+    // Every backend must finish queued draws before the resource becomes unbindable,
+    // even when an earlier observer failed. Preserve the first failure after cleanup.
     try {
       for (const listener of [...this._destroyListeners]) {
         try {
@@ -991,7 +992,14 @@ export class Texture {
       this._releaseListeners.clear();
       this._updates?.destroy();
       this._updates = null;
-      this._detachFrameProvider();
+
+      try {
+        this._detachFrameProvider();
+      } catch (error) {
+        errors.push(error);
+      }
+
+      this._ownsFrameProvider = false;
       this._size.destroy();
       this._source = null;
       this._assetBitmap = null;

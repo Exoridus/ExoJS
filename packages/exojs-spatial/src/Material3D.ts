@@ -3,7 +3,7 @@ import { Color, RenderTexture, Signal, Texture, TextureRegion } from '@codexo/ex
 import { dispatchResourceSignal } from './resourceSignals';
 import { SpatialShader } from './SpatialShader';
 import { observeSpatialTexture, type SpatialTextureObservation } from './spatialTextureObserver';
-import { InstanceFlag, type SpatialCullMode, type TransparencyMode } from './spatialTypes';
+import { InstanceFlag, type SpatialCullMode, type SpatialTextureBindingSet, type TransparencyMode } from './spatialTypes';
 import { refreshSpatialRegion } from './textureRegions';
 
 export interface SpatialMaterialOptions {
@@ -79,6 +79,12 @@ export class Material3D {
     this._shader = value;
     this._releaseShader = value?.onDestroy.subscribe(() => this.invalidateCache()) ?? null;
     this.invalidateCache();
+  }
+
+  /** Optional fixed texture table for a shader-backed material; entries remain caller-owned. */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Subclasses override this accessor to prepare borrowed texture bindings lazily.
+  public get textureBindings(): SpatialTextureBindingSet | null {
+    return null;
   }
 
   /** Offset/scale applied inside the selected texture region; negative scale mirrors it. */

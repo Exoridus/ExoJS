@@ -89,6 +89,7 @@ import {
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleWgslShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
+import { spatialContentShaderSources } from '../spatialContentShaderSources';
 import { particleFieldShaderSources, vfxShaderSources } from '../vfxShaderSources';
 
 interface ShaderEntry {
@@ -121,6 +122,7 @@ const shaders: readonly ShaderEntry[] = [
   // The scene module includes the native color helpers and every material pass;
   // clear and weighted composition are the renderer's two other fixed modules.
   { name: 'WebGpuSpatialRenderer (scene, shadows and weighted transparency)', source: spatialShaderSources.gpu },
+  ...spatialContentShaderSources.map(({ name, wgsl }) => ({ name: `WebGpuSpatialRenderer (${name})`, source: wgsl })),
   { name: 'WebGpuSpatialRenderer (viewport clear)', source: spatialViewportClearWgsl },
   { name: 'WebGpuSpatialRenderer (weighted composite)', source: spatialCompositeWgsl },
   { name: 'WebGpuSpatialVisibility (reset and compaction)', source: spatialVisibilityWgsl },

@@ -1940,6 +1940,50 @@
       "level": "advanced"
     },
     {
+      "slug": "asset-gallery",
+      "path": "spatial/asset-gallery.js",
+      "language": "typescript",
+      "title": "Native Asset Gallery",
+      "description": "Load actual glTF and GLB files, inspect shared PBR materials, duplicate independent animated instances, and unload/reload each native Loader scope.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["3d", "gltf", "assets", "pbr", "animation"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "imported-character",
+      "path": "spatial/imported-character.js",
+      "language": "typescript",
+      "title": "Wayfarer Workshop - Animated Characters",
+      "description": "Direct an independently exported Blender character with native skeletal animation, motion crossfades, Smile and Blink morph layers, a hand attachment, and up to 97 independent poses sharing one model. Switch motion with 1-4, expressions with S/B, and crowd size with C.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "gltf", "animation", "skinning", "morph"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Original MIT artwork exported by Blender 4.3.2: 24 joints, four motion clips, two facial morph targets and five PBR materials.",
+        "Crowd members share immutable model resources and own independent native controllers and poses; displayed picking uses conservative posed bounds."
+      ]
+    },
+    {
+      "slug": "material-environment",
+      "path": "spatial/material-environment.js",
+      "language": "typescript",
+      "title": "Material & Environment Studio",
+      "description": "Explore metallic and dielectric surfaces, normal maps, emissive accents, alpha coverage, and a shared HDR environment with live lighting controls.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "pbr", "materials", "environment"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": [
+        "Uses a native RGBA16F spatial target and HDR composition; requires renderable and filterable RGBA16F support.",
+        "The shared studio environment and surface textures are generated once from deterministic authored data."
+      ]
+    },
+    {
       "slug": "hd2d-adventure",
       "path": "spatial/hd2d-adventure.js",
       "language": "typescript",

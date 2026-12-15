@@ -43,6 +43,16 @@ export interface DemoAssetDefinitions {
   readonly tinyDungeonXml: { readonly type: 'text'; readonly source: string };
   /** `images/cinder.aseprite` (3 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
   readonly cinder: { readonly type: 'binary'; readonly source: string };
+  /** `models/wayfarer.glb` (570 kB). Wayfarer animated courier, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly spatialWayfarer: { readonly type: 'binary'; readonly source: string };
+  /** `models/Triangle.gltf` (1 kB). Khronos glTF tutorial models, CC0-1.0. Load with `loader.get()` or `await loader.load()`. */
+  readonly gltfTriangle: { readonly type: 'binary'; readonly source: string };
+  /** `models/BoxTextured.gltf` (4 kB). Khronos BoxTextured, CC-BY-4.0; LicenseRef-LegalMark-Cesium. Load with `loader.get()` or `await loader.load()`. */
+  readonly gltfBoxTextured: { readonly type: 'binary'; readonly source: string };
+  /** `models/SimpleSkin.gltf` (2 kB). Khronos glTF tutorial models, CC0-1.0. Load with `loader.get()` or `await loader.load()`. */
+  readonly gltfSimpleSkin: { readonly type: 'binary'; readonly source: string };
+  /** `models/SimpleMorph.gltf` (3 kB). Khronos glTF tutorial models, CC0-1.0. Load with `loader.get()` or `await loader.load()`. */
+  readonly gltfSimpleMorph: { readonly type: 'binary'; readonly source: string };
   /** `images/cinder.json` (2 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
   readonly cinderSheet: { readonly type: 'json'; readonly source: string };
   /** `images/cinder.png` (2 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
@@ -359,7 +369,7 @@ export interface DemoAssetDefinitions {
 export type DemoAssetKey = keyof DemoAssetDefinitions;
 
 /** The browsing category a demo asset is listed under. */
-export type DemoAssetCategory = 'textures' | 'maps' | 'spritesheets' | 'technical' | 'backgrounds' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video' | 'vfx';
+export type DemoAssetCategory = 'textures' | 'maps' | 'spritesheets' | 'models' | 'technical' | 'backgrounds' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video' | 'vfx';
 
 /** The category of every standard demo asset, for browsers and filters. Static data; reading it loads nothing. */
 export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategory>> = Object.freeze({
@@ -379,6 +389,11 @@ export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategor
   tinyDungeonMap: 'maps',
   tinyDungeonXml: 'maps',
   cinder: 'spritesheets',
+  spatialWayfarer: 'models',
+  gltfTriangle: 'models',
+  gltfBoxTextured: 'models',
+  gltfSimpleSkin: 'models',
+  gltfSimpleMorph: 'models',
   cinderSheet: 'spritesheets',
   cinderSheetImage: 'textures',
   ship: 'textures',
@@ -555,6 +570,11 @@ export const buildDemoAssets = (url: (path: string) => string): DemoAssetDefinit
     tinyDungeonMap: { type: 'json', source: url('maps/tiny-dungeon-map.tmj') },
     tinyDungeonXml: { type: 'text', source: url('maps/tiny-dungeon-map.tmx') },
     cinder: { type: 'binary', source: url('images/cinder.aseprite') },
+    spatialWayfarer: { type: 'binary', source: url('models/wayfarer.glb') },
+    gltfTriangle: { type: 'binary', source: url('models/Triangle.gltf') },
+    gltfBoxTextured: { type: 'binary', source: url('models/BoxTextured.gltf') },
+    gltfSimpleSkin: { type: 'binary', source: url('models/SimpleSkin.gltf') },
+    gltfSimpleMorph: { type: 'binary', source: url('models/SimpleMorph.gltf') },
     cinderSheet: { type: 'json', source: url('images/cinder.json') },
     cinderSheetImage: { type: 'texture', source: url('images/cinder.png') },
     ship: { type: 'texture', source: url('images/ship.png') },

@@ -13,8 +13,8 @@
 // stub-blanked lane - fails a purely textual check here without needing a GPU.
 import { describe, expect, test } from 'vitest';
 
-// Same glob as the browser compile suite: core WebGL2 GLSL plus every
-// extension package's own (currently only `@codexo/exojs-particles`).
+// Core WebGL2 GLSL plus every extension package's shader stages and chunks.
+// The browser compile suite additionally covers filters and composed sources.
 const shaderModules = import.meta.glob(['/src/rendering/webgl2/shaders/*.{vert,frag}', '/packages/exojs-*/src/**/shaders/*.{vert,frag}'], {
   query: '?raw',
   import: 'default',
@@ -65,6 +65,22 @@ const CHUNKS: ReadonlyMap<string, ChunkRole> = new Map([
       opens: false,
       entry: true,
       reason: 'the receiver reconstruction shaded against the normal prepass, composed onto the preamble and the operator',
+    },
+  ],
+  [
+    'deformationDeclarations.vert',
+    {
+      opens: false,
+      entry: false,
+      reason: 'native skin/morph bindings and helpers inserted by createDeformationShaderSources into spatial and PBR vertex declarations',
+    },
+  ],
+  [
+    'deformationVertex.vert',
+    {
+      opens: false,
+      entry: false,
+      reason: 'native morph-then-skin statements inserted by createDeformationShaderSources inside the spatial and PBR vertex entry',
     },
   ],
 ]);
@@ -127,7 +143,7 @@ describe('WebGL2 GLSL shader sources — structural integrity (jsdom, no GPU)', 
     expect(shaders.length).toBeGreaterThanOrEqual(8);
   });
 
-  test.each(shaders)('$name is non-empty GLSL ES 3.00 with a main entry point', ({ name, source, role }) => {
+  test.each(shaders)('$name honors its complete-stage or composition-chunk role', ({ name, source, role }) => {
     expect(source.length, `${name} is empty — a shader stub leaked into this check`).toBeGreaterThan(0);
     // Both directions: a whole stage that lost its directive or its entry point
     // fails, and so does a chunk that grew one it must not have.

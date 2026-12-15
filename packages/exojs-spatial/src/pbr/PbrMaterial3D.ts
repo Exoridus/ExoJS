@@ -1,0 +1,547 @@
+import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs';
+import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
+
+import { Material3D } from '#Material3D';
+import type { SpatialSamplerOptions, SpatialTextureBindingSet, TransparencyMode } from '#spatialTypes';
+
+import type { PbrEnvironment } from './PbrEnvironment';
+import { isPbrEnvironment } from './pbrEnvironmentIdentity';
+import { acquirePbrShader } from './pbrShaderSources';
+import type { PbrTextureBinding } from './PbrTextureBinding';
+import { normalizePbrTextureBinding } from './pbrTextureBindings';
+
+export type PbrAlphaMode = 'OPAQUE' | 'MASK' | 'BLEND';
+
+export interface PbrMaterialOptions {
+  /** Linear RGBA multiplier. Alpha remains linear coverage. Defaults to [1, 1, 1, 1]. */
+  readonly baseColorFactor?: readonly [number, number, number, number];
+  readonly metallicFactor?: number;
+  readonly roughnessFactor?: number;
+  readonly emissiveFactor?: readonly [number, number, number];
+  readonly normalScale?: number;
+  readonly occlusionStrength?: number;
+  readonly baseColorTexture?: PbrTextureBinding | null;
+  readonly metallicRoughnessTexture?: PbrTextureBinding | null;
+  readonly normalTexture?: PbrTextureBinding | null;
+  readonly occlusionTexture?: PbrTextureBinding | null;
+  readonly emissiveTexture?: PbrTextureBinding | null;
+  readonly alphaMode?: PbrAlphaMode;
+  readonly alphaCutoff?: number;
+  readonly doubleSided?: boolean;
+  readonly unlit?: boolean;
+  readonly receiveShadow?: boolean;
+  readonly castShadow?: boolean;
+  /** Borrowed image based lighting. The caller destroys it after every material's final use. */
+  readonly environment?: PbrEnvironment | null;
+}
+
+type PbrBindings = [
+  PbrTextureBinding | null,
+  PbrTextureBinding | null,
+  PbrTextureBinding | null,
+  PbrTextureBinding | null,
+  PbrTextureBinding | null,
+];
+
+const transparencyAlpha: Readonly<Record<TransparencyMode, PbrAlphaMode>> = {
+  opaque: 'OPAQUE',
+  cutout: 'MASK',
+  sorted: 'BLEND',
+  wboit: 'BLEND',
+};
+
+interface PbrFactors {
+  readonly baseColor: readonly [number, number, number, number];
+  readonly emissive: readonly [number, number, number];
+  readonly metallic: number;
+  readonly roughness: number;
+  readonly normalScale: number;
+  readonly occlusion: number;
+  readonly alphaCutoff: number;
+}
+
+/**
+ * Optional metallic-roughness material for the native spatial renderer.
+ * It borrows authored textures and owns its parameter texture and share of the native shader.
+ */
+export class PbrMaterial3D extends Material3D {
+  private readonly _parameters = new DataTexture({ width: 24, height: 1, format: TextureFormat.Rgba32F });
+  private readonly _textures: Texture[];
+  private readonly _samplers: Array<SpatialSamplerOptions | null> = Array.from({ length: 9 }, () => null);
+  private readonly _table: SpatialTextureBindingSet;
+  private readonly _neutral: Texture;
+  private readonly _releaseNeutral: () => void;
+  private readonly _bindings: PbrBindings;
+  private readonly _subscriptions: Array<(() => void) | null> = Array.from({ length: 5 }, () => null);
+  private readonly _releasePbrShader: () => void;
+  private _releaseEnvironment: (() => void) | null = null;
+  private _baseColorFactor: readonly [number, number, number, number];
+  private _emissiveFactor: readonly [number, number, number];
+  private _metallicFactor: number;
+  private _roughnessFactor: number;
+  private _normalScale: number;
+  private _occlusionStrength: number;
+  private _alphaCutoff: number;
+  private _environment: PbrEnvironment | null = null;
+
+  public constructor(options: PbrMaterialOptions = {}) {
+    const factors = normalizeFactors(options);
+    const alphaMode = validateAlphaMode(options.alphaMode ?? 'OPAQUE');
+    validateEnvironment(options.environment ?? null);
+    const bindings = normalizeBindings(options);
+    const shader = acquirePbrShader();
+    super({
+      shader: shader.shader,
+      transparency: alphaTransparency(alphaMode),
+      cullMode: options.doubleSided === true ? 'none' : 'back',
+      unlit: options.unlit ?? false,
+      receiveShadow: options.receiveShadow ?? true,
+      castShadow: options.castShadow ?? alphaMode !== 'BLEND',
+    });
+    this._releasePbrShader = shader.release;
+    const neutral = acquireNeutralTexture();
+    this._neutral = neutral.texture;
+    this._releaseNeutral = neutral.release;
+    this._textures = Array.from({ length: 9 }, () => this._neutral);
+    this._table = Object.freeze({ textures: this._textures, samplers: this._samplers });
+    this._baseColorFactor = factors.baseColor;
+    this._emissiveFactor = factors.emissive;
+    this._metallicFactor = factors.metallic;
+    this._roughnessFactor = factors.roughness;
+    this._normalScale = factors.normalScale;
+    this._occlusionStrength = factors.occlusion;
+    this._alphaCutoff = factors.alphaCutoff;
+    this._bindings = bindings;
+    this._textures[8] = this._parameters;
+
+    for (let index = 0; index < bindings.length; index++) {
+      this._observeBinding(index);
+    }
+
+    this.environment = options.environment ?? null;
+  }
+
+  public override get textureBindings(): SpatialTextureBindingSet {
+    if (this._environment?.destroyed === true) {
+      throw new Error('PbrMaterial3D borrows a destroyed environment.');
+    }
+
+    return this._table;
+  }
+
+  public get baseColorFactor(): readonly [number, number, number, number] {
+    return this._baseColorFactor;
+  }
+
+  public set baseColorFactor(value: readonly [number, number, number, number]) {
+    this._assertPbrAlive();
+    this._baseColorFactor = colorFactor(value, 4, true) as readonly [number, number, number, number];
+    this._publishParameters();
+  }
+
+  public get emissiveFactor(): readonly [number, number, number] {
+    return this._emissiveFactor;
+  }
+
+  public set emissiveFactor(value: readonly [number, number, number]) {
+    this._assertPbrAlive();
+    this._emissiveFactor = colorFactor(value, 3, false) as readonly [number, number, number];
+    this._publishParameters();
+  }
+
+  public get metallicFactor(): number {
+    return this._metallicFactor;
+  }
+
+  public set metallicFactor(value: number) {
+    this._assertPbrAlive();
+    this._metallicFactor = unit(value, 'metallicFactor');
+    this._publishParameters();
+  }
+
+  public get roughnessFactor(): number {
+    return this._roughnessFactor;
+  }
+
+  public set roughnessFactor(value: number) {
+    this._assertPbrAlive();
+    this._roughnessFactor = unit(value, 'roughnessFactor');
+    this._publishParameters();
+  }
+
+  public get normalScale(): number {
+    return this._normalScale;
+  }
+
+  public set normalScale(value: number) {
+    this._assertPbrAlive();
+    this._normalScale = finite(value, 'normalScale');
+    this._publishParameters();
+  }
+
+  public get occlusionStrength(): number {
+    return this._occlusionStrength;
+  }
+
+  public set occlusionStrength(value: number) {
+    this._assertPbrAlive();
+    this._occlusionStrength = unit(value, 'occlusionStrength');
+    this._publishParameters();
+  }
+
+  public get alphaCutoff(): number {
+    return this._alphaCutoff;
+  }
+
+  public set alphaCutoff(value: number) {
+    this._assertPbrAlive();
+    this._alphaCutoff = nonnegative(value, 'alphaCutoff');
+    this._publishParameters();
+  }
+
+  public get alphaMode(): PbrAlphaMode {
+    return transparencyAlpha[this.transparency];
+  }
+
+  public set alphaMode(value: PbrAlphaMode) {
+    validateAlphaMode(value);
+    this.transparency = alphaTransparency(value);
+  }
+
+  public get doubleSided(): boolean {
+    return this.cullMode === 'none';
+  }
+
+  public set doubleSided(value: boolean) {
+    this.cullMode = value ? 'none' : 'back';
+  }
+
+  public get baseColorTexture(): PbrTextureBinding | null {
+    return this._bindings[0];
+  }
+
+  public set baseColorTexture(value: PbrTextureBinding | null) {
+    this._replaceBinding(0, value);
+  }
+
+  public get metallicRoughnessTexture(): PbrTextureBinding | null {
+    return this._bindings[1];
+  }
+
+  public set metallicRoughnessTexture(value: PbrTextureBinding | null) {
+    this._replaceBinding(1, value);
+  }
+
+  public get normalTexture(): PbrTextureBinding | null {
+    return this._bindings[2];
+  }
+
+  public set normalTexture(value: PbrTextureBinding | null) {
+    this._replaceBinding(2, value);
+  }
+
+  public get occlusionTexture(): PbrTextureBinding | null {
+    return this._bindings[3];
+  }
+
+  public set occlusionTexture(value: PbrTextureBinding | null) {
+    this._replaceBinding(3, value);
+  }
+
+  public get emissiveTexture(): PbrTextureBinding | null {
+    return this._bindings[4];
+  }
+
+  public set emissiveTexture(value: PbrTextureBinding | null) {
+    this._replaceBinding(4, value);
+  }
+
+  public get environment(): PbrEnvironment | null {
+    return this._environment;
+  }
+
+  public set environment(value: PbrEnvironment | null) {
+    this._assertPbrAlive();
+    validateEnvironment(value);
+    this._releaseEnvironment?.();
+    this._releaseEnvironment = null;
+    this._environment = value;
+
+    if (value !== null) {
+      const releaseChange = value.onChanged.subscribe(() => this._publishParameters());
+      const releaseDestroy = value.onDestroy.subscribe(() => this.invalidateCache());
+
+      this._releaseEnvironment = () => {
+        releaseChange();
+        releaseDestroy();
+      };
+    }
+
+    this._textures[5] = value?.irradianceTexture ?? this._neutral;
+    this._textures[6] = value?.specularTexture ?? this._neutral;
+    this._textures[7] = value?.brdfTexture ?? this._neutral;
+    this._publishParameters();
+  }
+
+  /** Independent editable PBR state, borrowing the same textures and environment unless overridden. */
+  public clone(overrides: PbrMaterialOptions = {}): PbrMaterial3D {
+    this._assertPbrAlive();
+    const material = new PbrMaterial3D({
+      baseColorFactor: this._baseColorFactor,
+      metallicFactor: this._metallicFactor,
+      roughnessFactor: this._roughnessFactor,
+      emissiveFactor: this._emissiveFactor,
+      normalScale: this._normalScale,
+      occlusionStrength: this._occlusionStrength,
+      baseColorTexture: this._bindings[0],
+      metallicRoughnessTexture: this._bindings[1],
+      normalTexture: this._bindings[2],
+      occlusionTexture: this._bindings[3],
+      emissiveTexture: this._bindings[4],
+      alphaMode: this.alphaMode,
+      alphaCutoff: this._alphaCutoff,
+      doubleSided: this.doubleSided,
+      unlit: this.unlit,
+      receiveShadow: this.receiveShadow,
+      castShadow: this.castShadow,
+      environment: this._environment,
+      ...overrides,
+    });
+    material.color = this.color;
+    material.opacity = this.opacity;
+
+    if (overrides.alphaMode === undefined) {
+      material.transparency = this.transparency;
+    }
+
+    if (overrides.doubleSided === undefined) {
+      material.cullMode = this.cullMode;
+    }
+
+    return material;
+  }
+
+  public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this._releaseEnvironment?.();
+    this._releaseEnvironment = null;
+
+    for (const unsubscribe of this._subscriptions) {
+      unsubscribe?.();
+    }
+
+    const errors: unknown[] = [];
+
+    for (const release of [() => super.destroy(), () => this._parameters.destroy(), this._releasePbrShader, this._releaseNeutral]) {
+      try {
+        release();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+
+    if (errors.length > 0) {
+      throw errors[0];
+    }
+  }
+
+  private _replaceBinding(index: number, value: PbrTextureBinding | null): void {
+    this._assertPbrAlive();
+    const binding = normalizePbrTextureBinding(value, index === 0 || index === 4);
+    this._subscriptions[index]?.();
+    this._bindings[index] = binding;
+    this._observeBinding(index);
+    this._publishParameters();
+  }
+
+  private _observeBinding(index: number): void {
+    const binding = this._bindings[index] ?? null;
+    this._textures[index] = binding?.texture ?? this._neutral;
+    this._samplers[index] = binding?.sampler ?? null;
+    this._subscriptions[index] = binding === null ? null : observeTextureChanges(this, binding.texture);
+  }
+
+  private _publishParameters(): void {
+    const data = this._parameters.buffer;
+    data.set(this._baseColorFactor, 0);
+    data.set(this._emissiveFactor, 4);
+    data[7] = this._metallicFactor;
+    data[8] = this._roughnessFactor;
+    data[9] = this._normalScale;
+    data[10] = this._occlusionStrength;
+    data[11] = this._alphaCutoff;
+    this._writeEnvironmentParameters();
+    let present = 0;
+
+    for (let index = 0; index < 5; index++) {
+      present |= this._writeTextureParameters(index);
+    }
+
+    data[20] = present;
+    data[21] = supportsAuthoredTangent(this._bindings[2]) ? 1 : 0;
+    this._parameters.commit();
+    this.invalidateCache();
+  }
+
+  private _writeEnvironmentParameters(): void {
+    const data = this._parameters.buffer;
+    const environment = this._environment;
+    const rotation = environment?.rotation ?? 0;
+    data[12] = environment === null ? 0 : 1;
+    data[13] = environment?.intensity ?? 0;
+    data[14] = Math.cos(rotation);
+    data[15] = Math.sin(rotation);
+    data[16] = environment?.specularSize ?? 1;
+    data[17] = environment?.specularLevels ?? 1;
+  }
+
+  private _writeTextureParameters(index: number): number {
+    const binding = this._bindings[index] ?? null;
+    const offset = (6 + index * 3) * 4;
+    const uvOffset = binding?.offset ?? [0, 0];
+    const scale = binding?.scale ?? [1, 1];
+    const rotation = binding?.rotation ?? 0;
+    const data = this._parameters.buffer;
+    data.set(uvOffset, offset);
+    data.set(scale, offset + 2);
+    data[offset + 4] = Math.cos(rotation);
+    data[offset + 5] = Math.sin(rotation);
+    data[offset + 6] = binding?.texCoord ?? 0;
+
+    return binding === null ? 0 : 1 << index;
+  }
+
+  private _assertPbrAlive(): void {
+    if (this.destroyed) {
+      throw new Error('Cannot modify a destroyed PbrMaterial3D.');
+    }
+  }
+}
+
+const finite = (value: number, label: string): number => {
+  if (typeof value !== 'number' || !Number.isFinite(Math.fround(value))) {
+    throw new RangeError(`PBR ${label} must fit a finite GPU float.`);
+  }
+
+  return value;
+};
+
+const nonnegative = (value: number, label: string): number => {
+  if (finite(value, label) < 0) {
+    throw new RangeError(`PBR ${label} must be nonnegative.`);
+  }
+
+  return value;
+};
+
+const unit = (value: number, label: string): number => {
+  if (nonnegative(value, label) > 1) {
+    throw new RangeError(`PBR ${label} must be in [0, 1].`);
+  }
+
+  return value;
+};
+
+const colorFactor = (values: readonly number[], length: number, bounded: boolean): readonly number[] => {
+  const candidate: unknown = values;
+
+  if (!Array.isArray(candidate) || candidate.length !== length) {
+    throw new RangeError(`PBR color factors require ${length} linear components.`);
+  }
+
+  for (const value of values) {
+    if (bounded) {
+      unit(value, 'color factor');
+    } else {
+      nonnegative(value, 'emissive factor');
+    }
+  }
+
+  return Object.freeze([...values]);
+};
+
+const validateAlphaMode = (mode: PbrAlphaMode): PbrAlphaMode => {
+  if (!['OPAQUE', 'MASK', 'BLEND'].includes(mode)) {
+    throw new RangeError('PBR alphaMode must be OPAQUE, MASK or BLEND.');
+  }
+
+  return mode;
+};
+
+const validateEnvironment = (environment: PbrEnvironment | null): void => {
+  if (environment !== null && (!isPbrEnvironment(environment) || environment.destroyed)) {
+    throw new TypeError('PBR materials require a live PbrEnvironment.');
+  }
+};
+
+const normalizeFactors = (options: PbrMaterialOptions): PbrFactors => ({
+  baseColor: colorFactor(options.baseColorFactor ?? [1, 1, 1, 1], 4, true) as readonly [number, number, number, number],
+  emissive: colorFactor(options.emissiveFactor ?? [0, 0, 0], 3, false) as readonly [number, number, number],
+  metallic: unit(options.metallicFactor ?? 1, 'metallicFactor'),
+  roughness: unit(options.roughnessFactor ?? 1, 'roughnessFactor'),
+  normalScale: finite(options.normalScale ?? 1, 'normalScale'),
+  occlusion: unit(options.occlusionStrength ?? 1, 'occlusionStrength'),
+  alphaCutoff: nonnegative(options.alphaCutoff ?? 0.5, 'alphaCutoff'),
+});
+
+const normalizeBindings = (options: PbrMaterialOptions): PbrBindings => [
+  normalizePbrTextureBinding(options.baseColorTexture ?? null, true),
+  normalizePbrTextureBinding(options.metallicRoughnessTexture ?? null, false),
+  normalizePbrTextureBinding(options.normalTexture ?? null, false),
+  normalizePbrTextureBinding(options.occlusionTexture ?? null, false),
+  normalizePbrTextureBinding(options.emissiveTexture ?? null, true),
+];
+
+const supportsAuthoredTangent = (normal: PbrTextureBinding | null): boolean =>
+  normal !== null &&
+  (normal.texCoord ?? 0) === 0 &&
+  (normal.rotation ?? 0) === 0 &&
+  normal.scale?.[0] === 1 &&
+  normal.scale[1] === 1 &&
+  !normal.texture.flipY;
+
+const alphaTransparency = (mode: PbrAlphaMode): TransparencyMode => {
+  if (mode === 'MASK') {
+    return 'cutout';
+  }
+
+  return mode === 'BLEND' ? 'sorted' : 'opaque';
+};
+
+let neutralResource: { texture: DataTexture<TextureFormat.Rgba8>; references: number } | null = null;
+
+/** Numeric identity texel avoids browser-only canvas texture creation during offline model preparation. */
+const acquireNeutralTexture = (): { texture: Texture; release: () => void } => {
+  if (neutralResource === null || neutralResource.texture.destroyed) {
+    neutralResource = {
+      texture: new DataTexture({ width: 1, height: 1, format: TextureFormat.Rgba8, data: new Uint8Array([255, 255, 255, 255]) }),
+      references: 0,
+    };
+  }
+
+  const resource = neutralResource;
+  resource.references++;
+  let released = false;
+
+  return {
+    texture: resource.texture,
+    release: () => {
+      if (released) {
+        return;
+      }
+
+      released = true;
+
+      if (--resource.references === 0) {
+        if (neutralResource === resource) {
+          neutralResource = null;
+        }
+
+        resource.texture.destroy();
+      }
+    },
+  };
+};

@@ -1,0 +1,228 @@
+#version 300 es
+precision highp float;
+precision highp int;
+
+layout(std140) uniform SpatialSceneUniforms {
+  mat4 u_viewProj;
+  mat4 u_lightViewProj;
+  vec4 u_cameraPos;
+  vec4 u_cameraRight;
+  vec4 u_cameraUp;
+  vec4 u_sunDir;
+  vec4 u_sunColor;
+  vec4 u_skyAmbient;
+  vec4 u_groundAmbient;
+  vec4 u_fogColor;
+  vec4 u_screenParams;
+  vec4 u_pointLightPos[8];
+  vec4 u_pointLightCol[8];
+};
+
+uniform sampler2D u_textures[12];
+uniform sampler2D u_shadowMap;
+uniform sampler2D u_opaqueDepth;
+uniform int u_renderMode;
+uniform int u_flipYMask;
+uniform int u_opaqueMask;
+
+in vec3 v_worldPos;
+in vec3 v_normal;
+in vec2 v_uv;
+in vec2 v_uv1;
+in vec4 v_tangent;
+in vec4 v_color;
+in vec4 v_meta;
+in vec4 v_shadowCoord;
+
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outReveal;
+
+const float PBR_PI = 3.141592653589793;
+
+vec4 pbrParameter(int index) {
+  return texelFetch(u_textures[8], ivec2(index, 0), 0);
+}
+
+vec3 pbrNormalize(vec3 value, vec3 fallback) {
+  float magnitude = max(max(abs(value.x), abs(value.y)), abs(value.z));
+  if (magnitude <= 1e-20) { return fallback; }
+  vec3 scaled = value / magnitude;
+  return scaled * inversesqrt(dot(scaled, scaled));
+}
+
+vec2 pbrUv(int slot) {
+  vec4 transform = pbrParameter(6 + slot * 3);
+  vec4 rotation = pbrParameter(7 + slot * 3);
+  vec2 uv = (rotation.z < 0.5 ? v_uv : v_uv1) * transform.zw;
+  uv = transform.xy + vec2(rotation.x * uv.x - rotation.y * uv.y, rotation.y * uv.x + rotation.x * uv.y);
+  if ((u_flipYMask & (1 << slot)) != 0) { uv.y = 1.0 - uv.y; }
+  return uv;
+}
+
+vec3 pbrNormal(vec3 encoded, vec2 uvDx, vec2 uvDy, vec3 positionDx, vec3 positionDy, float scale) {
+  vec3 normal = pbrNormalize(v_normal, vec3(0.0, 1.0, 0.0));
+  vec3 mapped = vec3((encoded.xy * 2.0 - 1.0) * scale, encoded.z * 2.0 - 1.0);
+  vec3 tangent;
+  vec3 bitangent;
+  if (abs(v_tangent.w) > 0.5 && pbrParameter(5).y > 0.5 && (u_flipYMask & 4) == 0) {
+    tangent = pbrNormalize(v_tangent.xyz - normal * dot(normal, v_tangent.xyz), vec3(1.0, 0.0, 0.0));
+    bitangent = cross(normal, tangent) * sign(v_tangent.w);
+  } else {
+    float determinant = uvDx.x * uvDy.y - uvDx.y * uvDy.x;
+    if (abs(determinant) < 1e-12) { return gl_FrontFacing ? normal : -normal; }
+    vec3 rawTangent = (positionDx * uvDy.y - positionDy * uvDx.y) / determinant;
+    vec3 rawBitangent = (positionDy * uvDx.x - positionDx * uvDy.x) / determinant;
+    tangent = pbrNormalize(rawTangent - normal * dot(normal, rawTangent), vec3(1.0, 0.0, 0.0));
+    bitangent = cross(normal, tangent) * (dot(cross(normal, tangent), rawBitangent) < 0.0 ? -1.0 : 1.0);
+  }
+  normal = pbrNormalize(tangent * mapped.x + bitangent * mapped.y + normal * mapped.z, normal);
+  return gl_FrontFacing ? normal : -normal;
+}
+
+vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view, vec3 light) {
+  float nl = max(dot(normal, light), 0.0);
+  float nv = max(dot(normal, view), 1e-4);
+  vec3 halfway = pbrNormalize(view + light, normal);
+  float nh = max(dot(normal, halfway), 0.0);
+  float vh = clamp(dot(view, halfway), 0.0, 1.0);
+  float alphaSquared = pow(max(roughness, 0.045), 4.0);
+  float denominator = nh * nh * (alphaSquared - 1.0) + 1.0;
+  float distribution = alphaSquared / max(PBR_PI * denominator * denominator, 1e-12);
+  float masking = nl * sqrt(nv * nv * (1.0 - alphaSquared) + alphaSquared)
+    + nv * sqrt(nl * nl * (1.0 - alphaSquared) + alphaSquared);
+  float visibility = 0.5 / max(masking, 1e-12);
+  vec3 f0 = mix(vec3(0.04), base, metallic);
+  vec3 fresnel = f0 + (vec3(1.0) - f0) * pow(1.0 - vh, 5.0);
+  vec3 viewTransmission = (vec3(1.0) - f0) * (1.0 - pow(1.0 - nv, 5.0));
+  vec3 lightTransmission = (vec3(1.0) - f0) * (1.0 - pow(1.0 - nl, 5.0));
+  vec3 diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
+  return (diffuse + fresnel * (distribution * visibility)) * nl;
+}
+
+vec4 pbrBilinear(sampler2D source, vec2 uv, ivec2 size, int row, bool longitudeWrap) {
+  vec2 coordinate = uv * vec2(size) - 0.5;
+  ivec2 first = ivec2(floor(coordinate));
+  vec2 fraction = fract(coordinate);
+  int x0 = longitudeWrap ? ((first.x % size.x) + size.x) % size.x : clamp(first.x, 0, size.x - 1);
+  int x1 = longitudeWrap ? (x0 + 1) % size.x : clamp(first.x + 1, 0, size.x - 1);
+  int y0 = clamp(first.y, 0, size.y - 1) + row;
+  int y1 = clamp(first.y + 1, 0, size.y - 1) + row;
+  vec4 top = mix(texelFetch(source, ivec2(x0, y0), 0), texelFetch(source, ivec2(x1, y0), 0), fraction.x);
+  vec4 bottom = mix(texelFetch(source, ivec2(x0, y1), 0), texelFetch(source, ivec2(x1, y1), 0), fraction.x);
+  return mix(top, bottom, fraction.y);
+}
+
+vec2 pbrEnvironmentUv(vec3 direction) {
+  vec4 environment = pbrParameter(3);
+  vec3 rotated = vec3(environment.z * direction.x - environment.w * direction.z, direction.y,
+    environment.w * direction.x + environment.z * direction.z);
+  return vec2(atan(rotated.z, rotated.x) / (2.0 * PBR_PI) + 0.5, acos(clamp(rotated.y, -1.0, 1.0)) / PBR_PI);
+}
+
+vec3 pbrSpecularLevel(vec2 uv, int level) {
+  int size = int(pbrParameter(4).x + 0.5);
+  int height = max(size >> level, 1);
+  return pbrBilinear(u_textures[6], uv, ivec2(height * 2, height), 2 * (size - height), true).rgb;
+}
+
+vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view) {
+  vec3 f0 = mix(vec3(0.04), base, metallic);
+  vec4 environment = pbrParameter(3);
+  if (environment.x < 0.5) {
+    vec3 ambient = mix(u_groundAmbient.rgb, u_skyAmbient.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0)) * u_sunColor.w;
+    return base * (1.0 - metallic) * (vec3(1.0) - f0) * ambient;
+  }
+  vec2 normalUv = pbrEnvironmentUv(normal);
+  vec3 irradiance = pbrBilinear(u_textures[5], normalUv, textureSize(u_textures[5], 0), 0, true).rgb;
+  vec2 reflectedUv = pbrEnvironmentUv(reflect(-view, normal));
+  float lod = roughness * max(pbrParameter(4).y - 1.0, 0.0);
+  int first = int(floor(lod));
+  int last = min(first + 1, int(pbrParameter(4).y + 0.5) - 1);
+  vec3 radiance = mix(pbrSpecularLevel(reflectedUv, first), pbrSpecularLevel(reflectedUv, last), fract(lod));
+  vec2 coefficients = pbrBilinear(u_textures[7], vec2(max(dot(normal, view), 0.0), roughness), textureSize(u_textures[7], 0), 0, false).rg;
+  vec3 specularWeight = clamp(f0 * coefficients.x + coefficients.y, vec3(0.0), vec3(1.0));
+  vec3 diffuse = base * (1.0 - metallic) * (vec3(1.0) - specularWeight) * irradiance / PBR_PI;
+  return (diffuse + radiance * specularWeight) * environment.y;
+}
+
+float pbrShadow(vec3 normal) {
+  if (u_cameraPos.w < 0.5) { return 1.0; }
+  vec3 projected = v_shadowCoord.xyz / max(v_shadowCoord.w, 1e-5);
+  vec2 uv = projected.xy * 0.5 + 0.5;
+  float depth = projected.z * 0.5 + 0.5;
+  if (uv.x <= 0.01 || uv.x >= 0.99 || uv.y <= 0.01 || uv.y >= 0.99 || depth < 0.0 || depth > 1.0) { return 1.0; }
+  float nl = max(dot(normal, normalize(u_sunDir.xyz)), 0.0);
+  float bias = max(u_cameraRight.w * (1.0 - nl), u_cameraRight.w * 0.35);
+  vec2 texel = 1.0 / vec2(textureSize(u_shadowMap, 0));
+  float lit = 0.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      lit += depth - bias <= texture(u_shadowMap, uv + vec2(x, y) * texel).r ? 1.0 : 0.0;
+    }
+  }
+  return lit / 9.0;
+}
+
+void main() {
+  vec2 uv0 = pbrUv(0);
+  vec2 uv1 = pbrUv(1);
+  vec2 uv2 = pbrUv(2);
+  vec2 uv3 = pbrUv(3);
+  vec2 uv4 = pbrUv(4);
+  vec2 dx0 = dFdx(uv0); vec2 dy0 = dFdy(uv0);
+  vec2 dx1 = dFdx(uv1); vec2 dy1 = dFdy(uv1);
+  vec2 dx2 = dFdx(uv2); vec2 dy2 = dFdy(uv2);
+  vec2 dx3 = dFdx(uv3); vec2 dy3 = dFdy(uv3);
+  vec2 dx4 = dFdx(uv4); vec2 dy4 = dFdy(uv4);
+  vec3 positionDx = dFdx(v_worldPos);
+  vec3 positionDy = dFdy(v_worldPos);
+  vec4 baseSample = textureGrad(u_textures[0], uv0, dx0, dy0);
+  if ((u_opaqueMask & 1) != 0) { baseSample.a = 1.0; }
+  vec4 base = baseSample * pbrParameter(0) * v_color;
+  vec4 surface = pbrParameter(2);
+  int flags = int(v_meta.y + 0.5);
+  if ((flags & 8) != 0 && base.a < surface.w) { discard; }
+  if (u_renderMode == 3) { outColor = vec4(1.0); outReveal = vec4(1.0); return; }
+  if (u_renderMode == 2 && gl_FragCoord.z > texture(u_opaqueDepth, gl_FragCoord.xy * u_screenParams.xy).r + 1e-5) { discard; }
+
+  vec3 finalRgb = base.rgb;
+  if ((flags & 4) == 0) {
+    vec4 packed = textureGrad(u_textures[1], uv1, dx1, dy1);
+    float metallic = clamp(packed.b * pbrParameter(1).w, 0.0, 1.0);
+    float roughness = clamp(packed.g * surface.x, 0.045, 1.0);
+    vec3 normal = pbrNormalize(v_normal, vec3(0.0, 1.0, 0.0)) * (gl_FrontFacing ? 1.0 : -1.0);
+    if ((int(pbrParameter(5).x + 0.5) & 4) != 0) {
+      normal = pbrNormal(textureGrad(u_textures[2], uv2, dx2, dy2).rgb, dx2, dy2, positionDx, positionDy, surface.y);
+    }
+    vec3 view = pbrNormalize(u_cameraPos.xyz - v_worldPos, normal);
+    vec3 light = normalize(u_sunDir.xyz);
+    float shadow = (flags & 16) != 0 ? pbrShadow(normal) : 1.0;
+    finalRgb = pbrDirect(base.rgb, metallic, roughness, normal, view, light) * u_sunColor.rgb * (u_sunDir.w * shadow);
+    for (int index = 0; index < 8; index++) {
+      if (index >= int(u_screenParams.z + 0.5)) { break; }
+      vec4 point = u_pointLightPos[index];
+      vec4 color = u_pointLightCol[index];
+      vec3 delta = point.xyz - v_worldPos;
+      float distance = length(delta);
+      float attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
+      finalRgb += pbrDirect(base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5)) * color.rgb * (color.w * attenuation);
+    }
+    float occlusion = mix(1.0, textureGrad(u_textures[3], uv3, dx3, dy3).r, surface.z);
+    finalRgb += pbrIndirect(base.rgb, metallic, roughness, normal, view) * occlusion;
+    finalRgb += textureGrad(u_textures[4], uv4, dx4, dy4).rgb * pbrParameter(1).rgb;
+  }
+  if (u_fogColor.w > 0.0001) {
+    float fog = clamp((length(u_cameraPos.xyz - v_worldPos) - u_skyAmbient.w) / max(u_groundAmbient.w - u_skyAmbient.w, 0.001), 0.0, 1.0);
+    finalRgb = mix(finalRgb, u_fogColor.rgb, clamp(fog * u_fogColor.w, 0.0, 0.92));
+  }
+  if (u_renderMode == 2) {
+    float distance = max(length(u_cameraPos.xyz - v_worldPos), 0.1);
+    float weight = clamp(base.a * max(1e-2, 3e3 * pow(max(1.0 - distance / 90.0, 0.02), 3.0)), 1e-3, 1e3);
+    outColor = vec4(finalRgb * base.a * weight, base.a * weight);
+    outReveal = vec4(base.a);
+  } else {
+    float alpha = u_renderMode == 0 ? 1.0 : base.a;
+    outColor = vec4(finalRgb * alpha, alpha);
+    outReveal = vec4(0.0);
+  }
+}

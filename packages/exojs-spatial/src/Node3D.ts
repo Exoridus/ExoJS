@@ -814,7 +814,8 @@ export class Node3D implements ComponentRoot {
     return changed;
   }
 
-  private _treeRoot(): Node3D {
+  /** @internal Tree identity for consumers that share content epochs. */
+  public _treeRoot(): Node3D {
     let node = this._parent;
 
     if (node === null) {

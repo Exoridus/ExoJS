@@ -19,6 +19,7 @@ import {
   type SpatialFrame,
   type SpatialFrameMetrics,
 } from './spatialRendering';
+import { spatialGpuSamplerDescriptor, spatialSamplerKey } from './spatialSamplers';
 import { spatialShaderSources } from './spatialShaderSources';
 import type { SpatialVisibilityExecutor, SpatialVisibilityProvider } from './spatialVisibility';
 import {
@@ -43,6 +44,7 @@ const opaqueWhite = new Color(0xffffff);
 
 /** Native WebGPU execution. Uniform controls have stable per-population slots, never a wrapping draw ring. */
 export class WebGpuSpatialRenderer {
+  private readonly _samplers = new Map<number, GPUSampler>();
   private readonly _geometries = new Map<Geometry3D, GpuGeometry>();
   private readonly _layers = new Map<InstancedMesh3D, GpuLayer>();
   private readonly _arrays = new Map<TextureArray3D, GpuArray>();
@@ -95,6 +97,7 @@ export class WebGpuSpatialRenderer {
       source.geometry.destroyed ||
       source.material.destroyed ||
       source.material.shader !== null ||
+      source._hasWorldBounds ||
       source.transparencyMode === 'sorted' ||
       (source.transparencyMode === 'wboit' && !weighted)
     ) {
@@ -106,10 +109,7 @@ export class WebGpuSpatialRenderer {
 
   public render(frame: SpatialFrame): void {
     this._initialize();
-    const device = this._device!;
-    device.queue.writeBuffer(this._scene!, 0, frame.uniforms.buffer, frame.uniforms.byteOffset, sceneUniformBytes);
-    this._backend.resourceAccounting.recordBufferUpload(sceneUniformBytes);
-    this._metrics.uniformUploadedBytes += sceneUniformBytes;
+    this._uploadBuffer(this._scene!, frame.uniforms, 'uniformUploadedBytes', 0, sceneUniformBytes);
     const visibilityPrepared = this._prepareFrameLayers(frame);
 
     if (visibilityPrepared) {
@@ -283,6 +283,7 @@ export class WebGpuSpatialRenderer {
     this._clearPipelines.clear();
     this._compositePipelines.clear();
     this._tableLayouts.clear();
+    this._samplers.clear();
     this._shadow?.destroy();
     this._weighted?.destroy();
     this._shadow = this._weighted = null;
@@ -596,9 +597,7 @@ export class WebGpuSpatialRenderer {
         words[offset + 7] = this._masks[3]!;
       }
 
-      this._device!.queue.writeBuffer(resource.control, 0, words.buffer, words.byteOffset, words.byteLength);
-      this._backend.resourceAccounting.recordBufferUpload(words.byteLength);
-      this._metrics.uniformUploadedBytes += words.byteLength;
+      this._uploadBuffer(resource.control, words, 'uniformUploadedBytes');
     }
   }
 
@@ -621,21 +620,27 @@ export class WebGpuSpatialRenderer {
 
     const offset = start * instanceBytes;
     const bytes = transformOnly ? 48 : count * instanceBytes;
-    this._device!.queue.writeBuffer(buffer, offset, data.buffer, data.byteOffset + offset, bytes);
-    this._backend.resourceAccounting.recordBufferUpload(bytes);
-    this._metrics.instanceUploadedBytes += bytes;
+    this._uploadBuffer(buffer, data, 'instanceUploadedBytes', offset, bytes);
     this._metrics.dirtyUploadRanges++;
   }
 
   private _uploadOrder(buffer: GPUBuffer, data: Uint32Array, count: number): void {
-    if (count === 0) {
-      return;
-    }
+    this._uploadBuffer(buffer, data, 'orderUploadedBytes', 0, count * 4);
+  }
 
-    const bytes = count * 4;
-    this._device!.queue.writeBuffer(buffer, 0, data.buffer, data.byteOffset, bytes);
-    this._backend.resourceAccounting.recordBufferUpload(bytes);
-    this._metrics.orderUploadedBytes += bytes;
+  /** Upload the same byte range of a persistent CPU view and its GPU buffer, with one accounting path. */
+  private _uploadBuffer(
+    buffer: GPUBuffer,
+    data: Float32Array | Uint32Array | Uint8Array,
+    metric: 'geometryUploadedBytes' | 'instanceUploadedBytes' | 'orderUploadedBytes' | 'uniformUploadedBytes',
+    offset = 0,
+    bytes = data.byteLength,
+  ): void {
+    if (bytes > 0) {
+      this._device!.queue.writeBuffer(buffer, offset, data.buffer, data.byteOffset + offset, bytes);
+      this._backend.resourceAccounting.recordBufferUpload(bytes);
+      this._metrics[metric] += bytes;
+    }
   }
 
   private _array(source: TextureArray3D): GpuArray {
@@ -699,12 +704,27 @@ export class WebGpuSpatialRenderer {
     let resource = this._modules.get(shader);
 
     if (resource === undefined) {
+      const attributes = shader?.attributes ?? [];
+      let defaults: GPUBuffer | null = null;
+
+      if (attributes.length > 0) {
+        const data = new Float32Array(64);
+
+        for (const attribute of attributes) {
+          data.set(attribute.defaultValue ?? [], attribute.location * 4);
+        }
+
+        defaults = this._buffer(data.byteLength, GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST, 'spatial-attribute-defaults');
+        this._uploadBuffer(defaults, data, 'geometryUploadedBytes');
+      }
+
       resource = {
         module: this._device!.createShaderModule({
           code: shader?.gpuSource ?? spatialShaderSources.gpu,
           label: shader?.label ?? 'spatial-builtin',
         }),
         release: shader?.onDestroy.subscribe(() => this._disposeShader(shader)) ?? null,
+        defaults,
       };
       this._modules.set(shader, resource);
       this._metrics.cachedShaders++;
@@ -728,11 +748,27 @@ export class WebGpuSpatialRenderer {
     }
 
     const module = this._modules.get(shader)!.module;
+    const missing = (shader?.attributes ?? []).filter(
+      attribute => !source.geometry.attributes.some(value => value.location === attribute.location),
+    );
+    const buffers: GPUVertexBufferLayout[] = [geometry.layout];
+
+    if (missing.length > 0) {
+      buffers.push({
+        arrayStride: 0,
+        attributes: missing.map(attribute => ({
+          shaderLocation: attribute.location,
+          offset: attribute.location * 16,
+          format: attribute.components === 1 ? 'float32' : `float32x${attribute.components}`,
+        })),
+      });
+    }
+
     pipeline = createWebGpuSpatialPipeline(
       this._device!,
       this._tableLayouts.get(mask)!.pipeline,
       module,
-      geometry.layout,
+      buffers,
       mode,
       format,
       samples,
@@ -751,7 +787,7 @@ export class WebGpuSpatialRenderer {
     // Keep reuse local to this table; native views and sampling state can change between frames.
     let previousTexture: Texture | RenderTexture | null = null;
     let view: GPUTextureView | null = null;
-    let sampler: GPUSampler | null = null;
+    let defaultSampler: GPUSampler | null = null;
     let textureNonfilterable = false;
 
     for (let index = 0; index < 12; index++) {
@@ -762,11 +798,22 @@ export class WebGpuSpatialRenderer {
         textureNonfilterable = this._backend.isNonFilterableTexture(texture);
         const binding = this._backend.getTextureBinding(texture);
         view = binding.view;
-        sampler = binding.sampler;
+        defaultSampler = binding.sampler;
       }
 
       if (textureNonfilterable) {
         mask |= 1 << index;
+      }
+
+      let sampler = defaultSampler;
+      const options = prepared.textures.samplers?.[index];
+      if (options != null) {
+        const key = spatialSamplerKey(options, textureNonfilterable);
+        sampler = this._samplers.get(key) ?? null;
+        if (sampler === null) {
+          sampler = this._device!.createSampler(spatialGpuSamplerDescriptor(options));
+          this._samplers.set(key, sampler);
+        }
       }
 
       if (resource.tableViews[index] !== view || resource.tableSamplers[index] !== sampler) {
@@ -860,6 +907,12 @@ export class WebGpuSpatialRenderer {
     pass.setBindGroup(1, material);
     pass.setBindGroup(2, table);
     pass.setVertexBuffer(0, geometry.vertex);
+    const defaults = this._modules.get(source.material.shader)!.defaults;
+
+    if (defaults !== null) {
+      pass.setVertexBuffer(1, defaults);
+    }
+
     pass.setIndexBuffer(geometry.index, source.geometry._rawIndices instanceof Uint32Array ? 'uint32' : 'uint16');
 
     if (gpuVisibility) {
@@ -892,9 +945,7 @@ export class WebGpuSpatialRenderer {
       this._clearPipelines.set(key, pipeline);
     }
 
-    this._device!.queue.writeBuffer(this._clearColor!, 0, frame.clear!.buffer, frame.clear!.byteOffset, 16);
-    this._backend.resourceAccounting.recordBufferUpload(16);
-    this._metrics.uniformUploadedBytes += 16;
+    this._uploadBuffer(this._clearColor!, frame.clear!, 'uniformUploadedBytes', 0, 16);
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, this._shared!.clearGroup);
     pass.draw(3);
@@ -1003,6 +1054,8 @@ export class WebGpuSpatialRenderer {
 
     this._flush();
     resource.release?.();
+    resource.defaults?.destroy();
+    this._free(resource.defaults?.size ?? 0);
     this._modules.delete(shader);
     this._metrics.cachedShaders--;
     const prefix = `${shader?.id ?? 0}/`;

@@ -1,4 +1,4 @@
-import type { Color, RenderTexture, Texture } from '@codexo/exojs';
+import type { Color, RenderTexture, ScaleModes, Texture, WrapModes } from '@codexo/exojs';
 
 import type { Camera3D } from './Camera3D';
 import type { TextureArray3D } from './TextureArray3D';
@@ -29,4 +29,14 @@ export interface SpatialTextureBindingSet {
   /** At most twelve textures per table; scene preparation splits larger material sets into tables. */
   readonly textures: ReadonlyArray<Texture | RenderTexture>;
   readonly textureArray?: TextureArray3D | null;
+  /** Independent sampling identity for each table slot; omitted entries use their native texture sampler. */
+  readonly samplers?: ReadonlyArray<SpatialSamplerOptions | null>;
+}
+
+/** glTF-compatible independent minification, magnification and axis wrapping. */
+export interface SpatialSamplerOptions {
+  readonly minFilter: ScaleModes;
+  readonly magFilter: ScaleModes.Nearest | ScaleModes.Linear;
+  readonly wrapS: WrapModes;
+  readonly wrapT: WrapModes;
 }

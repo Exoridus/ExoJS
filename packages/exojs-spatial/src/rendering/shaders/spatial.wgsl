@@ -75,7 +75,10 @@ struct VertexInput {
   @location(2) uv: vec2<f32>,
   @location(3) color: vec4<f32>,
   @builtin(instance_index) instanceIndex: u32,
+  @builtin(vertex_index) vertexIndex: u32,
 };
+
+// #exo-spatial-vertex-declarations
 
 struct VertexOutput {
   @builtin(position) clipPos: vec4<f32>,
@@ -136,13 +139,16 @@ fn spatialNormal(matrix: mat3x3<f32>, normal: vec3<f32>) -> vec3<f32> {
 }
 
 fn spatialVertexMain(in: VertexInput) -> VertexOutput {
+  var spatialPosition = in.position;
+  var vertexNormal = in.normal;
+  // #exo-spatial-vertex-deformation
   let slot = orderIndices[in.instanceIndex];
   let inst = instances[slot];
   let flags = i32(inst.materialMeta.y + 0.5);
   let instOrigin = vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w);
   let orientation = select(1.0, -1.0, dot(spatialColumn(inst.r0.xyz), cross(spatialColumn(inst.r1.xyz), spatialColumn(inst.r2.xyz))) < 0.0);
   let roll = f32(flags >> 6) * (6.283185307179586 / 65536.0);
-  let scaledPosition = vec2<f32>(spatialAxisOffset(in.position.x, inst.r0.xyz) * orientation, spatialAxisOffset(in.position.y, inst.r1.xyz));
+  let scaledPosition = vec2<f32>(spatialAxisOffset(spatialPosition.x, inst.r0.xyz) * orientation, spatialAxisOffset(spatialPosition.y, inst.r1.xyz));
   let billboardPosition = vec2<f32>(cos(roll) * scaledPosition.x - sin(roll) * scaledPosition.y,
     sin(roll) * scaledPosition.x + cos(roll) * scaledPosition.y);
 
@@ -166,8 +172,8 @@ fn spatialVertexMain(in: VertexInput) -> VertexOutput {
     worldNormal = select(vec3<f32>(0.0, 1.0, 0.0), toCam / max(cLen, 1e-5), cLen > 1e-4);
   } else {
     let m3 = mat3x3<f32>(inst.r0.xyz, inst.r1.xyz, inst.r2.xyz);
-    worldPos = m3 * in.position + instOrigin;
-    worldNormal = spatialNormal(m3, in.normal);
+    worldPos = m3 * spatialPosition + instOrigin;
+    worldNormal = spatialNormal(m3, vertexNormal);
   }
 
   var out: VertexOutput;
@@ -183,6 +189,7 @@ fn spatialVertexMain(in: VertexInput) -> VertexOutput {
   return out;
 }
 
+// #exo-spatial-fragment-declarations
 fn sampleMaterialTexture(slot: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>) -> vec4<f32> {
   if (ctrl.textureArray != 0u) {
     return textureSampleGrad(texArray, texSampler, uv, slot, ddx, ddy);

@@ -30,6 +30,8 @@ layout(location = 2) in vec2 a_uv;
 layout(location = 3) in vec4 a_color;
 layout(location = 4) in uint a_instanceIndex;
 
+// #exo-spatial-vertex-declarations
+
 out vec3 v_worldPos;
 out vec3 v_normal;
 out vec2 v_uv;
@@ -88,6 +90,9 @@ vec3 spatialNormal(mat3 matrix, vec3 normal) {
 }
 
 void main() {
+  vec3 spatialPosition = a_position;
+  vec3 vertexNormal = a_normal;
+  // #exo-spatial-vertex-deformation
   int slot = int(a_instanceIndex);
   vec4 r0 = fetchInstTexel(slot, 0);
   vec4 r1 = fetchInstTexel(slot, 1);
@@ -103,7 +108,7 @@ void main() {
   vec3 instOrigin = vec3(r0.w, r1.w, r2.w);
   float orientation = dot(spatialColumn(r0.xyz), cross(spatialColumn(r1.xyz), spatialColumn(r2.xyz))) < 0.0 ? -1.0 : 1.0;
   float roll = float(flags >> 6) * (6.283185307179586 / 65536.0);
-  vec2 scaledPosition = vec2(spatialAxisOffset(a_position.x, r0.xyz) * orientation, spatialAxisOffset(a_position.y, r1.xyz));
+  vec2 scaledPosition = vec2(spatialAxisOffset(spatialPosition.x, r0.xyz) * orientation, spatialAxisOffset(spatialPosition.y, r1.xyz));
   vec2 billboardPosition = vec2(cos(roll) * scaledPosition.x - sin(roll) * scaledPosition.y,
     sin(roll) * scaledPosition.x + cos(roll) * scaledPosition.y);
 
@@ -126,9 +131,9 @@ void main() {
     worldNormal = (cLen > 1e-4) ? (toCam / cLen) : vec3(0.0, 1.0, 0.0);
   } else {
     mat3 m3 = mat3(r0.xyz, r1.xyz, r2.xyz);
-    worldPos = m3 * a_position + instOrigin;
+    worldPos = m3 * spatialPosition + instOrigin;
     // Cofactor / inverse-transpose for non-uniform scale & reflections
-    worldNormal = spatialNormal(m3, a_normal);
+    worldNormal = spatialNormal(m3, vertexNormal);
   }
 
   v_worldPos = worldPos;

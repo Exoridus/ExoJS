@@ -12,6 +12,8 @@ import type { AssetDescriptorLeaf, AssetDescriptorResource, LocatorAssetDescript
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
 import type { AssetRef } from './AssetRef';
 import type { DecodedImage } from './factories/ImageFactory';
+import type { TextureAssetOptions } from './factories/TextureFactory';
+import type { BinaryAssetOptions } from './types/data';
 import type { BmFontAssetOptions } from './types/font';
 
 /**
@@ -25,7 +27,7 @@ import type { BmFontAssetOptions } from './types/font';
  */
 export interface AssetDefinitions {
   bmFont: { resource: BmFont; config: { source: string } & BmFontAssetOptions };
-  texture: { resource: Texture; config: { source: string; mimeType?: string; textureOptions?: Partial<TextureOptions> } };
+  texture: { resource: Texture; config: { source: string } & TextureAssetOptions };
   sound: {
     resource: Sound;
     config: {
@@ -74,7 +76,7 @@ export interface AssetDefinitions {
   svg: { resource: HTMLImageElement; config: { source: string; width?: number; height?: number } };
   text: { resource: string; config: { source: string } };
   font: { resource: FontFace; config: { source: string; family: string; descriptors?: FontFaceDescriptors; addToDocument?: boolean } };
-  binary: { resource: ArrayBuffer; config: { source: string } };
+  binary: { resource: ArrayBuffer; config: { source: string } & BinaryAssetOptions };
   subtitle: { resource: VTTCue[]; config: { source: string } };
   wasm: { resource: WebAssembly.Module; config: { source: string } };
   xml: { resource: Document; config: { source: string } };

@@ -75,6 +75,17 @@ export class Mesh3D extends Node3D {
     }
   }
 
+  /** Material consumed by native preparation; specialized meshes may supply a borrowed-resource variant. */
+  public get renderMaterial(): Material3D {
+    return this._material;
+  }
+
+  /** Override when vertex deformation changes the authored geometry envelope. */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Keep virtual dispatch for specialized bounds without allocating a field on every mesh.
+  public get hasDeformedBounds(): boolean {
+    return false;
+  }
+
   /** Matrix used by the renderer. Spatial sprite sizing overrides it without modifying graph transforms. */
   public getRenderMatrix(out: Matrix4): Matrix4 {
     return out.copy(this.getWorldMatrix());

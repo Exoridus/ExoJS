@@ -3,7 +3,8 @@ export const isEditableSharedFile = (path: string | null): boolean =>
   path === 'shared/gallery-transitions.ts' ||
   path === 'shared/graphics-lab.ts' ||
   path === 'shared/vfx-scene.ts' ||
-  path === 'shared/spatial-showcase.ts';
+  path === 'shared/spatial-showcase.ts' ||
+  path === 'shared/wayfarer-animation.ts';
 
 export const serializePreviewModules = (modules: Readonly<Record<string, string>> | undefined): string | null => {
   const edited = Object.fromEntries(Object.entries(modules ?? {}).filter(([path]) => isEditableSharedFile(path)));

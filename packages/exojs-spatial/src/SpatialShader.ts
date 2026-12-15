@@ -4,6 +4,13 @@ import { dispatchResourceSignal } from './resourceSignals';
 
 let nextShaderId = 1;
 
+export interface SpatialShaderAttribute {
+  readonly location: number;
+  readonly components: 1 | 2 | 3 | 4;
+  /** Constant used when geometry does not supply the attribute. Missing components default to zero. */
+  readonly defaultValue?: readonly number[];
+}
+
 export interface SpatialShaderOptions {
   /** Complete GLSL ES 3 vertex source; built-in attributes occupy locations 0..4. */
   readonly vertex: string;
@@ -16,6 +23,8 @@ export interface SpatialShaderOptions {
   /** Also provides weightedFragmentMain / two-output GL weighted behavior. Defaults false. */
   readonly weighted?: boolean;
   readonly label?: string;
+  /** Optional attributes with constant defaults, preserving ordinary primitive geometry. */
+  readonly attributes?: readonly SpatialShaderAttribute[];
 }
 
 /**
@@ -31,6 +40,7 @@ export class SpatialShader {
   public readonly castShadow: boolean;
   public readonly weighted: boolean;
   public readonly label: string;
+  public readonly attributes: readonly SpatialShaderAttribute[];
   private readonly _lifetime = { destroyed: false };
 
   public constructor(options: SpatialShaderOptions) {
@@ -44,6 +54,26 @@ export class SpatialShader {
     this.castShadow = options.castShadow ?? false;
     this.weighted = options.weighted ?? false;
     this.label = options.label ?? 'spatial-custom';
+    const locations = new Set<number>();
+    this.attributes = Object.freeze(
+      (options.attributes ?? []).map(attribute => {
+        if (
+          !Number.isInteger(attribute.location) ||
+          attribute.location < 5 ||
+          attribute.location > 15 ||
+          locations.has(attribute.location) ||
+          ![1, 2, 3, 4].includes(attribute.components) ||
+          (attribute.defaultValue?.length ?? 0) > attribute.components ||
+          attribute.defaultValue?.some(value => !Number.isFinite(Math.fround(value))) === true
+        ) {
+          throw new RangeError('SpatialShader optional attributes require unique locations 5..15 and finite matching defaults.');
+        }
+
+        locations.add(attribute.location);
+
+        return Object.freeze({ ...attribute, defaultValue: Object.freeze([...(attribute.defaultValue ?? [])]) });
+      }),
+    );
     Object.freeze(this);
   }
 

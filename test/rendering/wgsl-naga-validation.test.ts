@@ -72,6 +72,7 @@ import { densityMediumShaderSources } from './densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from './gpuGraphicsStrokeShaderSources';
 import { particleWgslShaderSources } from './particleShaderSources';
 import { particleTransitionShaderSources } from './particleTransitionShaderSources';
+import { spatialContentShaderSources } from './spatialContentShaderSources';
 import { particleFieldShaderSources, vfxShaderSources } from './vfxShaderSources';
 
 // Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
@@ -92,6 +93,7 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['WebGpuMeshRenderer (default)', meshShaderSource],
   ['WebGpuMeshRenderer (instanced)', instancedMeshShaderSource],
   ['WebGpuSpatialRenderer (scene, shadows and weighted transparency)', spatialShaderSources.gpu],
+  ...spatialContentShaderSources.map(({ name, wgsl }): readonly [string, string] => [`WebGpuSpatialRenderer (${name})`, wgsl]),
   ['WebGpuSpatialRenderer (viewport clear)', spatialViewportClearWgsl],
   ['WebGpuSpatialRenderer (weighted composite)', spatialCompositeWgsl],
   ['WebGpuSpatialVisibility (reset and compaction)', spatialVisibilityWgsl],
