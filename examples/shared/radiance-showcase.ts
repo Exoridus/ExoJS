@@ -313,7 +313,11 @@ export class RadianceRoomsNextScene extends Scene {
         this.lighting.debug = values.debug === 'lit' ? null : values.debug;
       },
     });
-    this.inputs.onTrigger(Keyboard.Space, toggleMotion);
+    this.inputs.onStart(Keyboard.Space, () => {
+      if (this.app.interaction.focused !== panel.actions['Play / Pause']) {
+        toggleMotion();
+      }
+    });
     this.app.backend.setGpuTimingEnabled(true);
     let nextStatus = 0;
     this.systems.add({
