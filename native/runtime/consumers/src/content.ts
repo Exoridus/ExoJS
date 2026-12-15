@@ -3,6 +3,10 @@ import type { DesktopRuntime } from '@codexo/exojs-runtime-contracts';
 import { recordFeature } from './telemetry.ts';
 
 export const ioSamples = {
+  profile: 'functional-byte-verification',
+  comparisonOrder: 'browser sequential, native sequential, native concurrent batches',
+  cacheState: 'uncontrolled OS cache; HTTP responses bypass browser cache',
+  bytesPerRead: 4096,
   fileBytes: 0,
   nativeRangeMs: [] as number[],
   browserRangeMs: [] as number[],

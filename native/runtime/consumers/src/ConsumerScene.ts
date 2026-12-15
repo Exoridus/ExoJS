@@ -5,8 +5,12 @@ import { runOptions, telemetry } from './telemetry.ts';
 export class ConsumerScene extends Scene {
   protected elapsed = 0;
 
+  public override async load(): Promise<void> {
+    await this.loader.load({ type: 'font', source: './assets/font.ttf', family: 'Kenney Future' });
+  }
+
   public override update(delta: Seconds): void {
-    if (!telemetry.ready) {
+    if (!telemetry.ready || !telemetry.measurementStarted) {
       return;
     }
 

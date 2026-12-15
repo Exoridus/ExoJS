@@ -21,6 +21,7 @@ export const runOptions = {
   population: boundedInteger('population', 4000, 1, 100000),
   fixedSimulation: query.get('deterministic') !== '0',
   freezeAfterSamples: query.get('freezeAfterSamples') === '1',
+  manualStart: query.get('manualStart') === '1',
   pixelRatio: boundedInteger('dpr', 1, 1, 4),
 };
 
@@ -50,10 +51,24 @@ export const telemetry = {
   gpuTimingAvailable: false,
   gpuTimingLastMs: null as number | null,
   ready: false,
+  measurementStarted: !runOptions.manualStart,
   complete: false,
   destroyed: false,
   frozen: false,
   readyFrameCount: 0,
+  gpuLifecycle: { webglLosses: 0, webglRestorations: 0, webgpuLosses: 0 },
+  input: {
+    keyDown: 0,
+    keyUp: 0,
+    pointerDown: 0,
+    pointerUp: 0,
+    pointerMove: 0,
+    wheel: 0,
+    gamepadConnected: 0,
+    gamepadDisconnected: 0,
+    gamepadButton: 0,
+    gamepadAxis: 0,
+  },
 };
 
 export const recordFeature = (name: string, status: FeatureCheck['status'], detail: string): void => {
@@ -88,6 +103,7 @@ export class MeasuredBrowserPlatform extends BrowserPlatform {
   private frames = 0;
   private samples = 0;
   private previousTimestamp: number | null = null;
+  private simulationStartTimestamp: number | null = null;
   private readonly callbackMs = new Float64Array(runOptions.samples);
   private readonly engineMs = new Float64Array(runOptions.samples);
   private readonly updateMs = new Float64Array(runOptions.samples);
@@ -106,6 +122,15 @@ export class MeasuredBrowserPlatform extends BrowserPlatform {
     telemetry.frozen = true;
   }
 
+  /** Begins a manual window once; repeated calls never reset collected work. */
+  public startMeasurement(): void {
+    if (!telemetry.ready || telemetry.frozen || telemetry.destroyed) {
+      throw new Error('The application must be ready and running before starting measurement.');
+    }
+
+    telemetry.measurementStarted = true;
+  }
+
   public override requestFrame(callback: (timestamp: number) => void): number {
     return super.requestFrame(timestamp => {
       if (telemetry.frozen) {
@@ -113,7 +138,17 @@ export class MeasuredBrowserPlatform extends BrowserPlatform {
       }
 
       const start = performance.now();
-      const simulationTimestamp = runOptions.fixedSimulation ? (telemetry.ready ? (this.frames + 1) * (1000 / 60) : 0) : timestamp;
+      const measuring = telemetry.ready && telemetry.measurementStarted;
+
+      if (measuring && this.simulationStartTimestamp === null) {
+        this.simulationStartTimestamp = timestamp;
+      }
+
+      const simulationTimestamp = !measuring
+        ? 0
+        : runOptions.fixedSimulation
+          ? (this.frames + 1) * (1000 / 60)
+          : timestamp - this.simulationStartTimestamp! + 1000 / 60;
 
       try {
         callback(simulationTimestamp);
@@ -132,7 +167,7 @@ export class MeasuredBrowserPlatform extends BrowserPlatform {
           telemetry.pendingInputTimestamp = null;
         }
 
-        if (telemetry.ready && this.frames++ >= runOptions.warmup && this.samples < runOptions.samples) {
+        if (measuring && this.frames++ >= runOptions.warmup && this.samples < runOptions.samples) {
           const index = this.samples++;
           const stats = this.app!.backend.stats;
           this.callbackMs[index] = end - start;
@@ -185,7 +220,7 @@ export class MeasuredBrowserPlatform extends BrowserPlatform {
         engineAccountedGpuBytes: 'Engine resource accounting; not driver VRAM or total GPU process memory.',
         simulation: runOptions.fixedSimulation
           ? 'Fixed 60 Hz simulation timestamps for matched workloads; CPU timings and RAF cadence use real monotonic time.'
-          : 'Native browser callback timestamps drive simulation.',
+          : 'Browser callback timestamp intervals drive simulation after a zero-time readiness gate.',
       },
     };
   }

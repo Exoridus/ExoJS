@@ -6,6 +6,7 @@ export interface ConsumerSnapshot {
   features: { name: string; status: 'pass' | 'fail' | 'unsupported'; detail?: string }[];
   backendObserved: string;
   backendRequested: string;
+  backendHealth: { deviceLost: boolean; contextLost: boolean };
   adapter?: {
     source?: string;
     vendor?: string;
@@ -83,8 +84,21 @@ export const summarizeConsumer = (snapshot: ConsumerSnapshot) => {
   if (snapshot.complete !== true || snapshot.errors?.length !== 0 || snapshot.features?.some(check => check.status === 'fail')) {
     throw new Error('An incomplete or failed workload cannot contribute performance results.');
   }
-  if (!Array.isArray(snapshot.metrics?.drawCalls) || !snapshot.metrics.drawCalls.some(value => value > 0)) {
-    throw new Error('A completed workload without actual draw calls cannot contribute rendering results.');
+  if (snapshot.backendHealth?.deviceLost !== false || snapshot.backendHealth?.contextLost !== false) {
+    throw new Error('A lost or unverified renderer cannot contribute performance results.');
+  }
+  if (
+    !Array.isArray(snapshot.metrics?.drawCalls) ||
+    snapshot.metrics.drawCalls.length === 0 ||
+    !snapshot.metrics.drawCalls.every(value => value > 0)
+  ) {
+    throw new Error('Every sampled frame must contain actual draw calls.');
+  }
+  if (
+    snapshot.metrics.callbackCpuMs.length !== snapshot.metrics.drawCalls.length ||
+    snapshot.metrics.rafCadenceMs.length !== snapshot.metrics.drawCalls.length
+  ) {
+    throw new Error('Rendering and timing sample counts differ.');
   }
 
   const metrics: Record<string, ReturnType<typeof summarizeSamples>> = {};

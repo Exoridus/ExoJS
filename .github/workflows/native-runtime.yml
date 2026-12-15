@@ -80,6 +80,7 @@ jobs:
           & .workspace/runtime/windows/${{ matrix.configuration }}/exo-runtime.exe --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Stage host and redistribution notices
+        id: stage-host
         if: matrix.configuration == 'Release'
         shell: pwsh
         run: |
@@ -87,8 +88,30 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git rev-parse HEAD | Set-Content .workspace/runtime/host-windows-x64/source-commit.txt
           Get-ChildItem .workspace/runtime/host-windows-x64 -Recurse -File | Get-FileHash -Algorithm SHA256 | ConvertTo-Json | Set-Content .workspace/runtime/host-windows-x64/sha256.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: matrix.configuration == 'Release'
+        with:
+          node-version-file: .nvmrc
+      - name: Execute the actual Windows host with pinned local content
+        if: matrix.configuration == 'Release'
+        shell: pwsh
+        run: |
+          ./native/runtime/tools/acquire-runtime.ps1 -Destination .workspace/runtime/windows-smoke/runtime
+          node --experimental-strip-types native/runtime/tools/windows-smoke.ts --host .workspace/runtime/host-windows-x64/exo-runtime.exe --runtime .workspace/runtime/windows-smoke/runtime --output .workspace/runtime/windows-smoke
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.configuration == 'Release'
+        with:
+          name: exo-runtime-windows-smoke
+          path: |
+            .workspace/runtime/windows-smoke/*.json
+            .workspace/runtime/windows-smoke/*.jsonl
+            .workspace/runtime/windows-smoke/*.log
+            .workspace/runtime/windows-smoke/*.png
+          retention-days: 14
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && steps.stage-host.outcome == 'success'
         with:
           name: exo-runtime-windows-x64-host
           path: .workspace/runtime/host-windows-x64

@@ -11,6 +11,7 @@ const snapshot = (): ConsumerSnapshot => ({
   features: [],
   backendRequested: 'webgpu',
   backendObserved: 'webgpu',
+  backendHealth: { deviceLost: false, contextLost: false },
   adapter: { source: 'actual-engine-webgpu-device', vendor: 'NVIDIA', description: 'NVIDIA GeForce RTX 5070 Ti', fallback: false },
   metrics: { callbackCpuMs: [1, 2, 60], rafCadenceMs: [16, 16, 48], drawCalls: [4, 4, 4] },
 });
@@ -64,6 +65,7 @@ test('failed or incomplete consumers never contribute timing statistics', () => 
   assert.equal(summary.rafIntervalsOverOneAndHalfMedian, 1);
   assert.match(summary.presentationClaim, /No visible presentation/u);
   assert.throws(() => summarizeConsumer({ ...valid, complete: false }));
+  assert.throws(() => summarizeConsumer({ ...valid, backendHealth: { deviceLost: true, contextLost: false } }));
   assert.throws(() => summarizeConsumer({ ...valid, metrics: { ...valid.metrics, drawCalls: [0, 0, 0] } }));
   assert.throws(() => summarizeConsumer({ ...valid, errors: ['GPU lost'] }));
   assert.throws(() => summarizeConsumer({ ...valid, features: [{ name: 'Blob AudioWorklet', status: 'fail' }] }));

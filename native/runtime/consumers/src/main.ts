@@ -82,6 +82,21 @@ const app = new Application({
 });
 platform.app = app;
 app.onError.add(error => showError(error));
+const countInput =
+  (name: keyof typeof telemetry.input): (() => void) =>
+  () => {
+    telemetry.input[name] = Math.min(1_000_000_000, telemetry.input[name] + 1);
+  };
+app.input.onKeyDown.add(countInput('keyDown'));
+app.input.onKeyUp.add(countInput('keyUp'));
+app.input.onPointerDown.add(countInput('pointerDown'));
+app.input.onPointerUp.add(countInput('pointerUp'));
+app.input.onPointerMove.add(countInput('pointerMove'));
+app.input.onMouseWheel.add(countInput('wheel'));
+app.input.onGamepadConnected.add(countInput('gamepadConnected'));
+app.input.onGamepadDisconnected.add(countInput('gamepadDisconnected'));
+app.input.onAnyGamepadButtonDown.add(countInput('gamepadButton'));
+app.input.onAnyGamepadAxisChange.add(countInput('gamepadAxis'));
 await app.start(MainScene);
 await platform.initialFrame;
 telemetry.startup.applicationStartedMs = performance.now();
@@ -227,6 +242,7 @@ if (media.readyState >= HTMLMediaElement.HAVE_METADATA) {
 telemetry.startup.interactiveMs = performance.now();
 telemetry.ready = true;
 status.textContent = 'Application running. Use the controls to qualify audio, input and native storage.';
+let injectedContextLoss: WEBGL_lose_context | null = null;
 
 (globalThis as typeof globalThis & { __EXO_CONSUMER__?: unknown }).__EXO_CONSUMER__ = {
   snapshot: () => ({
@@ -244,5 +260,30 @@ status.textContent = 'Application running. Use the controls to qualify audio, in
     return telemetry.complete;
   },
   freeze: () => platform.freeze(),
+  startMeasurement: () => platform.startMeasurement(),
+  injectGpuLoss: (): void => {
+    if (destroyed) {
+      throw new Error('Cannot inject GPU loss after application teardown.');
+    }
+
+    if (app.backend.backendType === 'webgpu') {
+      (app.backend as WebGpuBackend).device.destroy();
+    } else {
+      injectedContextLoss = (app.backend as WebGl2Backend).context.getExtension('WEBGL_lose_context');
+
+      if (injectedContextLoss === null) {
+        throw new Error('WEBGL_lose_context is unavailable.');
+      }
+
+      injectedContextLoss.loseContext();
+    }
+  },
+  restoreWebGlContext: (): void => {
+    if (injectedContextLoss === null || destroyed) {
+      throw new Error('No restorable injected WebGL loss is pending.');
+    }
+
+    injectedContextLoss.restoreContext();
+  },
   destroy,
 };

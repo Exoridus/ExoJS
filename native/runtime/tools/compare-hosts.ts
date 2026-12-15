@@ -32,7 +32,9 @@ interface Configuration {
   presentmon?: string;
 }
 declare global {
-  var __EXO_CONSUMER__: { ready: boolean; complete: boolean; snapshot(): ConsumerSnapshot; destroy(): Promise<void> } | undefined;
+  var __EXO_CONSUMER__:
+    | { ready: boolean; complete: boolean; snapshot(): ConsumerSnapshot; destroy(): Promise<void>; startMeasurement(): void }
+    | undefined;
   var __EXO_DESKTOP__: { endpoint: string } | undefined;
 }
 interface CellResult {
@@ -210,6 +212,7 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
           warmup: String(config.warmup ?? 180),
           samples: String(config.samples ?? 600),
           deterministic: '1',
+          manualStart: '1',
           freezeAfterSamples: measurement === 'visual' ? '1' : '0',
           population: String(config.population ?? 4000),
           dpr: '1',
@@ -390,6 +393,8 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
             appendLog(presentmon, join(cell, 'presentmon.log'));
           }
 
+          await page.evaluate(() => globalThis.__EXO_CONSUMER__!.startMeasurement());
+          result.measurementStartedObservedMs = performance.now() - started;
           await page.waitForFunction(() => globalThis.__EXO_CONSUMER__?.complete === true, null, { timeout: 120000 });
           result.snapshot = await page.evaluate(() => globalThis.__EXO_CONSUMER__!.snapshot());
           result.admission = admitPhysicalAdapter(result.snapshot, config.expectedAdapter ?? 'RTX 5070 Ti');

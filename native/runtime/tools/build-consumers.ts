@@ -147,7 +147,7 @@ export const buildConsumers = async ({ out = path.join(root, '.workspace/runtime
   await writeFile(path.join(output, 'consumer-build.json'), `${JSON.stringify(buildInfo, null, 2)}\n`);
   await writeFile(
     path.join(content, 'THIRD_PARTY_NOTICES.txt'),
-    'Kenney Future font: Kenney (kenney.nl), CC0-1.0. https://kenney.nl/assets/kenney-fonts\nSee assets/font-LICENSE.txt.\nThe ExoJS engine is MIT licensed; see the repository LICENSE.\nThe SVG, generated tone, WASM and byte fixture are authored qualification content.\n',
+    'Kenney Future font: Kenney (kenney.nl), CC0-1.0. https://kenney.nl/assets/kenney-fonts\nSee assets/font-LICENSE.txt.\nThe ExoJS engine is MIT licensed; see the repository LICENSE.\nThe SVG, generated PNG, tone, WASM and byte fixture are authored qualification content.\n',
   );
   await copyFile(path.join(root, 'LICENSE'), path.join(content, 'ExoJS-LICENSE.txt'));
 

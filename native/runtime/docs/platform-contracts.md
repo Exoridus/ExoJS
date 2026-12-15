@@ -88,6 +88,10 @@ A source is a rooted URL plus a size snapshot. Each request owns its native resp
 
 `writeFile()` replaces a single bounded file through the native atomic-write operation. This is not a multi-file transaction, cloud synchronization or a power-loss durability claim. Save formats and recovery policy remain application responsibilities. There is no arbitrary absolute-path access, native `eval`, process launch, shell API or general dynamic plugin loader.
 
+On Windows, publication uses a same-directory temporary file, an explicit data flush and `SetFileInformationByHandle(FileRenameInfoEx)` with replacement and POSIX semantics. That operation preserves already-open native read handles while subsequent opens select the replacement. `FILE_SHARE_DELETE` alone does not provide this replacement behavior through legacy `MoveFileEx`; see Microsoft's [rename contract](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information) and [Win32 rename structure](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info). This is a per-native-handle guarantee, not an immutable snapshot across several requests made through one TypeScript source.
+
+Writable application storage targets a local NTFS volume on the qualified Windows version. The underlying filesystem must accept the requested rename semantics; an unsupported operation fails instead of degrading into delete-then-copy publication. FAT/exFAT, network shares, redirected profiles, filter-backed storage and ReFS are not admitted by the NTFS test result. Qualify an additional filesystem explicitly before advertising it. Flushing file data does not establish a general power-loss guarantee for directory metadata, storage hardware or multiple save files.
+
 ## Storage ownership
 
 | Data                                    | Ownership and default policy                                                                |

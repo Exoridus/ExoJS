@@ -83,6 +83,7 @@ main {
 }
 canvas {
   width: 100%;
+  max-width: 100%;
   max-height: calc(100vh - 100px);
   object-fit: contain;
   outline: none;

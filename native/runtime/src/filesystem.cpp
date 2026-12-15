@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <limits>
 #include <utility>
 
@@ -56,11 +57,12 @@ private:
     HANDLE value_;
 };
 
-[[noreturn]] void io_error() {
+[[noreturn]] void io_error(std::string_view operation = "file operation") {
     const auto code = GetLastError();
-    if (code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND) throw Error(404, "not_found", "File does not exist");
-    if (code == ERROR_ACCESS_DENIED || code == ERROR_SHARING_VIOLATION) throw Error(403, "access_denied", "File access is denied");
-    throw Error(500, "io_error", "Native file operation failed");
+    const auto detail = " (" + std::string(operation) + ", Win32 " + std::to_string(code) + ")";
+    if (code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND) throw Error(404, "not_found", "File does not exist" + detail);
+    if (code == ERROR_ACCESS_DENIED || code == ERROR_SHARING_VIOLATION) throw Error(403, "access_denied", "File access is denied" + detail);
+    throw Error(500, "io_error", "Native file operation failed" + detail);
 }
 
 std::filesystem::path handle_path(HANDLE file) {
@@ -83,10 +85,10 @@ void verify_handle(HANDLE file, bool directory) {
 }
 
 Handle open_directory(const std::filesystem::path& path) {
-    Handle directory(CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY,
+    Handle directory(CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES | FILE_TRAVERSE,
         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
-    if (directory.get() == INVALID_HANDLE_VALUE) io_error();
+    if (directory.get() == INVALID_HANDLE_VALUE) io_error("open directory");
     verify_handle(directory.get(), true);
     return directory;
 }
@@ -273,9 +275,10 @@ void FileRoot::write_atomic(std::string_view relative, std::span<const std::byte
         throw Error(403, "unsafe_path", "Cannot replace a link or directory");
     bool committed = false;
     try {
+        Handle rename_handle;
         {
-            Handle file(CreateFileW(temp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
-            if (file.get() == INVALID_HANDLE_VALUE) io_error();
+            Handle file(CreateFileW(temp.c_str(), GENERIC_WRITE, FILE_SHARE_DELETE, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
+            if (file.get() == INVALID_HANDLE_VALUE) io_error("create replacement file");
             std::size_t written = 0;
             while (written < bytes.size()) {
                 cancelled(stop);
@@ -283,10 +286,27 @@ void FileRoot::write_atomic(std::string_view relative, std::span<const std::byte
                 if (!WriteFile(file.get(), bytes.data() + written, static_cast<DWORD>(std::min<std::size_t>(64 * 1024, bytes.size() - written)), &count, nullptr) || count == 0) io_error();
                 written += count;
             }
-            if (!FlushFileBuffers(file.get())) io_error();
+            if (!FlushFileBuffers(file.get())) io_error("flush replacement file");
+            // Reopen the same kernel file object, not its temporary pathname.
+            // Close WRITE access before publication so new readers need not
+            // admit in-place writes or encounter a transient sharing failure.
+            rename_handle = Handle(ReOpenFile(file.get(), DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0));
+            if (rename_handle.get() == INVALID_HANDLE_VALUE) io_error("prepare atomic replacement");
         }
         cancelled(stop);
-        if (!MoveFileExW(temp.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) io_error();
+        // Legacy MoveFileEx replacement rejects an open destination even
+        // when its readers share DELETE. POSIX rename semantics preserve
+        // their old file objects while subsequent opens see the new one.
+        // Ancestor handles still deny DELETE and pin the validated path.
+        const auto& filename = target.native();
+        const auto name_bytes = filename.size() * sizeof(wchar_t);
+        std::vector<std::byte> storage(sizeof(FILE_RENAME_INFO) + name_bytes);
+        auto* rename = reinterpret_cast<FILE_RENAME_INFO*>(storage.data());
+        rename->Flags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+        rename->RootDirectory = nullptr;
+        rename->FileNameLength = static_cast<DWORD>(name_bytes);
+        std::memcpy(rename->FileName, filename.data(), name_bytes);
+        if (!SetFileInformationByHandle(rename_handle.get(), FileRenameInfoEx, rename, static_cast<DWORD>(storage.size()))) io_error("atomic replacement");
         committed = true;
     } catch (...) {
         if (!committed) DeleteFileW(temp.c_str());

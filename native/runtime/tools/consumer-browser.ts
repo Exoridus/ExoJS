@@ -30,6 +30,7 @@ interface ConsumerSurface {
   complete: boolean;
   snapshot(): ConsumerSnapshot;
   destroy(): Promise<void>;
+  startMeasurement(): void;
 }
 interface RunOptions {
   out?: string;
@@ -39,6 +40,7 @@ interface RunOptions {
   samples?: string;
   warmup?: string;
   software?: boolean;
+  'software-vulkan'?: boolean;
   capture?: boolean;
   headed?: boolean;
   manifest?: string;
@@ -49,6 +51,7 @@ interface RunOptions {
   population?: string;
   dpr?: string;
   'freeze-after-samples'?: boolean;
+  'manual-start'?: boolean;
 }
 interface QualificationCell {
   label: string;
@@ -240,6 +243,10 @@ export const runConsumers = async (options: RunOptions = {}) => {
   const samples = Number(options.samples ?? 120);
   const warmup = Number(options.warmup ?? 30);
 
+  if (options['software-vulkan'] && (!options.software || backends.length !== 1 || backends[0] !== 'webgpu')) {
+    throw new Error('--software-vulkan requires --software --backend webgpu; keep this canvas diagnostic separate from other profiles.');
+  }
+
   if (
     !backends.every(backend => ['webgl2', 'webgpu'].includes(backend)) ||
     !fixtures.every(fixture => ['minimal', 'advanced2d', 'spatial', 'vfx', 'content'].includes(fixture)) ||
@@ -286,11 +293,35 @@ export const runConsumers = async (options: RunOptions = {}) => {
   let session: CDPSession | undefined;
 
   try {
+    const [commit, changes] = await Promise.all([
+      exec('git', ['rev-parse', 'HEAD'], { cwd: root }),
+      exec('git', ['status', '--porcelain'], { cwd: root }),
+    ]);
+    record.harnessSource = { sourceCommit: commit.stdout.trim(), dirty: changes.stdout.trim().length !== 0 };
     let base = options.url;
 
     if (base === undefined) {
       const manifest = path.resolve(options.manifest ?? path.join(root, '.workspace/runtime/consumer/application.json'));
       const executable = path.resolve(options.server ?? path.join(root, '.workspace/runtime/build/exo-runtime-test-server'));
+      const manifestBytes = await readFile(manifest);
+      const receiptPath = path.join(path.dirname(manifest), 'consumer-build.json');
+      const receiptBytes = await readFile(receiptPath).catch(() => null);
+      const receipt = receiptBytes === null ? null : JSON.parse(receiptBytes.toString('utf8'));
+      record.applicationBuild = {
+        manifest,
+        manifestSha256: createHash('sha256').update(manifestBytes).digest('hex'),
+        receipt:
+          receiptBytes === null
+            ? null
+            : {
+                file: receiptPath,
+                sha256: createHash('sha256').update(receiptBytes).digest('hex'),
+                sourceCommit: receipt.sourceCommit,
+                dirty: receipt.dirty,
+                engineIdentity: receipt.engineIdentity,
+                profile: receipt.profile,
+              },
+      };
       server = await startResourceServer(executable, manifest, path.join(output, 'user-data'), path.join(output, 'native-server.log'));
       base = `${server.ready.origin}/index.html`;
       record.nativeResourceService = server.ready;
@@ -299,6 +330,11 @@ export const runConsumers = async (options: RunOptions = {}) => {
     const args = options.software
       ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist']
       : [];
+
+    if (options['software-vulkan']) {
+      // Reuses the separately qualified ExoJS VFX canvas-presentation recipe.
+      args.push('--use-vulkan=swiftshader', '--enable-features=Vulkan');
+    }
     record.requestedBrowserFlags = args;
     const preservedDefaults = [
       '--disable-background-timer-throttling',
@@ -391,6 +427,7 @@ export const runConsumers = async (options: RunOptions = {}) => {
             population: options.population ?? '4000',
             deterministic: '1',
             freezeAfterSamples: options['freeze-after-samples'] ? '1' : '0',
+            manualStart: options['manual-start'] ? '1' : '0',
             dpr: options.dpr ?? '1',
           }).toString();
           const navigationStart = performance.now();
@@ -404,6 +441,23 @@ export const runConsumers = async (options: RunOptions = {}) => {
             );
             cell.navigationToReadyMs = performance.now() - navigationStart;
             cell.memoryAtReady = await processTree(session, server?.child.pid);
+
+            if (options['manual-start']) {
+              cell.manualGate = await page.evaluate(async () => {
+                const consumer = (globalThis as unknown as { __EXO_CONSUMER__: ConsumerSurface }).__EXO_CONSUMER__;
+                await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+                const before = consumer.snapshot();
+
+                if (before.readyFrameCount !== 0 || before.measurementStarted !== false || before.metrics.callbackCpuMs.length !== 0) {
+                  throw new Error('Manual measurement advanced before the explicit start command.');
+                }
+
+                consumer.startMeasurement();
+                consumer.startMeasurement();
+
+                return { beforeFrameCount: before.readyFrameCount, started: consumer.snapshot().measurementStarted };
+              });
+            }
             await page.waitForFunction(
               () => (globalThis as unknown as { __EXO_CONSUMER__: ConsumerSurface }).__EXO_CONSUMER__?.complete === true,
               undefined,
@@ -457,7 +511,12 @@ export const runConsumers = async (options: RunOptions = {}) => {
             if (options.capture && repetition === 0) {
               const filename = `${label}.png`;
               const screenshot = await page.screenshot({ path: path.join(output, filename), fullPage: true });
-              cell.capture = { file: filename, sha256: createHash('sha256').update(screenshot).digest('hex'), frameExact: false };
+              cell.capture = {
+                file: filename,
+                sha256: createHash('sha256').update(screenshot).digest('hex'),
+                frameExact: cell.raw.frozen === true && cell.raw.readyFrameCount === warmup + samples,
+                readyFrameCount: cell.afterInteraction.readyFrameCount,
+              };
             }
 
             await page.evaluate(() => (globalThis as unknown as { __EXO_CONSUMER__: ConsumerSurface }).__EXO_CONSUMER__.destroy());
@@ -489,6 +548,17 @@ export const runConsumers = async (options: RunOptions = {}) => {
 
             if (ownContext) {
               await context.close();
+
+              const videoPath = await page.video()?.path();
+
+              if (videoPath !== undefined) {
+                cell.video = {
+                  file: path.relative(output, videoPath),
+                  sha256: createHash('sha256')
+                    .update(await readFile(videoPath))
+                    .digest('hex'),
+                };
+              }
             }
 
             await writeFile(path.join(output, `${label}.json`), `${JSON.stringify(cell, null, 2)}\n`);
@@ -527,7 +597,7 @@ if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLTo
   for (let index = 0; index < values.length; index++) {
     const flag = values[index];
 
-    if (['--software', '--capture', '--headed', '--freeze-after-samples'].includes(flag)) {
+    if (['--software', '--software-vulkan', '--capture', '--headed', '--freeze-after-samples', '--manual-start'].includes(flag)) {
       options[flag.slice(2)] = true;
     } else if (
       [

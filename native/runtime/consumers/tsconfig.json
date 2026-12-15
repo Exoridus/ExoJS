@@ -18,6 +18,5 @@
       "@codexo/exojs/vfx": ["../../../dist/esm/vfx/index.d.ts"]
     }
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/audio-worklet.ts", "src/worker.ts"]
+  "include": ["src/**/*.ts"]
 }

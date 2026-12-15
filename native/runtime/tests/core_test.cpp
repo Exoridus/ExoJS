@@ -127,6 +127,26 @@ int main() {
             }));
             for (auto& write : writes) write.get();
             for (int i = 0; i < 8; ++i) expect(read(saves.open("parallel/" + std::to_string(i) + ".dat")) == "complete", "Concurrent atomic writes");
+            const std::string first_version(4096, 'A');
+            const std::string second_version(4096, 'B');
+            saves.write_atomic("slot/live.bin", bytes(first_version));
+            std::promise<void> start;
+            const auto ready = start.get_future().share();
+            auto publishing = std::async(std::launch::async, [&] {
+                ready.wait();
+                for (int i = 0; i < 64; ++i) saves.write_atomic("slot/live.bin", bytes(i % 2 == 0 ? second_version : first_version));
+            });
+            auto reading = std::async(std::launch::async, [&] {
+                ready.wait();
+                for (int i = 0; i < 1024; ++i) {
+                    const auto value = read(saves.open("slot/live.bin"));
+                    if (value != first_version && value != second_version) return false;
+                }
+                return true;
+            });
+            start.set_value();
+            publishing.get();
+            expect(reading.get(), "Concurrent publication exposes complete versions without transient open failures");
             for (const auto& item : fs::recursive_directory_iterator(directory / "data/saves"))
                 expect(!item.path().filename().string().starts_with(".exo-write-"), "No abandoned temporary write");
         }
