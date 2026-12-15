@@ -43,6 +43,10 @@ describe('CI artifact and environment contract', () => {
     expect(key).toContain('inputs.browser');
     expect(key).toContain('steps.playwright-version.outputs.version');
     expect(key).not.toContain('pnpm-lock');
-    expect(setup).toContain('playwright install --with-deps');
+    expect(setup).toContain('scripts/ci/install-ubuntu-deps.sh "$APT_PACKAGES" "$BROWSER"');
+    expect(setup).toContain('playwright install "$BROWSER"');
+    const nativeSetup = readFileSync(resolve(root, 'scripts/ci/install-ubuntu-deps.sh'), 'utf8');
+    expect(nativeSetup).toContain('playwright install-deps --dry-run "$browser"');
+    expect(nativeSetup).toContain('pnpm exec playwright install-deps "$browser"');
   });
 });

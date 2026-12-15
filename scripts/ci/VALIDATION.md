@@ -8,7 +8,7 @@ Use **Re-run failed jobs** on the same run for an isolated failure. Browser down
 
 ## Browser coverage and captures
 
-Linux CI covers Chromium WebGL2 and WebGPU, as well as Firefox WebGL2. Firefox WebGPU depends on a working adapter and is informational on unsupported hosts. Safari parity is opt-in. Media, device/context recovery, and temporal assertions retain dedicated tests. Software results establish correctness and compatibility.
+Linux CI covers Chromium WebGL2 and WebGPU, as well as Firefox WebGL2. Firefox WebGPU depends on a working adapter and is informational on unsupported hosts. Safari parity is opt-in. Media, device/context recovery, and temporal assertions retain dedicated tests. Software results establish correctness and compatibility. Native lighting checks sample frames around camera cuts and light flashes. Set `EXOJS_LIGHTING_FULL_MOTION=1` for a continuous review clip.
 
 For a fixed frame on a production site build, run:
 
