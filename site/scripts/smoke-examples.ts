@@ -405,13 +405,12 @@ const captureDiagnostics = (pacePreview: boolean): void => {
 
   const requestFrame = window.requestAnimationFrame.bind(window);
 
-  const runFrameCallback = (callback: FrameRequestCallback, time: number): void => {
-    w.__SMOKE_FRAMES__!.animationFrames += 1;
-    callback(time);
-  };
-
   if (!pacePreview || window === window.top) {
-    window.requestAnimationFrame = (callback): number => requestFrame(time => runFrameCallback(callback, time));
+    window.requestAnimationFrame = (callback): number =>
+      requestFrame(time => {
+        w.__SMOKE_FRAMES__!.animationFrames += 1;
+        callback(time);
+      });
 
     return;
   }
@@ -424,34 +423,39 @@ const captureDiagnostics = (pacePreview: boolean): void => {
   let scheduledFrame: number | null = null;
   let lastFrame = -Infinity;
 
-  const dispatch = (time: number): void => {
-    if (time - lastFrame < 1_000) {
-      scheduledFrame = requestFrame(dispatch);
+  // Playwright serializes this initializer. A named function binding would
+  // make tsx emit a helper reference from outside that serialized body.
+  const pacer = {
+    dispatch(time: number): void {
+      if (time - lastFrame < 1_000) {
+        scheduledFrame = requestFrame(pacer.dispatch);
 
-      return;
-    }
+        return;
+      }
 
-    lastFrame = time;
-    scheduledFrame = null;
+      lastFrame = time;
+      scheduledFrame = null;
 
-    for (const id of [...callbacks.keys()]) {
-      const callback = callbacks.get(id);
-      callbacks.delete(id);
+      for (const id of [...callbacks.keys()]) {
+        const callback = callbacks.get(id);
+        callbacks.delete(id);
 
-      if (callback) {
-        try {
-          runFrameCallback(callback, time);
-        } catch (error) {
-          window.reportError(error);
+        if (callback) {
+          try {
+            w.__SMOKE_FRAMES__!.animationFrames += 1;
+            callback(time);
+          } catch (error) {
+            window.reportError(error);
+          }
         }
       }
-    }
+    },
   };
 
   window.requestAnimationFrame = (callback): number => {
     const id = ++nextId;
     callbacks.set(id, callback);
-    scheduledFrame ??= requestFrame(dispatch);
+    scheduledFrame ??= requestFrame(pacer.dispatch);
 
     return id;
   };
