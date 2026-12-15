@@ -150,6 +150,16 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     expect(firefox).not.toContain('webglLightingVisualTests');
   });
 
+  it('runs the local Firefox WebGL2 projects in separate processes', () => {
+    const { scripts } = JSON.parse(readFileSync(resolve(repoRoot, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(scripts['test:browser:webgl:firefox']).toBe(
+      'vitest run --project=browser-webgl-firefox && pnpm test:browser:webgl:firefox:workloads',
+    );
+    expect(scripts['test:browser:webgl:firefox:workloads']).toBe('vitest run --project=browser-webgl-firefox-workloads');
+  });
+
   it('requires its own row and JUnit inventory while preserving Core, host and job deadlines', () => {
     const plan = planCi({
       eventName: 'pull_request',
