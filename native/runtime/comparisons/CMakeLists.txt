@@ -52,4 +52,7 @@ add_custom_command(TARGET exo-cef POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CEF_ROOT}/Resources" "$<TARGET_FILE_DIR:exo-cef>"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CEF_ROOT}/Release/bootstrap.exe" "$<TARGET_FILE_DIR:exo-cef>/exo-cef.exe"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CEF_ROOT}/LICENSE.txt" "$<TARGET_FILE_DIR:exo-cef>/CEF-LICENSE.txt"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CEF_ROOT}/CREDITS.html" "$<TARGET_FILE_DIR:exo-cef>/CREDITS.html"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../notices/nlohmann-json-LICENSE.txt" "$<TARGET_FILE_DIR:exo-cef>/nlohmann-json-LICENSE.txt"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../../../LICENSE" "$<TARGET_FILE_DIR:exo-cef>/ExoJS-LICENSE.txt"
   VERBATIM)
