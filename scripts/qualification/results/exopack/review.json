@@ -301,5 +301,15 @@
       "The color threshold detects absent rendering; it is not a complete perceptual or quadrant-accuracy oracle.",
       "Software Chromium results do not qualify physical GPU hardware."
     ]
+  },
+  "cleanCheckoutTypeReview": {
+    "status": "no unresolved findings",
+    "scope": "One test-only source mapping for @codexo/exojs/exopack; no production changes.",
+    "path": "packages/exojs-cli/tsconfig.test.json",
+    "sha256": "b4eca28a259746275de08b81060690c778e069da26424f3c0c1dc7d213358a97",
+    "basis": "CI bootstrap builds tooling but not Core. The CLI test mapping matches the existing Vitest alias. CLI production tsconfig and installed consumer tsconfigs do not inherit this file.",
+    "reviewMode": "Independent read-only source/configuration review; no reviewer tests or edits.",
+    "rootVerification": "All nine typecheck commands pass. Where the host rejects the tsx CLI Unix socket, the same scripts use node --import tsx. The CLI compiler program also passes with Core dist unavailable while retaining bootstrap-built tooling declarations.",
+    "ciGate": "The main required verdict must run on the published correction; the earlier installed workflow pass is a distinct result."
   }
 }

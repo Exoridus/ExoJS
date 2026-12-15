@@ -74,3 +74,9 @@ The new workflow grants only `contents: read`, does not persist checkout credent
 The fixture server calculates its first ETag in 256 KiB streaming chunks and streams range responses. Its build output is immutable during the run; it is not the general production server. The 720-byte KTX2 fixture matches the `uastc-mips` hash in the existing independently validated KTX 4.4.2 result, and its source attribution matches the repository-authored four-quadrant PNG documentation.
 
 This delta review executes no browser workflow and does not establish a CI pass or physical-GPU qualification. Those results remain separate final-head gates.
+
+## Clean-checkout test configuration review
+
+The first complete CI run exposed an absent test-only mapping for the public ExoPack subpath. CI bootstrap builds tooling but not Core. Independent read-only review confirms that the added `@codexo/exojs/exopack` mapping in the CLI test configuration matches the existing Vitest source alias and does not enter the production build or installed-consumer configurations. No strictness, diagnostics, inputs or tests are removed. The reviewed file digest is recorded separately in the machine-readable report; the previously reviewed production and harness hashes remain unchanged.
+
+Root verification passes all nine typecheck commands, using the equivalent `node --import tsx` invocation where this host rejects the tsx CLI Unix socket. The CLI compiler program also passes while Core dist files are unavailable. These local results do not replace the main required verdict on the final published correction.

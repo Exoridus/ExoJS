@@ -18,6 +18,7 @@
     "paths": {
       "create-exo-app": ["../create-exo-app/src/scaffold.ts"],
       "@codexo/exojs": ["../../src/index.ts"],
+      "@codexo/exojs/exopack": ["../../src/exopack.ts"],
       "@codexo/exojs/formats": ["../../src/formats.ts"],
       "@codexo/exojs/skeleton/formats": ["../exojs-skeleton/src/formats.ts"],
       "@codexo/exojs-tiled/formats": ["../exojs-tiled/src/formats.ts"],
