@@ -19,6 +19,37 @@ void main() {
 `;
 
 describe('WebGL2 ShaderFilter context restoration', () => {
+  test('reconnects the same filter after its backend owner is replaced', async ({ onTestFinished }) => {
+    let backend = await createWebGl2TestBackend(8);
+    const input = new RenderTexture(8, 8);
+    const output = new RenderTexture(8, 8);
+    const filter = new ShaderFilter({ glsl: { fragment: identityFragment } });
+
+    onTestFinished(() => {
+      filter.destroy();
+      backend.setRenderTarget(null);
+      input.destroy();
+      output.destroy();
+      backend.destroy();
+    });
+
+    for (const [index, color] of [new Color(200, 100, 40), new Color(40, 100, 200)].entries()) {
+      if (index > 0) {
+        backend.destroy();
+        backend = await createWebGl2TestBackend(8);
+      }
+
+      backend.setRenderTarget(input).clear(color);
+      const expected = readWebGl2Pixel(backend, 4, 4);
+
+      expect(expected[3]).toBe(255);
+      filter.apply(backend, input, output);
+      backend.setRenderTarget(output);
+      expectPixelNear(readWebGl2Pixel(backend, 4, 4), expected, 1);
+      expect(backend.context.getError()).toBe(backend.context.NO_ERROR);
+    }
+  });
+
   test('rebuilds the same filter across two real context restores', async ({ onTestFinished }) => {
     const backend = await createWebGl2TestBackend(8);
     const input = new RenderTexture(8, 8);
