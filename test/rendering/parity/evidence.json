@@ -3,12 +3,14 @@
     "chromium": {
       "measuredAt": "2026-12-15",
       "commit": "5895386e1",
-      "platform": "win32"
+      "platform": "win32",
+      "release": "0.22.0"
     },
     "firefox": {
       "measuredAt": "2026-12-15",
       "commit": "5895386e1",
-      "platform": "win32"
+      "platform": "win32",
+      "release": "0.22.0"
     },
     "webkit": {
       "measuredAt": "2026-09-22",
