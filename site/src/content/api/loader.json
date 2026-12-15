@@ -6,10 +6,10 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 40,
+  "memberCount": 43,
   "counts": {
     "constructors": 1,
-    "methods": 27,
+    "methods": 30,
     "properties": 3,
     "events": 9
   },
@@ -134,7 +134,7 @@
         },
         {
           "name": "cacheSource",
-          "signature": "cacheSource(descriptor: D & ValidatedAssetDescriptor<D>, options?: { signal?: AbortSignal }): Promise<void>",
+          "signature": "cacheSource(descriptor: D & ValidatedAssetDescriptor<D>, options?: CacheAssetSourceOptions): Promise<void>",
           "signatureTokens": [
             {
               "text": "cacheSource",
@@ -193,28 +193,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "signal",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "AbortSignal",
+              "text": "CacheAssetSourceOptions",
               "kind": "type"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -249,12 +229,12 @@
             },
             {
               "name": "options",
-              "type": "{ signal?: AbortSignal }",
+              "type": "CacheAssetSourceOptions",
               "optional": true
             }
           ],
           "returnType": "Promise<void>",
-          "description": "Acquires an asset's SOURCE and lets the cache keep it, without building the asset. This is how an application fills a persistent cache ahead of time - before a level, before going offline, on a fast connection - for assets it does not want resident yet. Nothing is constructed, nothing is claimed, and nothing stays in memory: what remains afterwards is a cache record, which a later load() of the same asset finds because both derive the same source identity from the same descriptor. Whether a hit is served from the cache or the network comes down to the route's policy, exactly as it does for a load. A cached source is not re-fetched. This is the explicit acquisition, so it applies to streamed media too: an ordinary music or video descriptor is fetched in full and persisted as a blob here, while a plain load() of that same descriptor keeps streaming for as long as the network is available. A type built entirely from other assets has no source of its own to acquire, and rejects saying so."
+          "description": "Acquires an asset's SOURCE and lets the cache keep it, without building the asset. This is how an application fills a persistent cache ahead of time - before a level, before going offline, on a fast connection - for assets it does not want resident yet. Nothing is constructed, nothing is claimed, and nothing stays in memory: what remains afterwards is a cache record, which a later load() of the same asset finds because both derive the same source identity from the same descriptor. Whether a hit is served from the cache or the network comes down to the route's policy, exactly as it does for a load. A cached source is not re-fetched. This is the explicit acquisition, so it applies to streamed media too: an ordinary music or video descriptor is fetched in full and persisted as a blob here, while a plain load() of that same descriptor keeps streaming for as long as the network is available. A type built entirely from other assets has no source of its own to acquire, and rejects saying so. Mounted packs warm their verified storage blocks without assembling the complete asset. dependencies: true follows embedded dependency metadata across mounted packs with bounded concurrency, without creating claims."
         },
         {
           "name": "createScope",
@@ -1218,6 +1198,102 @@
         },
         {
           "name": "load",
+          "signature": "load(path: Path, options?: LoadOptions): LoadingQueue<ProjectAssetMap[Path]>",
+          "signatureTokens": [
+            {
+              "text": "load",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Path",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LoadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LoadingQueue",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ProjectAssetMap",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Path",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "Path",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "LoadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "LoadingQueue<ProjectAssetMap[Path]>",
+          "description": "Loads one asset or a group of assets into application ownership and returns an awaitable queue with progress and cancellation. Accepts a path whose suffix names its type, a handle (new Texture(path), a catalog leaf), an asset descriptor ({ type: Video, source: 'intro.mp4' }; see AssetDescriptor), or an array, tuple or named object of those. A group resolves to the same shape with every entry replaced by its loaded value; a handle heals in place as well. Named groups reserve type for descriptors. An Assets catalog resolves to a new map of its finished values. In-flight and resident assets are shared: loading the same request again joins the existing fetch. Invalid input throws synchronously before any work starts; fetch and decode failures reject the queue and are also reported through onError. Claims made here last until the loader is destroyed; prefer a scene's or a child scope's load for shorter lifetimes. With priority: LoadPriority.Background the fetches go through the background queue, and a later foreground request promotes them. Background loading needs a type with a placeholder, so it rejects streamed media and other types without one."
+        },
+        {
+          "name": "load",
           "signature": "load(input: Input & ValidatedAssetLoadInput<Input>, options?: LoadOptions): LoadingQueue<LoadedAssets<Input>>",
           "signatureTokens": [
             {
@@ -1507,6 +1583,90 @@
           ],
           "returnType": "Promise<AssetManifest>",
           "description": "Read the asset manifest at url: which packs this deployment holds, and which file currently carries each of them. A pack file is named after the hash of its own bytes, so it can be cached forever and the manifest is the one URL worth re-reading. Hand the pack to loadContainer, which then checks the bytes against what the manifest states. The manifest is read straight from the network with cache: 'no-cache', outside the loader's asset cache and outside its connectivity policy: it is the one document whose whole purpose is to say what the current deployment is, so a cached or policy-suppressed answer would be worse than none. The application's fetchOptions are carried except for cache, which LoadManifestOptions.cache is the only way to change. A manifest request therefore fails offline rather than resolving from a store. Throws an AssetNetworkError when the manifest cannot be fetched, and an AssetDecodeError when it is not JSON, states a version this build does not read, or describes a pack it cannot address."
+        },
+        {
+          "name": "mount",
+          "signature": "mount(pack: AssetPack, options?: MountAssetPackOptions): Promise<void>",
+          "signatureTokens": [
+            {
+              "text": "mount",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "pack",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetPack",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MountAssetPackOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "pack",
+              "type": "AssetPack",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "MountAssetPackOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<void>",
+          "description": "Open and authenticate a pack, then make its logical assets available to ordinary load and get calls. Mounting reads no asset payloads and makes no ownership claims. Keys resolve against the base path captured by this call; the pack's own source URL is independent of that base path. Duplicate keys reject the complete mount unless collision: 'replace' is explicit. Replacement affects future acquisitions; existing owners keep their resource until release or explicit reload. Concurrent mounts register in invocation order, and mounting the same pack twice is idempotent. The loader borrows the pack. Unmounting or destroying the loader does not close it: call await pack.close() when every borrower is finished. A failed packed acquisition never falls back to an unprotected loose URL."
         },
         {
           "name": "peek",
@@ -2238,6 +2398,53 @@
           ],
           "returnType": "AssetStats",
           "description": "Read-only, detached summary of what this loader holds: ready / pending / failed counts, estimated resident bytes, the same split per asset type, and the topCount heaviest resident assets. The counterpart to inspect for callers that want totals rather than one row per asset - a debug HUD polling every frame, a memory dashboard, a regression check on how much a scene keeps resident. Aggregating here rather than over an inspect() result keeps a per-frame reader from rebuilding the whole row snapshot itself."
+        },
+        {
+          "name": "unmount",
+          "signature": "unmount(pack: AssetPack): boolean",
+          "signatureTokens": [
+            {
+              "text": "unmount",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "pack",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetPack",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "pack",
+              "type": "AssetPack",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Stop resolving new requests through this pack, restoring any earlier explicitly replaced provider. Already canonicalized acquisitions continue, and owned resources stay alive through their ordinary scopes. The borrowed pack remains open for other loaders or direct reads. Returns whether a registered or pending mount was removed. Cancelling a pending mount prevents its later registration and rejects its mount promise."
         }
       ],
       "paragraphs": [],
