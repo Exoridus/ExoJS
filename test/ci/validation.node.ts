@@ -890,7 +890,7 @@ void test('the shared lane budget is finite and preserves the longer bench timeo
   const { LANES, laneTimeoutMinutes } = await import('../../scripts/ci/lanes.ts');
   assert.equal(typeof laneTimeoutMinutes, 'function');
   assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'webgpu')!), 35);
-  assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'lighting-visual')!), 15);
+  assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'lighting-visual')!), 20);
   assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'bench')!), 30);
 });
 
@@ -1143,7 +1143,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 for (const [lane, expectedCalls, timeoutMs] of [
   ['webgl', [['test:browser:webgl'], ['test:browser:build'], ['test:browser:assets'], ['test:browser:core']], 2100000],
   ['webgpu', [['test:browser:webgpu', '--no-file-parallelism'], ['test:browser:webgpu:media']], 2100000],
-  ['lighting-visual', [['test:browser:webgl:lighting-visual'], ['test:browser:webgpu:lighting-visual']], 900000],
+  ['lighting-visual', [['test:browser:webgl:lighting-visual'], ['test:browser:webgpu:lighting-visual']], 1200000],
 ] as const) {
   void test(`CLI executes only ${lane}, passes its budget, and labels the result diagnostic`, async () => {
     const { spawnSync } = await import('node:child_process');
