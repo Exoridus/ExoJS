@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Documentation
+
+- **Record final v0.22.0 parity and changelog.**
+
 ### Changed
 
 - **BREAKING: Evolve the native 2D foundation for v0.22.** Drawables can parent nodes directly. `Camera2D` owns pose and projection. Custom renderers can use `getRenderTint()` for inherited color and opacity. Scene serialization writes version 5 and reads versions 4 and 5. ([#1286](https://github.com/Exoridus/ExoJS/pull/1286))
