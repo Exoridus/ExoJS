@@ -166,7 +166,7 @@ The default non-strict mode preserves handwritten dynamic strings. Conservative 
 
 ## Cooking, caches and extension contract
 
-The default `copy` path preserves source bytes. `json` parses and emits compact JSON using the existing native data format; it does not invent a second scene/material/animation serialization. Audio stays in its authored codec with its loop/channel/timing metadata untouched. There is no automatic lossy conversion, atlas generation, audio resampling, or mesh/skeleton redesign.
+The default `copy` path preserves source bytes. `json` validates UTF-8 and JSON syntax, then removes only whitespace outside quoted strings. Original numeric and string tokens remain intact, including negative zero, large exponents and escaped characters. It uses the existing native data format and does not invent a second scene/material/animation serialization. Audio stays in its authored codec with its loop/channel/timing metadata untouched. There is no automatic lossy conversion, atlas generation, audio resampling, or mesh/skeleton redesign.
 
 `Ktx2AssetProcessor` invokes an installed Khronos KTX Software executable, through an argument vector without a shell. PNG sources are supported; JPEG, EXR, HDR and platform-native ASTC/BCn outputs are not advertised by this adapter. Optional encoders remain build dependencies and never enter browser bundles. KTX Software licensing and installation are documented in its [official repository](https://github.com/KhronosGroup/KTX-Software) and [tool reference](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html).
 

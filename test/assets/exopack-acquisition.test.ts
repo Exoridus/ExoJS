@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { ContainerBlockStore } from '#assets/container/containerBlockStore';
-import { AssetPack } from '#assets/pack/AssetPack';
+import { AssetPack, type AssetPackKeyProvider } from '#assets/pack/AssetPack';
 import type { AssetPackSource } from '#assets/pack/AssetPackSource';
 
 import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
@@ -73,6 +73,33 @@ const cacheFixture = async () => {
   const pack = new AssetPack(bytes, { store, concurrency: 1, cacheBytes: 0 });
 
   return { pack, store };
+};
+
+const protectedFixture = async () => {
+  const rawKey = crypto.getRandomValues(new Uint8Array(32));
+  const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
+  const bytes = await encodeAssetPack(
+    [
+      { key: 'protected.bin', type: 'binary', bytes: new Uint8Array(16).fill(1) },
+      { key: 'public.bin', type: 'binary', bytes: new Uint8Array(16).fill(2), encrypt: false },
+    ],
+    {
+      blockSize: 16,
+      compression: 'none',
+      // This fresh test key encrypts exactly one block; its nonce is used once.
+      encryption: { keyId: 'test-key', key: rawKey, nonces: { next: async () => new Uint8Array(12) } },
+    },
+  );
+  let releaseKey = (_key: CryptoKey): void => undefined;
+  let rejectKey = (_reason: Error): void => undefined;
+  const pendingKey = new Promise<CryptoKey>((resolve, reject) => {
+    releaseKey = resolve;
+    rejectKey = reject;
+  });
+  const provider = vi.fn<AssetPackKeyProvider>(() => pendingKey);
+  const pack = new AssetPack(bytes, { keyProvider: provider, concurrency: 1, cacheBytes: 0 });
+
+  return { pack, provider, release: () => releaseKey(key), reject: (error: Error) => rejectKey(error) };
 };
 
 describe('ExoPack bounded shared acquisitions', () => {
@@ -186,7 +213,7 @@ describe('ExoPack optional persistent cache cancellation', () => {
     const stalled = new Promise<void>(resolve => {
       release = resolve;
     });
-    store[stage].mockImplementationOnce(() => stalled.then(() => undefined));
+    store[stage].mockImplementationOnce(() => stalled.then<undefined>(() => undefined));
     const controller = new AbortController();
 
     try {
@@ -233,6 +260,64 @@ describe('ExoPack optional persistent cache cancellation', () => {
       expect(pack.stats.fetchedBlocks).toBe(1);
     } finally {
       vi.unstubAllGlobals();
+      await pack.close();
+    }
+  });
+});
+
+describe('ExoPack key provider cancellation', () => {
+  test('the last canceled waiter releases a stalled key acquisition and handles a late provider failure', async () => {
+    const { pack, provider, release, reject } = await protectedFixture();
+    const controller = new AbortController();
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    try {
+      const observed = pack.read('protected.bin', { signal: controller.signal }).catch(error => error as Error);
+      await vi.waitFor(() => expect(provider).toHaveBeenCalledOnce());
+      expect(pack.stats.activeReads).toBe(1);
+      controller.abort();
+      expect(await observed).toMatchObject({ name: 'AbortError' });
+      expect(provider.mock.calls[0]?.[2]?.aborted).toBe(true);
+      await vi.waitFor(() => expect(pack.stats.activeReads).toBe(0));
+      expect(pack.stats.pendingBlocks).toBe(0);
+
+      // The provider is still unresolved, but the only scheduler slot is free.
+      await expect(pack.read('public.bin')).resolves.toEqual(new Uint8Array(16).fill(2));
+      expect(provider).toHaveBeenCalledOnce();
+      reject(new Error('Late key service failure'));
+      await new Promise<void>(resolve => setImmediate(resolve));
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(pack.stats.activeReads).toBe(0);
+      expect(pack.stats.pendingBlocks).toBe(0);
+    } finally {
+      release();
+      await pack.close();
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
+  test('one canceled waiter leaves a shared key acquisition and authenticated read alive', async () => {
+    const { pack, provider, release } = await protectedFixture();
+    const controller = new AbortController();
+
+    try {
+      await pack.open();
+      const observed = pack.read('protected.bin', { signal: controller.signal }).catch(error => error as Error);
+      const retained = pack.read('protected.bin');
+      await vi.waitFor(() => expect(provider).toHaveBeenCalledOnce());
+      controller.abort();
+      expect(await observed).toMatchObject({ name: 'AbortError' });
+      expect(provider.mock.calls[0]?.[2]?.aborted).toBe(false);
+      expect(pack.stats.activeReads).toBe(1);
+      expect(pack.stats.pendingBlocks).toBe(1);
+      release();
+      await expect(retained).resolves.toEqual(new Uint8Array(16).fill(1));
+      expect(provider).toHaveBeenCalledOnce();
+      expect(pack.stats.fetchedBlocks).toBe(1);
+      expect(pack.stats.activeReads).toBe(0);
+    } finally {
+      release();
       await pack.close();
     }
   });

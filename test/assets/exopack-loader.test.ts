@@ -3,11 +3,13 @@ import { type AssetSourceCodec, binarySourceCodec, jsonSourceCodec, textSourceCo
 import { AssetType } from '#assets/AssetType';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader, LoadPriority } from '#assets/Loader';
-import type { AssetPack } from '#assets/pack/AssetPack';
+import { AssetPack } from '#assets/pack/AssetPack';
+import type { AssetPackSource } from '#assets/pack/AssetPackSource';
 import { resolveSubAssetPath } from '#assets/utils';
 import { materializeAssetTypes } from '#extensions/materialize';
 import { ScaleModes } from '#rendering/types';
 
+import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
 import { testAssetType } from './test-asset-type';
 
 interface TestPackEntry {
@@ -80,6 +82,46 @@ const deferred = <T>() => {
   });
 
   return { promise, resolve, reject };
+};
+
+const heldMetadataPack = async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  const contents = await encodeAssetPack([{ key: 'held.txt', type: 'text', bytes: bytes('held') }], { compression: 'none' });
+  const header = deferred<void>();
+  let sourceSignal: AbortSignal | undefined;
+  const source = {
+    byteLength: contents.byteLength,
+    read: vi.fn<AssetPackSource['read']>(async (offset, length, signal) => {
+      signal?.throwIfAborted();
+
+      if (offset === 0) {
+        sourceSignal = signal;
+        await new Promise<void>((resolve, reject) => {
+          const abort = (): void => {
+            const reason: unknown = signal?.reason;
+            reject(reason instanceof Error ? reason : new DOMException('Canceled test metadata read', 'AbortError'));
+          };
+
+          signal?.addEventListener('abort', abort, { once: true });
+          void header.promise.then(resolve, reject).finally(() => signal?.removeEventListener('abort', abort));
+        });
+      }
+
+      signal?.throwIfAborted();
+
+      return contents.subarray(offset, offset + length);
+    }),
+    close: vi.fn(),
+  } satisfies AssetPackSource;
+
+  return {
+    pack: new AssetPack(source),
+    source,
+    release: () => header.resolve(),
+    get signal() {
+      return sourceSignal;
+    },
+  };
 };
 
 beforeEach(() => {
@@ -165,6 +207,41 @@ describe('ExoPack acquisition through Loader', () => {
     expect(a).toEqual(b);
     expect(a).not.toBe(b);
     expect(loader.inspect()).toHaveLength(2);
+    loader.destroy();
+  });
+
+  test.each(['assets/#ignored/', 'https://cdn.example/content/#ignored/'])(
+    'rejects fragment-bearing mount base %s before opening without changing loose loading',
+    async basePath => {
+      const loader = createLoader(basePath);
+      const pack = testPack({ 'a.json': '{"id":"a"}', 'b.json': '{"id":"b"}' }, { type: 'json', format: 'json' });
+
+      await expect(loader.mount(pack)).rejects.toThrow(/base path.*fragment/iu);
+      await expect(loader.mount(pack, { collision: 'replace' })).rejects.toThrow(/base path.*fragment/iu);
+      expect(pack.open).not.toHaveBeenCalled();
+      expect(pack.keys).not.toHaveBeenCalled();
+      expect(pack.read).not.toHaveBeenCalled();
+      expect(loader.inspect()).toEqual([]);
+      expect(loader.unmount(pack)).toBe(false);
+      expect(loader.basePath).toBe(basePath);
+      await expect(loader.load('loose.txt')).resolves.toBe('loose');
+
+      loader.basePath = '/assets/';
+      await loader.mount(pack);
+      await expect(loader.load('a.json')).resolves.toEqual({ id: 'a' });
+      await expect(loader.load('b.json')).resolves.toEqual({ id: 'b' });
+      expect(pack.open).toHaveBeenCalledOnce();
+      loader.destroy();
+    },
+  );
+
+  test('a percent-encoded hash in the mount base remains a valid path segment', async () => {
+    const loader = createLoader('assets/%23section/');
+    const pack = testPack({ 'a.json': '{"id":"a"}', 'b.json': '{"id":"b"}' }, { type: 'json', format: 'json' });
+
+    await loader.mount(pack);
+    await expect(loader.load('a.json')).resolves.toEqual({ id: 'a' });
+    await expect(loader.load('b.json')).resolves.toEqual({ id: 'b' });
     loader.destroy();
   });
 
@@ -314,6 +391,70 @@ describe('ExoPack acquisition through Loader', () => {
     expect(results.map(result => result.status)).toEqual(['rejected', 'rejected']);
     expect(await loader.load('later.txt')).toBe('loose');
     loader.destroy();
+  });
+
+  test('unmounting stalled metadata releases a following mount without canceling another borrower', async () => {
+    const held = await heldMetadataPack();
+    const loader = createLoader();
+    const borrower = createLoader();
+    const ready = testPack({ 'ready.txt': 'ready' });
+    const first = loader.mount(held.pack);
+    const following = loader.mount(ready);
+    const retained = borrower.mount(held.pack);
+    const settled = Promise.allSettled([first, following, retained]);
+
+    try {
+      await vi.waitFor(() => expect(held.source.read).toHaveBeenCalledOnce());
+      expect(ready.open).not.toHaveBeenCalled();
+      expect(loader.unmount(held.pack)).toBe(true);
+      await vi.waitFor(() => expect(ready.open).toHaveBeenCalledOnce());
+      await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+      await following;
+      await expect(loader.load('ready.txt')).resolves.toBe('ready');
+      expect(held.signal?.aborted).toBe(false);
+      expect(held.source.close).not.toHaveBeenCalled();
+      expect(loader.unmount(held.pack)).toBe(false);
+
+      held.release();
+      await retained;
+      await expect(borrower.load('held.txt')).resolves.toBe('held');
+      expect(loader.unmount(held.pack)).toBe(false);
+    } finally {
+      held.release();
+      loader.destroy();
+      borrower.destroy();
+      await settled;
+      await held.pack.close();
+    }
+  });
+
+  test('destroying a loader cancels its stalled mount while the shared pack remains open for another borrower', async () => {
+    const held = await heldMetadataPack();
+    const loader = createLoader();
+    const borrower = createLoader();
+    let failure: unknown;
+    const first = loader.mount(held.pack).catch((error: unknown) => {
+      failure = error;
+    });
+    const retained = borrower.mount(held.pack);
+    const settled = Promise.allSettled([first, retained]);
+
+    try {
+      await vi.waitFor(() => expect(held.source.read).toHaveBeenCalledOnce());
+      loader.destroy();
+      await vi.waitFor(() => expect(failure).toMatchObject({ name: 'AbortError' }));
+      expect(held.signal?.aborted).toBe(false);
+      expect(held.source.close).not.toHaveBeenCalled();
+      held.release();
+      await retained;
+      await expect(borrower.load('held.txt')).resolves.toBe('held');
+    } finally {
+      held.release();
+      loader.destroy();
+      borrower.destroy();
+      await settled;
+      await held.pack.close();
+    }
   });
 
   test('loader destruction during index acquisition cannot leave a registered mount', async () => {
@@ -745,3 +886,4 @@ describe('ExoPack source prefetch', () => {
     loader.destroy();
   });
 });
+import { webcrypto } from 'node:crypto';

@@ -35,15 +35,38 @@ export interface AssetProcessor {
   process(context: AssetProcessorContext): ProcessedAsset | Promise<ProcessedAsset>;
 }
 
-/** Lossless structural JSON cooking. The existing native format and logical key are preserved. */
+/** Remove insignificant JSON whitespace without rewriting number or string tokens. */
 export const jsonAssetProcessor: AssetProcessor = {
   id: 'json',
-  version: '1',
+  version: '2',
   async process(context) {
     const bytes = await context.read();
-    const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
+    JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    const compact = new Uint8Array(bytes.byteLength);
+    let length = 0;
+    let quoted = false;
+    let escaped = false;
 
-    return { bytes: new TextEncoder().encode(JSON.stringify(data)), format: 'json' };
+    for (const byte of bytes) {
+      if (quoted) {
+        compact[length++] = byte;
+
+        if (escaped) {
+          escaped = false;
+        } else if (byte === 0x5c) {
+          escaped = true;
+        } else if (byte === 0x22) {
+          quoted = false;
+        }
+      } else if (byte === 0x22) {
+        quoted = true;
+        compact[length++] = byte;
+      } else if (byte !== 0x20 && byte !== 0x09 && byte !== 0x0a && byte !== 0x0d) {
+        compact[length++] = byte;
+      }
+    }
+
+    return { bytes: compact.subarray(0, length), format: 'json' };
   },
 };
 

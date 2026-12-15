@@ -571,7 +571,7 @@ export class AssetPack {
         failAssetPack(`no key provider for encrypted content key ${JSON.stringify(block.keyId)}`);
       }
 
-      const key = await provider(block.keyId, table.domain, signal);
+      const key = await waitFor(provider(block.keyId, table.domain, signal), signal);
 
       stored = await decryptPackBlock(
         stored,

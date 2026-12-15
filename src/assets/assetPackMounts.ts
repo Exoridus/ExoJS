@@ -15,6 +15,7 @@ interface MountedPackSource {
 
 interface PendingPackMount {
   readonly promise: Promise<void>;
+  readonly controller: AbortController;
   cancelled: boolean;
 }
 
@@ -49,6 +50,10 @@ export const mountAssetPack = (
   basePath: string,
   options: MountAssetPackOptions,
 ): Promise<void> => {
+  if (basePath.includes('#')) {
+    return Promise.reject(new TypeError('Asset pack mounting requires a base path without a URL fragment.'));
+  }
+
   if (options.collision !== undefined && !['error', 'replace'].includes(options.collision)) {
     return Promise.reject(new TypeError('Pack collision policy must be "error" or "replace".'));
   }
@@ -65,11 +70,12 @@ export const mountAssetPack = (
 
   const replace = options.collision === 'replace';
   const record: PendingPackMount = {
+    controller: new AbortController(),
     cancelled: false,
     promise: state.tail
       .then(async () => {
         assertPendingMount(state, record);
-        await pack.open();
+        await pack.open({ signal: record.controller.signal });
         assertPendingMount(state, record);
 
         const keys = [...pack.keys()];
@@ -119,6 +125,7 @@ export const unmountAssetPack = (state: AssetPackMountState | undefined, pack: A
 
   if (pending !== undefined) {
     pending.cancelled = true;
+    pending.controller.abort(new DOMException('The asset pack mount was cancelled.', 'AbortError'));
     state.pending.delete(pack);
   }
 
@@ -225,6 +232,7 @@ export const destroyAssetPackMounts = (state: AssetPackMountState | undefined): 
 
   for (const pending of state.pending.values()) {
     pending.cancelled = true;
+    pending.controller.abort(new DOMException('The asset pack mount was cancelled.', 'AbortError'));
   }
 
   state.pending.clear();

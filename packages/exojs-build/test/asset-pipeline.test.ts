@@ -118,6 +118,33 @@ describe('canonical project configuration and discovery', () => {
 });
 
 describe('incremental cooking', () => {
+  test('JSON cooking preserves numeric values and original quoted tokens', async () => {
+    const source =
+      ' \t{ "negativeZero" : -0, "large" : 1e400, "exact" : 9007199254740993, "escape" : "\\u0020", "quoted" : "  \\"value\\" \\\\  ", "utf8" : "café" }\r\n';
+    const expected =
+      '{"negativeZero":-0,"large":1e400,"exact":9007199254740993,"escape":"\\u0020","quoted":"  \\"value\\" \\\\  ","utf8":"café"}';
+    write('assets/data.json', source);
+    const created = pipeline({ assets: { root: 'assets', rules: [{ include: '*.json', processor: 'json' }] } });
+    const cooked = await created.cook();
+    const result = readFileSync(cooked.assets[0]!.file, 'utf8');
+
+    expect(result).toBe(expected);
+    expect(JSON.parse(result)).toEqual(JSON.parse(source));
+    expect(Object.is((JSON.parse(result) as { negativeZero: number }).negativeZero, -0)).toBe(true);
+    expect(readFileSync(join(work, 'assets/data.json'), 'utf8')).toBe(source);
+    expect(await created.cook()).toMatchObject({ cacheHits: 1, cacheMisses: 0 });
+  });
+
+  test.each([
+    ['syntax', new TextEncoder().encode('{ broken }')],
+    ['UTF-8', new Uint8Array([0x22, 0xff, 0x22])],
+  ])('JSON cooking rejects invalid %s before publishing cooked content', async (_kind, bytes) => {
+    write('assets/data.json', bytes);
+    const created = pipeline({ assets: { root: 'assets', rules: [{ include: '*.json', processor: 'json' }] } });
+
+    await expect(created.cook()).rejects.toThrow();
+  });
+
   test('caches independently, detects damaged blobs, and invalidates only relevant settings', async () => {
     write('assets/a.json', '{ "number": 1 }');
     write('assets/b.json', '{ "number": 2 }');
