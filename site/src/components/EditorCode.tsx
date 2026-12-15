@@ -155,6 +155,8 @@ const SHARED_LIB_FILES = [
 
 const typingsCache = new Map<string, Promise<ReadonlyArray<ExtraLib>>>();
 const typingsFileCache = new Map<string, Promise<string>>();
+const pendingTypingDownloads: Array<() => void> = [];
+let activeTypingDownloads = 0;
 let monacoConfiguredPromise: Promise<void> | null = null;
 
 loader.config({ monaco });
@@ -1556,24 +1558,44 @@ const configureLanguageDefaults = (): void => {
   tsApi.typescriptDefaults.setDiagnosticsOptions(diagnosticsOptions);
 };
 
+const downloadTypingFile = (url: string): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const start = (): void => {
+      activeTypingDownloads++;
+      void createRequest(url)
+        .getText()
+        .then(resolve, reject)
+        .finally(() => {
+          activeTypingDownloads--;
+          pendingTypingDownloads.shift()?.();
+        });
+    };
+
+    // A package can contain hundreds of declarations. Leave browser request
+    // capacity for the preview and its own imports while Monaco loads them.
+    if (activeTypingDownloads < 16) {
+      start();
+    } else {
+      pendingTypingDownloads.push(start);
+    }
+  });
+
 const fetchTextFile = (url: string): Promise<string> => {
   // Registries/manifests must be revalidated after malformed JSON or metadata.
   if (url.endsWith('.json')) {
-    return createRequest(url).getText();
+    return downloadTypingFile(url);
   }
 
   let pending = typingsFileCache.get(url);
 
   if (!pending) {
-    pending = createRequest(url)
-      .getText()
-      .catch((error: unknown) => {
-        if (typingsFileCache.get(url) === pending) {
-          typingsFileCache.delete(url);
-        }
+    pending = downloadTypingFile(url).catch((error: unknown) => {
+      if (typingsFileCache.get(url) === pending) {
+        typingsFileCache.delete(url);
+      }
 
-        throw error;
-      });
+      throw error;
+    });
     typingsFileCache.set(url, pending);
   }
 
