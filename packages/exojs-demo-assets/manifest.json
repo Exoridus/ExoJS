@@ -4,8 +4,8 @@
   "version": "0.1.1",
   "profiles": {
     "standard": {
-      "files": 208,
-      "bytes": 34804163
+      "files": 209,
+      "bytes": 34890395
     },
     "extended": {
       "files": 1,
@@ -13,6 +13,16 @@
     }
   },
   "entries": [
+    {
+      "key": "exopackContent",
+      "type": "binary",
+      "category": "technical",
+      "profile": "standard",
+      "path": "packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+      "bytes": 86232,
+      "sha256": "ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7",
+      "provenance": "exojs"
+    },
     {
       "key": "spaceShipBlue",
       "type": "texture",
@@ -3510,6 +3520,14 @@
       "bytes": 254,
       "sha256": "e66cf3f8da53d04d17bbf303520da67948bc13846eed3b5db2c268c810dd60f5",
       "role": "transitive",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+      "bytes": 86232,
+      "sha256": "ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7",
+      "role": "entry",
       "profile": "standard",
       "provenance": "exojs"
     },

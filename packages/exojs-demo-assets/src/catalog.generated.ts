@@ -11,6 +11,8 @@ import type { SpritesheetData } from '@codexo/exojs';
  * SVG images have no synchronous handle and load with `await loader.load()`.
  */
 export interface DemoAssetDefinitions {
+  /** `packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack` (86 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly exopackContent: { readonly type: 'binary'; readonly source: string };
   /** `images/space-ship-blue.png` (3 kB). Kenney Space Shooter Remastered, CC0-1.0. Load with `loader.get()` or `await loader.load()`. */
   readonly spaceShipBlue: { readonly type: 'texture'; readonly source: string };
   /** `images/space-enemy-red.png` (3 kB). Kenney Space Shooter Remastered, CC0-1.0. Load with `loader.get()` or `await loader.load()`. */
@@ -359,10 +361,11 @@ export interface DemoAssetDefinitions {
 export type DemoAssetKey = keyof DemoAssetDefinitions;
 
 /** The browsing category a demo asset is listed under. */
-export type DemoAssetCategory = 'textures' | 'maps' | 'spritesheets' | 'technical' | 'backgrounds' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video' | 'vfx';
+export type DemoAssetCategory = 'technical' | 'textures' | 'maps' | 'spritesheets' | 'backgrounds' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video' | 'vfx';
 
 /** The category of every standard demo asset, for browsers and filters. Static data; reading it loads nothing. */
 export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategory>> = Object.freeze({
+  exopackContent: 'technical',
   spaceShipBlue: 'textures',
   spaceEnemyRed: 'textures',
   spaceBossRed: 'textures',
@@ -539,6 +542,7 @@ export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategor
 /** @internal */
 export const buildDemoAssets = (url: (path: string) => string): DemoAssetDefinitions =>
   Object.freeze<DemoAssetDefinitions>({
+    exopackContent: { type: 'binary', source: url('packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack') },
     spaceShipBlue: { type: 'texture', source: url('images/space-ship-blue.png') },
     spaceEnemyRed: { type: 'texture', source: url('images/space-enemy-red.png') },
     spaceBossRed: { type: 'texture', source: url('images/space-boss-red.png') },

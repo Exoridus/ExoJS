@@ -20,6 +20,7 @@ import type { DemoAssetDefinitions } from './catalog.generated.js';
  * ```
  */
 export const demoAssets: DemoAssetDefinitions = Object.freeze<DemoAssetDefinitions>({
+  exopackContent: { type: 'binary', source: new URL('../media/packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack', import.meta.url).href },
   spaceShipBlue: { type: 'texture', source: new URL('../media/images/space-ship-blue.png', import.meta.url).href },
   spaceEnemyRed: { type: 'texture', source: new URL('../media/images/space-enemy-red.png', import.meta.url).href },
   spaceBossRed: { type: 'texture', source: new URL('../media/images/space-boss-red.png', import.meta.url).href },

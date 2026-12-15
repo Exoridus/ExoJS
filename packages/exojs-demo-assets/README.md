@@ -89,7 +89,7 @@ It copies exactly the standard-profile files listed in `manifest.json` to their 
 
 ## Extended media
 
-The standard profile ships in this package (208 files, under 36 MB, including seven full-length music recordings). The extended HDR10 video candidate is delivered as a separate archive (`exojs-demo-assets-extended-<version>.zip`) and served from a location you choose.
+The standard profile ships in this package (209 files, under 36 MB, including seven full-length music recordings). The extended HDR10 video candidate is delivered as a separate archive (`exojs-demo-assets-extended-<version>.zip`) and served from a location you choose.
 
 ```ts
 import type { Scene, Video } from '@codexo/exojs';
@@ -106,7 +106,9 @@ The `videoHdr10` clip carries BT.2020/PQ metadata; whether it is shown as HDR de
 
 `catalog.json` is the authored source. `manifest.json`, `THIRD_PARTY_NOTICES.md`, the generated TypeScript and the `media/` tree are derived from it by `pnpm generate`. The generated `THIRD_PARTY_NOTICES.md` collects attribution and the complete license texts for the shipped files; individual source texts remain in `examples/assets/licenses/`. Media provenance, including third-party Kenney assets (CC0-1.0) and the Blender clip candidates, is recorded per file.
 
-The authoring tree and generated media use one directory level: `images/`, `audio/`, `fonts/`, `maps/`, `video/` and `licenses/`. Atlases and audio-sprite tables sit beside their associated media. Maps and bitmap fonts retain relative references to their images. Full upstream packs and longer video sources are not part of the active asset tree. When updating an existing hosted copy, replace it from the new manifest so its paths match the descriptors.
+The authoring tree and generated media use one directory level: `images/`, `audio/`, `fonts/`, `maps/`, `packs/`, `vfx/`, `video/` and `licenses/`. Atlases and audio-sprite tables sit beside their associated media. Maps and bitmap fonts retain relative references to their images. Full upstream packs and longer video sources are not part of the active asset tree. When updating an existing hosted copy, replace it from the new manifest so its paths match the descriptors.
+
+`exopackContent` is an 86,232-byte binary descriptor for the reproducible native content example. Mount its `.source` using `AssetPack` from `@codexo/exojs/exopack` to acquire logical assets on demand. The descriptor itself remains ordinary binary data; ExoJS versions without the optional ExoPack entry point can still inspect or copy it. The source recipe is `scripts/generate-exopack-example.ts` in the ExoJS repository.
 
 ### Native artwork and maps
 

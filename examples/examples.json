@@ -123,6 +123,17 @@
       "capabilities": ["keyboard"]
     },
     {
+      "slug": "native-exopack",
+      "path": "application-scenes/native-exopack.js",
+      "language": "typescript",
+      "title": "Native ExoPack Content",
+      "description": "Mount a real ExoPack, load island maps on demand, share one relay between scoped owners, and unmount without destroying held content. Read a large terrain asset in 1 KiB slices while observing actual block and byte counts.",
+      "backend": "core",
+      "tags": ["assets", "exopack", "streaming", "ownership"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
       "slug": "loading-transition",
       "path": "application-scenes/loading-transition.js",
       "language": "typescript",

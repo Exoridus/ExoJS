@@ -211,6 +211,7 @@ Files:
 - `maps/tiny-dungeon-map.tmj`
 - `maps/tiny-dungeon-map.tmx`
 - `maps/tiny-dungeon.tsx`
+- `packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack`
 - `vfx/campfire.vfx.json`
 - `vfx/explosion.vfx.json`
 - `vfx/shockwave.vfx.json`
