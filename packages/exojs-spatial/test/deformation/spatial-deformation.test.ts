@@ -140,7 +140,7 @@ describe('native spatial skeleton and morph resources', () => {
     definition.destroy();
   });
 
-  test('joint-only handedness changes refresh the effective matrix in retained native preparation', () => {
+  test.each([false, true])('joint-only handedness changes refresh retained preparation (nested view: %s)', nested => {
     const root = new Node3D();
     const joint = new Node3D('joint');
     const definition = new SkeletonDefinition3D({ joints: [0] });
@@ -153,8 +153,15 @@ describe('native spatial skeleton and morph resources', () => {
       jointCount: 1,
     });
     const mesh = new DeformedMesh3D(geometry, undefined, { skin: { pose, weights } });
-    root.addChild(joint, mesh);
-    const preparation = SpatialPreparation.acquire(root);
+    const viewRoot = nested ? new Node3D() : root;
+    root.addChild(joint);
+
+    if (nested) {
+      root.addChild(viewRoot);
+    }
+
+    viewRoot.addChild(mesh);
+    const preparation = SpatialPreparation.acquire(viewRoot);
     preparation.prepare();
     const worldVersion = mesh.getWorldVersion();
     const layer = preparation.layers[0]!;

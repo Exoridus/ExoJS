@@ -181,6 +181,7 @@ export class SpatialPreparation {
   private readonly _color = new Float32Array(4);
   private readonly _uv = new Float32Array(4);
   private _version = -1;
+  private _deformationTreeVersion = -1;
   private _worldVersion = -1;
   private _worldVisible = true;
   private _structureVersion = -1;
@@ -245,7 +246,11 @@ export class SpatialPreparation {
     const worldVersion = this.root._worldMatrixRevision;
     const worldVisible = this.root._worldVisibility;
 
-    if (version === this._version && worldVersion === this._worldVersion && worldVisible === this._worldVisible) {
+    const subtreeChanged = version !== this._version || worldVersion !== this._worldVersion || worldVisible !== this._worldVisible;
+    const deformationTreeChanged =
+      this._deformedMeshes.size > 0 && this.root.parent !== null && this.root.contentVersion !== this._deformationTreeVersion;
+
+    if (!subtreeChanged && !deformationTreeChanged) {
       return;
     }
 
@@ -256,8 +261,10 @@ export class SpatialPreparation {
     this._reconciled.length = 0;
 
     try {
-      this._reconcileStructure();
-      this._walkPreparedTree(structure);
+      if (subtreeChanged) {
+        this._reconcileStructure();
+        this._walkPreparedTree(structure);
+      }
 
       // Joints may have changed on a different branch than the skinned mesh.
       for (const record of this._deformedMeshes) {
@@ -269,6 +276,7 @@ export class SpatialPreparation {
 
       this._flushGroups();
       this._version = version;
+      this._deformationTreeVersion = this._deformedMeshes.size > 0 && this.root.parent !== null ? this.root.contentVersion : -1;
       this._worldVersion = worldVersion;
       this._worldVisible = worldVisible;
       this._structureVersion = structure;
