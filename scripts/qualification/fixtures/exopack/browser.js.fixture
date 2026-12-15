@@ -33,7 +33,7 @@ const createApp = async basePath => {
     canvas: { width: 640, height: 360, mount: document.body }, loader: { basePath }, clearColor: new Color(18, 24, 35) });
   apps.push(app);
   await app.start(StreamingScene);
-  return { app, scene: activeScene };
+  return { app, scene: activeScene, canvas: [...document.querySelectorAll('canvas')].at(-1) };
 };
 const mounted = async (loader, url, options = {}) => {
   const pack = new AssetPack(url, options);
@@ -66,6 +66,7 @@ try {
   await loose.app.destroy();
 
   const production = await createApp('/unavailable-loose/');
+  production.canvas.dataset.exopackRole = 'production';
   const mountStarted = performance.now();
   const pack = await mounted(production.app.loader, `/${info.single}`);
   timings.mountMs = performance.now() - mountStarted;
@@ -120,6 +121,7 @@ try {
 
   if (info.cooked !== undefined) {
     const cooked = await createApp('/missing/');
+    cooked.canvas.dataset.exopackRole = 'cooked';
     await mounted(cooked.app.loader, `/${info.cooked}`);
     const cookedStarted = performance.now();
     const result = await cooked.app.loader.load(player);
@@ -136,6 +138,7 @@ try {
     const content = await protectedPack.read('secret.bin');
     require(content.length === 180000 && content.every(value => value === 57), 'E: browser WebCrypto verifies signed encrypted content');
     globalThis.exopackResult.checks = checks;
+    document.querySelector('#status').textContent = `${checks.length} checks passed — ${backend}`;
     return true;
   };
   let adapterInfo;

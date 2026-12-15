@@ -15,6 +15,7 @@ import { parseArgs } from 'node:util';
 import { chromium, type Page } from 'playwright';
 
 import { CHROMIUM_WEBGL2_ARGS } from '../ci/browser-profiles.ts';
+import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 
 const { values } = parseArgs({
   options: {
@@ -24,6 +25,12 @@ const { values } = parseArgs({
   },
 });
 const root = process.cwd();
+const buildSourceHash = hashSourceTree(coreSourceRoots(root));
+assert.equal(
+  readSourceStamp(join(root, 'dist')),
+  buildSourceHash,
+  'Build current production artifacts before recording the native example.',
+);
 const output = resolve(values.output);
 assert(output.startsWith(resolve('.workspace') + sep), 'Keep browser evidence in its own directory below .workspace.');
 mkdirSync(output, { recursive: true });
@@ -64,6 +71,7 @@ const report: Record<string, unknown> = {
   scope:
     'Actual native example and Playground preview document using built packages. Chromium software WebGL2 functional and visual evidence; no physical GPU or timing qualification.',
   environment: { node: process.version, platform: process.platform, arch: process.arch },
+  buildSourceHash,
   artifacts: Object.fromEntries(required.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')])),
   checks,
   observations,
@@ -163,6 +171,8 @@ if (values.serve) {
   );
 } else {
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  let page: Page | undefined;
+  let video: ReturnType<Page['video']> = null;
 
   try {
     browser = await chromium.launch({
@@ -170,7 +180,12 @@ if (values.serve) {
       args: [...CHROMIUM_WEBGL2_ARGS],
       ...(values['browser-executable'] === undefined ? {} : { executablePath: values['browser-executable'] }),
     });
-    const page = await browser.newPage({ viewport: { width: 1280, height: 820 }, deviceScaleFactor: 1 });
+    page = await browser.newPage({
+      viewport: { width: 1280, height: 820 },
+      deviceScaleFactor: 1,
+      recordVideo: { dir: output, size: { width: 1280, height: 820 } },
+    });
+    video = page.video();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
     await page.evaluate('window.__EXO_PROJECT_PREVIEW_READY__');
@@ -213,6 +228,11 @@ if (values.serve) {
     observations.push({ phase: 'partial', ...partial });
     checks.push('A native button reads 1 KiB of a 64 KiB asset using exactly one new 4 KiB block after unmount.');
     await page.screenshot({ path: join(output, 'shared-unmounted-stream.png') });
+    const rotation = await page.evaluate<number>(`${hook}.scene.relay.rotation`);
+    await page.waitForFunction(`${hook}.scene.relay.rotation > ${rotation + 0.18}`);
+    checks.push(
+      'The shared relay continues rotating while its resources remain owned after unmount; video records the actual native scene.',
+    );
 
     await clickAction(page, 'Release region');
     await page.waitForFunction(`${hook}.scene.regions.Azure === null && !${hook}.scene.busy`);
@@ -234,6 +254,7 @@ if (values.serve) {
     assert.equal(errors.length, 0, errors.join('\n'));
     checks.push('All container GETs use HTTP 206 ranges; no whole-container request or uncaught browser error.');
     report.browser = await browser.version();
+    assert.equal(hashSourceTree(coreSourceRoots(root)), buildSourceHash, 'Production sources changed during the native example capture.');
     report.status = 'passed';
     console.log(`ExoPack native preview: ${checks.length} checks passed; evidence ${relative(root, output)}`);
   } catch (error) {
@@ -242,8 +263,20 @@ if (values.serve) {
 
     throw error;
   } finally {
-    save();
-    await browser?.close();
-    await new Promise<void>((resolveClose, rejectClose) => server.close(error => (error ? rejectClose(error) : resolveClose())));
+    try {
+      await page?.close();
+
+      if (video !== null) {
+        await video.saveAs(join(output, 'motion.webm'));
+        await video.delete();
+        report.video = 'motion.webm';
+        report.videoScope =
+          'Observed native control sequence and rotating shared relay, without deterministic frame-count or physical-GPU claims.';
+      }
+    } finally {
+      save();
+      await browser?.close();
+      await new Promise<void>((resolveClose, rejectClose) => server.close(error => (error ? rejectClose(error) : resolveClose())));
+    }
   }
 }

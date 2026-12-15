@@ -1,7 +1,7 @@
 /** Installed npm artifacts, strict declarations and real browser content workflows. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -13,6 +13,7 @@ import { chromium } from 'playwright';
 
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
 import { createConsumerProject, packPackage, run } from '../release/external-consumers.ts';
+import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 
 const { values } = parseArgs({
   options: {
@@ -24,6 +25,12 @@ const { values } = parseArgs({
   },
 });
 const root = resolve(import.meta.dirname, '../..');
+const buildSourceHash = hashSourceTree(coreSourceRoots(root));
+assert.equal(
+  readSourceStamp(join(root, 'dist')),
+  buildSourceHash,
+  'Build current production artifacts before installing qualification packages.',
+);
 const output = resolve(values.output);
 mkdirSync(output, { recursive: true });
 const checks: Array<{ name: string; ok: boolean; detail?: unknown }> = [];
@@ -32,6 +39,23 @@ const report: Record<string, unknown> = {
   node: process.version,
   platform: process.platform,
   architecture: process.arch,
+  buildSourceHash,
+  harnessSha256: createHash('sha256')
+    .update(readFileSync(import.meta.filename))
+    .digest('hex'),
+  fixtures: ['strict-paths.ts.fixture', 'runtime.mjs.fixture', 'browser.js.fixture'].map(name => ({
+    name,
+    sha256: createHash('sha256')
+      .update(readFileSync(join(root, 'scripts/qualification/fixtures/exopack', name)))
+      .digest('hex'),
+  })),
+  ...(values.cooked === undefined
+    ? {}
+    : {
+        cookedSha256: createHash('sha256')
+          .update(readFileSync(resolve(root, values.cooked)))
+          .digest('hex'),
+      }),
   checks,
 };
 let consumer = values.reuse;
@@ -66,6 +90,7 @@ try {
     const tarballs = packages.map(directory => packPackage(resolve(root, directory), output));
     report.tarballs = tarballs.map(path => ({
       name: path.split(sep).at(-1),
+      bytes: statSync(path).size,
       sha256: createHash('sha256').update(readFileSync(path)).digest('hex'),
     }));
     const installed = createConsumerProject(tarballs);
@@ -270,12 +295,70 @@ try {
           result = await page.evaluate(() => (globalThis as unknown as { exopackResult: { status: string } }).exopackResult);
         }
 
-        await page.screenshot({ path: join(output, `${backend}.png`), fullPage: true });
-        writeFileSync(join(output, `${backend}.json`), JSON.stringify({ ...result, errors, physicalGpu: false }, null, 2));
+        const screenshot = await page.screenshot({ path: join(output, `${backend}.png`), fullPage: true });
+        const pixels = await page.evaluate(async png => {
+          const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const target = document.createElement('canvas');
+          target.width = bitmap.width;
+          target.height = bitmap.height;
+          const context = target.getContext('2d');
+
+          if (context === null) {
+            throw new Error('Screenshot pixel verification requires a 2D context.');
+          }
+
+          context.drawImage(bitmap, 0, 0);
+          bitmap.close();
+          const image = context.getImageData(0, 0, target.width, target.height);
+
+          return [...document.querySelectorAll<HTMLCanvasElement>('canvas[data-exopack-role]')].map(canvas => {
+            const bounds = canvas.getBoundingClientRect();
+            const left = Math.max(0, Math.ceil(bounds.left + scrollX));
+            const top = Math.max(0, Math.ceil(bounds.top + scrollY));
+            const right = Math.min(image.width, Math.floor(bounds.right + scrollX));
+            const bottom = Math.min(image.height, Math.floor(bounds.bottom + scrollY));
+            let coloredPixels = 0;
+
+            for (let y = top; y < bottom; y++) {
+              for (let x = left; x < right; x++) {
+                const offset = (y * image.width + x) * 4;
+                const red = image.data[offset]!;
+                const green = image.data[offset + 1]!;
+                const blue = image.data[offset + 2]!;
+                const maximum = Math.max(red, green, blue);
+
+                if (maximum >= 100 && maximum - Math.min(red, green, blue) >= 70) {
+                  coloredPixels++;
+                }
+              }
+            }
+
+            return { role: canvas.dataset.exopackRole, coloredPixels };
+          });
+        }, screenshot.toString('base64'));
+        const requiredRoles = values.cooked === undefined ? ['production'] : ['production', 'cooked'];
+        const rendered = requiredRoles.every(role => pixels.some(region => region.role === role && region.coloredPixels >= 500));
+        const passed = result.status === 'passed' && errors.length === 0 && rendered;
+        writeFileSync(
+          join(output, `${backend}.json`),
+          JSON.stringify(
+            {
+              ...result,
+              status: passed ? 'passed' : 'failed',
+              contentStatus: result.status,
+              pixels,
+              requiredRoles,
+              errors,
+              physicalGpu: false,
+            },
+            null,
+            2,
+          ),
+        );
         checks.push({
           name: `Chromium ${backend} installed workflows`,
-          ok: result.status === 'passed' && errors.length === 0,
-          detail: result.error,
+          ok: passed,
+          detail: result.error ?? (rendered ? undefined : 'Expected rendered asset pixels are absent from the screenshot.'),
         });
         await page.evaluate(async () => (globalThis as unknown as { exopackCleanup?: () => Promise<void> }).exopackCleanup?.());
       } finally {
@@ -292,6 +375,11 @@ try {
   failed = true;
   report.error = error instanceof Error ? error.stack : String(error);
 } finally {
+  if (hashSourceTree(coreSourceRoots(root)) !== buildSourceHash || readSourceStamp(join(root, 'dist')) !== buildSourceHash) {
+    failed = true;
+    report.sourceChanged = true;
+  }
+
   report.status = failed ? 'failed' : 'passed';
   writeFileSync(join(output, 'installed.json'), JSON.stringify(report, null, 2));
 
