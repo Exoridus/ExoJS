@@ -313,11 +313,16 @@ export class RadianceRoomsNextScene extends Scene {
         this.lighting.debug = values.debug === 'lit' ? null : values.debug;
       },
     });
-    this.inputs.onStart(Keyboard.Space, () => {
-      if (this.app.interaction.focused !== panel.actions['Play / Pause']) {
+
+    // Read focus after earlier keys in the frame have moved it.
+    const handleSpace = (channel: number): void => {
+      if (channel === Keyboard.Space && this.app.scenes.currentScene === this && !this.paused && this.app.interaction.focused === null) {
         toggleMotion();
       }
-    });
+    };
+
+    this.app.input.onKeyDown.add(handleSpace);
+    this.track({ destroy: () => this.app.input.onKeyDown.remove(handleSpace) });
     this.app.backend.setGpuTimingEnabled(true);
     let nextStatus = 0;
     this.systems.add({
