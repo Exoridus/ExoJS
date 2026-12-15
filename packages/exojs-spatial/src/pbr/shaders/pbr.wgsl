@@ -71,7 +71,12 @@ fn pbrNormal(in: VertexOutput, surface: PbrSurface, frontFacing: bool, scale: f3
   return select(-normal, normal, frontFacing);
 }
 
-fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>, light: vec3<f32>) -> vec3<f32> {
+struct PbrDirectLight {
+  color: vec3<f32>,
+  diffuse: vec3<f32>,
+};
+
+fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>, light: vec3<f32>) -> PbrDirectLight {
   let nl = max(dot(normal, light), 0.0);
   let nv = max(dot(normal, view), 1e-4);
   let halfway = normalizeSpatial(view + light, normal);
@@ -88,7 +93,7 @@ fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, 
   let viewTransmission = (vec3<f32>(1.0) - f0) * (1.0 - pow(1.0 - nv, 5.0));
   let lightTransmission = (vec3<f32>(1.0) - f0) * (1.0 - pow(1.0 - nl, 5.0));
   let diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
-  return (diffuse + fresnel * (distribution * visibility)) * nl;
+  return PbrDirectLight((diffuse + fresnel * (distribution * visibility)) * nl, diffuse * nl);
 }
 
 fn pbrBilinear(source: texture_2d<f32>, uv: vec2<f32>, size: vec2<i32>, row: i32, longitudeWrap: bool) -> vec4<f32> {
@@ -157,14 +162,23 @@ fn pbrShadow(in: VertexOutput, normal: vec3<f32>) -> f32 {
   return lit / 9.0;
 }
 
-fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool) -> vec3<f32> {
+struct PbrShading {
+  color: vec3<f32>,
+  normal: vec3<f32>,
+  diffuseResponse: vec4<f32>,
+  diffuseRadiance: vec3<f32>,
+};
+
+fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: bool) -> PbrShading {
   let parameters = pbrParameter(2);
   let flags = i32(in.materialMeta.y + 0.5);
   var finalRgb = surface.base.rgb;
+  var normal = normalizeSpatial(in.normal, vec3<f32>(0.0, 1.0, 0.0)) * select(-1.0, 1.0, frontFacing);
+  var diffuseResponse = vec4<f32>(0.0);
+  var diffuseRadiance = vec3<f32>(0.0);
   if ((flags & 4) == 0) {
     let metallic = clamp(surface.packed.b * pbrParameter(1).w, 0.0, 1.0);
     let roughness = clamp(surface.packed.g * parameters.x, 0.045, 1.0);
-    var normal = normalizeSpatial(in.normal, vec3<f32>(0.0, 1.0, 0.0)) * select(-1.0, 1.0, frontFacing);
     if ((i32(pbrParameter(5).x + 0.5) & 4) != 0) {
       normal = pbrNormal(in, surface, frontFacing, parameters.y);
     }
@@ -172,7 +186,9 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool) -> vec3<f3
     let light = normalize(scene.sunDir.xyz);
     var shadow = 1.0;
     if ((flags & 16) != 0) { shadow = pbrShadow(in, normal); }
-    finalRgb = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, light) * scene.sunColor.rgb * (scene.sunDir.w * shadow);
+    let sun = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, light);
+    finalRgb = sun.color * scene.sunColor.rgb * (scene.sunDir.w * shadow);
+    if (capture) { diffuseRadiance = sun.diffuse * scene.sunColor.rgb * (scene.sunDir.w * shadow); }
     for (var index = 0; index < 8; index++) {
       if (index >= i32(scene.screenParams.z + 0.5)) { break; }
       let point = scene.pointLightPos[index];
@@ -180,17 +196,28 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool) -> vec3<f3
       let delta = point.xyz - in.worldPos;
       let distance = length(delta);
       let attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
-      finalRgb += pbrDirect(surface.base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5)) * color.rgb * (color.w * attenuation);
+      let direct = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5));
+      finalRgb += direct.color * color.rgb * (color.w * attenuation);
+      if (capture) { diffuseRadiance += direct.diffuse * color.rgb * (color.w * attenuation); }
     }
     let occlusion = mix(1.0, surface.occlusion, parameters.z);
     finalRgb += pbrIndirect(surface.base.rgb, metallic, roughness, normal, view) * occlusion;
-    finalRgb += surface.emission * pbrParameter(1).rgb;
+    let emission = surface.emission * pbrParameter(1).rgb;
+    finalRgb += emission;
+    if (capture) {
+      let f0 = mix(vec3<f32>(0.04), surface.base.rgb, metallic);
+      diffuseResponse = vec4<f32>(
+        surface.base.rgb * (1.0 - metallic) * (vec3<f32>(1.0) - f0),
+        select(0.0, occlusion, pbrParameter(3).x < 0.5),
+      );
+      diffuseRadiance += emission;
+    }
   }
   if (scene.fogColor.w > 0.0001) {
     let fog = clamp((length(scene.cameraPos.xyz - in.worldPos) - scene.skyAmbient.w) / max(scene.groundAmbient.w - scene.skyAmbient.w, 0.001), 0.0, 1.0);
     finalRgb = mix(finalRgb, scene.fogColor.rgb, clamp(fog * scene.fogColor.w, 0.0, 0.92));
   }
-  return finalRgb;
+  return PbrShading(finalRgb, normal, diffuseResponse, diffuseRadiance);
 }
 
 @fragment
@@ -198,7 +225,7 @@ fn fragmentMain(in: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @
   let surface = pbrReadSurface(in);
   let flags = i32(in.materialMeta.y + 0.5);
   if ((flags & 8) != 0 && surface.base.a < pbrParameter(2).w) { discard; }
-  let color = pbrShade(in, surface, frontFacing);
+  let color = pbrShade(in, surface, frontFacing, false).color;
   let alpha = select(surface.base.a, 1.0, ctrl.renderMode == 0u);
   return vec4<f32>(color * alpha, alpha);
 }
@@ -219,7 +246,7 @@ fn weightedFragmentMain(in: VertexOutput, @builtin(front_facing) frontFacing: bo
   let size = vec2<i32>(textureDimensions(opaqueDepth));
   let coordinate = clamp(vec2<i32>(in.clipPos.xy), vec2<i32>(0), size - vec2<i32>(1));
   if (in.clipPos.z > textureLoad(opaqueDepth, coordinate, 0) + 1e-5) { discard; }
-  let color = pbrShade(in, surface, frontFacing);
+  let color = pbrShade(in, surface, frontFacing, false).color;
   let distance = max(length(scene.cameraPos.xyz - in.worldPos), 0.1);
   let weight = clamp(surface.base.a * max(1e-2, 3e3 * pow(max(1.0 - distance / 90.0, 0.02), 3.0)), 1e-3, 1e3);
   var out: WboitOutput;

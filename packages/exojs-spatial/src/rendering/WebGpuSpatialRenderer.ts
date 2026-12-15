@@ -3,6 +3,7 @@ import { StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/rendere
 
 import type { Geometry3D } from '#Geometry3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
+import { spatialCaptureShader } from '#SpatialIllumination';
 import type { SpatialShader } from '#SpatialShader';
 import type { TextureArray3D } from '#TextureArray3D';
 
@@ -120,10 +121,6 @@ export class WebGpuSpatialRenderer {
       this._visibility = null;
     }
 
-    if (frame.illumination !== null) {
-      this._module(frame.illumination.shader);
-    }
-
     this._renderShadowPass(frame);
     this._renderMainPass(frame);
 
@@ -227,10 +224,11 @@ export class WebGpuSpatialRenderer {
   }
 
   private _renderMainPass(frame: SpatialFrame, phase: 'opaque' | 'capture' | 'transparent' = 'opaque'): void {
-    const capture = phase === 'capture';
+    const capture = phase === 'capture' ? frame.illumination!.target : null;
+    const formats = capture?.attachments.map(attachment => this._backend.getTextureFormat(attachment));
     this._backend.passCoordinator.withChildPass(
       {
-        target: capture ? frame.illumination!.target : frame.target,
+        target: capture ?? frame.target,
         view: null,
         load: capture ? 'clear' : 'load',
         clearColor: capture ? transparentBlack : null,
@@ -247,7 +245,7 @@ export class WebGpuSpatialRenderer {
             }
 
             for (const run of frame.opaque) {
-              this._draw(pass, run, capture ? 'capture' : 'opaque', frame);
+              this._draw(pass, run, capture ? 'capture' : 'opaque', frame, formats);
             }
           }
 
@@ -760,22 +758,27 @@ export class WebGpuSpatialRenderer {
     return resource.module;
   }
 
-  private _pipeline(run: SpatialDrawRun, mode: DrawMode, frame: SpatialFrame): GPURenderPipeline {
+  private _pipeline(
+    run: SpatialDrawRun,
+    mode: DrawMode,
+    frame: SpatialFrame,
+    shader: SpatialShader | null,
+    formats?: GPUTextureFormat[],
+  ): GPURenderPipeline {
     const target = mode === 'shadow' ? this._shadow! : frame.target;
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
-    const shader = mode === 'capture' ? frame.illumination!.shader : source.material.shader;
     const samples = mode === 'wboit' || mode === 'capture' ? 1 : this._backend.getRenderTargetSampleCount(target);
     const format = this._backend.getTextureFormat(target);
     const mask = this._layers.get(source)!.tableMask;
-    const key = `${shader?.id ?? 0}/${mode}/${format}/${samples}/${source.cullMode}/${run.reflected ? 1 : 0}/${mask}`;
+    const key = `${shader?.id ?? 0}/${mode}/${formats?.join(',') ?? format}/${samples}/${source.cullMode}/${run.reflected ? 1 : 0}/${mask}`;
     let pipeline = geometry.pipelines.get(key);
 
     if (pipeline !== undefined) {
       return pipeline;
     }
 
-    const module = this._modules.get(shader)!.module;
+    const module = this._module(shader);
     const missing = (shader?.attributes ?? []).filter(
       attribute => !source.geometry.attributes.some(value => value.location === attribute.location),
     );
@@ -803,9 +806,7 @@ export class WebGpuSpatialRenderer {
       source.cullMode,
       run.reflected,
       `${shader?.label ?? 'spatial'}-${mode}`,
-      mode === 'capture'
-        ? frame.illumination!.target.attachments.map(attachment => ({ format: this._backend.getTextureFormat(attachment) }))
-        : undefined,
+      formats?.map(captureFormat => ({ format: captureFormat })),
     );
     geometry.pipelines.set(key, pipeline);
     this._metrics.cachedPipelines++;
@@ -914,13 +915,14 @@ export class WebGpuSpatialRenderer {
     return material.group;
   }
 
-  private _draw(pass: GPURenderPassEncoder, run: SpatialDrawRun, mode: DrawMode, frame: SpatialFrame): void {
+  private _draw(pass: GPURenderPassEncoder, run: SpatialDrawRun, mode: DrawMode, frame: SpatialFrame, formats?: GPUTextureFormat[]): void {
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
     const resource = this._layers.get(source)!;
     const table = resource.tableGroup!;
     const material = this._materialGroup(run.layer, resource, mode, frame);
-    pass.setPipeline(this._pipeline(run, mode, frame));
+    const shader = mode === 'capture' ? spatialCaptureShader(frame.illumination!, source.material.shader) : source.material.shader;
+    pass.setPipeline(this._pipeline(run, mode, frame, shader, formats));
     this._dynamicOffset[0] = drawModeIndex[mode] * this._controlStride;
     const gpuVisibility = mode === 'shadow' ? run.layer.gpuShadow : run.layer.gpuMain;
     const selection = (mode === 'shadow' ? 2 : 0) + (run.reflected ? 1 : 0);
@@ -940,7 +942,7 @@ export class WebGpuSpatialRenderer {
     pass.setBindGroup(1, material);
     pass.setBindGroup(2, table);
     pass.setVertexBuffer(0, geometry.vertex);
-    const defaults = this._modules.get(source.material.shader)!.defaults;
+    const defaults = this._modules.get(shader)!.defaults;
 
     if (defaults !== null) {
       pass.setVertexBuffer(1, defaults);

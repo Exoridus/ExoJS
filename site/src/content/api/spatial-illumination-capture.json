@@ -6,10 +6,10 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
-    "methods": 1,
+    "methods": 2,
     "properties": 2,
     "events": 0
   },
@@ -124,6 +124,57 @@
           ],
           "returnType": "void",
           "description": "Runs after opaque capture and before transparent rendering. Must preserve the destination depth."
+        },
+        {
+          "name": "shaderFor",
+          "signature": "shaderFor?(shader: SpatialShader): SpatialShader",
+          "signatureTokens": [
+            {
+              "text": "shaderFor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shader",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialShader",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialShader",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "shader",
+              "type": "SpatialShader",
+              "optional": false
+            }
+          ],
+          "returnType": "SpatialShader",
+          "description": "Resolve the matching surface capture variant for a material shader."
         }
       ],
       "paragraphs": [],

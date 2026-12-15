@@ -44,7 +44,7 @@ The extra surface pass is deliberately counted as GI work. It currently repeats 
 | Capture attachment | Format                  | Meaning                                                                                                         |
 | ------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
 | 0                  | RGBA16F                 | World normal XYZ and positive camera-forward linear depth; zero depth denotes background                        |
-| 1                  | RGBA16F                 | Linear diffuse response; zero for unlit receivers                                                               |
+| 1                  | RGBA16F                 | Linear diffuse response in RGB and hemisphere-ambient participation in alpha                                    |
 | 2                  | RGBA16F                 | Outgoing direct diffuse plus explicit emission, before ambient, specular, fog and indirect lighting             |
 | 3                  | RGBA16F                 | The native shaded opaque result, used to preserve direct/specular/emissive/fog contributions during composition |
 | Depth              | Native depth attachment | Capture visibility; lighting does not take ownership of the main view depth                                     |
@@ -53,9 +53,9 @@ Linear color, HDR, premultiplied native output, normal transforms, billboard ori
 
 ## Material and effect contracts
 
-The material session owns material representations and PBR behavior. The capture's **diffuse response** is the future integration point for `baseColor * diffuseFraction`; a metallic material must reduce its diffuse fraction rather than receive the full diffuse GI contribution. Roughness, metallic specular response, environment specular and normal textures remain material-owned. No second PBR implementation is introduced here.
+Native LitMaterial3D, UnlitMaterial3D and PbrMaterial3D can participate in opaque capture, including their native skinning and morph variants. Capture reuses the material's vertex deformation, texture sampling, normal calculation and alpha cutoff. The PBR receiver scales base color by its nonmetallic diffuse and Fresnel fractions. Material-owned roughness and normal textures still affect native shading. Composition preserves the PBR environment contribution.
 
-The current native LitMaterial3D and UnlitMaterial3D surfaces are supported. Direct diffuse and emission provide GI source radiance; hemisphere ambient and previously gathered indirect light are excluded, preventing accidental feedback. Unlit geometry can emit explicitly without becoming an indirect diffuse receiver.
+Direct diffuse and emission provide GI source radiance. Capture excludes hemisphere ambient, environment radiance and previously gathered indirect light to avoid feedback. Unlit geometry can emit explicitly without contributing a diffuse receiver.
 
 The VFX session owns spatial particle simulation and geometry, ribbons, trails, transparent effects and spatial fields. Lighting consumes visible native material emission. A planar `FluidField` displayed through a cutout `Sprite3D` already follows that contract and can illuminate captured nearby surfaces. This is neither a 3D fluid simulation nor a volumetric density input. Transparent smoke, hidden fire, offscreen particles and particle populations do not acquire an implicit per-particle light. A future aggregated emission provider needs bounded spatial support and matching visibility; it must share the spatial/VFX owners rather than allocate a competing light/particle runtime.
 

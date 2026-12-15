@@ -92,6 +92,7 @@ export class ScreenSpaceLighting implements SpatialIllumination, SpatialIllumina
   private _target: MultiRenderTarget | null = null;
   private _indirect: RenderTexture | null = null;
   private _shader: SpatialShader | null = null;
+  private readonly _captureVariants = new Map<SpatialShader, { capture: SpatialShader; release: () => void }>();
   private readonly _filters = new Map<ScreenSpaceLightingTechnique, ShaderFilter<typeof screenSpaceLightingUniforms>>();
   private readonly _composite = new LightingComposite();
   private readonly _compositionTextures: RenderTexture[] = [];
@@ -233,6 +234,28 @@ export class ScreenSpaceLighting implements SpatialIllumination, SpatialIllumina
     return this._shader;
   }
 
+  /** @internal Reuse the material's vertex deformation and alpha contract in the surface pass. */
+  public shaderFor(shader: SpatialShader): SpatialShader {
+    this._assertAlive();
+    let variant = this._captureVariants.get(shader);
+
+    if (variant === undefined) {
+      if (shader.destroyed) {
+        throw new Error('Spatial illumination requires a live material shader.');
+      }
+
+      const capture = createSurfaceCaptureShader(shader);
+      const release = shader.onDestroy.subscribe(() => {
+        this._captureVariants.delete(shader);
+        capture.destroy();
+      });
+      variant = { capture, release };
+      this._captureVariants.set(shader, variant);
+    }
+
+    return variant.capture;
+  }
+
   /** Reconstructed incident diffuse RGB and ambient visibility in alpha, before surface response. */
   public get indirectTexture(): RenderTexture | null {
     return this._indirect;
@@ -319,6 +342,13 @@ export class ScreenSpaceLighting implements SpatialIllumination, SpatialIllumina
     }
 
     this._filters.clear();
+
+    for (const { capture, release } of this._captureVariants.values()) {
+      release();
+      capture.destroy();
+    }
+
+    this._captureVariants.clear();
     this._shader?.destroy();
     this._target?.destroy();
     this._indirect?.destroy();

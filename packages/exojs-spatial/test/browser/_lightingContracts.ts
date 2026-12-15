@@ -4,12 +4,17 @@ import { describe, expect, test } from 'vitest';
 import { commands, server } from 'vitest/browser';
 
 import { Camera3D } from '#Camera3D';
+import { DeformedMesh3D } from '#deformation/DeformedMesh3D';
+import { MorphTargets3D } from '#deformation/MorphTargets3D';
+import { MorphWeights3D } from '#deformation/MorphWeights3D';
 import { createQuad3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { ScreenSpaceLighting, type ScreenSpaceLightingTechnique } from '#lighting/ScreenSpaceLighting';
 import { Material3D } from '#Material3D';
 import { Quaternion } from '#math/Quaternion';
 import { Node3D } from '#Node3D';
+import { PbrEnvironment } from '#pbr/PbrEnvironment';
+import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
 import { SpatialView } from '#SpatialView';
@@ -75,6 +80,78 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
         backend.destroy();
       }
     };
+
+    test('captures PBR diffuse response and preserves emissive HDR color with either ambient source', async () => {
+      await run(async backend => {
+        const geometry = createQuad3D(1.8, 1.8, { centeredY: true });
+        const material = new PbrMaterial3D({ baseColorFactor: [0.6, 0.4, 0.2, 1], emissiveFactor: [2, 1, 0.5], metallicFactor: 0 });
+        const population = new InstancedMesh3D(geometry, material);
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const illumination = new ScreenSpaceLighting({ quality: 'low', resolutionScale: 0.25, intensity: 0 });
+        const sky = new PbrEnvironment(
+          { width: 1, height: 1, data: new Float32Array([0.3, 0.3, 0.3]) },
+          { irradianceSize: 2, specularSize: 2, brdfSize: 2, sampleCount: 2, intensity: 0 },
+        );
+        const view = { camera: eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.black, illumination };
+        const ambient = environment();
+
+        try {
+          population.add({ position: { x: 0, y: 0, z: 0 } });
+          renderer.renderView(view, target, [population], ambient);
+          const diffuse = await pixel(backend, illumination.target.attachment(1));
+          expect(diffuse[0]).toBeCloseTo(0.6 * 0.96, 3);
+          expect(diffuse[3]).toBe(1);
+          expect(Array.from(await pixel(backend, illumination.target.attachment(2)))).toEqual([2, 1, 0.5, 1]);
+          expect(Array.from(await pixel(backend, target))).toEqual([2, 1, 0.5, 1]);
+
+          material.environment = sky;
+          renderer.renderView(view, target, [population], ambient);
+          expect((await pixel(backend, illumination.target.attachment(1)))[3]).toBe(0);
+          expect(Array.from(await pixel(backend, target))).toEqual([2, 1, 0.5, 1]);
+        } finally {
+          close(renderer, illumination, target, population, material, geometry, eye, sky);
+        }
+      });
+    });
+
+    test('captures a morphed PBR mesh using the same bounds and vertices as the opaque pass', async () => {
+      await run(async backend => {
+        const geometry = createQuad3D(1.6, 1.6, { centeredY: true });
+        const material = new PbrMaterial3D({ emissiveFactor: [2, 0.5, 0.25] });
+        const targets = new MorphTargets3D(geometry.vertexCount, [
+          { position: Array.from({ length: geometry.vertexCount * 3 }, (_, index) => (index % 3 === 0 ? 2 : 0)) },
+        ]);
+        const weights = new MorphWeights3D(1);
+        const root = new Node3D();
+        const mesh = new DeformedMesh3D(geometry, material, { morph: { targets, weights } });
+        root.addChild(mesh.setPosition(-2, 0, 0));
+        const eye = camera();
+        const illumination = new ScreenSpaceLighting({ quality: 'low', intensity: 0 });
+        const view = new SpatialView(root, eye, {
+          width: size,
+          height: size,
+          format: TextureFormat.Rgba16F,
+          environment: environment(),
+          illumination,
+          present: false,
+          clear: Color.black,
+        });
+        const context = new RenderingContext(backend);
+
+        try {
+          view.render(context);
+          expect((await pixel(backend, illumination.target.attachment(0)))[3]).toBe(0);
+          weights.set(0, 1);
+          view.render(context);
+          expect((await pixel(backend, illumination.target.attachment(0)))[3]).toBeCloseTo(5);
+          expect(Array.from(await pixel(backend, view.texture))).toEqual([2, 0.5, 0.25, 1]);
+        } finally {
+          close(view, root, illumination, material, geometry, targets, weights, eye, context);
+        }
+      });
+    });
 
     test('native GPU probes resolve unique finite samples after timestamp slot reuse', async () => {
       const result: { payload: LightingGpuProbePayload | null } = { payload: null };

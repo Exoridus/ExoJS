@@ -60,10 +60,10 @@ fn reconstructPosition(uv: vec2<f32>, depth: f32) -> vec3<f32> {
     }
   }
   gathered = select(vec4<f32>(0.0, 0.0, 0.0, 1.0), gathered / max(total, 1e-6), total > 1e-6);
-  let albedo = textureSampleLevel(uDiffuse, nearest, uv, 0.0).rgb;
-  let ambient = albedo * mix(light.ambientGround.rgb, light.ambientSky.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
+  let diffuse = textureSampleLevel(uDiffuse, nearest, uv, 0.0);
+  let ambient = diffuse.rgb * diffuse.a * mix(light.ambientGround.rgb, light.ambientSky.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
   let distanceToEye = length(reconstructPosition(uv, surface.a) - light.eye.xyz);
   let fogAmount = clamp(clamp((distanceToEye - light.fog.x) / max(light.fog.y - light.fog.x, 0.001), 0.0, 1.0) * light.fog.z, 0.0, 0.92);
-  let correction = (albedo * gathered.rgb * light.lighting.x - ambient * (1.0 - gathered.a) * light.lighting.y) * (1.0 - fogAmount);
+  let correction = (diffuse.rgb * gathered.rgb * light.lighting.x - ambient * (1.0 - gathered.a) * light.lighting.y) * (1.0 - fogAmount);
   return vec4<f32>(max(textureSampleLevel(uShaded, nearest, uv, 0.0).rgb + correction, vec3<f32>(0.0)), 1.0);
 }

@@ -15,9 +15,24 @@ export interface SpatialIlluminationCapture {
    * rejection and surface orientation must agree with the ordinary opaque pass.
    */
   readonly shader: SpatialShader;
+  /** Resolve the matching surface capture variant for a material shader. */
+  shaderFor?(shader: SpatialShader): SpatialShader;
   /** Runs after opaque capture and before transparent rendering. Must preserve the destination depth. */
   compose(backend: WebGl2Backend | WebGpuBackend, view: SpatialRenderView, destination: RenderTexture): void;
 }
+
+/** @internal Resolve the same shading and vertex contract for both native backends. */
+export const spatialCaptureShader = (capture: SpatialIlluminationCapture, material: SpatialShader | null): SpatialShader => {
+  if (material === null) {
+    return capture.shader;
+  }
+
+  if (capture.shaderFor === undefined) {
+    throw new TypeError('Spatial illumination requires a compatible material surface contract.');
+  }
+
+  return capture.shaderFor(material);
+};
 
 /** Optional, caller-owned illumination. Ordinary views allocate no capture or illumination resources. */
 export interface SpatialIllumination {

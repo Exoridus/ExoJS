@@ -36,6 +36,10 @@ in vec4 v_shadowCoord;
 
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outReveal;
+#ifdef EXO_SPATIAL_CAPTURE_PBR
+layout(location = 2) out vec4 outRadiance;
+layout(location = 3) out vec4 outShaded;
+#endif
 
 const float PBR_PI = 3.141592653589793;
 
@@ -79,7 +83,7 @@ vec3 pbrNormal(vec3 encoded, vec2 uvDx, vec2 uvDy, vec3 positionDx, vec3 positio
   return gl_FrontFacing ? normal : -normal;
 }
 
-vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view, vec3 light) {
+vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view, vec3 light, out vec3 diffuseRadiance) {
   float nl = max(dot(normal, light), 0.0);
   float nv = max(dot(normal, view), 1e-4);
   vec3 halfway = pbrNormalize(view + light, normal);
@@ -96,6 +100,7 @@ vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 vie
   vec3 viewTransmission = (vec3(1.0) - f0) * (1.0 - pow(1.0 - nv, 5.0));
   vec3 lightTransmission = (vec3(1.0) - f0) * (1.0 - pow(1.0 - nl, 5.0));
   vec3 diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
+  diffuseRadiance = diffuse * nl;
   return (diffuse + fresnel * (distribution * visibility)) * nl;
 }
 
@@ -186,18 +191,27 @@ void main() {
   if (u_renderMode == 2 && gl_FragCoord.z > texture(u_opaqueDepth, gl_FragCoord.xy * u_screenParams.xy).r + 1e-5) { discard; }
 
   vec3 finalRgb = base.rgb;
+  vec3 normal = pbrNormalize(v_normal, vec3(0.0, 1.0, 0.0)) * (gl_FrontFacing ? 1.0 : -1.0);
+#ifdef EXO_SPATIAL_CAPTURE_PBR
+  vec4 diffuseResponse = vec4(0.0);
+  vec3 diffuseRadiance = vec3(0.0);
+#endif
   if ((flags & 4) == 0) {
     vec4 packed = textureGrad(u_textures[1], uv1, dx1, dy1);
     float metallic = clamp(packed.b * pbrParameter(1).w, 0.0, 1.0);
     float roughness = clamp(packed.g * surface.x, 0.045, 1.0);
-    vec3 normal = pbrNormalize(v_normal, vec3(0.0, 1.0, 0.0)) * (gl_FrontFacing ? 1.0 : -1.0);
     if ((int(pbrParameter(5).x + 0.5) & 4) != 0) {
       normal = pbrNormal(textureGrad(u_textures[2], uv2, dx2, dy2).rgb, dx2, dy2, positionDx, positionDy, surface.y);
     }
     vec3 view = pbrNormalize(u_cameraPos.xyz - v_worldPos, normal);
     vec3 light = normalize(u_sunDir.xyz);
     float shadow = (flags & 16) != 0 ? pbrShadow(normal) : 1.0;
-    finalRgb = pbrDirect(base.rgb, metallic, roughness, normal, view, light) * u_sunColor.rgb * (u_sunDir.w * shadow);
+    vec3 diffuseLight;
+    vec3 directColor = pbrDirect(base.rgb, metallic, roughness, normal, view, light, diffuseLight);
+    finalRgb = directColor * u_sunColor.rgb * (u_sunDir.w * shadow);
+#ifdef EXO_SPATIAL_CAPTURE_PBR
+    diffuseRadiance = diffuseLight * u_sunColor.rgb * (u_sunDir.w * shadow);
+#endif
     for (int index = 0; index < 8; index++) {
       if (index >= int(u_screenParams.z + 0.5)) { break; }
       vec4 point = u_pointLightPos[index];
@@ -205,16 +219,35 @@ void main() {
       vec3 delta = point.xyz - v_worldPos;
       float distance = length(delta);
       float attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
-      finalRgb += pbrDirect(base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5)) * color.rgb * (color.w * attenuation);
+      directColor = pbrDirect(base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5), diffuseLight);
+      finalRgb += directColor * color.rgb * (color.w * attenuation);
+#ifdef EXO_SPATIAL_CAPTURE_PBR
+      diffuseRadiance += diffuseLight * color.rgb * (color.w * attenuation);
+#endif
     }
     float occlusion = mix(1.0, textureGrad(u_textures[3], uv3, dx3, dy3).r, surface.z);
     finalRgb += pbrIndirect(base.rgb, metallic, roughness, normal, view) * occlusion;
-    finalRgb += textureGrad(u_textures[4], uv4, dx4, dy4).rgb * pbrParameter(1).rgb;
+    vec3 emission = textureGrad(u_textures[4], uv4, dx4, dy4).rgb * pbrParameter(1).rgb;
+    finalRgb += emission;
+#ifdef EXO_SPATIAL_CAPTURE_PBR
+    diffuseResponse = vec4(
+      base.rgb * (1.0 - metallic) * (vec3(1.0) - mix(vec3(0.04), base.rgb, metallic)),
+      pbrParameter(3).x < 0.5 ? occlusion : 0.0
+    );
+    diffuseRadiance += emission;
+#endif
   }
   if (u_fogColor.w > 0.0001) {
     float fog = clamp((length(u_cameraPos.xyz - v_worldPos) - u_skyAmbient.w) / max(u_groundAmbient.w - u_skyAmbient.w, 0.001), 0.0, 1.0);
     finalRgb = mix(finalRgb, u_fogColor.rgb, clamp(fog * u_fogColor.w, 0.0, 0.92));
   }
+#ifdef EXO_SPATIAL_CAPTURE_PBR
+  float linearDepth = dot(u_cameraPos.xyz - v_worldPos, cross(u_cameraRight.xyz, u_cameraUp.xyz));
+  outColor = vec4(normal, linearDepth);
+  outReveal = diffuseResponse;
+  outRadiance = vec4(diffuseRadiance, 1.0);
+  outShaded = vec4(finalRgb, 1.0);
+#else
   if (u_renderMode == 2) {
     float distance = max(length(u_cameraPos.xyz - v_worldPos), 0.1);
     float weight = clamp(base.a * max(1e-2, 3e3 * pow(max(1.0 - distance / 90.0, 0.02), 3.0)), 1e-3, 1e3);
@@ -225,4 +258,5 @@ void main() {
     outColor = vec4(finalRgb * alpha, alpha);
     outReveal = vec4(0.0);
   }
+#endif
 }

@@ -58,10 +58,10 @@ void main() {
     }
   }
   gathered = total > 1e-6 ? gathered / total : vec4(0.0, 0.0, 0.0, 1.0);
-  vec3 albedo = textureLod(uDiffuse, uv, 0.0).rgb;
-  vec3 ambient = albedo * mix(light.ambientGround.rgb, light.ambientSky.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
+  vec4 diffuse = textureLod(uDiffuse, uv, 0.0);
+  vec3 ambient = diffuse.rgb * diffuse.a * mix(light.ambientGround.rgb, light.ambientSky.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
   float distanceToEye = length(reconstructPosition(uv, surface.a) - light.eye.xyz);
   float fogAmount = clamp(clamp((distanceToEye - light.fog.x) / max(light.fog.y - light.fog.x, 0.001), 0.0, 1.0) * light.fog.z, 0.0, 0.92);
-  vec3 correction = (albedo * gathered.rgb * light.lighting.x - ambient * (1.0 - gathered.a) * light.lighting.y) * (1.0 - fogAmount);
+  vec3 correction = (diffuse.rgb * gathered.rgb * light.lighting.x - ambient * (1.0 - gathered.a) * light.lighting.y) * (1.0 - fogAmount);
   outColor = vec4(max(textureLod(uShaded, uv, 0.0).rgb + correction, vec3(0.0)), 1.0);
 }

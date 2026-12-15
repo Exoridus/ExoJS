@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 25,
+  "memberCount": 26,
   "counts": {
     "constructors": 1,
     "methods": 9,
-    "properties": 15,
+    "properties": 16,
     "events": 0
   },
   "sections": [

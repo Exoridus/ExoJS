@@ -3,6 +3,7 @@ import { StencilAttachmentMode, type WebGl2Backend } from '@codexo/exojs/rendere
 
 import type { Geometry3D } from '#Geometry3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
+import { spatialCaptureShader } from '#SpatialIllumination';
 import type { SpatialShader } from '#SpatialShader';
 import type { SpatialTextureBindingSet } from '#spatialTypes';
 import type { TextureArray3D } from '#TextureArray3D';
@@ -128,10 +129,6 @@ export class WebGl2SpatialRenderer {
         for (let index = 0; index < layer.textures.textures.length; index++) {
           this._backend.bindTexture(layer.textures.textures[index]!, index);
         }
-      }
-
-      if (frame.illumination !== null) {
-        this._program(frame.illumination.shader);
       }
 
       if (frame.uniforms[35]! > 0) {
@@ -711,7 +708,8 @@ export class WebGl2SpatialRenderer {
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
     const layer = this._layers.get(source)!;
-    const program = this._programs.get(mode === 'capture' ? frame.illumination!.shader : source.material.shader)!;
+    const shader = source.material.shader;
+    const program = mode === 'capture' ? this._program(spatialCaptureShader(frame.illumination!, shader)) : this._programs.get(shader)!;
     const textures = run.layer.textures;
     gl.useProgram(program.program);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);

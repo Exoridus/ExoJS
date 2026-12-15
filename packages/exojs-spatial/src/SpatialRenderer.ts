@@ -21,7 +21,7 @@ import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
 import type { Camera3D } from './Camera3D';
 import type { InstancedMesh3D } from './InstancedMesh3D';
 import type { SpatialEnvironment } from './SpatialEnvironment';
-import type { SpatialIlluminationCapture } from './SpatialIllumination';
+import { spatialCaptureShader, type SpatialIlluminationCapture } from './SpatialIllumination';
 import type { SpatialRenderNode3D } from './SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from './spatialTypes';
 
@@ -229,7 +229,7 @@ export class SpatialRenderer {
       this._clear[2] = this._clear[2]! * this._clear[3]!;
     }
 
-    const illumination = this._prepareIllumination(view, target, environment, layers);
+    const illumination = this._prepareIllumination(view, target, environment);
 
     // This is a submission boundary, never a readback or a wait for GPU completion.
     this.backend.flushPending();
@@ -294,12 +294,13 @@ export class SpatialRenderer {
     view: SpatialRenderView,
     target: RenderTexture,
     environment: SpatialEnvironment,
-    layers: readonly InstancedMesh3D[],
   ): SpatialIlluminationCapture | null {
     const illumination = view.illumination?.prepare(this.backend, view, target, environment) ?? null;
 
-    if (illumination !== null && layers.some(layer => layer.material.shader !== null)) {
-      throw new TypeError('Spatial illumination requires the native material surface contract. Custom shaders are unsupported.');
+    if (illumination !== null) {
+      for (const run of this._opaque) {
+        spatialCaptureShader(illumination, run.layer.source.material.shader);
+      }
     }
 
     return illumination;
