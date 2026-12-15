@@ -1,6 +1,6 @@
 {
   "title": "ScreenSpaceLighting",
-  "description": "Optional, stateless screen-space diffuse illumination and ambient occlusion. Borrows native material surfaces and the existing shadow map; never traces offscreen or hidden geometry. The owning view requires single-sample rendering. Use an HDR target to retain emission above one.",
+  "description": "Optional, stateless screen-space diffuse illumination and ambient occlusion. Borrows native material surfaces and the existing shadow map; never traces offscreen or hidden geometry. Uses a cleared single-sample view. Views that load existing depth use direct lighting. Use an HDR target to retain emission above one.",
   "symbol": "ScreenSpaceLighting",
   "kind": "class",
   "subsystem": "spatial",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Optional, stateless screen-space diffuse illumination and ambient occlusion. Borrows native material surfaces and the existing shadow map; never traces offscreen or hidden geometry. The owning view requires single-sample rendering. Use an HDR target to retain emission above one."
+        "Optional, stateless screen-space diffuse illumination and ambient occlusion. Borrows native material surfaces and the existing shadow map; never traces offscreen or hidden geometry. Uses a cleared single-sample view. Views that load existing depth use direct lighting. Use an HDR target to retain emission above one."
       ],
       "importLine": "import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting'",
       "sourceLink": null
@@ -216,7 +216,7 @@
         },
         {
           "name": "prepare",
-          "signature": "prepare(backend: WebGl2Backend | WebGpuBackend, view: SpatialRenderView, destination: RenderTexture, environment: SpatialEnvironment): SpatialIlluminationCapture | null",
+          "signature": "prepare(backend: WebGl2Backend | WebGpuBackend, view: SpatialRenderView, destination: RenderTexture, environment: SpatialEnvironment, clear?: Color | null): SpatialIlluminationCapture | null",
           "signatureTokens": [
             {
               "text": "prepare",
@@ -295,6 +295,34 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "clear",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -335,10 +363,15 @@
               "name": "environment",
               "type": "SpatialEnvironment",
               "optional": false
+            },
+            {
+              "name": "clear",
+              "type": "Color | null",
+              "optional": true
             }
           ],
           "returnType": "SpatialIlluminationCapture | null",
-          "description": "Return null to keep the direct-lighting path. The returned resources remain owned by this effect. Calls for separate views execute sequentially; no scene preparation, material ownership or shadow ownership is transferred."
+          "description": "Return null to keep the direct-lighting path. The returned resources remain owned by this effect. Calls for separate views execute sequentially; no scene preparation, material ownership or shadow ownership is transferred. clear is the effective color/depth clear after applying a render override."
         }
       ],
       "paragraphs": [],

@@ -267,12 +267,13 @@ export class ScreenSpaceLighting implements SpatialIllumination, SpatialIllumina
     view: SpatialRenderView,
     destination: RenderTexture,
     environment: SpatialEnvironment,
+    clear = view.clear,
   ): SpatialIlluminationCapture | null {
     this._assertAlive();
     this.metrics.capturePasses = this.metrics.gatherPasses = this.metrics.compositionPasses = 0;
 
     // The separate surface capture cannot test against depth retained from earlier draws.
-    if (!this._enabled || view.clear === null) {
+    if (!this._enabled || clear === null) {
       return null;
     }
 

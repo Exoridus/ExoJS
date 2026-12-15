@@ -42,11 +42,13 @@ export interface SpatialIllumination {
    * Return null to keep the direct-lighting path. The returned resources remain
    * owned by this effect. Calls for separate views execute sequentially; no
    * scene preparation, material ownership or shadow ownership is transferred.
+   * `clear` is the effective color/depth clear after applying a render override.
    */
   prepare(
     backend: WebGl2Backend | WebGpuBackend,
     view: SpatialRenderView,
     destination: RenderTexture,
     environment: SpatialEnvironment,
+    clear?: SpatialRenderView['clear'],
   ): SpatialIlluminationCapture | null;
 }

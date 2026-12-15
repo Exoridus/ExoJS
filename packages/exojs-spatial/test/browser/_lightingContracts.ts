@@ -1,6 +1,6 @@
 import { Color, RenderingContext, RenderTexture, TextureFormat } from '@codexo/exojs';
 import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { commands, server } from 'vitest/browser';
 
 import { Camera3D } from '#Camera3D';
@@ -123,6 +123,7 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
         const renderer = new SpatialRenderer(backend);
         const eye = camera();
         const illumination = new ScreenSpaceLighting({ quality: 'low', intensity: 0 });
+        const prepare = vi.spyOn(illumination, 'prepare');
         const view = { camera: eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.black, illumination };
         const env = environment();
 
@@ -133,6 +134,8 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
           expect(previous[0]).toBeGreaterThan(0.9);
 
           renderer.renderView(view, target, [far], env, undefined, { clear: null });
+          expect(prepare.mock.calls.at(-1)?.[1]).toBe(view);
+          expect(prepare.mock.calls.at(-1)?.[4]).toBeNull();
           expect(Array.from(await pixel(backend, target))).toEqual(Array.from(previous));
           expect(illumination.metrics.compositionPasses).toBe(0);
         } finally {

@@ -229,14 +229,12 @@ export class SpatialRenderer {
       this._clear[2] = this._clear[2]! * this._clear[3]!;
     }
 
-    const illuminationView =
-      clear !== view.clear ? { camera: view.camera, viewport: view.viewport, illumination: view.illumination, clear } : view;
-    const illumination = this._prepareIllumination(illuminationView, target, environment);
+    const illumination = this._prepareIllumination(view, target, environment, clear);
 
     // This is a submission boundary, never a readback or a wait for GPU completion.
     this.backend.flushPending();
     const frame: SpatialFrame = {
-      view: illuminationView,
+      view,
       target,
       illumination,
       layers: this._active,
@@ -296,8 +294,9 @@ export class SpatialRenderer {
     view: SpatialRenderView,
     target: RenderTexture,
     environment: SpatialEnvironment,
+    clear: SpatialRenderView['clear'],
   ): SpatialIlluminationCapture | null {
-    const illumination = view.illumination?.prepare(this.backend, view, target, environment) ?? null;
+    const illumination = view.illumination?.prepare(this.backend, view, target, environment, clear) ?? null;
 
     if (illumination !== null) {
       for (const run of this._opaque) {

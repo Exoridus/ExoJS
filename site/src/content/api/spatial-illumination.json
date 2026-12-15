@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "prepare",
-          "signature": "prepare(backend: WebGl2Backend | WebGpuBackend, view: SpatialRenderView, destination: RenderTexture, environment: SpatialEnvironment): SpatialIlluminationCapture | null",
+          "signature": "prepare(backend: WebGl2Backend | WebGpuBackend, view: SpatialRenderView, destination: RenderTexture, environment: SpatialEnvironment, clear?: Color | null): SpatialIlluminationCapture | null",
           "signatureTokens": [
             {
               "text": "prepare",
@@ -109,6 +109,34 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "clear",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -149,10 +177,15 @@
               "name": "environment",
               "type": "SpatialEnvironment",
               "optional": false
+            },
+            {
+              "name": "clear",
+              "type": "Color | null",
+              "optional": true
             }
           ],
           "returnType": "SpatialIlluminationCapture | null",
-          "description": "Return null to keep the direct-lighting path. The returned resources remain owned by this effect. Calls for separate views execute sequentially; no scene preparation, material ownership or shadow ownership is transferred."
+          "description": "Return null to keep the direct-lighting path. The returned resources remain owned by this effect. Calls for separate views execute sequentially; no scene preparation, material ownership or shadow ownership is transferred. clear is the effective color/depth clear after applying a render override."
         }
       ],
       "paragraphs": [],
