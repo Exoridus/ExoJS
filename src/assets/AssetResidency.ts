@@ -672,6 +672,7 @@ export class AssetResidency {
     }
 
     const asset = this._hooks.canonicalize(ctor, meta.src, meta.opts, claimer._sourceBasePath);
+    const options = asset.options;
     const key = asset.key;
 
     this._assertDependency(asset, claimer);
@@ -697,7 +698,7 @@ export class AssetResidency {
       const hasStored = this._resources.has(key);
 
       if (existingRef === undefined) {
-        this._registerRef(asset, handle, meta.opts);
+        this._registerRef(asset, handle, options);
 
         // Mirrors _getRef's stored-fast-path: a value already sitting in the
         // resource map (stored elsewhere before this leaf was adopted) fills
@@ -705,15 +706,15 @@ export class AssetResidency {
         if (hasStored) {
           handle._fill(stored);
         } else if (background && !lazy) {
-          this._enqueueBackgroundFetch(asset, meta.opts);
+          this._enqueueBackgroundFetch(asset, options);
         } else if (!lazy) {
-          this._startFetch(asset, meta.opts);
+          this._startFetch(asset, options);
         }
       } else if (!existingRef.refs.has(handle)) {
         // A distinct ref for a key already in flight (or already stored): join
         // the key's ref set so the single fetch fills it too (multi-handle
         // fill). If the value already converged, fill immediately.
-        this._registerRef(asset, handle, meta.opts);
+        this._registerRef(asset, handle, options);
 
         // A retry re-fills the key's whole ref set (this one included) below.
         if (hasStored && !retryingFailedLeaf) {
@@ -785,13 +786,13 @@ export class AssetResidency {
     const adapter = this._typeRegistry.getSeamlessAdapter(ctor);
 
     if (deferredEntry === undefined && stored === undefined) {
-      this._createDeferredEntry(asset, handle, meta.opts);
+      this._createDeferredEntry(asset, handle, options);
       this._claimFor(asset, claimer, participations, lazy, background);
 
       if (background && !lazy) {
-        this._enqueueBackgroundFetch(asset, meta.opts);
+        this._enqueueBackgroundFetch(asset, options);
       } else if (!lazy) {
-        this._startFetch(asset, meta.opts);
+        this._startFetch(asset, options);
       }
 
       return;
@@ -812,7 +813,7 @@ export class AssetResidency {
       // joins, never displaces it.
       adapter?.fill(handle, stored);
 
-      const entry = deferredEntry ?? this._createDeferredEntry(asset, stored as object, meta.opts);
+      const entry = deferredEntry ?? this._createDeferredEntry(asset, stored as object, options);
 
       this._addDeferredHandle(key, entry, handle);
     } else if (deferredEntry !== undefined && stored === undefined && !deferredEntry.handles.has(handle)) {
@@ -935,7 +936,7 @@ export class AssetResidency {
       }
     }
 
-    options = this._optionsFor(asset.key, options);
+    options = this._optionsFor(asset.key, asset.options ?? options);
     const handle = adapter.createPlaceholder(options);
 
     this._createDeferredEntry(asset, handle as object, options);
@@ -973,7 +974,7 @@ export class AssetResidency {
     let ref = entry?.refs.first();
 
     if (ref === undefined) {
-      options = this._optionsFor(asset.key, options);
+      options = this._optionsFor(asset.key, asset.options ?? options);
       ref = new AssetRef<unknown>();
       this._registerRef(asset, ref, options);
     } else if (ref.loadState === 'failed') {
@@ -1127,6 +1128,8 @@ export class AssetResidency {
    * never released and the queue wedges.
    */
   private _dispatchTracked(asset: CanonicalAsset, options: unknown): Promise<unknown> {
+    options = asset.options ?? options;
+
     // Only locator-backed handles can reuse acquisition options after eviction.
     if (!Object.hasOwn(asset, 'directSource') && !this._acquisitionOptions.has(asset.key)) {
       this._acquisitionOptions.set(asset.key, options);

@@ -150,6 +150,11 @@
       "types": "./dist/esm/spatial/index.d.ts",
       "import": "./dist/esm/spatial/index.js",
       "default": "./dist/esm/spatial/index.js"
+    },
+    "./exopack": {
+      "types": "./dist/esm/exopack.d.ts",
+      "import": "./dist/esm/exopack.js",
+      "default": "./dist/esm/exopack.js"
     }
   },
   "imports": {

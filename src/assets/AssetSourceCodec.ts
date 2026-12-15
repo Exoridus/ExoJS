@@ -7,6 +7,8 @@ import type { AssetLocator } from './canonicalKey';
 export interface SourceCodecContext {
   /** The canonical locator the representation was acquired from. */
   readonly locator: AssetLocator;
+  /** Actual stored format suffix, without a dot, when supplied by packed content. */
+  readonly format?: string;
   /**
    * Cancellation signal of the load this decode belongs to. Honour it in any
    * long-running decode; `undefined` means the caller started the load without

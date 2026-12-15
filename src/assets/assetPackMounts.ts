@@ -1,0 +1,233 @@
+import type { AssetPack } from '#assets/pack/AssetPack';
+
+import { type AssetLocator, type CanonicalAsset, canonicalizeSource } from './canonicalKey';
+
+/** Controls explicit replacement when two mounted packs declare the same logical asset. */
+export interface MountAssetPackOptions {
+  readonly collision?: 'error' | 'replace';
+}
+
+interface MountedPackSource {
+  readonly pack: AssetPack;
+  readonly key: string;
+  previous?: MountedPackSource | undefined;
+}
+
+interface PendingPackMount {
+  readonly promise: Promise<void>;
+  cancelled: boolean;
+}
+
+/** Loader-owned source registrations; allocated only when a pack is mounted. @internal */
+export interface AssetPackMountState {
+  readonly sources: Map<AssetLocator, MountedPackSource>;
+  readonly packs: Map<AssetPack, { readonly locators: readonly AssetLocator[]; readonly basePath: string }>;
+  readonly pending: Map<AssetPack, PendingPackMount>;
+  tail: Promise<void>;
+  destroyed: boolean;
+}
+
+/** @internal */
+export const createAssetPackMountState = (): AssetPackMountState => ({
+  sources: new Map(),
+  packs: new Map(),
+  pending: new Map(),
+  tail: Promise.resolve(),
+  destroyed: false,
+});
+
+const assertPendingMount = (state: AssetPackMountState, record: PendingPackMount): void => {
+  if (state.destroyed || record.cancelled) {
+    throw new DOMException('The asset pack mount was cancelled.', 'AbortError');
+  }
+};
+
+/** Registration is atomic and serialized in invocation order. No entry metadata is materialized. @internal */
+export const mountAssetPack = (
+  state: AssetPackMountState,
+  pack: AssetPack,
+  basePath: string,
+  options: MountAssetPackOptions,
+): Promise<void> => {
+  if (options.collision !== undefined && !['error', 'replace'].includes(options.collision)) {
+    return Promise.reject(new TypeError('Pack collision policy must be "error" or "replace".'));
+  }
+
+  if (state.packs.has(pack)) {
+    return Promise.resolve();
+  }
+
+  const pending = state.pending.get(pack);
+
+  if (pending !== undefined) {
+    return pending.promise;
+  }
+
+  const replace = options.collision === 'replace';
+  const record: PendingPackMount = {
+    cancelled: false,
+    promise: state.tail
+      .then(async () => {
+        assertPendingMount(state, record);
+        await pack.open();
+        assertPendingMount(state, record);
+
+        const keys = [...pack.keys()];
+        const locators = keys.map(key => canonicalizeSource(basePath, key).normalize('NFC'));
+
+        for (const locator of locators) {
+          if (!replace && state.sources.has(locator)) {
+            throw new Error(`Asset pack collision at "${locator.slice(4)}". Use collision: 'replace' explicitly to override it.`);
+          }
+        }
+
+        for (let index = 0; index < keys.length; index++) {
+          const key = keys[index];
+          const locator = locators[index];
+
+          if (key !== undefined && locator !== undefined) {
+            const previous = state.sources.get(locator);
+            state.sources.set(locator, { pack, key, ...(previous !== undefined && { previous }) });
+          }
+        }
+
+        state.packs.set(pack, { locators, basePath });
+      })
+      .finally(() => {
+        if (state.pending.get(pack) === record) {
+          state.pending.delete(pack);
+        }
+      }),
+  };
+
+  state.pending.set(pack, record);
+  state.tail = record.promise.then(
+    () => undefined,
+    () => undefined,
+  );
+
+  return record.promise;
+};
+
+/** Removes one registration from every override chain, including shadowed packs. @internal */
+export const unmountAssetPack = (state: AssetPackMountState | undefined, pack: AssetPack): boolean => {
+  if (state === undefined) {
+    return false;
+  }
+
+  const pending = state.pending.get(pack);
+
+  if (pending !== undefined) {
+    pending.cancelled = true;
+    state.pending.delete(pack);
+  }
+
+  const locators = state.packs.get(pack)?.locators;
+
+  if (locators === undefined) {
+    return pending !== undefined;
+  }
+
+  for (const locator of locators) {
+    let source = state.sources.get(locator);
+
+    if (source?.pack === pack) {
+      if (source.previous === undefined) {
+        state.sources.delete(locator);
+      } else {
+        state.sources.set(locator, source.previous);
+      }
+
+      source.previous = undefined;
+      continue;
+    }
+
+    while (source?.previous !== undefined) {
+      const previous = source.previous;
+
+      if (previous.pack === pack) {
+        source.previous = previous.previous;
+        previous.previous = undefined;
+        break;
+      }
+
+      source = previous;
+    }
+  }
+
+  state.packs.delete(pack);
+
+  return true;
+};
+
+/** Explicit URLs bypass logical mounts; ordinary relative and base-qualified paths converge. @internal */
+export const resolveMountedAsset = (
+  state: AssetPackMountState | undefined,
+  locator: AssetLocator,
+  source: string,
+): MountedPackSource | undefined => {
+  if (state === undefined || /^[a-z][a-z\d+.-]*:|^\/\//i.test(source)) {
+    return undefined;
+  }
+
+  return state.sources.get(locator.normalize('NFC'));
+};
+
+/** Cooking metadata is a shallow default; explicit caller options win. @internal */
+export const packAssetOptions = (defaults: unknown, explicit: unknown): unknown => {
+  if (defaults === undefined) {
+    return explicit;
+  }
+
+  if (explicit === undefined) {
+    return defaults;
+  }
+
+  if (
+    defaults !== null &&
+    typeof defaults === 'object' &&
+    !Array.isArray(defaults) &&
+    explicit !== null &&
+    typeof explicit === 'object' &&
+    !Array.isArray(explicit)
+  ) {
+    return { ...defaults, ...explicit };
+  }
+
+  return explicit;
+};
+
+/** Retain the requested resource identity while selecting an explicitly installed replacement. @internal */
+export const reloadAssetPackRepresentation = (state: AssetPackMountState | undefined, asset: CanonicalAsset): CanonicalAsset => {
+  const mounted = resolveMountedAsset(state, asset.locator, asset.source);
+
+  if (mounted === undefined) {
+    // An unmounted captured provider remains explicit; failure must not become a loose HTTP request.
+    return asset;
+  }
+
+  const representation = mounted.pack.entry(mounted.key);
+
+  if (representation === undefined) {
+    throw new Error(`The mounted pack no longer provides "${mounted.key}".`);
+  }
+
+  return { ...asset, pack: mounted.pack, packKey: mounted.key, format: representation.format };
+};
+
+/** Cancels pending registrations without closing packs borrowed by other loaders. @internal */
+export const destroyAssetPackMounts = (state: AssetPackMountState | undefined): void => {
+  if (state === undefined) {
+    return;
+  }
+
+  state.destroyed = true;
+
+  for (const pending of state.pending.values()) {
+    pending.cancelled = true;
+  }
+
+  state.pending.clear();
+  state.sources.clear();
+  state.packs.clear();
+};

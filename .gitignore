@@ -49,6 +49,7 @@ skills-lock.json
 !/docs/architecture/
 /docs/architecture/*
 !/docs/architecture/native-spatial.md
+!/docs/architecture/exopack-*.md
 
 # === Dotfiles: blanket-ignore, then allowlist tracked ones ===
 # Anything starting with `.` is ignored by default. Protects against tool

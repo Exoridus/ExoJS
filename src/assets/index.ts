@@ -36,7 +36,11 @@ export type {
   AssetLoadInput,
   LoadedAssetEntry,
   LoadedAssets,
+  ProjectAssetMap,
+  ProjectAssetOptions,
+  ProjectAssetPath,
   UnclaimedAssetPath,
+  UnknownProjectAssetPath,
   ValidatedAssetLoadInput,
 } from './assetLoadGroup';
 export type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
@@ -77,12 +81,14 @@ export { coreAssetTypes } from './coreAssetTypes';
 export { DocumentCodec } from './DocumentCodec';
 export type {
   AssetIdentity,
+  CacheAssetSourceOptions,
   InferLoadedMap,
   Loadable,
   LoadContainerOptions,
   LoaderOptions,
   LoadManifestOptions,
   LoadOptions,
+  MountAssetPackOptions,
 } from './Loader';
 export { LoadPriority } from './Loader';
 export { Loader } from './Loader';
