@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createReadStream } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -22,6 +22,7 @@ const { values } = parseArgs({
     keep: { type: 'boolean', default: false },
     cooked: { type: 'string' },
     chromium: { type: 'string' },
+    headed: { type: 'boolean', default: false },
   },
 });
 const root = resolve(import.meta.dirname, '../..');
@@ -39,6 +40,7 @@ const report: Record<string, unknown> = {
   node: process.version,
   platform: process.platform,
   architecture: process.arch,
+  headed: values.headed,
   buildSourceHash,
   harnessSha256: createHash('sha256')
     .update(readFileSync(import.meta.filename))
@@ -176,7 +178,8 @@ try {
   const webRoot = join(consumer, 'web-dist');
   const etags = new Map<string, string>();
   const requests: Array<{ path: string; range: string | undefined; bytes: number }> = [];
-  const server = createServer((request, response) => {
+
+  const serve = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     try {
       const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
       const path = resolve(webRoot, `.${pathname === '/' ? '/index.html' : pathname}`);
@@ -187,11 +190,17 @@ try {
         return;
       }
 
-      const bytes = readFileSync(path);
+      const fileBytes = statSync(path).size;
       let tag = etags.get(path);
 
       if (tag === undefined) {
-        tag = `"${createHash('sha256').update(bytes).digest('hex')}"`;
+        const hash = createHash('sha256');
+
+        for await (const chunk of createReadStream(path, { highWaterMark: 256 * 1024 })) {
+          hash.update(chunk);
+        }
+
+        tag = `"${hash.digest('hex')}"`;
         etags.set(path, tag);
       }
 
@@ -203,7 +212,7 @@ try {
 
       const range = request.headers.range;
       let start = 0;
-      let end = bytes.length - 1;
+      let end = fileBytes - 1;
 
       if (range !== undefined) {
         const match = /^bytes=(\d+)-(\d+)$/u.exec(range);
@@ -217,7 +226,7 @@ try {
         start = Number(match[1]);
         end = Number(match[2]);
 
-        if (end < start || end >= bytes.length) {
+        if (end < start || end >= fileBytes) {
           response.writeHead(416).end();
 
           return;
@@ -240,15 +249,21 @@ try {
       response.setHeader('content-length', end - start + 1);
 
       if (range !== undefined) {
-        response.setHeader('content-range', `bytes ${start}-${end}/${bytes.length}`);
+        response.setHeader('content-range', `bytes ${start}-${end}/${fileBytes}`);
       }
 
       response.statusCode = range === undefined ? 200 : 206;
       requests.push({ path: pathname, range, bytes: end - start + 1 });
       createReadStream(path, { start, end }).pipe(response);
     } catch {
-      response.writeHead(500).end();
+      if (!response.destroyed) {
+        response.writeHead(500).end();
+      }
     }
+  };
+
+  const server = createServer((request, response) => {
+    void serve(request, response);
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
@@ -259,7 +274,7 @@ try {
       const browser = await chromium.launch({
         channel: 'chromium',
         ...(values.chromium === undefined ? {} : { executablePath: resolve(values.chromium) }),
-        headless: true,
+        headless: !values.headed,
         args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
       });
 
