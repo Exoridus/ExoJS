@@ -41,11 +41,13 @@ runs:
       shell: bash
       run: pnpm build:tooling
 
-    - if: inputs.apt != ''
+    - if: runner.os == 'Linux' && (inputs.apt != '' || inputs.browser != '')
       shell: bash
       env:
         APT_PACKAGES: ${{ inputs.apt }}
-      run: bash scripts/ci/retry-setup.sh bash -c 'sudo apt-get update && sudo apt-get -o Acquire::Retries=2 install -y "$@"' -- $APT_PACKAGES
+        BROWSER: ${{ inputs.browser }}
+        EXOJS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: bash scripts/ci/install-ubuntu-deps.sh "$APT_PACKAGES" "$BROWSER"
 
     - if: inputs.browser != ''
       id: playwright-version
@@ -53,7 +55,6 @@ runs:
       run: node -e "console.log('version=' + require('playwright/package.json').version)" >> "$GITHUB_OUTPUT"
 
     - if: inputs.browser != ''
-      id: playwright-cache
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
         path: ~/.cache/ms-playwright
@@ -66,12 +67,7 @@ runs:
       shell: bash
       env:
         BROWSER: ${{ inputs.browser }}
-      run: |
-        if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = true ]; then
-          bash scripts/ci/retry-setup.sh pnpm exec playwright install-deps "$BROWSER"
-        else
-          bash scripts/ci/retry-setup.sh pnpm exec playwright install --with-deps "$BROWSER"
-        fi
+      run: bash scripts/ci/retry-setup.sh pnpm exec playwright install "$BROWSER"
 
     - if: inputs.naga == 'true'
       id: naga-cache
