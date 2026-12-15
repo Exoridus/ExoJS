@@ -154,7 +154,7 @@ const appendLog = (child: ChildProcess, path: string) => {
   child.once('close', () => log.end());
 };
 
-const closeProcess = async (child: ChildProcess, browser: Browser | undefined, page: Page | undefined, nativeHost: boolean) => {
+const closeProcess = async (child: ChildProcess, browser: Browser | undefined, page: Page | undefined, hostType: Host['type']) => {
   if (page && !page.isClosed()) {
     await page
       .evaluate(async () => {
@@ -171,14 +171,28 @@ const closeProcess = async (child: ChildProcess, browser: Browser | undefined, p
       .catch(() => undefined);
   }
 
-  if (child.exitCode === null && browser && !nativeHost) {
+  let nativeWindowClose: Record<string, unknown> | undefined;
+  let closeRequestError: string | undefined;
+  if (hostType === 'cef' && child.exitCode === null && child.signalCode === null && child.pid !== undefined) {
+    try {
+      nativeWindowClose = JSON.parse(
+        execFileSync(
+          'pwsh',
+          ['-NoProfile', '-File', fileURLToPath(new URL('./close-window.ps1', import.meta.url)), '-TargetProcessId', String(child.pid)],
+          { encoding: 'utf8', windowsHide: true, timeout: 15000 },
+        ),
+      ) as Record<string, unknown>;
+    } catch (error) {
+      closeRequestError = String(error);
+    }
+  } else if (child.exitCode === null && browser && hostType !== 'webview2') {
     const session = await browser.newBrowserCDPSession().catch(() => null);
     await session?.send('Browser.close').catch(() => undefined);
     await session?.detach().catch(() => undefined);
   }
 
   await waitForExit(child, 15000);
-  const clean = child.exitCode === 0 && !spawnErrors.has(child);
+  const clean = child.exitCode === 0 && !spawnErrors.has(child) && closeRequestError === undefined;
 
   if (child.exitCode === null && child.signalCode === null && child.pid !== undefined && !spawnErrors.has(child)) {
     // Terminate only the exact child tree created for this failed cell.
@@ -187,7 +201,13 @@ const closeProcess = async (child: ChildProcess, browser: Browser | undefined, p
 
   await browser?.close().catch(() => undefined);
 
-  return { clean, exitCode: child.exitCode, ...(spawnErrors.has(child) ? { error: spawnErrors.get(child)! } : {}) };
+  return {
+    clean,
+    exitCode: child.exitCode,
+    ...(nativeWindowClose ? { nativeWindowClose } : {}),
+    ...(closeRequestError ? { closeRequestError } : {}),
+    ...(spawnErrors.has(child) ? { error: spawnErrors.get(child)! } : {}),
+  };
 };
 
 for (let repeat = 0; repeat < config.repetitions; repeat++) {
@@ -505,7 +525,7 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
         } catch (error) {
           result.error = String(error);
         } finally {
-          result.shutdown = await closeProcess(child, browser, page, host.type === 'webview2').catch(error => ({
+          result.shutdown = await closeProcess(child, browser, page, host.type).catch(error => ({
             clean: false,
             error: String(error),
           }));

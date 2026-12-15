@@ -195,6 +195,68 @@ async function main(): Promise<void> {
     if (!targetFound || !initialNavigation)
       throw new Error('Native local-content page did not complete navigation before the startup deadline.');
     evidence.initialNavigation = initialNavigation;
+    // A native navigation-completed event precedes the application's async
+    // asset startup. Finish and destroy that first engine instance before the
+    // matrix replaces its document, so its aborted loads cannot become errors
+    // attributed to the first measured fixture.
+    browser = await chromium.connectOverCDP(cdp, { noDefaults: true, timeout: 15000 });
+    const initialPage = browser
+      .contexts()
+      .flatMap(context => context.pages())
+      .find(candidate => new URL(candidate.url()).origin === origin);
+    if (!initialPage) throw new Error('The initial trusted application page disappeared.');
+    const initialErrors: string[] = [];
+    const initialError = (error: Error): void => {
+      initialErrors.push(error.message);
+    };
+    initialPage.on('pageerror', initialError);
+    try {
+      await initialPage.waitForFunction('globalThis.__EXO_CONSUMER__?.ready === true', undefined, { timeout: 45000 });
+      const state = await initialPage.evaluate(() => {
+        const consumer = (
+          globalThis as unknown as {
+            __EXO_CONSUMER__: {
+              destroy(): Promise<void>;
+              snapshot(): {
+                errors: string[];
+                backendObserved: string;
+                backendHealth: { deviceLost: boolean; contextLost: boolean };
+                metrics: { drawCalls: number[] };
+                startup: { firstCompletedFrameMs: number };
+                features: { status: string }[];
+                destroyed: boolean;
+              };
+            };
+          }
+        ).__EXO_CONSUMER__;
+        return consumer.snapshot();
+      });
+      const initial = { snapshot: state, destroyed: false, pageErrors: initialErrors };
+      evidence.initialApplication = initial;
+      initial.destroyed = await initialPage.evaluate(async () => {
+        const consumer = (globalThis as unknown as { __EXO_CONSUMER__: { destroy(): Promise<void>; snapshot(): { destroyed: boolean } } })
+          .__EXO_CONSUMER__;
+        await consumer.destroy();
+        return consumer.snapshot().destroyed;
+      });
+      if (
+        initialErrors.length ||
+        state.errors.length ||
+        state.features.some(feature => feature.status === 'fail') ||
+        state.backendObserved !== 'webgl2' ||
+        state.backendHealth.deviceLost ||
+        state.backendHealth.contextLost ||
+        !(state.startup.firstCompletedFrameMs > 0) ||
+        !state.metrics.drawCalls.every(value => Number.isFinite(value) && value > 0) ||
+        initial.destroyed !== true
+      )
+        throw new Error('The initial native ExoJS application did not become healthy and destroy cleanly before the fixture matrix.');
+    } finally {
+      initialPage.off('pageerror', initialError);
+      evidence.initialPageErrors = initialErrors;
+    }
+    await browser.close();
+    browser = undefined;
     const result = await runConsumers({
       out: join(output, 'consumers'),
       cdp,

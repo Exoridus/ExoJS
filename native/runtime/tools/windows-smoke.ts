@@ -385,18 +385,35 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     return value;
   };
   expect(!(await cancel(crypto.randomUUID())).requested, 'Unknown cancellation never fabricates an active request');
-  const cancellationObservations: { requested: boolean; bodyCompleted: boolean }[] = [];
+  const cancellationObservations: {
+    requested: boolean;
+    bodyCompleted: boolean;
+    expectedBytes: number;
+    receivedBytes?: number;
+    responseStatus?: number;
+    error?: string;
+    fullRequestedRangeReceived: boolean;
+  }[] = [];
   partial.cancellationObservations = cancellationObservations;
   for (let attempt = 0; attempt < 4; attempt++) {
     const id = crypto.randomUUID();
-    const body = fetch('/__exo/fs/content/large.bin', { headers: { Range: 'bytes=0-16777215', 'X-Exo-Request-Id': id } })
+    const body: Promise<{ bodyCompleted: boolean; receivedBytes?: number; responseStatus?: number; error?: string }> = fetch(
+      '/__exo/fs/content/large.bin',
+      { headers: { Range: 'bytes=0-16777215', 'X-Exo-Request-Id': id } },
+    )
       .then(async response => {
-        await response.arrayBuffer();
-        return response.ok;
+        const bytes = await response.arrayBuffer();
+        return { bodyCompleted: response.ok, receivedBytes: bytes.byteLength, responseStatus: response.status };
       })
-      .catch(() => false);
+      .catch(error => ({ bodyCompleted: false, error: String(error) }));
     const cancelled = await cancel(id);
-    cancellationObservations.push({ requested: cancelled.requested, bodyCompleted: await body });
+    const observed = await body;
+    cancellationObservations.push({
+      requested: cancelled.requested,
+      ...observed,
+      expectedBytes: 16777216,
+      fullRequestedRangeReceived: observed.bodyCompleted && observed.receivedBytes === 16777216,
+    });
   }
   checks.push('Native cancellation requests have explicit observable acknowledgements');
 
@@ -421,6 +438,7 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     metadataElapsedMs,
     cancellationObservations,
     activeCancellationObserved: cancellationObservations.some(value => value.requested),
+    incompleteCancelledReadsObserved: cancellationObservations.filter(value => value.requested && !value.fullRequestedRangeReceived).length,
     nativeReadElapsedMs,
     nativeReadBoundary: 'performance.now before fetch through complete arrayBuffer materialization; 4096 bytes; sequential; warm OS cache',
     entryReadyAtMs: page.__exoSmokeModule?.readyAt,

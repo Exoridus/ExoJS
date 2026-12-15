@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { createServer as createPortServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 import { chromium, type Browser } from 'playwright';
 
@@ -176,13 +177,23 @@ async function main(): Promise<void> {
     } catch (error) {
       result.browserCloseAcknowledged = false;
       result.browserCloseError = String(error);
-      // Some browser versions disconnect before delivering the close reply.
-      // Only a subsequently observed clean native exit can satisfy this cell.
-      if (!(error instanceof Error) || !/Target.*closed|Browser.*closed|Connection closed/iu.test(error.message)) throw error;
+    }
+    // Browser-level CDP shutdown does not own every embedded native window.
+    // Keep its observed behavior, then exercise the ordinary WM_CLOSE path.
+    await waitForExit(1000);
+    result.browserCloseExitedNativeProcess = child.exitCode !== null || child.signalCode !== null;
+    if (!spawnError && child.exitCode === null && child.signalCode === null && child.pid !== undefined) {
+      result.nativeWindowClose = JSON.parse(
+        execFileSync(
+          'pwsh',
+          ['-NoProfile', '-File', fileURLToPath(new URL('./close-window.ps1', import.meta.url)), '-TargetProcessId', String(child.pid)],
+          { encoding: 'utf8', windowsHide: true, timeout: 15000 },
+        ),
+      ) as Record<string, unknown>;
     }
     await waitForExit(15000);
     if (spawnError || child.exitCode !== 0)
-      throw new Error(`CEF did not exit cleanly after Browser.close: ${spawnError ?? child.exitCode ?? 'timeout'}`);
+      throw new Error(`CEF did not complete native window shutdown: ${spawnError ?? child.exitCode ?? 'timeout'}`);
     const log = (await readFile(hostLog, 'utf8'))
       .trim()
       .split(/\r?\n/u)
