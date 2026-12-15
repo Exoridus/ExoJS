@@ -9,7 +9,7 @@ import type { UniformBlockRecord, UniformFields, UniformStructInput } from '#ren
 import type { UniformBlockDataRecord, UniformBlockInitialValues } from '#rendering/uniforms/uniformSchema';
 import { createUniformBlockData, uniformBlockRecord } from '#rendering/uniforms/uniformSchema';
 
-import { deriveBindKey, derivePipelineKey } from './MaterialKey';
+import { deriveBindKey, derivePipelineKey, releaseMaterialBindKeys } from './MaterialKey';
 
 /**
  * Value accepted by a material uniform on a shader source that declares no
@@ -117,7 +117,35 @@ export interface MaterialOptions<F extends UniformFields | undefined = undefined
   readonly sampler?: SamplerOptions | null;
 }
 
-let nextMaterialId = 1;
+/**
+ * Subscribe `release` to the material's disposal once per renderer, keeping the
+ * unsubscribe in `hooks` until the material is destroyed or the renderer drops it.
+ * @internal
+ */
+export const hookMaterialDispose = <M extends { onDispose(callback: () => void): () => void }>(
+  hooks: Map<M, () => void>,
+  material: M,
+  release: () => void,
+): void => {
+  if (!hooks.has(material)) {
+    hooks.set(
+      material,
+      material.onDispose(() => {
+        hooks.delete(material);
+        release();
+      }),
+    );
+  }
+};
+
+/** Call and forget every {@link Material.onDispose} unsubscribe a renderer holds for its cached materials. @internal */
+export const releaseDisposeHooks = (hooks: Map<unknown, () => void>): void => {
+  for (const unsubscribe of hooks.values()) {
+    unsubscribe();
+  }
+
+  hooks.clear();
+};
 
 /**
  * Describes the look of a renderable - shader, uniforms, textures, blend
@@ -184,15 +212,19 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
   /** Filter/wrap override for the drawable's base texture, or `null` to inherit it. */
   public sampler: SamplerOptions | null;
 
-  /** Which drawable class this material can serve; renderers check compatibility. */
-  public abstract readonly target: 'mesh' | 'sprite' | 'particle';
+  /**
+   * Renderer compatibility identity. Built-in families use their literal names;
+   * extensions use a shared unique symbol and validate it at admission.
+   */
+  public abstract readonly target: 'mesh' | 'sprite' | 'particle' | symbol;
 
   /** The declared uniform blocks in declaration order; empty on the raw path. @internal */
   public readonly _blocks: readonly UniformBlockData[];
 
-  private readonly _id: number;
   private readonly _disposeCallbacks = new Set<() => void>();
   private readonly _uniformValues: Record<string, UniformValue>;
+  private _pipelineKey = 0;
+  private _pipelineKeyBlendMode: BlendModes | undefined;
   private _bindKey = 0;
   private _bindKeyDirty = true;
   private _bindKeySampler: SamplerOptions | null = null;
@@ -255,7 +287,6 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
     });
     this.blendMode = options.blendMode ?? BlendModes.Normal;
     this.sampler = options.sampler ?? null;
-    this._id = nextMaterialId++;
   }
 
   /**
@@ -265,7 +296,17 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
    * materials share a pipeline. Drives grouping and the pipeline cache.
    */
   public get pipelineKey(): number {
-    return derivePipelineKey(this.shader.id, this.blendMode);
+    if (this._pipelineKey === 0 || this._pipelineKeyBlendMode !== this.blendMode) {
+      this._pipelineKey = this._derivePipelineKey();
+      this._pipelineKeyBlendMode = this.blendMode;
+    }
+
+    return this._pipelineKey;
+  }
+
+  /** Immutable specialization state contributes only when the mutable blend state changes. */
+  protected _derivePipelineKey(): number {
+    return derivePipelineKey(this.shader, this.blendMode);
   }
 
   /**
@@ -284,7 +325,7 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
       sampler?.scaleMode !== this._bindKeyScaleMode ||
       sampler?.wrapMode !== this._bindKeyWrapMode
     ) {
-      this._bindKey = deriveBindKey(this._id, this._uniformValues, this._textureValues, sampler);
+      this._bindKey = deriveBindKey(this, this._uniformValues, this._textureValues, sampler);
       this._bindKeyDirty = false;
       this._bindKeySampler = sampler;
       this._bindKeyScaleMode = sampler?.scaleMode;
@@ -337,6 +378,8 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
    * typical usage is to drop the reference.
    */
   public destroy(): void {
+    releaseMaterialBindKeys(this);
+    this._bindKeyDirty = true;
     const callbacks = [...this._disposeCallbacks];
 
     this._disposeCallbacks.clear();
@@ -362,10 +405,19 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
    * on {@link destroy}; renderers MUST also tolerate the material being
    * garbage-collected without destroy ever being called.
    *
+   * Returns a function that removes the callback again. A renderer that drops
+   * its cached state for this material before {@link destroy} runs (its own
+   * teardown or a device reset) must call it, or the shared material keeps the
+   * renderer reachable.
+   *
    * Part of the renderer SDK contract for extension renderers.
    */
-  public onDispose(callback: () => void): void {
+  public onDispose(callback: () => void): () => void {
     this._disposeCallbacks.add(callback);
+
+    return () => {
+      this._disposeCallbacks.delete(callback);
+    };
   }
 
   /** Read a declared uniform without crossing the public guarded view. @internal */

@@ -1,0 +1,254 @@
+{
+  "title": "FluidParticleCouplingOptions",
+  "description": "Exchange parameters of a FluidParticleCoupling.",
+  "symbol": "FluidParticleCouplingOptions",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 8,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Exchange parameters of a FluidParticleCoupling."
+      ],
+      "importLine": "import { FluidParticleCouplingOptions } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "carriedDensity",
+          "signature": "carriedDensity?: string",
+          "signatureTokens": [
+            {
+              "text": "carriedDensity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Declared f32 particle attributes holding a finite carried amount of density or heat."
+        },
+        {
+          "name": "carriedTemperature",
+          "signature": "carriedTemperature?: string",
+          "signatureTokens": [
+            {
+              "text": "carriedTemperature",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "densityRelease",
+          "signature": "densityRelease?: number",
+          "signatureTokens": [
+            {
+              "text": "densityRelease",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Release rates of the carried amounts in inverse seconds. Default 1."
+        },
+        {
+          "name": "dragRate",
+          "signature": "dragRate: number",
+          "signatureTokens": [
+            {
+              "text": "dragRate",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Relative-velocity decay rate in inverse seconds, at most 1e6. The update is exponential."
+        },
+        {
+          "name": "fluidDensity",
+          "signature": "fluidDensity?: number",
+          "signatureTokens": [
+            {
+              "text": "fluidDensity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fluid mass per unit area. Defaults to 1."
+        },
+        {
+          "name": "mass",
+          "signature": "mass: number",
+          "signatureTokens": [
+            {
+              "text": "mass",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Mass of one particle, in the same unit as fluidDensity times a cell area. Positive."
+        },
+        {
+          "name": "stages",
+          "signature": "stages?: readonly number[]",
+          "signatureTokens": [
+            {
+              "text": "stages",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Program stages that exchange. Defaults to every stage."
+        },
+        {
+          "name": "temperatureRelease",
+          "signature": "temperatureRelease?: number",
+          "signatureTokens": [
+            {
+              "text": "temperatureRelease",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/FluidParticleCoupling.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/FluidParticleCoupling.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/FluidParticleCoupling.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/FluidParticleCoupling.ts"
+}

@@ -1,0 +1,155 @@
+{
+  "title": "ParticleCollisionContact3D",
+  "description": "Optional caller-owned contact output. The last contact wins; flags aggregate all contacts.",
+  "symbol": "ParticleCollisionContact3D",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Optional caller-owned contact output. The last contact wins; flags aggregate all contacts."
+      ],
+      "importLine": "import { ParticleCollisionContact3D } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "collider",
+          "signature": "collider: number",
+          "signatureTokens": [
+            {
+              "text": "collider",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "contacts",
+          "signature": "contacts: number",
+          "signatureTokens": [
+            {
+              "text": "contacts",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "normalX",
+          "signature": "normalX: number",
+          "signatureTokens": [
+            {
+              "text": "normalX",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "normalY",
+          "signature": "normalY: number",
+          "signatureTokens": [
+            {
+              "text": "normalY",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "normalZ",
+          "signature": "normalZ: number",
+          "signatureTokens": [
+            {
+              "text": "normalZ",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/spatial/collision/ParticleColliders3D.ts"
+}

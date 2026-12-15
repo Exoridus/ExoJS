@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { planCi } from '../../scripts/ci/lanes.ts';
 import { CHECKED_README_PATHS, effectiveLanes, selectAreas } from '../../scripts/ci/select-lanes.ts';
 
 // Deterministic coverage for the CI path-to-lane policy. The logic under test is
@@ -15,6 +16,41 @@ const decide = (...files: readonly string[]) => {
 };
 
 describe('CI lane selection — engine/site areas', () => {
+  it.each(['.github/actions/setup/action.yml', '.nvmrc', '.npmrc', 'unknown/tool.ts', 'packages/new-runtime/src/index.ts'])(
+    'keeps every obligation when shared or unknown input changes: %s',
+    file => {
+      expect(Object.values(decide(file).areas).every(Boolean)).toBe(true);
+    },
+  );
+
+  it('requires both Firefox WebGL2 projects in independent jobs on an engine PR', () => {
+    const plan = planCi({
+      eventName: 'pull_request',
+      changedFiles: ['src/rendering/webgl2/WebGl2Backend.ts'],
+      refName: 'next',
+    });
+    const firefox = plan.test.filter(lane => lane.browser === 'firefox');
+
+    expect(firefox.map(lane => [lane.id, lane.affectedProjects, lane.junit])).toEqual([
+      ['firefox', ['browser-webgl-firefox'], true],
+      ['firefox-workloads', ['browser-webgl-firefox-workloads'], true],
+    ]);
+    expect(firefox[1]!.run).toContain('--requires webgl2 --timeout 8');
+    expect(firefox[1]!.run).not.toContain('--policy informational');
+  });
+
+  it('VFX fields and shaders require native backend and package qualification', () => {
+    for (const file of ['packages/exojs-vfx/src/GpuField.ts', 'packages/exojs-vfx/src/shaders/field.frag']) {
+      const { areas, lanes } = decide(file);
+      expect(areas.engine).toBe(true);
+      expect(lanes.unit).toBe(true);
+      expect(lanes.packageVerify).toBe(true);
+      expect(lanes.browserWebgl2).toBe(true);
+      expect(lanes.browserWebgpu).toBe(true);
+      expect(lanes.browserFirefox).toBe(true);
+    }
+  });
+
   it('tilemap SOURCE change runs every engine lane (unit, coverage, package-verify, all browsers) and site', () => {
     const { areas, lanes } = decide('packages/exojs-tilemap/src/TileMap.ts');
     expect(areas).toMatchObject({ engine: true, site: true, audioFx: false, tilemapWorker: true });

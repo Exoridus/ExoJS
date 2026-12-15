@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { type HostCommand, probeHost } from '../src/competitive/hostProbe';
+import { type HostCommand, probeHost } from '../src/shared/hostProbe';
 
 describe('competitive host provenance probes', () => {
   test('records Windows display-driver inventory and active power scheme without asking for version strings', () => {

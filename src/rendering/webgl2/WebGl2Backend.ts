@@ -19,8 +19,10 @@ import type { BackendRenderPass } from '#rendering/BackendRenderPass';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import { dataTextureBytesPerPixel, estimateTextureBytes, GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
+import type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
 import type { GpuTimer } from '#rendering/GpuTimer';
 import { attachmentBlendModesDiffer } from '#rendering/material/MeshMaterial';
+import { defaultPipelineState, type PipelineState } from '#rendering/material/pipelineState';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import {
   assertBatchSingleAttachment,
@@ -171,17 +173,6 @@ interface ManagedTextureState {
   accountedBytes: number;
   sharedBitmap?: SharedWebGlBitmap;
   sampler?: WebGLSampler;
-  /**
-   * Reusable packing buffer for a partial `DataTexture` upload (see
-   * `_syncTexture`'s partial branch), sized to the largest region packed so
-   * far and never shrunk. Kept per-texture (not a shared backend scratch) so
-   * concurrently-tracked `DataTexture`s (e.g. the transform + tint pair, each
-   * syncing every flush of a barrier-heavy scene) never race over one buffer.
-   * `null` until the first partial upload; the array kind narrows to the
-   * texture's own buffer kind (`Float32Array` for `rgba32f`/`r32f`, `Uint8Array`
-   * for `rgba8`/`r8`) and never changes for a given texture instance.
-   */
-  partialUploadScratch: Float32Array | Uint8Array | null;
 }
 
 interface SharedWebGlBitmap {
@@ -322,20 +313,6 @@ interface RetainedCaptureFrame {
 const renderTargetTextureSyncUnit = 17;
 
 /**
- * Row length (in channels) from which packing a rectangular texture region
- * switches from a plain element loop to `set(subarray(...))`.
- *
- * `set` copies natively but needs a view per row, and below roughly this length
- * the call overhead outweighs the copy: measured per pack, 8x8 rows 74 ns
- * (loop) vs 421 ns (set) and 32x32 rows 1.20 us vs 1.66 us, flipping at 48-64
- * to 4.5 us vs 3.9 us at 64x64 and 10.5 us vs 6.0 us at 96x96. Glyph-atlas
- * updates - the only rectangular region the engine itself produces - sit on the
- * small side, where the loop is both faster AND allocation-free (a 32x32 pack
- * allocated 3.3 KB of row views).
- */
-const nativeRowCopyThreshold = 48;
-
-/**
  * WebGL 2.0 implementation of {@link RenderBackend}. Manages the GL
  * context, texture and framebuffer caches keyed by user-side
  * {@link Texture}/{@link RenderTexture} identity, the active VAO, shader
@@ -365,6 +342,8 @@ export class WebGl2Backend implements RenderBackend {
    * {@link RenderError} throws from `flush()` - but the signal satisfies the
    * backend interface and gives custom passes a stable reporting surface.
    */
+  /** @internal Notifies attached extensions before context resources are torn down. */
+  public readonly _onDestroy = new Signal();
   public readonly onRenderError = new Signal<[RenderError]>();
 
   private readonly _context: WebGL2RenderingContext;
@@ -388,6 +367,10 @@ export class WebGl2Backend implements RenderBackend {
    */
   private readonly _depthTextureStates: Map<DepthTexture, ManagedTextureState> = new Map<DepthTexture, ManagedTextureState>();
   private _depthWriteEnabled = false;
+  private _depthTestEnabled = false;
+  private _depthCompare: PipelineState['depthCompare'] = 'always';
+  private _cullMode: PipelineState['cullMode'] = 'none';
+  private _frontFace: PipelineState['frontFace'] = 'ccw';
   private readonly _textureDestroyHandlers: Map<Texture | RenderTexture, () => void> = new Map<Texture | RenderTexture, () => void>();
   private readonly _textureReleaseHandlers: Map<Texture, () => void> = new Map<Texture, () => void>();
   /** Context-local samplers for shared texture storage and material overrides. */
@@ -489,6 +472,9 @@ export class WebGl2Backend implements RenderBackend {
   private readonly _defaultSamplers: Array<WebGLSampler | null> = [];
   private readonly _samplerOverrides: boolean[] = [];
   private _textureUnit = 0;
+  /** Discovered only when an extension first requests a native-state scope. */
+  private _nativeTextureUnits = 0;
+  private _nativeStateActive = false;
   private _vao: WebGl2VertexArrayObject | null = null;
   private _clearColor: Color = new Color();
   /** Whether the GL clear color currently bound was resolved for an sRGB target - see {@link setClearColor}. */
@@ -633,6 +619,14 @@ export class WebGl2Backend implements RenderBackend {
     return this._context;
   }
 
+  /**
+   * `true` while the WebGL context is lost, including before the browser has
+   * delivered its loss event. Draws are skipped until the context is restored.
+   */
+  public get contextLost(): boolean {
+    return this._contextLost || this._context.isContextLost();
+  }
+
   public get renderTarget(): RenderTarget {
     return this._renderTarget;
   }
@@ -699,6 +693,11 @@ export class WebGl2Backend implements RenderBackend {
    * @internal
    */
   public get accountant(): GpuResourceAccountant {
+    return this._accountant;
+  }
+
+  /** Accounting for GPU storage and uploads owned by a custom native renderer. */
+  public get resourceAccounting(): GpuResourceAccounting {
     return this._accountant;
   }
 
@@ -1000,7 +999,7 @@ export class WebGl2Backend implements RenderBackend {
     // the vertex shaders (the row's snap-mode flag at texel 1's `.z` tells them
     // whether to snap the device origin), so the CPU seam no longer rounds the
     // translation. Geometry-boundary snapping still composes on the CPU.
-    this._transformBuffer.write(command.nodeIndex, drawable.getGlobalTransform(), drawable.tint, drawable.pixelSnapMode);
+    this._transformBuffer.write(command.nodeIndex, drawable.getGlobalTransform(), drawable.getRenderTint(), drawable.pixelSnapMode);
   }
 
   /**
@@ -1055,7 +1054,7 @@ export class WebGl2Backend implements RenderBackend {
   public pushTransform(drawable: Drawable): number {
     // Raw global transform - the vertex shaders snap the origin (see
     // {@link _writeTransformCommand}).
-    return this._transformBuffer.push(drawable.getGlobalTransform(), drawable.tint, drawable.pixelSnapMode);
+    return this._transformBuffer.push(drawable.getGlobalTransform(), drawable.getRenderTint(), drawable.pixelSnapMode);
   }
 
   /** @internal */
@@ -1112,6 +1111,13 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   public draw(drawable: Drawable): this {
+    // Manual draws can run before the browser delivers the loss event. Keep the native query off the per-command plan path.
+    if (this._contextLost || (this._drawPlanDepth === 0 && this._context.isContextLost())) {
+      this._activeDrawCommand = null;
+
+      return this;
+    }
+
     // Only consulted while a multi-attachment target is bound, so an ordinary
     // frame pays one boolean read per drawable.
     if (this._multiAttachmentTarget) {
@@ -1147,6 +1153,12 @@ export class WebGl2Backend implements RenderBackend {
     instances: InstanceDataView | null = null,
   ): this {
     if (count <= 0 || mesh.vertexCount === 0) {
+      return this;
+    }
+
+    if (this.contextLost) {
+      this._activeDrawCommand = null;
+
       return this;
     }
 
@@ -1186,6 +1198,7 @@ export class WebGl2Backend implements RenderBackend {
   public execute(pass: BackendRenderPass): this {
     this._flushActiveRenderer();
     this._stats.renderPasses++;
+    this._stats.backendPassInvocations!++;
     pass.execute(this);
 
     return this;
@@ -1776,6 +1789,15 @@ export class WebGl2Backend implements RenderBackend {
     return !this._needsColorNormalization(texture) && texture.source === null;
   }
 
+  /**
+   * Whether the native storage emulates an opaque source using alpha-bearing
+   * storage. WebGL2 has native RGB block formats, so its sampled alpha already
+   * has the correct value. Part of the renderer SDK color-sampling contract.
+   */
+  public shouldForceOpaqueTextureSample(_texture: Texture | RenderTexture): boolean {
+    return false;
+  }
+
   /** Bind a material's base-texture sampler override to one texture unit. Part of the renderer SDK contract for extension renderers. */
   public bindMaterialSampler(options: SamplerOptions, unit: number): this {
     this._context.bindSampler(unit, this._getSampler(options));
@@ -2162,7 +2184,7 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   /**
-   * Unbind this target's colour textures from any sampler unit still holding
+   * Unbind this target's color and depth textures from any sampler unit still holding
    * them.
    *
    * A texture bound to a sampled unit while it is the framebuffer's colour
@@ -2182,8 +2204,10 @@ export class WebGl2Backend implements RenderBackend {
     const boundHandles = this._boundHandles;
     const activeUnit = this._textureUnit;
 
-    for (let index = 0; index < attached.length; index++) {
-      const handle = attached[index];
+    const attachmentCount = attached.length + (state.depthStencilTexture === null ? 0 : 1);
+
+    for (let index = 0; index < attachmentCount; index++) {
+      const handle = index === attached.length ? state.depthStencilTexture : attached[index];
 
       if (handle === null || handle === undefined) {
         continue;
@@ -2289,7 +2313,7 @@ export class WebGl2Backend implements RenderBackend {
       colorBit = 0;
     }
 
-    if (this._renderTarget.depthTexture === null) {
+    if (!this._renderTarget.hasDepth) {
       if (colorBit !== 0) {
         gl.clear(colorBit);
       }
@@ -2351,27 +2375,89 @@ export class WebGl2Backend implements RenderBackend {
    * Part of the renderer SDK contract for extension renderers.
    */
   public setDepthWrite(enabled: boolean): this {
-    if (this._depthWriteEnabled === enabled) {
-      return this;
-    }
+    const active = enabled && this._renderTarget.hasDepth;
 
+    this._setDepthState(active, active, 'always');
+
+    return this;
+  }
+
+  /** Apply material depth/culling state; null restores ordinary 2D painter state. */
+  public setPipelineState(state: PipelineState | null): this {
+    const resolved = state ?? defaultPipelineState;
+    const hasDepth = this._renderTarget.hasDepth;
+    const write = hasDepth && resolved.depthWrite;
+    const test = hasDepth && (resolved.depthTest || write);
+    const compare = resolved.depthTest ? resolved.depthCompare : 'always';
     const gl = this._context;
 
-    this._depthWriteEnabled = enabled;
+    this._setDepthState(write, test, compare);
 
-    if (enabled) {
-      // GL discards depth writes entirely while DEPTH_TEST is off, so enabling
-      // the test is what makes the write happen; ALWAYS keeps it from also
-      // deciding visibility.
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.ALWAYS);
-      gl.depthMask(true);
-    } else {
-      gl.depthMask(false);
-      gl.disable(gl.DEPTH_TEST);
+    if (resolved.cullMode !== this._cullMode) {
+      this._cullMode = resolved.cullMode;
+
+      if (resolved.cullMode === 'none') {
+        gl.disable(gl.CULL_FACE);
+      } else {
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(resolved.cullMode === 'back' ? gl.BACK : gl.FRONT);
+      }
+    }
+
+    if (resolved.frontFace !== this._frontFace) {
+      this._frontFace = resolved.frontFace;
+      gl.frontFace(resolved.frontFace === 'ccw' ? gl.CCW : gl.CW);
     }
 
     return this;
+  }
+
+  private _setDepthState(write: boolean, enabled: boolean, compare: PipelineState['depthCompare']): void {
+    const gl = this._context;
+
+    if (this._depthWriteEnabled !== write) {
+      this._depthWriteEnabled = write;
+      gl.depthMask(write);
+    }
+
+    if (this._depthTestEnabled !== enabled) {
+      this._depthTestEnabled = enabled;
+
+      if (enabled) {
+        gl.enable(gl.DEPTH_TEST);
+        // Context defaults use LESS; initialize the engine's first enabled test explicitly.
+        this._depthCompare = compare;
+        gl.depthFunc(this._depthComparison(compare));
+      } else {
+        gl.disable(gl.DEPTH_TEST);
+      }
+    } else if (enabled && this._depthCompare !== compare) {
+      this._depthCompare = compare;
+      gl.depthFunc(this._depthComparison(compare));
+    }
+  }
+
+  private _depthComparison(compare: PipelineState['depthCompare']): number {
+    const gl = this._context;
+
+    switch (compare) {
+      case 'never':
+        return gl.NEVER;
+      case 'less':
+        return gl.LESS;
+      case 'equal':
+        return gl.EQUAL;
+      case 'less-equal':
+        return gl.LEQUAL;
+      case 'greater':
+        return gl.GREATER;
+      case 'not-equal':
+        return gl.NOTEQUAL;
+      case 'greater-equal':
+        return gl.GEQUAL;
+      case 'always':
+        return gl.ALWAYS;
+    }
   }
 
   public resize(width: number, height: number): this {
@@ -2384,12 +2470,124 @@ export class WebGl2Backend implements RenderBackend {
 
   /**
    * Submit queued draws without ending the frame's GPU timing window.
-   * @internal
+   * Part of the renderer SDK contract. This submits work without waiting for GPU completion.
    */
   public flushPending(): this {
     this._flushActiveRenderer();
 
     return this;
+  }
+
+  /**
+   * Execute synchronous native draws on this backend's existing context.
+   *
+   * Pending engine draws are submitted first. On return or throw, the current
+   * engine target, viewport and clips are rebound, the painter pipeline is
+   * restored, and shader/vertex bindings are invalidated. Native code must not
+   * mutate or delete engine-owned objects, or change framebuffer attachment lists.
+   *
+   * `textureUnitCount` declares the units native code may touch, starting at zero.
+   * Those units are unbound on exit to prevent framebuffer feedback. Omit it to
+   * clear all units; a known count bounds the cost of a per-frame extension pass.
+   * Nested scopes are rejected because their restoration would interrupt the
+   * outer native pipeline. This submits work without waiting for the GPU.
+   * @advanced
+   */
+  public withNativeState<T>(body: (context: WebGL2RenderingContext) => T, textureUnitCount?: number): T {
+    if (this._nativeStateActive) {
+      throw new Error('WebGl2Backend.withNativeState: native scopes cannot be nested.');
+    }
+
+    const gl = this._context;
+
+    if (this._nativeTextureUnits === 0) {
+      this._nativeTextureUnits = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) as number;
+    }
+
+    const units = textureUnitCount ?? this._nativeTextureUnits;
+
+    if (!Number.isInteger(units) || units < 0 || units > this._nativeTextureUnits) {
+      throw new RangeError('WebGl2Backend.withNativeState: textureUnitCount exceeds the context texture-unit range.');
+    }
+
+    this.flushPending();
+    const blendMode = this._blendMode;
+
+    this._nativeStateActive = true;
+
+    try {
+      return body(gl);
+    } finally {
+      this._nativeStateActive = false;
+      this._restoreNativeState(units, blendMode);
+    }
+  }
+
+  private _restoreNativeState(textureUnits: number, blendMode: BlendModes | null): void {
+    const gl = this._context;
+
+    gl.bindVertexArray(null);
+    gl.useProgram(null);
+    this._vao = null;
+    this._shader = null;
+    this._shaderConnectionRevision = -1;
+
+    for (let unit = 0; unit < textureUnits; unit++) {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, null);
+      gl.bindTexture(gl.TEXTURE_3D, null);
+      gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
+      gl.bindSampler(unit, null);
+      this._boundHandles[unit] = null;
+      this._defaultSamplers[unit] = null;
+      this._samplerOverrides[unit] = false;
+    }
+
+    gl.activeTexture(gl.TEXTURE0);
+    this._textureUnit = 0;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+    gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0);
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+    gl.pixelStorei(gl.UNPACK_SKIP_IMAGES, 0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+    gl.pixelStorei(gl.PACK_ALIGNMENT, 4);
+    gl.pixelStorei(gl.PACK_ROW_LENGTH, 0);
+    gl.pixelStorei(gl.PACK_SKIP_PIXELS, 0);
+    gl.pixelStorei(gl.PACK_SKIP_ROWS, 0);
+    gl.colorMask(true, true, true, true);
+    gl.stencilMask(0xff);
+    gl.depthRange(0, 1);
+    gl.clearDepth(1);
+    gl.clearStencil(0);
+    gl.frontFace(gl.CCW);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.disable(gl.RASTERIZER_DISCARD);
+    gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+    gl.disable(gl.SAMPLE_COVERAGE);
+    this._setupContext();
+    this._attachmentBlendActive = false;
+    this._blendMode = blendMode;
+    this._applyBlendMode(blendMode, null, 0);
+
+    // A native bind can leave the default framebuffer active while our cache
+    // still names the target; invalidate the version too for the root/null case.
+    const state = this._renderTargetStates.get(this._renderTarget);
+
+    if (state !== undefined) {
+      state.version = -1;
+    }
+
+    this._boundFramebuffer = null;
+    this._bindRenderTarget(this._renderTarget);
+    this._applyClipState();
+    this._applyStencilState(this._renderTarget);
   }
 
   public flush(): this {
@@ -2481,9 +2679,12 @@ export class WebGl2Backend implements RenderBackend {
     if (owned instanceof WebGl2RetainedGroupResources && this._retainedBundles.has(owned)) {
       bundle = owned;
     } else {
-      // No bundle yet, or one owned by a different backend instance (backend
-      // switch): start fresh. The stale bundle stays owned by its backend and
-      // is released by that backend's destroy().
+      // No bundle yet, or one owned by a different backend (the group moved to
+      // another Application): only this set could ever reuse it, so release it
+      // now instead of leaving its GPU memory with the previous backend until
+      // that backend is destroyed. Destroying bumps its generation, which
+      // invalidates any outer recording that still references it.
+      owned?.destroy?.();
       bundle = new WebGl2RetainedGroupResources(destroyed => this._retainedBundles.delete(destroyed));
       this._retainedBundles.add(bundle);
       set.ownedBundle = bundle;
@@ -2519,16 +2720,15 @@ export class WebGl2Backend implements RenderBackend {
     // In-bounds: found above.
     const frame = this._retainedCaptures.splice(index, 1)[0]!;
 
-    // A poisoned set never validates and re-records on its next frame, so
-    // uploading its instance bytes would be pure waste (WebGPU parity).
-    if (frame.payloads.length === 0 || frame.poisoned) {
+    // A lost context can suppress every draw. An empty recording has no batch
+    // generation to invalidate on restore and would otherwise replay forever.
+    if (this.contextLost) {
+      frame.set.append(this._createPoisonInstruction(frame.bundle));
+
       return;
     }
 
-    if (this._contextLost) {
-      // GPU finalize is impossible; make sure the set can never validate.
-      frame.set.append(this._createPoisonInstruction(frame.bundle));
-
+    if (frame.payloads.length === 0 || frame.poisoned) {
       return;
     }
 
@@ -2741,7 +2941,12 @@ export class WebGl2Backend implements RenderBackend {
 
       const payload = instruction.payload as WebGl2RetainedBatchPayload | null;
 
-      if (payload === null || typeof payload !== 'object' || !(payload.bundle instanceof WebGl2RetainedGroupResources)) {
+      if (
+        payload === null ||
+        typeof payload !== 'object' ||
+        !(payload.bundle instanceof WebGl2RetainedGroupResources) ||
+        !this._retainedBundles.has(payload.bundle)
+      ) {
         return false;
       }
 
@@ -2802,6 +3007,11 @@ export class WebGl2Backend implements RenderBackend {
     }
   }
 
+  /** @internal */
+  public get _isDestroyed(): boolean {
+    return this._destroyed;
+  }
+
   public destroy(): void {
     if (this._destroyed) {
       return;
@@ -2810,6 +3020,12 @@ export class WebGl2Backend implements RenderBackend {
     this._destroyed = true;
 
     try {
+      try {
+        this._onDestroy.dispatchIsolated(() => undefined);
+      } finally {
+        this._onDestroy.destroy();
+      }
+
       this._disposeContextResources();
     } finally {
       // Always request a terminal loss, even when resource cleanup failed.
@@ -2975,6 +3191,10 @@ export class WebGl2Backend implements RenderBackend {
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     this._depthWriteEnabled = false;
+    this._depthTestEnabled = false;
+    this._depthCompare = 'always';
+    this._cullMode = 'none';
+    this._frontFace = 'ccw';
     gl.disable(gl.STENCIL_TEST);
     gl.disable(gl.CULL_FACE);
 
@@ -3054,6 +3274,7 @@ export class WebGl2Backend implements RenderBackend {
     }
 
     this._maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    this._nativeTextureUnits = 0;
     this._compressedFormats = probeWebgl2CompressedFormats(gl);
     this._maxColorAttachments = readMaxColorAttachments(gl);
     this._indexedBlendExtension = gl.getExtension('OES_draw_buffers_indexed');
@@ -3376,7 +3597,6 @@ export class WebGl2Backend implements RenderBackend {
       width: 0,
       height: 0,
       accountedBytes: 0,
-      partialUploadScratch: null,
     };
   }
 
@@ -3576,7 +3796,7 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   private _flushActiveRenderer(): void {
-    if (this._renderer && !this._contextLost) {
+    if (this._renderer && !this.contextLost) {
       this._bindRenderTarget(this._renderTarget);
       this._renderer.flush();
     }
@@ -3721,7 +3941,16 @@ export class WebGl2Backend implements RenderBackend {
           }
 
           gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textureState.handle, 0);
-          this._assertFramebufferComplete();
+
+          // A previous multisample depth/stencil buffer is resized below.
+          // Validate once both attachments agree, as on the 1x -> MSAA path.
+          if (
+            state.stencilRenderbuffer === null ||
+            (state.stencilSamples === 1 && state.stencilWidth === target.width && state.stencilHeight === target.height)
+          ) {
+            this._assertFramebufferComplete();
+          }
+
           gl.bindFramebuffer(gl.FRAMEBUFFER, previousFramebuffer);
 
           state.attachedTextures.length = 1;
@@ -3744,7 +3973,7 @@ export class WebGl2Backend implements RenderBackend {
       // resized) texture so the framebuffer stays complete during non-clip
       // rendering. A target that opted into a sampleable depth attachment
       // always carries one, clip or no clip.
-      if (target.depthTexture !== null || target.needsStencil || state.stencilRenderbuffer !== null) {
+      if (target.hasDepth || target.needsStencil || state.stencilRenderbuffer !== null) {
         this._syncDepthStencilAttachment(target, state);
       }
     }
@@ -3774,11 +4003,12 @@ export class WebGl2Backend implements RenderBackend {
    * completeness is a whole-framebuffer property, so a target that asked for
    * both is served single-sample rather than a half-multisampled framebuffer
    * that no driver would accept. The root target is the browser's to
-   * multisample.
+   * multisample. Multi-attachment color storage is single-sample, so its
+   * depth/stencil storage must be too; WebGPU applies the same rule.
    * @internal
    */
   public _effectiveSampleCount(target: RenderTarget): number {
-    if (target.root || target.depthTexture !== null) {
+    if (target.root || target.depthTexture !== null || isMultiAttachmentTarget(target)) {
       return 1;
     }
 
@@ -3853,10 +4083,13 @@ export class WebGl2Backend implements RenderBackend {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, state.multisampleColor);
 
     // Skipped while an allocated depth/stencil attachment is still at the
-    // previous count: the framebuffer is legitimately incomplete between the
-    // two re-allocations, and `_syncDepthStencilAttachment`'s own check - which
+    // previous size/count: the framebuffer is legitimately incomplete between
+    // the two re-allocations, and `_syncDepthStencilAttachment`'s own check - which
     // runs next, once the counts agree - is the authoritative one.
-    if (state.stencilRenderbuffer === null || state.stencilSamples === samples) {
+    if (
+      state.stencilRenderbuffer === null ||
+      (state.stencilSamples === samples && state.stencilWidth === width && state.stencilHeight === height)
+    ) {
       this._assertFramebufferComplete();
     }
 
@@ -3989,34 +4222,6 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   /**
-   * Return the packing scratch for `state`, at least `length` elements long
-   * (grown on demand, never shrunk, kind-matched to `format`). It is NOT
-   * narrowed to `length`: the caller passes it to the `(..., srcData, srcOffset)`
-   * overload, which reads exactly the rectangle's worth of elements from the
-   * offset - so a longer buffer uploads the same bytes as an exact-length view
-   * would, without allocating one per pack. Reusing this buffer across every
-   * `DataTexture` upload that
-   * has to be packed at all - instead of allocating a fresh temporary array
-   * per sync - is what keeps a barrier-heavy scene's per-frame CPU garbage
-   * flat instead of scaling with flush count: each flush's transform (and now
-   * separate tint) sync would otherwise allocate its own throwaway packing
-   * buffer. Full-width regions never reach here: their rows are already
-   * contiguous, so `_syncTexture` hands GL an offset into the texture buffer
-   * itself.
-   */
-  private _acquirePartialUploadScratch(state: ManagedTextureState, format: DataTextureFormat, length: number): Float32Array | Uint8Array {
-    const isFloat = format === TextureFormat.R32F || format === TextureFormat.Rgba32F;
-    let scratch = state.partialUploadScratch;
-
-    if (scratch === null || scratch.length < length || isFloat !== scratch instanceof Float32Array) {
-      scratch = isFloat ? new Float32Array(length) : new Uint8Array(length);
-      state.partialUploadScratch = scratch;
-    }
-
-    return scratch;
-  }
-
-  /**
    * Bind `texture` to the active unit, uploading first if its contents moved on
    * since the last bind.
    *
@@ -4090,6 +4295,14 @@ export class WebGl2Backend implements RenderBackend {
    * {@link _syncDepthStencilAttachment} with its sampler parameters already set.
    */
   private _syncDepthTexture(texture: DepthTexture): ManagedTextureState {
+    if (texture.target === this._renderTarget) {
+      throw new RenderError({
+        code: 'validation',
+        backendType: RenderBackendType.WebGl2,
+        message: 'Depth framebuffer feedback is forbidden. Sample the depth texture while another render target is bound.',
+      });
+    }
+
     const handle = this._renderTargetStates.get(texture.target)?.depthStencilTexture ?? null;
 
     if (handle === null) {
@@ -4113,7 +4326,6 @@ export class WebGl2Backend implements RenderBackend {
         width: texture.width,
         height: texture.height,
         accountedBytes: 0,
-        partialUploadScratch: null,
       };
       this._depthTextureStates.set(texture, state);
     }
@@ -4187,7 +4399,7 @@ export class WebGl2Backend implements RenderBackend {
       // guarantees it is a `DataTextureFormat`, so restore that type here.
       const format: DataTextureFormat = texture.format;
       const formatInfo = webgl2DataTextureFormat(format);
-      const region = texture._consumeDirtyRegion();
+      const region = texture._consumeDirtyRegion(state.version);
       const needsAlloc = state.version === -1 || state.width !== texture.width || state.height !== texture.height;
 
       // Our DataTexture buffers are tightly packed (no per-row padding), but
@@ -4202,102 +4414,93 @@ export class WebGl2Backend implements RenderBackend {
 
       const bytesPerPixel = dataTextureBytesPerPixel(format);
 
-      if (needsAlloc || region === null || region.full) {
-        gl.texImage2D(
-          gl.TEXTURE_2D,
-          0,
-          formatInfo.internalFormat,
-          texture.width,
-          texture.height,
-          0,
-          formatInfo.format,
-          formatInfo.type,
-          texture.buffer,
-        );
-        this._bookTextureStorage(state, texture, bytesPerPixel);
-        this._accountant.recordTextureUpload(texture.width * texture.height * bytesPerPixel);
-      } else {
-        const channels = formatInfo.channels;
-        const rowChannels = texture.width * channels;
-
-        // A region is already contiguous and tightly packed in the row-major
-        // buffer when it spans full rows, and equally when it is a single row
-        // (however narrow - one row never straddles a gap). Both let the
-        // `(..., srcData, srcOffset)` overload read straight out of the texture
-        // buffer at an element offset, with nothing to pack. Between them they
-        // cover every shape the engine's own uploads take: full-width bands
-        // (ring-buffer style writes, a whole transform store) and single-row
-        // spans (a patched transform row, a dirty range inside one texture
-        // line), so the packing path below is left to genuinely rectangular
-        // sub-regions like a partial glyph-atlas update.
-        if ((region.x === 0 && region.width === texture.width) || region.height === 1) {
-          gl.texSubImage2D(
+      try {
+        if (needsAlloc || region === null || region.full) {
+          gl.texImage2D(
             gl.TEXTURE_2D,
             0,
-            region.x,
-            region.y,
-            region.width,
-            region.height,
+            formatInfo.internalFormat,
+            texture.width,
+            texture.height,
+            0,
             formatInfo.format,
             formatInfo.type,
             texture.buffer,
-            region.y * rowChannels + region.x * channels,
           );
+          this._bookTextureStorage(state, texture, bytesPerPixel);
+          this._accountant.recordTextureUpload(texture.width * texture.height * bytesPerPixel);
         } else {
-          // The rows are no longer contiguous, so lift the sub-region out of
-          // the row-major buffer into a reusable scratch view (grown once,
-          // never reallocated per call - see `_acquirePartialUploadScratch`)
-          // that gl.texSubImage2D can read as one tightly packed block.
-          const subRowChannels = region.width * channels;
-          const subView = this._acquirePartialUploadScratch(state, format, region.width * region.height * channels);
-          const source = texture.buffer;
+          // Full rows and single-row spans are already tightly packed. Only a
+          // multi-row inset needs an explicit source stride; the element offset
+          // is relative to the supplied TypedArray, including foreign views.
+          const strided = region.height > 1 && region.width !== texture.width;
 
-          if (subRowChannels <= nativeRowCopyThreshold) {
-            for (let row = 0; row < region.height; row++) {
-              const sourceStart = (region.y + row) * rowChannels + region.x * channels;
-              const targetStart = row * subRowChannels;
+          if (strided) {
+            gl.pixelStorei(gl.UNPACK_ROW_LENGTH, texture.width);
+          }
 
-              for (let i = 0; i < subRowChannels; i++) {
-                // In-bounds: the scratch is sized `region.width * region.height
-                // * channels` and the region lies inside the texture buffer.
-                subView[targetStart + i] = source[sourceStart + i]!;
-              }
-            }
-          } else {
-            for (let row = 0; row < region.height; row++) {
-              const sourceStart = (region.y + row) * rowChannels + region.x * channels;
-
-              subView.set(source.subarray(sourceStart, sourceStart + subRowChannels), row * subRowChannels);
+          try {
+            gl.texSubImage2D(
+              gl.TEXTURE_2D,
+              0,
+              region.x,
+              region.y,
+              region.width,
+              region.height,
+              formatInfo.format,
+              formatInfo.type,
+              texture.buffer,
+              (region.y * texture.width + region.x) * formatInfo.channels,
+            );
+          } finally {
+            if (strided) {
+              gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
             }
           }
 
-          gl.texSubImage2D(
-            gl.TEXTURE_2D,
-            0,
-            region.x,
-            region.y,
-            region.width,
-            region.height,
-            formatInfo.format,
-            formatInfo.type,
-            subView,
-            0,
-          );
+          this._accountant.recordTextureUpload(region.width * region.height * bytesPerPixel);
         }
-
-        this._accountant.recordTextureUpload(region.width * region.height * bytesPerPixel);
+      } finally {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       }
-
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     } else if (texture instanceof RenderTexture) {
       const info = webgl2DataTextureFormat(texture.format);
+      const source = texture.source;
+      let upload: Uint8Array | Uint16Array | Float32Array | null = null;
 
-      if (state.version === -1 || state.width !== texture.width || state.height !== texture.height || texture.source === null) {
-        gl.texImage2D(gl.TEXTURE_2D, 0, info.internalFormat, texture.width, texture.height, 0, info.format, info.type, texture.source);
+      if (source !== null) {
+        const bytes = texture.width * texture.height * info.bytesPerPixel;
+        const elementBytes = info.bytesPerPixel / 4;
+
+        if (source.byteLength < bytes) {
+          throw new RangeError(`RenderTexture source requires at least ${bytes} bytes (got ${source.byteLength}).`);
+        }
+
+        // WebGL requires a typed view compatible with `type`; a DataView is
+        // not an uploadable pixel view. Keep aligned sources zero-copy and
+        // copy only an explicitly unaligned multibyte DataView.
+        const aligned = source.byteOffset % elementBytes === 0;
+        const buffer = aligned ? source.buffer : source.buffer.slice(source.byteOffset, source.byteOffset + bytes);
+        const offset = aligned ? source.byteOffset : 0;
+
+        if (texture.format === TextureFormat.Rgba32F) {
+          upload = new Float32Array(buffer, offset, bytes / 4);
+        } else if (texture.format === TextureFormat.Rgba16F) {
+          upload = new Uint16Array(buffer, offset, bytes / 2);
+        } else {
+          upload = new Uint8Array(buffer, offset, bytes);
+        }
+      }
+
+      if (state.version === -1 || state.width !== texture.width || state.height !== texture.height || upload === null) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, info.internalFormat, texture.width, texture.height, 0, info.format, info.type, upload);
         this._bookTextureStorage(state, texture, info.bytesPerPixel);
-        this._accountant.recordTextureUpload(texture.width * texture.height * info.bytesPerPixel);
+
+        if (upload !== null) {
+          this._accountant.recordTextureUpload(texture.width * texture.height * info.bytesPerPixel);
+        }
       } else {
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, texture.width, texture.height, info.format, info.type, texture.source);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, texture.width, texture.height, info.format, info.type, upload);
         this._accountant.recordTextureUpload(texture.width * texture.height * info.bytesPerPixel);
       }
     } else if (texture.pixels !== null) {
@@ -4377,6 +4580,7 @@ export class WebGl2Backend implements RenderBackend {
           { destination: state.handle, level: 0, width: texture.width, height: texture.height, internalFormat },
           texture.source,
         );
+        this._accountant.recordTextureUpload(texture.width * texture.height * RGBA8_BYTES_PER_PIXEL);
       } else {
         gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, texture.premultiplyAlpha);
@@ -4513,6 +4717,13 @@ export class WebGl2Backend implements RenderBackend {
 
   private _assertFramebufferComplete(): void {
     const gl = this._context;
+
+    // A lost context reports FRAMEBUFFER_UNSUPPORTED for every framebuffer, also before its loss event
+    // arrives; nothing reaches the device and the restore path rebuilds every attachment.
+    if (this.contextLost) {
+      return;
+    }
+
     const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
 
     if (status !== gl.FRAMEBUFFER_COMPLETE) {

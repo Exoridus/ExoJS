@@ -156,4 +156,20 @@ describe('View.follow(SceneNode)', () => {
     expect(view.center.x).toBe(0);
     expect(view.center.y).toBe(0);
   });
+
+  test('a destroyed node target stops following and keeps the last center', () => {
+    const view = new View(0, 0, 100, 100);
+    const node = new SceneNode();
+    node.setPosition(50, 60);
+    view.follow(node);
+    view.update(16);
+    const getWorldTransform = vi.spyOn(node, 'getWorldTransform');
+
+    node.destroy();
+    view.update(16);
+
+    expect(getWorldTransform).not.toHaveBeenCalled();
+    expect(view.center.x).toBe(50);
+    expect(view.center.y).toBe(60);
+  });
 });

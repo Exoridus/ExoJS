@@ -299,6 +299,38 @@ describe('Lighting', () => {
     expect(lighting.stopOccluding(source)).toBe(false);
   });
 
+  test('retains the occluder list until membership changes and preserves registration order', () => {
+    const lighting = new ForwardLighting({ maxLights: 4 });
+    const first = { collect: (): void => {} };
+    const second = { collect: (): void => {} };
+
+    try {
+      const empty = lighting.occluders;
+      expect(lighting.stopOccluding(first)).toBe(false);
+      expect(lighting.occluders).toBe(empty);
+
+      lighting.occludeFrom(first);
+      const one = lighting.occluders;
+      expect(one).toEqual([first]);
+      lighting.occludeFrom(first);
+      expect(lighting.occluders).toBe(one);
+
+      lighting.occludeFrom(second);
+      const two = lighting.occluders;
+      expect(two).toEqual([first, second]);
+      expect(lighting.stopOccluding(first)).toBe(true);
+      expect(lighting.occluders).toEqual([second]);
+      expect(two).toEqual([first, second]);
+
+      lighting.occludeFrom(first);
+      expect(lighting.occluders).toEqual([second, first]);
+      lighting.clearOccluders();
+      expect(lighting.occluders).toEqual([]);
+    } finally {
+      lighting.destroy();
+    }
+  });
+
   test('sources are asked for the region the enabled lights jointly reach', () => {
     const lighting = lightmapLighting();
     const regions: string[] = [];
@@ -544,6 +576,7 @@ describe('Lighting', () => {
     const app = fakeApp();
 
     expect(() => lighting.backend).toThrow(/not registered with app\.systems/);
+    expect(() => lighting.backend).toThrow("Lighting is not registered with app.systems or a scene's systems.");
 
     new SystemRegistry({ app, scene: null, reportError: () => {} } as never).add(lighting);
 

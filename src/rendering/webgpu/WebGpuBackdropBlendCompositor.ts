@@ -2,6 +2,7 @@
 
 import type { Matrix } from '#math/Matrix';
 import { packAffineMat4 } from '#rendering/affinePacking';
+import type { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import { BlendModes } from '#rendering/types';
@@ -55,6 +56,7 @@ export class WebGpuBackdropBlendCompositor {
   private readonly _pipelines: Map<string, GPURenderPipeline> = new Map<string, GPURenderPipeline>();
 
   private _device: GPUDevice | null = null;
+  private _accountant: GpuResourceAccountant | null = null;
   private _shaderModule: GPUShaderModule | null = null;
   private _projectionBindGroupLayout: GPUBindGroupLayout | null = null;
   private _textureBindGroupLayout: GPUBindGroupLayout | null = null;
@@ -77,12 +79,13 @@ export class WebGpuBackdropBlendCompositor {
   private _backdropHeight = 0;
   private _backdropFormat: GPUTextureFormat | null = null;
 
-  public connect(device: GPUDevice): void {
+  public connect(device: GPUDevice, accountant: GpuResourceAccountant | null = null): void {
     if (this._device !== null) {
       return;
     }
 
     this._device = device;
+    this._accountant = accountant;
     this._shaderModule = device.createShaderModule({ label: 'backdrop-blend:shader', code: compositorShaderSource });
 
     this._projectionBindGroupLayout = device.createBindGroupLayout({
@@ -123,6 +126,7 @@ export class WebGpuBackdropBlendCompositor {
     });
 
     device.queue.writeBuffer(this._indexBuffer, 0, this._indexData);
+    this._accountant?.recordBufferUpload(this._indexData.byteLength);
 
     this._projectionBuffer = device.createBuffer({
       label: 'backdrop-blend:uniform-buffer:projection',
@@ -187,6 +191,7 @@ export class WebGpuBackdropBlendCompositor {
     this._shaderModule = null;
     this._pipelines.clear();
     this._device = null;
+    this._accountant = null;
   }
 
   /**
@@ -257,6 +262,7 @@ export class WebGpuBackdropBlendCompositor {
     );
 
     device.queue.submit([encoder.finish()]);
+    manager.accountant.recordQueueSubmission();
 
     // A root target is a fully covered backdrop only while the canvas composites
     // opaquely; under `alphaMode: 'premultiplied'` its captured alpha is real and
@@ -312,13 +318,16 @@ export class WebGpuBackdropBlendCompositor {
 
     this._writeQuadVertices(x, y, x + width, y + height);
     device.queue.writeBuffer(this._vertexBuffer!, 0, this._vertexData);
+    this._accountant?.recordBufferUpload(this._vertexData.byteLength);
 
     this._writeProjectionMatrix(manager.view.getTransform());
     device.queue.writeBuffer(this._projectionBuffer!, 0, this._projectionData);
+    this._accountant?.recordBufferUpload(this._projectionData.byteLength);
 
     this._blendModeView[0] = blendMode;
     this._blendOpaqueView[0] = opaqueBackdrop ? 1 : 0;
     device.queue.writeBuffer(this._blendBuffer!, 0, this._blendData);
+    this._accountant?.recordBufferUpload(this._blendData.byteLength);
 
     const sourceBinding = manager.getTextureBinding(source);
 

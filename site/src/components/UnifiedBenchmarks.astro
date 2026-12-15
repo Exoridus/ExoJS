@@ -1,0 +1,124 @@
+---
+import { unifiedBenchmarks } from '../lib/bench-unified';
+
+const number = (value: number | null): string => {
+  if (value === null) {
+    return 'unavailable';
+  }
+
+  return value < 0.001 && value > 0 ? '<0.001' : value.toFixed(3);
+};
+---
+
+<section aria-labelledby="unified-benchmark-title" class="unified-benchmarks">
+  <h2 id="unified-benchmark-title">Unified benchmark evidence</h2>
+  <p>
+    New campaigns use <code>pnpm bench</code>. Their measurements support rendering, physics, backend and version comparisons through one
+    evidence model. The historical profiles below retain their original workloads, values and provenance.
+  </p>
+  {unifiedBenchmarks.length === 0 ? (
+    <p>No unified campaign has been published for review yet.</p>
+  ) : (
+    unifiedBenchmarks.map(({ id, session, analysis, evidenceLabel }) => (
+      <details>
+        <summary>
+          ExoJS {session.engineVersion} · {session.updatedAt.slice(0, 10)} · {analysis.recordedCells} recorded cells
+        </summary>
+        <p>
+          <strong>{evidenceLabel}</strong>
+        </p>
+        <p>
+          {session.host.cpu} · {session.host.os} · {session.execution.runtime.kind} · {session.plan.settings.runs} independent runs
+        </p>
+        <p>
+          Source <code>{session.execution.source.commit}</code>. Executable <code>{session.execution.runtime.fingerprintSha256}</code>.
+          Harness <code>{session.execution.runtime.workloadSha256}</code>.
+        </p>
+        <p>
+          <a href={`https://github.com/Exoridus/ExoJS/blob/next/packages/exojs-bench/results/unified/${encodeURIComponent(id)}.json`}>
+            Original unified evidence
+          </a>
+        </p>
+        {session.qualification.blockers.length > 0 && (
+          <ul>
+            {session.qualification.blockers.map(reason => (
+              <li>{reason}</li>
+            ))}
+          </ul>
+        )}
+        <p>
+          Values are medians of independent run statistics at one workload and load. The p95 and p99 columns are medians of per-run
+          percentiles, not pooled frame percentiles. Missing measurements remain unavailable. These tables do not establish an overall
+          ranking or release acceptance.
+        </p>
+        <div class="measurements" role="region" aria-label={`ExoJS ${session.engineVersion} unified measurement table`}>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Workload and load</th>
+                <th scope="col">Engine / backend</th>
+                <th scope="col">Instrumentation</th>
+                <th scope="col">Runs</th>
+                <th scope="col">CPU median / p95 / p99 (ms)</th>
+                <th scope="col">Limits</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analysis.cells.map(cell => (
+                <tr>
+                  <th scope="row">
+                    {cell.cell.domain} / {cell.cell.scenario}
+                    <br />
+                    {cell.cell.load} {cell.cell.unit}
+                  </th>
+                  <td>
+                    {cell.cell.engine} {cell.cell.config} / {cell.cell.backend}
+                  </td>
+                  <td>
+                    {cell.cell.instrumentation}
+                    {cell.cell.domain === 'rendering' && ` / cycle ${(cell.cell.spec.measurement?.cycle ?? 0) + 1}`}
+                  </td>
+                  <td>{cell.runMedians.length}</td>
+                  <td>
+                    {number(cell.medianCpuMs)} / {number(cell.medianP95Ms)} / {number(cell.medianP99Ms)}
+                  </td>
+                  <td>{cell.reasons.join(' ') || 'Diagnostic evidence; original bundle remains authoritative.'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          {analysis.attempts} attempts remain recorded, including failed or contaminated attempts. {analysis.missingCells} planned cells
+          have no observation. Regenerate the full interactive report from the original evidence bundle with{' '}
+          <code>pnpm bench --report=&lt;bundle&gt;/benchmark.json</code>.
+        </p>
+      </details>
+    ))
+  )}
+</section>
+
+<style>
+  .unified-benchmarks {
+    margin-block: 2rem;
+  }
+
+  .measurements {
+    overflow-x: auto;
+    margin-block: 1rem;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  td {
+    min-width: 7rem;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th {
+    vertical-align: top;
+  }
+</style>

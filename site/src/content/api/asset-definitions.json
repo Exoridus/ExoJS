@@ -220,7 +220,7 @@
         },
         {
           "name": "binary",
-          "signature": "binary: { config: { source: string }; resource: ArrayBuffer }",
+          "signature": "binary: { config: { source: string } & BinaryAssetOptions; resource: ArrayBuffer }",
           "signatureTokens": [
             {
               "text": "binary",
@@ -261,6 +261,14 @@
             {
               "text": " }",
               "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BinaryAssetOptions",
+              "kind": "type"
             },
             {
               "text": "; ",
@@ -1379,7 +1387,7 @@
         },
         {
           "name": "texture",
-          "signature": "texture: { config: { mimeType?: string; source: string; textureOptions?: Partial<TextureOptions> }; resource: Texture }",
+          "signature": "texture: { config: { source: string } & TextureAssetOptions; resource: Texture }",
           "signatureTokens": [
             {
               "text": "texture",
@@ -1406,26 +1414,6 @@
               "kind": "punctuation"
             },
             {
-              "text": "mimeType",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
               "text": "source",
               "kind": "name"
             },
@@ -1438,40 +1426,16 @@
               "kind": "keyword"
             },
             {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "textureOptions",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Partial",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "TextureOptions",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
               "text": " }",
               "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TextureAssetOptions",
+              "kind": "type"
             },
             {
               "text": "; ",

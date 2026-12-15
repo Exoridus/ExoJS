@@ -1,6 +1,6 @@
 # @codexo/exojs-tiled
 
-Load Tiled JSON maps into ExoJS's format-neutral tilemap runtime. Use this adapter for `.tmj` maps and their tilesets; use `@codexo/exojs/tilemap` alone for maps created directly in code.
+Load Tiled JSON (`.tmj`) and XML (`.tmx`) maps into ExoJS's format-neutral tilemap runtime. Use `@codexo/exojs/tilemap` alone for maps created directly in code.
 
 ## Install
 
@@ -39,6 +39,35 @@ Serve `maps/world.tmj` and the files it references below the configured asset ba
 
 Bare suffix paths (`'maps/world.tmj'`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type and still need `extensions: [tiledExtension]` as an explicit opt-in.
 
+## Native Tiled XML and mixed projects
+
+Import the XML adapter only in applications that need it. Both asset types share the same parsed source and dependencies for a given URL.
+
+```ts
+import { Application } from '@codexo/exojs';
+import { TiledXmlSourceAssetType, TiledXmlTileMapAssetType } from '@codexo/exojs-tiled/xml';
+
+const { loader } = new Application();
+const map = await loader.load({ type: TiledXmlTileMapAssetType, source: 'maps/world.tmx' });
+const source = await loader.load({ type: TiledXmlSourceAssetType, source: 'maps/world.tmx' });
+```
+
+The first request returns a `TileMap`, the second a `TiledMap`. The XML types accept TMX maps and JSON maps (`.tmj` or `.json`) with any combination of TSX/TSJ tilesets and TX/TJ object templates. Resolve a tileset image relative to the file containing the tileset. Templates use the map's tileset numbering after loading. The default JSON types require JSON dependencies throughout.
+
+When both adapters are installed, request the source model using `TiledSourceAssetType` from `@codexo/exojs-tiled` or `TiledXmlSourceAssetType` from `@codexo/exojs-tiled/xml`. A request by `TiledMap` alone is ambiguous because only the runtime types claim file suffixes.
+
+For bare `.tmx` paths, install `tiledXmlExtension` from the same entry in `ApplicationOptions.extensions` and declare the binding in the application.
+
+```ts
+declare module '@codexo/exojs' {
+  interface ExtensionKindMap {
+    tmx: 'tileMapXml';
+  }
+}
+```
+
+The XML reader handles CSV, XML tile elements and base64 (plain, gzip or zlib), including infinite-map chunks. Use external images. Embedded image data, zstd, DTDs and custom entities are unsupported. XML documents are limited to 32 Mi UTF-16 code units, 128 levels, 500,000 elements and 1,000,000 attributes. The XML adapter limits both native and mixed maps to 4,096 finite layers or chunks with 8,388,608 cells total and image collections to local tile IDs below 1,000,000.
+
 ## Migrating from extension registration
 
 ```diff
@@ -56,7 +85,7 @@ Importing the package no longer types bare `.tmj` paths in TypeScript. Reading a
 
 ## Before using an authored map
 
-The adapter reads JSON (`.tmj` / `.tsj` / `.tj` templates), not Tiled's XML export. Loading validates known fields and resolves referenced tilesets and images. A parsed source feature is not automatically a rendered gameplay feature: object layers contain data until your code spawns objects or creates colliders. Infinite maps require a chunk-streaming policy; loading the source document alone does not keep every tile resident.
+Loading validates known fields and resolves referenced tilesets and images. Object layers contain data until your code spawns objects or creates colliders. Infinite maps require a chunk-streaming policy. Loading the source document alone does not keep every tile resident.
 
 Tileset resources acquired through the loader have loader-managed claims and dependencies. Do not manually destroy a shared tileset texture to unload one map. Give the map a scene or shorter-lived loader scope, and clean up the scene nodes that display it before releasing their required resources.
 
@@ -76,11 +105,11 @@ See the **Isometric Landscape** example for Kenney artwork, cell picking, author
 
 ## Collection-of-images tilesets and templates
 
-A collection-of-images tileset converts to a runtime `TileSet` with one texture per tile, drawn at its own size and in cell order. Objects placed from JSON templates (`.tj`) are merged with their template when the map loads; XML templates (`.tx`) are rejected by name.
+A collection-of-images tileset converts to a runtime `TileSet` with one texture per tile, drawn at its own size and in cell order. Objects placed from templates inherit fields and properties when the map loads. Instance properties override inherited ones by name.
 
 ## Typed asset imports
 
-The `@codexo/exojs-tiled/formats` entry exports `tileMapImport` for `@codexo/exojs-build`'s typed asset imports and `exo assets types`: `.tmj` files then import as descriptors typed with the names inside them. The entry loads in Node without a browser or an application.
+The Node-safe `@codexo/exojs-tiled/formats` entry exports `tileMapImport` for JSON and `tileMapXmlImport` for TMX. Register them in `@codexo/exojs-build`'s `assetTypes` for typed imports and `exo assets types`. When JSON maps reference XML files, use a single entry `{ ...tileMapXmlImport, extensions: ['tmx', 'tmj'] }` to generate XML-capable descriptors for both suffixes.
 
 ## Learn more
 

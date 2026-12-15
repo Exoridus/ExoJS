@@ -561,18 +561,21 @@ describe('Loader seamless get (Texture)', () => {
     void (() => loader.get('theme.custom'));
   });
 
-  test('a second type dispatching on an already-installed constructor is rejected', () => {
+  test('a second texture format preserves suffix dispatch and rejects ambiguous class requests', () => {
     const loader = createCoreLoader();
+    const second = testAssetType<string, Texture>({
+      id: 'secondTexture',
+      token: Texture,
+      leaf: textureSeamlessAdapter,
+      create: async () => new Texture(null),
+    });
 
-    expect(() =>
-      loader._installAssetTypes([
-        testAssetType<string, unknown>({
-          id: 'secondTexture',
-          token: Texture,
-          leaf: textureSeamlessAdapter,
-          create: async source => source,
-        }),
-      ]),
-    ).toThrow('another installed type already uses');
+    loader._installAssetTypes([second]);
+    const source = 'ship.png';
+    expect(loader.identify({ type: Texture, source })).toEqual(loader.identify({ type: 'texture', source }));
+    expect(loader.identify({ type: second, source }).resourceKey).not.toBe(loader.identify({ type: Texture, source }).resourceKey);
+    expect(() => loader.get({ type: Texture, source: 'ship.unknown' })).toThrow(/ambiguous.*secondTexture.*texture/);
+    expect(() => loader._installAssetTypes([second])).toThrow(/already installed/);
+    loader.destroy();
   });
 });

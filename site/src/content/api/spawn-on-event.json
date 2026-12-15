@@ -1,0 +1,359 @@
+{
+  "title": "SpawnOnEvent",
+  "description": "Bounded CPU sub-emission with parent attribute inheritance. The target is borrowed; the spawner is owned. Source and target must use the same simulation coordinates. Use world-space systems for independent attachments. Custom spawners must emit through the supplied emitter to preserve the bound and lifecycle guards. The target starts children on its next update. A self-target cannot recursively simulate newborn children in this step.",
+  "symbol": "SpawnOnEvent",
+  "kind": "class",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 1,
+    "methods": 2,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Bounded CPU sub-emission with parent attribute inheritance. The target is borrowed; the spawner is owned. Source and target must use the same simulation coordinates. Use world-space systems for independent attachments. Custom spawners must emit through the supplied emitter to preserve the bound and lifecycle guards. The target starts children on its next update. A self-target cannot recursively simulate newborn children in this step."
+      ],
+      "importLine": "import { SpawnOnEvent } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(targetSystem: ParticleSystem, spawner: SpawnModule, options: SpawnOnEventOptions): SpawnOnEvent",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "targetSystem",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSystem",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "spawner",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpawnModule",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpawnOnEventOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpawnOnEvent",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "targetSystem",
+              "type": "ParticleSystem",
+              "optional": false
+            },
+            {
+              "name": "spawner",
+              "type": "SpawnModule",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SpawnOnEventOptions",
+              "optional": false
+            }
+          ],
+          "returnType": "SpawnOnEvent",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        },
+        {
+          "name": "onEvent",
+          "signature": "onEvent(_system: ParticleSystem, event: ParticleEvent): void",
+          "signatureTokens": [
+            {
+              "text": "onEvent",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_system",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSystem",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "event",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleEvent",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "_system",
+              "type": "ParticleSystem",
+              "optional": false
+            },
+            {
+              "name": "event",
+              "type": "ParticleEvent",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "inherit",
+          "signature": "inherit: ParticleInheritance",
+          "signatureTokens": [
+            {
+              "text": "inherit",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleInheritance",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxParticles",
+          "signature": "maxParticles: number",
+          "signatureTokens": [
+            {
+              "text": "maxParticles",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "spawner",
+          "signature": "spawner: SpawnModule",
+          "signatureTokens": [
+            {
+              "text": "spawner",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpawnModule",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "targetSystem",
+          "signature": "targetSystem: ParticleSystem",
+          "signatureTokens": [
+            {
+              "text": "targetSystem",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSystem",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "trigger",
+          "signature": "trigger: ParticleEventTrigger",
+          "signatureTokens": [
+            {
+              "text": "trigger",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleEventTrigger",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/modules/SpawnOnEvent.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/modules/SpawnOnEvent.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/modules/SpawnOnEvent.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/modules/SpawnOnEvent.ts"
+}

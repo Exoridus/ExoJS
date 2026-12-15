@@ -145,6 +145,10 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
    * constructor-addressed loader APIs (`loader.keyFor`, `onLoaded`) answer with it. A type that supplies none is
    * given a loader-local token, which those APIs then report instead.
    *
+   * Several formats can name the same class. The longest matching suffix of
+   * the selected source then chooses the format. For an ambiguous source,
+   * name the format by id, AssetType class or instance.
+   *
    * Part of the asset-type SDK contract for extension asset types.
    */
   public readonly _token?: AssetConstructor;
@@ -247,6 +251,14 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
    * Omit the hook entirely when the locator alone identifies the source.
    */
   public sourceIdentity?(request: AssetRequest<Options>): string;
+
+  /**
+   * Select a hard acquired-byte admission limit for a codec that supports it.
+   * Include the limit in both source and resource identity: an in-flight or
+   * resident request with a different limit must not bypass this admission.
+   * The codec sees only this number, never the complete request option bag.
+   */
+  public sourceByteLimit?(request: AssetRequest<Options>): number | undefined;
 
   /**
    * Projects a loaded handle's presentation options into a saved reference.

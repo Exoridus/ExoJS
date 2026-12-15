@@ -210,6 +210,20 @@ describe('composeSite size budget (W12)', () => {
     });
     expect(refuse.budget.level).toBe('refuse');
     expect(refuse.problems.join('\n')).toMatch(/budget/);
+    expect(refuse.bytes).toBe(0);
+    expect(existsSync(join(work, 'refuse'))).toBe(false);
+    expect(warn.forecast?.bytes).toBe(warn.bytes);
+  });
+
+  it('quantifies identical media while preserving both supported channel trees', () => {
+    const shared = { 'media/example.png': 'same image bytes' };
+    const stableDir = buildChannel('stable', 'a', { ...stableFiles, ...shared });
+    const nextDir = buildChannel('next', '1', { ...nextFiles, ...shared });
+    const report = compose(join(work, 'out'), stableDir, nextDir);
+    expect(report.problems).toEqual([]);
+    expect(report.forecast?.crossChannelDuplicateBytes).toBe(Buffer.byteLength(shared['media/example.png']));
+    expect(report.forecast?.bytes).toBe(report.bytes);
+    expect(readFileSync(join(work, 'out/next/media/example.png'), 'utf8')).toBe('same image bytes');
   });
 });
 

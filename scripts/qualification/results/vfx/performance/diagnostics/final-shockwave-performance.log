@@ -1,0 +1,37 @@
+VFX webgl2 shockwave-impact-lab Low sources 0 repeat 1: starting
+VFX webgl2 shockwave-impact-lab Low repeat 1: 8 frames, 0.70 wall seconds
+VFX webgl2 shockwave-impact-lab Low sources 8 repeat 1: starting
+VFX webgl2 shockwave-impact-lab Low repeat 1: 8 frames, 0.12 wall seconds
+VFX webgl2 shockwave-impact-lab Low sources 32 repeat 1: starting
+VFX webgl2 shockwave-impact-lab Low repeat 1: 8 frames, 0.12 wall seconds
+VFX webgl2 shockwave-impact-lab Balanced sources 0 repeat 1: starting
+VFX webgl2 shockwave-impact-lab Balanced repeat 1: 8 frames, 0.16 wall seconds
+VFX webgl2 shockwave-impact-lab Balanced sources 8 repeat 1: starting
+VFX webgl2 shockwave-impact-lab Balanced repeat 1: 8 frames, 0.15 wall seconds
+VFX webgl2 shockwave-impact-lab Balanced sources 32 repeat 1: starting
+VFX webgl2 shockwave-impact-lab Balanced repeat 1: 8 frames, 0.82 wall seconds
+VFX webgl2 shockwave-impact-lab High sources 0 repeat 1: starting
+VFX webgl2 shockwave-impact-lab High repeat 1: 8 frames, 0.12 wall seconds
+VFX webgl2 shockwave-impact-lab High sources 8 repeat 1: starting
+VFX webgl2 shockwave-impact-lab High repeat 1: 8 frames, 0.12 wall seconds
+VFX webgl2 shockwave-impact-lab High sources 32 repeat 1: starting
+VFX webgl2 shockwave-impact-lab High repeat 1: 8 frames, 0.12 wall seconds
+VFX webgpu shockwave-impact-lab Low sources 0 repeat 1: starting
+VFX webgpu shockwave-impact-lab Low repeat 1: 8 frames, 1.65 wall seconds
+VFX webgpu shockwave-impact-lab Low sources 8 repeat 1: starting
+VFX webgpu shockwave-impact-lab Low repeat 1: 8 frames, 1.46 wall seconds
+VFX webgpu shockwave-impact-lab Low sources 32 repeat 1: starting
+VFX webgpu shockwave-impact-lab Low repeat 1: 8 frames, 1.68 wall seconds
+VFX webgpu shockwave-impact-lab Balanced sources 0 repeat 1: starting
+VFX webgpu shockwave-impact-lab Balanced repeat 1: 8 frames, 1.54 wall seconds
+VFX webgpu shockwave-impact-lab Balanced sources 8 repeat 1: starting
+VFX webgpu shockwave-impact-lab Balanced repeat 1: 8 frames, 1.57 wall seconds
+VFX webgpu shockwave-impact-lab Balanced sources 32 repeat 1: starting
+VFX webgpu shockwave-impact-lab Balanced repeat 1: 8 frames, 1.48 wall seconds
+VFX webgpu shockwave-impact-lab High sources 0 repeat 1: starting
+VFX webgpu shockwave-impact-lab High repeat 1: 8 frames, 1.85 wall seconds
+VFX webgpu shockwave-impact-lab High sources 8 repeat 1: starting
+VFX webgpu shockwave-impact-lab High repeat 1: 8 frames, 1.50 wall seconds
+VFX webgpu shockwave-impact-lab High sources 32 repeat 1: starting
+VFX webgpu shockwave-impact-lab High repeat 1: 8 frames, 1.62 wall seconds
+VFX evidence: .workspace/vfx-qualification/final-shockwave-software

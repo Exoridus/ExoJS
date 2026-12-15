@@ -1,7 +1,12 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { bootstrapPublish, bootstrapTargets, versionFromTarball } from '../../scripts/release/bootstrap-publish';
 import { type CommandInvocation, type CommandResult, createRecordingRunner, fail, ok } from '../../scripts/release/command-runner';
+import { integrityOf } from '../../scripts/release/manifest';
 
 const repoRoot = '/repo';
 
@@ -209,13 +214,75 @@ describe('bootstrapPublish - release mode, for the packages off the lockstep lin
     expect(npmCalls(runner.invocations, 'publish')[0]?.args).toContain('--provenance');
   });
 
-  it('is a no-op for a version that is already on the registry', () => {
-    const runner = createRecordingRunner(respondKnownPackage(['0.1.0']));
+  it.each([true, false])('compares bytes before accepting a published version (matching=%s)', matching => {
+    const root = mkdtempSync(join(tmpdir(), 'exo-independent-integrity-'));
+    const directory = join(root, 'packages/eslint-plugin-exojs');
+    mkdirSync(directory, { recursive: true });
+    const tarball = join(directory, 'codexo-eslint-plugin-exojs-0.1.0.tgz');
+    writeFileSync(tarball, 'prepared bytes');
+    const runner = createRecordingRunner(invocation =>
+      invocation.args[2] === 'dist.integrity'
+        ? ok(matching ? integrityOf(tarball) : 'sha512-different')
+        : respondKnownPackage(['0.1.0'])(invocation),
+    );
+
+    try {
+      const report = bootstrapPublish('@codexo/eslint-plugin-exojs', { dryRun: false, skipBuild: false, mode: 'release' }, runner, root);
+
+      expect(report.ok).toBe(matching);
+      expect(report.status).toBe(matching ? 'already-published' : 'conflict');
+      expect(npmCalls(runner.invocations, 'publish')).toHaveLength(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('does not publish when registry availability cannot establish absence', () => {
+    const runner = createRecordingRunner(invocation =>
+      invocation.args[2] === 'version' ? fail('npm error code E503\nnpm error registry unavailable') : respondKnownPackage()(invocation),
+    );
     const report = bootstrapPublish('@codexo/eslint-plugin-exojs', { dryRun: false, skipBuild: false, mode: 'release' }, runner, repoRoot);
 
-    expect(report.ok).toBe(true);
-    expect(report.followUp).toMatch(/already published/);
+    expect(report.ok).toBe(false);
+    expect(report.failedStep).toBe('registry-check');
+    expect(report.reason).toContain('registry unavailable');
     expect(npmCalls(runner.invocations, 'publish')).toHaveLength(0);
+  });
+
+  it('keeps the actual npm error and recovery instead of its debug-log footer', () => {
+    const runner = createRecordingRunner(invocation =>
+      invocation.command === 'npm' && invocation.args[0] === 'publish'
+        ? fail(
+            'npm error code E403\nnpm error 403 Publishing access denied\nnpm error A complete log of this run can be found in: /gone/debug.log',
+          )
+        : respondKnownPackage()(invocation),
+    );
+    const report = bootstrapPublish('@codexo/eslint-plugin-exojs', { dryRun: false, skipBuild: false, mode: 'release' }, runner, repoRoot);
+
+    expect(report.reason).toBe('403 Publishing access denied');
+    expect(report.failure?.kind).toBe('permission');
+    expect(report.failure?.advice).toContain('Trusted Publisher');
+  });
+
+  it('can validate independent package contents without republishing their existing version', () => {
+    const runner = createRecordingRunner(respondKnownPackage(['0.1.0']));
+    const report = bootstrapPublish(
+      '@codexo/eslint-plugin-exojs',
+      { dryRun: true, skipBuild: true, checkExisting: false, mode: 'release' },
+      runner,
+      repoRoot,
+    );
+    expect(report.ok).toBe(true);
+    expect(report.status).toBe('dry-run');
+    expect(npmCalls(runner.invocations, 'publish')[0]?.args).toContain('--dry-run');
+    const forbidden = bootstrapPublish(
+      '@codexo/eslint-plugin-exojs',
+      { dryRun: false, skipBuild: true, checkExisting: false, mode: 'release' },
+      runner,
+      repoRoot,
+    );
+    expect(forbidden.ok).toBe(false);
+    expect(forbidden.reason).toContain('only be skipped for a dry run');
   });
 
   it('refuses a lockstep package, which the coordinated release owns', () => {

@@ -1,6 +1,6 @@
 {
   "name": "@codexo/exojs-demo-assets",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Optional demo media for ExoJS: typed, flat asset descriptors for textures, sounds, music, fonts, maps and video, with licences and a hash manifest.",
   "keywords": [
     "assets",
@@ -58,7 +58,7 @@
     "test": "vitest run --root ../.. --project=exojs-demo-assets --project=exojs test/assets/demo-assets-loading.test.ts"
   },
   "peerDependencies": {
-    "@codexo/exojs": "0.20.x || 0.21.x"
+    "@codexo/exojs": "0.20.x || 0.21.x || 0.22.x"
   },
   "devDependencies": {
     "@codexo/exojs": "workspace:*",

@@ -107,7 +107,7 @@ const resolveLockPath = (cwd: string, scope: LockScope): string => {
 
 const describeOwner = (state: LockOwnerState, scope: LockScope): string => {
   if (scope === 'benchmark') {
-    return `Owner state: ${state}. For an abandoned benchmark, confirm its browser and workers have stopped, then run pnpm bench:release --unlock.`;
+    return `Owner state: ${state}. For an abandoned benchmark, confirm its browser and workers have stopped, then run pnpm bench --unlock.`;
   }
 
   const advice = 'Never kill processes by name; run `pnpm validation:unlock` to see whether recovery is provably safe.';

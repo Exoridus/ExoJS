@@ -60,16 +60,17 @@ describe('README "Minimal working example"', () => {
         skipLibCheck: true,
         esModuleInterop: true,
         // The package's own source resolves its internal `#foo` subpath
-        // imports through these two conditions (see package.json#imports) -
+        // imports through these source conditions (see package.json#imports) -
         // without them every internal import inside the particles module
         // fails to resolve and every export downgrades to `any`, masking
         // real type errors in the snippet under test.
         resolvePackageJsonImports: true,
-        customConditions: ['@codexo/exojs-source', '@codexo/exojs-particles-source'],
+        customConditions: ['@codexo/exojs-source', '@codexo/exojs-particles-source', '@codexo/exojs-vfx-source'],
         baseUrl: repoRoot,
         paths: {
           '@codexo/exojs': ['./src/index.ts'],
           '@codexo/exojs/particles': ['./packages/exojs-particles/src/index.ts'],
+          '@codexo/exojs/vfx': ['./packages/exojs-vfx/src/index.ts'],
         },
       };
 

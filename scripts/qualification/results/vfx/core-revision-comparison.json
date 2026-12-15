@@ -1,0 +1,8 @@
+{
+  "baselineBuildRevision": "revision:`4b3e6e0-dirty`",
+  "candidateBuildRevision": "revision:`ed44a22`",
+  "normalization": "Replace only the one build-info revision string with revision:`BUILD_REVISION` in memory; raw report preserves original bytes and hashes.",
+  "otherwiseByteIdentical": true,
+  "baselineBytes": 1771822,
+  "candidateBytes": 1771816
+}

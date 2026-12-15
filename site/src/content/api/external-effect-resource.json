@@ -1,0 +1,71 @@
+{
+  "title": "ExternalEffectResource",
+  "description": "A live object the caller supplies per playback through `VisualEffectPlayOptions.resources`, such as a FluidField, DistortionField or GpuField. The instance borrows it and never destroys it.",
+  "symbol": "ExternalEffectResource",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A live object the caller supplies per playback through `VisualEffectPlayOptions.resources`, such as a FluidField, DistortionField or GpuField. The instance borrows it and never destroys it."
+      ],
+      "importLine": "import { ExternalEffectResource } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "type",
+          "signature": "type: \"external\"",
+          "signatureTokens": [
+            {
+              "text": "type",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"external\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/composition/EffectDefinition.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/EffectDefinition.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/composition/EffectDefinition.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/EffectDefinition.ts"
+}

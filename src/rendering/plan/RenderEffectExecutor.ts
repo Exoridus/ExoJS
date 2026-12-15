@@ -4,7 +4,7 @@ import type { RenderBackend } from '#rendering/RenderBackend';
 import type { MaskSource, RenderNode } from '#rendering/RenderNode';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
-import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
+import { BlendModes, type ColorTextureFormat, TextureFormat } from '#rendering/types';
 
 import { RenderEntryKind } from './renderCommand';
 import { type BarrierScope, ClipKind, type GroupScope } from './RenderScope';
@@ -32,6 +32,9 @@ interface EffectFrame {
   playScope: ((scope: GroupScope) => void) | null;
   /** Capture, filtered output or cached texture to composite into the enclosing target. */
   finalTexture: RenderTexture | null;
+  opacityApplied: boolean;
+  maskApplied: boolean;
+  maskTexture: Texture | RenderTexture | null;
   /**
    * Set while resolving a NODE mask into its own target. Narrower than
    * {@link MaskSource}: the texture-backed sources need no render pass, so only
@@ -45,6 +48,9 @@ const createFrame = (): EffectFrame => ({
   backend: null,
   playScope: null,
   finalTexture: null,
+  opacityApplied: false,
+  maskApplied: false,
+  maskTexture: null,
   maskSource: null,
 });
 
@@ -74,11 +80,27 @@ export class RenderEffectExecutor {
     const { barrier, backend, finalTexture } = frame;
     const { left, top, width, height, effect } = barrier!;
 
+    const opacity = frame.opacityApplied ? 1 : (effect.groupOpacity ?? 1);
+
     if (effect.needsBackdropBlend) {
       backend!.composeWithBackdropBlend(finalTexture!, left, top, width, height, effect.blendMode);
     } else {
-      barrier!.node._renderPlanDrawTexture(backend!, finalTexture!, left, top, width, height, effect.blendMode);
+      barrier!.node._renderPlanDrawTexture(backend!, finalTexture!, left, top, width, height, effect.blendMode, opacity);
     }
+  };
+
+  private static readonly _drawOpacitySource = (): void => {
+    const { barrier, backend, finalTexture } = RenderEffectExecutor._current();
+    const { left, top, width, height, effect } = barrier!;
+    barrier!.node._renderPlanDrawTexture(backend!, finalTexture!, left, top, width, height, BlendModes.Normal, effect.groupOpacity ?? 1);
+  };
+
+  /** Apply coverage before sampling the enclosing target for an advanced blend. */
+  private static readonly _drawMaskedSource = (): void => {
+    const { barrier, backend, finalTexture, maskTexture } = RenderEffectExecutor._current();
+    const { left, top, width, height } = barrier!;
+
+    backend!.composeWithAlphaMask(finalTexture!, maskTexture!, left, top, width, height, BlendModes.Normal);
   };
 
   /** Body: render a node mask's own subtree into the mask target. */
@@ -115,6 +137,9 @@ export class RenderEffectExecutor {
     frame.backend = backend;
     frame.playScope = playScope;
     frame.finalTexture = null;
+    frame.opacityApplied = false;
+    frame.maskApplied = false;
+    frame.maskTexture = null;
     frame.maskSource = null;
     RenderEffectExecutor._depth = depth + 1;
 
@@ -129,6 +154,7 @@ export class RenderEffectExecutor {
       frame.backend = null;
       frame.playScope = null;
       frame.finalTexture = null;
+      frame.maskTexture = null;
       frame.maskSource = null;
     }
   }
@@ -146,7 +172,7 @@ export class RenderEffectExecutor {
     const texelWidth = targetTexels(width, resolution);
     const texelHeight = targetTexels(height, resolution);
 
-    if (!hasFilters && !needsTextureCache && !effect.needsBackdropBlend) {
+    if (!hasFilters && !needsTextureCache && !effect.needsBackdropBlend && (effect.groupOpacity ?? 1) === 1) {
       this._withClip(node, backend, barrier, this._playChildPlan);
 
       return;
@@ -160,7 +186,15 @@ export class RenderEffectExecutor {
         const entry = replay?.entries[0];
 
         if (replay && entry?.kind === RenderEntryKind.Draw) {
-          const drawable = node._renderPlanTextureDrawable(cachedTexture, left, top, width, height, effect.blendMode);
+          const drawable = node._renderPlanTextureDrawable(
+            cachedTexture,
+            left,
+            top,
+            width,
+            height,
+            effect.blendMode,
+            effect.groupOpacity ?? 1,
+          );
 
           // A reentrant effect can leave the quad configured for another blend.
           entry.command.material = drawable._getOrComputeMaterialKey(backend);
@@ -170,7 +204,7 @@ export class RenderEffectExecutor {
           backend.rendererRegistry.resolve(drawable).flush();
         } else {
           frame.finalTexture = cachedTexture;
-          this._withClip(node, backend, barrier, this._compositeFinalTexture);
+          this._compositeWithClip(node, backend, barrier, frame);
         }
       }
 
@@ -227,10 +261,76 @@ export class RenderEffectExecutor {
       }
 
       frame.finalTexture = finalTexture;
-      this._withClip(node, backend, barrier, this._compositeFinalTexture);
+      this._compositeWithClip(node, backend, barrier, frame);
     } finally {
       if (pooledTexture !== null) {
         backend.releaseRenderTexture(pooledTexture);
+      }
+    }
+  }
+
+  private static _compositeWithClip(node: RenderNode, backend: RenderBackend, barrier: BarrierScope, frame: EffectFrame): void {
+    if (!barrier.effect.needsBackdropBlend) {
+      this._withClip(node, backend, barrier, this._compositeFinalTexture);
+
+      return;
+    }
+
+    if ((barrier.effect.groupOpacity ?? 1) === 1) {
+      this._withBackdropMask(node, backend, barrier, frame);
+
+      return;
+    }
+
+    // A backdrop compositor samples a premultiplied texture. Modulate before
+    // entering the mask capture, which can use this node's capture pass itself.
+    const source = frame.finalTexture!;
+    const output = backend.acquireRenderTexture(source.width, source.height, this._workingColorFormat(backend));
+
+    try {
+      node._renderPlanRenderToTexture(backend, output, barrier.left, barrier.top, barrier.width, barrier.height, this._drawOpacitySource);
+      frame.finalTexture = output;
+      frame.opacityApplied = true;
+      this._withBackdropMask(node, backend, barrier, frame);
+    } finally {
+      frame.finalTexture = source;
+      frame.opacityApplied = false;
+      backend.releaseRenderTexture(output);
+    }
+  }
+
+  private static _withBackdropMask(node: RenderNode, backend: RenderBackend, barrier: BarrierScope, frame: EffectFrame): void {
+    const mask = barrier.effect.maskSource;
+
+    if (mask === null || mask instanceof Rectangle) {
+      this._withClip(node, backend, barrier, this._compositeFinalTexture);
+
+      return;
+    }
+
+    // The alpha-mask compositor implements fixed-function blending. Resolve
+    // coverage into the source first, then blend against the real destination.
+    // Blending while capturing the mask would sample a transparent scratch
+    // target and lose the enclosing scene's backdrop.
+    const source = frame.finalTexture!;
+    const releasePool: RenderTexture[] = [];
+
+    try {
+      frame.maskTexture = this._resolveMaskTexture(node, backend, mask, barrier, releasePool);
+      const output = backend.acquireRenderTexture(source.width, source.height, this._workingColorFormat(backend));
+
+      releasePool.push(output);
+      node._renderPlanRenderToTexture(backend, output, barrier.left, barrier.top, barrier.width, barrier.height, this._drawMaskedSource);
+      frame.finalTexture = output;
+      frame.maskApplied = true;
+      this._withClip(node, backend, barrier, this._compositeFinalTexture);
+    } finally {
+      frame.finalTexture = source;
+      frame.maskTexture = null;
+      frame.maskApplied = false;
+
+      for (const texture of releasePool) {
+        backend.releaseRenderTexture(texture);
       }
     }
   }
@@ -280,7 +380,7 @@ export class RenderEffectExecutor {
   private static _withMask(node: RenderNode, backend: RenderBackend, barrier: BarrierScope, callback: () => void): void {
     const mask = barrier.effect.maskSource;
 
-    if (mask === null) {
+    if (mask === null || this._current().maskApplied) {
       callback();
 
       return;

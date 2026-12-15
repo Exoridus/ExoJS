@@ -1,6 +1,6 @@
 ---
 title: 'Aseprite sprite sheets'
-description: 'Load Aseprite JSON sprite sheet exports as AsepriteSheet assets through the official @codexo/exojs-aseprite extension.'
+description: 'Load native Aseprite documents and JSON sprite sheet exports as AsepriteSheet assets through the official @codexo/exojs-aseprite extension.'
 ---
 
 import Callout from '../../../components/Callout.astro';
@@ -17,10 +17,16 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 Export your sprite from Aseprite as a JSON sheet (**File → Export Sprite Sheet**, with *Output → JSON Data* enabled). Either *Array* or *Hash* frame layout works, and tags become animation clips.
 
+## Loading a native document
+
+Import `AsepriteBinaryAssetType` from `@codexo/exojs-aseprite/binary` and call `await loader.load({ type: AsepriteBinaryAssetType, source: 'sprites/hero.aseprite' })`. The same type accepts `.ase`. It reads the authored file, composites its cels into a sheet-owned atlas at runtime and returns an `AsepriteSheet`. Use `sheet.createAnimatedSprite().play('walk')` with a tag authored in the file. Compressed cels require `DecompressionStream`.
+
+Register `asepriteBinaryImport` from `@codexo/exojs-aseprite/formats` for typed imports. The analyzer reads names without inflating cels. For a project with both formats, use `.aseprite.json` for exports or name `AsepriteAssetType` explicitly for a plain `.json` export. The [Playground example](/ExoJS/en/playground/?version=current&example=tilemap/tiled-map-import) pairs both formats with Tiled maps.
+
 ## Loading a sheet
 
 <Callout type="pitfall" title="A bare path won't reach the Aseprite handler">
-The Aseprite binding claims no file extension, so `loader.load('hero.json')` falls through to the generic JSON handler instead of parsing the sheet. Name the `AsepriteSheet` class with a `{ type, source }` descriptor.
+The JSON extension claims `.aseprite.json`, so `loader.load('hero.json')` falls through to the generic JSON handler instead of parsing the sheet. Name the `AsepriteSheet` class with a `{ type, source }` descriptor.
 </Callout>
 
 Load the JSON export by class. The type is installed on the loading `Application` on first use, so no `extensions` entry is needed:
@@ -174,7 +180,7 @@ Slice rectangles retain source pixels of the untrimmed sprite canvas. For metada
 
 ## Texture ownership
 
-The scope that loads an `AsepriteSheet` owns its claim, and the sheet's dependency scope claims the packed image. Scene teardown releases a scene-owned sheet claim; other owners can keep the shared sheet or texture resident. Let the loader dispose a loader-owned sheet and release its dependency claim when no owner remains. Do not manually destroy the shared texture or sheet to remove one character. If you construct a sheet yourself with `AsepriteSheet.parse`, you own its frame resources and call `sheet.destroy()` when finished; that does not replace ownership of the texture supplied to the parser.
+The scope that loads an `AsepriteSheet` owns its claim, and a JSON sheet's dependency scope claims the packed image. The binary loader destroys its generated atlas on eviction. Scene teardown releases a scene-owned sheet claim; other owners can keep the shared sheet or texture resident. Let the loader dispose a loader-owned sheet and release its dependency claim when no owner remains. Do not manually destroy the shared texture or sheet to remove one character. If you construct a sheet yourself with `AsepriteSheet.parse`, you own its frame resources and call `sheet.destroy()` when finished; that does not replace ownership of the texture supplied to the parser.
 
 ## Where to look next
 

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -29,7 +30,7 @@ afterEach(() => {
 });
 
 test('serializes preview switches and waits for teardown before measuring', async () => {
-  document.documentElement.innerHTML = readFileSync('packages/exojs-bench/src/rendering/dpr-probe/page/index.html', 'utf8');
+  document.documentElement.innerHTML = readFileSync(resolve(import.meta.dirname, '../src/rendering/dpr-probe/page/index.html'), 'utf8');
   vi.stubGlobal('__PROBE_META__', { gitSha: 'test', engineVersion: 'test' });
   HTMLElement.prototype.scrollIntoView = vi.fn();
   const stop = deferred<void>();
@@ -62,7 +63,7 @@ test('serializes preview switches and waits for teardown before measuring', asyn
 });
 
 test('keeps capture stage metadata and rejects runs with a different stage', async () => {
-  document.documentElement.innerHTML = readFileSync('packages/exojs-bench/src/rendering/dpr-probe/page/index.html', 'utf8');
+  document.documentElement.innerHTML = readFileSync(resolve(import.meta.dirname, '../src/rendering/dpr-probe/page/index.html'), 'utf8');
   vi.stubGlobal('__PROBE_META__', { gitSha: 'test', engineVersion: 'test' });
   HTMLElement.prototype.scrollIntoView = vi.fn();
   const preview = {
@@ -97,7 +98,7 @@ test('keeps capture stage metadata and rejects runs with a different stage', asy
 test.each(['environment', 'preview-stop', 'run-stop'] as const)(
   'recovers from a rejected %s transition and permits a later run',
   async failurePoint => {
-    document.documentElement.innerHTML = readFileSync('packages/exojs-bench/src/rendering/dpr-probe/page/index.html', 'utf8');
+    document.documentElement.innerHTML = readFileSync(resolve(import.meta.dirname, '../src/rendering/dpr-probe/page/index.html'), 'utf8');
     vi.stubGlobal('__PROBE_META__', { gitSha: 'test', engineVersion: 'test' });
     HTMLElement.prototype.scrollIntoView = vi.fn();
     mocks.start.mockReset();

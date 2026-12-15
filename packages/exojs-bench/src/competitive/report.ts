@@ -1,11 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Provenance } from '../rendering/driver';
 import type { CellResult, CellSpec, StructuralCounters } from '../rendering/EngineAdapter';
 import type { ApiCounters, CellTelemetry, HeapSample } from '../rendering/telemetry';
+import type { Provenance } from '../rendering/types';
+import { compareRunMedians, type FrameTimeSource, type RunComparison, type SampleSummary, summarizeSamples } from '../shared/metrics';
 import { csvField, markdownCell } from '../shared/report';
-import { compareRunMedians, type FrameTimeSource, type RunComparison, type SampleSummary, summarizeSamples } from './metrics';
 import type { CompetitiveRun, CompetitiveSession } from './types';
 
 type Qualification = 'NUMERICALLY_QUALIFIED' | 'UNQUALIFIED';

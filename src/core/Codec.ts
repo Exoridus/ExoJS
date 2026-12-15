@@ -40,20 +40,31 @@ const decodeBase64 = (input: string): Uint8Array => {
  * - `'deflate'` - zlib container (RFC 1950), Tiled's `zlib` compression.
  * - `'deflate-raw'` - raw DEFLATE with no header (RFC 1951).
  *
- * @throws If the platform lacks `DecompressionStream`, or the data is corrupt.
+ * Pass the declared byte count as `maxBytes` to stop decoding oversized data.
+ * @throws If the platform lacks `DecompressionStream`, the data is corrupt or the output exceeds the limit.
  */
-const decompress = async (bytes: Uint8Array, format: DecompressFormat): Promise<Uint8Array> => {
+const decompress = async (bytes: Uint8Array, format: DecompressFormat, maxBytes = Number.MAX_SAFE_INTEGER): Promise<Uint8Array> => {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new RangeError('Codec.decompress requires a non-negative integer byte limit.');
+  }
+
   if (typeof DecompressionStream === 'undefined') {
     throw new Error('Codec.decompress requires the native DecompressionStream API.');
   }
 
-  // Feed the input through the decompressor as a single chunk, then drain the
-  // output by reading the stream directly. Avoids Blob/Response so the helper
-  // works uniformly across browsers, Node, and jsdom test environments.
+  // Bound how much input the native transform can expand before the reader checks the output limit.
+  let position = 0;
   const source = new ReadableStream<BufferSource>({
-    start(controller) {
-      controller.enqueue(bytes as BufferSource);
-      controller.close();
+    pull(controller) {
+      if (position === bytes.length) {
+        controller.close();
+
+        return;
+      }
+
+      const end = Math.min(position + 16384, bytes.length);
+      controller.enqueue(bytes.subarray(position, end) as BufferSource);
+      position = end;
     },
   });
   const reader = source.pipeThrough(new DecompressionStream(format)).getReader();
@@ -66,6 +77,12 @@ const decompress = async (bytes: Uint8Array, format: DecompressFormat): Promise<
 
     if (done) {
       break;
+    }
+
+    if (value.length > maxBytes - total) {
+      await reader.cancel();
+
+      throw new RangeError(`Decompressed data exceeds the limit of ${maxBytes} bytes.`);
     }
 
     chunks.push(value);

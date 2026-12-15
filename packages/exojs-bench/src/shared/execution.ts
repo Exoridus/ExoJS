@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -19,6 +19,9 @@ export interface RuntimeStamp {
   readonly kind: 'vite-source' | 'production-esm';
   readonly fingerprintSha256: string;
   readonly workloadSha256: string;
+  /** Measured executable's own revision, distinct from the harness checkout. */
+  readonly revision?: string;
+  readonly tree?: string;
 }
 
 /** Runtime identity shared by the two report domains and by release profiles. */
@@ -71,16 +74,38 @@ const hashFiles = (root: string, domain: string, files: string[]): string => {
   return hash.digest('hex');
 };
 
+/** Hashes the shipped modules, including packaged candidates without a Git checkout. */
+export const fingerprintProductionExecutable = (root: string): string =>
+  hashFiles(
+    root,
+    'production-esm',
+    filesUnder(root, resolve(root, 'dist/esm')).filter(file => !/\.(?:map|d\.[cm]?ts)$/.test(file)),
+  );
+
 const fingerprintBenchmarkRuntime = (root: string, kind: RuntimeStamp['kind']): RuntimeStamp => {
-  const files =
-    kind === 'production-esm'
-      ? filesUnder(root, resolve(root, 'dist/esm')).filter(file => !/\.(?:map|d\.[cm]?ts)$/.test(file))
-      : coreSourceRoots(root).flatMap(directory => filesUnder(root, directory));
+  const files = kind === 'vite-source' ? coreSourceRoots(root).flatMap(directory => filesUnder(root, directory)) : [];
+
+  const buildInfo = resolve(root, 'dist/esm/core/BuildInfo.js');
+  const revision =
+    kind === 'production-esm' && existsSync(buildInfo)
+      ? /revision:\s*["']([a-f\d]{7,64}(?:-dirty)?)["']/.exec(readFileSync(buildInfo, 'utf8'))?.[1]
+      : undefined;
+  let tree: string | undefined;
+
+  if (revision !== undefined) {
+    try {
+      tree = git(root, 'show', '-s', '--format=%T', revision.replace(/-dirty$/, ''));
+    } catch {
+      // Imported executable revisions unavailable in this checkout stay explicit.
+    }
+  }
 
   return {
     kind,
-    fingerprintSha256: hashFiles(root, kind, files),
+    fingerprintSha256: kind === 'production-esm' ? fingerprintProductionExecutable(root) : hashFiles(root, kind, files),
     workloadSha256: hashFiles(root, 'workload', filesUnder(root, resolve(root, 'packages/exojs-bench/src'))),
+    ...(revision !== undefined && { revision }),
+    ...(tree !== undefined && { tree }),
   };
 };
 
@@ -110,6 +135,8 @@ export const executionIdentity = ({ source, runtime }: ExecutionStamp): string =
     runtime.kind,
     runtime.fingerprintSha256,
     runtime.workloadSha256,
+    runtime.revision ?? '',
+    runtime.tree ?? '',
   ].join('/');
 
 export const assertSameExecution = (before: ExecutionStamp, after: ExecutionStamp): void => {
@@ -148,7 +175,9 @@ export const assertProductionBuild = async (stamp: ExecutionStamp, version: stri
   if (
     buildInfo.development !== false ||
     buildInfo.version !== version ||
-    !stamp.source.commit.startsWith(revision) ||
+    stamp.runtime.revision?.replace(/-dirty$/, '') !== revision ||
+    (!allowDirty && buildInfo.revision.endsWith('-dirty')) ||
+    stamp.runtime.tree === undefined ||
     !/^[a-f\d]{7,64}$/.test(revision)
   ) {
     throw new Error('The emitted Core build version or revision does not match this checkout, or is a development build. Run pnpm build.');

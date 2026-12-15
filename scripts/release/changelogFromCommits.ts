@@ -133,11 +133,16 @@ const renderEntry = (entry: ChangelogEntry, repoUrl: string): string => {
  * Render `entries` grouped under Keep a Changelog headings, breaking changes
  * first within `Changed`. Entries whose pull request already appears in
  * `existingSection` are skipped, so a hand-written entry wins and a cut that
- * was interrupted after a partial write does not duplicate anything.
+ * was interrupted after a partial write does not duplicate anything. An entry
+ * without a pull request - a commit made directly on the release line - is
+ * skipped once its rendered line is in the section; otherwise every run of the
+ * cut would add it again and the cut could never pass its own changelog check.
  */
 export const renderUnreleasedEntries = (entries: readonly ChangelogEntry[], existingSection: string, repoUrl: string): string => {
   const present = mentionedPullRequests(existingSection);
-  const fresh = entries.filter(entry => entry.pullRequest === null || !present.has(entry.pullRequest));
+  const fresh = entries.filter(entry =>
+    entry.pullRequest === null ? !existingSection.includes(renderEntry(entry, repoUrl)) : !present.has(entry.pullRequest),
+  );
   const blocks: string[] = [];
 
   for (const heading of HEADING_ORDER) {
@@ -203,6 +208,14 @@ export const readCommitsSince = (sinceRef: string, cwd: string): ReleaseCommit[]
     });
 };
 
-/** The newest release tag reachable from `HEAD`. */
-export const latestReleaseTag = (cwd: string): string =>
-  execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'], { cwd, encoding: 'utf8' }).trim();
+/** Highest stable release version reachable from HEAD, independent of merge-path length. */
+export const latestReleaseTag = (cwd: string): string => {
+  const tags = execFileSync('git', ['tag', '--merged', 'HEAD', '--sort=-version:refname', '--list', 'v*'], { cwd, encoding: 'utf8' });
+  const latest = tags.split('\n').find(tag => /^v\d+\.\d+\.\d+$/.test(tag));
+
+  if (!latest) {
+    throw new Error('No stable release tag is reachable from HEAD. Fetch the release history before planning or generating a changelog.');
+  }
+
+  return latest;
+};

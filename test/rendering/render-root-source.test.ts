@@ -266,6 +266,54 @@ const driveToSourceTier = (root: RenderNode, backend: RenderBackend): void => {
 };
 
 describe('render-root source: discovery', () => {
+  test('renderable parents preserve local ordering and descendants through source reuse and structural deltas', () => {
+    const { backend, draws } = createDrawRecordingBackend();
+    const root = makeRoot(new Container());
+    const parent = new Leaf('owner').setPosition(100, 300);
+    const behind = new Leaf('low-child');
+    const front = new Leaf('high-child');
+    const sibling = new Leaf('sibling').setPosition(100, 300);
+    parent.zIndex = 5;
+    behind.zIndex = -100;
+    front.zIndex = 100;
+    sibling.zIndex = 6;
+    parent.addChild(front, behind);
+    root.addChild(sibling, parent);
+    driveToSourceTier(root, backend);
+    const source = sourceOf(root);
+    expect(source).not.toBeNull();
+
+    const check = (expected: readonly string[]): void => {
+      draws.length = 0;
+      playFrame(root, backend);
+      expect(draws).toEqual(expected);
+    };
+
+    check(['owner', 'low-child', 'high-child', 'sibling']);
+    const added = new Leaf('new-child');
+    parent.addChild(added);
+    check(['owner', 'low-child', 'new-child', 'high-child', 'sibling']);
+    expect(sourceOf(root)).toBe(source);
+    parent.setPosition(1600, 300);
+    // A cached capture may keep an offscreen draw and let the viewport clip it.
+    // Move beyond its margin to exercise a fresh membership selection here.
+    backend.setView(viewAt(480));
+    check(['sibling']);
+    parent.setPosition(100, 300);
+    backend.setView(viewAt(400));
+    check(['owner', 'low-child', 'new-child', 'high-child', 'sibling']);
+    parent.removeChild(behind);
+    check(['owner', 'new-child', 'high-child', 'sibling']);
+    parent.removeChildren();
+    check(['owner', 'sibling']);
+    parent.addChild(front);
+    check(['owner', 'high-child', 'sibling']);
+    behind.destroy();
+    added.destroy();
+    root.destroy();
+    backend.destroy();
+  });
+
   test('the source is built only on the second rebuild that found the same content', () => {
     const { backend } = createDrawRecordingBackend();
     const root = makeRoot(new Container());

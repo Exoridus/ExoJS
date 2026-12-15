@@ -1,4 +1,5 @@
 import { Color } from '#core/Color';
+import { linearToSrgb, SRGB_BYTE_TO_LINEAR } from '#core/colorTransfer';
 import { SceneNodeVectorChannel } from '#core/SceneNode';
 import type { RendererBinding } from '#extensions/Extension';
 import type { AbstractVector } from '#math/AbstractVector';
@@ -7,8 +8,8 @@ import { drawableHasOwnMaterial, type MaterialKey, writeMaterialKeyInto } from '
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import type { RenderBackend } from '#rendering/RenderBackend';
 
+import { Container } from './Container';
 import { isPixelSnapMode, PixelSnapMode } from './pixelSnap';
-import { RenderNode } from './RenderNode';
 import { BlendModes } from './types';
 
 /**
@@ -30,7 +31,7 @@ const anchorChannel: number = SceneNodeVectorChannel.Anchor;
  * Concrete drawable types (sprites, meshes, text, etc.) extend this class
  * and are paired with a matching {@link Renderer} via {@link RendererRegistry}.
  */
-export class Drawable extends RenderNode {
+export class Drawable extends Container {
   /**
    * The renderer this class brings with it, so an application can draw its
    * instances without registering anything first.
@@ -77,6 +78,10 @@ export class Drawable extends RenderNode {
   public _sourceCarryHandle = -1;
 
   private _tint: Color = Color.white.clone();
+  declare private _renderTint: Color | undefined;
+  declare private _renderTintRevision: number | undefined;
+  declare private _renderTintLocal: number | undefined;
+  declare private _renderTintAlpha: number | undefined;
   private _blendMode: BlendModes = BlendModes.Normal;
   private _pixelSnapMode: PixelSnapMode = PixelSnapMode.None;
   private _anchor = new ObservableVector(this, SceneNodeVectorChannel.Anchor, 0, 0);
@@ -118,6 +123,38 @@ export class Drawable extends RenderNode {
     this.setTint(tint);
   }
 
+  /**
+   * Resolved tint for native and extension renderers. Includes inherited
+   * {@link RenderNode.modulate} and {@link RenderNode.alpha}; {@link tint}
+   * remains the authored colour of this drawable alone. Treat the result as
+   * read-only. The ordinary unmodulated path returns the existing tint object.
+   */
+  public getRenderTint(): Color {
+    const state = this._effectiveModulation;
+
+    if (state === undefined) {
+      return this._tint;
+    }
+
+    const local = this._tint;
+    const packed = local.toRgba8();
+    const output = (this._renderTint ??= new Color());
+
+    if (this._renderTintRevision !== state.revision || this._renderTintLocal !== packed || this._renderTintAlpha !== local.a) {
+      output.set(
+        Math.round(linearToSrgb(SRGB_BYTE_TO_LINEAR[local.r]! * state.red) * 255),
+        Math.round(linearToSrgb(SRGB_BYTE_TO_LINEAR[local.g]! * state.green) * 255),
+        Math.round(linearToSrgb(SRGB_BYTE_TO_LINEAR[local.b]! * state.blue) * 255),
+        local.a * state.alpha,
+      );
+      this._renderTintRevision = state.revision;
+      this._renderTintLocal = packed;
+      this._renderTintAlpha = local.a;
+    }
+
+    return output;
+  }
+
   public get blendMode(): BlendModes {
     return this._blendMode;
   }
@@ -135,7 +172,7 @@ export class Drawable extends RenderNode {
    * keep returning logical values.
    *
    * `PixelSnapMode.Geometry` is guaranteed only for axis-aligned transforms;
-   * rotation or skew (on this node, an ancestor, or the view) downgrade it to
+   * rotation or shear (on this node, an ancestor, or the view) downgrade it to
    * `PixelSnapMode.Position` for the affected frame, with no logical-state
    * change. Snapping targets device pixels (× view scale × pixel ratio), not
    * integer world units.
@@ -251,6 +288,7 @@ export class Drawable extends RenderNode {
   /** @internal */
   protected override _collectContent(builder: RenderPlanBuilder): void {
     builder.emitDraw(this);
+    super._collectContent(builder);
   }
 
   /** @internal */
@@ -323,9 +361,16 @@ export class Drawable extends RenderNode {
   }
 
   public override destroy(): void {
-    super.destroy();
+    if (this.destroyed) {
+      return;
+    }
 
-    this._tint.destroy();
-    this._anchor.destroy();
+    try {
+      super.destroy();
+    } finally {
+      this._tint.destroy();
+      this._renderTint?.destroy();
+      this._anchor.destroy();
+    }
   }
 }

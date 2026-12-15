@@ -21,18 +21,24 @@ const ribbonVertexGlsl = shaderSource('../src/renderModes/shaders/ribbon.vert');
 const trailFragmentGlsl = shaderSource('../src/renderModes/shaders/trail.frag');
 const trailVertexGlsl = shaderSource('../src/renderModes/shaders/trail.vert');
 
-/** The unconditional GLSL tint decode every render mode's vertex stage carries. */
+/** Decode particle color once, multiply the already-linear draw tint, then associate combined alpha once. */
 const decodesGlslTint = (source: string): void => {
-  expect(source).toContain('srgbToLinear(a_color.rgb)');
+  expect(source).toContain('uniform vec4 u_systemTint;');
+  expect(source).toContain('srgbToLinear(a_color.rgb) * u_systemTint.rgb');
   expect(source).not.toContain('colorPipelineEnabled');
-  expect(source).toContain('v_color = vec4(linearTint * a_color.a, a_color.a);');
+  expect(source).not.toContain('srgbToLinear(u_systemTint');
+  expect(source).toContain('float alpha = a_color.a * u_systemTint.a;');
+  expect(source).toContain('v_color = vec4(linearTint * alpha, alpha);');
 };
 
-/** The unconditional WGSL tint decode every render mode's vertex stage carries. */
+/** WGSL keeps the same decode, linear draw-tint and combined-alpha contract as GLSL. */
 const decodesWgslTint = (source: string): void => {
-  expect(source).toContain('srgbToLinear(input.color.rgb)');
+  expect(source).toContain('tint: vec4<f32>');
+  expect(source).toContain('srgbToLinear(input.color.rgb) * uniforms.tint.rgb');
   expect(source).not.toContain('colorPipelineEnabled');
-  expect(source).toContain('output.color = vec4(linearTint * input.color.a, input.color.a);');
+  expect(source).not.toContain('srgbToLinear(uniforms.tint');
+  expect(source).toContain('let alpha = input.color.a * uniforms.tint.a;');
+  expect(source).toContain('output.color = vec4(linearTint * alpha, alpha);');
 };
 
 describe('particle colour rendering - authored tint decode', () => {

@@ -1,0 +1,336 @@
+{
+  "title": "FieldEmission",
+  "description": "Light emitted by a borrowed scalar field into LightmapLighting, so a hot or glowing field lights its surroundings without per-cell Light objects. Each lightmap fragment within `radius` of the field's domain gathers `max(value - threshold, 0)` from `samples` fixed taps spread over a disc of that radius, weighted by a smooth falloff that reaches zero at the rim, and adds the weighted mean times `color * intensity`. A uniform field covering the whole disc therefore adds exactly `color * intensity * value`, and a fragment farther than `radius` from any emitting value receives nothing. It is a bounded artistic gather: emitted light is not shadowed by occluders, not attenuated by a DensityMedium, and ignores surface normals. RadianceLighting instead takes the same field as a cascade emitter whose light propagates, is blocked by occluders and is attenuated by a DensityMedium (see `RadianceLightingOptions.fieldEmission`); ForwardLighting does not accept it. The field contract, publication timing and ownership are the same as for DensityMedium: the owner keeps reset, resize and destruction, and the live texture is resolved at draw time. The same field may feed both.",
+  "symbol": "FieldEmission",
+  "kind": "class",
+  "subsystem": "lighting",
+  "importPath": "@codexo/exojs/lighting",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 1,
+    "methods": 0,
+    "properties": 7,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Light emitted by a borrowed scalar field into LightmapLighting, so a hot or glowing field lights its surroundings without per-cell Light objects.",
+        "Each lightmap fragment within `radius` of the field's domain gathers `max(value - threshold, 0)` from `samples` fixed taps spread over a disc of that radius, weighted by a smooth falloff that reaches zero at the rim, and adds the weighted mean times `color * intensity`. A uniform field covering the whole disc therefore adds exactly `color * intensity * value`, and a fragment farther than `radius` from any emitting value receives nothing. It is a bounded artistic gather: emitted light is not shadowed by occluders, not attenuated by a DensityMedium, and ignores surface normals. RadianceLighting instead takes the same field as a cascade emitter whose light propagates, is blocked by occluders and is attenuated by a DensityMedium (see `RadianceLightingOptions.fieldEmission`); ForwardLighting does not accept it.",
+        "The field contract, publication timing and ownership are the same as for DensityMedium: the owner keeps reset, resize and destruction, and the live texture is resolved at draw time. The same field may feed both."
+      ],
+      "importLine": "import { FieldEmission } from '@codexo/exojs/lighting'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(field: DensityFieldSource, options?: FieldEmissionOptions): FieldEmission",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "field",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DensityFieldSource",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FieldEmissionOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FieldEmission",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "field",
+              "type": "DensityFieldSource",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FieldEmissionOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "FieldEmission",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "channel",
+          "signature": "channel: 0 | 1 | 2 | 3",
+          "signatureTokens": [
+            {
+              "text": "channel",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "0",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "1",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "2",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "3",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "field",
+          "signature": "field: DensityFieldSource",
+          "signatureTokens": [
+            {
+              "text": "field",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DensityFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "color",
+          "signature": "color: readonly [number, number, number]",
+          "signatureTokens": [
+            {
+              "text": "color",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "intensity",
+          "signature": "intensity: number",
+          "signatureTokens": [
+            {
+              "text": "intensity",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "radius",
+          "signature": "radius: number",
+          "signatureTokens": [
+            {
+              "text": "radius",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "samples",
+          "signature": "samples: number",
+          "signatureTokens": [
+            {
+              "text": "samples",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "threshold",
+          "signature": "threshold: number",
+          "signatureTokens": [
+            {
+              "text": "threshold",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-lighting/src/FieldEmission.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-lighting/src/FieldEmission.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-lighting/src/FieldEmission.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-lighting/src/FieldEmission.ts"
+}

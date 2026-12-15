@@ -1773,3 +1773,159 @@ describe('ParticleGpuState atlas UVs against a deferred texture', () => {
     expect([...after.at(-1)!]).toEqual([0, 0, 1, 1]);
   });
 });
+
+describe('ParticleGpuState batched transfers', () => {
+  let restoreGlobals: () => void;
+
+  beforeEach(() => {
+    restoreGlobals = installGlobals();
+  });
+
+  afterEach(() => {
+    restoreGlobals();
+  });
+
+  const captureWrites = (env: ReturnType<typeof makeMockDevice>): void => {
+    env.queue.writeBuffer.mockImplementation((buffer: MockBuffer, offset: number, data: ArrayBuffer, start: number, length: number) => {
+      new Uint8Array(buffer.bytes, offset, length).set(new Uint8Array(data, start, length));
+    });
+  };
+
+  test('adjacent ascending and descending runs preserve untouched GPU slots and full uint seeds', () => {
+    const env = makeMockDevice();
+    const texture = makeTexture();
+    const system = new ParticleSystem(texture, { capacity: 16 });
+    const frame = new Rectangle(0, 0, 16, 16);
+    const state = new ParticleGpuState(env.device, 16, [], [], texture, frame);
+    captureWrites(env);
+    const positions = findBufferByLabel(env, 'particle-positions');
+    new Uint8Array(positions.bytes).fill(0x5a);
+
+    for (let i = 0; i < 16; i++) {
+      system._storage.posX[i] = i * 10;
+      system._storage.posY[i] = -i;
+      system._storage.seed[i] = i % 2 === 0 ? 0xffffffff : 0x7f800001;
+      system._storage.lifetime[i] = 3;
+    }
+
+    try {
+      env.queue.writeBuffer.mockClear();
+      state.uploadDirty(system, [4, 3, 2, 7, 8]);
+      expect(env.queue.writeBuffer).toHaveBeenCalledTimes(14);
+      const actual = new Float32Array(positions.bytes);
+      const untouched = new Uint8Array(positions.bytes);
+      const timing = new Float32Array(findBufferByLabel(env, 'particle-timing').bytes);
+
+      for (const slot of [2, 3, 4, 7, 8]) {
+        expect(actual[slot * 2]).toBe(slot * 10);
+        expect(actual[slot * 2 + 1]).toBe(-slot);
+        expect((timing[(16 + slot) * 2]! | (timing[(16 + slot) * 2 + 1]! << 16)) >>> 0).toBe(system._storage.seed[slot]);
+      }
+
+      for (const slot of [0, 1, 5, 6, 9]) {
+        expect(Array.from(untouched.subarray(slot * 8, slot * 8 + 8))).toEqual(Array<number>(8).fill(0x5a));
+      }
+    } finally {
+      state.destroy();
+      system.destroy();
+      texture.destroy();
+      frame.destroy();
+    }
+  });
+
+  test('large bursts use bounded transfer chunks and account for actual uploaded bytes', () => {
+    const env = makeMockDevice();
+    const texture = makeTexture();
+    const system = new ParticleSystem(texture, { capacity: 600 });
+    const frame = new Rectangle(0, 0, 16, 16);
+    const state = new ParticleGpuState(env.device, 600, [], [], texture, frame);
+    captureWrites(env);
+
+    try {
+      env.queue.writeBuffer.mockClear();
+      state.uploadDirty(
+        system,
+        Array.from({ length: 600 }, (_, i) => i),
+      );
+      state.dispatch(0, 600);
+      expect(state.lastUploadCount).toBe(22);
+      expect(state.lastUploadBytes).toBe(600 * 60 + 16);
+      expect(state.lastDispatchCount).toBe(1);
+      expect(env.queue.writeBuffer.mock.calls.every(call => (call[4] as number) <= 4096)).toBe(true);
+      state.dispatch(0, 600);
+      expect(state.lastUploadCount).toBe(1);
+      expect(state.lastUploadBytes).toBe(16);
+    } finally {
+      state.destroy();
+      system.destroy();
+      texture.destroy();
+      frame.destroy();
+    }
+  });
+
+  test('scatters a bounded sparse expiry batch without replacing integrated state', () => {
+    const env = makeMockDevice();
+    const texture = makeTexture();
+    const frame = new Rectangle(0, 0, 16, 16);
+    const state = new ParticleGpuState(env.device, 32, [], [], texture, frame);
+    captureWrites(env);
+
+    try {
+      env.queue.writeBuffer.mockClear();
+
+      for (let i = 0; i < 16; i++) {
+        state.uploadExpiry(i * 2, i % 2 === 0);
+      }
+
+      // Marking is CPU-only; dispatch submits the complete command batch.
+      expect(env.queue.writeBuffer).not.toHaveBeenCalled();
+      state.dispatch(0.25, 32);
+      expect(state.lastUploadCount).toBe(3);
+      expect(state.lastUploadBytes).toBe(16 * 8 + 32);
+      expect(state.lastDispatchCount).toBe(2);
+      const commands = new Uint32Array(findBufferByLabel(env, 'particle-expiry-commands').bytes);
+
+      for (let i = 0; i < 16; i++) {
+        expect(commands[i * 2]).toBe(i * 2);
+        expect(commands[i * 2 + 1]).toBe(i % 2 === 0 ? 1 : 0);
+      }
+
+      const rotations = findBufferByLabel(env, 'particle-rotInfo');
+      expect(env.queue.writeBuffer.mock.calls.some(call => call[0] === rotations)).toBe(false);
+      state.dispatch(0.25, 32);
+      expect(state.lastDispatchCount).toBe(1);
+      expect(state.lastUploadCount).toBe(1);
+    } finally {
+      state.destroy();
+      texture.destroy();
+      frame.destroy();
+    }
+  });
+
+  test('clear cancels queued expiries and destruction releases lazily allocated batch resources', () => {
+    const env = makeMockDevice();
+    const texture = makeTexture();
+    const frame = new Rectangle(0, 0, 16, 16);
+    const state = new ParticleGpuState(env.device, 16, [], [], texture, frame);
+
+    for (let i = 0; i < 16; i++) {
+      state.uploadExpiry(i);
+    }
+
+    state.discardDeaths();
+    state.dispatch(0.25, 16);
+    expect(state.lastDispatchCount).toBe(1);
+
+    for (let i = 0; i < 16; i++) {
+      state.uploadExpiry(i);
+    }
+
+    state.dispatch(0.25, 16);
+    const commands = findBufferByLabel(env, 'particle-expiry-commands');
+    state.destroy();
+    expect(commands.destroy).toHaveBeenCalledOnce();
+    expect(state.dispatch(0.25, 16)).toBe(false);
+    texture.destroy();
+    frame.destroy();
+  });
+});

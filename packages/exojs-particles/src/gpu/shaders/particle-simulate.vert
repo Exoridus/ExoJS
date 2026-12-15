@@ -13,6 +13,7 @@ layout(location = 6) in uint a_textureIndex;
 layout(location = 7) in float a_marker;
 layout(location = 8) in uint a_slot;
 layout(location = 9) in vec2 a_scale;
+layout(location = 10) in uint a_seed;
 
 out vec2 o_position;
 out vec2 o_scale;
@@ -26,6 +27,7 @@ flat out uint o_textureIndex;
 out float o_marker;
 flat out uint o_slot;
 out vec2 o_simScale;
+flat out uint o_seed;
 
 uniform float u_dt;
 uniform sampler2D u_frames;
@@ -42,6 +44,7 @@ void main() {
     vec2 rotation = vec2(a_angle, a_speed);
     vec2 timing = a_timing;
     uint color = a_color;
+    uint seed = a_seed;
     uint textureIndex = a_textureIndex;
 
     // An expiry marker preserves the lifetime while terminal modules execute.
@@ -64,5 +67,6 @@ void main() {
     o_marker = a_marker > 0.0 ? -1.0 : a_marker;
     o_slot = a_slot;
     o_simScale = scale;
+    o_seed = a_seed;
     gl_Position = vec4(0.0);
 }

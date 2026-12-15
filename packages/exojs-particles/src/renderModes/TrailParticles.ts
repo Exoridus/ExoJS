@@ -2,8 +2,11 @@ import type { Material } from '@codexo/exojs';
 import { Shader } from '@codexo/exojs';
 import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
 
+import type { ColorGradient } from '#distributions/ColorGradient';
+import type { LifetimeFunction } from '#distributions/Distribution';
 import type { ParticleBatch } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';
+import { multiplyTrailColor } from '#trails/trailStyle';
 
 import { ParticleBufferLayout } from './ParticleBufferLayout';
 import { ParticleMaterial } from './ParticleMaterial';
@@ -24,7 +27,7 @@ const defaultFade = 0;
 /** Construction options for {@link TrailParticles}. */
 export interface TrailParticlesOptions {
   /**
-   * Width of the trail in system-local units, before per-particle scaling.
+   * Width of the trail in simulation units, before per-particle scaling.
    * The half-width actually emitted is `width * scaleX[i] / 2`.
    *
    * @default 1
@@ -36,8 +39,8 @@ export interface TrailParticlesOptions {
    * number and at least one. Together with {@link interval} this fixes how far
    * back a trail reaches: `points * interval` seconds of travel.
    *
-   * Costs `capacity * points * 2` floats of history for the system this mode
-   * is attached to.
+   * Costs `capacity * points * 3` floats for positions and timestamps, plus
+   * bounded per-particle bookkeeping, for the system this mode is attached to.
    *
    * @default 8
    */
@@ -63,6 +66,30 @@ export interface TrailParticlesOptions {
    * @default 0
    */
   readonly fade?: number;
+
+  /**
+   * Record at this travelled distance instead of `interval`. Interpolates the
+   * observed segment, with at most `points` samples per build. Simulation units.
+   */
+  readonly distance?: number;
+
+  /** Maximum retained seconds. The oldest segment is clipped to this age. */
+  readonly duration?: number;
+
+  /** Width multiplier from head (0) to tail (1), sampled by path length. */
+  readonly widthCurve?: LifetimeFunction<number>;
+
+  /** Authored sRGB gradient multiplied by each particle's tint from head to tail. */
+  readonly colorGradient?: ColorGradient;
+
+  /** Simulation distance per U repetition. Omit to stretch once; use a repeating sampler. */
+  readonly textureLength?: number;
+
+  /** Initial texture phase in repetitions. @default 0 */
+  readonly uvOffset?: number;
+
+  /** Maximum miter length as a multiple of half-width. @default 4 */
+  readonly miterLimit?: number;
 }
 
 /**
@@ -91,16 +118,20 @@ export const trailParticleWgsl = `${colorShaderSourcesWgsl}${trailParticleWgslMo
  * Layout of the per-vertex buffer {@link build} fills (20 bytes, 3 attributes):
  *
  * ```
- *   a_position   f32x2  (offset  0,  8 bytes)  strip vertex (system-local)
+ *   a_position   f32x2  (offset  0,  8 bytes)  strip vertex (simulation space)
  *   a_texcoord   f32x2  (offset  8,  8 bytes)  u along the trail, v across it
  *   a_color      u8x4   (offset 16,  4 bytes)  RGBA tint, alpha faded by age
  * ```
  *
- * **History is recorded on the particle's own clock.** A position is appended
- * to a particle's ring buffer once its age has advanced by
- * {@link TrailParticlesOptions.interval}, so a trail covers the same span of
- * travel whatever the frame rate; the live position is always drawn as the
- * head, which keeps the strip attached to the particle between two samples.
+ * **History is recorded on the particle's own clock.** Interval sampling keeps
+ * observed positions; optional `distance` sampling interpolates each observed
+ * segment onto a distance grid. Neither invents curvature between updates.
+ * `duration` clips the tail by time. The live position remains attached between
+ * samples; bounded miters avoid spikes at acute turns and reversals. Widths are
+ * in simulation units and follow camera scaling, rather than screen pixels.
+ *
+ * History is observed when the system is rendered. Applications that need to
+ * sample moving attachments independently of visibility should use SweptTrail.
  *
  * **One instance per system.** The history is per-particle state carried
  * across frames and addressed by simulation slot, so two systems sharing one
@@ -149,10 +180,20 @@ export class TrailParticles extends ParticleRenderMode {
   private readonly _points: number;
   private readonly _interval: number;
   private readonly _fade: number;
+  private readonly _distance: number | undefined;
+  private readonly _duration: number;
+  private readonly _widthCurve: LifetimeFunction<number> | undefined;
+  private readonly _colorGradient: ColorGradient | undefined;
+  private readonly _textureLength: number | undefined;
+  private readonly _miterLimit: number;
+
+  /** Texture phase in repetitions, read on each build. */
+  public uvOffset: number;
 
   private readonly _pathX: Float32Array;
   private readonly _pathY: Float32Array;
-  private readonly _pathDistance: Float32Array;
+  private readonly _pathDistance: Float64Array;
+  private readonly _pathAge: Float32Array;
 
   private _material: ParticleMaterial | null = null;
   private _float32 = new Float32Array(this.data);
@@ -160,6 +201,12 @@ export class TrailParticles extends ParticleRenderMode {
 
   private _historyCapacity = 0;
   private _ring = new Float32Array(0);
+  private _ringAge = new Float32Array(0);
+  private _lastX = new Float32Array(0);
+  private _lastY = new Float32Array(0);
+  private _lastAge = new Float32Array(0);
+  private _lastMovementAge = new Float32Array(0);
+  private _distanceRemainder = new Float64Array(0);
   private _ringHead = new Int32Array(0);
   private _ringCount = new Int32Array(0);
   private _lastSample = new Float32Array(0);
@@ -174,10 +221,46 @@ export class TrailParticles extends ParticleRenderMode {
     this._points = Math.max(1, Math.floor(options.points ?? defaultPoints));
     this._interval = options.interval ?? defaultInterval;
     this._fade = options.fade ?? defaultFade;
+    this._distance = options.distance;
+    this._duration = options.duration ?? Infinity;
+    this._widthCurve = options.widthCurve;
+    this._colorGradient = options.colorGradient;
+    this._textureLength = options.textureLength;
+    this._miterLimit = options.miterLimit ?? 4;
+    this.uvOffset = options.uvOffset ?? 0;
+
+    this._validateOptions(options);
 
     this._pathX = new Float32Array(this._points + 1);
     this._pathY = new Float32Array(this._points + 1);
-    this._pathDistance = new Float32Array(this._points + 1);
+    this._pathDistance = new Float64Array(this._points + 1);
+    this._pathAge = new Float32Array(this._points + 1);
+  }
+
+  private _validateOptions(options: TrailParticlesOptions): void {
+    if (!Number.isSafeInteger(this._points) || this._points > 1_000_000) {
+      throw new RangeError('TrailParticles points must be finite and at most 1000000.');
+    }
+
+    if (!(this._interval > 0) || !Number.isFinite(this._interval)) {
+      throw new RangeError('TrailParticles interval must be finite and positive.');
+    }
+
+    if (this._distance !== undefined && (!(this._distance > 0) || !Number.isFinite(this._distance))) {
+      throw new RangeError('TrailParticles distance must be finite and positive.');
+    }
+
+    if (!(this._duration > 0) || (options.duration !== undefined && !Number.isFinite(this._duration))) {
+      throw new RangeError('TrailParticles duration must be finite and positive.');
+    }
+
+    if (this._textureLength !== undefined && (!(this._textureLength > 0) || !Number.isFinite(this._textureLength))) {
+      throw new RangeError('TrailParticles textureLength must be finite and positive.');
+    }
+
+    if (!(this._miterLimit >= 1) || !Number.isFinite(this._miterLimit)) {
+      throw new RangeError('TrailParticles miterLimit must be finite and at least one.');
+    }
   }
 
   /**
@@ -232,6 +315,12 @@ export class TrailParticles extends ParticleRenderMode {
 
     this._historyCapacity = capacity;
     this._ring = new Float32Array(capacity * this._points * 2);
+    this._ringAge = new Float32Array(capacity * this._points);
+    this._lastX = new Float32Array(capacity);
+    this._lastY = new Float32Array(capacity);
+    this._lastAge = new Float32Array(capacity);
+    this._lastMovementAge = new Float32Array(capacity);
+    this._distanceRemainder = new Float64Array(capacity);
     this._ringHead = new Int32Array(capacity);
     this._ringCount = new Int32Array(capacity);
     this._lastSample = new Float32Array(capacity);
@@ -264,7 +353,7 @@ export class TrailParticles extends ParticleRenderMode {
         source++;
       }
 
-      if (source < rows && lastLifetime[source] === life) {
+      if (source < rows && lastLifetime[source] === life && age >= this._lastAge[source]!) {
         this._moveRow(source, i);
         this._sample(i, posX[i]!, posY[i]!, age);
       } else {
@@ -295,32 +384,79 @@ export class TrailParticles extends ParticleRenderMode {
     this._ringHead[to] = this._ringHead[from]!;
     this._ringCount[to] = this._ringCount[from]!;
     this._lastSample[to] = this._lastSample[from]!;
+    this._ringAge.copyWithin(to * this._points, from * this._points, (from + 1) * this._points);
+    this._lastX[to] = this._lastX[from]!;
+    this._lastY[to] = this._lastY[from]!;
+    this._lastAge[to] = this._lastAge[from]!;
+    this._lastMovementAge[to] = this._lastMovementAge[from]!;
+    this._distanceRemainder[to] = this._distanceRemainder[from]!;
   }
 
   private _restartRow(row: number, x: number, y: number, age: number): void {
     this._ringHead[row] = 0;
     this._ringCount[row] = 0;
     this._lastSample[row] = age;
-    this._push(row, x, y);
+    this._lastX[row] = x;
+    this._lastY[row] = y;
+    this._lastAge[row] = age;
+    this._lastMovementAge[row] = age;
+    this._distanceRemainder[row] = 0;
+    this._push(row, x, y, age);
   }
 
   private _sample(row: number, x: number, y: number, age: number): void {
-    const interval = this._interval;
-    const last = this._lastSample[row]!;
-    const steps = Math.floor((age - last) / interval);
+    const oldX = this._lastX[row]!;
+    const oldY = this._lastY[row]!;
+    const oldAge = this._lastAge[row]!;
+    const travelled = Math.hypot(x - oldX, y - oldY);
 
-    if (steps <= 0) {
-      return;
+    if (travelled > 0) {
+      this._lastMovementAge[row] = age;
     }
 
-    // Only one position is known for the whole frame, so a frame spanning
-    // several intervals still records one. The clock catches up to the sampling
-    // grid rather than to the frame, so the spacing survives the long frame.
-    this._lastSample[row] = last + steps * interval;
-    this._push(row, x, y);
+    if (this._distance !== undefined) {
+      const spacing = this._distance;
+      const remainder = this._distanceRemainder[row]!;
+      const complete = remainder + travelled;
+
+      if (Number.isFinite(complete)) {
+        // The quotient can exceed the exact-integer range or overflow even
+        // while both operands are finite. Iterate bounded ordinals and work
+        // backwards from the last sample, never increment an enormous rank.
+        const samples = Math.min(this._points, Math.floor(complete / spacing));
+        const remaining = complete % spacing;
+
+        for (let sample = 0; sample < samples; sample++) {
+          const distance = travelled - remaining - (samples - 1 - sample) * spacing;
+          const ratio = Math.max(0, Math.min(1, distance / travelled));
+
+          this._push(row, oldX + (x - oldX) * ratio, oldY + (y - oldY) * ratio, oldAge + (age - oldAge) * ratio);
+        }
+
+        this._distanceRemainder[row] = remaining;
+      } else {
+        this._ringHead[row] = 0;
+        this._ringCount[row] = 0;
+        this._distanceRemainder[row] = 0;
+      }
+    } else {
+      const last = this._lastSample[row]!;
+      const steps = Math.floor((age - last) / this._interval);
+
+      if (steps > 0) {
+        // Preserve the interval mode's observed-pose contract. Distance mode
+        // explicitly opts into linearly interpolated intermediate positions.
+        this._lastSample[row] = last + steps * this._interval;
+        this._push(row, x, y, age);
+      }
+    }
+
+    this._lastX[row] = x;
+    this._lastY[row] = y;
+    this._lastAge[row] = age;
   }
 
-  private _push(row: number, x: number, y: number): void {
+  private _push(row: number, x: number, y: number, age: number): void {
     const points = this._points;
     const head = this._ringHead[row]!;
     const count = this._ringCount[row]!;
@@ -328,6 +464,7 @@ export class TrailParticles extends ParticleRenderMode {
 
     this._ring[offset] = x;
     this._ring[offset + 1] = y;
+    this._ringAge[row * points + head] = age;
     this._ringHead[row] = head + 1 === points ? 0 : head + 1;
 
     if (count < points) {
@@ -355,6 +492,14 @@ export class TrailParticles extends ParticleRenderMode {
       pathX[0] = posX[i]!;
       pathY[0] = posY[i]!;
       pathDistance[0] = 0;
+      this._pathAge[0] = this._lastMovementAge[i]!;
+
+      const age = particles.timing.elapsed[i]!;
+      const cutoff = age - this._duration;
+
+      if (this._lastMovementAge[i]! <= cutoff) {
+        continue;
+      }
 
       const head = this._ringHead[i]!;
       const recorded = this._ringCount[i]!;
@@ -364,9 +509,20 @@ export class TrailParticles extends ParticleRenderMode {
 
       for (let k = 0; k < recorded; k++) {
         const offset = (i * points + ((head - 1 - k + points) % points)) * 2;
-        const x = ring[offset]!;
-        const y = ring[offset + 1]!;
-        const segment = Math.sqrt((x - pathX[length - 1]!) ** 2 + (y - pathY[length - 1]!) ** 2);
+        let x = ring[offset]!;
+        let y = ring[offset + 1]!;
+
+        const sampleAge = this._ringAge[offset / 2]!;
+        const previousAge = this._pathAge[length - 1]!;
+
+        if (sampleAge < cutoff && previousAge > sampleAge) {
+          const ratio = Math.max(0, (previousAge - cutoff) / (previousAge - sampleAge));
+
+          x = pathX[length - 1]! + (x - pathX[length - 1]!) * ratio;
+          y = pathY[length - 1]! + (y - pathY[length - 1]!) * ratio;
+        }
+
+        const segment = Math.hypot(x - pathX[length - 1]!, y - pathY[length - 1]!);
 
         // On the frame a position is recorded it is the live one, and a
         // particle that stood still records the same spot repeatedly; either
@@ -379,7 +535,12 @@ export class TrailParticles extends ParticleRenderMode {
         pathX[length] = x;
         pathY[length] = y;
         pathDistance[length] = travelled;
+        this._pathAge[length] = Math.max(sampleAge, cutoff);
         length++;
+
+        if (sampleAge <= cutoff) {
+          break;
+        }
       }
 
       // A strip needs a segment, and a segment needs two positions that are
@@ -419,50 +580,63 @@ export class TrailParticles extends ParticleRenderMode {
     const pathY = this._pathY;
     const pathDistance = this._pathDistance;
     const fade = this._fade;
-    const alpha = packed >>> 24;
-    const rgb = packed & 0x00ffffff;
     const f32 = this._float32;
     const u32 = this._uint32;
 
     let vertexCount = 0;
-    let previousDirectionX = 0;
-    let previousDirectionY = 0;
-    let hasPreviousDirection = false;
 
     for (let k = 0; k < length; k++) {
-      // Central difference through the neighbouring positions, clamped to a
-      // one-sided difference at the two ends of the trail.
       const before = k === 0 ? 0 : k - 1;
       const after = k === length - 1 ? k : k + 1;
+      let inX = pathX[k]! - pathX[before]!;
+      let inY = pathY[k]! - pathY[before]!;
+      let outX = pathX[after]! - pathX[k]!;
+      let outY = pathY[after]! - pathY[k]!;
+      const inLength = pathDistance[k]! - pathDistance[before]!;
+      const outLength = pathDistance[after]! - pathDistance[k]!;
 
-      let directionX = pathX[after]! - pathX[before]!;
-      let directionY = pathY[after]! - pathY[before]!;
-
-      const distance = Math.sqrt(directionX ** 2 + directionY ** 2);
-
-      if (distance > 0) {
-        directionX /= distance;
-        directionY /= distance;
-        previousDirectionX = directionX;
-        previousDirectionY = directionY;
-        hasPreviousDirection = true;
-      } else if (hasPreviousDirection) {
-        // A particle that stood still leaves coincident samples with no
-        // direction to expand around; carrying the last one keeps the strip
-        // continuous instead of collapsing it.
-        directionX = previousDirectionX;
-        directionY = previousDirectionY;
-      } else {
-        // Head of the trail with nothing to inherit - this position cannot be
-        // placed, so it contributes no pair.
-        continue;
+      if (inLength > 0) {
+        inX /= inLength;
+        inY /= inLength;
       }
 
-      // The direction rotated 90 degrees, scaled to the half-width in one step.
-      const offsetX = -directionY * halfWidth;
-      const offsetY = directionX * halfWidth;
-      const u = pathDistance[k]! / travelled;
-      const tint = (rgb | (Math.round(alpha * (fade + (1 - fade) * (1 - u))) << 24)) >>> 0;
+      if (outLength > 0) {
+        outX /= outLength;
+        outY /= outLength;
+      }
+
+      if (inLength === 0) {
+        inX = outX;
+        inY = outY;
+      }
+
+      if (outLength === 0) {
+        outX = inX;
+        outY = inY;
+      }
+
+      let directionX = inX + outX;
+      let directionY = inY + outY;
+      const directionLength = Math.hypot(directionX, directionY);
+
+      if (directionLength > 1e-6) {
+        directionX /= directionLength;
+        directionY /= directionLength;
+      } else {
+        // A reversal has no finite miter. Use the incoming normal instead of
+        // magnifying noise or producing infinities.
+        directionX = inX;
+        directionY = inY;
+      }
+
+      const ratio = pathDistance[k]! / travelled;
+      const width = halfWidth * Math.max(0, this._widthCurve?.evaluate(ratio) ?? 1);
+      const projection = Math.abs(directionX * inX + directionY * inY);
+      const miter = Math.min(this._miterLimit, 1 / Math.max(projection, 1e-6));
+      const offsetX = -directionY * width * miter;
+      const offsetY = directionX * width * miter;
+      const u = this.uvOffset + (this._textureLength === undefined ? ratio : pathDistance[k]! / this._textureLength);
+      const tint = multiplyTrailColor(packed, this._colorGradient?.evaluateRgba(ratio) ?? 0xffffffff, fade + (1 - fade) * (1 - ratio));
 
       let offset = (start + vertexCount) * wordsPerVertex;
 

@@ -80,7 +80,7 @@
         },
         {
           "name": "depth",
-          "signature": "depth?: boolean",
+          "signature": "depth?: \"attachment\" | boolean",
           "signatureTokens": [
             {
               "text": "depth",
@@ -95,13 +95,21 @@
               "kind": "punctuation"
             },
             {
+              "text": "\"attachment\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "boolean",
               "kind": "keyword"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Allocate a depth attachment that survives the pass and can be sampled afterwards through RenderTarget.depthTexture. Defaults to false, in which case the target has no depth of its own and RenderTarget.depthTexture is null. It costs 4 bytes per pixel and buys nothing on its own: depth is written only by a MeshMaterial that asks for it, and never tested - what is in front of what still follows from draw order."
+          "description": "true allocates a single-sample depth texture readable through RenderTarget.depthTexture. 'attachment' allocates depth storage for depth tests and writes without a sampleable texture; this mode supports the target's multisample count. Defaults to false (no depth storage). Both modes preserve depth across load passes and clear it to the far plane with the color attachment. Storage is estimated at 4 bytes per pixel/sample."
         },
         {
           "name": "flipY",

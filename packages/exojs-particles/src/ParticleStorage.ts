@@ -1,3 +1,5 @@
+import type { ParticleSystem } from '#ParticleSystem';
+
 /**
  * A two-component particle channel, one array per component.
  *
@@ -47,10 +49,14 @@ export interface ParticleBatch {
   readonly timing: ParticleTimingChannel;
   /** Packed `0xAABBGGRR` tint, one entry per slot. */
   readonly color: Uint32Array;
+  /** Stable unsigned seed or target identifier. Native storage always provides this channel. */
+  readonly seed?: Uint32Array;
   /** Atlas frame selector, one entry per slot. Anything that is not a declared frame index shows frame 0. */
   readonly frame: Uint16Array;
   /** Whether the slot at `index` currently holds a live particle. */
   isAlive(index: number): boolean;
+  /** Reports a CPU visual collision to registered event modules. The normal points out of the collider. */
+  reportCollision?(index: number, normalX: number, normalY: number): void;
 }
 
 /** Writable two-component channel of a single particle. */
@@ -79,6 +85,8 @@ export interface ParticleWriter {
   rotationSpeed: number;
   /** Packed `0xAABBGGRR` tint. */
   color: number;
+  /** Unsigned 32-bit seed or target identifier. Native writers default to the system's emission number. */
+  seed?: number;
   /** Total seconds before this particle expires. */
   lifetime: number;
   /**
@@ -101,6 +109,8 @@ const maxFrameIndex = 65535;
  * spawn values always originate on the CPU and are uploaded from there.
  */
 export interface ParticleEmitter {
+  /** Borrowed native target, when this emitting face delegates to a ParticleSystem. Preserves attachment composition through bounded emitters. */
+  readonly particleSystem?: ParticleSystem;
   /** Emits one particle at its default values, or returns `null` when the system is at capacity. */
   emit(): ParticleWriter | null;
 }
@@ -156,11 +166,14 @@ export class ParticleStorage implements ParticleBatch {
   public readonly rotations: Float32Array;
   public readonly rotationSpeeds: Float32Array;
   public readonly color: Uint32Array;
+  public readonly seed: Uint32Array;
   public readonly elapsed: Float32Array;
   public readonly lifetime: Float32Array;
   public readonly frame: Uint16Array;
   public readonly alive: Uint8Array;
   public readonly spawnIds: Float64Array;
+  public readonly eventDepth: Uint16Array;
+  public reportCollision?: (index: number, normalX: number, normalY: number) => void;
 
   public readonly position: ParticleVectorChannel;
   public readonly velocity: ParticleVectorChannel;
@@ -171,7 +184,8 @@ export class ParticleStorage implements ParticleBatch {
   /** Upper bound of the range that can hold live particles. Owned by the system. */
   public count = 0;
 
-  private _nextSpawnId = 0;
+  /** @internal - restored by composition checkpoints. */
+  public _nextSpawnId = 0;
 
   public constructor(capacity: number) {
     this.capacity = capacity;
@@ -184,11 +198,13 @@ export class ParticleStorage implements ParticleBatch {
     this.rotations = new Float32Array(capacity);
     this.rotationSpeeds = new Float32Array(capacity);
     this.color = new Uint32Array(capacity);
+    this.seed = new Uint32Array(capacity);
     this.elapsed = new Float32Array(capacity);
     this.lifetime = new Float32Array(capacity);
     this.frame = new Uint16Array(capacity);
     this.alive = new Uint8Array(capacity);
     this.spawnIds = new Float64Array(capacity);
+    this.eventDepth = new Uint16Array(capacity);
 
     this.position = { x: this.posX, y: this.posY };
     this.velocity = { x: this.velX, y: this.velY };
@@ -204,6 +220,8 @@ export class ParticleStorage implements ParticleBatch {
   /** Resets one slot to the spawn defaults every writer starts from. */
   public reset(slot: number): void {
     this.spawnIds[slot] = ++this._nextSpawnId;
+    this.seed[slot] = this._nextSpawnId >>> 0;
+    this.eventDepth[slot] = 0;
     this.posX[slot] = 0;
     this.posY[slot] = 0;
     this.velX[slot] = 0;
@@ -221,6 +239,8 @@ export class ParticleStorage implements ParticleBatch {
   /** Copies every channel of `from` onto `to`, for the CPU compaction pass. */
   public copySlot(from: number, to: number): void {
     this.spawnIds[to] = this.spawnIds[from]!;
+    this.seed[to] = this.seed[from]!;
+    this.eventDepth[to] = this.eventDepth[from]!;
     this.posX[to] = this.posX[from]!;
     this.posY[to] = this.posY[from]!;
     this.velX[to] = this.velX[from]!;
@@ -334,6 +354,14 @@ export class ParticleSlotWriter implements ParticleWriter {
 
   public set lifetime(value: number) {
     this._storage.lifetime[this._currentSlot()] = value;
+  }
+
+  public get seed(): number {
+    return this._storage.seed[this._currentSlot()]!;
+  }
+
+  public set seed(value: number) {
+    this._storage.seed[this._currentSlot()] = value >>> 0;
   }
 
   public get frame(): number {

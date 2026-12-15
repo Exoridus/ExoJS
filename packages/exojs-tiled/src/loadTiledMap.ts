@@ -2,11 +2,13 @@ import type { AssetFactoryContext, Texture } from '@codexo/exojs';
 
 import type { TiledLayerData, TiledMapData, TiledTilesetData, TiledTilesetRefData } from './data';
 import { resolveTiledTemplates } from './templates';
+import { isXmlTileset } from './tiledFormat';
 import { TiledMap } from './TiledMap';
 import type { TiledLoadOptions } from './tiledOptions';
 import { TiledTileset, type TiledTilesetResources } from './TiledTileset';
+import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
-import { validateTiledTilesetFileData } from './validate';
+import { checkImageCollectionSize, TiledFormatError, validateTiledTilesetFileData } from './validate';
 
 /** What every step below needs from the load it belongs to. */
 type TiledContext = AssetFactoryContext<TiledLoadOptions>;
@@ -57,19 +59,35 @@ const loadTiledTilesetResources = async (
 };
 
 /**
- * Resolves one `tilesets[]` entry of a `.tmj` file to a {@link TiledTileset}:
- * fetches and validates the external `.tsj` if `ref.source` is set, or uses
+ * Resolves one `tilesets[]` entry to a {@link TiledTileset}:
+ * fetches and validates the external tileset if `ref.source` is set, or uses
  * the embedded tileset data directly, then resolves and loads its image(s).
  */
-const loadTiledTileset = async (ref: TiledTilesetRefData, mapSource: string, context: TiledContext): Promise<TiledTileset> => {
+const loadTiledTileset = async (
+  ref: TiledTilesetRefData,
+  mapSource: string,
+  context: TiledContext,
+  readXml?: XmlReader,
+): Promise<TiledTileset> => {
   if ('source' in ref) {
-    const tsjUrl = resolveTiledUrl(ref.source, mapSource);
-    // An external tileset is an ordinary JSON asset: acquiring it through the
-    // dependency scope gives it its own identity and cache record, and shares
-    // one download between every map that references it.
-    const raw = await context.dependencies.load({ type: 'json', source: tsjUrl });
-    const data = validateTiledTilesetFileData(raw, tsjUrl);
-    const resources = await loadTiledTilesetResources(data, tsjUrl, context, tsjUrl);
+    const url = resolveTiledUrl(ref.source, mapSource);
+    const externalXml = isXmlTileset(url);
+
+    if (externalXml && !readXml) {
+      throw new TiledFormatError(mapSource, 'tilesets', `external tileset "${url}" is in Tiled's XML format; use TiledXmlTileMapAssetType`);
+    }
+
+    const raw =
+      externalXml && readXml
+        ? readXml(await context.dependencies.load({ type: 'text', source: url }), url, 'tileset')
+        : await context.dependencies.load({ type: 'json', source: url });
+    const data = validateTiledTilesetFileData(raw, url);
+
+    if (readXml) {
+      checkImageCollectionSize(data, url);
+    }
+
+    const resources = await loadTiledTilesetResources(data, url, context, url);
 
     return new TiledTileset(data, ref.firstgid, resources);
   }
@@ -122,11 +140,11 @@ const loadImageLayerTextures = async (
  * layer's texture, and validates the GIDs against the assembled tilesets.
  * @internal
  */
-export const loadTiledMap = async (authored: TiledMapData, context: TiledContext): Promise<TiledMap> => {
+export const loadTiledMap = async (authored: TiledMapData, context: TiledContext, readXml?: XmlReader): Promise<TiledMap> => {
   const source = context.source;
-  const data = await resolveTiledTemplates(authored, source, context);
+  const data = await resolveTiledTemplates(authored, source, context, readXml);
   const [tilesets, imageTextures] = await Promise.all([
-    Promise.all(data.tilesets.map(ref => loadTiledTileset(ref, source, context))),
+    Promise.all(data.tilesets.map(ref => loadTiledTileset(ref, source, context, readXml))),
     loadImageLayerTextures(data.layers, source, context),
   ]);
 

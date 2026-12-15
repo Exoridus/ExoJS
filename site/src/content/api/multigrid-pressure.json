@@ -1,0 +1,212 @@
+{
+  "title": "MultigridPressure",
+  "description": "Geometric multigrid pressure solve for a FluidField, assigned through FluidFieldOptions.pressureSolver. Each V-cycle smooths with two damped Jacobi sweeps per level before and after the coarse correction, restricts residuals by halving the grid until neither axis exceeds two cells, and prolongs corrections bilinearly. Obstacles coarsen conservatively: a coarse cell is solid only when all of its children are. It replaces the field's `pressureIterations` Jacobi loop. Long, smooth pressure modes that Jacobi barely reduces converge in a few cycles. Each cycle after the first subtracts the previous correction from velocity and solves only the remaining divergence, so FluidField.pressure holds the last cycle's correction potential. A cycle submits `6 * coarseLevels + 4` passes (28 at 32 square, 40 at 128 square), most of them on small grids, plus three fullscreen passes per refinement; the levels hold about a third of the field's cells in one RGBA16F pair per level. Assign one instance to one field, which then owns it; importing this class is the only way the solver reaches a bundle.",
+  "symbol": "MultigridPressure",
+  "kind": "class",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 1,
+    "methods": 1,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Geometric multigrid pressure solve for a FluidField, assigned through FluidFieldOptions.pressureSolver. Each V-cycle smooths with two damped Jacobi sweeps per level before and after the coarse correction, restricts residuals by halving the grid until neither axis exceeds two cells, and prolongs corrections bilinearly. Obstacles coarsen conservatively: a coarse cell is solid only when all of its children are.",
+        "It replaces the field's `pressureIterations` Jacobi loop. Long, smooth pressure modes that Jacobi barely reduces converge in a few cycles. Each cycle after the first subtracts the previous correction from velocity and solves only the remaining divergence, so FluidField.pressure holds the last cycle's correction potential. A cycle submits `6 * coarseLevels + 4` passes (28 at 32 square, 40 at 128 square), most of them on small grids, plus three fullscreen passes per refinement; the levels hold about a third of the field's cells in one RGBA16F pair per level. Assign one instance to one field, which then owns it; importing this class is the only way the solver reaches a bundle."
+      ],
+      "importLine": "import { MultigridPressure } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(options?: MultigridPressureOptions): MultigridPressure",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MultigridPressureOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MultigridPressure",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "MultigridPressureOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "MultigridPressure",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "cycles",
+          "signature": "cycles: number",
+          "signatureTokens": [
+            {
+              "text": "cycles",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "memoryBytes",
+          "signature": "memoryBytes: number",
+          "signatureTokens": [
+            {
+              "text": "memoryBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "renderTextures",
+          "signature": "renderTextures: number",
+          "signatureTokens": [
+            {
+              "text": "renderTextures",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/MultigridPressure.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/MultigridPressure.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/MultigridPressure.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/MultigridPressure.ts"
+}

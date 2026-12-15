@@ -11,6 +11,7 @@ import { Color } from '#core/Color';
  */
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { ShaderFilterBackendError } from '#rendering/filters/ShaderFilterBackendError';
+import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { createRenderStats, resetRenderStats } from '#rendering/RenderStats';
@@ -183,6 +184,7 @@ const makeWebGpuBackend = (env: MockWebGpuEnv): RenderBackend & WebGpuBackend & 
   const backend = {
     backendType: RenderBackendType.WebGpu,
     stats,
+    accountant: new GpuResourceAccountant(stats),
     device: env.device,
     renderTargetFormat: 'rgba8unorm' as GPUTextureFormat,
     renderTargetSampleCount: 1,

@@ -119,20 +119,20 @@ export class RepeatingSprite extends Drawable {
   }
 
   /** Destination width in local units. */
-  public get width(): number {
+  public override get width(): number {
     return this._width;
   }
 
-  public set width(value: number) {
+  public override set width(value: number) {
     this.setSize(value, this._height);
   }
 
   /** Destination height in local units. */
-  public get height(): number {
+  public override get height(): number {
     return this._height;
   }
 
-  public set height(value: number) {
+  public override set height(value: number) {
     this.setSize(this._width, value);
   }
 

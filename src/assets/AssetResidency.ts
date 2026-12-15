@@ -26,10 +26,11 @@ import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { CanonicalAsset, ResourceKey } from './canonicalKey';
 import { _assertLeafOwner, _bindLeaves as bindCatalogLeaves, _foreignBindingRevision } from './catalogLeaf';
 import { failPendingAssets } from './failPendingAssets';
-import { type AssetInspection, type AssetStats, inspectAssetStats, inspectState } from './inspectAssetState';
+import { type AssetInspection, type AssetStats, compareAssetKeys, inspectAssetStats, inspectState } from './inspectAssetState';
 import type { LoaderScope } from './LoaderScope';
 import type { SeamlessAdapter } from './seamless';
 import { isAbortError, SharedAbort } from './SharedAbort';
+import { ValueRefAcquisitions } from './ValueRefAcquisitions';
 import { WeakHandleSet } from './WeakHandleSet';
 
 interface QueueEntry {
@@ -105,11 +106,8 @@ export class AssetResidency {
     }
   });
 
-  // Value-asset refs
-  private readonly _refs = new Map<
-    ResourceKey,
-    { readonly asset: CanonicalAsset; readonly refs: Set<AssetRef<unknown>>; readonly options: unknown }
-  >();
+  private readonly _valueRefs = new ValueRefAcquisitions();
+  private readonly _refs = this._valueRefs.entries;
 
   // ── Refcount / claims ───────────────────────────────────────────────────────
   private readonly _claims = new Map<ResourceKey, ClaimEntry>();
@@ -189,13 +187,12 @@ export class AssetResidency {
       const resident = this._resources.get(key);
       const stored = resident !== undefined;
       const inFlight = this._inFlight.has(key);
-      const claimed = this._claims.has(key);
 
       // A key that is neither resident, owned, fetching nor queued costs nothing
       // but a remembered handle identity kept for healing. Reporting those would
       // bury the rows that matter - including the one case this walk exists for,
       // a payload resident with no owner left.
-      if (!stored && !inFlight && !claimed && !this._backgroundQueue.has(key)) {
+      if (!stored && !inFlight && !this._claims.has(key) && !this._backgroundQueue.has(key)) {
         continue;
       }
 
@@ -209,7 +206,7 @@ export class AssetResidency {
       rows.push(
         Object.freeze({
           canonicalKey: key,
-          type: asset.type,
+          ...this._typeRegistry.inspectionType(asset.type),
           locator: asset.locator,
           aliases: this._requestLog.aliases(key, asset.source),
           state,
@@ -230,19 +227,7 @@ export class AssetResidency {
       );
     }
 
-    // A plain codepoint comparison, not `localeCompare`: the sort order is part
-    // of a diagnostic snapshot's contract and must not vary by ICU locale/runtime.
-    rows.sort((left, right) => {
-      if (left.canonicalKey < right.canonicalKey) {
-        return -1;
-      }
-
-      if (left.canonicalKey > right.canonicalKey) {
-        return 1;
-      }
-
-      return 0;
-    });
+    rows.sort(compareAssetKeys);
 
     return Object.freeze(rows);
   }
@@ -262,7 +247,7 @@ export class AssetResidency {
 
   /** The load-lifecycle state of whatever handle/ref is registered for `key`, or `undefined` if none is. Backs {@link _inspect}. */
   private _inspectHandleState(key: ResourceKey, type: AssetConstructor): LoadStateValue | undefined {
-    const ref: AssetRef<unknown> | undefined = this._refs.get(key)?.refs.values().next().value;
+    const ref = this._refs.get(key)?.refs.first();
 
     if (ref !== undefined) {
       return ref.state;
@@ -376,13 +361,14 @@ export class AssetResidency {
 
   /** On an evicted key, kick a re-fetch into the existing, already re-armed handle so every dangling consumer heals in place. */
   private _refetchIfEvicted(asset: CanonicalAsset): void {
-    if (this._evicted.has(asset.key)) {
-      this._evicted.delete(asset.key);
-
+    if (this._evicted.delete(asset.key) && !this._resources.has(asset.key)) {
       // Cancellation settles old promises before a reclaim can re-arm them.
-      const adapter = this._typeRegistry.getSeamlessAdapter(asset.type);
-      const entry = adapter !== undefined ? this._deferred.get(asset.key) : this._refs.get(asset.key);
-      retryAssetHandles(entry, adapter);
+      const deferred = this._deferred.get(asset.key);
+      const refs = this._refs.get(asset.key);
+      const entry = deferred ?? refs;
+      retryAssetHandles(deferred, this._typeRegistry.getSeamlessAdapter(asset.type));
+      retryAssetHandles(refs);
+      this._valueRefs.retain(asset.key);
       this._startFetch(asset, entry === undefined ? this._optionsFor(asset.key, asset.options) : entry.options);
     }
   }
@@ -706,13 +692,12 @@ export class AssetResidency {
         handle._begin();
       }
 
-      const existingRef = this._refs.get(key);
+      const existingRef = this._valueRefs.getLive(key);
       const stored = this._resources.get(key)?.value;
       const hasStored = this._resources.has(key);
 
       if (existingRef === undefined) {
-        this._refs.set(key, { asset, refs: new Set([handle]), options: meta.opts });
-        this._registerHandle(handle, key);
+        this._registerRef(asset, handle, meta.opts);
 
         // Mirrors _getRef's stored-fast-path: a value already sitting in the
         // resource map (stored elsewhere before this leaf was adopted) fills
@@ -728,8 +713,7 @@ export class AssetResidency {
         // A distinct ref for a key already in flight (or already stored): join
         // the key's ref set so the single fetch fills it too (multi-handle
         // fill). If the value already converged, fill immediately.
-        existingRef.refs.add(handle);
-        this._registerHandle(handle, key);
+        this._registerRef(asset, handle, meta.opts);
 
         // A retry re-fills the key's whole ref set (this one included) below.
         if (hasStored && !retryingFailedLeaf) {
@@ -985,38 +969,29 @@ export class AssetResidency {
   public _getRef(asset: CanonicalAsset, options?: unknown): AssetRef<unknown> {
     this._typeRegistry.markUsed(asset.type);
 
-    const entry = this._refs.get(asset.key);
+    const entry = this._valueRefs.getLive(asset.key);
+    let ref = entry?.refs.first();
 
-    if (entry !== undefined) {
-      const representative = entry.refs.values().next().value;
-
-      if (representative !== undefined) {
-        if (representative.loadState === 'failed') {
-          representative._begin();
-          this._startFetch(asset, entry.options);
-        } else {
-          this._boostFromQueue(asset.key);
-        }
-
-        return representative;
-      }
-    }
-
-    options = this._optionsFor(asset.key, options);
-    const ref = new AssetRef<unknown>();
-
-    this._refs.set(asset.key, { asset, refs: new Set([ref]), options });
-    this._registerHandle(ref, asset.key);
-
-    const stored = this._resources.get(asset.key)?.value;
-
-    if (stored !== undefined) {
-      ref._fill(stored);
+    if (ref === undefined) {
+      options = this._optionsFor(asset.key, options);
+      ref = new AssetRef<unknown>();
+      this._registerRef(asset, ref, options);
+    } else if (ref.loadState === 'failed') {
+      ref._begin();
+      options = entry?.options;
+    } else {
+      this._boostFromQueue(asset.key);
 
       return ref;
     }
 
-    this._startFetch(asset, options);
+    const stored = this._resources.get(asset.key);
+
+    if (stored === undefined) {
+      this._startFetch(asset, options);
+    } else {
+      ref._fill(stored.value);
+    }
 
     return ref;
   }
@@ -1024,6 +999,15 @@ export class AssetResidency {
   // -----------------------------------------------------------------------
   // Deferred / ref handle bookkeeping
   // -----------------------------------------------------------------------
+
+  private _registerRef(asset: CanonicalAsset, ref: AssetRef<unknown>, options: unknown): void {
+    const { key } = asset;
+    const abort = this._abort.get(key);
+    const active = this._backgroundQueue.has(key) || (abort?.cancelled !== true && (abort !== undefined || this._inFlight.has(key)));
+
+    this._registerHandle(ref, key);
+    this._valueRefs.register(asset, ref, options, active);
+  }
 
   /**
    * Wire the reverse `handle -> key` lookup and mark `handle` as a real,
@@ -1102,7 +1086,9 @@ export class AssetResidency {
 
       if (abort?.cancelled === true) {
         // Finish the cancelled attempt's cleanup before sharing a replacement.
+        this._valueRefs.startRetry(asset.key, inFlight);
         await inFlight.catch(() => undefined);
+        this._valueRefs.finishRetry(asset.key, inFlight);
 
         if (!this._claims.has(asset.key)) {
           throw abort.reason;
@@ -1150,6 +1136,7 @@ export class AssetResidency {
     const abort = new SharedAbort(asset.key);
 
     this._abort.set(asset.key, abort);
+    this._valueRefs.retain(asset.key);
 
     let fetch: Promise<unknown>;
 
@@ -1177,6 +1164,8 @@ export class AssetResidency {
     if (!this._acquisitionOptions.has(asset.key)) {
       this._acquisitionOptions.set(asset.key, asset.options);
     }
+
+    this._valueRefs.retain(asset.key);
 
     return this._trackInFlight(asset, injection);
   }
@@ -1218,6 +1207,12 @@ export class AssetResidency {
     const abort = this._abort.get(asset.key);
 
     if (abort === undefined) {
+      // An unpack cannot be aborted, but its last owner can still release its waiters.
+      if (!this._destroyed && this._inFlight.has(asset.key)) {
+        this._evicted.add(asset.key);
+        this._valueRefs.cancelUnclaimedInjection(asset.key);
+      }
+
       return;
     }
 
@@ -1229,6 +1224,8 @@ export class AssetResidency {
   }
 
   private _onFetchAborted(asset: CanonicalAsset, reason: unknown): void {
+    this._valueRefs.forgetRetry(asset.key);
+
     if (!Object.hasOwn(asset, 'directSource')) {
       this._evicted.add(asset.key);
     }
@@ -1301,15 +1298,13 @@ export class AssetResidency {
     const err = cancelled ? (error as Error) : this._normalizeError(error);
     const deferredEntry = this._deferred.get(asset.key);
 
+    this._valueRefs.fail(asset.key, err);
+
     if (deferredEntry !== undefined) {
       const adapter = this._typeRegistry.getSeamlessAdapter(asset.type);
 
       for (const handle of deferredEntry.handles) {
         adapter?.fail(handle, err);
-      }
-    } else {
-      for (const ref of this._refs.get(asset.key)?.refs ?? []) {
-        ref._fail(err);
       }
     }
 
@@ -1322,7 +1317,7 @@ export class AssetResidency {
       // managed to pull in before failing. A cancel is left alone: the key's own
       // eviction path already released them.
       this._releaseDependencies(asset.key);
-      this._signals.onError.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, err);
+      this._signals.onError.dispatchIsolated(reportAssetObserverFailure, this._typeRegistry.classOf(asset.type), asset.source, err);
     }
   }
 
@@ -1370,21 +1365,13 @@ export class AssetResidency {
       const preventedEntry = this._deferred.get(key);
       const unloadError = new Error(`Asset "${asset.source}" was unloaded while its fetch was in flight.`);
 
+      this._valueRefs.failPending(key, unloadError);
+
       if (preventedEntry !== undefined) {
         const adapter = this._typeRegistry.getSeamlessAdapter(asset.type);
 
         for (const handle of preventedEntry.handles) {
           adapter?.fail(handle, unloadError);
-        }
-      }
-
-      const preventedRef = this._refs.get(key);
-
-      if (preventedRef !== undefined) {
-        for (const ref of preventedRef.refs) {
-          if (ref.loadState === 'loading') {
-            ref._fail(new Error(`Asset "${asset.source}" was unloaded while its fetch was in flight.`));
-          }
         }
       }
 
@@ -1477,7 +1464,7 @@ export class AssetResidency {
       this._createDeferredEntry(asset, handle, this._optionsFor(key, asset.options));
     }
 
-    this._signals.onLoaded.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, resource);
+    this._signals.onLoaded.dispatchIsolated(reportAssetObserverFailure, this._typeRegistry.classOf(asset.type), asset.source, resource);
 
     // Free-on-arrival: a deferred handle whose every claimer released
     // during the in-flight fetch has now converged into the resource map at
@@ -1516,6 +1503,7 @@ export class AssetResidency {
     }
 
     this._backgroundQueue.set(asset.key, { asset, options });
+    this._valueRefs.retain(asset.key);
     this._backgroundTotal++;
     this._drainBackground();
   }
@@ -1542,6 +1530,8 @@ export class AssetResidency {
 
   private _dropQueuedBackground(key: ResourceKey): void {
     if (this._backgroundQueue.delete(key)) {
+      this._valueRefs.cancelQueued(key);
+
       // Dropped work cannot complete, so remove it from the total and settle waiters if the queue drained.
       this._backgroundTotal--;
       this._onBackgroundItemDone();
@@ -1652,6 +1642,7 @@ export class AssetResidency {
       this._preventStoreKeys.add(key);
     }
 
+    this._valueRefs.cancelUnloaded(key, this._backgroundQueue.has(key));
     this._forgetKey(key, liveFetch);
     this._dropQueuedBackground(key);
   }
@@ -1676,13 +1667,13 @@ export class AssetResidency {
       const assets = new Map<ResourceKey, CanonicalAsset>();
 
       for (const [key, entry] of this._resources) {
-        if (entry.asset.type === type) {
+        if (this._typeRegistry.classOf(entry.asset.type) === type) {
           assets.set(key, entry.asset);
         }
       }
 
       for (const [key, entry] of this._claims) {
-        if (entry.asset.type === type) {
+        if (this._typeRegistry.classOf(entry.asset.type) === type) {
           assets.set(key, entry.asset);
         }
       }
@@ -1700,6 +1691,8 @@ export class AssetResidency {
     // genuine fetch that must be preserved (its handle fills or fails in place) -
     // honoring "does not cancel in-flight fetches".
     const settledKeys = new Set<ResourceKey>(this._resources.keys());
+
+    this._valueRefs.cancelAllUnloaded(this._backgroundQueue.keys());
 
     this._resources.clear();
 
@@ -1846,7 +1839,7 @@ export class AssetResidency {
   public _keyFor(resource: object): { readonly type: AssetConstructor; readonly source: string } | null {
     const entry = this._requestLog.origin(resource);
 
-    return entry === undefined || entry.direct ? null : { type: entry.type, source: entry.source };
+    return entry === undefined || entry.direct ? null : { type: this._typeRegistry.classOf(entry.type), source: entry.source };
   }
 
   /**
@@ -1871,6 +1864,13 @@ export class AssetResidency {
     }
 
     return this._requestLog.lookup(key, loaded, resource, this._resources.get(key)?.value, meta?.live === true ? meta.src : undefined);
+  }
+
+  /** A bare-path handle carries no catalog stamp. Reuse its original key even if the base path changed. @internal */
+  public _handleAsset(handle: unknown): CanonicalAsset | undefined {
+    const key = this._handleKeys.get(handle as object);
+
+    return key === undefined ? undefined : (this._refs.get(key) ?? this._deferred.get(key))?.asset;
   }
 
   /** The key a deferred handle or value ref is held under. @internal */
@@ -1941,7 +1941,7 @@ export class AssetResidency {
     this._preventStoreKeys.clear();
     this._requestLog.clear();
     this._deferred.clear();
-    this._refs.clear();
+    this._valueRefs.clear();
     this._claims.clear();
     this._scopeKeys.clear();
     this._evicted.clear();

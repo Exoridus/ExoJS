@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { createRecordingRunner, ok } from '../../scripts/release/command-runner';
+import { createRecordingRunner, fail, ok } from '../../scripts/release/command-runner';
 import { LEGACY_SHIMS } from '../../scripts/release/lockstep-packages';
 import { PUBLISH_ORDER, type ReleaseManifest, sha256File } from '../../scripts/release/manifest';
 import { defaultPublishOptions, publishRelease } from '../../scripts/release/publish';
@@ -196,13 +196,19 @@ describe('the registry plan cannot reach the registry', () => {
       };
 
       for (const dryRun of [true, false]) {
-        const runner = createRecordingRunner(() => ok());
-        const report = publishRelease(manifest, { ...defaultPublishOptions('0.20.0'), dryRun, checkExisting: false }, runner, file =>
-          join(staging, file),
-        );
+        const runner = createRecordingRunner(invocation => (invocation.args[0] === 'view' ? fail('E404') : ok()));
+        const report = publishRelease(manifest, { ...defaultPublishOptions('0.20.0'), dryRun }, runner, file => join(staging, file));
 
         expect(report.ok).toBe(true);
-        expect(runner.invocations.map(invocation => invocation.args[0])).toEqual(PUBLISH_ORDER.map(() => 'publish'));
+        expect(runner.invocations.map(invocation => invocation.args[0])).toEqual([
+          ...PUBLISH_ORDER.map(() => 'view'),
+          ...PUBLISH_ORDER.map(() => 'publish'),
+        ]);
+        expect(
+          runner.invocations
+            .filter(invocation => invocation.args[0] === 'publish')
+            .every(invocation => invocation.args.includes('--dry-run')),
+        ).toBe(dryRun);
       }
     } finally {
       rmSync(staging, { recursive: true, force: true });

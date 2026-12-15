@@ -1,4 +1,4 @@
-import { compareRunMedians, hardwareGpuMedian, summarizeSamples } from '../src/competitive/metrics';
+import { compareRunMedians, hardwareGpuMedian, summarizeSamples } from '../src/shared/metrics';
 
 describe('competitive metric boundaries', () => {
   test('reports nearest-rank tails, variance and explicit stutter threshold without changing samples', () => {

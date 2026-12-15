@@ -1,0 +1,71 @@
+{
+  "title": "ClipDepthMode",
+  "description": "Clip-space depth convention of the rendering backend.",
+  "symbol": "ClipDepthMode",
+  "kind": "type",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Clip-space depth convention of the rendering backend."
+      ],
+      "importLine": "import { ClipDepthMode } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "ClipDepthMode",
+          "signature": "\"webgl2\" | \"webgpu\"",
+          "signatureTokens": [
+            {
+              "text": "\"webgl2\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"webgpu\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/math/Matrix4.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Matrix4.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/math/Matrix4.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/math/Matrix4.ts"
+}

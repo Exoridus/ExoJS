@@ -35,7 +35,14 @@ import {
   type ValidatedLeafDescriptor,
 } from './AssetDescriptor';
 import { reportAssetObserverFailure } from './assetDiagnostics';
-import type { AssetLoadHandle, AssetLoadInput, LoadedAssets, ValidatedAssetLoadInput } from './assetLoadGroup';
+import {
+  type AssetLoadHandle,
+  type AssetLoadInput,
+  externalLoad,
+  type LoadedAssets,
+  loadGroupEntries,
+  type ValidatedAssetLoadInput,
+} from './assetLoadGroup';
 import { type AssetQueueItem, createAssetLoadingQueue } from './assetLoadingQueue';
 import { _readMeta, type CatalogResourceLeaf, type CatalogValueLeaf } from './assetMeta';
 import type { AssetRef } from './AssetRef';
@@ -208,6 +215,7 @@ interface LoadUnit {
   readonly key: string;
   readonly src: string;
   readonly leaf?: object;
+  readonly loaded?: PromiseLike<unknown>;
   readonly canonical?: CanonicalAsset;
   readonly options?: unknown;
   /** A value type's synchronous transform, applied to the loaded value. */
@@ -259,7 +267,7 @@ interface ResolvedDescriptor extends SplitAssetDescriptor {
  * entry points) and the foreground-batch progress signals.
  */
 export class Loader {
-  private readonly _typeRegistry = new AssetTypeRegistry();
+  private readonly _typeRegistry = new AssetTypeRegistry(source => this.variants.resolve(source));
   /** @internal */
   public readonly _assetTypes: ApplicationAssets = new ApplicationAssets(this._typeRegistry, this);
   private readonly _decoder: AssetDecoder;
@@ -381,7 +389,7 @@ export class Loader {
    */
   private _resolveDescriptor(descriptor: AssetDescriptor): ResolvedDescriptor | undefined {
     const split = _splitAssetDescriptor(descriptor);
-    const installed = this._typeRegistry._resolveReference(split.type);
+    const installed = this._typeRegistry._resolveReference(split.type, split.source);
 
     if (installed === undefined) {
       return undefined;
@@ -482,7 +490,9 @@ export class Loader {
    * Both are derived exactly as a real load derives them, against the base path
    * in force right now, so they can be compared to reason about what the loader
    * will deduplicate: equal {@link AssetIdentity.resourceKey} means one resident
-   * resource, equal {@link AssetIdentity.sourceKey} means one acquisition.
+   * resource. Formats installed for the same resource class with the same
+   * {@link AssetIdentity.sourceKey} and concurrent default GETs
+   * share a download until headers arrive. Persistent entries remain format-specific.
    */
   public identify<const D extends AssetDescriptor>(descriptor: D & ValidatedAssetDescriptor<D>): AssetIdentity {
     const canonical = this._canonicalizeDescriptor(this._requireDescriptor(descriptor, 'identify()'), descriptor);
@@ -653,7 +663,13 @@ export class Loader {
       canonicalize: (type, source, assetOptions, basePath) => this._canonicalize(type, source, assetOptions, basePath),
       createDependencyScope: asset => new LoaderScope(this, 'dependency', asset.source, undefined, asset.basePath),
       reloaded: (asset, resource, generation) =>
-        this._onReloaded?.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, resource, generation),
+        this._onReloaded?.dispatchIsolated(
+          reportAssetObserverFailure,
+          this._typeRegistry.classOf(asset.type),
+          asset.source,
+          resource,
+          generation,
+        ),
     });
 
     // Bound last, once both collaborators exist: the decoder feeds what it
@@ -1033,30 +1049,7 @@ export class Loader {
       });
     }
 
-    let shape: 'single' | 'array' | 'record';
-    let candidates: Array<[key: string | symbol, entry: unknown]>;
-
-    if (Array.isArray(input)) {
-      shape = 'array';
-      candidates = Array.from(input as unknown[], (entry, index): [string, unknown] => [String(index), entry]);
-    } else if (this._isLoadEntry(input)) {
-      shape = 'single';
-      candidates = [['0', input]];
-    } else {
-      const prototype: unknown = typeof input === 'object' && input !== null ? Object.getPrototypeOf(input) : undefined;
-
-      if (prototype !== Object.prototype && prototype !== null) {
-        throw new TypeError(
-          `Loader.load() expects a path, an asset handle, an asset descriptor, or an array or plain object of those, got ${String(input)}.`,
-        );
-      }
-
-      const record = input as Record<string | symbol, unknown>;
-      shape = 'record';
-      candidates = Reflect.ownKeys(record)
-        .filter(key => Object.getOwnPropertyDescriptor(record, key)?.enumerable === true)
-        .map(key => [key, record[key]]);
-    }
+    const { shape, candidates } = loadGroupEntries(input, this._residency);
 
     // Every entry is validated before the first claim opens, so a load that
     // throws leaves no stake behind.
@@ -1080,6 +1073,9 @@ export class Loader {
             participation: participations[leafIndex++],
             start: () => (leaf as AssetLoadHandle).loaded,
           });
+        } else if (unit.loaded !== undefined) {
+          const loaded = unit.loaded;
+          items.push({ alias: unit.alias, key: unit.key, src: unit.src, participation: undefined, start: () => loaded });
         } else if (unit.canonical !== undefined) {
           const canonical = unit.canonical;
           const participation = this._residency._participate(canonical, claimer);
@@ -1127,10 +1123,6 @@ export class Loader {
       },
       !background,
     );
-  }
-
-  private _isLoadEntry(input: unknown): boolean {
-    return typeof input === 'string' || _readMeta(input) !== undefined || _isAssetDescriptor(input);
   }
 
   /** Normalize one descriptor to a leaf to adopt (background) or a canonical request to load. */
@@ -1208,6 +1200,18 @@ export class Loader {
     }
 
     if (typeof entry !== 'string') {
+      const canonical = this._residency._handleAsset(entry);
+
+      if (canonical !== undefined) {
+        return { alias, key: batchKey(canonical.source), src: canonical.source, canonical, options: canonical.options };
+      }
+
+      const loaded = externalLoad(entry);
+
+      if (loaded !== undefined) {
+        return { alias, key, src: key, loaded };
+      }
+
       throw new TypeError(`The asset at "${key}" must be a path, an asset handle or an asset descriptor ({ type, source, ...options }).`);
     }
 
@@ -1679,6 +1683,10 @@ export class Loader {
       return true;
     }
 
+    if (_readMeta(input) === undefined && externalLoad(input) !== undefined) {
+      return true;
+    }
+
     const prototype: unknown = Object.getPrototypeOf(input);
 
     if ((prototype !== Object.prototype && prototype !== null) || _readMeta(input) !== undefined) {
@@ -1766,26 +1774,41 @@ export class Loader {
    * discriminator; omitting them then addresses a different canonical key.
    * @internal
    */
-  public _peekResource(type: AssetConstructor, source: string, options?: unknown): unknown {
-    return this._residency._peekResource(this._canonicalize(type, source, options).key) ?? null;
+  public _peekResource(type: AssetConstructor, source: string, options?: unknown, id?: string): unknown {
+    const token = id === undefined ? this._typeRegistry._resolveReference(type, source)?.token : this._typeRegistry.resolveTypeName(id);
+
+    if (token === undefined) {
+      return null;
+    }
+
+    return this._residency._peekResource(this._canonicalize(token, source, options).key) ?? null;
   }
 
   /** Give a serialized sampler a handle of its own, using only a resident payload. @internal */
   public _leaseTextureView(
     source: string,
     options: Readonly<Record<string, unknown>>,
+    id?: string,
   ): { readonly texture: Texture; readonly release: () => void } | null {
     if (this._destroyed) {
       return null;
     }
 
-    const { key } = this._canonicalize(Texture, source, options);
+    const format = this._typeRegistry._resolveReference(id ?? Texture, source);
+
+    const adapter = format && this._typeRegistry.getSeamlessAdapter(format.token);
+
+    if (format === undefined || adapter === undefined) {
+      return null;
+    }
+
+    const { key } = this._canonicalize(format.token, source, options);
 
     if (!(this._residency._peekResource(key) instanceof Texture)) {
       return null;
     }
 
-    const texture = createLeaf(this._typeRegistry.getSeamlessAdapter(Texture), 'texture', source, options) as Texture;
+    const texture = createLeaf(adapter, format.type.id, source, options) as Texture;
     const scope = this.createScope();
 
     const release = (): void => {
@@ -1811,22 +1834,26 @@ export class Loader {
 
   /** @internal */
   public _matchesAssetType(type: AssetConstructor, id: string): boolean {
-    return this._typeRegistry.resolveTypeName(id) === type;
+    const token = this._typeRegistry.resolveTypeName(id);
+
+    return token !== undefined && this._typeRegistry.classOf(token) === type;
   }
 
   /** @internal */
   public _referenceType(type: AssetConstructor, source: string, id?: string): string {
-    if (id !== undefined && !this._typeRegistry.hasAssetType(id)) {
+    if (id === undefined) {
+      return this._typeRegistry._resolveReference(type, source)?.type.id ?? this._typeRegistry._typeIdentity(type);
+    }
+
+    if (!this._typeRegistry.hasAssetType(id)) {
       throw new Error(`Cannot resolve asset "${source}": no asset type "${id}" is installed.`);
     }
 
-    const expected = this._typeRegistry._typeIdentity(type);
-
-    if (id !== undefined && id !== expected) {
-      throw new TypeError(`Cannot resolve asset "${source}" of type "${id}" as "${expected}".`);
+    if (!this._matchesAssetType(type, id)) {
+      throw new TypeError(`Cannot resolve asset "${source}" of type "${id}" as "${this._typeRegistry._typeIdentity(type)}".`);
     }
 
-    return expected;
+    return id;
   }
 
   /** @internal */

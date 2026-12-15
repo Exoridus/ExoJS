@@ -4,6 +4,7 @@ struct ProjectionUniforms {
     flags: vec4<f32>,
     localBounds: vec4<f32>,    // quadMin.xy, quadSize.xy
     uvBounds: vec4<f32>,       // uvMin.xy, uvMax.xy
+    tint: vec4<f32>,           // linear RGB, straight alpha; appended at byte 176
 };
 
 @group(0) @binding(0)
@@ -60,8 +61,9 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     // input.color.rgb is the authored sRGB tint byte-for-byte, not yet
     // decoded; decode it to linear before it is premultiplied and
     // interpolated.
-    let linearTint = srgbToLinear(input.color.rgb);
-    output.color = vec4(linearTint * input.color.a, input.color.a);
+    let linearTint = srgbToLinear(input.color.rgb) * uniforms.tint.rgb;
+    let alpha = input.color.a * uniforms.tint.a;
+    output.color = vec4(linearTint * alpha, alpha);
 
     return output;
 }

@@ -1,0 +1,2681 @@
+{
+  "schemaVersion": 1,
+  "sourceReport": {
+    "sourcePath": ".workspace/vfx-unification/performance-post-review/density/report.json",
+    "originalRelativePath": "performance-post-review/density/report.json",
+    "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/report.json",
+    "bytes": 101226,
+    "sha256": "82007ca99a253dabf78dea6671bcbb9036f025c2050fa6db37fc7e6d503e7f9a"
+  },
+  "settings": {
+    "size": 128,
+    "lights": 2,
+    "frames": 8,
+    "warmup": 4,
+    "repeats": 3,
+    "samples": [0, 4, 16, 64]
+  },
+  "timing": {
+    "cpuSubmissionMs": "Synchronous Lighting.update, clear, frame passes and flush.",
+    "asyncCompletionWaitMs": "CPU-observed wait after submission; includes queue backlog and callback scheduling, not GPU duration.",
+    "latestAvailableGpuFrameMs": "Native asynchronous GPU query observation; can be null or repeated, not aligned with CPU samples.",
+    "rafIntervalMs": "RAF cadence with an explicit completion wait between frames; not unconstrained throughput."
+  },
+  "runs": [
+    {
+      "backend": "webgl2",
+      "repeat": 0,
+      "sourceRaw": {
+        "sourcePath": ".workspace/vfx-unification/performance-post-review/density/webgl2-0.raw.json",
+        "originalRelativePath": "performance-post-review/density/webgl2-0.raw.json",
+        "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/webgl2-0.raw.json",
+        "bytes": 12689,
+        "sha256": "57f9df7020e00077cae44c71ad5190838785d655b5216ffb65706a3670cba1a1"
+      },
+      "launch": {
+        "executablePath": "/tmp/chromium",
+        "args": ["--enable-webgl", "--use-angle=swiftshader"]
+      },
+      "verification": [
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        }
+      ],
+      "observation": {
+        "settings": {
+          "size": 128,
+          "lights": 2,
+          "frames": 8,
+          "warmup": 4,
+          "repeats": 3,
+          "samples": [0, 4, 16, 64],
+          "backend": "webgl2",
+          "repeat": 0
+        },
+        "profiles": [
+          {
+            "sampleCount": 0,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.905414,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 2.810443,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 2.717384,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.100000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.743011,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.09694,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 2.832365,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.911023,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.054146,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 4,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 8.200000001117587,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 3.29517,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.303808,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.300000000745058,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.32504,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.899886,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 3.1906,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.017211,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.224971,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 3.370919,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 16,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.599999999999454,
+                "latestAvailableGpuFrameMs": 4.430589,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 8.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.241407,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.700000000000728,
+                "latestAvailableGpuFrameMs": 4.346794,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.599999999999454,
+                "latestAvailableGpuFrameMs": 4.143221,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.237882,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 4.484911,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.5,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.376922,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 9.199999999254942,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 4.260826,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 64,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 11.799999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 11.527727,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 12.699999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 10.470659,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 12.300000000745058,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 10.469949,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 12.299999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 10.412863,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 13.299999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 10.518591,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 12.300000000745058,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 9.718126,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 11.699999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 9.5464,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 14.099999999627471,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 9.839108,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "backend": "webgl2",
+      "repeat": 1,
+      "sourceRaw": {
+        "sourcePath": ".workspace/vfx-unification/performance-post-review/density/webgl2-1.raw.json",
+        "originalRelativePath": "performance-post-review/density/webgl2-1.raw.json",
+        "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/webgl2-1.raw.json",
+        "bytes": 12666,
+        "sha256": "97c1ae6dad7df40b460725ac3944c4d20a33024355dad0cb7ae9f778f88c413a"
+      },
+      "launch": {
+        "executablePath": "/tmp/chromium",
+        "args": ["--enable-webgl", "--use-angle=swiftshader"]
+      },
+      "verification": [
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        }
+      ],
+      "observation": {
+        "settings": {
+          "size": 128,
+          "lights": 2,
+          "frames": 8,
+          "warmup": 4,
+          "repeats": 3,
+          "samples": [4, 16, 64, 0],
+          "backend": "webgl2",
+          "repeat": 1
+        },
+        "profiles": [
+          {
+            "sampleCount": 4,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 3.852637,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.100000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.7672,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 4.299999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.460321,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 3.017491,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.799999999999727,
+                "latestAvailableGpuFrameMs": 2.846978,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.300000000745058,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 2.709242,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 2.83559,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 2.864573,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 16,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 8.700000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.464772,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 8.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.870896,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 4.350139,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 8.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.712349,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 8.199999999254942,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 4.000558,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.800000000000182,
+                "latestAvailableGpuFrameMs": 4.016432,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 8.200000001117587,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 4.081629,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.199999999254942,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 3.99522,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 64,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 12.799999998882413,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 11.138807,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 12.099999999627471,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 10.661113,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 13,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 11.158965,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 12.399999998509884,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 11.311194,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 12.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 10.104453,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 12.299999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 10.331483,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 12.299999998882413,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 10.213025,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 12,
+                "rafIntervalMs": 16.5,
+                "latestAvailableGpuFrameMs": 10.337902,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 0,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.599999999999454,
+                "latestAvailableGpuFrameMs": 2.495393,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.100000001490116,
+                "rafIntervalMs": 16.800000000000182,
+                "latestAvailableGpuFrameMs": 2.170258,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 2.531287,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.419029,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.100000001490116,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 2.221804,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.399689,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.599999999999454,
+                "latestAvailableGpuFrameMs": 2.295725,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.100000001490116,
+                "rafIntervalMs": 16.800000000000182,
+                "latestAvailableGpuFrameMs": 2.335103,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "backend": "webgl2",
+      "repeat": 2,
+      "sourceRaw": {
+        "sourcePath": ".workspace/vfx-unification/performance-post-review/density/webgl2-2.raw.json",
+        "originalRelativePath": "performance-post-review/density/webgl2-2.raw.json",
+        "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/webgl2-2.raw.json",
+        "bytes": 12677,
+        "sha256": "c3c7ef8ef825daed9bc27d00f09b08ca5240f2b2d3af6f7fd493485d22de1e8d"
+      },
+      "launch": {
+        "executablePath": "/tmp/chromium",
+        "args": ["--enable-webgl", "--use-angle=swiftshader"]
+      },
+      "verification": [
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        }
+      ],
+      "observation": {
+        "settings": {
+          "size": 128,
+          "lights": 2,
+          "frames": 8,
+          "warmup": 4,
+          "repeats": 3,
+          "samples": [16, 64, 0, 4],
+          "backend": "webgl2",
+          "repeat": 2
+        },
+        "profiles": [
+          {
+            "sampleCount": 16,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 8.400000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.014571,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 5.051396,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 5.186066,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.400000000372529,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 4.401196,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.40000000037252903,
+                "asyncCompletionWaitMs": 8.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.253146,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.800000000000182,
+                "latestAvailableGpuFrameMs": 4.265604,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.5,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 4.248929,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 8.5,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.297531,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 64,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 12.400000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 11.219669,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 12.400000000372529,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 10.171565,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 12.300000000745058,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 9.432443,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 12.400000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 9.53891,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 14.900000000372529,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 10.209321,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 12.200000001117587,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 10.527076,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 12.299999998882413,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 9.589316,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 12.400000000372529,
+                "rafIntervalMs": 16.799999999999727,
+                "latestAvailableGpuFrameMs": 9.917415,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 0,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.100000001490116,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 2.612127,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.511436,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 2.942851,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 2.875129,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.833067,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 2.5872,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 2.749021,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.800000000000182,
+                "latestAvailableGpuFrameMs": 2.629062,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 4,
+            "adapter": {
+              "backend": "webgl2",
+              "source": "webgl-debug-renderer-info",
+              "vendor": "Google Inc. (Google)",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "architecture": "",
+              "device": "",
+              "fallback": null
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 8.299999998882413,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.634873,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.46535,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.241746,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.901531,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 3.152664,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.987086,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 2.995418,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 3.048788,
+                "drawCalls": 2,
+                "renderPasses": 1,
+                "gpuMemoryBytes": 396504
+              }
+            ],
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "backend": "webgpu",
+      "repeat": 0,
+      "sourceRaw": {
+        "sourcePath": ".workspace/vfx-unification/performance-post-review/density/webgpu-0.raw.json",
+        "originalRelativePath": "performance-post-review/density/webgpu-0.raw.json",
+        "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/webgpu-0.raw.json",
+        "bytes": 12406,
+        "sha256": "247931c6ca0dd15b8c82f9348fd3b61b8d486d7a30db0cc0c4d276ca619812a4"
+      },
+      "launch": {
+        "executablePath": "/tmp/chromium",
+        "args": [
+          "--enable-unsafe-webgpu",
+          "--ignore-gpu-blocklist",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--use-vulkan=swiftshader",
+          "--enable-features=Vulkan"
+        ]
+      },
+      "verification": [
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        }
+      ],
+      "observation": {
+        "settings": {
+          "size": 128,
+          "lights": 2,
+          "frames": 8,
+          "warmup": 4,
+          "repeats": 3,
+          "samples": [0, 4, 16, 64],
+          "backend": "webgpu",
+          "repeat": 0
+        },
+        "profiles": [
+          {
+            "sampleCount": 0,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 4.099999999627471,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.628434,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 3.5051390000000002,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 4.299999998882413,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.6294049999999998,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 4.199999999254942,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 3.489637,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 4.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.5540130000000003,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 5.5,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 3.436766,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 5.099999999627471,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.008521,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.6999999992549419,
+                "asyncCompletionWaitMs": 5.200000001117587,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 3.9527170000000003,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 4,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 5.799999998882413,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 4.973250000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.3999999985098839,
+                "asyncCompletionWaitMs": 5.600000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.411383000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 4.700000001117587,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 4.753311,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 6.799999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.335179,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 5.900000000372529,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 5.37604,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 6,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 5.4979629999999995,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 5.799999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.659552000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 6.300000000745058,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 4.795534,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 16,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.399999998509884,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 6.127149,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.3999999985098839,
+                "asyncCompletionWaitMs": 7.100000001490116,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 6.7458730000000005,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 6.143225,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 6.900000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 7.305099,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 7.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.952780000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 7.900000000372529,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 6.288051,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 7,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 6.873766,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 6.900000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 6.11208,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 64,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 14.400000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 17.445297999999998,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 15.300000000745058,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 13.924653,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 18.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 14.175477,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 16.200000001117587,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 17.079582,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 14.099999999627471,
+                "rafIntervalMs": 16.799999999999272,
+                "latestAvailableGpuFrameMs": 15.718941,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 15.199999999254942,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 13.889350000000002,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 14.900000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 14.583867999999999,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 15.200000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 14.12953,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "backend": "webgpu",
+      "repeat": 1,
+      "sourceRaw": {
+        "sourcePath": ".workspace/vfx-unification/performance-post-review/density/webgpu-1.raw.json",
+        "originalRelativePath": "performance-post-review/density/webgpu-1.raw.json",
+        "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/webgpu-1.raw.json",
+        "bytes": 12280,
+        "sha256": "e59e71f2767c0ea345214638ab25b7f8e2dc8e3abdd23e3121458fb50d91cbab"
+      },
+      "launch": {
+        "executablePath": "/tmp/chromium",
+        "args": [
+          "--enable-unsafe-webgpu",
+          "--ignore-gpu-blocklist",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--use-vulkan=swiftshader",
+          "--enable-features=Vulkan"
+        ]
+      },
+      "verification": [
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        }
+      ],
+      "observation": {
+        "settings": {
+          "size": 128,
+          "lights": 2,
+          "frames": 8,
+          "warmup": 4,
+          "repeats": 3,
+          "samples": [4, 16, 64, 0],
+          "backend": "webgpu",
+          "repeat": 1
+        },
+        "profiles": [
+          {
+            "sampleCount": 4,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 5.600000001490116,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 5.974785000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 6,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 4.968945,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.40000000037252903,
+                "asyncCompletionWaitMs": 6.700000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.547394000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.5,
+                "asyncCompletionWaitMs": 5.699999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.777108999999999,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.5,
+                "asyncCompletionWaitMs": 6.700000001117587,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 5.134861,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 6.400000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.433457,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 5.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.0556909999999995,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 5.399999998509884,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 4.763777999999999,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 16,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.40000000037252903,
+                "asyncCompletionWaitMs": 8.199999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 7.370606,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 7.299999998882413,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 7.138819,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.6999999992549419,
+                "asyncCompletionWaitMs": 8.5,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 6.219319,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 6.899999998509884,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 7.839956,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 8.900000000372529,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 6.369432000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 7.900000000372529,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 7.853977,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 7.100000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 6.5528,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.5,
+                "asyncCompletionWaitMs": 8.099999999627471,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 6.1458189999999995,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 64,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 17.59999999962747,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 16.974563,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 16.600000001490116,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 16.69023,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 16.700000001117587,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 15.388387,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 16.700000001117587,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 15.349549,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 16.799999998882413,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 15.567424,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 17.59999999962747,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 15.788272999999998,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 17.600000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 16.110855,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 16.40000000037253,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 16.850949,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 0,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.900000000372529,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 4.040748,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 5.100000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.266034,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 5,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.975742,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 6,
+                "rafIntervalMs": 16.700000000000728,
+                "latestAvailableGpuFrameMs": 4.5080160000000005,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 5.600000001490116,
+                "rafIntervalMs": 16.599999999999454,
+                "latestAvailableGpuFrameMs": 4.61831,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.10000000149011612,
+                "asyncCompletionWaitMs": 5.699999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.3098980000000005,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 5,
+                "rafIntervalMs": 16.700000000000728,
+                "latestAvailableGpuFrameMs": 4.406384,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 4.5,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.778247,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "backend": "webgpu",
+      "repeat": 2,
+      "sourceRaw": {
+        "sourcePath": ".workspace/vfx-unification/performance-post-review/density/webgpu-2.raw.json",
+        "originalRelativePath": "performance-post-review/density/webgpu-2.raw.json",
+        "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/webgpu-2.raw.json",
+        "bytes": 12324,
+        "sha256": "f5bd36e6f75d69db837857e5ee8238b8de16b02215abe84a32251a1caf3ae45d"
+      },
+      "launch": {
+        "executablePath": "/tmp/chromium",
+        "args": [
+          "--enable-unsafe-webgpu",
+          "--ignore-gpu-blocklist",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--use-vulkan=swiftshader",
+          "--enable-features=Vulkan"
+        ]
+      },
+      "verification": [
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        },
+        {
+          "verified": false,
+          "softwareDetected": true,
+          "classification": "software-diagnostic",
+          "reason": "Explicit diagnostic run; no physical GPU performance qualification is claimed."
+        }
+      ],
+      "observation": {
+        "settings": {
+          "size": 128,
+          "lights": 2,
+          "frames": 8,
+          "warmup": 4,
+          "repeats": 3,
+          "samples": [16, 64, 0, 4],
+          "backend": "webgpu",
+          "repeat": 2
+        },
+        "profiles": [
+          {
+            "sampleCount": 16,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.40000000037252903,
+                "asyncCompletionWaitMs": 8.400000000372529,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 7.106052000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 7,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 7.052141,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 7.5,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 6.272468,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.40000000037252903,
+                "asyncCompletionWaitMs": 8,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 6.394880000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 8.300000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 7.1333020000000005,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 7.699999999254942,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 7.665195,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 8.5,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 6.404244,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 6.800000000745058,
+                "rafIntervalMs": 16.799999999999727,
+                "latestAvailableGpuFrameMs": 7.339699,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 64,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.5,
+                "asyncCompletionWaitMs": 15.5,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 16.315109999999997,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 15.799999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 15.130262,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.3999999985098839,
+                "asyncCompletionWaitMs": 17.100000001490116,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 14.45214,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 16.300000000745058,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 14.529416,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 16.59999999962747,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 14.748102000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 16.699999999254942,
+                "rafIntervalMs": 16.700000000000273,
+                "latestAvailableGpuFrameMs": 15.460555000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.599999999627471,
+                "asyncCompletionWaitMs": 16.300000000745058,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 16.346754999999998,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.599999999627471,
+                "asyncCompletionWaitMs": 14.900000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 15.829445,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 0,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 5.900000000372529,
+                "rafIntervalMs": 16.59999999999991,
+                "latestAvailableGpuFrameMs": 4.641064999999999,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 5,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.695053,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.30000000074505806,
+                "asyncCompletionWaitMs": 4.400000000372529,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 4.187234999999999,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.09999999962747097,
+                "asyncCompletionWaitMs": 4.400000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.849923,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.400000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.947119,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.5,
+                "asyncCompletionWaitMs": 4.5,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 3.7210219999999996,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 5.099999999627471,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 3.86132,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.40000000037252903,
+                "asyncCompletionWaitMs": 4.799999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.225704,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          },
+          {
+            "sampleCount": 4,
+            "adapter": {
+              "backend": "webgpu",
+              "source": "webgpu-device-adapter-info",
+              "vendor": "google",
+              "renderer": "",
+              "architecture": "swiftshader",
+              "device": "",
+              "fallback": true
+            },
+            "gpuTimerEnabled": true,
+            "observations": [
+              {
+                "frame": 0,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 4.900000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.888574,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 1,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 5.900000000372529,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 4.516708,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 2,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 4.900000000372529,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.783097000000001,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 3,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 5.800000000745058,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.4676149999999994,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 4,
+                "cpuSubmissionMs": 0.40000000037252903,
+                "asyncCompletionWaitMs": 5.699999999254942,
+                "rafIntervalMs": 16.600000000000364,
+                "latestAvailableGpuFrameMs": 5.0495730000000005,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 5,
+                "cpuSubmissionMs": 0.2000000011175871,
+                "asyncCompletionWaitMs": 6.299999998882413,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.260759,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 6,
+                "cpuSubmissionMs": 0.2999999988824129,
+                "asyncCompletionWaitMs": 6.100000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 4.789724,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              },
+              {
+                "frame": 7,
+                "cpuSubmissionMs": 0.19999999925494194,
+                "asyncCompletionWaitMs": 6.100000001490116,
+                "rafIntervalMs": 16.699999999999818,
+                "latestAvailableGpuFrameMs": 5.083343999999999,
+                "drawCalls": 2,
+                "renderPasses": 5,
+                "gpuMemoryBytes": 279208
+              }
+            ],
+            "errors": []
+          }
+        ]
+      }
+    }
+  ]
+}

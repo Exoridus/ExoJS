@@ -16,8 +16,6 @@
  *     `--filter`s, asserted by `verify:release-matrix`). The root
  *     `build:packages` / `typecheck:packages` scripts select by workspace
  *     directory instead and need no edit.
- *   - `scripts/ci/select-lanes.ts` RUNTIME_PACKAGES (dependency-free ESM that
- *     runs before any install, so it cannot import this TS module).
  *   - `site/scripts/sync-exo-vendor.ts` vendor tree - a smaller, site-owned
  *     set (the offline examples site only embeds packages it uses).
  */
@@ -111,6 +109,12 @@ export interface RuntimeModule {
 
 export const RUNTIME_MODULES = [
   {
+    name: '@codexo/exojs-module-spatial',
+    dir: 'packages/exojs-spatial',
+    role: 'runtime-module',
+    subpath: 'spatial',
+  },
+  {
     name: '@codexo/exojs-module-tilemap',
     dir: 'packages/exojs-tilemap',
     role: 'runtime-module',
@@ -164,6 +168,12 @@ export const RUNTIME_MODULES = [
     dir: 'packages/exojs-skeleton',
     role: 'runtime-module',
     subpath: 'skeleton',
+  },
+  {
+    name: '@codexo/exojs-module-vfx',
+    dir: 'packages/exojs-vfx',
+    role: 'runtime-module',
+    subpath: 'vfx',
   },
 ] as const satisfies readonly RuntimeModule[];
 

@@ -90,6 +90,8 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
   private readonly _accountant: GpuResourceAccountant;
   private _accountedBytes = 0;
   private _onRelease: ((bundle: WebGpuRetainedGroupBundle) => void) | null;
+  private _retire: ((resource: { destroy(): void }) => void) | undefined;
+  private _destroyed = false;
 
   // ── Replay-time uniform tracking ─────────────────────────────────────────
   // The 144-byte mirror of the group UBO (projection at [0,16), group matrix
@@ -107,9 +109,14 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
   public readonly rendererReplayStates = new Map<WebGpuRetainedBatchReplayer, WebGpuRetainedRendererReplayState>();
 
   /** @internal */
-  public constructor(accountant: GpuResourceAccountant, onRelease: (bundle: WebGpuRetainedGroupBundle) => void) {
+  public constructor(
+    accountant: GpuResourceAccountant,
+    onRelease: (bundle: WebGpuRetainedGroupBundle) => void,
+    retire?: (resource: { destroy(): void }) => void,
+  ) {
     this._accountant = accountant;
     this._onRelease = onRelease;
+    this._retire = retire;
   }
 
   /** Monotonic resource generation (see {@link RetainedGroupBundle}). */
@@ -302,6 +309,7 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
       this._mirrorTransformRows.byteOffset,
       rowCount * retainedTransformSlotBytes,
     );
+    this._accountant.recordBufferUpload(rowCount * retainedTransformSlotBytes);
     device.queue.writeBuffer(
       this._tintBuffer,
       0,
@@ -309,6 +317,7 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
       this._mirrorTintRows.byteOffset,
       rowCount * retainedTintSlotBytes,
     );
+    this._accountant.recordBufferUpload(rowCount * retainedTintSlotBytes);
   }
 
   /**
@@ -367,11 +376,11 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
     }
 
     if (this._transformBuffer !== null) {
-      this._dirtyTransforms.flush(device, this._transformBuffer, this._mirrorTransformRows);
+      this._accountant.recordBufferUpload(this._dirtyTransforms.flush(device, this._transformBuffer, this._mirrorTransformRows));
     }
 
     if (this._tintBuffer !== null) {
-      this._dirtyTints.flush(device, this._tintBuffer, this._mirrorTintRows);
+      this._accountant.recordBufferUpload(this._dirtyTints.flush(device, this._tintBuffer, this._mirrorTintRows));
     }
 
     // A renderer that keeps its own per-node store off this bundle (Text) stages
@@ -477,10 +486,30 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
     }
   }
 
+  /** Detach the backend-registry callback after the owning backend tears down. @internal */
+  public detachOwner(): void {
+    this._onRelease = null;
+    this._retire = undefined;
+  }
+
   /** Release the bundle (container destroy / disengage / backend switch). */
   public destroy(): void {
-    this.invalidateDeviceState(true);
-    this._onRelease?.(this);
-    this._onRelease = null;
+    if (this._destroyed) {
+      return;
+    }
+
+    this._destroyed = true;
+    const release = this._onRelease;
+    const retire = this._retire;
+    this.detachOwner();
+    release?.(this);
+
+    if (retire === undefined) {
+      this.invalidateDeviceState(true);
+    } else {
+      // Reject future replay immediately while an encoded pass can still use the buffers.
+      this._generation++;
+      retire({ destroy: () => this.invalidateDeviceState(true) });
+    }
   }
 }

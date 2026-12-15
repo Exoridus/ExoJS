@@ -1,4 +1,6 @@
 import { Color } from '#core/Color';
+import { synchronizeNode } from '#core/nodeDemand';
+import type { Signal } from '#core/Signal';
 import type { Seconds } from '#core/units';
 import type { Matrix } from '#math/Matrix';
 import type { ReadonlyRectangle } from '#math/Rectangle';
@@ -13,13 +15,36 @@ import { PixelReader, type PixelReaderOptions, resolvePixelRegion, resolvePixelR
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
 
+import type { Camera2D } from './Camera2D';
 import type { DrawContext, RenderToOptions } from './DrawContext';
 import type { PixelArray, PixelDataType } from './pixelPayload';
 import { type RenderBackend } from './RenderBackend';
 import { type RenderBatch } from './RenderBatch';
-import { type RenderNode } from './RenderNode';
+import { RenderNode } from './RenderNode';
 import { type RenderStats } from './RenderStats';
 import { View } from './View';
+
+interface ViewSnapshot {
+  root: RenderNode;
+  target: RenderTexture;
+  viewRevision: number;
+  requestRevision: number;
+  content: number;
+  structure: number;
+  transform: number;
+  ancestry: number;
+  targetWidth: number;
+  targetHeight: number;
+  textureVersion: number;
+  samples: number;
+  clear: number | null;
+  clearAlpha: number;
+}
+
+interface RestoreSignals {
+  readonly onContextRestored?: Partial<Pick<Signal, 'add' | 'remove'>>;
+  readonly onDeviceRestored?: Partial<Pick<Signal, 'add' | 'remove'>>;
+}
 
 /** Options for {@link RenderingContext.capture} - allocates a new RenderTexture. */
 export interface CaptureOptions {
@@ -123,6 +148,12 @@ export class RenderingContext implements DrawContext {
   private readonly _trackedViews = new Set<View>();
   /** Views rendered since the last {@link update} - auto-advanced then cleared each frame, so a custom view's follow/shake ticks with no manual bookkeeping. */
   private readonly _renderedViews = new Set<View>();
+  private readonly _updatedCameras = new Set<Camera2D>();
+  private _viewSnapshots: WeakMap<View, ViewSnapshot> | null = null;
+  private _restoreSignal: Pick<Signal, 'add' | 'remove'> | undefined;
+  private readonly _invalidateViewSnapshots = (): void => {
+    this._viewSnapshots = null;
+  };
   /** Lazily-created, reused by every {@link readImageData} call - see its own doc for why one instance is shared. */
   private _displayTransform: OutputTransform | null = null;
 
@@ -201,25 +232,28 @@ export class RenderingContext implements DrawContext {
   public preFrame(delta: Seconds): void {
     const ms = delta * 1000;
 
-    this._view.update(ms);
+    this._updatedCameras.clear();
+    this._updateCamera(this._view, ms);
 
-    // Auto-advance every view rendered last frame (so a custom view's follow/shake
-    // ticks with no manual bookkeeping) plus any explicitly tracked view; each view
-    // updates at most once per frame.
     for (const view of this._trackedViews) {
-      if (view !== this._view) {
-        view.update(ms);
-      }
+      this._updateCamera(view, ms);
     }
 
     for (const view of this._renderedViews) {
-      if (view !== this._view && !this._trackedViews.has(view)) {
-        view.update(ms);
-      }
+      this._updateCamera(view, ms);
     }
+
+    this._updatedCameras.clear();
 
     // Render-usage is per-frame: clear so a view that stops being rendered stops ticking.
     this._renderedViews.clear();
+  }
+
+  private _updateCamera(view: View, milliseconds: number): void {
+    if (!view.destroyed && !this._updatedCameras.has(view.camera)) {
+      this._updatedCameras.add(view.camera);
+      view.update(milliseconds);
+    }
   }
 
   /**
@@ -234,6 +268,10 @@ export class RenderingContext implements DrawContext {
     this._screenView.destroy();
     this._trackedViews.clear();
     this._renderedViews.clear();
+    this._updatedCameras.clear();
+    this._viewSnapshots = null;
+    this._restoreSignal?.remove(this._invalidateViewSnapshots);
+    this._restoreSignal = undefined;
     this._immediateMesh?.destroy();
     this._immediateMesh = null;
     this._batchMesh?.destroy();
@@ -274,6 +312,164 @@ export class RenderingContext implements DrawContext {
     this._renderedViews.add(view);
     this._backend.setView(view);
     playRenderTree(node, this._backend);
+  }
+
+  /**
+   * Present the root, camera and destination configured by a View. Returns
+   * whether a draw was submitted. On-demand mode requires an exclusive
+   * offscreen target: callers must requestRender after writing it elsewhere,
+   * changing untracked uniforms, or advancing external GPU simulations.
+   * Native reactive preparation and node/camera changes are observed automatically.
+   * Calling this once for each visible presentation never advances simulation.
+   */
+  public renderView(view: View): boolean {
+    if (view.destroyed) {
+      throw new Error('RenderingContext.renderView cannot use a destroyed View or camera.');
+    }
+
+    const root = view.root;
+    const target = view.target;
+
+    if (!(root instanceof RenderNode) || root.transformDimension !== '2d') {
+      throw new TypeError('RenderingContext.renderView requires a native 2D RenderNode root.');
+    }
+
+    if (root.destroyed) {
+      throw new Error('RenderingContext.renderView requires a live render root.');
+    }
+
+    if (target !== null && !(target instanceof RenderTexture)) {
+      throw new TypeError('RenderingContext.renderView requires a RenderTexture destination or null for the active target.');
+    }
+
+    if (target?.destroyed) {
+      throw new Error('RenderingContext.renderView cannot use a destroyed render target.');
+    }
+
+    if (view.updateMode !== 'always' && view.updateMode !== 'on-demand') {
+      throw new TypeError('View updateMode must be always or on-demand.');
+    }
+
+    if (view.updateMode === 'always') {
+      this._renderedViews.add(view);
+      this._viewSnapshots?.delete(view);
+      this._drawView(view, root, target);
+
+      return true;
+    }
+
+    if (target === null) {
+      throw new Error('An on-demand View requires an offscreen render target.');
+    }
+
+    this._renderedViews.add(view);
+    synchronizeNode(root, true);
+
+    if (root.destroyed || view.destroyed || target.destroyed || view.root !== root || view.target !== target) {
+      throw new Error('View resources changed or were destroyed during rendering preparation.');
+    }
+
+    root.getWorldTransform();
+    const snapshots = this._getViewSnapshots();
+    const previous = snapshots.get(view);
+    const content = root._contentRevision;
+    const structure = root._structureRevision;
+    const transform = root._transformRevision;
+    const ancestry = root._worldTransformStamp;
+    const clear = view.clear?.toRgb() ?? null;
+    const clearAlpha = view.clear?.a ?? 0;
+
+    if (
+      previous?.root === root &&
+      previous.target === target &&
+      previous.viewRevision === view.updateId &&
+      previous.requestRevision === view._renderRequestRevision &&
+      previous.content === content &&
+      previous.structure === structure &&
+      previous.transform === transform &&
+      previous.ancestry === ancestry &&
+      previous.targetWidth === target.width &&
+      previous.targetHeight === target.height &&
+      previous.textureVersion === target.textureVersion &&
+      previous.samples === target.sampleCount &&
+      previous.clear === clear &&
+      previous.clearAlpha === clearAlpha
+    ) {
+      return false;
+    }
+
+    // Remember the observed pre-draw revision: preparation during the draw or
+    // an explicit request from a custom renderer must cause another frame.
+    const next: ViewSnapshot = previous ?? {
+      root,
+      target,
+      viewRevision: 0,
+      requestRevision: 0,
+      content: 0,
+      structure: 0,
+      transform: 0,
+      ancestry: 0,
+      targetWidth: 0,
+      targetHeight: 0,
+      textureVersion: 0,
+      samples: 1,
+      clear: null,
+      clearAlpha: 0,
+    };
+    next.root = root;
+    next.target = target;
+    next.viewRevision = view.updateId;
+    next.requestRevision = view._renderRequestRevision;
+    next.content = content;
+    next.structure = structure;
+    next.transform = transform;
+    next.ancestry = ancestry;
+    next.targetWidth = target.width;
+    next.targetHeight = target.height;
+    next.textureVersion = target.textureVersion;
+    next.samples = target.sampleCount;
+    next.clear = clear;
+    next.clearAlpha = clearAlpha;
+    snapshots.delete(view);
+    this._drawView(view, root, target);
+    snapshots.set(view, next);
+
+    return true;
+  }
+
+  /** Demand-only resources and recovery observation stay absent from ordinary contexts. */
+  private _getViewSnapshots(): WeakMap<View, ViewSnapshot> {
+    if (this._viewSnapshots === null) {
+      if (this._restoreSignal === undefined) {
+        const signals = this._backend as RenderBackend & RestoreSignals;
+        const restored = signals.onContextRestored ?? signals.onDeviceRestored;
+
+        if (restored !== undefined) {
+          if (typeof restored.add !== 'function' || typeof restored.remove !== 'function') {
+            throw new TypeError('An on-demand View requires backend restoration signals with add and remove methods.');
+          }
+
+          restored.add(this._invalidateViewSnapshots);
+          this._restoreSignal = restored as Pick<Signal, 'add' | 'remove'>;
+        }
+      }
+
+      this._viewSnapshots = new WeakMap();
+    }
+
+    return this._viewSnapshots;
+  }
+
+  private _drawView(view: View, root: RenderNode, target: RenderTexture | null): void {
+    if (target !== null) {
+      this.renderTo(root, { target, view, ...(view.clear === null ? {} : { clear: view.clear }) });
+    } else {
+      if (view.clear !== null) {
+        this.clear(view.clear);
+      }
+
+      this.render(root, { view });
+    }
   }
 
   /**

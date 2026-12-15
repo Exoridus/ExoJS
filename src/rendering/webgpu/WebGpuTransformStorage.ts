@@ -59,7 +59,7 @@ export class WebGpuTransformStorage {
   public writeCommand(command: DrawCommand, transform?: Matrix, snapMode: PixelSnapMode = PixelSnapMode.None): void {
     const drawable = command.drawable;
 
-    this._buffer.write(command.nodeIndex, transform ?? drawable.getGlobalTransform(), drawable.tint, snapMode);
+    this._buffer.write(command.nodeIndex, transform ?? drawable.getGlobalTransform(), drawable.getRenderTint(), snapMode);
   }
 
   /**
@@ -78,7 +78,7 @@ export class WebGpuTransformStorage {
    * so a batch of synthetic draws does not collide on a single row.
    */
   public push(drawable: Drawable, transform?: Matrix, snapMode: PixelSnapMode = PixelSnapMode.None): number {
-    return this._buffer.push(transform ?? drawable.getGlobalTransform(), drawable.tint, snapMode);
+    return this._buffer.push(transform ?? drawable.getGlobalTransform(), drawable.getRenderTint(), snapMode);
   }
 
   /**

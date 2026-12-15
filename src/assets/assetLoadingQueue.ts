@@ -76,7 +76,17 @@ export const createAssetLoadingQueue = <T>(
     }, failItem);
   });
 
-  const promise = Promise.all(itemPromises).then(() => buildResult(results));
+  const promise = Promise.all(itemPromises).then(
+    () => buildResult(results),
+    (error: unknown) => {
+      // Owners may discard background queues and then release their scope. The queue still rejects for callers awaiting it.
+      if (isAbortError(error)) {
+        void promise.catch(() => undefined);
+      }
+
+      throw error;
+    },
+  );
 
   const queue = new LoadingQueue<T>(promise, items.length, () => {
     cancellation = new DOMException('This operation was aborted', 'AbortError');

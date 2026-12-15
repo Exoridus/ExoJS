@@ -1,10 +1,16 @@
 import type { AnyAssetConfig, KindByPath, ResourceForKind } from './AssetDefinitions';
-import type { AssetDescriptor, AssetDescriptorResource, ValidatedAssetDescriptor } from './AssetDescriptor';
-import type { CatalogLeafBrand } from './assetMeta';
+import { _isAssetDescriptor, type AssetDescriptor, type AssetDescriptorResource, type ValidatedAssetDescriptor } from './AssetDescriptor';
+import { _readMeta, type CatalogLeafBrand } from './assetMeta';
+import type { AssetResidency } from './AssetResidency';
+import type { AssetStatus } from './AssetStatus';
 
-/** A path-backed asset handle or a catalog leaf with a loader-owned readiness promise. */
-export interface AssetLoadHandle {
-  readonly loaded: PromiseLike<unknown>;
+/**
+ * A load in progress. Native handles expose the complete lifecycle. Custom
+ * handles need only provide the promise for their current load.
+ */
+export interface AssetLoadHandle<T = unknown> extends Partial<AssetStatus> {
+  /** Resolves to the resource itself or, for an AssetRef, its value. */
+  readonly loaded: PromiseLike<T>;
 }
 
 /**
@@ -59,3 +65,54 @@ type ValidatedEntry<E> = E extends string
 export type ValidatedAssetLoadInput<Input> = Input extends AssetLoadEntry
   ? ValidatedEntry<Input>
   : { readonly [Key in keyof Input]: Key extends 'type' ? never : ValidatedEntry<Input[Key]> };
+
+// A named group can itself have a "loaded" entry. Only a thenable denotes an external handle.
+export const externalLoad = (input: unknown): PromiseLike<unknown> | undefined => {
+  const loaded = (input as Partial<AssetLoadHandle> | null)?.loaded;
+
+  return typeof loaded?.then === 'function' ? loaded : undefined;
+};
+
+export const loadGroupEntries = (
+  input: unknown,
+  residency: AssetResidency,
+): {
+  shape: 'single' | 'array' | 'record';
+  candidates: Array<[key: string | symbol, entry: unknown]>;
+} => {
+  if (Array.isArray(input)) {
+    return { shape: 'array', candidates: Array.from(input as unknown[], (entry, index) => [String(index), entry]) };
+  }
+
+  if (
+    typeof input === 'string' ||
+    _readMeta(input) !== undefined ||
+    _isAssetDescriptor(input) ||
+    residency._handleAsset(input) !== undefined
+  ) {
+    return { shape: 'single', candidates: [['0', input]] };
+  }
+
+  const loaded = externalLoad(input);
+
+  if (loaded !== undefined) {
+    return { shape: 'single', candidates: [['0', { loaded }]] };
+  }
+
+  const prototype: unknown = typeof input === 'object' && input !== null ? Object.getPrototypeOf(input) : undefined;
+
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError(
+      `Loader.load() expects a path, an asset handle, an asset descriptor, or an array or plain object of those, got ${String(input)}.`,
+    );
+  }
+
+  const record = input as Record<string | symbol, unknown>;
+
+  return {
+    shape: 'record',
+    candidates: Reflect.ownKeys(record)
+      .filter(key => Object.getOwnPropertyDescriptor(record, key)?.enumerable === true)
+      .map(key => [key, record[key]]),
+  };
+};

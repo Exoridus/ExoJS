@@ -1,0 +1,39 @@
+VFX webgl2 inferno Low sources native repeat 1: starting
+VFX webgl2 inferno Low repeat 1: 8 frames, 5.55 wall seconds
+VFX webgl2 inferno Balanced sources native repeat 1: starting
+VFX webgl2 inferno Balanced repeat 1: 8 frames, 4.04 wall seconds
+VFX webgl2 inferno High sources native repeat 1: starting
+VFX webgl2 inferno High repeat 1: 8 frames, 15.14 wall seconds
+VFX webgl2 living-fog Low sources native repeat 1: starting
+VFX webgl2 living-fog Low repeat 1: 8 frames, 5.08 wall seconds
+VFX webgl2 living-fog Balanced sources native repeat 1: starting
+VFX webgl2 living-fog Balanced repeat 1: 8 frames, 3.37 wall seconds
+VFX webgl2 living-fog High sources native repeat 1: starting
+VFX webgl2 living-fog High repeat 1: 8 frames, 7.81 wall seconds
+VFX webgpu inferno Low sources native repeat 1: starting
+VFX webgpu inferno Low repeat 1: 8 frames, 10.13 wall seconds
+VFX webgpu inferno Balanced sources native repeat 1: starting
+VFX webgpu inferno Balanced repeat 1: 8 frames, 23.66 wall seconds
+VFX webgpu inferno High sources native repeat 1: starting
+VFX evidence: .workspace/vfx-qualification/final-primary-software
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'The native example did not finish the requested frame inventory before the deadline.'
+- null
+
+    at runVfxPerformance (/workspace/scratch/f7f7e538fba1/exojs/scripts/qualification/vfx-performance.ts:477:24)
+    at async <anonymous> (/workspace/scratch/f7f7e538fba1/exojs/scripts/qualification/vfx-performance.ts:582:3) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'The native example did not finish the requested frame inventory before the deadline.',
+  expected: null,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

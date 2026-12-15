@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { CompetitiveOptions } from '../src/competitive/plan';
 import { analyzeCompetitiveSession, compareCompetitiveSessions, writeCompetitiveReport } from '../src/competitive/report';
+import type { CompetitiveOptions } from '../src/competitive/types';
 import type { CompetitiveRun, CompetitiveSession } from '../src/competitive/types';
 import type { Provenance } from '../src/rendering/driver';
 import type { CellResult, CellSpec } from '../src/rendering/EngineAdapter';

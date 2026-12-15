@@ -1,0 +1,78 @@
+{
+  "title": "Vfx Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/vfx.",
+  "symbol": "Vfx Functions",
+  "kind": "namespace",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/vfx. Import any of them directly, for example `import { visualEffectComponentType } from '@codexo/exojs/vfx'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "visualEffectComponentType",
+          "signature": "visualEffectComponentType: ComponentTypeDefinition<VisualEffectComponent, VisualEffectComponentDocument>",
+          "signatureTokens": [
+            {
+              "text": "visualEffectComponentType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComponentTypeDefinition",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "VisualEffectComponent",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "VisualEffectComponentDocument",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opt-in persistence for VisualEffectComponent, under the type id exojs.vfx.effect: registry.components.register(VisualEffectComponent, visualEffectComponentType). Only a definition loaded through the loader can be written. Reading resolves the reference through the deserialization context's resolveAsset, so preload the effect asset with the same loader, and validates parameters against the definition before the component is created."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

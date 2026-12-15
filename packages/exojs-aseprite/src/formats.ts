@@ -4,12 +4,28 @@
  *
  * @module
  */
-import type { AssetImportFormat } from '@codexo/exojs/formats';
+import type { AssetAnalysis, AssetAnalysisContext, AssetImportFormat } from '@codexo/exojs/formats';
 import { isJsonRecord, jsonNames } from '@codexo/exojs/formats';
 
-import { asepriteSheetFormat } from './asepriteFormat';
+import { asepriteBinaryFormat, asepriteSheetFormat } from './asepriteFormat';
+import { readAsepriteDocument } from './readAsepriteDocument';
 
-export { asepriteSheetFormat } from './asepriteFormat';
+export { asepriteBinaryFormat, asepriteSheetFormat } from './asepriteFormat';
+
+const resource: NonNullable<AssetImportFormat['resource']> = {
+  imports: [{ module: '@codexo/exojs-aseprite', name: 'AsepriteSheet' }],
+  type: schema => `AsepriteSheet<${schema}>`,
+};
+
+const analyzeNames = (context: AssetAnalysisContext, meta: { frameTags?: unknown; layers?: unknown; slices?: unknown }): AssetAnalysis => ({
+  schema: {
+    members: [
+      { name: 'tags', type: { literals: jsonNames(context, meta.frameTags, 'meta.frameTags') } },
+      { name: 'layers', type: { literals: jsonNames(context, meta.layers, 'meta.layers') } },
+      { name: 'slices', type: { literals: jsonNames(context, meta.slices, 'meta.slices') } },
+    ],
+  },
+});
 
 /**
  * Aseprite JSON exports (`*.aseprite.json`), typed with their frame tags,
@@ -19,7 +35,7 @@ export { asepriteSheetFormat } from './asepriteFormat';
 export const asepriteSheetImport: AssetImportFormat = {
   ...asepriteSheetFormat,
   runtime: { module: '@codexo/exojs-aseprite', name: 'AsepriteSheet' },
-  resource: { imports: [{ module: '@codexo/exojs-aseprite', name: 'AsepriteSheet' }], type: schema => `AsepriteSheet<${schema}>` },
+  resource,
   analyze(context) {
     const data = context.json();
 
@@ -27,14 +43,22 @@ export const asepriteSheetImport: AssetImportFormat = {
       return context.fail('not an Aseprite JSON export (expected "frames" and "meta")');
     }
 
-    return {
-      schema: {
-        members: [
-          { name: 'tags', type: { literals: jsonNames(context, data.meta.frameTags, 'meta.frameTags') } },
-          { name: 'layers', type: { literals: jsonNames(context, data.meta.layers, 'meta.layers') } },
-          { name: 'slices', type: { literals: jsonNames(context, data.meta.slices, 'meta.slices') } },
-        ],
-      },
-    };
+    return analyzeNames(context, data.meta);
+  },
+};
+
+/** Native Aseprite documents, typed from their metadata without inflating cel images. */
+export const asepriteBinaryImport: AssetImportFormat = {
+  ...asepriteBinaryFormat,
+  runtime: { module: '@codexo/exojs-aseprite/binary', name: 'AsepriteBinaryAssetType' },
+  resource,
+  analyze(context) {
+    const bytes = context.bytes();
+
+    try {
+      return analyzeNames(context, readAsepriteDocument(bytes, context.path).meta);
+    } catch (error) {
+      return context.fail(error instanceof Error ? error.message : String(error));
+    }
   },
 };

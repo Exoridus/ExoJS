@@ -4,13 +4,13 @@
   "symbol": "ParticleWriter",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 8,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -23,7 +23,7 @@
         "Every field starts at its default - zero position, velocity, rotation and rotation speed, unit scale, opaque white, frame 0, lifetime 1 - so a spawner writes only what it varies.",
         "The writer is a cursor onto the emitting system, not a particle object: it is reused by the next ParticleEmitter.emit call and must not be kept. Read what you need before emitting again."
       ],
-      "importLine": "import { ParticleWriter } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleWriter } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -176,6 +176,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "seed",
+          "signature": "seed?: number",
+          "signatureTokens": [
+            {
+              "text": "seed",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Unsigned 32-bit seed or target identifier. Native writers default to the system's emission number."
         },
         {
           "name": "velocity",

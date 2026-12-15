@@ -45,6 +45,7 @@ import {
 } from '../../lib/bench-profiles';
 import BenchResultCard from '../BenchResultCard.astro';
 import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
+import UnifiedBenchmarks from '../UnifiedBenchmarks.astro';
 
 interface Props {
   locale: 'en' | 'de';
@@ -109,6 +110,8 @@ const leading = browsers[0];
         acquisition and provenance. Hashes detect content inconsistency; they do not independently attest to the hardware or execution.
       </p>
     </details>
+
+    <UnifiedBenchmarks />
 
     {leading === undefined ? (
       <p class="empty">

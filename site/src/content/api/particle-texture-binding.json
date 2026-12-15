@@ -1,16 +1,16 @@
 {
   "title": "ParticleTextureBinding",
-  "description": "A 256-sample lookup table. Float curves contain 256 values; RGBA tables contain 1024 bytes.",
+  "description": "A numeric or authored-color lookup table, uploaded once when the module program is compiled.",
   "symbol": "ParticleTextureBinding",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 2,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 2,
+    "properties": 4,
     "events": 0
   },
   "sections": [
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "A 256-sample lookup table. Float curves contain 256 values; RGBA tables contain 1024 bytes."
+        "A numeric or authored-color lookup table, uploaded once when the module program is compiled."
       ],
-      "importLine": "import { ParticleTextureBinding } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleTextureBinding } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "format",
-          "signature": "format: \"r32float\" | \"rgba8unorm\"",
+          "signature": "format: \"r32float\" | \"rgba32float\" | \"rgba8unorm\"",
           "signatureTokens": [
             {
               "text": "format",
@@ -49,6 +49,14 @@
               "kind": "punctuation"
             },
             {
+              "text": "\"rgba32float\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "\"rgba8unorm\"",
               "kind": "keyword"
             }
@@ -56,6 +64,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "height",
+          "signature": "height?: number",
+          "signatureTokens": [
+            {
+              "text": "height",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Number of rows. An explicit value selects a 2D WGSL texture, including 1; omission retains the legacy 1D binding."
         },
         {
           "name": "name",
@@ -77,6 +110,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "width",
+          "signature": "width?: number",
+          "signatureTokens": [
+            {
+              "text": "width",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Texels per row. Defaults to 256 for existing curve and gradient tables."
         }
       ],
       "paragraphs": [],

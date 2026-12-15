@@ -248,11 +248,13 @@ describe('the committed baseline', () => {
   test('qualifies both lifecycle baselines with the measured presentation-inclusive counters', () => {
     const lifecycle = baseline.cells.filter(entry => entry.archetype === 'particles-lifecycle');
 
+    // Five newborn slots now share three contiguous uploads. Together with the
+    // five unchanged uploads, the measured three-frame total is eight.
     expect(lifecycle).toHaveLength(2);
     expect(lifecycle).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ config: 'current', drawCalls: 9, textureBinds: 27, bufferUploads: 10, countBasis: 'total', frames: 3 }),
-        expect.objectContaining({ config: 'retained', drawCalls: 9, textureBinds: 27, bufferUploads: 10, countBasis: 'total', frames: 3 }),
+        expect.objectContaining({ config: 'current', drawCalls: 9, textureBinds: 27, bufferUploads: 8, countBasis: 'total', frames: 3 }),
+        expect.objectContaining({ config: 'retained', drawCalls: 9, textureBinds: 27, bufferUploads: 8, countBasis: 'total', frames: 3 }),
       ]),
     );
     expect(baseline.cells.filter(entry => entry.countBasis === 'per-frame')).toHaveLength(58);
@@ -268,7 +270,7 @@ describe('the committed baseline', () => {
 
 describe('qualified lifecycle total baselines', () => {
   const lifecycle = (): CellResult => {
-    const result = cell({ archetype: 'particles-lifecycle', drawCalls: 6, textureBinds: 12, bufferUploads: 10 });
+    const result = cell({ archetype: 'particles-lifecycle', drawCalls: 9, textureBinds: 27, bufferUploads: 8 });
 
     return {
       ...result,
@@ -288,9 +290,9 @@ describe('qualified lifecycle total baselines', () => {
         backend: 'webgl2' as const,
         archetype: 'particles-lifecycle',
         nodeCount: 200,
-        drawCalls: 6,
-        textureBinds: 12,
-        bufferUploads: 10,
+        drawCalls: 9,
+        textureBinds: 27,
+        bufferUploads: 8,
         countBasis: 'total' as const,
         frames: 3,
       },
@@ -314,7 +316,7 @@ describe('qualified lifecycle total baselines', () => {
     const changed = { ...result, structuralMeasurement: { ...result.structuralMeasurement!, totals: { ...result.structural } } };
     const outcome = compareToBaseline(qualifiedBaseline(), [changed]);
 
-    expect(outcome.deviations).toMatchObject([{ counter: 'bufferUploads', expected: 10, actual: 11 }]);
+    expect(outcome.deviations).toMatchObject([{ counter: 'bufferUploads', expected: 8, actual: 9 }]);
     expect(isGateFailure(outcome)).toBe(true);
   });
 

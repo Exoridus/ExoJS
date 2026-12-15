@@ -6,14 +6,7 @@ import { chromium, webkit } from 'playwright';
 
 import type { ClockReport } from '../shared/clock';
 import { usesReleaseBuild } from '../shared/execution';
-import type {
-  BaseProvenance,
-  LibraryProvenance,
-  PlatformDeclaration,
-  PlatformVersionStamp,
-  PrereleaseStamp,
-  RenderingBrowser,
-} from '../shared/provenance';
+import type { PlatformDeclaration, RenderingBrowser } from '../shared/provenance';
 import {
   classifyPrerelease,
   declaredPrereleaseOf,
@@ -23,19 +16,19 @@ import {
   readOsRelease,
   readPlatformVersion,
 } from '../shared/provenance';
-import { createRng } from '../shared/rng';
 import { raceWithTimeout } from '../shared/timeout';
 import type { ViteDevServer } from '../shared/viteServer';
 import { readEngineVersion, RENDERING_LIBRARY_ARMS, startViteServer as startPageServer } from '../shared/viteServer';
 import type { RunPlan } from '../suite/plan';
-import { buildMatrix } from './archetypes';
-import { excaliburCovers, phaserCovers, pixiCulledCovers } from './coverage';
-import type { ArchetypeSpec, Backend, CellResult, CellSpec, EngineAdapter } from './EngineAdapter';
+import type { Backend, CellResult, CellSpec } from './EngineAdapter';
+import { type MatrixSampling, resolveMatrixCells } from './plan';
 import { profileProvenance } from './profileProvenance';
 import type { MatrixSelection } from './selection';
-import { applyPlan, applySelection } from './selection';
-import type { MeasurementProfile } from './telemetry';
-import { isScrolling, VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from './world';
+import type { CdpProfile, MatrixOutcome, ProfileOutcome, ProfileRow, Provenance } from './types';
+import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from './world';
+
+export { type MatrixCellSelection, type MatrixSampling, resolveMatrixCells } from './plan';
+export type { MatrixOutcome, ProfileOutcome, ProfileRow, Provenance } from './types';
 
 // Re-exported so the rendering barrel and the CLI keep importing the selection
 // surface from `driver` unchanged. It lives in its own module because the tests
@@ -54,67 +47,6 @@ export { readEngineVersion } from '../shared/viteServer';
 // Re-exported so the rendering barrel and the CLI reach the browser selector
 // through `driver`, where the launch that consumes it lives.
 export { DEFAULT_RENDERING_BROWSER, parseRenderingBrowser, RENDERING_BROWSERS, type RenderingBrowser } from '../shared/provenance';
-
-/**
- * Provenance stamped onto every baseline run. Without it a wall-clock number is
- * meaningless: the same matrix on a real GPU and on a software rasterizer
- * produce numbers that look comparable but are not. Extends the shared
- * {@link BaseProvenance} (timestamp + engine version) with the rendering-
- * specific GPU fields. `software` is the honesty bit - when true,
- * {@link '../report'.writeReport} marks every timing column untrusted.
- */
-export interface Provenance extends BaseProvenance {
-  /** GPU/adapter identity string (`WEBGL_debug_renderer_info` unmasked renderer). */
-  readonly adapter: string;
-  /** Rendering backend this provenance describes. */
-  readonly backend: Backend;
-  /** Browser engine the run was measured in. */
-  readonly browser: RenderingBrowser;
-  /** Browser build the run was measured in, as the browser reported it. */
-  readonly browserVersion: string;
-  /** Operating system of the host that drove the browser (`os.platform()` + `os.release()`). */
-  readonly os: string;
-  /** The operating system's major version, and what established it. */
-  readonly platformVersion: PlatformVersionStamp;
-  /** Whether the platform is a pre-release build, and what that rests on. */
-  readonly prerelease: PrereleaseStamp;
-  /**
-   * Browser launch flags used for the run. Empty under WebKit, which takes none
-   * of the Chromium arguments and needs none: the harness page sizes its own
-   * canvas backing store, so nothing depends on a pinned device scale factor.
-   */
-  readonly flags: readonly string[];
-  /** Whether the browser ran headless. */
-  readonly headless: boolean;
-  /** True when the adapter is a software rasterizer - timings are then untrusted. */
-  readonly software: boolean;
-  /**
-   * Set when the adapter identity could not be read. The run is not verified
-   * hardware, so its timings carry the untrusted mark even though `software`
-   * is false.
-   */
-  readonly adapterUnverified?: boolean;
-  /** Observed renderer identities disagree, or a measured backend differs from the requested backend. */
-  readonly adapterMismatch?: boolean;
-  /**
-   * The clock grid the run's FIRST session observed; `null` where no session
-   * opened, and on a CPU profile, which probes no clock.
-   *
-   * Provenance only. A run opens one session per arm, so this describes the
-   * conditions rather than qualifying any particular measurement; each cell
-   * carries the grid of the session that actually timed it.
-   */
-  readonly clock: ClockReport | null;
-  /**
-   * Resolved WebGPU sprite-batch texture-slot tier for this run's adapter (8 /
-   * 16 / 32), or `undefined` for the WebGL2 backend (whose batcher uses a fixed
-   * 16-slot ceiling, not this negotiated tier). Slot-sensitive archetypes (e.g.
-   * `batch-breaking`) measure a different code path depending on this tier, so
-   * stamping it here makes a future ceiling change visible in the data instead
-   * of silently invalidating those archetypes across machines.
-   */
-  readonly slotTier?: number;
-}
 
 /**
  * Sprite-batch texture-slot tiers the WebGPU renderer quantizes to. Mirrors the
@@ -211,75 +143,6 @@ const SOFTWARE_WEBGPU_PATTERN = /swiftshader|lavapipe|llvmpipe|warp|software|bas
  * inside the harness page (see `page/harness.ts`), never in this Node process, so
  * they throw if called here rather than pretending to do work.
  */
-const driverSideOnly = (): never => {
-  throw new Error('Adapter lifecycle runs in the harness page, not in the driver process.');
-};
-
-const capabilityDescriptor = (
-  engine: string,
-  config: string,
-  backends: readonly Backend[],
-  coversArchetype?: (spec: ArchetypeSpec) => boolean,
-): EngineAdapter => ({
-  engine,
-  config,
-  supports: (backend: Backend): boolean => backends.includes(backend),
-  ...(coversArchetype !== undefined && { coversArchetype }),
-  init: driverSideOnly,
-  buildScene: driverSideOnly,
-  mutate: driverSideOnly,
-  renderFrame: driverSideOnly,
-  teardown: driverSideOnly,
-});
-
-const ADAPTER_CAPABILITIES: readonly EngineAdapter[] = [
-  capabilityDescriptor('exojs', 'current', ['webgl2', 'webgpu']),
-  capabilityDescriptor('exojs', 'retained', ['webgl2', 'webgpu']),
-  // Pixi.js v8 is the direct renderer benchmark and the only other 2D library
-  // that ships WebGPU, so it runs on both backends. It is a first-class,
-  // committed arm (pinned exact devDependency); its version + provenance are
-  // stamped into the report header via `readLibraryProvenance`.
-  capabilityDescriptor('pixi', 'default', ['webgl2', 'webgpu']),
-  capabilityDescriptor('pixi', 'culled', ['webgl2', 'webgpu'], pixiCulledCovers),
-  // Phaser 4 and Excalibur are committed competitor arms (pinned exact
-  // devDependencies). Both are WebGL2-only in this harness and never run WebGPU
-  // (Phaser 4 ships no WebGPU renderer; Excalibur 0.32 has none). Phaser's
-  // default renderer asks for WebGL1, so the adapter explicitly supplies and
-  // verifies a WebGL2 context through Phaser's public context path; Excalibur
-  // creates its own real WebGL2 context.
-  //
-  // A missing (unlinked) competitor degrades gracefully: its per-cell dynamic
-  // import fails in isolation (`runCellInPage` records that cell `unavailable`
-  // and the run continues), and it is left out of Vite's pre-bundle set below.
-  //
-  // Which archetypes each arm covers is `coverage.ts`, shared with the adapters
-  // rather than restated here - this list decides which cells EXIST, so a copy
-  // that drifted from an adapter's own answer would publish a row the adapter
-  // never implemented.
-  capabilityDescriptor('phaser', 'webgl2', ['webgl2'], phaserCovers),
-  capabilityDescriptor('excalibur', 'default', ['webgl2'], excaliburCovers),
-];
-
-/**
- * Opt-in calibration arms for the retained capture margin: identical to
- * `exojs current` except for the ratio the retention layer grows its cull rect
- * by (see `ExoJsAdapterConfig`).
- *
- * Deliberately NOT in {@link ADAPTER_CAPABILITIES}: they answer an engine-tuning
- * question, not a cross-library one, and folding them into the default matrix
- * would silently redefine what a reportable run covers. They enter the matrix
- * only when `--config` names them, and they cover only the archetypes with real
- * off-screen content - on a fully-visible scene the margin cannot change the
- * selected set, so an arm there would just duplicate `current`.
- */
-const CALIBRATION_CAPABILITIES: readonly EngineAdapter[] = ['1_32', '1_16', '3_32', '1_8', '3_16', '1_4'].map(ratio =>
-  capabilityDescriptor('exojs', `cull-margin-${ratio}`, ['webgl2', 'webgpu'], spec => isScrolling(spec)),
-);
-
-/** The calibration arms this invocation explicitly asked for, if any. */
-const requestedCalibrationArms = (selection: MatrixSelection | undefined): readonly EngineAdapter[] =>
-  selection?.configs === undefined ? [] : CALIBRATION_CAPABILITIES.filter(adapter => selection.configs!.includes(adapter.config));
-
 /**
  * Starts a programmatic Vite dev server rooted at the matrix harness page.
  *
@@ -443,12 +306,6 @@ const unavailableCell = (spec: CellSpec, note: string, clock: ClockReport | null
 });
 
 /** Keeps only the cells whose defined `filter` fields all match. */
-const applyFilter = (cells: readonly CellSpec[], filter: Partial<CellSpec>): CellSpec[] => {
-  const entries = Object.entries(filter).filter(([, value]) => value !== undefined);
-
-  return cells.filter(cell => entries.every(([key, value]) => cell[key as keyof CellSpec] === value));
-};
-
 /**
  * Callback invoked the instant a cell finishes measuring, BEFORE the run
  * continues to the next cell. The CLI wires this to the incremental checkpoint
@@ -783,49 +640,6 @@ const runBackend = async (options: {
   return { provenance, results };
 };
 
-/** One aggregated row of a CPU profile: a source location and the self time attributed to it. */
-export interface ProfileRow {
-  /** Function name as the V8 sampler reported it (empty for top-level/anonymous frames). */
-  readonly functionName: string;
-  /** Source URL the frame came from, trimmed to a repository-relative path where possible. */
-  readonly source: string;
-  /** Self time in milliseconds, summed over every sampler node with this (function, source, line). */
-  readonly selfMs: number;
-  /** Share of the whole profile's self time, in percent. */
-  readonly selfPercent: number;
-}
-
-/** Result of one CPU-profiling run: the cell profiled, the wall clock it took, and self time by frame. */
-export interface ProfileOutcome {
-  /** The cell that was profiled. */
-  readonly spec: CellSpec;
-  /** GPU/backend provenance for the profiled session. */
-  readonly provenance: Provenance;
-  /** Number of frames the profiled loop rendered. */
-  readonly frames: number;
-  /** Wall clock the in-page frame loop took, in milliseconds. */
-  readonly wallMs: number;
-  /** Total self time the sampler attributed, in milliseconds (below `wallMs` by the sampler's blind spots). */
-  readonly totalSelfMs: number;
-  /** Self time per source frame, descending. */
-  readonly rows: readonly ProfileRow[];
-  /** Self time aggregated per source FILE, descending - the view that answers "which subsystem". */
-  readonly byFile: ReadonlyArray<{ readonly source: string; readonly selfMs: number; readonly selfPercent: number }>;
-}
-
-/** Minimal shape of the `Profiler.stop` payload this driver consumes. */
-interface CdpProfile {
-  readonly nodes: ReadonlyArray<{
-    readonly id: number;
-    readonly hitCount?: number;
-    readonly callFrame: { readonly functionName: string; readonly url: string; readonly lineNumber: number };
-  }>;
-  readonly startTime: number;
-  readonly endTime: number;
-  readonly samples?: readonly number[];
-  readonly timeDeltas?: readonly number[];
-}
-
 /**
  * Shorten a profiler URL to something readable: the Vite dev server serves
  * engine source from the repo root, so `http://127.0.0.1:PORT/@fs/<repo-root>/src/x.ts`
@@ -880,6 +694,8 @@ export const profileCell = async (options: {
   warmupFrames?: number;
   /** Sampling interval in microseconds. */
   intervalUs?: number;
+  /** Explicit software diagnostics use the same disclosed flags as timing passes. */
+  launchFlags?: readonly string[];
   /** Browser to profile in; only Chromium can be profiled. */
   browser?: RenderingBrowser;
   /** Platform declaration from the command line; see {@link runMatrix}. */
@@ -906,7 +722,7 @@ export const profileCell = async (options: {
       throw new Error('The Vite dev server did not report a local URL.');
     }
 
-    const flags = resolveLaunchFlags(browserName, spec.backend);
+    const flags = resolveLaunchFlags(browserName, spec.backend, options.launchFlags);
     const browser = await launchBrowser(browserName, flags);
     const browserVersion = browser.version();
 
@@ -997,6 +813,8 @@ export const profileCell = async (options: {
 
       return {
         spec,
+        raw: profile,
+        samplingIntervalUs: options.intervalUs ?? 50,
         provenance: {
           adapter,
           backend: spec.backend,
@@ -1030,86 +848,6 @@ export const profileCell = async (options: {
 };
 
 /** Full outcome of a matrix run: per-backend provenance, competitor-library provenance, and every cell result. */
-export interface MatrixOutcome {
-  /** One provenance stamp per backend exercised. */
-  readonly provenance: Provenance[];
-  /** Version + resolution provenance for each committed competitor library arm. */
-  readonly libraries: LibraryProvenance[];
-  /** One result per matrix cell, in completion order. */
-  readonly results: CellResult[];
-}
-
-/** The cell selection one matrix invocation would measure, resolved without touching a browser. */
-export interface MatrixCellSelection {
-  readonly backends: readonly Backend[];
-  readonly plan?: RunPlan;
-  readonly filter?: Partial<CellSpec>;
-  readonly selection?: MatrixSelection;
-  readonly timedFramesOverride?: number;
-  readonly sampling?: MatrixSampling;
-}
-
-/** Explicit diagnostic acquisition budgets; repeated cycles share an arm session. */
-export interface MatrixSampling {
-  readonly profile: MeasurementProfile;
-  readonly timedFrames: number;
-  readonly warmupFrames: number;
-  readonly cycles: number;
-  readonly orderSeed: number;
-}
-
-/**
- * Resolve the cells a run would measure: the capability-gated matrix narrowed by
- * the suite plan, then by the free filter, then by the multi-value selection.
- *
- * Exported so `--dry-run` can report the real planned workload - cell count,
- * frame budgets, arms - from the same code path the run itself uses. A dry run
- * derived from a second, parallel enumeration would be a description of a run
- * nobody performs.
- */
-export const resolveMatrixCells = (options: MatrixCellSelection): CellSpec[] => {
-  const allCells = buildMatrix([...ADAPTER_CAPABILITIES, ...requestedCalibrationArms(options.selection)], options.backends);
-  const planned = options.plan ? applyPlan(allCells, options.plan) : allCells;
-  const filtered = options.filter ? applyFilter(planned, options.filter) : planned;
-  const selected = options.selection ? applySelection(filtered, options.selection) : filtered;
-
-  if (options.sampling !== undefined) {
-    if (options.timedFramesOverride !== undefined) {
-      throw new Error('Use either sampling or timedFramesOverride, not both.');
-    }
-
-    const sampling = options.sampling;
-
-    if (
-      ![sampling.timedFrames, sampling.warmupFrames, sampling.cycles].every(value => Number.isSafeInteger(value) && value > 0) ||
-      !Number.isSafeInteger(sampling.orderSeed)
-    ) {
-      throw new Error('Sampling requires positive integer frame/cycle budgets and an integer order seed.');
-    }
-
-    const ordered = [...selected];
-    const random = createRng(sampling.orderSeed);
-
-    for (let index = ordered.length - 1; index > 0; index--) {
-      const other = Math.floor(random() * (index + 1));
-      [ordered[index], ordered[other]] = [ordered[other]!, ordered[index]!];
-    }
-
-    return Array.from({ length: sampling.cycles }, (_, cycle) =>
-      ordered.map(cell => ({
-        ...cell,
-        timedFrames: sampling.timedFrames,
-        warmupFrames: sampling.warmupFrames,
-        measurement: { profile: sampling.profile, cycle },
-      })),
-    ).flat();
-  }
-
-  return options.timedFramesOverride === undefined
-    ? selected
-    : selected.map(cell => ({ ...cell, timedFrames: options.timedFramesOverride! }));
-};
-
 /**
  * Runs the whole baseline matrix end-to-end against the real GPU.
  *
@@ -1125,6 +863,8 @@ export const resolveMatrixCells = (options: MatrixCellSelection): CellSpec[] => 
  */
 export const runMatrix = async (options: {
   backends: readonly Backend[];
+  /** Exact cells resolved by the canonical acquisition planner; also used for resumption. */
+  cells?: readonly CellSpec[];
   /**
    * Browser engine to measure in; defaults to {@link DEFAULT_RENDERING_BROWSER}.
    *
@@ -1188,7 +928,7 @@ export const runMatrix = async (options: {
 }): Promise<MatrixOutcome> => {
   const engineVersion = readEngineVersion();
   const libraries = readLibraryProvenance(RENDERING_LIBRARY_ARMS);
-  const selected = resolveMatrixCells(options);
+  const selected = options.cells === undefined ? resolveMatrixCells(options) : [...options.cells];
   const cells = usesReleaseBuild() ? selected.map(cell => ({ ...cell, rawSamples: true })) : selected;
 
   if (cells.length === 0) {

@@ -47,3 +47,26 @@ describe('Texture.black / Texture.white (regression)', () => {
     expect(Texture.white.width).toBe(10);
   });
 });
+
+describe('built-in textures are process-wide and outlive consumer teardown', () => {
+  test.each(['empty', 'black', 'white', 'missing'] as const)('Texture.%s ignores destroy()', name => {
+    const texture = Texture[name];
+    const listener = vi.fn();
+    texture.addDestroyListener(listener);
+
+    texture.destroy();
+
+    expect(texture.destroyed).toBe(false);
+    expect(listener).not.toHaveBeenCalled();
+    expect(Texture[name]).toBe(texture);
+    expect(texture.width).toBeGreaterThanOrEqual(name === 'empty' ? 0 : 1);
+  });
+
+  test('textures created from the same producers keep normal ownership', () => {
+    const texture = Texture.fromColor('#fff', 10);
+
+    texture.destroy();
+
+    expect(texture.destroyed).toBe(true);
+  });
+});

@@ -150,7 +150,7 @@ Setting `interactive = true` makes the sprite participate in hit testing. Settin
 
 ## Custom hit areas
 
-By default a node is picked by its bounds — the axis-aligned box for an unrotated node, the true oriented box once it is rotated or skewed. That is right for a rectangular sprite and wrong for almost anything else: a circular button claims its corners, and an L-shaped panel claims the notch it does not cover. Set `hitArea` to a `Rectangle`, `Circle`, `Ellipse` or `Polygon` and that shape decides the pick instead:
+By default a node is picked by its bounds — the axis-aligned box for an unrotated node, the true oriented box once it is rotated or sheared. That is right for a rectangular sprite and wrong for almost anything else: a circular button claims its corners, and an L-shaped panel claims the notch it does not cover. Set `hitArea` to a `Rectangle`, `Circle`, `Ellipse` or `Polygon` and that shape decides the pick instead:
 
 ```ts
 import { Circle, Polygon, Sprite, Vector } from '@codexo/exojs';

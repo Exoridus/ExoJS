@@ -2,7 +2,7 @@ import type { ReadonlyRectangle } from '#math/Rectangle';
 import { packedGroupChanged } from '#rendering/affinePacking';
 import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
-import type { UniformValue } from '#rendering/material/Material';
+import { hookMaterialDispose, releaseDisposeHooks, type UniformValue } from '#rendering/material/Material';
 import {
   createRetainedMaterialState,
   isRetainedMaterialState,
@@ -25,6 +25,7 @@ import type { View } from '#rendering/View';
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
 
 import { AbstractWebGl2Renderer } from './AbstractWebGl2Renderer';
+import { marshalMaterialUniform } from './materialUniform';
 import { createWebGl2ShaderProgram } from './shaderProgram';
 import fragmentSource from './shaders/sprite.frag';
 import vertexSource from './shaders/sprite.vert';
@@ -149,7 +150,8 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
   // Custom-material state. Compiled fragment programs are cached per material
   // instance; the current batch's material/base-texture decide when to flush.
   private readonly _customShaders = new Map<AnySpriteMaterial, WebGl2Shader>();
-  private readonly _disposeHooked = new WeakSet<AnySpriteMaterial>();
+  /** Dispose subscriptions for cached materials; released with the cache so a shared material never retains this renderer. */
+  private readonly _disposeHooks = new Map<AnySpriteMaterial, () => void>();
   // Texture-unit index scratches reused for sampler-uniform binds so the
   // per-batch path stays allocation-free.
   private readonly _slotScratches: Int32Array[] = Array.from({ length: maxBatchTextures }, (_, i) => new Int32Array([i]));
@@ -777,6 +779,8 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
     }
 
     this._customShaders.clear();
+
+    releaseDisposeHooks(this._disposeHooks);
     this._currentMaterial = null;
     this._instanceBuffer?.destroy();
     this._instanceBuffer = null;
@@ -964,17 +968,7 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
 
     this._customShaders.set(material, shader);
 
-    // Material cannot unregister callbacks, so hook once per dispose cycle
-    // rather than once per (re)connect.
-    if (this._disposeHooked.has(material)) {
-      return shader;
-    }
-
-    this._disposeHooked.add(material);
-
-    material.onDispose(() => {
-      this._disposeHooked.delete(material);
-
+    hookMaterialDispose(this._disposeHooks, material, () => {
       const stored = this._customShaders.get(material);
 
       // Evict before releasing so a throwing release cannot leave a destroyed entry cached.
@@ -990,7 +984,7 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
       if (shader.uniforms.has(name)) {
         shader
           .getUniform(name)
-          .setValue(this._marshalUniformValue(material._getUniformValue(name) as Exclude<UniformValue, Texture | RenderTexture>));
+          .setValue(marshalMaterialUniform(material._getUniformValue(name) as Exclude<UniformValue, Texture | RenderTexture>));
       }
     }
 
@@ -1033,18 +1027,6 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
 
       textureSlot++;
     }
-  }
-
-  private _marshalUniformValue(value: Exclude<UniformValue, Texture | RenderTexture>): Float32Array | Int32Array {
-    if (value instanceof Float32Array || value instanceof Int32Array) {
-      return value;
-    }
-
-    if (typeof value === 'number') {
-      return new Float32Array([value]);
-    }
-
-    return new Float32Array(value as readonly number[]);
   }
 
   private _resetSlots(): void {

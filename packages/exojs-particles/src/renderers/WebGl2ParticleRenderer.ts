@@ -9,6 +9,7 @@ import { createWebGl2ShaderProgram } from '@codexo/exojs/renderer-sdk';
 import { WebGl2VertexArrayObject, type WebGl2VertexArrayObjectRuntime } from '@codexo/exojs/renderer-sdk';
 
 import type { ParticleGlState } from '#gpu/ParticleGlState';
+import type { ParticleRenderOutput } from '#ParticleRenderOutput';
 import type { ParticleSystem } from '#ParticleSystem';
 import { assertVertexGeometryCompatible } from '#renderModes/ParticleBufferLayout';
 import type { ParticleRenderMode } from '#renderModes/ParticleRenderMode';
@@ -112,7 +113,8 @@ interface ParticleModeResources {
  * object, stepping per vertex (divisor 0) beside the per-instance one, and its
  * geometry supplies the topology and indices instead.
  */
-export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSystem> {
+export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSystem | ParticleRenderOutput> {
+  private readonly _systemTint = new Float32Array(4);
   /**
    * The particle system's transform is bound as a `u_systemTransform` uniform and
    * each particle is positioned system-locally, so this renderer never reads the
@@ -126,17 +128,11 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
   private readonly _batchSize: number;
   private readonly _resources = new Map<Material, ParticleModeResources>();
   /**
-   * Materials this renderer already registered a dispose listener on.
-   *
-   * `Material` has no unsubscribe, and a disconnect clears {@link _resources}
-   * without clearing the material's callback set - so registering on every
-   * resource creation would leave one dead closure per material behind on
-   * every device-loss/reconnect cycle. The listener stays valid across those
-   * cycles (it resolves the entry through the map when it fires), so it is
-   * registered once and this set remembers that. Weak, so a material dropped
-   * without `destroy()` stays collectable.
+   * Dispose subscriptions for materials with cached resources. Released together
+   * with {@link _resources}, so neither a shared material retains this renderer
+   * nor this renderer retains a material it no longer caches.
    */
-  private readonly _disposeListenerRegistered = new WeakSet<Material>();
+  private readonly _disposeHooks = new Map<Material, () => void>();
 
   private _drawCount = 0;
   private _pendingMode: ParticleRenderMode | null = null;
@@ -170,7 +166,8 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     this._batchSize = batchSize;
   }
 
-  public render(system: ParticleSystem): this {
+  public render(system: ParticleSystem | ParticleRenderOutput): this {
+    const owner = system.particleSystem;
     const backend = this.getBackend();
     const { texture } = system;
     const blendMode = backend.activeDrawCommand?.material.blendMode ?? system.blendMode;
@@ -197,11 +194,16 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     // can sync them in one go. Guarded by declaration: they are offers to the
     // mode's shader, not requirements on it.
     if (shader.uniforms.has('u_systemTransform')) {
-      shader.getUniform('u_systemTransform').setValue(system.getGlobalTransform().toArray(false));
+      shader.getUniform('u_systemTransform').setValue(system.getParticleTransform().toArray(false));
     }
 
     if (shader.uniforms.has('u_localBounds')) {
-      shader.getUniform('u_localBounds').setValue(system.vertices);
+      shader.getUniform('u_localBounds').setValue(owner.vertices);
+    }
+
+    if (shader.uniforms.has('u_systemTint')) {
+      system.getRenderTint().writeLinear(this._systemTint);
+      shader.getUniform('u_systemTint').setValue(this._systemTint);
     }
 
     if (shader.uniforms.has('u_associateSample')) {
@@ -210,10 +212,14 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
         .setValue(backend.shouldPremultiplyTextureSample(texture) ? SAMPLE_ASSOCIATED : SAMPLE_STRAIGHT);
     }
 
-    const simulation = system.glState;
+    const simulation = owner.glState;
+
+    if (simulation !== null && !mode.gpuEligible) {
+      throw new Error('This particle output cannot consume the live GPU instance layout.');
+    }
 
     if (simulation === null) {
-      mode.build(system, system._storage);
+      mode.build(owner, owner._storage);
     }
 
     this._pendingMode = mode;
@@ -382,6 +388,12 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     }
 
     this._resources.clear();
+
+    for (const unsubscribe of this._disposeHooks.values()) {
+      unsubscribe();
+    }
+
+    this._disposeHooks.clear();
     this._connection = null;
     this._drawCount = 0;
     this._pendingMode = null;
@@ -428,15 +440,13 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
 
     this._resources.set(material, created);
 
-    if (!this._disposeListenerRegistered.has(material)) {
-      this._disposeListenerRegistered.add(material);
-
+    if (!this._disposeHooks.has(material)) {
       // A destroyed mode takes its GPU resources with it: `ParticleSystem.destroy`
       // destroys a mode it owns, which destroys the material.
-      material.onDispose(() => {
+      const unsubscribe = material.onDispose(() => {
         // `Material.destroy` drops its callbacks after firing them, so this
         // registration is gone - forget it, and the next creation re-registers.
-        this._disposeListenerRegistered.delete(material);
+        this._disposeHooks.delete(material);
 
         const stored = this._resources.get(material);
 
@@ -453,6 +463,8 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
         this._destroyResources(stored);
         this._resources.delete(material);
       });
+
+      this._disposeHooks.set(material, unsubscribe);
     }
 
     return created;

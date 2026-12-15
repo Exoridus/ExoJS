@@ -82,8 +82,8 @@ export class Collider {
     const bounds = node.getLocalBounds();
     const origin = node.origin;
 
-    if (!(scale.x > 0 && scale.y > 0) || node.skewX !== 0 || node.skewY !== 0) {
-      throw new Error('Collider.boxFromBounds: expected positive scale and zero skew.');
+    if (!(scale.x > 0 && scale.y > 0) || node.shearX !== 0 || node.shearY !== 0) {
+      throw new Error('Collider.boxFromBounds: expected positive scale and zero shear.');
     }
 
     const x = (bounds.x + bounds.width / 2 - origin.x) * scale.x;

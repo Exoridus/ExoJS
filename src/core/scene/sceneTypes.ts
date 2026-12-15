@@ -43,8 +43,8 @@ export type InferSceneData<C> = C extends SceneConstructor<infer Data> ? Data : 
  * form correctly rejects `{}` (see `test/type-tests/scene-transition-phases.type-test.ts`).
  */
 export type SceneTransitionPhases =
-  | { readonly enter: PhasedSceneTransition; readonly exit?: PhasedSceneTransition }
-  | { readonly enter?: PhasedSceneTransition; readonly exit: PhasedSceneTransition };
+  | { readonly enter: PhasedSceneTransition<unknown>; readonly exit?: PhasedSceneTransition<unknown> }
+  | { readonly enter?: PhasedSceneTransition<unknown>; readonly exit: PhasedSceneTransition<unknown> };
 
 /**
  * The full set of values accepted for a `transition` option - call-site

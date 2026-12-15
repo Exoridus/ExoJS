@@ -139,6 +139,10 @@ const SHARED_LIB_FILES = [
   // without it every importer reports ts2307 for `@examples/terrain-noise`.
   { path: 'examples/shared/terrain-noise.ts', virtualPath: 'file:///node_modules/@examples/terrain-noise/index.ts' },
   { path: 'examples/shared/graphics-lab.ts', virtualPath: 'file:///node_modules/@examples/graphics-lab/index.ts' },
+  { path: 'examples/shared/spatial-showcase.ts', virtualPath: 'file:///node_modules/@examples/spatial-showcase/index.ts' },
+  { path: 'examples/shared/wayfarer-animation.ts', virtualPath: 'file:///node_modules/@examples/wayfarer-animation/index.ts' },
+  { path: 'examples/shared/advanced-lighting.ts', virtualPath: 'file:///node_modules/@examples/advanced-lighting/index.ts' },
+  { path: 'examples/shared/radiance-showcase.ts', virtualPath: 'file:///node_modules/@examples/radiance-showcase/index.ts' },
   { path: 'examples/shared/gallery-transitions.ts', virtualPath: 'file:///node_modules/@examples/gallery-transitions/index.ts' },
   // Ambient WebGPU names (`GPUDevice`, `GPUBuffer`, ...) used by the custom
   // renderer examples. Global declarations, so the virtual path only has to be
@@ -151,6 +155,8 @@ const SHARED_LIB_FILES = [
 
 const typingsCache = new Map<string, Promise<ReadonlyArray<ExtraLib>>>();
 const typingsFileCache = new Map<string, Promise<string>>();
+const pendingTypingDownloads: Array<() => void> = [];
+let activeTypingDownloads = 0;
 let monacoConfiguredPromise: Promise<void> | null = null;
 
 loader.config({ monaco });
@@ -1413,6 +1419,7 @@ const getTypingsForVersion = (versionId: string): Promise<ReadonlyArray<ExtraLib
 // vendored copy (extension typings are not vendored per historical version).
 const EXTENSION_PACKAGES: ReadonlyArray<{ baseUrl: string; packageName: string }> = [
   { baseUrl: 'vendor/exojs-tiled/', packageName: '@codexo/exojs-tiled' },
+  { baseUrl: 'vendor/exojs-aseprite/', packageName: '@codexo/exojs-aseprite' },
   { baseUrl: 'vendor/exojs-ldtk/', packageName: '@codexo/exojs-ldtk' },
   { baseUrl: 'vendor/exojs-demo-assets/', packageName: '@codexo/exojs-demo-assets' },
 ];
@@ -1551,24 +1558,44 @@ const configureLanguageDefaults = (): void => {
   tsApi.typescriptDefaults.setDiagnosticsOptions(diagnosticsOptions);
 };
 
+const downloadTypingFile = (url: string): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const start = (): void => {
+      activeTypingDownloads++;
+      void createRequest(url)
+        .getText()
+        .then(resolve, reject)
+        .finally(() => {
+          activeTypingDownloads--;
+          pendingTypingDownloads.shift()?.();
+        });
+    };
+
+    // A package can contain hundreds of declarations. Leave browser request
+    // capacity for the preview and its own imports while Monaco loads them.
+    if (activeTypingDownloads < 16) {
+      start();
+    } else {
+      pendingTypingDownloads.push(start);
+    }
+  });
+
 const fetchTextFile = (url: string): Promise<string> => {
   // Registries/manifests must be revalidated after malformed JSON or metadata.
   if (url.endsWith('.json')) {
-    return createRequest(url).getText();
+    return downloadTypingFile(url);
   }
 
   let pending = typingsFileCache.get(url);
 
   if (!pending) {
-    pending = createRequest(url)
-      .getText()
-      .catch((error: unknown) => {
-        if (typingsFileCache.get(url) === pending) {
-          typingsFileCache.delete(url);
-        }
+    pending = downloadTypingFile(url).catch((error: unknown) => {
+      if (typingsFileCache.get(url) === pending) {
+        typingsFileCache.delete(url);
+      }
 
-        throw error;
-      });
+      throw error;
+    });
     typingsFileCache.set(url, pending);
   }
 

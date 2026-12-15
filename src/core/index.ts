@@ -13,9 +13,10 @@ export type { ColorInput } from './Color';
 export { Color } from './Color';
 export { combineObservables } from './combineObservables';
 export type { Cancelable, Completion, CompletionOutcome } from './Completion';
-export type { ComponentClass, ComponentFor, ComponentHost, ComponentHostCheck } from './Component';
+export type { ComponentClass, ComponentFor, ComponentHost, ComponentHostCheck, ComponentNodeOf, ComponentToken } from './Component';
 export { Component } from './Component';
-export type { ComponentQueryComponents, ComponentQueryRow } from './ComponentQuery';
+export type { ComponentNode, ComponentNodeRuntime, ComponentRoot, ComponentRuntimeBridge, ComponentTreeAnchor } from './ComponentNode';
+export type { ComponentQueryComponents, ComponentQueryNode, ComponentQueryRow } from './ComponentQuery';
 export { ComponentQuery } from './ComponentQuery';
 export { computed } from './computed';
 export type { ConnectivityState, NetworkMode } from './Connectivity';
@@ -64,6 +65,7 @@ export { SystemOrder } from './SystemOrder';
 export type { SystemClass, SystemPhase, SystemRegistrationOptions } from './SystemRegistry';
 export { SystemRegistry } from './SystemRegistry';
 export { Timer } from './Timer';
+export { Transform2D } from './Transform2D';
 export type {
   Cloneable,
   DeepReadonly,

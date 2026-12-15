@@ -18,6 +18,7 @@ export type WgslTextureBinding = ParticleTextureBinding;
  * - `idx: u32` - the particle slot index (already gated on `< sim.liveCount`
  *   and skip-on-dead via the reserved lifecycle lane).
  * - `dt: f32` - frame delta in seconds (mirrors `sim.dt`).
+ * - `seed: u32` - the particle's read-only stable seed, preserved when a CPU slot moves.
  * - **Packed SoA bindings** (see body of doc) - channels are packed into
  *   `vec2<f32>`-typed storage buffers to fit within WebGPU's default 8-buffer
  *   limit. Access x/y components for the per-axis values:
@@ -26,11 +27,16 @@ export type WgslTextureBinding = ParticleTextureBinding;
  *   - `scales[idx].x` / `.y` (was scaleX/scaleY)
  *   - `rotInfo[idx].x` / `.y` (rotation, rotationSpeed; z is the frame index and w is
  *   the lifecycle lane owned by the simulation step - never write it from a body)
- *   - `timing[idx].x` / `.y` (elapsed, lifetime)
+ *   - `timing[idx]` / `.x` / `.y` (elapsed and lifetime as `vec2<f32>`; read-only)
  *   - `color[idx]` - packed RGBA u32, single channel (no .x/.y)
- * - `sim: SimUniforms` - `{ dt: f32, liveCount: u32 }`.
+ * - `sim: SimUniforms` - `{ dt: f32, liveCount: u32, capacity: u32 }`.
  * - `modules.u_${key}: ${Key}Uniforms` - your module's uniform struct (if declared).
  * - `u_${key}_${textureName}` and `u_${key}_${textureName}_sampler` - texture bindings (if any).
+ *
+ * The first `sim.capacity` timing entries retain the `vec2<f32>` channel
+ * layout. Its reserved trailing storage carries seed data; do not address it
+ * or use `arrayLength(&timing)` as the particle capacity. Read the `seed`
+ * local and `sim.capacity` instead.
  *
  * The body should not declare new functions or top-level statements; it
  * runs inline in the main function. Use comments and parentheses generously

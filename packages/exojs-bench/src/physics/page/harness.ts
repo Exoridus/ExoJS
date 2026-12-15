@@ -91,6 +91,35 @@ interface ResolvedArm {
 
 let resolvedArms: Map<string, ResolvedArm> | null = null;
 
+/** Only the acquisition page loads adapters; metadata consumers must never reach these imports. */
+const ADAPTER_FACTORIES = {
+  'exojs-physics': async () => {
+    const { createExoJsPhysicsAdapter } = await import('../adapters/exojs-physics');
+
+    return createExoJsPhysicsAdapter();
+  },
+  'matter-js': async () => {
+    const { createMatterJsAdapter } = await import('../adapters/matter-js');
+
+    return createMatterJsAdapter();
+  },
+  planck: async () => {
+    const { createPlanckAdapter } = await import('../adapters/planck');
+
+    return createPlanckAdapter();
+  },
+  rapier: async () => {
+    const { createRapierAdapter } = await import('../adapters/rapier');
+
+    return createRapierAdapter();
+  },
+  'nape-js': async () => {
+    const { createNapeJsAdapter } = await import('../adapters/nape-js');
+
+    return createNapeJsAdapter();
+  },
+} satisfies Readonly<Record<(typeof PHYSICS_ARMS)[number]['engine'], () => Promise<PhysicsAdapter>>>;
+
 /** Key an arm by the two labels a cell spec carries. */
 const armKey = (engine: string, config: string): string => `${engine}/${config}`;
 
@@ -122,7 +151,7 @@ const resolveArms = async (): Promise<Map<string, ResolvedArm>> => {
     const key = armKey(factory.engine, factory.config);
 
     try {
-      const adapter = await factory.create();
+      const adapter = await ADAPTER_FACTORIES[factory.engine]();
 
       if (adapter.engine !== factory.engine || adapter.config !== factory.config) {
         throw new Error(`the arm identifies itself as ${armKey(adapter.engine, adapter.config)}, but the matrix knows it as ${key}`);

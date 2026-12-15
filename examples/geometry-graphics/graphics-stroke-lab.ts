@@ -168,7 +168,7 @@ class StrokeLab extends Scene {
     for (const drawing of this.drawings) {
       drawing.clear();
       drawing.mask = null;
-      drawing.setPosition(0, 0).setScale(1).setRotation(0).setSkew(0, 0);
+      drawing.setPosition(0, 0).setScale(1).setRotation(0).setShear(0, 0);
     }
 
     for (const label of this.labels) {

@@ -1,0 +1,742 @@
+{
+  "title": "SpatialFrameMetrics",
+  "description": "",
+  "symbol": "SpatialFrameMetrics",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 30,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 30,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { SpatialFrameMetrics } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "cachedPipelines",
+          "signature": "cachedPipelines: number",
+          "signatureTokens": [
+            {
+              "text": "cachedPipelines",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Live WebGPU material pipeline variants; WebGL2 uses cachedShaders programs. Not reset per frame."
+        },
+        {
+          "name": "cachedShaders",
+          "signature": "cachedShaders: number",
+          "signatureTokens": [
+            {
+              "text": "cachedShaders",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Live native material shader identities; excludes fixed clear/composition helpers. Not reset per frame."
+        },
+        {
+          "name": "clearDrawCalls",
+          "signature": "clearDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "clearDrawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "culledInstances",
+          "signature": "culledInstances: number",
+          "signatureTokens": [
+            {
+              "text": "culledInstances",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "dirtyUploadRanges",
+          "signature": "dirtyUploadRanges: number",
+          "signatureTokens": [
+            {
+              "text": "dirtyUploadRanges",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "drawCalls",
+          "signature": "drawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "drawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "geometryUploadedBytes",
+          "signature": "geometryUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "geometryUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuIndirectDrawCalls",
+          "signature": "gpuIndirectDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "gpuIndirectDrawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuMemoryBytes",
+          "signature": "gpuMemoryBytes: number",
+          "signatureTokens": [
+            {
+              "text": "gpuMemoryBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuVisibilityDispatches",
+          "signature": "gpuVisibilityDispatches: number",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibilityDispatches",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuVisibilityInstances",
+          "signature": "gpuVisibilityInstances: number",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibilityInstances",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuVisibilityUploadedBytes",
+          "signature": "gpuVisibilityUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibilityUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "illuminationCaptureDrawCalls",
+          "signature": "illuminationCaptureDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "illuminationCaptureDrawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "instanceUploadedBytes",
+          "signature": "instanceUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "instanceUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "opaqueDrawCalls",
+          "signature": "opaqueDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "opaqueDrawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "orderUploadedBytes",
+          "signature": "orderUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "orderUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "proceduralUploadedBytes",
+          "signature": "proceduralUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "proceduralUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Uploads issued by procedural node preparation/drawing; external simulation uploads stay in backend stats."
+        },
+        {
+          "name": "shadowCacheHits",
+          "signature": "shadowCacheHits: number",
+          "signatureTokens": [
+            {
+              "text": "shadowCacheHits",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "shadowDrawCalls",
+          "signature": "shadowDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "shadowDrawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "sortedInstances",
+          "signature": "sortedInstances: number",
+          "signatureTokens": [
+            {
+              "text": "sortedInstances",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "textureUploadedBytes",
+          "signature": "textureUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "textureUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "totalUploadedBytes",
+          "signature": "totalUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "totalUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "transparencyFallback",
+          "signature": "transparencyFallback: \"custom-shader\" | \"mixed-modes\" | \"no-sampled-depth\" | \"none\" | \"unsupported-float-target\"",
+          "signatureTokens": [
+            {
+              "text": "transparencyFallback",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"custom-shader\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"mixed-modes\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"no-sampled-depth\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"none\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"unsupported-float-target\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "transparentDrawCalls",
+          "signature": "transparentDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "transparentDrawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "uniformUploadedBytes",
+          "signature": "uniformUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "uniformUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "visibilityCacheHits",
+          "signature": "visibilityCacheHits: number",
+          "signatureTokens": [
+            {
+              "text": "visibilityCacheHits",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "visibilityCounts",
+          "signature": "visibilityCounts: \"cpu\" | \"gpu-pending\"",
+          "signatureTokens": [
+            {
+              "text": "visibilityCounts",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"cpu\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"gpu-pending\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "CPU counts exclude populations whose visible count remains on the GPU."
+        },
+        {
+          "name": "visibleInstances",
+          "signature": "visibleInstances: number",
+          "signatureTokens": [
+            {
+              "text": "visibleInstances",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "wboitCompositeDraws",
+          "signature": "wboitCompositeDraws: number",
+          "signatureTokens": [
+            {
+              "text": "wboitCompositeDraws",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "weightedExecution",
+          "signature": "weightedExecution: \"disabled\" | \"mrt\" | \"sorted-fallback\" | \"two-pass\"",
+          "signatureTokens": [
+            {
+              "text": "weightedExecution",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"disabled\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"mrt\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"sorted-fallback\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"two-pass\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/rendering/spatialRendering.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/rendering/spatialRendering.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/rendering/spatialRendering.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/rendering/spatialRendering.ts"
+}

@@ -40,9 +40,9 @@ const retainedDiagnosticThreshold = 108;
  * transforms and are not group-transform-aware. `PixelSnapMode.Position` IS
  * group-aware - the shader applies the group matrix before rounding the composed
  * device origin, so a position-snapped node inside a translated/scaled group
- * still lands on the device-pixel grid (and stays recordable). Group-wide fades are done
- * per-drawable tint (the engine has no inherited alpha) or via
- * {@link RenderNode.cacheAsTexture}. Nodes with filters/mask/clip/
+ * still lands on the device-pixel grid (and stays recordable). Inherited
+ * {@link RenderNode.alpha} modulates each drawable independently;
+ * {@link RenderNode.groupOpacity} fades the composed subtree. Nodes with filters/mask/clip/
  * cacheAsTexture are supported as DIRECT children (they stay world-space and
  * re-collect every frame); nesting one deeper pushes ONLY the direct child
  * branch containing it out of the group - that sub-branch renders
@@ -106,6 +106,16 @@ export class RetainedContainer extends Container {
     if (next !== previous) {
       previous.releaseConsumer();
       next.retainConsumer();
+    }
+  }
+
+  protected override _onChildListChanged(): void {
+    super._onChildListChanged();
+
+    if (this._children.length === 0 && !this._destroying) {
+      this._fragmentView = null;
+      this._fragmentViewUpdateId = -1;
+      this._fragment.dispose();
     }
   }
 
@@ -425,18 +435,27 @@ export class RetainedContainer extends Container {
 
     const viewReadVersion = builder._viewReadVersion;
 
-    for (let index = 0; index < this._children.length; index++) {
-      // In-bounds: index < length.
-      this._children[index]!.collect(builder, index);
+    try {
+      for (let index = 0; index < this._children.length; index++) {
+        // In-bounds: index < length.
+        this._children[index]!.collect(builder, index);
+      }
+    } catch (error) {
+      // The previous capture is already stale (this frame failed its key), so
+      // a failed collect must not leave it holding the old subtree.
+      this._releaseCapture();
+
+      throw error;
     }
 
     if (__DEV__) {
       this._trackRetention(invalidated);
     }
 
+    this._fragmentView = null;
+    this._fragmentViewUpdateId = -1;
+
     if (!suppressCapture) {
-      this._fragmentView = builder._viewReadVersion === viewReadVersion ? null : view;
-      this._fragmentViewUpdateId = view.updateId;
       this._fragment.capture(
         this._contentRevision,
         this._structureRevision,
@@ -444,7 +463,16 @@ export class RetainedContainer extends Container {
         builder._peekCurrentScopeEntries(),
         builder._peekCurrentScopeEntryCount(),
       );
+      this._fragmentView = builder._viewReadVersion === viewReadVersion ? null : view;
+      this._fragmentViewUpdateId = view.updateId;
     }
+  }
+
+  /** Drop the capture and its view key; pooled records and the GPU bundle stay for reuse. */
+  private _releaseCapture(): void {
+    this._fragment.invalidate();
+    this._fragmentView = null;
+    this._fragmentViewUpdateId = -1;
   }
 
   /**
@@ -501,18 +529,32 @@ export class RetainedContainer extends Container {
     }
 
     this._destroying = true;
+    let errors: unknown[] | undefined;
 
     try {
-      // dispose(): invalidates AND releases the retained GPU bundle.
-      this._fragment.dispose();
+      // Enter the shared lifetime phase before any GPU disposal callback can
+      // try to reattach this group. Keep aggregate state until unlink finishes.
+      try {
+        super.destroy();
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
+
+      try {
+        // dispose(): invalidates AND releases the retained GPU bundle.
+        this._fragment.dispose();
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
+
+      this._fragmentView = null;
+
       this._groupAggregate.destroy();
       this._renderGroupAggregate?.destroy();
       this._renderGroupAggregate = null;
       this._liveBoundsChildren.length = 0;
       this._escapedBranches.clear();
       this._backdropEscapedChildren.clear();
-
-      super.destroy();
     } finally {
       this._destroying = false;
 
@@ -520,6 +562,10 @@ export class RetainedContainer extends Container {
       if (this.destroyed) {
         this._dirtyIndex().releaseConsumer();
       }
+    }
+
+    if (errors !== undefined) {
+      throw errors[0];
     }
   }
 

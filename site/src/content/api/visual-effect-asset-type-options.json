@@ -1,0 +1,75 @@
+{
+  "title": "VisualEffectAssetTypeOptions",
+  "description": "Loader options for VisualEffectAssetType.",
+  "symbol": "VisualEffectAssetTypeOptions",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Loader options for VisualEffectAssetType."
+      ],
+      "importLine": "import { VisualEffectAssetTypeOptions } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "migrate",
+          "signature": "migrate?: VisualEffectMigration",
+          "signatureTokens": [
+            {
+              "text": "migrate",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "VisualEffectMigration",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Without a migration, documents of any version other than 1 or 2 fail to load."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/composition/VisualEffectAssetType.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/VisualEffectAssetType.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/composition/VisualEffectAssetType.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/VisualEffectAssetType.ts"
+}

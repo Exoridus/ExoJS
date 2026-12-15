@@ -5,7 +5,7 @@ import { arch, cpus, platform, release, totalmem } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../../scripts/ci/browser-profiles.ts';
+import { graphicsBrowserArguments, type GraphicsBrowserProfile, parseGraphicsBrowserProfile } from './browserProfile.ts';
 import { graphicsWorkloads } from './graphicsWorkloads.ts';
 
 interface Variant {
@@ -28,6 +28,7 @@ let warmup = 20;
 let repeats = 1;
 let output = resolve('test/perf/rendering/evidence/graphics-evolution-2026-12-03');
 let executable = process.env['EXOJS_GRAPHICS_BROWSER_EXECUTABLE'];
+let browserProfile: GraphicsBrowserProfile = 'ci';
 const harnessRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 for (let index = 0; index < args.length; index++) {
@@ -83,6 +84,9 @@ for (let index = 0; index < args.length; index++) {
       break;
     case '--browser':
       executable = resolve(value);
+      break;
+    case '--browser-profile':
+      browserProfile = parseGraphicsBrowserProfile(value);
       break;
     default:
       throw new Error(`Unknown option ${flag}`);
@@ -235,6 +239,7 @@ for (const [modeIndex, mode] of modes.entries()) {
               env: {
                 ...process.env,
                 ...(executable === undefined ? {} : { EXOJS_GRAPHICS_BROWSER_EXECUTABLE: executable }),
+                EXOJS_GRAPHICS_BROWSER_PROFILE: browserProfile,
                 EXOJS_GRAPHICS_BENCH_MODE: mode,
                 EXOJS_GRAPHICS_BENCH_WORKLOAD: workload,
                 EXOJS_GRAPHICS_BENCH_REPRESENTATION: variant.representation,
@@ -263,6 +268,17 @@ for (const [modeIndex, mode] of modes.entries()) {
           }
 
           const measured = JSON.parse(line.slice(marker.length)) as Record<string, unknown>;
+          const browserArguments = graphicsBrowserArguments(backend, browserProfile);
+
+          if (
+            measured['browserProfile'] !== browserProfile ||
+            JSON.stringify(measured['browserArguments']) !== JSON.stringify(browserArguments)
+          ) {
+            writeFileSync(join(output, `${id}.failure.log`), log);
+
+            throw new Error(`Browser profile or launch arguments disagreed between driver and measured checkout for ${id}.`);
+          }
+
           const provenance = {
             id,
             label: variant.label,
@@ -281,7 +297,8 @@ for (const [modeIndex, mode] of modes.entries()) {
             },
             browserExecutable: executable === undefined ? null : basename(executable),
             browserExecutableSha256: browserSha256,
-            browserArguments: backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS,
+            browserProfile,
+            browserArguments,
             lockfileSha256: createHash('sha256')
               .update(readFileSync(join(variant.checkout, 'pnpm-lock.yaml')))
               .digest('hex'),

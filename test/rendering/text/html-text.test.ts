@@ -450,3 +450,34 @@ describe('HTMLText render lifecycle', () => {
     expect(destroySpy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('HTMLText teardown', () => {
+  test('keeps its texture live for component teardown, releases it even when one throws, and ignores a second destroy', async () => {
+    const { Component } = await import('#core/Component');
+
+    class FailingTeardown extends Component {
+      protected override onDestroy(): void {
+        throw new Error('teardown failed');
+      }
+    }
+
+    const label = new HTMLText('<b>hi</b>');
+    const texture = (label as unknown as { _texture: Texture })._texture;
+    let liveDuringTeardown: boolean | null = null;
+    label.addComponent(
+      new (class extends Component {
+        protected override onDestroy(): void {
+          liveDuringTeardown = !texture.destroyed;
+        }
+      })(),
+    );
+    label.addComponent(new FailingTeardown());
+
+    expect(() => label.destroy()).toThrow('teardown failed');
+    expect(label.destroyed).toBe(true);
+    expect(liveDuringTeardown).toBe(true);
+    expect(texture.destroyed).toBe(true);
+    expect(() => label.destroy()).not.toThrow();
+    await flushAsync();
+  });
+});

@@ -64,11 +64,15 @@ interface ExtensionPackage {
   tsconfig: string;
   /** Substring every emitted symbol's source path must contain. */
   sourceMarker: string;
+  /** Re-exports whose canonical reference page already belongs to an earlier surface. */
+  excludeSymbols?: readonly string[];
+  /** Distinct title for an optional surface's aggregate functions/constants page. */
+  functionsTitle?: string;
 }
 
 const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
   {
-    importPath: '@codexo/exojs/particles',
+    importPath: '@codexo/exojs/vfx',
     subsystem: 'particles',
     entryPoint: 'packages/exojs-particles/src/index.ts',
     tsconfig: 'packages/exojs-particles/tsconfig.json',
@@ -96,6 +100,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-tiled/src/',
   },
   {
+    importPath: '@codexo/exojs-tiled/xml',
+    subsystem: 'tiled',
+    entryPoint: 'packages/exojs-tiled/src/xml.ts',
+    tsconfig: 'packages/exojs-tiled/tsconfig.json',
+    sourceMarker: 'packages/exojs-tiled/src/',
+  },
+  {
     importPath: '@codexo/exojs/physics',
     subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/index.ts',
@@ -106,6 +117,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     importPath: '@codexo/exojs-aseprite',
     subsystem: 'aseprite',
     entryPoint: 'packages/exojs-aseprite/src/index.ts',
+    tsconfig: 'packages/exojs-aseprite/tsconfig.json',
+    sourceMarker: 'packages/exojs-aseprite/src/',
+  },
+  {
+    importPath: '@codexo/exojs-aseprite/binary',
+    subsystem: 'aseprite',
+    entryPoint: 'packages/exojs-aseprite/src/binary.ts',
     tsconfig: 'packages/exojs-aseprite/tsconfig.json',
     sourceMarker: 'packages/exojs-aseprite/src/',
   },
@@ -129,6 +147,75 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     entryPoint: 'packages/exojs-pathfinding/src/index.ts',
     tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
     sourceMarker: 'packages/exojs-pathfinding/src/',
+  },
+  {
+    importPath: '@codexo/exojs/spatial',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/',
+  },
+  {
+    importPath: '@codexo/exojs/spatial/gpu',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/gpu.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/gpuSpatialVisibility.ts',
+  },
+  {
+    importPath: '@codexo/exojs/spatial/gltf',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/gltf/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/gltf/',
+    functionsTitle: 'Spatial glTF Functions',
+  },
+  {
+    importPath: '@codexo/exojs/spatial/pbr',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/pbr/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/pbr/',
+    functionsTitle: 'Spatial PBR Functions',
+  },
+  {
+    importPath: '@codexo/exojs/spatial/animation',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/animation/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    // This public surface includes both animation and deformation resources.
+    sourceMarker: 'packages/exojs-spatial/src/',
+    excludeSymbols: ['QuaternionAnimationOptions', 'QuaternionAnimationSource', 'QuaternionKey', 'SpatialAnimationTarget'],
+    functionsTitle: 'Spatial Animation Functions',
+  },
+  {
+    importPath: '@codexo/exojs/spatial/gltf/formats',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/gltf/formats.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/gltf/',
+    functionsTitle: 'Spatial glTF Formats Functions',
+  },
+  {
+    importPath: '@codexo/exojs/spatial/lighting',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/lighting/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/lighting/',
+  },
+  {
+    importPath: '@codexo/exojs/vfx',
+    subsystem: 'vfx',
+    entryPoint: 'packages/exojs-vfx/src/index.ts',
+    tsconfig: 'packages/exojs-vfx/tsconfig.json',
+    sourceMarker: 'packages/exojs-vfx/src/',
+  },
+  {
+    importPath: '@codexo/exojs/vfx/lighting',
+    subsystem: 'vfx',
+    entryPoint: 'packages/exojs-vfx/src/lighting/index.ts',
+    tsconfig: 'packages/exojs-vfx/tsconfig.json',
+    sourceMarker: 'packages/exojs-vfx/src/lighting/',
   },
   {
     importPath: '@codexo/exojs/skeleton',
@@ -1108,7 +1195,8 @@ const build = async (): Promise<void> => {
     const project = await convertEntryPoints([pkg.entryPoint], pkg.tsconfig);
     const namespaces = new Map<string, DeclarationReflection>(collectNamespaces(project).map((ns: DeclarationReflection) => [ns.name, ns]));
     let count = 0;
-    const documentable = collectSymbols(project);
+    const excluded = new Set(pkg.excludeSymbols);
+    const documentable = collectSymbols(project).filter(reflection => !excluded.has(reflection.name));
     const names = new Set<string>(documentable.map((r: DeclarationReflection) => r.name));
 
     for (const reflection of documentable) {
@@ -1127,7 +1215,8 @@ const build = async (): Promise<void> => {
     // The package's own free functions/variables (packages re-export core,
     // so filter to this package's source and drop merge-partner names).
     const ownExtras = collectExtras(project).filter(
-      (e: DeclarationReflection) => !names.has(e.name) && normalizePath(e.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker),
+      (e: DeclarationReflection) =>
+        !names.has(e.name) && !excluded.has(e.name) && normalizePath(e.sources?.[0]?.fileName ?? '').includes(pkg.sourceMarker),
     );
     const objectVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length > 0);
     const simpleVars = ownExtras.filter((e: DeclarationReflection) => isVariable(e.kind) && objectLiteralMembers(e.type).length === 0);
@@ -1139,7 +1228,14 @@ const build = async (): Promise<void> => {
       }
     }
 
-    const pageSymbol = `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)} Functions`;
+    const section = pkg.importPath.endsWith('/binary')
+      ? ' Binary'
+      : pkg.importPath.endsWith('/xml')
+        ? ' XML'
+        : pkg.importPath.endsWith('/gpu')
+          ? ' GPU'
+          : '';
+    const pageSymbol = pkg.functionsTitle ?? `${pkg.subsystem[0].toUpperCase()}${pkg.subsystem.slice(1)}${section} Functions`;
 
     if (emitFunctionsPage(functions, simpleVars, pkg.importPath, pkg.subsystem, pageSymbol, usedSlugs)) {
       count += 1;

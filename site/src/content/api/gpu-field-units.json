@@ -1,0 +1,79 @@
+{
+  "title": "GpuFieldUnits",
+  "description": "Numeric units of the stored samples; never a color-space conversion.",
+  "symbol": "GpuFieldUnits",
+  "kind": "type",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Numeric units of the stored samples; never a color-space conversion."
+      ],
+      "importLine": "import { GpuFieldUnits } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "GpuFieldUnits",
+          "signature": "\"domain\" | \"domain-per-second\" | \"scalar\"",
+          "signatureTokens": [
+            {
+              "text": "\"domain\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"domain-per-second\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"scalar\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/GpuField.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/GpuField.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/GpuField.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/GpuField.ts"
+}

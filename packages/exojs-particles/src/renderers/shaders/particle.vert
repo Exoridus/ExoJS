@@ -12,6 +12,7 @@ layout(location = 5) in vec2 a_uvMax;            // bottom-right UV (u, v) — p
 
 uniform mat3 u_projection;
 uniform mat3 u_systemTransform;
+uniform vec4 u_systemTint; // Linear RGB, straight alpha; independent of particle storage.
 uniform vec4 u_localBounds;                      // left, top, right, bottom (system.vertices)
 
 out vec2 v_texcoord;
@@ -44,6 +45,7 @@ void main(void) {
 
     // a_color.rgb is the authored sRGB tint byte-for-byte, not yet decoded;
     // decode it to linear before it is premultiplied and interpolated.
-    vec3 linearTint = srgbToLinear(a_color.rgb);
-    v_color = vec4(linearTint * a_color.a, a_color.a);
+    vec3 linearTint = srgbToLinear(a_color.rgb) * u_systemTint.rgb;
+    float alpha = a_color.a * u_systemTint.a;
+    v_color = vec4(linearTint * alpha, alpha);
 }

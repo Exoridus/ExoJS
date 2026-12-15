@@ -38,7 +38,7 @@ describe('local validation policy', () => {
       file,
     ]);
 
-    expect(selected.map(lane => lane.id)).toEqual(['unit', 'webgl', 'webgpu', 'bench', 'smoke']);
+    expect(selected.map(lane => lane.id)).toEqual(['unit', 'webgl', 'webgpu', 'lighting-visual', 'bench', 'smoke']);
   });
 
   it.each(['vitest.config.ts', 'unexpected/new.kind', 'src/rendering/DefinitelyDeleted.ts', 'packages/exojs-build/src/shaderPlugin.ts'])(
@@ -47,7 +47,7 @@ describe('local validation policy', () => {
       const options = { ...parseLocalLaneOptions(['--tests-only', '--base', 'HEAD']), prePush: true };
       const selected = selectLocalLanes(effectiveLanes(selectAreas([file])), options, [file]);
 
-      expect(selected.map(lane => lane.id)).toEqual(expect.arrayContaining(['unit', 'webgl', 'webgpu', 'smoke']));
+      expect(selected.map(lane => lane.id)).toEqual(expect.arrayContaining(['unit', 'webgl', 'webgpu', 'lighting-visual', 'smoke']));
       expect(selected.find(lane => lane.id === 'unit')!.run).toContain('--full');
     },
   );
@@ -59,7 +59,9 @@ describe('local validation policy', () => {
       const options = { ...parseLocalLaneOptions(['--tests-only', ...flags]), prePush: true };
       const selected = selectLocalLanes(effectiveLanes(selectAreas([file])), options, [file]);
 
-      expect(selected.map(lane => lane.id)).toEqual(expect.arrayContaining(['unit', 'webgl', 'webgpu', 'bench', 'smoke']));
+      expect(selected.map(lane => lane.id)).toEqual(
+        expect.arrayContaining(['unit', 'webgl', 'webgpu', 'lighting-visual', 'bench', 'smoke']),
+      );
       expect(selected.find(lane => lane.id === 'unit')!.run).toContain('--full');
     },
   );
@@ -112,6 +114,7 @@ describe('local validation policy', () => {
     const lanes = lanesFor('src/rendering/sprite/Sprite.ts');
     const webgl = lanes.find(lane => lane.id === 'webgl')!.run;
     const webgpu = lanes.find(lane => lane.id === 'webgpu')!.run;
+    const lighting = lanes.find(lane => lane.id === 'lighting-visual')!.run;
 
     expect(webgl.match(/affected-plan\.ts/g)).toHaveLength(4);
     expect([...webgl.matchAll(/--project="([^"]+)"/g)].map(match => match[1])).toEqual([
@@ -123,6 +126,12 @@ describe('local validation policy', () => {
     expect(webgpu.match(/affected-plan\.ts/g)).toHaveLength(2);
     expect(webgpu.split(' && ')[0]).toContain('--no-file-parallelism');
     expect(webgpu.split(' && ')[1]).toContain('--project="browser-webgpu-media"');
+    expect(lighting.match(/affected-plan\.ts/g)).toHaveLength(3);
+    expect([...lighting.matchAll(/--project="([^"]+)"/g)].map(match => match[1])).toEqual([
+      'browser-webgl-lighting-visual',
+      'browser-webgpu-lighting-visual',
+      'browser-webgpu-radiance-visual',
+    ]);
     expect(lanes.find(lane => lane.id === 'unit')!.run).toContain('pnpm test:alloc');
   });
 
@@ -147,7 +156,7 @@ describe('local validation policy', () => {
       const lanes = lanesFor(file);
 
       for (const lane of lanes.filter(
-        candidate => candidate.id === 'unit' || ['webgl', 'webgpu', 'audio', 'tilemap'].includes(candidate.id),
+        candidate => candidate.id === 'unit' || ['webgl', 'webgpu', 'lighting-visual', 'audio', 'tilemap'].includes(candidate.id),
       )) {
         expect(lane.run).toContain('affected-plan.ts');
         expect(lane.run).toContain('--full');
@@ -199,11 +208,11 @@ describe('local validation policy', () => {
     }
 
     const rendering = selectLocalPolicy(['src/rendering/Renderer.ts']);
-    expect(rendering.browser).toEqual(['webgl', 'webgpu']);
+    expect(rendering.browser).toEqual(['webgl', 'webgpu', 'lighting-visual']);
     expect(rendering.unitProjects).toContain('rendering-perf');
     expect(rendering.allocation).toBe(true);
     expect(rendering.smoke).toBe(true);
-    expect(selectLocalPolicy(['src/math/Matrix.ts']).browser).toEqual(['webgl', 'webgpu']);
+    expect(selectLocalPolicy(['src/math/Matrix.ts']).browser).toEqual(['webgl', 'webgpu', 'lighting-visual']);
   });
 
   it.each(['src/audio/rampGain.ts', 'test/audio/browser/gain-hold.audio.test.ts'])(
@@ -248,8 +257,14 @@ describe('local validation policy', () => {
     expect(pathfinding.needsDist).toBe(false);
 
     const particles = selectLocalPolicy(['packages/exojs-particles/src/ParticleSystem.ts']);
-    expect(particles.browser).toEqual(['webgl', 'webgpu']);
+    expect(particles.browser).toEqual(['webgl', 'webgpu', 'lighting-visual']);
     expect(particles.bench).toBe(true);
+
+    const vfx = selectLocalPolicy(['packages/exojs-vfx/src/GpuField.ts']);
+    expect(vfx.packageTypechecks).toContain('@codexo/exojs-module-vfx');
+    expect(vfx.browser).toEqual(['webgl', 'webgpu', 'lighting-visual']);
+    expect(vfx.smoke).toBe(true);
+    expect(vfx.needsDist).toBe(true);
 
     const audio = selectLocalPolicy(['packages/exojs-audio-fx/src/AudioFx.ts']);
     expect(audio.browser).toEqual(['audio']);
@@ -275,13 +290,33 @@ describe('local validation policy', () => {
     expect(policy.smoke).toBe(true);
   });
 
+  it.each(['examples/shared/advanced-lighting.ts', 'examples/shared/radiance-showcase.ts', 'examples/shared/runtime.ts'])(
+    'keeps native captures in local validation for their direct example input %s',
+    file => {
+      const policy = selectLocalPolicy([file]);
+      expect(policy.browser).toEqual(['webgl', 'webgpu', 'lighting-visual']);
+      expect(lanesFor(file).find(lane => lane.id === 'lighting-visual')?.affectedProjects).toEqual([
+        'browser-webgl-lighting-visual',
+        'browser-webgpu-lighting-visual',
+        'browser-webgpu-radiance-visual',
+      ]);
+    },
+  );
+
   it('runs narrow local tests while CI retains the full affected matrix', () => {
     const input = lanesFor('src/input/gamepadMappings.ts');
     expect(input.map(lane => lane.id)).toEqual(['unit']);
     expect(input[0]?.run).toContain('--project="exojs*"');
     expect(input[0]?.run).not.toContain('test:alloc');
     expect(lanesFor('README.md')[0]?.run).toContain('test/site');
-    expect(lanesFor('src/rendering/Renderer.ts').map(lane => lane.id)).toEqual(['unit', 'webgl', 'webgpu', 'bench', 'smoke']);
+    expect(lanesFor('src/rendering/Renderer.ts').map(lane => lane.id)).toEqual([
+      'unit',
+      'webgl',
+      'webgpu',
+      'lighting-visual',
+      'bench',
+      'smoke',
+    ]);
     expect(lanesFor('packages/exojs-pathfinding/src/Grid.ts').map(lane => lane.id)).toEqual(['unit']);
     expect(lanesFor('packages/exojs-audio-fx/src/AudioFx.ts').map(lane => lane.id)).toEqual(['unit', 'audio']);
     expect(lanesFor('vitest.config.ts').find(lane => lane.id === 'unit')?.run).toContain('--full');
@@ -365,6 +400,7 @@ describe('CI tooling scope', () => {
     'scripts/ci/file-progress-reporter.ts',
     'scripts/ci/verify-esm-importmap.ts',
     'scripts/ci/bundle-size-summary.ts',
+    'scripts/ci/trust.ts',
     'scripts/ci/brand-new-script.ts',
     'scripts/qualification/brand-new-script.ts',
     'scripts/lib/output.ts',
@@ -389,7 +425,7 @@ describe('CI tooling scope', () => {
   it('adds engine checks when tooling is combined with an engine change, never dropping either', () => {
     const policy = selectLocalPolicy(['scripts/ci/gates.ts', 'src/rendering/Renderer.ts']);
 
-    expect(policy.browser).toEqual(expect.arrayContaining(['webgl', 'webgpu']));
+    expect(policy.browser).toEqual(expect.arrayContaining(['webgl', 'webgpu', 'lighting-visual']));
     expect(policy.unitFilter).toBeUndefined();
     expect(policy.nodeTests).toBe(true);
     expect(policy.gates).toEqual(expect.arrayContaining(['typecheck:scripts', 'typecheck', 'docs:api:check']));

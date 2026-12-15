@@ -1,0 +1,58 @@
+{
+  "title": "Spatial glTF Formats Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/spatial/gltf/formats.",
+  "symbol": "Spatial glTF Formats Functions",
+  "kind": "namespace",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/gltf/formats",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/spatial/gltf/formats. Import any of them directly, for example `import { gltfImport } from '@codexo/exojs/spatial/gltf/formats'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "constants",
+      "title": "Constants",
+      "members": [
+        {
+          "name": "gltfImport",
+          "signature": "gltfImport: AssetImportFormat",
+          "signatureTokens": [
+            {
+              "text": "gltfImport",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetImportFormat",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "glTF/GLB descriptors narrow model and instance helpers to authored, unambiguous names."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}

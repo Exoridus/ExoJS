@@ -1,16 +1,16 @@
 {
   "title": "TrailParticles",
-  "description": "A motion trail behind every particle: each one drags a strip through the positions it recently occupied, and all of them are drawn in a single non-instanced draw. Where `RibbonParticles` connects the particles of one system into one band, this connects each particle to its own past - the shape a swarm of sparks, tracer rounds or comet debris wants, where every element needs its own streak. Layout of the per-vertex buffer build fills (20 bytes, 3 attributes): ``` a_position f32x2 (offset 0, 8 bytes) strip vertex (system-local) a_texcoord f32x2 (offset 8, 8 bytes) u along the trail, v across it a_color u8x4 (offset 16, 4 bytes) RGBA tint, alpha faded by age ``` **History is recorded on the particle's own clock.** A position is appended to a particle's ring buffer once its age has advanced by TrailParticlesOptions.interval, so a trail covers the same span of travel whatever the frame rate; the live position is always drawn as the head, which keeps the strip attached to the particle between two samples. **One instance per system.** The history is per-particle state carried across frames and addressed by simulation slot, so two systems sharing one instance would overwrite each other's trails. **The strips are built on the CPU**, so this mode is not GPU-eligible and a system using it stays on the CPU simulation path (observable through `ParticleSystem.gpuMode`). That is also what lets the history survive a death: CPU-mode slots are dense and compaction copies survivors forward stably, which is what build re-aligns the history rows against. It tracks each particle across slot reuse, so a replacement starts a new trail. An update module that rewrites a live particle's lifetime also restarts its trail.",
+  "description": "A motion trail behind every particle: each one drags a strip through the positions it recently occupied, and all of them are drawn in a single non-instanced draw. Where `RibbonParticles` connects the particles of one system into one band, this connects each particle to its own past - the shape a swarm of sparks, tracer rounds or comet debris wants, where every element needs its own streak. Layout of the per-vertex buffer build fills (20 bytes, 3 attributes): ``` a_position f32x2 (offset 0, 8 bytes) strip vertex (simulation space) a_texcoord f32x2 (offset 8, 8 bytes) u along the trail, v across it a_color u8x4 (offset 16, 4 bytes) RGBA tint, alpha faded by age ``` **History is recorded on the particle's own clock.** Interval sampling keeps observed positions; optional `distance` sampling interpolates each observed segment onto a distance grid. Neither invents curvature between updates. `duration` clips the tail by time. The live position remains attached between samples; bounded miters avoid spikes at acute turns and reversals. Widths are in simulation units and follow camera scaling, rather than screen pixels. History is observed when the system is rendered. Applications that need to sample moving attachments independently of visibility should use SweptTrail. **One instance per system.** The history is per-particle state carried across frames and addressed by simulation slot, so two systems sharing one instance would overwrite each other's trails. **The strips are built on the CPU**, so this mode is not GPU-eligible and a system using it stays on the CPU simulation path (observable through `ParticleSystem.gpuMode`). That is also what lets the history survive a death: CPU-mode slots are dense and compaction copies survivors forward stably, which is what build re-aligns the history rows against. It tracks each particle across slot reuse, so a replacement starts a new trail. An update module that rewrites a live particle's lifetime also restarts its trail.",
   "symbol": "TrailParticles",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 15,
   "counts": {
     "constructors": 1,
     "methods": 5,
-    "properties": 8,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -22,12 +22,13 @@
         "A motion trail behind every particle: each one drags a strip through the positions it recently occupied, and all of them are drawn in a single non-instanced draw.",
         "Where `RibbonParticles` connects the particles of one system into one band, this connects each particle to its own past - the shape a swarm of sparks, tracer rounds or comet debris wants, where every element needs its own streak.",
         "Layout of the per-vertex buffer build fills (20 bytes, 3 attributes):",
-        "``` a_position f32x2 (offset 0, 8 bytes) strip vertex (system-local) a_texcoord f32x2 (offset 8, 8 bytes) u along the trail, v across it a_color u8x4 (offset 16, 4 bytes) RGBA tint, alpha faded by age ```",
-        "**History is recorded on the particle's own clock.** A position is appended to a particle's ring buffer once its age has advanced by TrailParticlesOptions.interval, so a trail covers the same span of travel whatever the frame rate; the live position is always drawn as the head, which keeps the strip attached to the particle between two samples.",
+        "``` a_position f32x2 (offset 0, 8 bytes) strip vertex (simulation space) a_texcoord f32x2 (offset 8, 8 bytes) u along the trail, v across it a_color u8x4 (offset 16, 4 bytes) RGBA tint, alpha faded by age ```",
+        "**History is recorded on the particle's own clock.** Interval sampling keeps observed positions; optional `distance` sampling interpolates each observed segment onto a distance grid. Neither invents curvature between updates. `duration` clips the tail by time. The live position remains attached between samples; bounded miters avoid spikes at acute turns and reversals. Widths are in simulation units and follow camera scaling, rather than screen pixels.",
+        "History is observed when the system is rendered. Applications that need to sample moving attachments independently of visibility should use SweptTrail.",
         "**One instance per system.** The history is per-particle state carried across frames and addressed by simulation slot, so two systems sharing one instance would overwrite each other's trails.",
         "**The strips are built on the CPU**, so this mode is not GPU-eligible and a system using it stays on the CPU simulation path (observable through `ParticleSystem.gpuMode`). That is also what lets the history survive a death: CPU-mode slots are dense and compaction copies survivors forward stably, which is what build re-aligns the history rows against. It tracks each particle across slot reuse, so a replacement starts a new trail. An update module that rewrites a live particle's lifetime also restarts its trail."
       ],
-      "importLine": "import { TrailParticles } from '@codexo/exojs/particles'",
+      "importLine": "import { TrailParticles } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -426,6 +427,27 @@
           "description": "Draw model. true issues an instanced draw, false a plain draw over the built vertex buffer. Declared here because a layout carries topology but has no instancing concept."
         },
         {
+          "name": "uvOffset",
+          "signature": "uvOffset: number",
+          "signatureTokens": [
+            {
+              "text": "uvOffset",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Texture phase in repetitions, read on each build."
+        },
+        {
           "name": "vertexGeometry",
           "signature": "vertexGeometry: Geometry | null",
           "signatureTokens": [
@@ -515,7 +537,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "WebGl2Shader pair plus uniforms/textures for this mode."
+          "description": "Shader pair and textures for this mode. Native modes consume a draw-wide tint in linear RGB with straight alpha: GLSL offers u_systemTint; WGSL appends a vec4<f32> at byte 176 after the original projection/transform/flags/bounds prefix. Custom shaders that use only the original 176 bytes remain compatible. A custom shader opts into tint by consuming this field and applying its alpha once when associating color, before ordinary premultiplied-alpha blending."
         }
       ],
       "paragraphs": [],

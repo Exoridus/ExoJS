@@ -68,6 +68,19 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
     outcome: 'TEST',
     evidence: [{ file: 'packages/exojs-skeleton/test/skeleton.test.ts', includes: 'slot colors tint' }],
   },
+  'exojs-spatial': {
+    outcome: 'CHANGE',
+    evidence: [
+      {
+        file: 'packages/exojs-spatial/test/spatial-geometry.test.ts',
+        includes: 'converts sRGB straight RGBA to linear premultiplied bytes',
+      },
+      {
+        file: 'packages/exojs-spatial/test/browser/_rendererContracts.ts',
+        includes: 'linear alpha, native numeric textures and texture-array changes use the correct sample interpretation',
+      },
+    ],
+  },
   'exojs-physics': {
     outcome: 'TEST',
     evidence: [{ file: 'packages/exojs-physics/test/debug.test.ts', includes: 'PhysicsDebugDraw colours' }],
@@ -79,6 +92,16 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
   'exojs-tiled': { outcome: 'CHANGE', evidence: [{ file: 'packages/exojs-tiled/test/TiledMap.test.ts', includes: 'parseTiledColor' }] },
   'exojs-tilemap': { outcome: 'CHANGE', evidence: [{ file: 'packages/exojs-tilemap/test/color-contract.test.ts', includes: 'describe(' }] },
   'exojs-tilemap-physics': { outcome: 'NONE', evidence: [] },
+  'exojs-vfx': {
+    outcome: 'TEST',
+    evidence: [
+      { file: 'test/rendering/browser/_vfxFieldSuite.ts', includes: 'refraction preserves HDR/PMA and world-unit offsets' },
+      {
+        file: 'test/rendering/browser/_vfxFieldSuite.ts',
+        includes: 'preserves straight chromatic color under varying premultiplied coverage',
+      },
+    ],
+  },
 };
 
 /** Anything of the image-colour surface: a package that names one of these is not independent of the pipeline. */

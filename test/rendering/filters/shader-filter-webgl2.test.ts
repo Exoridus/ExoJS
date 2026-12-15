@@ -166,6 +166,7 @@ const makeWebGl2Backend = (glOverride?: WebGL2RenderingContext): RenderBackend &
   const stats = createRenderStats();
   const gl = glOverride ?? makeGlMock();
   const onContextLost = new Signal();
+  const onDestroy = new Signal();
 
   const bindShader = vi.fn();
   const setBlendMode = vi.fn();
@@ -180,6 +181,7 @@ const makeWebGl2Backend = (glOverride?: WebGL2RenderingContext): RenderBackend &
   const backend = {
     backendType: RenderBackendType.WebGl2,
     onContextLost,
+    _onDestroy: onDestroy,
     stats,
     context: gl,
     get renderTarget() {
@@ -234,6 +236,8 @@ const makeWebGl2Backend = (glOverride?: WebGL2RenderingContext): RenderBackend &
       return this;
     },
     destroy() {
+      onDestroy.dispatch();
+      onDestroy.destroy();
       onContextLost.destroy();
       root.destroy();
     },
@@ -417,6 +421,34 @@ describe('ShaderFilter on WebGL2', () => {
       input.destroy();
       output.destroy();
       backend.destroy();
+    }
+  });
+
+  test('releases the destroyed backend pass and keeps the surviving backend pass', () => {
+    const first = makeWebGl2Backend();
+    const second = makeWebGl2Backend();
+    const filter = new ShaderFilter({ glsl: { fragment: minimalFragSrc } });
+    const input = new RenderTexture(8, 8);
+    const output = new RenderTexture(8, 8);
+
+    try {
+      filter.apply(first, input, output);
+      filter.apply(second, input, output);
+      first.destroy();
+
+      expect(first.context.deleteProgram).toHaveBeenCalledOnce();
+      expect(first.context.deleteBuffer).toHaveBeenCalledOnce();
+      expect(first.context.deleteVertexArray).toHaveBeenCalledOnce();
+      expect(second.context.deleteProgram).not.toHaveBeenCalled();
+      filter.apply(second, input, output);
+      expect(second.context.createProgram).toHaveBeenCalledOnce();
+      expect(second.context.drawArrays).toHaveBeenCalledTimes(2);
+    } finally {
+      filter.destroy();
+      first.destroy();
+      second.destroy();
+      input.destroy();
+      output.destroy();
     }
   });
 

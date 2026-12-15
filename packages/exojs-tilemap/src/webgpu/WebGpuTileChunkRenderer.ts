@@ -201,6 +201,7 @@ export class WebGpuTileChunkRenderer extends AbstractWebGpuRenderer<TileChunkNod
       usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
     });
     this._device.queue.writeBuffer(this._indexBuffer, 0, quadIndices.buffer, quadIndices.byteOffset, quadIndices.byteLength);
+    backend.accountant.recordBufferUpload(quadIndices.byteLength);
   }
 
   protected onDisconnect(): void {
@@ -275,7 +276,7 @@ export class WebGpuTileChunkRenderer extends AbstractWebGpuRenderer<TileChunkNod
     }
 
     const blendMode = node.blendMode;
-    const tintRgba = node.tint.toRgba8();
+    const tintRgba = node.getRenderTint().toRgba8();
 
     const command = backend.activeDrawCommand;
     const nodeIndex = command !== null ? command.nodeIndex : backend.pushTransform(node);
@@ -478,6 +479,7 @@ export class WebGpuTileChunkRenderer extends AbstractWebGpuRenderer<TileChunkNod
         this._projectionData.byteOffset,
         this._projectionData.byteLength,
       );
+      backend.accountant.recordBufferUpload(this._projectionData.byteLength);
     }
 
     // A flush whose quads are entirely clipped away by the mask draws nothing,
@@ -494,6 +496,7 @@ export class WebGpuTileChunkRenderer extends AbstractWebGpuRenderer<TileChunkNod
         const instanceByteOffset = this._instancePassBytes;
 
         device.queue.writeBuffer(instanceBuffer, instanceByteOffset, this._instanceData, 0, flushBytes);
+        backend.accountant.recordBufferUpload(flushBytes);
 
         const storage = backend.getTransformStorageBuffer(this._maxNodeIndex + 1);
         const transformBindGroup = this._getOrCreateTransformBindGroup(device, uniformBuffer, storage.buffer);
@@ -805,6 +808,7 @@ export class WebGpuTileChunkRenderer extends AbstractWebGpuRenderer<TileChunkNod
       bundle.uboViewUpdateId = view.updateId;
       bundle.uboWritten = true;
       device.queue.writeBuffer(bundle.uniformBuffer!, 0, bundle.uboData.buffer, bundle.uboData.byteOffset, retainedGroupUniformBytes);
+      backend.accountant.recordBufferUpload(retainedGroupUniformBytes);
     }
 
     const active = coordinator.acquirePass();

@@ -1,0 +1,206 @@
+---
+title: 'Native spatial rendering'
+description: 'Build native 3D worlds, HD-2D games and embedded object views with the optional spatial subpath.'
+---
+
+import ExamplePreview from '../../../components/ExamplePreview.astro';
+
+# Native spatial rendering
+
+`@codexo/exojs/spatial` adds a native spatial scene graph, indexed geometry, persistent instancing, cameras and lighting to the existing ExoJS application. It runs on the application's own WebGL2 or WebGPU backend. It does not create another canvas, GPU device or embedded rendering engine.
+
+Import spatial classes from the optional subpath. Existing `Sprite`, `Container`, `Camera2D`, transforms, physics and UI keep their 2D semantics. A `Node3D` accepts spatial children; a 2D node accepts 2D children. Render textures provide explicit composition across that boundary.
+
+## A spatial world inside an ordinary Scene
+
+The world owns its nodes. Meshes borrow explicitly supplied geometry and materials. The scene below tracks the shared resources and the view, so teardown releases them with the existing scene lifecycle.
+
+```ts
+import { Application, Color, Label, type RenderingContext, Scene } from '@codexo/exojs';
+import { Camera3D, createBox3D, LitMaterial3D, Mesh3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
+
+class SpatialScene extends Scene {
+  private readonly world = this.track(new Node3D('world'));
+  private readonly camera = this.track(new Camera3D());
+  private readonly view = this.track(new SpatialView(this.world, this.camera, { present: false }));
+
+  public override init(): void {
+    this.attachComponentRoot(this.world);
+    const geometry = this.track(createBox3D(2, 2, 2));
+    const material = this.track(new LitMaterial3D({ color: 0x78bda9 }));
+    const mesh = new Mesh3D(geometry, material);
+    this.world.addChild(mesh);
+    this.camera.setOrbit(0.65, 0.4, 8, 0, 0, 0);
+    this.view.environment.sun.shadows = true;
+    this.root.addChild(this.view.display);
+    const label = new Label('Native spatial world', { fontSize: 24, fillColor: Color.white });
+    label.setPosition(24, 24);
+    this.ui.addChild(label);
+  }
+
+  public override draw(context: RenderingContext): void {
+    this.view.render(context);
+    context.render(this.root);
+  }
+}
+
+const app = new Application({
+  scenes: { SpatialScene },
+  canvas: { width: 960, height: 600, mount: document.body },
+});
+await app.start(SpatialScene);
+```
+
+`SpatialView.render()` updates its render texture. `view.display` is an ordinary native 2D Sprite that can be positioned, sized, clipped and composed in an existing interface. The normal scene UI renders after the scene draw. Alternatively, add the view as a native render pass: `execute()` renders and, when `present` is true, draws its display through the normal 2D compositor.
+
+Without explicit target dimensions, a view follows the application's screen size and pixel ratio. For an inventory preview, use `{ width: 384, height: 384, present: false, onDemand: true }`, then place its display in the UI. A caller-supplied `RenderTexture` remains caller-owned and must have a depth attachment.
+
+## Coordinates and ownership
+
+Spatial coordinates are right-handed, with +Y up and a camera looking along its local -Z axis. Quaternions and spatial Euler/orbit angles use radians. `setRotationEuler(yaw, pitch, roll)` names the Y, X and Z rotations explicitly. `Matrix4` stores column-major double-precision coefficients on the CPU. Native rendering uploads validated float records; very large or very small world coordinates still have the limits of GPU float precision.
+
+Ordinary meshes and sprites can parent other spatial nodes directly. `Node3D` is also useful as an organizational group. Reparenting preserves local transforms; preserve a desired world pose explicitly by converting through the new parent's inverse. There is no implicit dimensional conversion or universal transform.
+
+Destroying a node destroys its owned hierarchy and components. Explicitly supplied geometry, material, texture, camera and view target remain borrowed. A mesh's implicit default material is owned by that mesh. `Scene.attachComponentRoot(world)` borrows the root for component scheduling and queries; use `scene.track(world)` when the scene should also own its lifetime. Existing 2D components keep their default `SceneNode` type. Spatial components declare `Component<Node3D>` or a narrower spatial owner.
+
+`SpatialShader` is a caller-owned immutable source resource. Materials borrow it, and destroying a material only releases that material's observer. After the last use, call `shader.destroy()` or let a tracking scene destroy it; this releases shader and pipeline caches in every renderer that used it. Rendering rejects a destroyed shader. Set `material.shader` to a live replacement or `null` to restore the default shader.
+
+## Geometry, materials and sprites
+
+`Geometry3D` accepts indexed triangles, with 16-bit or 32-bit indices. The standard vertex record is 48 bytes: position3, normal3, UV2 and linear color4. Additional float attributes use explicit stride, offsets and attribute locations starting at 5; location 4 is reserved for native instance selection. `geometry.update()` publishes in-place vertex edits and recomputes bounds. Passing replacement arrays validates them before changing the geometry.
+
+The primitive factories provide boxes, quads, spheres, cylinders, toruses, crystals, terrain grids and arched bridge geometry. Reuse geometry and materials across objects. Scene preparation groups compatible meshes by geometry, shader, pass state and texture table; creating identical geometry separately prevents that reuse.
+
+`LitMaterial3D` provides hemisphere ambient illumination, one directional light, up to eight point lights, a fixed specular highlight, emissive intensity and distance fog. `UnlitMaterial3D` preserves the same texture, alpha, depth and composition contracts without spatial light evaluation. Authored packed material colors are sRGB; light colors and per-instance color multipliers are linear RGB. Native textures retain their existing color and premultiplication rules.
+
+`Sprite3D` is a spatial quad with its own 3D transform. It shares native `Texture`, `TextureRegion`, `Spritesheet`, frame clips and `RenderTexture` resources with 2D rendering. Width and height are world units, independent of atlas pixel dimensions. Billboard modes are `fixed`, `spherical` and `cylindrical` (Y-axis constrained). Fixed sprites use their spatial quaternion. Camera-facing sprites can additionally use `billboardRoll`; it rotates about the rendered quad center with a 16-bit full-turn representation. Anchor positioning occurs before camera-facing orientation.
+
+```ts
+import { Rectangle, Texture } from '@codexo/exojs';
+import { LitMaterial3D, Sprite3D } from '@codexo/exojs/spatial';
+
+const texture = new Texture('characters/traveler.png');
+await texture.loaded;
+const material = new LitMaterial3D({ transparency: 'cutout', cullMode: 'none' });
+const traveler = new Sprite3D(texture, {
+  width: 1.1, height: 1.7, billboard: 'cylindrical', material,
+});
+traveler.setTextureFrame(new Rectangle(0, 0, 32, 48));
+traveler.setPosition(0, 0, 0);
+// Keep texture and material alive while the traveler borrows them.
+```
+
+`setFrame(sheet, name)` and the existing `AnimationClip.frames()` track update UVs without changing world-unit size. Native source resizing refreshes existing texture-region coordinates. Material UV offset/scale operates inside the selected region and can mirror it; native texture flipping follows the same within-frame convention as the 2D renderer.
+
+## Persistent populations
+
+Use `InstancedMesh3D` for large populations. It is one spatial node with stable slots rather than one scene node per instance. Its local instance transforms follow the parent hierarchy; persistent GPU records contain camera-independent world transforms.
+
+```ts
+import { createBox3D, InstancedMesh3D, LitMaterial3D } from '@codexo/exojs/spatial';
+
+const geometry = createBox3D();
+const material = new LitMaterial3D({ color: 0x82c9b0 });
+const population = new InstancedMesh3D(geometry, material, { initialCapacity: 10_000 });
+const slots: number[] = [];
+for (let index = 0; index < 10_000; index++) {
+  slots.push(population.add({ position: { x: index % 100, y: 0, z: Math.floor(index / 100) } }));
+}
+population.setPositionFast(slots[15]!, 15, 2, 0);
+population.remove(slots[30]!);
+// A later add may reuse that vacant slot. Surviving slots and user IDs remain stable.
+```
+
+Dirty records are coalesced into bounded upload ranges. Camera movement changes visibility/order streams and uniforms; it does not change unchanged world-space records. Two views of the same root share graph preparation. Native renderer storage is shared when the root, backend and execution options match. An independent renderer owning the same population still observes every mutation; one renderer consuming its dirty ranges cannot hide changes from another.
+
+## Retained hierarchies and native GPU visibility
+
+Retention is automatic for ordinary mesh and sprite parents. A local transform or appearance change reconciles its affected branch. Unchanged subtrees keep their prepared entries and instance slots. Moving a parent updates the descendant world transforms without rebuilding compatible material groups. Views of the same root share this preparation, including structural insertion, removal and reparenting.
+
+Use `view.preparationMetrics` immediately after `view.render()` to inspect visited nodes, updated node world matrices, reconciled ordinary mesh entries, membership changes and synchronized groups. These node/mesh counters do not count individual instance-row updates within an explicit `InstancedMesh3D`. Preparation metrics describe the latest shared preparation, so copy needed values before another same-root view prepares; a subsequent unchanged preparation can report zero work. `view.metrics` contains uploads, draws, CPU selection-cache hits and shadow-cache hits from that view's last actual render. When an on-demand `render()` returns `false`, these metrics remain unchanged. These are work counters; measure elapsed CPU time around the desired application boundary separately.
+
+The portable CPU path retains selections per camera and lazily uses a refitted cluster hierarchy for large, suitable populations. Place spatial neighbors in nearby instance slots when practical: each cluster covers 64 slots. Fully dynamic data can select a linear scan instead of rebuilding an index for each query.
+
+For native WebGPU compute culling and indexed indirect execution, import the optional provider:
+
+```ts
+import { Camera3D, Node3D, SpatialView } from '@codexo/exojs/spatial';
+import { gpuSpatialVisibility } from '@codexo/exojs/spatial/gpu';
+
+const world = new Node3D();
+const camera = new Camera3D();
+const view = new SpatialView(world, camera, {
+  gpuVisibility: gpuSpatialVisibility,
+  // Optional workload policy; measure the crossover on your target device.
+  gpuVisibilityThreshold: 8192,
+});
+```
+
+This keeps the ordinary runtime-selected backend. WebGL2 still renders the same scene natively. The provider belongs to the view's shared renderer and creates no separate device or rendering loop. Importing only the base spatial entry omits the optional compute implementation.
+
+An explicit population's `visibility` property accepts `auto`, `cpu` or `gpu`. With a provider supplied, automatic selection defaults to 4,096 active instances per explicit population or compiled compatible group, subject to native-limit and ordering/material checks. `gpuVisibilityThreshold` changes that admission policy; it is not a measured hardware crossover. An explicit `visibility: 'gpu'` request bypasses the count threshold but still falls back when the provider, limits or ordering/material contract cannot support it. Opaque, cutout and supported weighted transparency can compact on-device. Conventionally sorted transparency and every non-null custom `SpatialShader` retain CPU selection. Opaque depth ties are not stable under atomic compaction; use meaningful depth separation or select CPU execution if a specific coplanar winner matters.
+
+GPU visibility and indirect arguments remain on the device. When `metrics.visibilityCounts === 'gpu-pending'`, CPU `visibleInstances` and `culledInstances` exclude those populations. `gpuVisibilityInstances` counts submitted candidate slots up to the population's high-water mark, including holes, for each recomputed main/shadow selection. `gpuIndirectDrawCalls` counts submitted indirect commands, including commands that may draw zero instances. Neither reports the GPU-visible population size. Use those counters, `gpuVisibilityDispatches` and `gpuVisibilityUploadedBytes` to inspect submitted work without adding a frame readback. A static compatible view can reuse the previous device selection without another compute dispatch. `visibilityCacheHits` counts retained CPU selection hits; GPU selection reuse instead appears as zero new `gpuVisibilityDispatches` for a compatible render.
+
+Instance records retain the existing 96-byte Float32 record layout. Isolated transform edits transfer only the 48-byte affine portion when appearance is unchanged; dense updates stay contiguous full-record transfers. Removing membership transfers no unchanged instance records. Partial uploads preserve the stored nonuniform scale, reflection, UVs and material attributes.
+
+<ExamplePreview chapter="spatial" slug="retained-archipelago" />
+<ExamplePreview chapter="spatial" slug="gpu-crystal-dunes" />
+
+WebGL2 uses persistent float-texture storage and native indexed instanced draws. WebGPU uses storage buffers and native indexed instanced draws. Both use a 96-byte spatial instance record; existing 2D transforms remain their original compact layout. Visibility uses conservative frustum tests, including nonuniform scales and sheared hierarchies. Removal leaves a reusable hole; growth preserves active slot identities.
+
+Texture tables contain at most twelve ordinary native textures per compatible group. Scene preparation splits larger sets. For same-sized images, `TextureArray3D` provides native RGBA8 array layers and per-instance layer selection. It copies and normalizes supplied bytes into linear premultiplied RGBA8; this has eight-bit linear quantization and is not an HDR array format. Device layer/texture limits are checked before allocation. An explicit population texture binding set overrides a per-render-call set, which overrides the material's default texture.
+
+## Depth, transparency and shadows
+
+Opaque and cutout geometry depth-test and write depth. Cutout is the appropriate mode for character silhouettes, foliage and binary coverage. Sorted transparency is ordered back-to-front across all populations in the view, with depth testing and no depth writes. Sorting whole objects cannot exactly resolve intersecting triangles or cyclic overlap.
+
+`transparency: 'wboit'` selects weighted blended order-independent transparency when the target and backend support it. This is a weighted color/coverage approximation, not exact general transparency. WebGL2 uses independent MRT blending when available and a correct accumulation/revealage two-pass implementation otherwise. WebGPU uses independent attachment blending. Mixing sorted and weighted material populations in one view falls back coherently to global sorting. A missing sampleable depth attachment, unsupported floating-point target or incompatible custom shader also selects a documented sorted fallback. `view.metrics` exposes the actual execution and fallback reason.
+
+The shadow path is one orthographic directional shadow map with nine-tap depth filtering. Configure `environment.sun.shadowTarget`, `shadowExtent`, `shadowBias` and `shadows`; choose the map size when constructing the view. `shadowExtent` is the lateral half-width/height. `sun.shadowNear`, `sun.shadowFar` and `sun.shadowDistance` separately set light-view clipping and eye distance from the target; their defaults are 1, 68 and 28 world units. Increasing lateral extent alone does not include deeper casters. Cover the receiver region and its off-camera casters explicitly.
+
+Views with a matching root, backend and execution options reuse the same shadow result while the light, caster geometry/transforms/materials and sampled textures remain unchanged. Camera motion alone can reuse a map of fixed geometry. Billboard casters add the full camera pose to the validity contract; custom shaders and live render-texture sampling conservatively redraw. `shadowCacheHits` reports actual reuse. The renderer has no cascaded, point-light or transparent volumetric shadows. `castShadow` and `receiveShadow` are independent material controls.
+
+A single-sample view owns sampleable depth by default. A multisampled view uses attachment-only depth because directly sampled multisample depth is not a portable WebGL2 contract. It still renders opaque/cutout/sorted geometry correctly; weighted OIT reports its sorted fallback. `RenderTexture` resize and sample-count changes update owned color/depth storage consistently.
+
+Rendering works in linear premultiplied color. The default view format is `Rgba8Srgb`; use an explicitly supported `Rgba16F` view target to retain values above one for the existing native HDR/output-transform pipeline. The spatial shader does not apply a second presentation transform. Numeric GpuField values remain numeric; a custom material must deliberately decode them when they represent data rather than surface color.
+
+## Views, projection and interaction
+
+`Camera3D` supports perspective and orthographic projection, local/world movement, `lookAt`, `setTarget` and `setOrbit`. A view owns viewport and target composition. `worldToScreen` returns surface pixel coordinates; `screenToRay` produces a spatial ray through the same rounded pixel viewport used for rendering. Independent views can share one root, use different cameras, render into separate textures or use normalized subrectangles of a borrowed target.
+
+`view.pick(x, y)` performs triangle intersection against authored indexed geometry. `{ mode: 'bounds' }` explicitly requests conservative bounds. Results distinguish the mode, nearest world point, distance, triangle, node, stable instance slot and user ID. Triangle picking follows billboard orientation and roll with the view's camera. It does not sample cutout alpha, run custom vertex shaders or traverse a 2D texture's internal interaction tree.
+
+Route native UI first. For an embedded display, pass display-local content coordinates to `pickFromDisplay(x, y, uiHandled)`. It returns no hit when UI has already consumed the event and converts display pixels to texture pixels before picking. Coordinate conversion through rotated/scaled UI ancestors belongs to the existing native 2D input transform, not an implicit 3D promotion.
+
+An on-demand view redraws after scene, camera, viewport, clear-color, target/storage or backend changes. Call `requestRender()` after changing live render-texture contents or mutable lighting/environment data. These producers can change without altering any scene transform, so the view does not guess whether their content is new.
+
+## Existing animation, assets, physics and VFX
+
+Spatial animation uses the existing `AnimationController`, `AnimationSystem` and clips. `SpatialAnimationTarget` exposes position, scale and quaternion channels; `QuaternionAnimationSource` supplies shortest-arc SLERP keys. Register the controller in an existing `AnimationSystem` instead of casting a 2D component onto a spatial node. Quaternion crossfades align hemispheres and normalize the combined pose. Quaternion additive composition and skeletal 3D animation are not implemented.
+
+`SpatialGeometryAssetType`, `SpatialMaterialAssetType` and `SpatialPrefabAssetType` use native Loader descriptors, dependency scopes, shared residency and disposal. Formats are inert, bounded, versioned JSON. A prefab instance owns its hierarchy and borrows the prefab's shared geometry/materials. Keep its Loader scope alive while instances use them. Texture paths resolve relative to the declaring asset. Custom executable shaders are runtime resources, not code embedded in prefab JSON.
+
+`SpatialPlane` names XY, XZ or YZ mapping explicitly. `PlanarPhysicsBinding` synchronizes an existing 2D `PhysicsBody` to a spatial presentation node, with optional interpolation and an explicit reverse teleport. This is planar physics, not a 3D collision solver. Coordinates are local to the node's parent; moving a presentation group does not secretly move the simulation.
+
+`SpatialFieldBinding` borrows an existing `GpuField` and resolves its current ping-pong texture before each consuming draw. It performs no CPU readback or texture copy. `positionSource` maps a spatially presented object into an existing planar fluid/effect source. `FluidRenderer.prepareTexture(backend)` exposes the existing colorized native output without drawing its 2D display; simulation advancement remains explicit. Ordinary native particles can render to a texture and be presented in a spatial plane. No second particle, effect or fluid runtime is introduced.
+
+## Custom shaders and diagnostics
+
+`SpatialShader` accepts complete GLSL ES3 and WGSL sources. `createSpatialShaderSources()` supplies the production shader text with native color helpers included, suitable as a starting point. Geometry attribute locations and scene/instance/order/texture bindings form the explicit extension contract. Programs and resource compatibility are prepared before draw submission. Custom shadow and weighted-transparency entry points are opt-in capabilities.
+
+`SpatialView.metrics` reports actual draw categories, culling, sorting, dirty upload ranges, world/order/uniform/geometry/texture bytes and native memory. These are execution counters; a short CPU submission time does not establish a short GPU frame. Use the production qualification harness for measured comparisons and inspect the recorded adapter identity. Software-adapter results do not qualify physical RTX performance.
+
+## Production examples
+
+<ExamplePreview chapter="spatial" slug="hd2d-adventure" />
+
+**Lantern Vale** demonstrates animated spatial sprites, native terrain/buildings, a bridge with upper and lower traversal, lighting, fog and native controls.
+
+<ExamplePreview chapter="spatial" slug="native-environment" />
+
+**The Aster Conservatory** combines indexed geometry, 4,096 persistent array-textured instances, transparency, picking, two shared-scene cameras and a native 2D screen in the world.
+
+<ExamplePreview chapter="spatial" slug="physics-vfx-arena" />
+
+**The Aether Foundry** combines an explicitly planar PhysicsWorld, moving fluid obstacles, an attached source, live GPU field/material sharing and existing native particles. It checks renderable/filterable RGBA16F support at startup.

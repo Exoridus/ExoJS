@@ -2,8 +2,10 @@ import { Assets } from '#assets/Assets';
 import { binarySourceCodec } from '#assets/AssetSourceCodec';
 import { AssetType } from '#assets/AssetType';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
-import { TextureFactory } from '#assets/factories/TextureFactory';
+import { type TextureAssetOptions, TextureFactory } from '#assets/factories/TextureFactory';
 import { Loader } from '#assets/Loader';
+import { textureSeamlessAdapter } from '#assets/seamless';
+import { textureType } from '#assets/types/image';
 import { logger } from '#core/Logger';
 import { SceneNode } from '#core/SceneNode';
 import { Prefab } from '#core/serialization/Prefab';
@@ -102,7 +104,7 @@ describe('asset references keep their interpretation', () => {
 
     const saved = { version: SERIALIZATION_VERSION, root: serializeTree(tree, loader) };
 
-    expect(saved).toEqual(typedScene);
+    expect(saved).toEqual({ ...typedScene, version: SERIALIZATION_VERSION });
 
     const prefab = Prefab.fromJSON(typedScene);
     expect(prefab.toJSON()).toEqual(typedScene);
@@ -249,6 +251,34 @@ describe('asset references keep their interpretation', () => {
     }
   });
 
+  test('a sampler lease keeps the explicit texture format even when the path matches another format', async () => {
+    class AlternateTexture extends AssetType<ArrayBuffer, Texture, TextureAssetOptions> {
+      public readonly id = 'alternateTexture';
+      public override readonly _token = Texture;
+      public override readonly codec = binarySourceCodec;
+      public override readonly leaf = textureSeamlessAdapter;
+      public override readonly persistedOptions = textureType.persistedOptions.bind(textureType);
+
+      public createFactory(): TextureFactory {
+        return new TextureFactory();
+      }
+    }
+
+    const loader = createCoreLoader();
+    const source = 'hero.png';
+    const texture = await loader.load({ type: AlternateTexture, source });
+    const textureOptions = { scaleMode: ScaleModes.Nearest, wrapMode: WrapModes.Repeat };
+    const reference = { $type: 'alternateTexture', source, options: { textureOptions } };
+    const sprite = deserializeTree({ type: 'Sprite', texture: reference }, loader, undefined, 2) as Sprite;
+
+    expect(sprite.texture).toMatchObject(textureOptions);
+    expect(sprite.texture?.source).toBe(texture.source);
+    expect(serializeTree(sprite, loader).texture).toEqual(reference);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    sprite.destroy();
+    loader.destroy();
+  });
+
   test('a typed reference resolves only when its type matches the serialized field', async () => {
     const loader = createCoreLoader();
     const texture = await loader.load('hero.png');
@@ -375,7 +405,7 @@ describe('asset references keep their interpretation', () => {
   });
 
   test('documents are written with the current format version', () => {
-    expect(SERIALIZATION_VERSION).toBe(4);
+    expect(SERIALIZATION_VERSION).toBe(5);
     expect(() => migrate({ version: SERIALIZATION_VERSION + 1, root: { type: 'Container' } })).toThrow(/newer than the supported version/);
   });
 

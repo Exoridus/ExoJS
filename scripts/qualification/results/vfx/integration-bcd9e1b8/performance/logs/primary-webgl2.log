@@ -1,0 +1,13 @@
+VFX webgl2 inferno Low sources native repeat 1: starting
+VFX webgl2 inferno Low repeat 1: 8 frames, 2.35 wall seconds
+VFX webgl2 inferno Balanced sources native repeat 1: starting
+VFX webgl2 inferno Balanced repeat 1: 8 frames, 6.45 wall seconds
+VFX webgl2 inferno High sources native repeat 1: starting
+VFX webgl2 inferno High repeat 1: 8 frames, 3.12 wall seconds
+VFX webgl2 living-fog Low sources native repeat 1: starting
+VFX webgl2 living-fog Low repeat 1: 8 frames, 2.36 wall seconds
+VFX webgl2 living-fog Balanced sources native repeat 1: starting
+VFX webgl2 living-fog Balanced repeat 1: 8 frames, 5.27 wall seconds
+VFX webgl2 living-fog High sources native repeat 1: starting
+VFX webgl2 living-fog High repeat 1: 8 frames, 14.61 wall seconds
+VFX evidence: .workspace/vfx-qualification/integration-bcd9e1b8/primary-webgl2

@@ -6,10 +6,10 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 12,
   "counts": {
     "constructors": 1,
-    "methods": 5,
+    "methods": 6,
     "properties": 5,
     "events": 0
   },
@@ -68,7 +68,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<ArrayBuffer, ArrayBuffer>",
+          "signature": "createFactory(): AssetFactory<ArrayBuffer, ArrayBuffer, BinaryAssetOptions>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -107,12 +107,20 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BinaryAssetOptions",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<ArrayBuffer, ArrayBuffer>",
+          "returnType": "AssetFactory<ArrayBuffer, ArrayBuffer, BinaryAssetOptions>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
@@ -302,15 +310,11 @@
         },
         {
           "name": "resourceIdentity",
-          "signature": "resourceIdentity?(request: AssetRequest<undefined>): string",
+          "signature": "resourceIdentity(request: AssetRequest<BinaryAssetOptions>): string",
           "signatureTokens": [
             {
               "text": "resourceIdentity",
               "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
             },
             {
               "text": "(",
@@ -333,8 +337,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "undefined",
-              "kind": "keyword"
+              "text": "BinaryAssetOptions",
+              "kind": "type"
             },
             {
               "text": ">",
@@ -356,7 +360,7 @@
           "params": [
             {
               "name": "request",
-              "type": "AssetRequest<undefined>",
+              "type": "AssetRequest<BinaryAssetOptions>",
               "optional": false
             }
           ],
@@ -364,16 +368,79 @@
           "description": "The part of a request's identity the source alone does not capture: what makes two requests for one source two DIFFERENT runtime resources. Include every option baked irreversibly into the produced resource - a colour space, a font descriptor, a decoding mode, a runtime interpretation. Exclude load policy (priority, timeout, cancellation) and per-consumer presentation (sampler state, placeholder size): neither changes the resource, and folding them in would build and hold the same resource twice. Never serialize the whole option bag: property order is unstable, control fields would leak in, and the result is unbounded. Select the fields that matter, explicitly. Omit the hook entirely when the source alone identifies the resource."
         },
         {
+          "name": "sourceByteLimit",
+          "signature": "sourceByteLimit(__namedParameters: AssetRequest<BinaryAssetOptions>): number | undefined",
+          "signatureTokens": [
+            {
+              "text": "sourceByteLimit",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "__namedParameters",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetRequest",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BinaryAssetOptions",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "__namedParameters",
+              "type": "AssetRequest<BinaryAssetOptions>",
+              "optional": false
+            }
+          ],
+          "returnType": "number | undefined",
+          "description": "Select a hard acquired-byte admission limit for a codec that supports it. Include the limit in both source and resource identity: an in-flight or resident request with a different limit must not bypass this admission. The codec sees only this number, never the complete request option bag."
+        },
+        {
           "name": "sourceIdentity",
-          "signature": "sourceIdentity?(request: AssetRequest<undefined>): string",
+          "signature": "sourceIdentity(request: AssetRequest<BinaryAssetOptions>): string",
           "signatureTokens": [
             {
               "text": "sourceIdentity",
               "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
             },
             {
               "text": "(",
@@ -396,8 +463,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "undefined",
-              "kind": "keyword"
+              "text": "BinaryAssetOptions",
+              "kind": "type"
             },
             {
               "text": ">",
@@ -419,7 +486,7 @@
           "params": [
             {
               "name": "request",
-              "type": "AssetRequest<undefined>",
+              "type": "AssetRequest<BinaryAssetOptions>",
               "optional": false
             }
           ],
@@ -428,7 +495,7 @@
         },
         {
           "name": "unacquiredSource",
-          "signature": "unacquiredSource?(request: AssetRequest<undefined>, url: string, network: NetworkSnapshot): undefined | { source: ArrayBuffer }",
+          "signature": "unacquiredSource?(request: AssetRequest<BinaryAssetOptions>, url: string, network: NetworkSnapshot): undefined | { source: ArrayBuffer }",
           "signatureTokens": [
             {
               "text": "unacquiredSource",
@@ -459,8 +526,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "undefined",
-              "kind": "keyword"
+              "text": "BinaryAssetOptions",
+              "kind": "type"
             },
             {
               "text": ">",
@@ -538,7 +605,7 @@
           "params": [
             {
               "name": "request",
-              "type": "AssetRequest<undefined>",
+              "type": "AssetRequest<BinaryAssetOptions>",
               "optional": false
             },
             {

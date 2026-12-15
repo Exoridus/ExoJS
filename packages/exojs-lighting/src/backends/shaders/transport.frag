@@ -46,11 +46,11 @@
  * from a wall, which no radiance value can show on its own.
  *
  * `rastered` is one only where a texel of the occluder mask is what stopped
- * the stretch, and `surface` is where. A stretch stopped by a segment reports
- * neither: an outline is geometry with nothing on it, and a caller that gives
- * a surface something to re-emit has to know which of the two it has. A walk
- * that ran out of budget reports neither either - it stops somewhere it never
- * read, which is no surface at all.
+ * the stretch. `surface` is where any blocked stretch stopped: a segment hit
+ * still reports `rastered` zero, because an outline is geometry with nothing on
+ * it and a caller that gives a surface something to re-emit has to know which
+ * of the two it has. A walk that ran out of budget reports `rastered` zero
+ * too, and `surface` at the last place it read.
  */
 struct Transfer {
     vec3 radiance;
@@ -104,11 +104,11 @@ Transfer composeTransfer(Transfer near, Transfer far) {
         near.transmittance * far.transmittance,
         near.visited + far.visited,
         near.exhausted || far.exhausted,
-        // What the near stretch ended on, if it ended on anything: nothing
-        // beyond it was reached, so the far stretch's surface is not this
-        // stretch's.
-        near.rastered > 0.5 ? near.surface : far.surface,
-        near.rastered > 0.5 ? near.rastered : far.rastered
+        // What the near stretch ended on, if anything blocked it - a segment
+        // or a spent budget as much as a mask texel: nothing beyond it was
+        // reached, so the far stretch's surface is not this stretch's.
+        near.transmittance <= 0.0 ? near.surface : far.surface,
+        near.transmittance <= 0.0 ? near.rastered : far.rastered
     );
 }
 
@@ -697,7 +697,7 @@ Transfer traceSegment(vec2 a, vec2 b) {
             }
 
             if (blocked < leaving) {
-                return Transfer(found, 0.0, visited, rastered.exhausted, vec2(0.0), 0.0);
+                return Transfer(found, 0.0, visited, rastered.exhausted, a + direction * blocked, 0.0);
             }
         }
 
@@ -714,5 +714,5 @@ Transfer traceSegment(vec2 a, vec2 b) {
 
     // Out of steps: dark and blocking, and saying so. What the walk did not
     // read cannot be reported as open.
-    return Transfer(found, 0.0, visited, true, vec2(0.0), 0.0);
+    return Transfer(found, 0.0, visited, true, a + direction * travelled, 0.0);
 }

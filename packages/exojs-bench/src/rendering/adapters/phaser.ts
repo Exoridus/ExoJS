@@ -407,6 +407,9 @@ export const createPhaserAdapter = (): EngineAdapter => {
   };
 
   const teardown = (): void => {
+    // Drop the shared animation listeners before each sprite scans the list during destruction.
+    game?.anims?.removeAllListeners(Phaser.Animations.Events.REMOVE_ANIMATION);
+
     releaseTilemap();
     releaseParticles();
     releasePicking();

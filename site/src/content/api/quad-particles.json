@@ -4,7 +4,7 @@
   "symbol": "QuadParticles",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 13,
   "counts": {
@@ -23,7 +23,7 @@
         "build fills the shared 40-byte per-instance layout described by instanceAttributes. UVs are baked per-particle so the system can carry an atlas of frames - `system.frames` declares the rectangles and each particle's `textureIndex` selects one, resolved to UVs once per particle per frame; no per-instance shader-side indexing needed.",
         "GPU-eligible: the system's compute pipeline emits exactly that layout into its instance buffer, so a system running on the GPU path can bind that buffer directly and skip build entirely."
       ],
-      "importLine": "import { QuadParticles } from '@codexo/exojs/particles'",
+      "importLine": "import { QuadParticles } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -468,7 +468,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "WebGl2Shader pair plus uniforms/textures for this mode."
+          "description": "Shader pair and textures for this mode. Native modes consume a draw-wide tint in linear RGB with straight alpha: GLSL offers u_systemTint; WGSL appends a vec4<f32> at byte 176 after the original projection/transform/flags/bounds prefix. Custom shaders that use only the original 176 bytes remain compatible. A custom shader opts into tint by consuming this field and applying its alpha once when associating color, before ordinary premultiplied-alpha blending."
         }
       ],
       "paragraphs": [],

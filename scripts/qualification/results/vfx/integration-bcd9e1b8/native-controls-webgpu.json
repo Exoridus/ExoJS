@@ -1,0 +1,873 @@
+{
+  "sourceCommit": "f3537b62ba9a1960f3dadb8bf0918eef163cc286",
+  "sourceTrackedChanges": "M examples/shared/vfx-scene.ts",
+  "runtimeSha256": "a64c03abae1ef651fed4df2babb664a769e9a4933ff54c671c85115119c6f16c",
+  "browserVersion": "158.0.8127.0",
+  "browserExecutablePath": "/tmp/chromium",
+  "launchArgs": [
+    "--enable-unsafe-webgpu",
+    "--ignore-gpu-blocklist",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--use-vulkan=swiftshader",
+    "--enable-features=Vulkan"
+  ],
+  "software": true,
+  "scene": "fluid-playground",
+  "method": "Native canvas mouse/keyboard events; bounds from native widgets; observing original FluidField.impulse; one GPU scalar readback after native Step.",
+  "result": {
+    "passed": true,
+    "actualBackend": "webgpu",
+    "adapter": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "device": "",
+      "description": ""
+    },
+    "operations": 13,
+    "final": {
+      "playing": false,
+      "elapsed": 0.016666666666666666,
+      "controls": {
+        "intensity": 1.6500000000000001,
+        "radius": 12,
+        "quality": "Low",
+        "view": "Showcase"
+      },
+      "laboratoryControls": {
+        "temperature": 0.5,
+        "turbulence": 9,
+        "obstacle": "Moving circle",
+        "emitters": false
+      },
+      "fluid": {
+        "width": 96,
+        "height": 48,
+        "scalarsGeneration": 3,
+        "scalarsRevision": 12,
+        "stats": {
+          "steps": 9,
+          "lastSteps": 1,
+          "lastPasses": 43,
+          "submittedPasses": 429,
+          "droppedTime": 1.3877787807814457e-17,
+          "simulationTime": 0.016666666666666666,
+          "cpuSubmissionMs": 3.199999999254942,
+          "memoryBytes": 446976,
+          "renderTextures": 12
+        }
+      },
+      "obstacle": {
+        "kind": "circle",
+        "enabled": true
+      },
+      "sourceEnabled": [false, false, false],
+      "observedImpulses": [
+        {
+          "x": 180,
+          "y": 160,
+          "radius": 55,
+          "density": 1,
+          "temperature": 0.5
+        },
+        {
+          "x": 204.99999999999997,
+          "y": 172,
+          "radius": 32,
+          "density": 0.28,
+          "temperature": 0.125,
+          "velocityX": 174.9999999999998,
+          "velocityY": 84
+        }
+      ],
+      "engineErrors": []
+    }
+  },
+  "actions": [
+    {
+      "name": "initial native state",
+      "input": {},
+      "state": {
+        "playing": false,
+        "elapsed": 0,
+        "controls": {
+          "intensity": 1,
+          "radius": 12,
+          "quality": "Balanced",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": true
+        },
+        "fluid": {
+          "width": 160,
+          "height": 69,
+          "scalarsGeneration": 1,
+          "scalarsRevision": 1,
+          "stats": {
+            "steps": 0,
+            "lastSteps": 0,
+            "lastPasses": 12,
+            "submittedPasses": 24,
+            "droppedTime": 0,
+            "simulationTime": 0,
+            "cpuSubmissionMs": 0.8999999985098839,
+            "memoryBytes": 1064448,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [true, true, true],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "select Low = Low",
+      "input": {
+        "opener": {
+          "x": 592,
+          "y": 650,
+          "bounds": {
+            "x": 480.8,
+            "y": 634,
+            "width": 222.40000000000003,
+            "height": 32
+          }
+        },
+        "row": {
+          "x": 592,
+          "y": 550,
+          "bounds": {
+            "x": 484.8,
+            "y": 534,
+            "width": 214.40000000000003,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0,
+        "controls": {
+          "intensity": 1,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": true
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 2,
+          "stats": {
+            "steps": 0,
+            "lastSteps": 0,
+            "lastPasses": 12,
+            "submittedPasses": 36,
+            "droppedTime": 0,
+            "simulationTime": 0,
+            "cpuSubmissionMs": 2.199999999254942,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [true, true, true],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native density slider",
+      "input": {
+        "point": {
+          "x": 189.92,
+          "y": 650,
+          "bounds": {
+            "x": 12,
+            "y": 634,
+            "width": 222.4,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": true
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 2,
+          "stats": {
+            "steps": 0,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 36,
+            "droppedTime": 0,
+            "simulationTime": 0,
+            "cpuSubmissionMs": 0,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [true, true, true],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "select Showcase = Density",
+      "input": {
+        "opener": {
+          "x": 826.4000000000001,
+          "y": 650,
+          "bounds": {
+            "x": 715.2,
+            "y": 634,
+            "width": 222.39999999999998,
+            "height": 32
+          }
+        },
+        "row": {
+          "x": 826.4000000000001,
+          "y": 550,
+          "bounds": {
+            "x": 719.2,
+            "y": 534,
+            "width": 214.39999999999998,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Density"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": true
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 2,
+          "stats": {
+            "steps": 0,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 36,
+            "droppedTime": 0,
+            "simulationTime": 0,
+            "cpuSubmissionMs": 0,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [true, true, true],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "select Showcase = Showcase",
+      "input": {
+        "opener": {
+          "x": 826.4000000000001,
+          "y": 650,
+          "bounds": {
+            "x": 715.2,
+            "y": 634,
+            "width": 222.39999999999998,
+            "height": 32
+          }
+        },
+        "row": {
+          "x": 826.4000000000001,
+          "y": 518,
+          "bounds": {
+            "x": 719.2,
+            "y": 502,
+            "width": 214.39999999999998,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": true
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 2,
+          "stats": {
+            "steps": 0,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 36,
+            "droppedTime": 0,
+            "simulationTime": 0,
+            "cpuSubmissionMs": 0.10000000149011612,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [true, true, true],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native resume",
+      "input": {
+        "point": {
+          "x": 66.1118392944336,
+          "y": 690,
+          "bounds": {
+            "x": 12,
+            "y": 674,
+            "width": 108.22367858886719,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": true,
+        "elapsed": 0.06666666666666667,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": true
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 6,
+          "stats": {
+            "steps": 4,
+            "lastSteps": 4,
+            "lastPasses": 169,
+            "submittedPasses": 205,
+            "droppedTime": 0,
+            "simulationTime": 0.06666666666666667,
+            "cpuSubmissionMs": 209.30000000074506,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [true, true, true],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native pause",
+      "input": {
+        "point": {
+          "x": 66.1118392944336,
+          "y": 690,
+          "bounds": {
+            "x": 12,
+            "y": 674,
+            "width": 108.22367858886719,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0.13333333333333333,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": true
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 10,
+          "stats": {
+            "steps": 8,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 374,
+            "droppedTime": 1.3877787807814457e-17,
+            "simulationTime": 0.13333333333333333,
+            "cpuSubmissionMs": 0,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [true, true, true],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native source toggle",
+      "input": {
+        "point": {
+          "x": 924.0001926422119,
+          "y": 262,
+          "bounds": {
+            "x": 900,
+            "y": 246,
+            "width": 48.00038528442383,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0.13333333333333333,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Bar",
+          "emitters": false
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 10,
+          "stats": {
+            "steps": 8,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 374,
+            "droppedTime": 1.3877787807814457e-17,
+            "simulationTime": 0.13333333333333333,
+            "cpuSubmissionMs": 0,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "box",
+          "enabled": true
+        },
+        "sourceEnabled": [false, false, false],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "select Bar = Moving circle",
+      "input": {
+        "opener": {
+          "x": 1030,
+          "y": 202,
+          "bounds": {
+            "x": 900,
+            "y": 186,
+            "width": 260,
+            "height": 32
+          }
+        },
+        "row": {
+          "x": 1030,
+          "y": 270,
+          "bounds": {
+            "x": 904,
+            "y": 254,
+            "width": 252,
+            "height": 32
+          }
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0.13333333333333333,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Moving circle",
+          "emitters": false
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 10,
+          "stats": {
+            "steps": 8,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 374,
+            "droppedTime": 1.3877787807814457e-17,
+            "simulationTime": 0.13333333333333333,
+            "cpuSubmissionMs": 0,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "circle",
+          "enabled": true
+        },
+        "sourceEnabled": [false, false, false],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native UI excludes world injection",
+      "input": {
+        "unintendedImpulses": 0
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0.13333333333333333,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Moving circle",
+          "emitters": false
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 2,
+          "scalarsRevision": 10,
+          "stats": {
+            "steps": 8,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 374,
+            "droppedTime": 1.3877787807814457e-17,
+            "simulationTime": 0.13333333333333333,
+            "cpuSubmissionMs": 0,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "circle",
+          "enabled": true
+        },
+        "sourceEnabled": [false, false, false],
+        "observedImpulses": [],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native keyboard reset",
+      "input": {
+        "key": "R",
+        "delivery": "native short press; down/up source events precede GPU synchronization"
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Moving circle",
+          "emitters": false
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 3,
+          "scalarsRevision": 11,
+          "stats": {
+            "steps": 8,
+            "lastSteps": 0,
+            "lastPasses": 12,
+            "submittedPasses": 386,
+            "droppedTime": 1.3877787807814457e-17,
+            "simulationTime": 0,
+            "cpuSubmissionMs": 1.5,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "circle",
+          "enabled": true
+        },
+        "sourceEnabled": [false, false, false],
+        "observedImpulses": [
+          {
+            "x": 180,
+            "y": 160,
+            "radius": 55,
+            "density": 1,
+            "temperature": 0.5
+          }
+        ],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native pointer injection",
+      "input": {
+        "start": {
+          "x": 180.00000000000003,
+          "y": 178
+        },
+        "end": {
+          "x": 205.00000000000003,
+          "y": 190
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Moving circle",
+          "emitters": false
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 3,
+          "scalarsRevision": 11,
+          "stats": {
+            "steps": 8,
+            "lastSteps": 0,
+            "lastPasses": 0,
+            "submittedPasses": 386,
+            "droppedTime": 1.3877787807814457e-17,
+            "simulationTime": 0,
+            "cpuSubmissionMs": 0,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "circle",
+          "enabled": true
+        },
+        "sourceEnabled": [false, false, false],
+        "observedImpulses": [
+          {
+            "x": 180,
+            "y": 160,
+            "radius": 55,
+            "density": 1,
+            "temperature": 0.5
+          },
+          {
+            "x": 204.99999999999997,
+            "y": 172,
+            "radius": 32,
+            "density": 0.28,
+            "temperature": 0.125,
+            "velocityX": 174.9999999999998,
+            "velocityY": 84
+          }
+        ],
+        "engineErrors": []
+      }
+    },
+    {
+      "name": "native fixed step and GPU density readback",
+      "input": {
+        "point": {
+          "x": 170.2236785888672,
+          "y": 690,
+          "bounds": {
+            "x": 128.2236785888672,
+            "y": 674,
+            "width": 84,
+            "height": 32
+          }
+        },
+        "before": {
+          "x": 180,
+          "y": 160,
+          "pixelX": 14,
+          "pixelY": 14,
+          "density": 0,
+          "temperature": 0
+        },
+        "after": {
+          "x": 180,
+          "y": 160,
+          "pixelX": 14,
+          "pixelY": 14,
+          "density": 1.0087890625,
+          "temperature": 0.50341796875
+        }
+      },
+      "state": {
+        "playing": false,
+        "elapsed": 0.016666666666666666,
+        "controls": {
+          "intensity": 1.6500000000000001,
+          "radius": 12,
+          "quality": "Low",
+          "view": "Showcase"
+        },
+        "laboratoryControls": {
+          "temperature": 0.5,
+          "turbulence": 9,
+          "obstacle": "Moving circle",
+          "emitters": false
+        },
+        "fluid": {
+          "width": 96,
+          "height": 48,
+          "scalarsGeneration": 3,
+          "scalarsRevision": 12,
+          "stats": {
+            "steps": 9,
+            "lastSteps": 1,
+            "lastPasses": 43,
+            "submittedPasses": 429,
+            "droppedTime": 1.3877787807814457e-17,
+            "simulationTime": 0.016666666666666666,
+            "cpuSubmissionMs": 3.199999999254942,
+            "memoryBytes": 446976,
+            "renderTextures": 12
+          }
+        },
+        "obstacle": {
+          "kind": "circle",
+          "enabled": true
+        },
+        "sourceEnabled": [false, false, false],
+        "observedImpulses": [
+          {
+            "x": 180,
+            "y": 160,
+            "radius": 55,
+            "density": 1,
+            "temperature": 0.5
+          },
+          {
+            "x": 204.99999999999997,
+            "y": 172,
+            "radius": 32,
+            "density": 0.28,
+            "temperature": 0.125,
+            "velocityX": 174.9999999999998,
+            "velocityY": 84
+          }
+        ],
+        "engineErrors": []
+      }
+    }
+  ],
+  "errors": [],
+  "logs": []
+}

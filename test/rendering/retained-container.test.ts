@@ -1165,13 +1165,16 @@ describe('RetainedContainer: invalidation gates and view independence', () => {
 });
 
 describe('RetainedContainer: alpha/tint staleness guard', () => {
-  test('the engine has no container-level alpha/tint surface that could bypass invalidation', () => {
+  test('inherited alpha invalidates descendant tint rows while authored drawable tint stays separate', () => {
     const group = new RetainedContainer();
+    const leaf = new LeafDrawable('a');
+    group.addChild(leaf);
+    const revision = leaf._contentRevision;
 
-    // Pin the ground truth: if someone later ADDS Container.alpha or
-    // Container.tint, this test fails and forces them to decide the guard
-    // shape (fold into per-group uniform data vs invalidate) explicitly.
-    expect('alpha' in group).toBe(false);
+    group.alpha = 0.5;
+    expect(leaf._contentRevision).toBeGreaterThan(revision);
+    expect(leaf.getRenderTint().a).toBe(0.5);
+    expect(leaf.tint.a).toBe(1);
     expect('tint' in group).toBe(false);
 
     group.destroy();

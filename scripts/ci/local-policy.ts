@@ -5,10 +5,10 @@ import { pathToFileURL } from 'node:url';
 
 import { GATE_GROUPS, orderGates } from './gate-groups.ts';
 import { isRelatedEligible } from './related-tests.ts';
-import { CHECKED_README_PATHS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
+import { CHECKED_README_PATHS, LIGHTING_VISUAL_INPUTS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
 
 const ALL_GATES = orderGates(Object.values(GATE_GROUPS).flat());
-const ALL_BROWSER = ['webgl', 'webgpu', 'audio', 'tilemap'] as const;
+const ALL_BROWSER = ['webgl', 'webgpu', 'lighting-visual', 'audio', 'tilemap'] as const;
 const CORE_GATES = [
   'typecheck',
   'typecheck:test',
@@ -147,7 +147,8 @@ const hasUnitProject = (manifest: PackageManifest): boolean =>
  * runs. Deliberately absent, because something else imports them:
  * `browser-profiles.ts` and `file-progress-reporter.ts` (`vitest.config.ts`,
  * hence every test project), `bundle-size-summary.ts` and
- * `verify-esm-importmap.ts` (build and release checks), `scripts/lib/output.ts`
+ * `verify-esm-importmap.ts` (build and release checks), `trust.ts` (release
+ * planning and release trust tests), `scripts/lib/output.ts`
  * (`verify-publish.ts`), and anything new - an
  * unlisted file under `scripts/ci/` stays global.
  */
@@ -172,7 +173,6 @@ export const CI_TOOLING_FILES: ReadonlySet<string> = new Set([
     'qualify',
     'related-tests',
     'select-lanes',
-    'trust',
     'verdict',
   ].map(name => `scripts/ci/${name}.ts`),
   'scripts/lanes.ts',
@@ -381,7 +381,9 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         packageDirectory === 'exojs-particles' ||
         packageDirectory === 'exojs-tilemap' ||
         packageDirectory === 'exojs-tiled' ||
-        packageDirectory === 'exojs-lighting'
+        packageDirectory === 'exojs-lighting' ||
+        packageDirectory === 'exojs-vfx' ||
+        packageDirectory === 'exojs-spatial'
       ) {
         browsers.add('webgl');
         browsers.add('webgpu');
@@ -406,6 +408,12 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       siteUnits = true;
       policy.smoke = true;
       policy.needsDist = true;
+
+      if (LIGHTING_VISUAL_INPUTS.has(file)) {
+        siteOnlyUnits = false;
+        browsers.add('webgl');
+        browsers.add('webgpu');
+      }
     } else if (file.startsWith('site/')) {
       add(...SITE_GATES);
       policy.needsDist = true;
@@ -453,6 +461,10 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       nodeTests: true,
       relatedTests: false,
     };
+  }
+
+  if (browsers.has('webgl') || browsers.has('webgpu')) {
+    browsers.add('lighting-visual');
   }
 
   // Native audio covers core voices as well as worklets. Reuse the hosted

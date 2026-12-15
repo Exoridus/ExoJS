@@ -234,11 +234,18 @@ export abstract class AbstractText extends Drawable {
   }
 
   public override destroy(): void {
-    this._style.onChange.remove(this._onStyleChange);
-    this._style._removeEffectHost(this);
-    this._pageQuads = [];
-    this._onLayout = null;
-    super.destroy();
+    if (this.destroyed) {
+      return;
+    }
+
+    try {
+      super.destroy();
+    } finally {
+      this._style.onChange.remove(this._onStyleChange);
+      this._style._removeEffectHost(this);
+      this._pageQuads = [];
+      this._onLayout = null;
+    }
   }
 
   // ── Effects ──────────────────────────────────────────────────────────────

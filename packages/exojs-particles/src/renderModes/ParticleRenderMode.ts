@@ -34,7 +34,18 @@ import type { ParticleBufferLayout } from './ParticleBufferLayout';
  *   there is nothing to tell the executors how many vertices one instance
  *   spans.
  */
+/** Fixed device history and ribbon geometry settings. */
+export interface GpuTrailSettings {
+  readonly points: number;
+  readonly width: number;
+  readonly interval: number;
+  readonly detach: boolean;
+}
+
 export abstract class ParticleRenderMode {
+  /** Device-owned trail geometry, or null for an ordinary render layout. @internal */
+  public readonly gpuTrail: GpuTrailSettings | null = null;
+
   /**
    * Layout of the buffer {@link build} fills each frame: attributes, stride,
    * upload hint, and - when this mode declares no {@link vertexGeometry} - the
@@ -64,7 +75,14 @@ export abstract class ParticleRenderMode {
    */
   public readonly vertexGeometry: Geometry | null = null;
 
-  /** WebGl2Shader pair plus uniforms/textures for this mode. */
+  /**
+   * Shader pair and textures for this mode. Native modes consume a draw-wide tint
+   * in linear RGB with straight alpha: GLSL offers `u_systemTint`; WGSL appends a
+   * `vec4<f32>` at byte 176 after the original projection/transform/flags/bounds
+   * prefix. Custom shaders that use only the original 176 bytes remain compatible.
+   * A custom shader opts into tint by consuming this field and applying its alpha
+   * once when associating color, before ordinary premultiplied-alpha blending.
+   */
   public abstract readonly material: Material;
 
   /**

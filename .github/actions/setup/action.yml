@@ -19,13 +19,13 @@ runs:
   using: composite
   steps:
     # The pnpm version comes from `packageManager` in package.json.
-    - uses: pnpm/action-setup@v6
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       with:
         run_install: false
 
     # The Node version comes from `.nvmrc`, the same file `devEngines` in
     # package.json enforces locally, so CI and a contributor's shell agree.
-    - uses: actions/setup-node@v6
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
       with:
         node-version-file: .nvmrc
         check-latest: true
@@ -40,13 +40,18 @@ runs:
       run: sudo apt-get update && sudo apt-get install -y ${{ inputs.apt }}
 
     - if: inputs.browser != ''
-      uses: actions/cache@v5
+      id: playwright-version
+      shell: bash
+      run: node -e "console.log('version=' + require('playwright/package.json').version)" >> "$GITHUB_OUTPUT"
+
+    - if: inputs.browser != ''
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
         path: ~/.cache/ms-playwright
         # Cache entries are immutable. Each browser must save its own installation.
-        key: ${{ runner.os }}-playwright-${{ inputs.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
-        restore-keys: |
-          ${{ runner.os }}-playwright-${{ inputs.browser }}-
+        # Playwright's version determines browser revisions. Unrelated lockfile
+        # changes must not invalidate an identical browser; architectures cannot mix.
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ inputs.browser }}-${{ steps.playwright-version.outputs.version }}
 
     - if: inputs.browser != ''
       shell: bash
@@ -54,16 +59,20 @@ runs:
 
     - if: inputs.naga == 'true'
       id: naga-cache
-      uses: actions/cache@v5
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
         path: ~/.cargo/bin/naga
-        key: naga-cli-${{ env.NAGA_VERSION }}-${{ runner.os }}
+        key: naga-cli-${{ env.NAGA_VERSION }}-${{ runner.os }}-${{ runner.arch }}
 
     - if: inputs.naga == 'true' && steps.naga-cache.outputs.cache-hit != 'true'
       shell: bash
       run: cargo install naga-cli --version "$NAGA_VERSION" --locked
 
     - if: inputs.dist == 'true'
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         name: dist
+
+    - if: inputs.dist == 'true'
+      shell: bash
+      run: node scripts/ci/build-artifact.ts verify

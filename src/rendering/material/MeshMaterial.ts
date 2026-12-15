@@ -7,6 +7,7 @@ import type { UniformBlockRecord, UniformFields } from '#rendering/uniforms/unif
 import type { AnyMaterial, MaterialOptions, UniformValue } from './Material';
 import { Material } from './Material';
 import { derivePipelineKey } from './MaterialKey';
+import { type PipelineState, pipelineStateDescriptor, resolvePipelineState } from './pipelineState';
 
 /** Construction options for a {@link MeshMaterial}. */
 export interface MeshMaterialOptions<
@@ -14,10 +15,17 @@ export interface MeshMaterialOptions<
   B extends UniformBlockRecord | undefined = undefined,
 > extends MaterialOptions<F, B> {
   /**
+   * Explicit immutable depth and face-culling state. Defaults retain painter
+   * ordering. Depth testing and writes apply only to targets with depth enabled.
+   * `pipeline.depthWrite`, when supplied, takes precedence over `writesDepth`.
+   */
+  readonly pipeline?: Partial<PipelineState>;
+
+  /**
    * Write the clip-space z of this material's vertex stage into the target's
    * depth attachment. Defaults to `false`.
    *
-   * Depth is written, never tested: the comparison is fixed to "always pass", so
+   * Without explicit `pipeline.depthTest`, the comparison stays "always pass", so
    * what is in front of what still follows from draw order and the last draw
    * covering a texel is the one whose depth stays. The result is readable as a
    * texture through {@link RenderTarget.depthTexture}, which is what a fog,
@@ -89,6 +97,9 @@ export class MeshMaterial<
   /** Whether draws with this material write into the target's depth attachment. */
   public readonly writesDepth: boolean;
 
+  /** Resolved fixed-function state, copied and frozen at construction. */
+  public readonly pipeline: PipelineState;
+
   /** Blend mode per colour attachment, or `null` when the draw blends as a whole. */
   public readonly blendModes: readonly BlendModes[] | null;
 
@@ -100,13 +111,16 @@ export class MeshMaterial<
   public constructor(options: MeshMaterialOptions<F, B>) {
     super(options);
 
-    this.writesDepth = options.writesDepth ?? false;
-    this.blendModes = options.blendModes !== undefined ? [...options.blendModes] : null;
-    this._blendModesDescriptor = this.blendModes !== null ? this.blendModes.join(',') : '';
+    this.pipeline = resolvePipelineState(options.pipeline, options.writesDepth ?? false);
+    this.writesDepth = this.pipeline.depthWrite;
+    this.blendModes = options.blendModes !== undefined ? Object.freeze([...options.blendModes]) : null;
+    const state = pipelineStateDescriptor(this.pipeline);
+    const attachments = this.blendModes !== null ? this.blendModes.join(',') : '';
+    this._blendModesDescriptor = state === '' ? attachments : `${attachments}|${state}`;
   }
 
-  public override get pipelineKey(): number {
-    return derivePipelineKey(this.shader.id, this.blendMode, this.writesDepth, this._blendModesDescriptor);
+  protected override _derivePipelineKey(): number {
+    return derivePipelineKey(this.shader, this.blendMode, this.writesDepth, this._blendModesDescriptor);
   }
 
   /**
@@ -131,6 +145,7 @@ export class MeshMaterial<
       readonly blendMode?: BlendModes;
       readonly sampler?: SamplerOptions | null;
       readonly writesDepth?: boolean;
+      readonly pipeline?: Partial<PipelineState>;
       readonly blendModes?: readonly BlendModes[];
     },
   ): MeshMaterial;
@@ -143,6 +158,7 @@ export class MeshMaterial<
       readonly blendMode?: BlendModes;
       readonly sampler?: SamplerOptions | null;
       readonly writesDepth?: boolean;
+      readonly pipeline?: Partial<PipelineState>;
       readonly blendModes?: readonly BlendModes[];
     },
   ): MeshMaterial<UniformFields | undefined, UniformBlockRecord | undefined> {
@@ -170,6 +186,7 @@ export class MeshMaterial<
       ...(glslOptions?.blendMode !== undefined ? { blendMode: glslOptions.blendMode } : {}),
       ...(glslOptions?.sampler !== undefined ? { sampler: glslOptions.sampler } : {}),
       ...(glslOptions?.writesDepth !== undefined ? { writesDepth: glslOptions.writesDepth } : {}),
+      ...(glslOptions?.pipeline !== undefined ? { pipeline: glslOptions.pipeline } : {}),
       ...(glslOptions?.blendModes !== undefined ? { blendModes: glslOptions.blendModes } : {}),
     });
   }
@@ -187,7 +204,11 @@ export type AnyMeshMaterial = MeshMaterial<UniformFields | undefined, UniformBlo
  * @internal
  */
 export const drawWritesDepth = (material: AnyMaterial | null, target: RenderTarget): boolean =>
-  material instanceof MeshMaterial && material.writesDepth && target.depthTexture !== null;
+  material instanceof MeshMaterial && material.writesDepth && target.hasDepth;
+
+/** Whether the draw needs its target's depth attachment for testing or writes. @internal */
+export const drawUsesDepth = (material: AnyMaterial | null, target: RenderTarget): boolean =>
+  material instanceof MeshMaterial && (material.pipeline.depthTest || material.pipeline.depthWrite) && target.hasDepth;
 
 /**
  * The per-attachment blend modes a draw with `material` carries, or `null` when

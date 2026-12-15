@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/Exoridus/ExoJS",
+  "gitObjectFormat": "sha1",
+  "publicationMethod": "GitHub Git Database API",
+  "commitIdentity": "Published snapshots have exactly the original source trees. API-assigned author and committer metadata produce different commit hashes; published snapshots are not the original commits.",
+  "measurementIdentity": "Each retained benchmark and bundle report keeps its actual tested checkout, source stamp and served-file hashes. Tree equality alone does not assert identical build metadata or a new performance measurement.",
+  "lineages": [
+    {
+      "id": "original",
+      "baseCommit": "4b3e6e0c2dae4d4666e885605e4ff333b03bccfb",
+      "branch": "archive/vfx-v022-measured-93048e1",
+      "originalHead": "25d8f908d0fef4200d9f4edbff014c46cd2f3aff",
+      "publishedHeadAtVerification": "dc328472b170fe30ef786e39d3a3c87d232c9700"
+    },
+    {
+      "id": "rebased",
+      "baseCommit": "bcd9e1b8a395a8dec6c26502048dbffbc8eb749b",
+      "branch": "feat/vfx-fields-v022",
+      "originalHead": "b80e127a3005b7a82b59754407eb12aee5b619d2",
+      "publishedHeadAtVerification": "5e6b6e691f4e3c44ac7d07bd514c4af0afc56d63"
+    }
+  ],
+  "snapshots": [
+    {
+      "lineage": "original",
+      "original": "098d51e6b4b752bae3ce4a7feb4d9ff11e0d5443",
+      "published": "b4e070c1bc0db77e80adee160e5112c9ff804580",
+      "tree": "1f840f746c44a18e38fbf63b87e4626743de0a3a",
+      "originalParents": ["4b3e6e0c2dae4d4666e885605e4ff333b03bccfb"],
+      "publishedParents": ["4b3e6e0c2dae4d4666e885605e4ff333b03bccfb"],
+      "rawCommitByteLength": 256,
+      "rawCommitSha256": "9fddb47eb6bfd278eec33fec9b7679496681b6bfd653c484d660d21ae3cedc42",
+      "originalRawCommit": "tree 1f840f746c44a18e38fbf63b87e4626743de0a3a\nparent 4b3e6e0c2dae4d4666e885605e4ff333b03bccfb\nauthor Codex <codex@openai.com> 1796660292 +0100\ncommitter Codex <codex@openai.com> 1796660292 +0100\n\nfeat(vfx): add shared refraction and interactive GPU fields\n"
+    },
+    {
+      "lineage": "original",
+      "original": "ed44a2223558625b44abf9ac2488c63783244cd9",
+      "published": "83c5d854cb7bbbf93d4e169f5ebd800a0dfd43c1",
+      "tree": "593be43490cf317a539293a3bbac6f1ee9b85909",
+      "originalParents": ["098d51e6b4b752bae3ce4a7feb4d9ff11e0d5443"],
+      "publishedParents": ["b4e070c1bc0db77e80adee160e5112c9ff804580"],
+      "rawCommitByteLength": 260,
+      "rawCommitSha256": "29ecb0372f72136c8316ab809684a9f741b894f444b2cf86a265a965c304a279",
+      "originalRawCommit": "tree 593be43490cf317a539293a3bbac6f1ee9b85909\nparent 098d51e6b4b752bae3ce4a7feb4d9ff11e0d5443\nauthor Codex <codex@openai.com> 1796661826 +0100\ncommitter Codex <codex@openai.com> 1796661826 +0100\n\nfix(vfx): validate sparse inputs and retain device loss details\n"
+    },
+    {
+      "lineage": "original",
+      "original": "93048e1d19c40de1fc084387984fa6af5da2e561",
+      "published": "d72081b558651f77bf11cf8e57a71739bb392300",
+      "tree": "e30f5b372618c2d95390e6fbfd63fef9efb49d60",
+      "originalParents": ["ed44a2223558625b44abf9ac2488c63783244cd9"],
+      "publishedParents": ["83c5d854cb7bbbf93d4e169f5ebd800a0dfd43c1"],
+      "rawCommitByteLength": 250,
+      "rawCommitSha256": "f3cc7950a65937d1baf41d5753a1035f3978c4a7f0e43f1cb9214fda2cf286cb",
+      "originalRawCommit": "tree e30f5b372618c2d95390e6fbfd63fef9efb49d60\nparent ed44a2223558625b44abf9ac2488c63783244cd9\nauthor Codex <codex@openai.com> 1796663039 +0100\ncommitter Codex <codex@openai.com> 1796663039 +0100\n\ntest(vfx): qualify explicit software canvas rendering\n"
+    },
+    {
+      "lineage": "original",
+      "original": "25d8f908d0fef4200d9f4edbff014c46cd2f3aff",
+      "published": "dc328472b170fe30ef786e39d3a3c87d232c9700",
+      "tree": "80525ade2d11044eb7a7aaccc9c6c67e79fee91a",
+      "originalParents": ["93048e1d19c40de1fc084387984fa6af5da2e561"],
+      "publishedParents": ["d72081b558651f77bf11cf8e57a71739bb392300"],
+      "rawCommitByteLength": 256,
+      "rawCommitSha256": "3d9a799e3a991651496e5f83e6c5063fcdab2b9fbd7e03ca2989da3e6058702f",
+      "originalRawCommit": "tree 80525ade2d11044eb7a7aaccc9c6c67e79fee91a\nparent 93048e1d19c40de1fc084387984fa6af5da2e561\nauthor Codex <codex@openai.com> 1796666935 +0100\ncommitter Codex <codex@openai.com> 1796666935 +0100\n\ntest(vfx): retain native qualification evidence and results\n"
+    },
+    {
+      "lineage": "rebased",
+      "original": "2c63612ec69489d0b666cff9d55ac7320a2d5a93",
+      "published": "ded80294a5ac1b40fb9748e6791e705811ce6b76",
+      "tree": "32a7c1c4c47d86517ca4ce344b135b88b28eda3f",
+      "originalParents": ["bcd9e1b8a395a8dec6c26502048dbffbc8eb749b"],
+      "publishedParents": ["bcd9e1b8a395a8dec6c26502048dbffbc8eb749b"],
+      "rawCommitByteLength": 256,
+      "rawCommitSha256": "99b6cd913a30b58b2666f1cab231f41e8fa1a6c0c4d1b3055cf6796d7c18ed0e",
+      "originalRawCommit": "tree 32a7c1c4c47d86517ca4ce344b135b88b28eda3f\nparent bcd9e1b8a395a8dec6c26502048dbffbc8eb749b\nauthor Codex <codex@openai.com> 1796660292 +0100\ncommitter Codex <codex@openai.com> 1796667168 +0100\n\nfeat(vfx): add shared refraction and interactive GPU fields\n"
+    },
+    {
+      "lineage": "rebased",
+      "original": "af8c4ab5db7eee3d92c29151edd7c374b2886a65",
+      "published": "29a181987548a411b372ba1511d3e20bfa8ca197",
+      "tree": "ac212d2bcf41c55b27d47d9a7bef9502ef6b67de",
+      "originalParents": ["2c63612ec69489d0b666cff9d55ac7320a2d5a93"],
+      "publishedParents": ["ded80294a5ac1b40fb9748e6791e705811ce6b76"],
+      "rawCommitByteLength": 260,
+      "rawCommitSha256": "e8d7d35e2bc0d1c71350091a2378eb43619914b7b23bed09a7a06614726d29d4",
+      "originalRawCommit": "tree ac212d2bcf41c55b27d47d9a7bef9502ef6b67de\nparent 2c63612ec69489d0b666cff9d55ac7320a2d5a93\nauthor Codex <codex@openai.com> 1796661826 +0100\ncommitter Codex <codex@openai.com> 1796667168 +0100\n\nfix(vfx): validate sparse inputs and retain device loss details\n"
+    },
+    {
+      "lineage": "rebased",
+      "original": "f792a9c0062a4312dcb3ae3365c0edae46616201",
+      "published": "f912892b0e3c92c439c12804d779373be32d45cd",
+      "tree": "c6665b71ebcec4f07857da3b3044406ed6e65afd",
+      "originalParents": ["af8c4ab5db7eee3d92c29151edd7c374b2886a65"],
+      "publishedParents": ["29a181987548a411b372ba1511d3e20bfa8ca197"],
+      "rawCommitByteLength": 250,
+      "rawCommitSha256": "5be55353da03f2d9d6f973cbb2d726e0a1bf83757c15f6ac380825e447144dff",
+      "originalRawCommit": "tree c6665b71ebcec4f07857da3b3044406ed6e65afd\nparent af8c4ab5db7eee3d92c29151edd7c374b2886a65\nauthor Codex <codex@openai.com> 1796663039 +0100\ncommitter Codex <codex@openai.com> 1796667168 +0100\n\ntest(vfx): qualify explicit software canvas rendering\n"
+    },
+    {
+      "lineage": "rebased",
+      "original": "78c24ce50f432d91d5c902d1dc9b6cd67bedca9b",
+      "published": "28aac07f4ad3eb97b55b6f45c62fe54fd2de15c4",
+      "tree": "81c04ff85b63d4309a56647807d0b280444a0291",
+      "originalParents": ["f792a9c0062a4312dcb3ae3365c0edae46616201"],
+      "publishedParents": ["f912892b0e3c92c439c12804d779373be32d45cd"],
+      "rawCommitByteLength": 256,
+      "rawCommitSha256": "82e8fd730b989ac88cec03f8f5da600f5aee1cf6d5fd021d5d4bdc2b92de81b5",
+      "originalRawCommit": "tree 81c04ff85b63d4309a56647807d0b280444a0291\nparent f792a9c0062a4312dcb3ae3365c0edae46616201\nauthor Codex <codex@openai.com> 1796666935 +0100\ncommitter Codex <codex@openai.com> 1796667168 +0100\n\ntest(vfx): retain native qualification evidence and results\n"
+    },
+    {
+      "lineage": "rebased",
+      "original": "f3537b62ba9a1960f3dadb8bf0918eef163cc286",
+      "published": "156dbb021156f5c36eaab4fa72f952d704c84fa7",
+      "tree": "eb83a98f4be729a710066a52a515b5c957cad752",
+      "originalParents": ["78c24ce50f432d91d5c902d1dc9b6cd67bedca9b"],
+      "publishedParents": ["28aac07f4ad3eb97b55b6f45c62fe54fd2de15c4"],
+      "rawCommitByteLength": 253,
+      "rawCommitSha256": "1449e98fec34f2c6d98bb518239beb0a8f7f01c4899a40f5c4f771bc0653b936",
+      "originalRawCommit": "tree eb83a98f4be729a710066a52a515b5c957cad752\nparent 78c24ce50f432d91d5c902d1dc9b6cd67bedca9b\nauthor Codex <codex@openai.com> 1796667793 +0100\ncommitter Codex <codex@openai.com> 1796667793 +0100\n\ndocs(vfx): retain matched published-next bundle evidence\n"
+    },
+    {
+      "lineage": "rebased",
+      "original": "b80e127a3005b7a82b59754407eb12aee5b619d2",
+      "published": "5e6b6e691f4e3c44ac7d07bd514c4af0afc56d63",
+      "tree": "7aa88337b7bc5028727fa0cba3d65885b27a51c8",
+      "originalParents": ["f3537b62ba9a1960f3dadb8bf0918eef163cc286"],
+      "publishedParents": ["156dbb021156f5c36eaab4fa72f952d704c84fa7"],
+      "rawCommitByteLength": 250,
+      "rawCommitSha256": "25468ba570488667d42d9133d0645d9f0e754b3e1c9ee66d66893e49cef596ca",
+      "originalRawCommit": "tree 7aa88337b7bc5028727fa0cba3d65885b27a51c8\nparent f3537b62ba9a1960f3dadb8bf0918eef163cc286\nauthor Codex <codex@openai.com> 1796668426 +0100\ncommitter Codex <codex@openai.com> 1796668426 +0100\n\nfix(vfx): exclude native controls from world impulses\n"
+    }
+  ],
+  "verification": {
+    "method": "Compared fetched published commits with original Git objects and independently prepared raw-commit manifests; hashed raw payloads with git hash-object without writing objects.",
+    "allSourceTreesEqual": true,
+    "allOriginalRawCommitHashesVerified": true,
+    "allPublishedParentChainsVerified": true,
+    "allSnapshotsReachableFromRecordedBranches": true
+  }
+}

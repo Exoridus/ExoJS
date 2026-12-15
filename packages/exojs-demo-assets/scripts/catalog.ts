@@ -15,7 +15,7 @@ export const packageRoot = resolve(import.meta.dirname, '..');
 
 export type DemoAssetProfile = 'standard' | 'extended';
 
-export type DemoAssetTypeName = 'texture' | 'json' | 'sound' | 'music' | 'video' | 'font' | 'bmFont' | 'svg';
+export type DemoAssetTypeName = 'texture' | 'json' | 'text' | 'binary' | 'sound' | 'music' | 'video' | 'font' | 'bmFont' | 'svg';
 
 export interface ProvenanceRecord {
   readonly title: string;
@@ -73,7 +73,7 @@ export interface ResolvedCatalog {
   readonly files: readonly ResolvedFile[];
 }
 
-const TYPES: ReadonlySet<string> = new Set(['texture', 'json', 'sound', 'music', 'video', 'font', 'bmFont', 'svg']);
+const TYPES: ReadonlySet<string> = new Set(['texture', 'json', 'text', 'binary', 'sound', 'music', 'video', 'font', 'bmFont', 'svg']);
 const KEY = /^[a-z][A-Za-z0-9]*$/;
 const MEDIA_SUFFIX =
   /\.(png|jpe?g|webp|avif|gif|ktx2|svg|ogg|mp3|wav|m4a|mp4|webm|json|tmj|tsj|tj|tmx|tsx|tx|ldtk|ldtkl|fnt|ttf|otf|woff2?|vtt|srt)$/i;
@@ -85,7 +85,7 @@ export const readCatalogSource = (): CatalogSource =>
 
 /**
  * Files an asset names relative to itself: tilesets and images of a Tiled or
- * LDtk map, and the pages of a bitmap font. Atlas JSON is deliberately not
+ * LDtk map, external buffers/images of a glTF model, and the pages of a bitmap font. Atlas JSON is deliberately not
  * followed because its texture is supplied explicitly by the caller.
  */
 const referencedFiles = (sourceRoot: string, path: string): string[] => {
@@ -108,6 +108,23 @@ const referencedFiles = (sourceRoot: string, path: string): string[] => {
     };
 
     walk(JSON.parse(readFileSync(absolute, 'utf8')));
+  } else if (lower.endsWith('.gltf')) {
+    const document = JSON.parse(readFileSync(absolute, 'utf8')) as {
+      readonly buffers?: ReadonlyArray<{ readonly uri?: string }>;
+      readonly images?: ReadonlyArray<{ readonly uri?: string }>;
+    };
+
+    for (const resource of [...(document.buffers ?? []), ...(document.images ?? [])]) {
+      if (resource.uri === undefined || resource.uri.startsWith('data:')) {
+        continue;
+      }
+
+      if (/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(resource.uri)) {
+        throw new Error(`${path}: packaged glTF dependencies must use local relative URIs.`);
+      }
+
+      names.push(decodeURIComponent(resource.uri.split(/[?#]/)[0] ?? ''));
+    }
   } else if (/\.(fnt|tsx|tx|tmx)$/.test(lower)) {
     const text = readFileSync(absolute, 'utf8');
 

@@ -123,6 +123,66 @@ describe('RetainedRecordPool', () => {
     expect(pool.acquire()).toBe(kept);
     expect(pool.acquire()).toBe(dropped);
   });
+
+  test('tail cleanup visits only retired records and does not repeat for a small steady capture', () => {
+    const pool = new RetainedRecordPool(createRecord);
+    const first = pool.acquire();
+    const second = pool.acquire();
+    const third = pool.acquire();
+    const released: MutableRetainedDrawData[] = [];
+
+    const release = (record: MutableRetainedDrawData): void => {
+      released.push(record);
+      record.drawable = undefined as unknown as Drawable;
+    };
+
+    first.drawable = drawableA;
+    second.drawable = drawableB;
+    third.drawable = drawableB;
+    pool.rewind();
+    pool.acquire();
+    pool.releaseUnused(release);
+
+    expect(released).toEqual([second, third]);
+    expect(first.drawable).toBe(drawableA);
+    expect(pool.capacity).toBe(3);
+    expect(pool.used).toBe(1);
+    released.length = 0;
+
+    for (let frame = 0; frame < 10; frame++) {
+      pool.rewind();
+      expect(pool.acquire()).toBe(first);
+      pool.releaseUnused(release);
+    }
+
+    expect(released).toEqual([]);
+    expect(pool.acquire()).toBe(second);
+    second.drawable = drawableB;
+    pool.rewind();
+    pool.releaseUnused(release);
+
+    expect(released).toEqual([first, second]);
+    expect(third.drawable).toBeUndefined();
+  });
+
+  test('rewinding an interrupted replacement preserves the previous tail until cleanup', () => {
+    const pool = new RetainedRecordPool(createRecord);
+    const first = pool.acquire();
+    const second = pool.acquire();
+
+    first.drawable = drawableA;
+    second.drawable = drawableB;
+    pool.rewind();
+    pool.acquire();
+    pool.rewind();
+    releasePooledDrawables(pool);
+
+    expect(first.drawable).toBeUndefined();
+    expect(second.drawable).toBeUndefined();
+    expect(pool.used).toBe(0);
+    expect(pool.acquire()).toBe(first);
+    expect(pool.acquire()).toBe(second);
+  });
 });
 
 describe('copyRetainedDrawData', () => {

@@ -69,6 +69,8 @@ export interface AssetAnalysisContext {
   readonly path: string;
   /** Reads a file as UTF-8 text; fails the analysis when it cannot. */
   read(path: string): string;
+  /** Reads raw bytes without text conversion, by default from the analyzed file. */
+  bytes(path?: string): Uint8Array;
   /** Parses a file as JSON, by default the analyzed one; fails the analysis when it is not valid JSON. */
   json(path?: string): unknown;
   /** Whether a file exists. */

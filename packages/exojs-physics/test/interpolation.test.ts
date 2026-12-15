@@ -12,8 +12,8 @@ import { BoxShape, PhysicsBody, PhysicsWorld } from '../src/index';
  */
 
 interface FakeNode {
-  skewX: number;
-  skewY: number;
+  shearX: number;
+  shearY: number;
   x: number;
   y: number;
   rotation: number;
@@ -23,8 +23,8 @@ interface FakeNode {
 }
 
 const fakeNode = (): FakeNode => ({
-  skewX: 0,
-  skewY: 0,
+  shearX: 0,
+  shearY: 0,
   x: 0,
   y: 0,
   rotation: 0,

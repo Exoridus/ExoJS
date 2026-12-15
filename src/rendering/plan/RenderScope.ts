@@ -30,6 +30,8 @@ export interface EffectDescriptor {
   readonly maskSource: MaskSource;
   readonly cacheAsTexture: boolean;
   readonly blendMode: BlendModes;
+  /** One opacity applied to the composed subtree, after its filter chain. */
+  readonly groupOpacity?: number;
   /**
    * When `true`, the node's blend mode has to be evaluated against the captured
    * destination: a mode that only the backdrop compositor computes

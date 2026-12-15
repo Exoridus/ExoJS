@@ -1,5 +1,6 @@
 import { type Color, DataTexture, type Filter, FilterPass, TextureFormat } from '@codexo/exojs';
 
+import type { DensityMedium } from '../DensityMedium';
 import type { LightingDebugView, LightingQuality } from '../Lighting';
 import type { LightingHost } from '../LightingHost';
 import { type Light } from '../lights/Light';
@@ -30,8 +31,10 @@ export interface ForwardBackendOptions {
    * scene that does not ask for one.
    */
   readonly post: readonly Filter[];
-  /** The host whose frame the filters run on. Only read when `post` has filters. */
+  /** The host whose frame the filters run on and whose backend prepares a density medium. */
   readonly app: LightingHost | null;
+  /** Medium every lit sprite fragment attenuates its lights through; requires `app`. */
+  readonly densityMedium?: DensityMedium | undefined;
 }
 
 /**
@@ -93,14 +96,20 @@ export class ForwardBackend implements LightingBackend {
   /** Lights the texture is sized for. */
   public readonly maxLights: number;
 
+  /** Medium the lit sprite shader integrates through, or `undefined`. */
+  public readonly densityMedium: DensityMedium | undefined;
+
   private readonly _texture: DataTexture<TextureFormat.Rgba32F>;
-  private readonly _app: LightingHost | null = null;
+  /** The host, read by lit materials to prepare a density medium. @internal */
+  public readonly _app: LightingHost | null;
   private readonly _postPass: FilterPass | null = null;
   private _activeCount = 0;
   private _attached = false;
 
   public constructor(options: ForwardBackendOptions) {
     this.maxLights = options.maxLights;
+    this.densityMedium = options.densityMedium;
+    this._app = options.app;
     this._texture = new DataTexture({
       width: this.maxLights + headerColumns,
       height: rows,
@@ -112,7 +121,6 @@ export class ForwardBackend implements LightingBackend {
     // the pass by hand would. The frame slot redirects the frame into a texture
     // on its own as soon as it holds a pass.
     if (options.post.length > 0 && options.app !== null) {
-      this._app = options.app;
       this._postPass = new FilterPass(options.app.frameTexture, options.post, { label: 'lighting:post' });
     }
   }

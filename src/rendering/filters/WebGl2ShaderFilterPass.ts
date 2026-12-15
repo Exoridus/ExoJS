@@ -69,7 +69,7 @@ export class WebGl2ShaderFilterPass {
   private _shader: WebGl2Shader | null = null;
   private _connection: WebGl2Connection | null = null;
   private _backend: WebGl2Backend | null = null;
-  private readonly _onContextLost = (): void => this.destroy();
+  private readonly _disconnect = (): void => this.destroy();
   /** The textures the running pass reads from and writes to, staged by {@link apply}. */
   private _passInput: RenderTexture | null = null;
   private _passOutput: RenderTexture | null = null;
@@ -88,6 +88,11 @@ export class WebGl2ShaderFilterPass {
   public apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, _resolution = 1): void {
     const gl2Backend = backend as WebGl2Backend;
 
+    // A lost context cannot compile or draw; the pass rebuilds on the first apply after restore.
+    if (gl2Backend.contextLost) {
+      return;
+    }
+
     this._ensureConnected(gl2Backend);
 
     // Staged on the instance rather than captured: the pass object and its body
@@ -100,7 +105,8 @@ export class WebGl2ShaderFilterPass {
   }
 
   public destroy(): void {
-    this._backend?.onContextLost.remove(this._onContextLost);
+    this._backend?.onContextLost.remove(this._disconnect);
+    this._backend?._onDestroy.remove(this._disconnect);
     this._backend = null;
 
     if (this._connection !== null) {
@@ -233,9 +239,10 @@ export class WebGl2ShaderFilterPass {
     this._shader = shader;
     this._connection = { gl, vertexBuffer, vao };
 
-    // Every GL object above dies with the context; the next apply rebuilds them.
+    // Backend destruction removes the context-loss listener before requesting terminal loss.
     this._backend = backend;
-    backend.onContextLost.add(this._onContextLost);
+    backend.onContextLost.add(this._disconnect);
+    backend._onDestroy.add(this._disconnect);
   }
 
   private _createVertexBuffer(gl: WebGL2RenderingContext): WebGl2RenderBuffer {

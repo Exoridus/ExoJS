@@ -46,14 +46,18 @@ const parseIndexedLabel = (value: string) => {
           <span>{group.title}</span>
         </h6>
         <ul>
-          {group.items.map((item, itemIndex) => {
+          {group.items.map(item => {
             const itemLabel = parseIndexedLabel(item.label);
 
             return (
               <li>
-                <a href={item.href} class="side-link" data-active={currentPath === item.href ? 'true' : 'false'}>
-                  <span class="num">{itemLabel.index ?? String(itemIndex + 1).padStart(2, '0')}</span>
-                  <span>{itemLabel.label}</span>
+                <a
+                  href={item.href}
+                  class={itemLabel.index !== null ? 'indexed' : undefined}
+                  aria-current={currentPath === item.href ? 'page' : undefined}
+                >
+                  {itemLabel.index !== null && <span class="num">{itemLabel.index}</span>}
+                  {itemLabel.label}
                 </a>
               </li>
             );
@@ -92,7 +96,8 @@ const parseIndexedLabel = (value: string) => {
     })}
 </aside>
 
-<style>
+<style is:global>
+  /* The sidebar class scopes the styles without repeating a scope attribute on every link. */
   .docs-sidebar {
     position: sticky;
     top: 76px;
@@ -151,10 +156,10 @@ const parseIndexedLabel = (value: string) => {
     outline-offset: 2px;
   }
 
-  .part-label__index,
-  .chapter-label__index,
-  .side-section .num,
-  .side-link .num {
+  .docs-sidebar .part-label__index,
+  .docs-sidebar .chapter-label__index,
+  .docs-sidebar .side-section .num,
+  .docs-sidebar--grouped a::before {
     font-family: var(--f-mono);
     color: var(--color-accent);
     font-size: 0.7rem;
@@ -164,14 +169,14 @@ const parseIndexedLabel = (value: string) => {
     opacity: 0.95;
   }
 
-  .part-label__title {
+  .docs-sidebar .part-label__title {
     text-transform: uppercase;
     letter-spacing: 0.06em;
     font-size: 0.73rem;
     color: var(--color-text-faint);
   }
 
-  .chapter-label__title {
+  .docs-sidebar .chapter-label__title {
     line-height: 1.34;
   }
 
@@ -254,33 +259,42 @@ const parseIndexedLabel = (value: string) => {
     display: flex;
     flex-direction: column;
     gap: 1px;
+    counter-reset: sidebar-item;
   }
 
-  .docs-sidebar--grouped .side-link {
+  .docs-sidebar--grouped a {
     display: flex;
     align-items: center;
     gap: var(--s-2);
+    counter-increment: sidebar-item;
     font-size: 13.5px;
     color: var(--color-text-muted);
     transition: all var(--transition-fast);
   }
 
-  .docs-sidebar--grouped .side-link:hover {
+  .docs-sidebar--grouped a:not(.indexed)::before {
+    content: counter(sidebar-item, decimal-leading-zero);
+    content: counter(sidebar-item, decimal-leading-zero) / '';
+  }
+
+  .docs-sidebar--grouped a:hover {
     color: var(--color-text);
     background: var(--color-surface);
   }
 
-  .docs-sidebar--grouped .side-link[data-active='true'] {
+  .docs-sidebar--grouped a[aria-current='page'] {
     background: var(--color-accent-soft);
     color: var(--color-text);
     border-left-color: var(--color-accent);
   }
 
-  .docs-sidebar--grouped .side-link .num {
+  .docs-sidebar--grouped .side-section a .num,
+  .docs-sidebar--grouped a::before {
     color: var(--color-text-faint);
   }
 
-  .docs-sidebar--grouped .side-link[data-active='true'] .num {
+  .docs-sidebar--grouped a[aria-current='page'] .num,
+  .docs-sidebar--grouped a[aria-current='page']::before {
     color: var(--color-accent);
     font-weight: 600;
   }

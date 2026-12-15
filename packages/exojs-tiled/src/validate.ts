@@ -37,7 +37,7 @@ import type {
 import { TILED_OBJECT_ALIGNMENTS } from './objectAlignment';
 
 /**
- * Thrown when a Tiled JSON document does not match the expected shape.
+ * Thrown when a Tiled document does not match the expected shape.
  * `source` is the URL of the file being parsed; `path` is a JSON-path-like
  * pointer (e.g. `layers[2].objects[0].properties[1].value`) to the offending
  * value, or `''` for the document root.
@@ -773,6 +773,16 @@ export const validateTiledTilesetData = (obj: Record<string, unknown>, source: s
   tiledversion: optionalString(obj, 'tiledversion', source, path),
   version: obj.version === undefined ? undefined : validateTiledVersion(obj.version, source, joinPath(path, 'version')),
 });
+
+/** Applied before parsing XML cell text and before inflating either mixed-map representation. */
+export const exceedsTileBudget = (cells: number, blocks: number): boolean => cells > 8_388_608 || blocks > 4096;
+
+/** Sparse collections allocate one slot per local ID, including gaps left by removed tiles. */
+export const checkImageCollectionSize = (data: TiledTilesetData, source: string): void => {
+  if (data.image === undefined && (data.tilecount > 1_000_000 || data.tiles?.some(tile => tile.id >= 1_000_000) === true)) {
+    throw new TiledFormatError(source, 'tiles', 'image collection exceeds the tile ID limit');
+  }
+};
 
 /**
  * Validates one entry of a map's `tilesets` array: either `{ firstgid,

@@ -26,21 +26,32 @@ describe('executable teaching contracts', () => {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     }).outputText;
     const sceneSource = source.slice(source.indexOf('class RetainedContainerScene'), source.indexOf('const app = new Application'));
-    const stats = { frameTimeMs: 0, submittedNodes: 5760 };
+    const stats = { frameTimeMs: 0, submittedNodes: 5760, drawCalls: 2, bufferUploadBytes: 0, encoderRenderPasses: null };
     const phases: Array<{ postFrame(): void }> = [];
     const status = vi.fn();
     const panel = { status, dispose: vi.fn() };
     class Scene {
       app = { width: 1280, height: 720, backend: { stats } };
       systems = { add: (system: { postFrame(): void }) => phases.push(system) };
+
+      track<T>(resource: T): T {
+        return resource;
+      }
     }
     interface Probe {
       init(): void;
-      draw(context: { stats: typeof stats; render(): void }): void;
+      draw(context: { stats: typeof stats; renderView(): void }): void;
       buildField(): { setPosition(): void };
     }
     const Target = runInNewContext(`(${sceneSource})`, {
       Scene,
+      Camera2D: class {
+        resize() {}
+
+        setCenter() {}
+      },
+      View: class {},
+      DropShadowFilter: class {},
       createAtlasTexture: () => ({}),
       demoPanel: () => panel,
       toggle: () => ({}),
@@ -49,7 +60,7 @@ describe('executable teaching contracts', () => {
     const scene = new Target();
     scene.buildField = () => ({ setPosition() {} });
     scene.init();
-    scene.draw({ stats, render() {} });
+    scene.draw({ stats, renderView() {} });
     expect(status).not.toHaveBeenCalled();
     expect(phases).toHaveLength(1);
     stats.frameTimeMs = 20;

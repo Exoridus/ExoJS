@@ -37,7 +37,7 @@ import { assertReportExecution } from './shared/execution';
  * instead of the measurement's actual spread. Nothing here can check that.
  *
  * ```sh
- * bench:compare \
+ * historical comparison reader \
  *   --rendering run-1/results.json --rendering run-2/results.json --rendering run-3/results.json \
  *   --physics   run-1/results.json --physics   run-2/results.json --physics   run-3/results.json \
  *   --profile
@@ -45,7 +45,7 @@ import { assertReportExecution } from './shared/execution';
  *
  * `--profile` additionally writes a diagnostic signed machine-profile JSON next
  * to the Markdown. Pass a directory to write it somewhere else. Release
- * profiles for the site must come through `bench:release`.
+ * new profiles use the unified evidence model and normal repository review.
  * The Markdown output is unaffected either way.
  */
 
@@ -93,7 +93,7 @@ const main = (): void => {
     const directory = profile === 'true' ? dirname(outPath) : resolve(profile);
 
     if (directory === RESULTS_DIR) {
-      throw new Error('Use bench:release --promote to add a reviewed release profile to the website.');
+      throw new Error('Historical readers cannot promote profiles. Stage validated unified evidence through repository review.');
     }
 
     const written = writeProfileDocument(

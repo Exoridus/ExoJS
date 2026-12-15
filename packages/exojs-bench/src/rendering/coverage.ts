@@ -1,5 +1,6 @@
 import type { ArchetypeSpec } from './EngineAdapter';
 import { isLit } from './lighting';
+import { isDeviceParticles } from './particles';
 import { isTilemap } from './tilemap';
 import { usesRenderTargets } from './traits';
 import { isUiLayoutScene } from './uiLayout';
@@ -44,7 +45,12 @@ import { isScrolling } from './world';
  *   Keep these cells absent until a matching per-object path is implemented.
  */
 export const phaserCovers = (spec: ArchetypeSpec): boolean =>
-  !isScrolling(spec) && !usesRenderTargets(spec) && !isUiLayoutScene(spec) && !isLit(spec) && (spec.blendModeCount ?? 1) <= 1;
+  !isScrolling(spec) &&
+  !usesRenderTargets(spec) &&
+  !isUiLayoutScene(spec) &&
+  !isLit(spec) &&
+  !isDeviceParticles(spec) &&
+  (spec.blendModeCount ?? 1) <= 1;
 
 /**
  * Excalibur 0.32.
@@ -67,6 +73,7 @@ export const excaliburCovers = (spec: ArchetypeSpec): boolean =>
   !isUiLayoutScene(spec) &&
   !isLit(spec) &&
   spec.particles === undefined &&
+  !isDeviceParticles(spec) &&
   (spec.pointerQueriesPerFrame ?? 0) === 0;
 
 /**
@@ -81,3 +88,10 @@ export const excaliburCovers = (spec: ArchetypeSpec): boolean =>
  * never sees, so the variant would measure the stock arm a second time.
  */
 export const pixiCulledCovers = (spec: ArchetypeSpec): boolean => spec.cullingEnabled && !isTilemap(spec) && !isLit(spec);
+
+/**
+ * Stock Pixi: every archetype except the device-owned particle scene, which has
+ * no Pixi counterpart and would otherwise fall through to a million plain
+ * sprites published under the particle row's name.
+ */
+export const pixiCovers = (spec: ArchetypeSpec): boolean => !isDeviceParticles(spec);

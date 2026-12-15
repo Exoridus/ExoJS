@@ -69,8 +69,9 @@ const OPTIONS: OptionSpec = new Map([
 const BUILT_IN_FORMATS: ReadonlyArray<readonly [module: string, exports: readonly string[]]> = [
   ['@codexo/exojs/formats', ['soundSpritesImport', 'spritesheetImport']],
   ['@codexo/exojs/skeleton/formats', ['skeletonImport']],
-  ['@codexo/exojs-tiled/formats', ['tileMapImport']],
-  ['@codexo/exojs-aseprite/formats', ['asepriteSheetImport']],
+  ['@codexo/exojs/vfx/formats', ['visualEffectImport']],
+  ['@codexo/exojs-tiled/formats', ['tileMapImport', 'tileMapXmlImport']],
+  ['@codexo/exojs-aseprite/formats', ['asepriteSheetImport', 'asepriteBinaryImport']],
   ['@codexo/exojs-ldtk/formats', ['ldtkMapImport', 'ldtkProjectImport']],
 ];
 

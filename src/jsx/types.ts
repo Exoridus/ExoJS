@@ -88,9 +88,16 @@ export interface JsxNodeProps {
   readonly rotation?: JsxBindable<number>;
   readonly scale?: JsxBindable<JsxVectorInput>;
   readonly origin?: JsxBindable<JsxVectorInput>;
+  readonly shearX?: JsxBindable<number>;
+  readonly shearY?: JsxBindable<number>;
+  /** @deprecated Use shearX. */
   readonly skewX?: JsxBindable<number>;
+  /** @deprecated Use shearY. */
   readonly skewY?: JsxBindable<number>;
   readonly visible?: JsxBindable<boolean>;
+  readonly modulate?: JsxBindable<Color>;
+  readonly alpha?: JsxBindable<number>;
+  readonly groupOpacity?: JsxBindable<number>;
   readonly zIndex?: JsxBindable<number>;
   readonly interactive?: JsxBindable<boolean>;
   readonly draggable?: JsxBindable<boolean>;
@@ -101,6 +108,12 @@ export interface JsxNodeProps {
   readonly filters?: JsxBindable<RenderNode['filters']>;
   readonly mask?: JsxBindable<RenderNode['mask']>;
   readonly cullable?: JsxBindable<boolean>;
+  readonly cullArea?: JsxBindable<RenderNode['cullArea']>;
+  readonly clip?: JsxBindable<boolean>;
+  readonly clipShape?: JsxBindable<RenderNode['clipShape']>;
+  readonly preserveDrawOrder?: JsxBindable<boolean>;
+  readonly cacheAsTexture?: JsxBindable<boolean>;
+  readonly cacheResolution?: JsxBindable<RenderNode['cacheResolution']>;
 }
 
 /** Properties a {@link Drawable} element accepts in addition to {@link JsxNodeProps}. */
@@ -108,6 +121,7 @@ export interface JsxDrawableProps {
   readonly tint?: JsxBindable<Color>;
   readonly blendMode?: JsxBindable<BlendModes>;
   readonly anchor?: JsxBindable<JsxVectorInput>;
+  readonly pixelSnapMode?: JsxBindable<Drawable['pixelSnapMode']>;
 }
 
 type SignalArgs<S> = S extends Signal<infer Args> ? Args : never;

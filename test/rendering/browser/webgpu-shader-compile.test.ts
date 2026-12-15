@@ -71,10 +71,27 @@ import { cascadeUniforms, gatherUniforms } from '../../../packages/exojs-lightin
 import lightQuadWgsl from '../../../packages/exojs-lighting/src/backends/shaders/light-quad.wgsl';
 import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
+import spatialVisibilityWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/spatialVisibility.wgsl';
+import spatialViewportClearWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
+import spatialCompositeWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
+import { spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import {
+  densityLitSpriteShader,
+  densityMediumShaderSources,
+  emissionCascadeShader,
+  mediumCascadeShader,
+  mediumGatherShaders,
+} from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
+import { particleWgslShaderSources } from '../particleShaderSources';
+import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
+import { spatialContentShaderSources } from '../spatialContentShaderSources';
+import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
+import { particleFieldShaderSources, vfxShaderSources } from '../vfxShaderSources';
 
 interface ShaderEntry {
   readonly name: string;
@@ -93,12 +110,24 @@ const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTA
 const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 const shaders: readonly ShaderEntry[] = [
+  ...Object.entries(spatialLightingShaderSources).map(([name, { wgsl }]) => ({ name: `spatial lighting ${name}`, source: wgsl })),
+  ...particleWgslShaderSources,
+  ...particleFieldShaderSources,
+  ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),
+  ...vfxShaderSources.map(({ name, shader }) => ({ name, source: shader.wgsl! })),
   { name: 'WebGpuBackend mipmap pipeline', source: mipmapWgsl },
   { name: 'WebGpuTextureNormalizer', source: textureNormalizeWgsl },
   { name: 'WebGpuBackdropBlendCompositor', source: backdropBlendCompositorWgsl },
   { name: 'WebGpuMaskCompositor', source: maskCompositorWgsl },
   { name: 'WebGpuMeshRenderer (default)', source: meshShaderSource },
   { name: 'WebGpuMeshRenderer (instanced)', source: instancedMeshShaderSource },
+  // The scene module includes the native color helpers and every material pass;
+  // clear and weighted composition are the renderer's two other fixed modules.
+  { name: 'WebGpuSpatialRenderer (scene, shadows and weighted transparency)', source: spatialShaderSources.gpu },
+  ...spatialContentShaderSources.map(({ name, wgsl }) => ({ name: `WebGpuSpatialRenderer (${name})`, source: wgsl })),
+  { name: 'WebGpuSpatialRenderer (viewport clear)', source: spatialViewportClearWgsl },
+  { name: 'WebGpuSpatialRenderer (weighted composite)', source: spatialCompositeWgsl },
+  { name: 'WebGpuSpatialVisibility (reset and compaction)', source: spatialVisibilityWgsl },
   ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
     ({ name, wgsl }) => ({ name, source: wgsl }),
   ),
@@ -140,8 +169,28 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'lighting alpha mask (instanced)', source: alphaMaskShader._resolveWgsl(materialUniformGroup)! },
   { name: 'lighting light quad (generated uniform block, instanced)', source: lightQuadShader._resolveWgsl(materialUniformGroup)! },
   { name: 'lighting sun quad (generated uniform block, instanced)', source: sunQuadShader._resolveWgsl(materialUniformGroup)! },
+  {
+    name: 'lighting field emission (generated uniform block, instanced)',
+    source: createFieldEmissionShader()._resolveWgsl(materialUniformGroup)!,
+  },
   { name: 'lighting lit sprite (composed, generated uniform block)', source: litSpriteWgsl },
+  {
+    name: 'lighting lit sprite with density medium (stripped input, composed)',
+    source: `${spriteMaterialPrologueWgsl}\n${densityLitSpriteShader._resolveWgsl(materialUniformGroup)!}`,
+  },
   { name: 'lighting radiance cascade (composed, generated uniform block)', source: composedCascade._resolveWgsl(filterUniformGroup)! },
+  {
+    name: 'lighting radiance cascade with field emission (stripped input, composed)',
+    source: emissionCascadeShader._resolveWgsl(filterUniformGroup)!,
+  },
+  {
+    name: 'lighting radiance cascade with field emission and density medium (stripped input, composed)',
+    source: mediumCascadeShader._resolveWgsl(filterUniformGroup)!,
+  },
+  ...mediumGatherShaders.map((shader, index) => ({
+    name: `lighting radiance gather${index === 0 ? '' : ' with normals'} and density medium (stripped input, composed)`,
+    source: shader._resolveWgsl(filterUniformGroup)!,
+  })),
   { name: 'lighting radiance gather (composed, generated uniform block)', source: composedGather._resolveWgsl(filterUniformGroup)! },
   {
     name: 'lighting radiance gather with normals (composed, generated uniform block)',

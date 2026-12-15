@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Ignored browser diagnostic: add one explicit ANGLE software flag only."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+wrapper = Path(__file__).resolve()
+output = wrapper.parent.parent / 'vfx-qualification/candidate-ed44a222-webgpu-angle-only'
+arguments = ['/tmp/chromium', '--use-angle=swiftshader', *sys.argv[1:]]
+evidence = {
+    'classification': 'separate diagnostic; standard WebGPU software recipe unchanged',
+    'wrapperPath': str(wrapper),
+    'wrapperSha256': hashlib.sha256(wrapper.read_bytes()).hexdigest(),
+    'addedArguments': ['--use-angle=swiftshader'],
+    'actualArguments': arguments,
+}
+(output / 'actual-browser-launch.json').write_text(json.dumps(evidence, indent=2) + '\n')
+(output / 'diagnostic-wrapper.py').write_bytes(wrapper.read_bytes())
+sys.stderr.write('DIAGNOSTIC_ACTUAL_CHROMIUM_ARGUMENTS ' + json.dumps(arguments) + '\n')
+sys.stderr.flush()
+os.execv(arguments[0], arguments)

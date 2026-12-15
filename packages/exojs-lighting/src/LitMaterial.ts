@@ -104,7 +104,7 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
   private _normals: NormalSource;
 
   public constructor(options: LitMaterialOptions) {
-    const backend = options.lighting.backend;
+    const backend = options.lighting.backend as ForwardBackend;
     const elevation = checkedElevation(options.receiverElevation ?? 0);
 
     // Both renderers expose a `lightTexture`, and they are nothing alike: this
@@ -119,14 +119,14 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
       );
     }
 
+    // Declaration order is the group(2) binding order on WebGPU: normal map at
+    // bindings 1/2, light texture at 3/4, matching `lit-sprite.wgsl`, then a density at 5/6.
+    const textures = { u_normalMap: (options.normals ?? flatNormalSource()).texture, u_lights: backend.lightTexture };
+
     super({
       shader: litSpriteShader,
-      // Declaration order is the group(2) binding order on WebGPU: normal map at
-      // bindings 1/2, light texture at 3/4, matching `lit-sprite.wgsl`.
-      textures: {
-        u_normalMap: (options.normals ?? flatNormalSource()).texture,
-        u_lights: (backend as ForwardBackend).lightTexture,
-      },
+      textures,
+      ...backend.densityMedium?._litOptions(litSpriteShader, textures),
       ...(options.blendMode !== undefined ? { blendMode: options.blendMode } : {}),
       ...(options.sampler !== undefined ? { sampler: options.sampler } : {}),
     });
@@ -147,6 +147,8 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
    */
   public override get bindKey(): number {
     assertNumericNormalTexture(this._normals.texture);
+    const forward = this.lighting.backend as ForwardBackend;
+    forward.densityMedium?._bindLit(this, forward._app);
 
     return super.bindKey;
   }

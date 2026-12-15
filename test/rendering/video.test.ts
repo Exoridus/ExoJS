@@ -2,6 +2,7 @@ import type { MockInstance } from 'vitest';
 
 import { AudioBus } from '#audio/AudioBus';
 import { getAudioContext, onAudioContextReady } from '#audio/audioContext';
+import { Component } from '#core/Component';
 import type { Rectangle } from '#math/Rectangle';
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { Texture } from '#rendering/texture/Texture';
@@ -915,6 +916,68 @@ describe('Video', () => {
   });
 
   describe('destroy', () => {
+    test.each(['component', 'stop', 'texture', 'source', 'gain'] as const)(
+      'releases owned media and preserves the first %s teardown error',
+      firstFailure => {
+        const order = ['component', 'stop', 'texture', 'source', 'gain'];
+        const errors = order.map(step => new Error(`${step} teardown failed`));
+        const firstIndex = order.indexOf(firstFailure);
+
+        const fail = (step: number): void => {
+          if (step >= firstIndex) {
+            throw errors[step];
+          }
+        };
+
+        const mock = createMockVideoElement({ withFrameCallback: true });
+        const createSource = vi.spyOn(getAudioContext(), 'createMediaElementSource');
+        const video = new Video(mock.element);
+        const source = createSource.mock.results[0]!.value as MediaElementAudioSourceNode;
+        createSource.mockRestore();
+        const texture = video.texture as VideoTexture;
+        const gain = video.analyserTarget!;
+        const sourceDisconnect = vi.spyOn(source, 'disconnect').mockImplementation(() => fail(3));
+        const gainDisconnect = vi.spyOn(gain, 'disconnect').mockImplementation(() => fail(4));
+        const stopListener = () => fail(1);
+        const textureListener = () => fail(2);
+
+        class Teardown extends Component {
+          protected override onDestroy(): void {
+            fail(0);
+          }
+        }
+
+        video.addComponent(new Teardown());
+        video.onStop.add(stopListener);
+        video.onStart.add(() => undefined);
+        video.onError.add(() => undefined);
+        texture.addDestroyListener(textureListener);
+        mock.setPaused(false);
+
+        try {
+          expect(() => video.destroy()).toThrow(errors[firstIndex]);
+          expect(video.destroyed).toBe(true);
+          expect(texture.destroyed).toBe(true);
+          expect(sourceDisconnect).toHaveBeenCalledOnce();
+          expect(gainDisconnect).toHaveBeenCalledOnce();
+          expect(video.analyserTarget).toBeNull();
+          expect(mock.cancelVideoFrameCallback).toHaveBeenCalledOnce();
+          expect(video.onStart.count).toBe(0);
+          expect(video.onStop.count).toBe(0);
+          expect(video.onError.count).toBe(0);
+          expect(() => video.destroy()).not.toThrow();
+          expect(sourceDisconnect).toHaveBeenCalledOnce();
+        } finally {
+          sourceDisconnect.mockRestore();
+          gainDisconnect.mockRestore();
+          video.onStop.remove(stopListener);
+          texture.removeDestroyListener(textureListener);
+          video.destroy();
+          texture.destroy();
+        }
+      },
+    );
+
     test('destroys its original VideoTexture when Sprite.texture is replaced, without owning the replacement', () => {
       const mock = createMockVideoElement({ withFrameCallback: true });
       const video = new Video(mock.element);

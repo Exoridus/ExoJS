@@ -208,6 +208,24 @@ describe('load(target, { priority: LoadPriority.Background })', () => {
     await loader.awaitBackground();
   });
 
+  test('an abandoned background value queue still rejects for a later awaiter', async () => {
+    const fetch = mockFetchImage();
+    const loader = createCoreLoader().setConcurrency(0);
+    const owner = loader.createScope();
+    const queue = owner.load('config.json', { priority: LoadPriority.Background });
+
+    try {
+      owner.release('config.json');
+      await loader.awaitBackground();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      await expect(queue).rejects.toMatchObject({ name: 'AbortError' });
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      loader.destroy();
+    }
+  });
+
   test('releasing a background-queued catalog at refcount 0 drops the entry from the queue', async () => {
     mockFetchImage();
     const loader = createCoreLoader();

@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RUNTIME_PACKAGES = [
+  'exojs-aseprite',
   'exojs-audio-fx',
   'exojs-demo-assets',
   'exojs-ldtk',
@@ -12,9 +13,11 @@ const RUNTIME_PACKAGES = [
   'exojs-pathfinding',
   'exojs-physics',
   'exojs-skeleton',
+  'exojs-spatial',
   'exojs-tiled',
   'exojs-tilemap',
   'exojs-tilemap-physics',
+  'exojs-vfx',
 ] as const;
 
 const filesUnder = (directory: string, generatedExamples = false): string[] => {

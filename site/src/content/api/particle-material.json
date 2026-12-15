@@ -4,12 +4,12 @@
   "symbol": "ParticleMaterial",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 15,
   "counts": {
     "constructors": 1,
-    "methods": 4,
+    "methods": 5,
     "properties": 9,
     "events": 0
   },
@@ -23,7 +23,7 @@
         "`Material`'s constructor is protected, so every material family declares a thin subclass that fixes target and opens construction up - this is the particle counterpart of core's `MeshMaterial` and `SpriteMaterial`.",
         "Particle draws bind their system-level state (transform, local bounds, texture) through the renderer rather than through the material, so this subclass adds no behaviour of its own; it exists to name the contract."
       ],
-      "importLine": "import { ParticleMaterial } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleMaterial } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -87,6 +87,35 @@
       "title": "Methods",
       "members": [
         {
+          "name": "_derivePipelineKey",
+          "signature": "_derivePipelineKey(): number",
+          "signatureTokens": [
+            {
+              "text": "_derivePipelineKey",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "number",
+          "description": "Immutable specialization state contributes only when the mutable blend state changes."
+        },
+        {
           "name": "destroy",
           "signature": "destroy(): void",
           "signatureTokens": [
@@ -117,7 +146,7 @@
         },
         {
           "name": "onDispose",
-          "signature": "onDispose(callback: () => void): void",
+          "signature": "onDispose(callback: () => void): () => void",
           "signatureTokens": [
             {
               "text": "onDispose",
@@ -156,6 +185,14 @@
               "kind": "punctuation"
             },
             {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
               "text": "void",
               "kind": "keyword"
             }
@@ -167,8 +204,8 @@
               "optional": false
             }
           ],
-          "returnType": "void",
-          "description": "Hook for renderers to register a per-material-instance cleanup callback (release compiled program, pipeline, or bind groups). The callback fires on destroy; renderers MUST also tolerate the material being garbage-collected without destroy ever being called. Part of the renderer SDK contract for extension renderers."
+          "returnType": "() => void",
+          "description": "Hook for renderers to register a per-material-instance cleanup callback (release compiled program, pipeline, or bind groups). The callback fires on destroy; renderers MUST also tolerate the material being garbage-collected without destroy ever being called. Returns a function that removes the callback again. A renderer that drops its cached state for this material before destroy runs (its own teardown or a device reset) must call it, or the shared material keeps the renderer reachable. Part of the renderer SDK contract for extension renderers."
         },
         {
           "name": "setTexture",
@@ -433,7 +470,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Which drawable class this material can serve; renderers check compatibility."
+          "description": "Renderer compatibility identity. Built-in families use their literal names; extensions use a shared unique symbol and validate it at admission."
         },
         {
           "name": "bindKey",

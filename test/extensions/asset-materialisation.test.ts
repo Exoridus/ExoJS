@@ -94,12 +94,31 @@ describe('materializeAssetTypes', () => {
     loader.destroy();
   });
 
-  it('two types dispatching on one constructor throw before any mutation', () => {
+  it('two types sharing a class install distinct factories and require an unambiguous selection', async () => {
     const first = spiedType({ id: 'first', token: TypeA });
     const second = spiedType({ id: 'second', token: TypeA, extensions: ['late'] });
     const loader = new Loader();
 
-    expect(() => materializeAssetTypes(loader, [first.type, second.type])).toThrow('another installed type already uses');
+    materializeAssetTypes(loader, [first.type, second.type]);
+    expect(loader.hasLoadable(TypeA as never)).toBe(true);
+    expect(loader.hasExtension('late')).toBe(true);
+    expect(() => loader.identify({ type: TypeA, source: 'file.unknown' })).toThrow(/ambiguous.*first.*second/);
+    await loader.load('file.late' as never);
+    expect(second.create).toHaveBeenCalledOnce();
+    expect(first.create).not.toHaveBeenCalled();
+    loader.destroy();
+    expect(first.destroy).toHaveBeenCalledOnce();
+    expect(second.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a conflicting suffix on a shared class before installing either format', () => {
+    const first = spiedType({ id: 'first', token: TypeA, extensions: ['late'] });
+    const second = spiedType({ id: 'second', token: TypeA, extensions: ['late'] });
+    const loader = new Loader();
+
+    expect(() => materializeAssetTypes(loader, [first.type, second.type])).toThrow('already claimed by asset type');
+    expect(first.createFactory).not.toHaveBeenCalled();
+    expect(second.createFactory).not.toHaveBeenCalled();
     expect(loader.hasLoadable(TypeA as never)).toBe(false);
     expect(loader.hasExtension('late')).toBe(false);
     loader.destroy();

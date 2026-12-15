@@ -1,21 +1,42 @@
-import type { MatrixOutcome } from '../rendering/driver';
 import type { CellSpec } from '../rendering/EngineAdapter';
+import type { Backend } from '../rendering/EngineAdapter';
+import type { MeasurementProfile } from '../rendering/telemetry';
+import type { MatrixOutcome } from '../rendering/types';
 import type { RuntimeStamp, SourceStamp } from '../shared/execution';
-import type { CompetitiveOptions } from './plan';
+import type { HostDeclaration } from '../shared/host';
 
-export type { SourceStamp } from '../shared/execution';
-
-export interface HostDeclaration {
-  readonly os: string;
-  readonly cpu: string;
-  readonly logicalCpus: number;
-  readonly totalMemoryBytes: number;
-  readonly nodeVersion: string;
+/** Historical document shape only; these modes no longer acquire measurements. */
+export interface CompetitiveOptions {
+  readonly mode: 'quick' | 'focused' | 'full' | 'standard' | 'deep' | 'long-run';
+  readonly profile: MeasurementProfile;
+  readonly engines: readonly string[];
+  readonly configs: readonly string[];
+  readonly backends: readonly Backend[];
+  readonly scenarios: readonly string[];
+  readonly load: 'low' | 'medium' | 'high' | 'all';
+  readonly nodes?: readonly number[];
+  readonly frames: number;
+  readonly warmupFrames: number;
+  readonly runs: number;
+  readonly cycles: number;
+  readonly out: string;
+  readonly software: boolean;
+  readonly capture: boolean;
+  readonly dryRun: boolean;
+  readonly help: boolean;
+  readonly list: boolean;
+  readonly report?: string;
+  readonly baseline?: string;
+  readonly platform?: string;
   readonly machine: string;
   readonly driver: string;
   readonly power: string;
   readonly background: string;
+  readonly worker?: number;
 }
+
+export type { SourceStamp } from '../shared/execution';
+export type { HostDeclaration } from '../shared/host';
 
 /** One fresh Node invocation, with fresh browser sessions for each arm. */
 export interface CompetitiveRun {

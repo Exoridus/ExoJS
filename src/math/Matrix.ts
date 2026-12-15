@@ -96,9 +96,9 @@ export class Matrix implements Cloneable<Matrix> {
   }
 
   /**
-   * Post-multiply this matrix by `matrix` (i.e. `this = this × matrix`).
-   * Applies `matrix`'s transform after this matrix's transform. Mutates in
-   * place and returns `this` for chaining.
+   * Pre-multiply this matrix by `matrix` (i.e. `this = matrix × this`).
+   * With column-vector coordinates, applies `matrix` after this transform.
+   * Mutates in place and returns `this` for chaining.
    */
   public combine(matrix: Matrix): this {
     return this.set(

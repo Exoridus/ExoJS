@@ -34,11 +34,13 @@ export {
 } from './camera/CameraTargets';
 export { CameraTransition } from './camera/CameraTransition';
 export { CameraZoomLimits } from './camera/CameraZoomLimits';
-export { Container, type FindNodeOptions } from './Container';
+export { Camera2D, type CameraFollowOptions, type CameraFollowTarget, type CameraOptions2D, type CameraShakeOptions } from './Camera2D';
+export { Container, type FindNodeOptions, Container as Node2D } from './Container';
 export { Drawable } from './Drawable';
 export type { DrawContext, RenderToOptions } from './DrawContext';
 export type { FilterPassOptions } from './FilterPass';
 export { FilterPass } from './FilterPass';
+export type { PipelineState } from './material/pipelineState';
 export type { MultiRenderTargetOptions } from './MultiRenderTarget';
 export { MultiRenderTarget } from './MultiRenderTarget';
 export type { OutputToneMapping, OutputTransformOptions, WorkingColorFormat } from './OutputTransform';
@@ -70,7 +72,7 @@ export { RenderPipeline } from './RenderPipeline';
 export type { RenderStats } from './RenderStats';
 export { createRenderStats, resetRenderStats } from './RenderStats';
 export { RenderTarget } from './RenderTarget';
-export { RetainedContainer } from './RetainedContainer';
+export { RetainedContainer, RetainedContainer as RetainedGroup } from './RetainedContainer';
 export type { TextureAlphaMode, TextureColorSpace } from './texture/TextureOptions';
 export type { ColorTextureFormat } from './types';
 export {

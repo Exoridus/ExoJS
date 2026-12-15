@@ -87,7 +87,7 @@ export interface AssetReloadContext {
   readonly dependencyScopes: Map<ResourceKey, LoaderScope>;
   readonly dependencyOwners: WeakMap<LoaderScope, ResourceKey>;
   readonly deferred: ReadonlyMap<ResourceKey, { readonly handles: WeakHandleSet }>;
-  readonly refs: ReadonlyMap<ResourceKey, { readonly refs: Set<AssetRef<unknown>> }>;
+  readonly refs: ReadonlyMap<ResourceKey, { readonly refs: WeakHandleSet<AssetRef<unknown>> }>;
   readonly requestLog: AssetRequestLog;
   readonly optionsFor: (key: ResourceKey, fallback: unknown) => unknown;
 }
@@ -499,7 +499,12 @@ const rejectReload = (state: AssetReloadState, job: ReloadJob, reason: unknown):
 
   if (state.context.resources.get(asset.key) === job.previous && !isAbortError(error)) {
     job.previous.reloadError = error.message;
-    state.context.signals.onError.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, error);
+    state.context.signals.onError.dispatchIsolated(
+      reportAssetObserverFailure,
+      state.context.typeRegistry.classOf(asset.type),
+      asset.source,
+      error,
+    );
   }
 
   for (const requester of [...job.requesters]) {

@@ -1,14 +1,11 @@
 /**
  * `DataTexture.commitRect` must reach the GPU through the WebGL2 backend.
  *
- * A partial upload cannot reuse the full-upload call: `texSubImage2D` reads a
- * tightly packed block, so the backend either lifts the dirty sub-region out of
- * the row-major texture buffer, or - when the region spans the full width and
- * its rows are therefore already contiguous - hands GL the texture buffer
- * itself plus an element offset via the `(..., srcData, srcOffset)` overload.
- * Both shapes must land the same texels at the same origin, and both are silent
- * corruption when they are wrong: nothing throws, the texture simply shows the
- * wrong pixels.
+ * `texSubImage2D` reads the dirty sub-region from the original typed-array view
+ * using an element offset. Multirow insets also need `UNPACK_ROW_LENGTH` to
+ * describe the full source row stride; contiguous regions need no override.
+ * Both shapes must land the same texels at the same origin, and both can
+ * silently show the wrong pixels when the offset or stride is incorrect.
  *
  * Each case renders once to establish the texture on the GPU (a full upload),
  * then mutates a sub-region and renders again, so the second frame is served
@@ -125,7 +122,7 @@ describe('WebGL2 uploads a partial DataTexture region', () => {
       expect(pixelAt(readWebGl2Frame(backend, CANVAS), 12, 12)).toEqual([...RED]);
 
       // Columns 8..15 of rows 8..15 - neither row-aligned nor full-width, so a
-      // wrong origin, stride or pack offset shifts the block visibly.
+      // wrong origin, stride or source offset shifts the block visibly.
       paintRect(texture, 8, 8, 8, 8, BLUE);
       texture.commitRect(8, 8, 8, 8);
 
@@ -157,10 +154,8 @@ describe('WebGL2 uploads a partial DataTexture region', () => {
     try {
       renderWebGl2Once(backend, root, Color.black);
 
-      // 20 rgba8 texels = 80 channels per row, past the width at which the
-      // packing loop switches from element-wise copying to `set(subarray(...))`.
-      // The narrow case above stays on the element-wise side, so the two tests
-      // together cover both branches of that switch.
+      // A wide inset must use the full texture's source row stride, just like
+      // the narrow inset above. Its last column is still short of the row edge.
       paintRect(texture, 4, 6, 20, 5, BLUE);
       texture.commitRect(4, 6, 20, 5);
 
@@ -192,9 +187,8 @@ describe('WebGL2 uploads a partial DataTexture region', () => {
     try {
       renderWebGl2Once(backend, root, Color.black);
 
-      // Full-width rows are already contiguous in the row-major buffer, which
-      // routes this through the `srcOffset` overload instead of the packing
-      // scratch - the resulting texels must be identical either way.
+      // Full-width rows are already contiguous in the row-major buffer, so the
+      // element offset works without an UNPACK_ROW_LENGTH override.
       paintRect(texture, 0, 20, EDGE, 4, BLUE);
       texture.commitRect(0, 20, EDGE, 4);
 

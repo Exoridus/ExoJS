@@ -90,6 +90,24 @@ Keep `fieldMargin` large enough to include the upstream geometry that should sha
 
 `lightResolution` controls the light field's texel density, while `shadowResolution` controls the shadow rows. GPU shadow filling samples a rasterized mask, so a silhouette thinner than a mask texel can require a denser field. Increasing the shadow row resolution alone does not add detail to that mask. CPU filling traces registered segment geometry instead. Compare the selected filler with identical camera, lights, geometry, and resolution settings when investigating a difference.
 
+## Field emission and participating media
+
+Two separate features take a borrowed numeric field, such as a fluid's density or temperature, into lighting. They are not the same thing:
+
+- `FieldEmission` makes the field a **light source**: where its value is high, it adds light.
+- `DensityMedium` makes the field a **participating medium**: it absorbs and scatters light that other sources emit, and adds none of its own.
+
+The same field may feed both, for example a flame that glows and also dims the lamps behind it.
+
+| Feature | LightmapLighting | ForwardLighting | RadianceLighting |
+| --- | --- | --- | --- |
+| `fieldEmission` (source) | Bounded GPU gather; not shadowed, not attenuated by a medium, ignores normals | Not accepted | Cascade emitter: propagates, is stopped by occluders, is attenuated by a medium |
+| `densityMedium` transmittance | Per light ray to each receiver; multiplies shadow | Per lit fragment and light | Along every cascade walk, so it also dims bounce |
+| `densityMedium` in-scattering | Single scattering per light, independent of the normal | Single scattering per light | Single scattering on the gathered light, scaled by normal shading when normals are registered |
+| Occluders | Shadow term | No shadows | End each walk; the medium behind a wall contributes nothing |
+
+Scattering is single-order with an isotropic phase function in all three: a receiver in a medium column of density `rho` glows by `scattering * (1 - exp(-sigma * rho * scatteringDepth))` of the light that reached it. There is no multiple scattering, scattered light does not illuminate other receivers, and a varying medium is sampled along walks with a bounded midpoint rule. RadianceLighting takes both options at construction and keeps them for the system's lifetime; the model, costs and measured references are in the lighting package's density-medium reference.
+
 ## Radiance quality and temporal behavior
 
 Radiance settings control field sampling, directional coverage, and the represented region. Start with the default field, then vary one quality parameter while moving lights and the camera. Inspect thin walls, near-source regions, screen edges, and overlapping emitters; a still image does not reveal temporal sampling artifacts.

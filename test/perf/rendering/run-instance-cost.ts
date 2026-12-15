@@ -27,6 +27,7 @@
 import { spawnSync } from 'node:child_process';
 
 import { Color } from '#core/Color';
+import { SceneNode } from '#core/SceneNode';
 import { Bounds } from '#math/Bounds';
 import { Flags } from '#math/Flags';
 import { Matrix } from '#math/Matrix';
@@ -77,9 +78,27 @@ const FACTORIES: Record<string, () => unknown> = {
   Color: () => Color.white.clone(),
   Rectangle: () => new Rectangle(),
   Bounds: () => new Bounds(),
+  'Bounds:materialized': () => {
+    const bounds = new Bounds();
+    bounds.getRect();
+
+    return bounds;
+  },
+  SceneNode: () => new SceneNode(),
   Container: () => new Container(),
   Sprite: () => new Sprite(texture),
 };
+
+// Older runtimes can execute this same harness: the additional facade cell is
+// admitted only when that capability exists, never silently replaced by a leaf.
+if ('transform' in SceneNode.prototype) {
+  FACTORIES['Sprite:transform'] = () => {
+    const sprite = new Sprite(texture);
+    Reflect.get(sprite, 'transform');
+
+    return sprite;
+  };
+}
 
 if (type === undefined) {
   // Driver mode: one fresh process per type, so no type pays for another's

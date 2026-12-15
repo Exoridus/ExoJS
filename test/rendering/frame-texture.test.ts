@@ -102,6 +102,34 @@ describe('FrameTexture', () => {
     expect(shared.destroyed).toBe(false);
     expect(owned.destroyed).toBe(true);
   });
+
+  test.each([false, true])('listener failure and reentry preserve source ownership (ownsSource: %s)', ownsSource => {
+    const source = new ManualSource();
+    const texture = new FrameTexture(source, { ownsSource });
+    const textureError = new Error('texture release failed');
+    const sourceError = new Error('source release failed');
+    let sourceWasLiveDuringNotification = false;
+    const sourceDestroy = vi.spyOn(source, 'destroy').mockImplementation(() => {
+      source.destroyed = true;
+
+      throw sourceError;
+    });
+
+    texture.addDestroyListener(() => {
+      texture.destroy();
+      sourceWasLiveDuringNotification = !source.destroyed;
+
+      throw textureError;
+    });
+
+    expect(() => texture.destroy()).toThrow(textureError);
+    expect(sourceWasLiveDuringNotification).toBe(true);
+    expect(texture.destroyed).toBe(true);
+    expect(sourceDestroy).toHaveBeenCalledTimes(ownsSource ? 1 : 0);
+    expect(source.destroyed).toBe(ownsSource);
+    expect(() => texture.destroy()).not.toThrow();
+    expect(sourceDestroy).toHaveBeenCalledTimes(ownsSource ? 1 : 0);
+  });
 });
 
 describe('VideoFrameSource', () => {

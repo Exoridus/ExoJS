@@ -99,7 +99,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
     materializeRendererBindings(backend, particlesExtension.renderers!);
     const particle = source.emit()!;
     particle.position.set(5, 5);
-    particle.color = new Color(210, 70, 140, 0.7).toRgba8();
+    particle.color = Color.white.toRgba8();
   }
 
   let sample = source instanceof ParticleSystem ? new Rectangle(20, 20, 1, 1) : new Rectangle(12, 12, 1, 1);

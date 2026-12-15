@@ -114,7 +114,7 @@ const sameTransform = (cache: Float64Array, o: number, m: Float64Array, mo = 0):
   cache[o + 4] === m[mo + 4] &&
   cache[o + 5] === m[mo + 5];
 
-/** Write `(a, b, c, d, tx, ty)` into a node's transform properties, as rotation, scale and horizontal skew. */
+/** Write an affine pose as rotation, scale and X-basis shear toward the positive Y axis. */
 const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number): void => {
   const a = m[o]!;
   const b = m[o + 1]!;
@@ -137,7 +137,7 @@ const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number):
   node.position.set(m[o + 4], m[o + 5]);
   node.rotation = rotation;
   node.scale.set(scaleX, scaleY);
-  node.setSkew(Math.atan(shear) * degrees, 0);
+  node.setShear(Math.atan(shear) * degrees, 0);
 };
 
 /** Registers its skeleton with the application's animation pass while it is in a running scene. */
@@ -624,6 +624,23 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
     }
 
     return out;
+  }
+
+  /**
+   * The native mesh a mesh attachment is drawn with, skinned to the current pose, or `null` when the
+   * slot shows something else or has not been drawn yet. The skeleton owns the mesh and rewrites its
+   * vertices on every pose update; borrow it, for example as a particle emission surface, but do not
+   * destroy, reparent or edit it.
+   */
+  public getSlotMesh(slot: Schema['slots'] | Slot): Mesh | null {
+    const target = typeof slot === 'string' ? this.slot(slot) : slot;
+    const attachment = target.attachment;
+
+    if (attachment?.type !== 'mesh' || !target.visible) {
+      return null;
+    }
+
+    return this._meshes[target.index]?.get(attachment)?.mesh ?? null;
   }
 
   /** Map a skeleton-space point to scene coordinates. */

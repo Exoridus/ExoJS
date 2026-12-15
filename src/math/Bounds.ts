@@ -19,7 +19,7 @@ export class Bounds {
   private _maxX = -Infinity;
   private _maxY = -Infinity;
   private _dirty = true;
-  private _rect: Rectangle = new Rectangle();
+  private _rect: Rectangle | null = null;
 
   public get minX(): number {
     return this._minX;
@@ -35,6 +35,11 @@ export class Bounds {
 
   public get maxY(): number {
     return this._maxY;
+  }
+
+  /** Whether no point has been accumulated. A zero-area point is not empty. */
+  public get isEmpty(): boolean {
+    return this._minX > this._maxX || this._minY > this._maxY;
   }
 
   /** Expand the bounds to include `(x, y)`. */
@@ -65,16 +70,19 @@ export class Bounds {
   /**
    * Materialize the accumulated min/max as a {@link Rectangle}. Returns
    * the same instance across calls - copy if you need to retain it past
-   * the next mutation.
+   * the next mutation. Allocated only on the first call. Empty bounds preserve
+   * the reversed-infinity sentinel; check {@link isEmpty} before use.
    */
   public getRect(): Rectangle {
+    const rect = (this._rect ??= new Rectangle());
+
     if (this._dirty) {
-      this._rect.set(this._minX, this._minY, this._maxX - this._minX, this._maxY - this._minY);
+      rect.set(this._minX, this._minY, this._maxX - this._minX, this._maxY - this._minY);
 
       this._dirty = false;
     }
 
-    return this._rect;
+    return rect;
   }
 
   /** Restore the empty-bounds state for reuse across frames. */
@@ -90,6 +98,6 @@ export class Bounds {
   }
 
   public destroy(): void {
-    this._rect.destroy();
+    this._rect?.destroy();
   }
 }

@@ -2,6 +2,9 @@ import type { AssetSourceCodec } from '@codexo/exojs';
 import { jsonSourceCodec } from '@codexo/exojs';
 
 import type { AsepriteData } from './AsepriteData';
+import { AsepriteFormatError } from './AsepriteFormatError';
+
+export { AsepriteFormatError } from './AsepriteFormatError';
 
 /** The JSON codec, narrowed to the two acquisition halves this type reuses verbatim. @internal */
 export const jsonStringCodec = jsonSourceCodec as Required<AssetSourceCodec<unknown, string>>;
@@ -51,24 +54,6 @@ export const resolveAsepriteUrl = (ref: string, base: string): string => {
 };
 
 // ── Validation ───────────────────────────────────────────────────────────────
-
-/**
- * Thrown when an Aseprite JSON document does not match the expected shape.
- * `source` is the URL of the file being parsed.
- *
- * Loading through the Loader reports it as the load failure's `cause`, not as
- * the rejection itself; when the stored document is not valid JSON, the cause
- * is a `SyntaxError` instead.
- */
-export class AsepriteFormatError extends Error {
-  public readonly source: string;
-
-  public constructor(source: string, message: string) {
-    super(`[AsepriteFormatError] ${source}: ${message}`);
-    this.name = 'AsepriteFormatError';
-    this.source = source;
-  }
-}
 
 /**
  * Validates an `unknown` value against the minimum required Aseprite JSON

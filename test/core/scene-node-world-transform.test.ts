@@ -18,6 +18,22 @@ class ToggleBoundary extends Container {
 }
 
 describe('SceneNode.getWorldTransform: world space through transform-group boundaries', () => {
+  test('composes a parent global-transform override even when the tree has no pending work', () => {
+    class OffsetContainer extends Container {
+      public override getGlobalTransform(): Matrix {
+        return super.getGlobalTransform().clone().translate(40, 0);
+      }
+    }
+
+    const root = new OffsetContainer();
+    const child = new Drawable();
+    child.setPosition(5, 0);
+    root.addChild(child);
+
+    expect(child.getGlobalTransform().x).toBe(45);
+    root.destroy();
+  });
+
   test('without any boundary ancestor it returns the exact global-transform matrix (same instance)', () => {
     const root = new Container();
     const mid = new Container();

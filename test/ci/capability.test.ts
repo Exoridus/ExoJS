@@ -77,6 +77,19 @@ describe('judgePreflight', () => {
 });
 
 describe('judgeRun', () => {
+  it('distinguishes process termination and missing logs from assertion failures without retrying', () => {
+    expect(judgeRun({ status: 1, signal: 'SIGKILL' }, 'required')).toMatchObject({
+      status: 'FAIL',
+      failure: 'infrastructure',
+      exitCode: 1,
+    });
+    expect(judgeRun({ status: 0, logError: 'ENOSPC' }, 'required')).toMatchObject({
+      status: 'FAIL',
+      failure: 'infrastructure',
+      exitCode: 1,
+    });
+    expect(judgeRun({ status: 1 }, 'required')).toMatchObject({ status: 'FAIL', failure: 'test', exitCode: 1 });
+  });
   it('passes only a clean exit', () => {
     expect(judgeRun({ status: 0 }, 'required')).toMatchObject({ status: 'PASS', exitCode: 0 });
     expect(judgeRun({ status: 1 }, 'required')).toMatchObject({ status: 'FAIL', failure: 'test', exitCode: 1 });

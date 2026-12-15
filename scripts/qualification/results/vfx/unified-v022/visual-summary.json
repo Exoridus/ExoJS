@@ -1,0 +1,696 @@
+{
+  "schemaVersion": 1,
+  "status": "Native observations and independent checks; maintainer acceptance and physical qualification outstanding",
+  "runtimeRevision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+  "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+  "finalExampleSourceRevision": "029159bfcdea5711a586a1326ac2b90dfa4fcf93",
+  "qualifiedLocalRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+  "sourceTree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+  "curatedClipCount": 16,
+  "curatedFrameCount": 840,
+  "finalProfileCount": 14,
+  "finalProfileFrames": 615,
+  "playground": {
+    "schemaVersion": 1,
+    "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+    "sourceTree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "webgpu": {
+      "passed": 6,
+      "skipped": 0,
+      "failed": 0,
+      "warnings": 0
+    },
+    "webgl2": {
+      "passed": 4,
+      "skipped": 2,
+      "failed": 0,
+      "warnings": 0
+    },
+    "unsupportedWebgl2": ["vfx/gpu-native-fireworks", "vfx/particle-fluid-coupling"],
+    "allEightCommandsExitedZero": true,
+    "browser": "Chromium158.0.8127.0 / SwiftShader",
+    "harness": "Unchanged production Playground Monaco/iframe smoke with retained launch-only alternate executable preloader",
+    "originalFailureDirectory": "evidence/vfx-unified-v022/playground-smoke-final/",
+    "finalEvidenceDirectory": "evidence/vfx-unified-v022/playground-smoke-0ae170/"
+  },
+  "capturePolicy": "Native60Hz simulation steps,4steps per15fpsframe, explicit devicecompletion; no interpolation or frame-pacing/physical-performance claim. Source hashes and all native PNG frames retained.",
+  "selected": [
+    {
+      "title": "Reusable campfire: edit, save and replay",
+      "backend": "webgl2",
+      "execution": "Host spawning + native particle backends",
+      "description": "Three independent campfires share one authored asset. The editable instance becomes Azure, intensity 2, follows a moving attachment, pauses/resumes, saves its edited JSON through the native loader and replays. Existing world-space smoke stays behind.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 60,
+      "durationSeconds": 4.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-asset-campfire-qualified/native-effect-assets-webgl2-frames/0022.png",
+          "bytes": 106303,
+          "sha256": "635641dfb667e531075d7a16e2ea4864f1793a95f86a1485bf1110221de27029"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-asset-campfire-qualified/native-effect-assets-webgl2.mp4",
+          "bytes": 223388,
+          "sha256": "192186d8d079cf8aa1deff6e6bf9a119855f487d33ffc9bdd1077809cec49663"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-asset-campfire-qualified/native-effect-assets-webgl2.json",
+          "bytes": 358415,
+          "sha256": "c8c5221dff4b9d960a124d3d705410563a9ce9770805e872d477fb40a3f9c8fd"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-asset-campfire-qualified/native-effect-assets-webgl2-contact.png",
+          "bytes": 142857,
+          "sha256": "94b431142519afb37156409ac37c09e29794829c5d2803d3354524d642a571f9"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-asset-campfire-qualified/native-effect-assets-webgl2-media.json",
+          "bytes": 13585,
+          "sha256": "4fe0415980d8e6376cced85a595f2d0cc48e7b1e0b4c1519f09fb4a41325c285"
+        }
+      ]
+    },
+    {
+      "title": "Explosion: timed particles and analytic rings",
+      "backend": "webgl2",
+      "execution": "Host-authored particles + native Graphics",
+      "description": "The edited asset combines flash, shockwave, flame, sparks and residual smoke. The selected instance completes while both map campfires continue. Native fluid and Light layers remain outside this version 1 asset schema.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 60,
+      "durationSeconds": 4.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-asset-explosion-qualified/native-effect-assets-webgl2-frames/0004.png",
+          "bytes": 82364,
+          "sha256": "9131ee5dc53c986bf8c52505dd65cc0264211499dcb9e4bb1b3d4493f2cb8e40"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-asset-explosion-qualified/native-effect-assets-webgl2.mp4",
+          "bytes": 171500,
+          "sha256": "166f21330af6ac35a8fe02dffa815b5fcff75002dac1c6823c3b98146dadf6e5"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-asset-explosion-qualified/native-effect-assets-webgl2.json",
+          "bytes": 353429,
+          "sha256": "900ac39ad5866aa80f6b848f8bb4051149497c7ba7dcf1aed6a0d24ab705c981"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-asset-explosion-qualified/native-effect-assets-webgl2-contact.png",
+          "bytes": 124527,
+          "sha256": "11b57b330155345b9262a0968e7021a7035939993f3a07f9e580ff61361bc64f"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-asset-explosion-qualified/native-effect-assets-webgl2-media.json",
+          "bytes": 13540,
+          "sha256": "0336723bc0004d6b3c37e10ccd05a07f48d390053c33d643b070d81e85b1b814"
+        }
+      ]
+    },
+    {
+      "title": "Shockwave: typed intensity and color",
+      "backend": "webgpu",
+      "execution": "Analytic native Graphics rings",
+      "description": "Violet color and intensity 1.5 survive the actual save/load/replay. Intensity drives outer/inner line widths 9/3; radius and opacity remain authored timeline curves. The stage placement keeps the visible rings above the controls.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 45,
+      "durationSeconds": 3.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-asset-shockwave-after-start/native-effect-assets-webgpu-frames/0005.png",
+          "bytes": 72372,
+          "sha256": "bf0c9017e5fe7465045c35289c7bac63cf43d31bd623507739c4cceb8156b671"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-asset-shockwave-after-start/native-effect-assets-webgpu.mp4",
+          "bytes": 115741,
+          "sha256": "6ae1c065c069aa1811dfabe1ebfcc5ebcbc867ea4756c72f868de4e2f4c1c8dd"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-asset-shockwave-after-start/native-effect-assets-webgpu.json",
+          "bytes": 338246,
+          "sha256": "b93d06c06d0be4d9aa624265569c7b945cf62663ef1a775896b07d9f158b2075"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-asset-shockwave-after-start/native-effect-assets-webgpu-contact.png",
+          "bytes": 123525,
+          "sha256": "264c7b12c26363e0056b9ae3891f379a5caee95c945e9ecdecd0903f37978130"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-asset-shockwave-after-start/native-effect-assets-webgpu-media.json",
+          "bytes": 10871,
+          "sha256": "ed7c9c7d0933971beef21cccea804214c2dff5b8df497e261e7933c6bfdf06ed"
+        }
+      ]
+    },
+    {
+      "title": "Stop emission and drain residual output",
+      "backend": "webgpu",
+      "execution": "Host spawning + native particle backends",
+      "description": "The selected campfire first enters draining, then loses its flame while smoke remains, and finally completes. Two independent map instances keep running. This earlier ffe capture uses the same reviewed runtime source 8d30.",
+      "provenance": "Captured ffe2526f1715 / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader.",
+      "frameCount": 90,
+      "durationSeconds": 6.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/asset-campfire-drain/native-effect-assets-webgpu-frames/0020.png",
+          "bytes": 85439,
+          "sha256": "a7bed659c58a7eef26b1d0c21e16f2ab801c7b577ff615e7a0bd3134fa75470d"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/asset-campfire-drain/native-effect-assets-webgpu.mp4",
+          "bytes": 161965,
+          "sha256": "57546576068fe3aeef2b5c8cf07026c19446d2c0f172808c79770b40d691e1f6"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/asset-campfire-drain/native-effect-assets-webgpu.json",
+          "bytes": 302648,
+          "sha256": "ed7a8a40aae09b3ce7215435f8fb0297ab21a78ebeef5bc713e5616d13142f66"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/asset-campfire-drain/native-effect-assets-webgpu-contact.png",
+          "bytes": 121422,
+          "sha256": "c345fbb7dc341d0d876b67d9c9d6f461b8fd8ccf6049de1c28d63f2afe85ff26"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/asset-campfire-drain/native-effect-assets-webgpu-media.json",
+          "bytes": 18888,
+          "sha256": "ab3fe2fa64b065c75141e2b2e4b2ddae0ecf0d4a3a1033aef4bfbe8060cd8b39"
+        }
+      ]
+    },
+    {
+      "title": "Moving lightning and implicit slime surface",
+      "backend": "webgpu",
+      "execution": "CPU Mesh ribbons + GPU field / surface",
+      "description": "Ordinary moving attachments drive a seeded beam with three ribbon layers and branching arcs. A separate bounded metaball field drives a native implicit-density surface. The surface is not the gas solver.",
+      "provenance": "Captured ffe2526f1715 / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader.",
+      "frameCount": 60,
+      "durationSeconds": 4.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/energy-gpu/analytic-energy-surfaces-webgpu-frames/0045.png",
+          "bytes": 110958,
+          "sha256": "2259faf010d8e78b00664faaf64dc1b91ccf367ecdafeab23dd08fa46ea92c72"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/energy-gpu/analytic-energy-surfaces-webgpu.mp4",
+          "bytes": 744612,
+          "sha256": "6407badc55d75f7130f40b9d3ec8eed87252595fb816c7ab770ab32bc2cce9cf"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/energy-gpu/analytic-energy-surfaces-webgpu.json",
+          "bytes": 275307,
+          "sha256": "f71d017a7fc1bd67b6126cff7bdc4345f75e6c1a85f32ed01893d3dddb1d4664"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/energy-gpu/analytic-energy-surfaces-webgpu-contact.png",
+          "bytes": 222041,
+          "sha256": "a1732661d60f23370adf70964ce1946385d1789ada9822e7771d797150e1caac"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/energy-gpu/analytic-energy-surfaces-webgpu-media.json",
+          "bytes": 13815,
+          "sha256": "5314abc9428d23979d4a31660bd026bf90f619f12d7623f807fa6c59b5c6e0af"
+        }
+      ]
+    },
+    {
+      "title": "GPU event chains, trails and shared outputs",
+      "backend": "webgpu",
+      "execution": "WebGPU-owned compute population",
+      "description": "8192 bounded slots support shell\u2192fragment\u2192ember event stages. A ribbon history and independent quad output share one simulation. Optional asynchronous diagnostics are read twice a second; device child emission does not wait for CPU callbacks.",
+      "provenance": "Captured ffe2526f1715 / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader.",
+      "frameCount": 75,
+      "durationSeconds": 5.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/fireworks-gpu/gpu-native-fireworks-webgpu-frames/0030.png",
+          "bytes": 76522,
+          "sha256": "72998914adbcd5dd7bb2ec97d6526d32ff80ca1d509efda8da36dd77488f6901"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/fireworks-gpu/gpu-native-fireworks-webgpu.mp4",
+          "bytes": 568716,
+          "sha256": "cdc17843f905eeb9098b549c0110d02898a1c33b26b0e35a84d379468ce5ab92"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/fireworks-gpu/gpu-native-fireworks-webgpu.json",
+          "bytes": 280372,
+          "sha256": "a049b96944b675765bf7f0d0f7fdc69b1757199ecd308393ee46c2c60f9c81fb"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/fireworks-gpu/gpu-native-fireworks-webgpu-contact.png",
+          "bytes": 162839,
+          "sha256": "2aac498d65127222f5d5816b70f5d48b7769535152b34bd1c7094f151ac165de"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/fireworks-gpu/gpu-native-fireworks-webgpu-media.json",
+          "bytes": 16181,
+          "sha256": "134a9832661e84648de3ece7a33b4ec99375c23b8cb2ec32326904d71c2c921d"
+        }
+      ]
+    },
+    {
+      "title": "Particles and fluid share live device fields",
+      "backend": "webgpu",
+      "execution": "WebGPU particles + GPU fragment fluid solver",
+      "description": "Fluid velocity influences particles; their live positions deposit dimensionless density and heat back into the same scalar field. Order is fluid\u2192particles\u2192deposit\u2192next fluid step. Corrected scalar rates and SDR exposure retain visible particle trails.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 60,
+      "durationSeconds": 4.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-coupling-qualified/particle-fluid-coupling-webgpu-frames/0030.png",
+          "bytes": 125989,
+          "sha256": "e7418cba7c7a7b70ffb91db25ca4698ef28203c9a96b272320c44a83fdc35b0d"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-coupling-qualified/particle-fluid-coupling-webgpu.mp4",
+          "bytes": 226586,
+          "sha256": "59449eef944f3e30650466cdfa20f31f2bedadbd95813a18e041f142c952b141"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-coupling-qualified/particle-fluid-coupling-webgpu.json",
+          "bytes": 281487,
+          "sha256": "ebc8b730dbfd0f9804595b95fcb99ec39e2af339d0ca6a22f075b163804b9f36"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-coupling-qualified/particle-fluid-coupling-webgpu-contact.png",
+          "bytes": 201413,
+          "sha256": "a2cd2c27c02d94f06daad5fd7d7d9f08413983ee5e3f6d84b9083280851b10ad"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-coupling-qualified/particle-fluid-coupling-webgpu-media.json",
+          "bytes": 13784,
+          "sha256": "66a6de9771530b5214bb39f2423d4592466900a74f4c599ef730deba8e7e663c"
+        }
+      ]
+    },
+    {
+      "title": "Evolving fog with native Lightmap attenuation",
+      "backend": "webgpu",
+      "execution": "GPU fluid field + native point-light integration",
+      "description": "One 160\u00d772 live density field drives fog display and bounded optical-depth attenuation. Wind, a moving circle obstacle and lights evolve together. The matching 32-point native polygon replaces the earlier square shadow approximation. Forward/Radiance volumetric transport is not implemented.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 30,
+      "durationSeconds": 2.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-density-qualified/density-lighting-webgpu-frames/0020.png",
+          "bytes": 231934,
+          "sha256": "aad3c0ff19a2a1b8f43aebace4107a098a87c89457ca75fd9d26f45f12fd8b15"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-density-qualified/density-lighting-webgpu.mp4",
+          "bytes": 105234,
+          "sha256": "4d11d524936d825af76c3971da5028ae66787cf4de28197fc493db215db07920"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-density-qualified/density-lighting-webgpu.json",
+          "bytes": 307511,
+          "sha256": "e8c6b55237acd959ee16db48b0693f038cbc2970149c5e20664b17b50a275354"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-density-qualified/density-lighting-webgpu-contact.png",
+          "bytes": 369314,
+          "sha256": "6817a69506b5947ea8b628c99c0711862e02ca2f4c479d2228d9358efdbaf221"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-density-qualified/density-lighting-webgpu-media.json",
+          "bytes": 8037,
+          "sha256": "b85bd023a4bc998fb5754a31c051b2b787ceb7d4df9e7d67a1fefa3032ea4593"
+        }
+      ]
+    },
+    {
+      "title": "Particle dissolve \u2192 reconstruction",
+      "backend": "webgl2",
+      "execution": "Analytic GPU capture cells",
+      "description": "Outgoing capture cells disperse into a safe covered phase; incoming cells reconstruct after actual scene commit. The two scene representations are not matched by a correspondence morph.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 60,
+      "durationSeconds": 4.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-particle-pair/native-transitions-webgl2-frames/0007.png",
+          "bytes": 220763,
+          "sha256": "c8624e3d57d063ff113022f9a2e5d13c7d128eaa6b7f27ddb801473f1326ba8b"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-particle-pair/native-transitions-webgl2.mp4",
+          "bytes": 3916784,
+          "sha256": "3409af022ffed2d1526b6551ef441c55f6b7c908413a9a711147d38fdb96c8b2"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-particle-pair/native-transitions-webgl2.json",
+          "bytes": 273806,
+          "sha256": "97e33d9b55889b4315323d5874522f9a6986abc97a07e21e457e4cd950d56c18"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-particle-pair/native-transitions-webgl2-contact.png",
+          "bytes": 568585,
+          "sha256": "4e660858e5f210066a8ebb71e5353caffebe5596496dcd062adc145300ebd5cb"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-particle-pair/native-transitions-webgl2-media.json",
+          "bytes": 13424,
+          "sha256": "d137528138aef94dd4be4ecb4b2308960cfc0c8e900f700a4aa0b918ee8034e0"
+        }
+      ]
+    },
+    {
+      "title": "Particle dissolve",
+      "backend": "webgpu",
+      "execution": "Analytic GPU capture cells",
+      "description": "32768 capture cells dissolve the outgoing scene. Bounded seeded vertex motion uses the existing Director lifecycle without CPU capture sampling.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 45,
+      "durationSeconds": 3.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-particle-dissolve/native-transitions-webgpu-frames/0007.png",
+          "bytes": 219979,
+          "sha256": "7fced6caa68dd174fa6573cd52cad1b2e4dbd5668414a97d4e48c028b88eab7b"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-particle-dissolve/native-transitions-webgpu.mp4",
+          "bytes": 2322372,
+          "sha256": "d9d7acf9fa5b43175aaca8029b3a5e5cfa098d4ac6cc7f45b1664fdfb2926882"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-particle-dissolve/native-transitions-webgpu.json",
+          "bytes": 271508,
+          "sha256": "bfd22e983b2a0ca63fd10f2d35f580036aec5e2016e9118fd49e18d029f894cd"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-particle-dissolve/native-transitions-webgpu-contact.png",
+          "bytes": 401646,
+          "sha256": "2081d84898d86fcfa5fd6f5a8a7ff3dee7a48ad055992d385f41e11e8cb91da7"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-particle-dissolve/native-transitions-webgpu-media.json",
+          "bytes": 10782,
+          "sha256": "7cd797298db638c8e140dabb715c715d55f409e81827a6c24a22470d7f174d92"
+        }
+      ]
+    },
+    {
+      "title": "Particle reconstruction",
+      "backend": "webgpu",
+      "execution": "Analytic GPU capture cells",
+      "description": "The incoming scene reconstructs only after its capture is valid and the Director has committed it. This is time-evaluated vertex execution, not numerical particle simulation.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 45,
+      "durationSeconds": 3.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-particle-reconstruct/native-transitions-webgpu-frames/0007.png",
+          "bytes": 53528,
+          "sha256": "0dda6423b70c1033e173e821fe2731a277c657499c66192fbad6cfcb4ebcbd3e"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-particle-reconstruct/native-transitions-webgpu.mp4",
+          "bytes": 1734447,
+          "sha256": "d680e0b04a7aa12d52f3aa9809b8be92157e26447bae6f2a3841c9a7363621b1"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-particle-reconstruct/native-transitions-webgpu.json",
+          "bytes": 272165,
+          "sha256": "c5ae8cfae79d76192856ce7e4bfaab7a838dfe89fe32940fc6f2946a14167624"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-particle-reconstruct/native-transitions-webgpu-contact.png",
+          "bytes": 349688,
+          "sha256": "1496376ad187e97b3815d2b94bad473e43aaa67819f713de26b582c35ba046e9"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-particle-reconstruct/native-transitions-webgpu-media.json",
+          "bytes": 10790,
+          "sha256": "e67c67ec1220b716028a5ebd294477087fb79003e9035b845038a08fa0947ca0"
+        }
+      ]
+    },
+    {
+      "title": "Procedural Burn Away",
+      "backend": "webgl2",
+      "execution": "Native GPU fragment pass",
+      "description": "A procedural burn mask and bright boundary replace the need for an animation atlas in this candidate. PixelFX source assets remain until independent replacement comparison and acceptance.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 45,
+      "durationSeconds": 3.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-burn-away/native-transitions-webgl2-frames/0007.png",
+          "bytes": 285739,
+          "sha256": "7a45a0e73adf767f108fc4e7b48c9ac7e8a2c8432a4a09404e438852a05f716e"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-burn-away/native-transitions-webgl2.mp4",
+          "bytes": 614122,
+          "sha256": "6a6396e69db0cea34fb16426cd40d1618b34ca614a881104338d0fa7521d5cf4"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-burn-away/native-transitions-webgl2.json",
+          "bytes": 272003,
+          "sha256": "fa93ddbb76f093c4828b781a078b23556cd88a842a048067b070f10d5c663675"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-burn-away/native-transitions-webgl2-contact.png",
+          "bytes": 256340,
+          "sha256": "071d58cdb9e405754c84cc57dc05e6284ef87de1beed1217d10885bae636e250"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-burn-away/native-transitions-webgl2-media.json",
+          "bytes": 10751,
+          "sha256": "6e1c4bb3ce72e8047040a485ce804f714c645c9a6079b6f151f92cf8195ba37b"
+        }
+      ]
+    },
+    {
+      "title": "Procedural Pixel Dissolve",
+      "backend": "webgpu",
+      "execution": "Native GPU fragment pass",
+      "description": "Seeded spatial cells remove and reveal captures across the existing transition phases. Selected controls persist through the scene change.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 45,
+      "durationSeconds": 3.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-pixel-dissolve/native-transitions-webgpu-frames/0007.png",
+          "bytes": 48530,
+          "sha256": "4e1d7e111144a9112a5aa423a50bbfe81000be0a7e7d8dc5fc7baf027ceda179"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-pixel-dissolve/native-transitions-webgpu.mp4",
+          "bytes": 285100,
+          "sha256": "79465bf36651172be5e02278235147789888e34a783a74c0a9e023c18f5fb9bd"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-pixel-dissolve/native-transitions-webgpu.json",
+          "bytes": 272875,
+          "sha256": "391e0b75e1069c8aee720660afacd6e9c5260ea22b4a9432ff9e5de20cddb31d"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-pixel-dissolve/native-transitions-webgpu-contact.png",
+          "bytes": 263803,
+          "sha256": "2eb4eb5a5c2ff26592ee437c4bf8d00373644b63c59440ae09b2092af9bb1684"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-pixel-dissolve/native-transitions-webgpu-media.json",
+          "bytes": 10761,
+          "sha256": "fdc98fc37b6d992d1c495a91a0df961569e87a23e2e7682d1808413b60519d69"
+        }
+      ]
+    },
+    {
+      "title": "Procedural Star Iris",
+      "backend": "webgl2",
+      "execution": "Native GPU fragment pass",
+      "description": "An analytic star aperture closes to an opaque hold and opens onto the committed incoming scene. No transition atlas is sampled.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 45,
+      "durationSeconds": 3.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-star-iris/native-transitions-webgl2-frames/0007.png",
+          "bytes": 62090,
+          "sha256": "bbb830d7e802527c28d1c570bd1c33c0f518faf1321acd3dcddf2ead40206314"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-star-iris/native-transitions-webgl2.mp4",
+          "bytes": 98862,
+          "sha256": "ceb48b651effa8d62a4fcf666b2e0cb6d1471ff0ebe782de969c2cf48fcf02d0"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-star-iris/native-transitions-webgl2.json",
+          "bytes": 273011,
+          "sha256": "b403453c959ebf03d96362430a0f2cf842057dc53021f0d957b4cf969accd5d8"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-star-iris/native-transitions-webgl2-contact.png",
+          "bytes": 125086,
+          "sha256": "0f1afc800430961110c8917c524b3c02af862b90454e79cf0029f8ddb0539168"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-star-iris/native-transitions-webgl2-media.json",
+          "bytes": 10734,
+          "sha256": "b666bb1b20bea182f722aaea10eea879f270cd7d812e1d4735f03ebd6ff449a1"
+        }
+      ]
+    },
+    {
+      "title": "Portal transition",
+      "backend": "webgpu",
+      "execution": "Native GPU fragment pass",
+      "description": "An analytic portal aperture with edge and distortion treatment samples borrowed scene captures within the native Director lifecycle.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 45,
+      "durationSeconds": 3.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-portal/native-transitions-webgpu-frames/0007.png",
+          "bytes": 67314,
+          "sha256": "fbcb16a2032f51b38c9938c903714619509c6b9889f6836cbbdd7dcd08894706"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-portal/native-transitions-webgpu.mp4",
+          "bytes": 130046,
+          "sha256": "95a7c6466161d9f71c8a0e9137dd6f8d8c40b437d0cdc90448e88a33e7d28b22"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-portal/native-transitions-webgpu.json",
+          "bytes": 273480,
+          "sha256": "f47736f94c1738f9ee78d7dbc258d4bc18ee9e49d10c54ab7081ebc9a8f57367"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-portal/native-transitions-webgpu-contact.png",
+          "bytes": 135901,
+          "sha256": "0548a885ba9c41e4b42d98cf2f8505514de365d21c18bfe198cddf61cb116420"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-portal/native-transitions-webgpu-media.json",
+          "bytes": 10737,
+          "sha256": "1620f554553ad596a8ad6d2ec705d3db90c497fae07fb49c72250b2d0f04481b"
+        }
+      ]
+    },
+    {
+      "title": "Slow loading: opaque hold and observed commit",
+      "backend": "webgpu",
+      "execution": "Native asynchronous scene lifecycle",
+      "description": "The actual 1.8-second load delay leaves the outgoing scene fully covered. The recorded 1900 ms wall wait is followed by a committed Midnight scene. The clip begins after commit; paired stills preserve the preceding hold.",
+      "provenance": "Captured 0ae170c6400d / runtime 8d30d85a63aa / Chromium 158.0.8127.0 / SwiftShader. Same source tree as published 029159bfcdea.",
+      "frameCount": 30,
+      "durationSeconds": 2.0,
+      "files": [
+        {
+          "kind": "poster",
+          "archiveEntry": "captures/final-transition-slow-load/native-transitions-webgpu-loading-hold.png",
+          "bytes": 40341,
+          "sha256": "16d6c37a7ff6c770336367eeb7cfd062f3df1f700a66cd2acfbb6ff7b57d610e"
+        },
+        {
+          "kind": "movie",
+          "archiveEntry": "captures/final-transition-slow-load/native-transitions-webgpu.mp4",
+          "bytes": 368537,
+          "sha256": "33e81b09979b5acdaaf9f95291db9d1f7c82583f95b1104c1da21bb1c5bffd0e"
+        },
+        {
+          "kind": "metadata",
+          "archiveEntry": "captures/final-transition-slow-load/native-transitions-webgpu.json",
+          "bytes": 269216,
+          "sha256": "5d59ef8a9d3ecab6e974ba7b9226879ef8e0b74a68ca14cadfc4571db0039b2e"
+        },
+        {
+          "kind": "contact",
+          "archiveEntry": "captures/final-transition-slow-load/native-transitions-webgpu-contact.png",
+          "bytes": 242841,
+          "sha256": "eb6b74e1c9de3477a2ec159e39d8fc3e566ea296e0b799b7cb5113b3e39d24fa"
+        },
+        {
+          "kind": "media",
+          "archiveEntry": "captures/final-transition-slow-load/native-transitions-webgpu-media.json",
+          "bytes": 8091,
+          "sha256": "8ebf8aba6f38ed606710f388eec8e8aea6b4431334c7ae1e5c408d379ae90f5f"
+        }
+      ]
+    }
+  ]
+}

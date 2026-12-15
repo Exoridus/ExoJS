@@ -275,7 +275,12 @@ export class RenderPlanBuilder {
   // build() + _resetRuntimeState(); the backing objects survive and are mutated
   // in place, so a steady-state static scene allocates zero plan objects.
   private readonly _commandPool: DrawCommand[] = [];
+  private _commandPoolBase = 0;
   private _commandPoolCursor = 0;
+  private _commandPoolRetainedEnd = 0;
+  private _groupPoolRetained = 0;
+  private _barrierScopePoolRetained = 0;
+  private _effectDescriptorPoolRetained = 0;
   private readonly _drawEntryPool: DrawScopeEntry[] = [];
   private _drawEntryPoolCursor = 0;
   private readonly _groupEntryPool: GroupScopeEntry[] = [];
@@ -372,6 +377,10 @@ export class RenderPlanBuilder {
 
   /** @internal */
   public build(root: RenderNode, backend: RenderBackend): RenderPlan {
+    if (root?.transformDimension !== '2d') {
+      throw new TypeError('The native 2D render-plan builder requires a 2D root.');
+    }
+
     synchronizeNode(root, true);
     this.backend = backend;
     this._view = null;
@@ -406,6 +415,8 @@ export class RenderPlanBuilder {
     // frame-global slot as the node index keeps each frame's commands distinct
     // and alive until flush; the cursor resets naturally when frameBase returns
     // to 0 at the next frame's resetStats().
+    this._commandPoolRetainedEnd = Math.max(this._commandPoolRetainedEnd, this._commandPoolCursor);
+    this._commandPoolBase = frameBase;
     this._commandPoolCursor = frameBase;
 
     const rootScope = this._acquireGroupScope(false);
@@ -416,14 +427,49 @@ export class RenderPlanBuilder {
       this._prepareNodeViewGeometry(root);
     }
 
-    root.collect(this);
-    this._popScope();
+    try {
+      this._collectRoot(root);
+    } finally {
+      this._popScope();
+    }
+
+    this._releaseUnusedPoolReferences(frameBase);
 
     this._plan.setSinglePass(rootScope.entries.length > 0 ? this._viewUnobserved() : null, rootScope);
 
     this._plan.nodeCount = this._nodeIndex - frameBase;
 
     return this._plan;
+  }
+
+  private _collectRoot(root: RenderNode): void {
+    const anchor = root._resolveTransformGroupAnchor();
+
+    if (anchor === null) {
+      root.collect(this);
+
+      return;
+    }
+
+    // A selected subroot still inherits its authored world pose. Its ordinary
+    // render matrices stop at this ancestor, whose scope was not traversed.
+    // Supply that scope without reparenting or invalidating the authored tree.
+    const inherited = this._acquireGroupScope(false);
+    inherited.transformNode = anchor as RenderNode;
+    this._pushGroupEntry(0, 0, inherited);
+    this._pushScope(inherited);
+    // These records are group-relative: a world-space source selection or
+    // per-item cull would compare incompatible coordinates. Native clipping is
+    // conservative here; ordinary whole-root retention remains unchanged.
+    this._retentionRoot = null;
+    this._pushViewCullSuppression();
+
+    try {
+      root.collect(this);
+    } finally {
+      this._popViewCullSuppression();
+      this._popScope();
+    }
   }
 
   public get view(): View {
@@ -648,7 +694,12 @@ export class RenderPlanBuilder {
     if (node._renderPlanHasBarrierEffects() || this._needsBackdropCompositor(node)) {
       const effect = this._createEffectDescriptor(node);
       const hasAlphaMask = effect.maskSource !== null && !(effect.maskSource instanceof Rectangle);
-      const needsBounds = effect.cacheAsTexture || effect.filters.length > 0 || hasAlphaMask || (effect.needsBackdropBlend ?? false);
+      const needsBounds =
+        effect.cacheAsTexture ||
+        effect.filters.length > 0 ||
+        hasAlphaMask ||
+        (effect.groupOpacity ?? 1) !== 1 ||
+        (effect.needsBackdropBlend ?? false);
       let left = 0;
       let top = 0;
       let width = 0;
@@ -711,6 +762,17 @@ export class RenderPlanBuilder {
         }
       } else if (childPlan !== null) {
         this._pushScope(childPlan);
+        // Effects suspend an enclosing group matrix. A retained owner still
+        // has group-relative descendants, so its content needs an explicit
+        // transform entry inside the barrier, just as on the ordinary path.
+        const contentGroup = node._isTransformGroupBoundary ? this._acquireGroupScope(this._resolvePreserveDrawOrder(node)) : null;
+
+        if (contentGroup !== null) {
+          contentGroup.transformNode = node;
+          this._pushGroupEntry(0, 0, contentGroup);
+          this._pushScope(contentGroup);
+        }
+
         this._resolutionStack.push(resolution);
         this._opaqueDestinationStack.push(false);
         const previousCapture = this._captureNode;
@@ -734,6 +796,11 @@ export class RenderPlanBuilder {
           this._captureNode = previousCapture;
           this._opaqueDestinationStack.pop();
           this._resolutionStack.pop();
+
+          if (contentGroup !== null) {
+            this._popScope();
+          }
+
           this._popScope();
         }
       }
@@ -767,7 +834,7 @@ export class RenderPlanBuilder {
       return;
     }
 
-    if (node._isDrawableForRenderPlan()) {
+    if (node._isDrawableForRenderPlan() && !node._hasRenderChildren()) {
       this._hasPending = true;
       this._pendingSeq = reservedSeq;
       this._pendingZ = reservedZ;
@@ -850,7 +917,7 @@ export class RenderPlanBuilder {
 
     const previous = this._rederivation.previousAt(this._sourceStack.length - 1);
 
-    if (node._isDrawableForRenderPlan()) {
+    if (node._isDrawableForRenderPlan() && !node._hasRenderChildren()) {
       if (previous !== null && this._rederivation.carryItem(node as Drawable, scope, previous, seq, zIndex)) {
         return;
       }
@@ -1287,7 +1354,7 @@ export class RenderPlanBuilder {
     // one: the same root drawn into a render texture and onto the screen in the
     // same frame holds one product per target, and every check below is about
     // the selected one.
-    representation.selectCaptureSlot(backend, target);
+    representation.selectCaptureSlot(backend, target, view);
 
     // Structural churn is settled before any tier is asked, because it is the
     // one change class that used to withdraw the persistent items and could
@@ -1396,6 +1463,10 @@ export class RenderPlanBuilder {
         this._emitSourceSelection(selection.rootScope, selection, this._captureCullRect);
         selection.product.commitSelection(selection.source.scopes);
       }
+    } catch (error) {
+      representation.abortCapture();
+
+      throw error;
     } finally {
       this._trackedRoot = previousTracked;
       this._captureCullActive = previousCaptureCullActive;
@@ -1757,7 +1828,10 @@ export class RenderPlanBuilder {
       this._hasPending = false;
     }
 
-    const zIndex = hasPending ? pendingZ : drawable.zIndex;
+    // A renderable owner's geometry precedes its children. Its authored zIndex
+    // places the entire group among siblings; child zIndex stays scope-local.
+    const authoredZ = hasPending ? pendingZ : drawable.zIndex;
+    const zIndex = drawable._hasRenderChildren() ? Number.NEGATIVE_INFINITY : authoredZ;
 
     this._reserveEntryPlacement(seq ?? (hasPending ? pendingSeq : undefined), zIndex);
 
@@ -2048,6 +2122,9 @@ export class RenderPlanBuilder {
   private _rewindPools(): void {
     this._drainScopeStack();
     this._hasPending = false;
+    this._groupPoolRetained = Math.max(this._groupPoolRetained, this._groupPoolCursor);
+    this._barrierScopePoolRetained = Math.max(this._barrierScopePoolRetained, this._barrierScopePoolCursor);
+    this._effectDescriptorPoolRetained = Math.max(this._effectDescriptorPoolRetained, this._effectDescriptorPoolCursor);
     this._groupPoolCursor = 0;
     this._drawEntryPoolCursor = 0;
     this._groupEntryPoolCursor = 0;
@@ -2056,9 +2133,127 @@ export class RenderPlanBuilder {
     this._effectDescriptorPoolCursor = 0;
   }
 
+  /**
+   * Release strong references in pooled records that this build did not reuse,
+   * keeping the record objects for later frames. Steady-state builds of the
+   * same or larger size do zero iterations; after a shrink, the cleared tail is
+   * never revisited.
+   */
+  private _releaseUnusedPoolReferences(frameBase: number): void {
+    if (frameBase === 0) {
+      for (let index = this._commandPoolCursor; index < this._commandPoolRetainedEnd; index++) {
+        const command = this._commandPool[index];
+
+        if (command !== undefined) {
+          command.drawable = undefined as unknown as Drawable;
+        }
+      }
+
+      this._commandPoolRetainedEnd = this._commandPoolCursor;
+    } else if (this._commandPoolCursor > this._commandPoolRetainedEnd) {
+      this._commandPoolRetainedEnd = this._commandPoolCursor;
+    }
+
+    for (let index = this._groupPoolCursor; index < this._groupPoolRetained; index++) {
+      const scope = this._groupPool[index]!;
+
+      scope.transformNode = null;
+      scope.retainedInstructions = null;
+      scope.retainedRecordTarget = null;
+      scope.persistentDraw = null;
+    }
+
+    this._groupPoolRetained = this._groupPoolCursor;
+
+    for (let index = this._barrierScopePoolCursor; index < this._barrierScopePoolRetained; index++) {
+      const scope = this._barrierScopePool[index]!;
+
+      scope.node = undefined as unknown as RenderNode;
+      scope.childPlan = null;
+      scope.cacheReplay = null;
+    }
+
+    this._barrierScopePoolRetained = this._barrierScopePoolCursor;
+
+    for (let index = this._effectDescriptorPoolCursor; index < this._effectDescriptorPoolRetained; index++) {
+      const descriptor = this._effectDescriptorPool[index]!;
+
+      descriptor.filters = emptyFilters;
+      descriptor.clipShape = null;
+      descriptor.maskSource = null;
+    }
+
+    this._effectDescriptorPoolRetained = this._effectDescriptorPoolCursor;
+  }
+
+  /**
+   * Clear external references held by the last built plan once playback has
+   * finished (called by {@link playRenderTree} before returning the builder to
+   * the pool). Preserves `command.nodeIndex`, `groupIndex`, and `material` so
+   * deferred mesh batches can flush after playback, while preventing the static
+   * builder pool from pinning destroyed scenes or backends.
+   * @internal
+   */
+  public _releasePlanReferences(): void {
+    const commandEnd = Math.max(this._commandPoolRetainedEnd, this._commandPoolCursor);
+
+    for (let index = this._commandPoolBase; index < commandEnd; index++) {
+      const command = this._commandPool[index];
+
+      if (command !== undefined) {
+        command.drawable = undefined as unknown as Drawable;
+      }
+    }
+
+    this._commandPoolBase = 0;
+    this._commandPoolCursor = 0;
+    this._commandPoolRetainedEnd = 0;
+
+    const groupEnd = Math.max(this._groupPoolRetained, this._groupPoolCursor);
+
+    for (let index = 0; index < groupEnd; index++) {
+      const scope = this._groupPool[index]!;
+
+      scope.transformNode = null;
+      scope.retainedInstructions = null;
+      scope.retainedRecordTarget = null;
+      scope.persistentDraw = null;
+    }
+
+    this._groupPoolRetained = 0;
+
+    const barrierEnd = Math.max(this._barrierScopePoolRetained, this._barrierScopePoolCursor);
+
+    for (let index = 0; index < barrierEnd; index++) {
+      const scope = this._barrierScopePool[index]!;
+
+      scope.node = undefined as unknown as RenderNode;
+      scope.childPlan = null;
+      scope.cacheReplay = null;
+    }
+
+    this._barrierScopePoolRetained = 0;
+
+    const effectEnd = Math.max(this._effectDescriptorPoolRetained, this._effectDescriptorPoolCursor);
+
+    for (let index = 0; index < effectEnd; index++) {
+      const descriptor = this._effectDescriptorPool[index]!;
+
+      descriptor.filters = emptyFilters;
+      descriptor.clipShape = null;
+      descriptor.maskSource = null;
+    }
+
+    this._effectDescriptorPoolRetained = 0;
+    this._plan.releaseReferences();
+  }
+
   private _resetRuntimeState(): void {
     this._rewindPools();
+    this._commandPoolRetainedEnd = Math.max(this._commandPoolRetainedEnd, this._commandPoolCursor);
+    this._commandPoolBase = 0;
     this._commandPoolCursor = 0;
+    this.backend = undefined as unknown as RenderBackend;
     this._view = null;
     this._resolutionStack.length = 0;
     this._opaqueDestinationStack.length = 0;
@@ -2336,6 +2531,7 @@ export class RenderPlanBuilder {
       maskSource: null,
       cacheAsTexture: false,
       blendMode,
+      groupOpacity: 1,
       needsBackdropBlend: false,
     });
 
@@ -2347,6 +2543,7 @@ export class RenderPlanBuilder {
     descriptor.maskSource = mask;
     descriptor.cacheAsTexture = node.cacheAsTexture;
     descriptor.blendMode = blendMode;
+    descriptor.groupOpacity = node.groupOpacity;
     descriptor.needsBackdropBlend = blendModeNeedsBackdrop(blendMode, this._destinationOpaque());
 
     return descriptor;

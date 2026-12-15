@@ -3,6 +3,7 @@
 import { Matrix } from '#math/Matrix';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
+import type { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { View } from '#rendering/View';
 
 import stencilWriteShaderSourceModule from './shaders/stencil-write.wgsl';
@@ -44,6 +45,7 @@ export class WebGpuStencilClipper {
   private _positions: Float32Array = new Float32Array(64);
 
   private _device: GPUDevice | null = null;
+  private _accountant: GpuResourceAccountant | null = null;
   private _shaderModule: GPUShaderModule | null = null;
   private _bindGroupLayout: GPUBindGroupLayout | null = null;
   private _pipelineLayout: GPUPipelineLayout | null = null;
@@ -55,12 +57,13 @@ export class WebGpuStencilClipper {
   private readonly _decrementPipelines = new Map<string, GPURenderPipeline>();
   private readonly _stencilTextures = new Map<object, ManagedStencilTexture>();
 
-  public connect(device: GPUDevice): void {
+  public connect(device: GPUDevice, accountant: GpuResourceAccountant | null = null): void {
     if (this._device !== null) {
       return;
     }
 
     this._device = device;
+    this._accountant = accountant;
     this._shaderModule = device.createShaderModule({ label: 'stencil:shader', code: stencilWriteShaderSource });
     this._bindGroupLayout = device.createBindGroupLayout({
       label: 'stencil:bind-group-layout',
@@ -72,6 +75,7 @@ export class WebGpuStencilClipper {
       size: matrixByteLength,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
+    this._accountant?.allocate(matrixByteLength);
     this._bindGroup = device.createBindGroup({
       label: 'stencil:bind-group',
       layout: this._bindGroupLayout,
@@ -86,9 +90,11 @@ export class WebGpuStencilClipper {
 
     this._uniformBuffer?.destroy();
     this._vertexBuffer?.destroy();
+    this._accountant?.free(matrixByteLength + this._vertexBufferCapacity);
 
     for (const entry of this._stencilTextures.values()) {
       entry.texture.destroy();
+      this._accountant?.free(entry.width * entry.height * entry.sampleCount * 4);
     }
 
     this._stencilTextures.clear();
@@ -102,6 +108,7 @@ export class WebGpuStencilClipper {
     this._shaderModule = null;
     this._vertexBufferCapacity = 0;
     this._device = null;
+    this._accountant = null;
   }
 
   /**
@@ -124,7 +131,10 @@ export class WebGpuStencilClipper {
       return existing.view;
     }
 
-    existing?.texture.destroy();
+    if (existing !== undefined) {
+      existing.texture.destroy();
+      this._accountant?.free(existing.width * existing.height * existing.sampleCount * 4);
+    }
 
     const texture = device.createTexture({
       label: 'stencil:texture',
@@ -135,6 +145,7 @@ export class WebGpuStencilClipper {
     });
     const entry: ManagedStencilTexture = { texture, view: texture.createView(), width: safeWidth, height: safeHeight, sampleCount };
 
+    this._accountant?.allocate(safeWidth * safeHeight * sampleCount * 4);
     this._stencilTextures.set(key, entry);
 
     return entry.view;
@@ -146,6 +157,7 @@ export class WebGpuStencilClipper {
 
     if (entry !== undefined) {
       entry.texture.destroy();
+      this._accountant?.free(entry.width * entry.height * entry.sampleCount * 4);
       this._stencilTextures.delete(key);
     }
   }
@@ -180,6 +192,7 @@ export class WebGpuStencilClipper {
     this._matrix.copy(transform).combine(view.getTransform());
     this._packMatrix(this._matrix);
     device.queue.writeBuffer(this._uniformBuffer!, 0, this._matrixData.buffer, this._matrixData.byteOffset, this._matrixData.byteLength);
+    this._accountant?.recordBufferUpload(this._matrixData.byteLength);
 
     this._ensureVertexCapacity(vertexCount);
     device.queue.writeBuffer(
@@ -189,6 +202,7 @@ export class WebGpuStencilClipper {
       this._positions.byteOffset,
       vertexCount * 2 * Float32Array.BYTES_PER_ELEMENT,
     );
+    this._accountant?.recordBufferUpload(vertexCount * 2 * Float32Array.BYTES_PER_ELEMENT);
 
     pass.setPipeline(this._getPipeline(formats, increment, shape.topology, sampleCount));
     pass.setBindGroup(0, this._bindGroup);
@@ -326,12 +340,14 @@ export class WebGpuStencilClipper {
 
     if (requiredBytes > this._vertexBufferCapacity) {
       this._vertexBuffer?.destroy();
-      this._vertexBufferCapacity = Math.max(requiredBytes, this._vertexBufferCapacity * 2 || 512);
+      const previousCapacity = this._vertexBufferCapacity;
+      this._vertexBufferCapacity = Math.max(requiredBytes, previousCapacity * 2 || 512);
       this._vertexBuffer = this._device!.createBuffer({
         label: 'stencil:vertex-buffer',
         size: this._vertexBufferCapacity,
         usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
       });
+      this._accountant?.reallocate(previousCapacity, this._vertexBufferCapacity);
     }
   }
 }

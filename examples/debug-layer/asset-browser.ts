@@ -105,6 +105,8 @@ const GROUP_OF: Record<DemoAssetCategory, Group> = {
   impulseResponses: 'Audio',
   video: 'Video',
   fonts: 'Fonts',
+  models: 'Data',
+  vfx: 'Data',
 };
 const GROUP_ORDER: readonly Group[] = ['Textures', 'Spritesheets', 'Maps', 'Audio', 'Video', 'Fonts', 'Data'];
 const GROUP_GLYPH: Record<Kind, string> = {

@@ -12,7 +12,7 @@ ExoJS has WebGL2 and WebGPU backends behind the same high-level drawing API. Bac
 
 ## Start with automatic selection
 
-The default `backend.type` is `auto`. It tries WebGPU when the browser exposes `navigator.gpu` and the detected user agent is outside WebKit. In `auto`, if the WebGPU backend fails during initialization, ExoJS tries WebGL2. Explicitly requesting WebGPU skips both automatic selection and this retry.
+The default `backend.type` is `auto`. It tries WebGPU when the browser exposes `navigator.gpu` and the detected user agent is outside WebKit. If WebGPU initialization fails before acquiring a canvas context, ExoJS tries WebGL2 on the same canvas. Once the canvas has a WebGPU context, `app.start()` rejects with the original failure as its cause. You can retry WebGPU on that canvas or create a new application with a fresh canvas for WebGL2. Explicitly requesting WebGPU skips automatic selection and the WebGL2 retry.
 
 ```ts
 import { Application, RenderBackendType, TextureFormat } from '@codexo/exojs';

@@ -4,6 +4,7 @@ import { Color } from '#core/Color';
 import { Matrix } from '#math/Matrix';
 import type { Rectangle } from '#math/Rectangle';
 import type { Geometry } from '#rendering/geometry/Geometry';
+import type { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderPassCoordinator } from '#rendering/pass/RenderPassCoordinator';
 import { type RenderPassDescriptor, type RenderPassLoad, StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
 import type { RenderStats } from '#rendering/RenderStats';
@@ -95,6 +96,7 @@ export interface WebGpuPassBackend {
   readonly renderTarget: RenderTarget;
   readonly view: View;
   readonly device: GPUDevice;
+  readonly accountant?: GpuResourceAccountant;
   readonly renderTargetFormat: GPUTextureFormat;
   readonly renderTargetSampleCount: number;
   readonly renderTargetFormats: readonly GPUTextureFormat[];
@@ -145,7 +147,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
   private readonly _stencilAttachments = new Map<RenderTarget, StencilAttachmentState>();
   private _stencilConnected = false;
   private _stencilWriteInProgress = false;
-  private _depthWritesRequested = false;
+  private _depthWriteScopes = 0;
   private _stencilAttachmentRequested = false;
   /**
    * Targets whose depth aspect must be cleared by the next pass that writes
@@ -164,6 +166,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     label: 'pass-coordinator:render-pass',
     colorAttachments: this._colorAttachments,
   };
+  private _depthClearDescriptor: ReusablePassDescriptor | null = null;
 
   /**
    * Set by the backend while GPU timing is on, so each pass this coordinator
@@ -225,11 +228,10 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
   /**
    * Whether the passes opened from now on carry a writable depth aspect. False
    * unless a depth-writing draw asked for one AND the bound target owns a depth
-   * attachment to write into.
-   * @internal
+   * attachment to write into. Part of the renderer SDK contract.
    */
   public get depthWritesActive(): boolean {
-    return this._depthWritesRequested && this._backend.renderTarget.depthTexture !== null;
+    return this._depthWriteScopes > 0 && this._backend.renderTarget.hasDepth;
   }
 
   /**
@@ -238,26 +240,47 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
    * A pass either carries a depth/stencil attachment or it does not, and every
    * pipeline recorded into it has to agree - so the pass in progress is ended
    * rather than extended. Pair with {@link endDepthWrites}; a draw between the
-   * two must use a pipeline built with the matching depth/stencil state.
-   * @internal
+   * two must use a pipeline built with the matching depth/stencil state. Nested
+   * calls retain the aspect until the last matching end. Flush
+   * queued backend draws before entering; prefer {@link withDepthWrites} for a
+   * scope that restores ownership when its callback throws.
    */
   public beginDepthWrites(): void {
-    if (this._depthWritesRequested) {
+    if (this._depthWriteScopes > 0) {
+      this._depthWriteScopes++;
+
       return;
     }
 
     this.endPass();
-    this._depthWritesRequested = true;
+    this._depthWriteScopes = 1;
   }
 
-  /** Close the depth aspect again, ending the pass that carried it. @internal */
+  /** Release one depth scope, ending the pass when the last owner exits. A no-op with no owner. */
   public endDepthWrites(): void {
-    if (!this._depthWritesRequested) {
+    if (this._depthWriteScopes === 0) {
       return;
     }
 
-    this.endPass();
-    this._depthWritesRequested = false;
+    if (--this._depthWriteScopes === 0) {
+      this.endPass();
+    }
+  }
+
+  /** Run synchronous native draws with the target's depth aspect, preserving an outer depth scope. */
+  public withDepthWrites(body: () => void): void {
+    this._backend.flushPending();
+    this.beginDepthWrites();
+
+    try {
+      body();
+    } finally {
+      try {
+        this._backend.flushPending();
+      } finally {
+        this.endDepthWrites();
+      }
+    }
   }
 
   /**
@@ -328,6 +351,27 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
       this._colorAttachments[index] = backend.createColorAttachment(index);
     }
 
+    const encoder = backend.device.createCommandEncoder(commandEncoderDescriptor);
+
+    if (!depthWrites && this._depthClearPending.has(backend.renderTarget)) {
+      // Ordinary 2D pipelines intentionally carry no depth state. Clear the
+      // owned attachment in a separate, draw-free pass so it is immediately
+      // sampleable even when every spatial object was culled.
+      const clearDescriptor = (this._depthClearDescriptor ??= {
+        label: 'pass-coordinator:depth-clear',
+        colorAttachments: [],
+      });
+
+      clearDescriptor.depthStencilAttachment = this._createDepthStencilAttachment(backend.renderTarget, false, true);
+      clearDescriptor.timestampWrites = this.gpuTimer?.acquirePassWrites();
+      encoder.beginRenderPass(clearDescriptor as GPURenderPassDescriptor).end();
+      backend.stats.renderPasses++;
+
+      if (typeof backend.stats.encoderRenderPasses === 'number') {
+        backend.stats.encoderRenderPasses++;
+      }
+    }
+
     descriptor.depthStencilAttachment =
       stencilEnabled || depthWrites ? this._createDepthStencilAttachment(backend.renderTarget, stencilEnabled, depthWrites) : undefined;
     // Written unconditionally for the same reason as the attachment above: the
@@ -336,7 +380,6 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     // values have already been recorded.
     descriptor.timestampWrites = this.gpuTimer?.acquirePassWrites();
 
-    const encoder = backend.device.createCommandEncoder(commandEncoderDescriptor);
     // Cast, not `delete`: an absent optional dictionary member and one set to
     // `undefined` are the same thing to WebIDL, while `delete` would push the
     // reused descriptor into dictionary mode. `exactOptionalPropertyTypes` is
@@ -345,6 +388,10 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
     this._passHasDraws = false;
     backend.stats.renderPasses++;
+
+    if (typeof backend.stats.encoderRenderPasses === 'number') {
+      backend.stats.encoderRenderPasses++;
+    }
 
     const scissor = backend.getScissorRect();
 
@@ -597,7 +644,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     // acted on because this runs while the colour attachments are being built,
     // one step ahead of the depth attachment - and because the pass that clears
     // the colour is very often not the one that writes depth.
-    if (load === 'clear' && target.depthTexture !== null) {
+    if (load === 'clear' && target.hasDepth) {
       this._depthClearPending.add(target);
     }
 
@@ -627,7 +674,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
    * backend destroy / device loss go through `destroyStencil` instead. @internal
    */
   public resetStencil(): void {
-    this._depthWritesRequested = false;
+    this._depthWriteScopes = 0;
     this._stencilAttachmentRequested = false;
     this._stencilDepths.clear();
     this._stencilStacks.clear();
@@ -644,7 +691,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     }
 
     this._depthClearPending.clear();
-    this._depthWritesRequested = false;
+    this._depthWriteScopes = 0;
     this._stencilAttachmentRequested = false;
     this._stencilDepths.clear();
     this._stencilStacks.clear();
@@ -693,7 +740,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
   private _connectStencil(): void {
     if (!this._stencilConnected) {
-      this._stencil.connect(this._backend.device);
+      this._stencil.connect(this._backend.device, this._backend.accountant ?? null);
       this._stencilConnected = true;
     }
   }
@@ -788,10 +835,9 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     // A target that owns a depth texture brings its own attachment, so the clip
     // and the depth data share one buffer - and what the clip pass leaves in the
     // depth aspect is what a later sample reads back.
-    const view =
-      target.depthTexture !== null
-        ? this._backend._getDepthAttachmentView(target)
-        : this._connectedStencilAttachmentView(target, width, height);
+    const view = target.hasDepth
+      ? this._backend._getDepthAttachmentView(target)
+      : this._connectedStencilAttachmentView(target, width, height);
     const attachment: GPURenderPassDepthStencilAttachment = { view };
 
     if (depthWrites) {

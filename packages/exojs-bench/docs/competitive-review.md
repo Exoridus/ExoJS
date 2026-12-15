@@ -1,5 +1,7 @@
 # Competitive benchmark evidence review
 
+This is a historical review of the pre-unification implementation. Current acquisition and recovery commands are documented in [the unified harness](harness.md). The original measurements and conclusions below are preserved.
+
 Evidence snapshot: 2026-11-09, 15:20 UTC. The inspected repository revision is `5e83263f7136915b649d2a7d6d4a903d1ae95496`. Pull request states below were checked on that date and are historical observations, not a live integration dashboard. No new controlled hardware benchmark was acquired for this review. No current engine speedup, regression, overall ranking, or full-game frame rate is established here.
 
 Integration follow-up: `origin/next` subsequently advanced to `318c1eb96593a0f3d78900a558db268b15c65381` through graphics/pathfinding fixes. The benchmark subtree, root dependency lock and root scripts did not change in that interval. The competitive branch is based on that newer revision; the audit snapshot and historical measurements retain their original identities. Graphics changes are an additional reason to reacquire current evidence.

@@ -61,9 +61,14 @@ const nodeSetters: Readonly<Record<string, PropSetter<RenderNode>>> = {
   rotation: (node, value: number) => (node.rotation = value),
   scale: (node, value: JsxVectorInput) => setVector(node.scale, value),
   origin: (node, value: JsxVectorInput) => setVector(node.origin, value),
-  skewX: (node, value: number) => (node.skewX = value),
-  skewY: (node, value: number) => (node.skewY = value),
+  shearX: (node, value: number) => (node.shearX = value),
+  shearY: (node, value: number) => (node.shearY = value),
+  skewX: (node, value: number) => (node.shearX = value),
+  skewY: (node, value: number) => (node.shearY = value),
   visible: (node, value: boolean) => (node.visible = value),
+  modulate: (node, value: Color) => (node.modulate = value),
+  alpha: (node, value: number) => (node.alpha = value),
+  groupOpacity: (node, value: number) => (node.groupOpacity = value),
   zIndex: (node, value: number) => (node.zIndex = value),
   interactive: (node, value: boolean) => (node.interactive = value),
   draggable: (node, value: boolean) => (node.draggable = value),
@@ -74,6 +79,12 @@ const nodeSetters: Readonly<Record<string, PropSetter<RenderNode>>> = {
   filters: (node, value: RenderNode['filters']) => (node.filters = value),
   mask: (node, value: RenderNode['mask']) => (node.mask = value),
   cullable: (node, value: boolean) => (node.cullable = value),
+  cullArea: (node, value: RenderNode['cullArea']) => (node.cullArea = value),
+  clip: (node, value: boolean) => (node.clip = value),
+  clipShape: (node, value: RenderNode['clipShape']) => (node.clipShape = value),
+  preserveDrawOrder: (node, value: boolean) => (node.preserveDrawOrder = value),
+  cacheAsTexture: (node, value: boolean) => (node.cacheAsTexture = value),
+  cacheResolution: (node, value: RenderNode['cacheResolution']) => (node.cacheResolution = value),
 };
 
 /** The properties a {@link Drawable} element accepts in addition to {@link nodeSetters}. */
@@ -81,6 +92,7 @@ const drawableSetters: Readonly<Record<string, PropSetter<Drawable>>> = {
   tint: (node, value: Color) => (node.tint = value),
   blendMode: (node, value: BlendModes) => (node.blendMode = value),
   anchor: (node, value: JsxVectorInput) => setVector(node.anchor, value),
+  pixelSnapMode: (node, value: Drawable['pixelSnapMode']) => (node.pixelSnapMode = value),
 };
 
 const setterFor = (key: string, drawable: boolean): PropSetter<RenderNode> | undefined => {
@@ -361,7 +373,7 @@ const construct = (type: JsxNodeClass, props: Props): RenderNode => {
 
     node = jsxConstruct in type ? (type as unknown as AdaptedClass)[jsxConstruct](options) : new type(options as never);
 
-    if (!(node instanceof RenderNode)) {
+    if (!(node instanceof RenderNode) || (node.transformDimension as string) !== '2d') {
       throw new TypeError(`JSX: ${tagOf(type)} must construct a scene node.`);
     }
 
@@ -413,7 +425,7 @@ const call = (fn: (props: Props) => unknown, props: Props): RenderNode => {
 
   requireSynchronousHook(result, 'JSX component', 'A native JSX component must return its node synchronously.');
 
-  if (!(result instanceof RenderNode)) {
+  if (!(result instanceof RenderNode) || (result.transformDimension as string) !== '2d') {
     throw new TypeError(`JSX: ${tagOf(fn)} returned ${describe(result)}; an element function must return a scene node.`);
   }
 

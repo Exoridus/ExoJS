@@ -159,7 +159,7 @@ export class LevelScene extends Scene {
 
 `Collider.boxFromBounds(node)` snapshots local geometry and positive local scale into a box relative to the node's pivot. A circle needs an explicit radius and optional body-local offset. Supply several colliders to build compound geometry. If art, scale or origin changes later, update physics by replacing the affected collider explicitly.
 
-Bindings compensate for translated and rotated parents, including retained groups. They require a rigid parent world transform and a node with zero skew and positive finite visual scale. If those conditions are violated at runtime, presentation pauses with a diagnostic until the transform is repaired. Keep physics-driven ancestors in the same world for parent-first synchronization.
+Bindings compensate for translated and rotated parents, including retained groups. They require a rigid parent world transform and a node with zero shear and positive finite visual scale. If those conditions are violated at runtime, presentation pauses with a diagnostic until the transform is repaired. Keep physics-driven ancestors in the same world for parent-first synchronization.
 
 ## Important boundaries
 

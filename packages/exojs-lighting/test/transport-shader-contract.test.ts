@@ -26,4 +26,11 @@ describe('lighting transport shader contracts', () => {
     expect(transportGlsl).toContain('float onSurface = rastered.exhausted ? 0.0 : 1.0 - open;');
     expect(transportWgsl).toContain('let onSurface = select(1.0 - open, 0.0, rastered.exhausted);');
   });
+
+  test('a composed stretch keeps the surface of any near stretch that blocked, segment hits included', () => {
+    expect(transportGlsl).toContain('near.transmittance <= 0.0 ? near.surface : far.surface,');
+    expect(transportGlsl).toContain('near.transmittance <= 0.0 ? near.rastered : far.rastered');
+    expect(transportWgsl).toContain('select(far.surface, near.surface, near.transmittance <= 0.0),');
+    expect(transportWgsl).toContain('select(far.rastered, near.rastered, near.transmittance <= 0.0)');
+  });
 });

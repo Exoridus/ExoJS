@@ -310,7 +310,7 @@ describe('PhysicsBodyComponent', () => {
     const node = new Container();
     const physics = node.addComponent(new PhysicsBodyComponent(scene.world, box()));
 
-    node.skewX = 10;
+    node.shearX = 10;
 
     try {
       scene.addChild(node);
@@ -329,7 +329,7 @@ describe('PhysicsBodyComponent', () => {
     const physics = node.addComponent(new PhysicsBodyComponent(scene.world, box()));
 
     node.setPosition(10, 10);
-    node.skewX = 10;
+    node.shearX = 10;
 
     try {
       scene.addChild(node);
@@ -337,7 +337,7 @@ describe('PhysicsBodyComponent', () => {
       // A failed first enable; see the test above.
     }
 
-    node.skewX = 0;
+    node.shearX = 0;
     node.setPosition(50, 60);
     node.setRotation(30);
     physics.enabled = false;

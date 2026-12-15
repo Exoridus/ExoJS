@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "recordedAtUtc": "2026-12-07 19:02:40 UTC",
+  "repository": "Exoridus/ExoJS",
+  "pullRequest": 1276,
+  "head": "5e6b6e691f4e3c44ac7d07bd514c4af0afc56d63",
+  "base": "bcd9e1b8a395a8dec6c26502048dbffbc8eb749b",
+  "runId": 47893292607,
+  "runUrl": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607",
+  "conclusion": "success",
+  "verdictJobId": 146901610259,
+  "jobs": [
+    {
+      "id": 146889015810,
+      "name": "plan",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889015810"
+    },
+    {
+      "id": 146889255887,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889255887"
+    },
+    {
+      "id": 146889255971,
+      "name": "gates (lint)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889255971"
+    },
+    {
+      "id": 146889255973,
+      "name": "gates (sync)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889255973"
+    },
+    {
+      "id": 146889255974,
+      "name": "gates (typecheck)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889255974"
+    },
+    {
+      "id": 146889256019,
+      "name": "test (firefox)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889256019"
+    },
+    {
+      "id": 146889256048,
+      "name": "test (webgpu)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889256048"
+    },
+    {
+      "id": 146889256052,
+      "name": "test (audio)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889256052"
+    },
+    {
+      "id": 146889256062,
+      "name": "test (tilemap)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889256062"
+    },
+    {
+      "id": 146889256079,
+      "name": "test (unit)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889256079"
+    },
+    {
+      "id": 146889256095,
+      "name": "test (webgl)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146889256095"
+    },
+    {
+      "id": 146891392707,
+      "name": "site",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146891392707"
+    },
+    {
+      "id": 146891392783,
+      "name": "verify (release)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146891392783"
+    },
+    {
+      "id": 146891392828,
+      "name": "verify (package)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146891392828"
+    },
+    {
+      "id": 146891392976,
+      "name": "verify (create-exo-app)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146891392976"
+    },
+    {
+      "id": 146894533833,
+      "name": "smoke (playground-lifecycle)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146894533833"
+    },
+    {
+      "id": 146894533865,
+      "name": "smoke (playground-rendering)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146894533865"
+    },
+    {
+      "id": 146894533891,
+      "name": "smoke (playground-assets)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146894533891"
+    },
+    {
+      "id": 146894534070,
+      "name": "smoke (examples)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146894534070"
+    },
+    {
+      "id": 146894534191,
+      "name": "smoke (playground-shell)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146894534191"
+    },
+    {
+      "id": 146899972581,
+      "name": "skip-budget",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146899972581"
+    },
+    {
+      "id": 146901610259,
+      "name": "verdict",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47893292607/job/146901610259"
+    }
+  ],
+  "results": {
+    "units": {
+      "passed": 23168,
+      "skipped": 15,
+      "passedFiles": 1350,
+      "skippedFiles": 1,
+      "durationSeconds": 798.64,
+      "nagaVersion": "26.0.0",
+      "requireNaga": true
+    },
+    "nodeValidation": {
+      "passed": 62,
+      "failed": 0
+    },
+    "allocation": {
+      "passed": 18
+    },
+    "physicsPerformance": {
+      "passed": 2
+    },
+    "chromiumWebgl2Core": {
+      "passed": 1291,
+      "skipped": 2,
+      "files": 147
+    },
+    "chromiumBuildOutput": {
+      "passed": 4
+    },
+    "chromiumAssets": {
+      "passed": 74
+    },
+    "chromiumCoreSurfaces": {
+      "passed": 31
+    },
+    "chromiumWebgpuCore": {
+      "passed": 1212,
+      "files": 150
+    },
+    "chromiumWebgpuMedia": {
+      "passed": 16,
+      "files": 2
+    },
+    "firefoxWebgl2Core": {
+      "passed": 1291,
+      "skipped": 2,
+      "files": 147
+    },
+    "firefoxWebgpuCore": {
+      "status": "unsupported-host",
+      "reason": "navigator.gpu is undefined"
+    },
+    "firefoxWebgpuMedia": {
+      "status": "not-run",
+      "reason": "parent capability unavailable"
+    },
+    "firefoxWebgpuIsolated": {
+      "status": "not-run",
+      "reason": "parent capability unavailable"
+    }
+  },
+  "evidenceExcerpts": {
+    "unit": [
+      "2026-12-07T18:40:56.3204971Z Cache restored from key: naga-cli-26.0.0-Linux",
+      "2026-12-07T18:41:10.4318437Z ℹ tests 62",
+      "2026-12-07T18:41:10.4319420Z ℹ pass 62",
+      "2026-12-07T18:41:10.4319880Z ℹ fail 0",
+      "2026-12-07T18:54:33.0401759Z  Test Files  1350 passed | 1 skipped (1351)",
+      "2026-12-07T18:54:33.0574703Z       Tests  23168 passed | 15 skipped (23183)",
+      "2026-12-07T18:54:33.0597370Z    Duration  798.64s (environment 52%, tests 29%, import 13%, transform 5%, setup 1%, worker 1%)",
+      "2026-12-07T18:55:16.0265460Z  Test Files  2 passed (2)",
+      "2026-12-07T18:55:16.0266360Z       Tests  18 passed (18)",
+      "2026-12-07T18:55:16.0267936Z    Duration  37.18s (tests 83%, transform 12%, environment 3%, import 2%)",
+      "2026-12-07T18:55:32.4625674Z  Test Files  1 passed (1)",
+      "2026-12-07T18:55:32.4627126Z       Tests  2 passed (2)",
+      "2026-12-07T18:55:32.4629527Z    Duration  14.59s (tests 86%, transform 7%, environment 4%, import 3%)"
+    ],
+    "chromiumWebgl2": [
+      "2026-12-07T18:45:24.8286969Z [progress] 2026-12-07T18:45:24.825Z FILE_END browser-webgl-chromium (chromium) test/rendering/browser/webgl2-vfx-fields.test.ts PASS 10913ms",
+      "2026-12-07T18:46:37.6775032Z  Test Files  147 passed (147)",
+      "2026-12-07T18:46:37.6784217Z       Tests  1291 passed | 2 skipped (1293)",
+      "2026-12-07T18:46:38.1005186Z QUALIFICATION Chromium / WebGL2 Core  PASS",
+      "2026-12-07T18:46:42.0618283Z  Test Files  1 passed (1)",
+      "2026-12-07T18:46:42.0619225Z       Tests  4 passed (4)",
+      "2026-12-07T18:46:42.2444762Z QUALIFICATION Chromium / Build Output  PASS",
+      "2026-12-07T18:47:05.6668622Z  Test Files  8 passed (8)",
+      "2026-12-07T18:47:05.6669341Z       Tests  74 passed (74)",
+      "2026-12-07T18:47:05.8908395Z QUALIFICATION Chromium / Assets  PASS",
+      "2026-12-07T18:47:14.3110900Z  Test Files  5 passed (5)",
+      "2026-12-07T18:47:14.3111785Z       Tests  31 passed (31)",
+      "2026-12-07T18:47:14.5864485Z QUALIFICATION Chromium / Core Surfaces  PASS"
+    ],
+    "chromiumWebgpu": [
+      "2026-12-07T18:53:32.7435379Z [progress] 2026-12-07T18:53:32.743Z FILE_END browser-webgpu (chromium) test/rendering/browser/webgpu-vfx-fields.test.ts PASS 3779ms",
+      "2026-12-07T18:53:49.9375537Z  Test Files  150 passed (150)",
+      "2026-12-07T18:53:49.9382261Z       Tests  1212 passed (1212)",
+      "2026-12-07T18:53:50.6170907Z QUALIFICATION Chromium / WebGPU Core  PASS",
+      "2026-12-07T18:54:07.5960410Z  Test Files  2 passed (2)",
+      "2026-12-07T18:54:07.5961218Z       Tests  16 passed (16)",
+      "2026-12-07T18:54:07.8875002Z QUALIFICATION Chromium / WebGPU Media  PASS"
+    ],
+    "firefox": [
+      "2026-12-07T18:49:45.1393298Z [progress] 2026-12-07T18:49:45.138Z FILE_END browser-webgl-firefox (firefox) test/rendering/browser/webgl2-vfx-fields.test.ts PASS 1957ms",
+      "2026-12-07T18:51:23.3522953Z  Test Files  147 passed (147)",
+      "2026-12-07T18:51:23.3533426Z       Tests  1291 passed | 2 skipped (1293)",
+      "2026-12-07T18:51:23.7281884Z QUALIFICATION Firefox / WebGL2 Core  PASS",
+      "2026-12-07T18:51:25.8249582Z QUALIFICATION Firefox / WebGPU Core  UNSUPPORTED HOST: webgpu-device: navigator.gpu is undefined",
+      "2026-12-07T18:51:26.2972955Z QUALIFICATION Firefox / WebGPU Media  NOT RUN: parent capability unavailable (Firefox / WebGPU Core)",
+      "2026-12-07T18:51:26.7359376Z QUALIFICATION Firefox / WebGPU Isolated Specs  NOT RUN: parent capability unavailable (Firefox / WebGPU Core)"
+    ]
+  },
+  "notes": [
+    "This record applies to the exact source candidate above. Later evidence-only commits must satisfy their own required exact-head verdict; consult the PR checks for its final head.",
+    "A successful informational job does not imply support: Firefox WebGPU was unavailable and its dependent rows did not run.",
+    "No physical GPU qualification is inferred from repository CI. The separately retained complete-scene measurements explicitly identify SwiftShader.",
+    "Node supervisor tests intentionally emit failing synthetic row messages; the final 62/62 test summary is the outcome of that harness test suite."
+  ]
+}

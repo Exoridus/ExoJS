@@ -3,22 +3,12 @@ import { type AssetRequest, AssetType } from '@codexo/exojs';
 import { TileMap } from '@codexo/exojs/tilemap';
 
 import { tileMapFormat } from './tiledFormat';
+import type { TiledSourceBase } from './TiledMap';
 import { resolveTiledOptions, type TiledLoadOptions } from './tiledOptions';
 import { tiledSourceType } from './tiledSourceType';
 
-/**
- * Loads a Tiled `.tmj` map as the format-independent runtime {@link TileMap} -
- * the common case. Name the class in a request to load one; the first request
- * installs the type on that application:
- * `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`.
- *
- * The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading
- * both the runtime map and the source model for one URL shares a single
- * download and a single parsed document.
- */
-export class TiledTileMapAssetType extends AssetType<void, TileMap, TiledLoadOptions> {
-  public readonly id = tileMapFormat.id;
-  public override readonly extensions = tileMapFormat.extensions;
+export abstract class TiledRuntimeBase extends AssetType<void, TileMap, TiledLoadOptions> {
+  protected abstract readonly sourceType: TiledSourceBase;
   public override readonly _token = TileMap;
 
   public override resourceIdentity({ options }: AssetRequest<TiledLoadOptions>): string {
@@ -36,14 +26,30 @@ export class TiledTileMapAssetType extends AssetType<void, TileMap, TiledLoadOpt
   }
 
   public createFactory(): AssetFactory<void, TileMap, TiledLoadOptions> {
+    const type = this.sourceType;
+
     return {
       async create(_source, context) {
-        const tiledMap = await context.dependencies.load({ type: tiledSourceType, source: context.source, ...context.options });
+        const tiledMap = await context.dependencies.load({ type, source: context.source, ...context.options });
 
         return tiledMap.toTileMap();
       },
     };
   }
+}
+
+/**
+ * Loads a Tiled `.tmj` map as a runtime {@link TileMap}. The first request
+ * installs the type on that application:
+ * `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`.
+ *
+ * Loading both the runtime and source model for one URL shares a single
+ * download and a single parsed document.
+ */
+export class TiledTileMapAssetType extends TiledRuntimeBase {
+  public readonly id = tileMapFormat.id;
+  public override readonly extensions = tileMapFormat.extensions;
+  protected readonly sourceType = tiledSourceType;
 }
 
 /**

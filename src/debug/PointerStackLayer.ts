@@ -218,7 +218,11 @@ export class PointerStackLayer extends DebugLayer {
     const slot = slots.length;
     // A plain container hits wherever any child does, so its answer falls out of
     // the walk below; calling its contains() would walk the same subtree again.
-    const derived = node instanceof Container && node.hitArea === null && node.contains === Container.prototype.contains;
+    const derived =
+      node instanceof Container &&
+      !node._isDrawableForRenderPlan() &&
+      node.hitArea === null &&
+      node.contains === Container.prototype.contains;
     const children = this._childrenInPaintOrder(node);
     let childHit = false;
 

@@ -109,6 +109,8 @@ export class TextureAssetType extends AssetType<ArrayBuffer, Texture, TextureAss
 
     if (options?.textureOptions?.colorSpace === 'none') {
       identity.push('colorSpace=none');
+    } else if (options?.colorSpaceConversion === 'none') {
+      identity.push('colorSpaceConversion=none');
     }
 
     return identity.join('&');

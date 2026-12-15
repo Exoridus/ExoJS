@@ -1,4 +1,6 @@
 import { RadianceBackend } from './backends/RadianceBackend';
+import type { DensityMedium } from './DensityMedium';
+import type { FieldEmission } from './FieldEmission';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
 import { Lighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
@@ -34,6 +36,30 @@ export interface RadianceLightingOptions extends FrameLightingOptions {
    * Above one the feedback runs away; the value is clamped below it.
    */
   readonly bounce?: number;
+  /**
+   * A borrowed field that emits into the radiance cascades, so its light
+   * propagates and is blocked by occluders like any source. Every cascade walk
+   * that crosses the field's domain gathers `color * intensity` times the
+   * field's thresholded value integrated along its unblocked part, divided by
+   * `radius`. `radius` therefore normalizes brightness rather than bounding reach.
+   *
+   * A walk takes at most `samples * 4` texel reads, and no more samples than the
+   * field has texels along it. A texel below the top level walks to each of its
+   * four coarser probes, so it pays up to `samples * 16` reads per level. The
+   * walk from a receiver to its probes gathers no field emission: an emitter
+   * smaller than the probe spacing reaches receivers at probe resolution through
+   * the probes' own rays, which a wall on that walk still blocks. Fixed for the
+   * system's lifetime.
+   */
+  readonly fieldEmission?: FieldEmission;
+  /**
+   * A borrowed participating medium. Every cascade walk, receiver gather and
+   * bounce is attenuated by Beer-Lambert transmittance through the field, and
+   * lit receivers inside it glow by the medium's `scattering`; see
+   * {@link DensityMedium}. Occluders still end a walk. Fixed for the system's
+   * lifetime.
+   */
+  readonly densityMedium?: DensityMedium;
 }
 
 /**
@@ -93,6 +119,8 @@ export class RadianceLighting extends Lighting {
           cascades: options.cascades ?? null,
           interval: Math.max(0.25, options.interval ?? 1),
           bounce: Math.min(0.95, Math.max(0, options.bounce ?? 0.5)),
+          emission: options.fieldEmission,
+          medium: options.densityMedium,
         },
       });
 

@@ -366,7 +366,7 @@ const autoBoundUniformNames = new Set<string>(['u_projection', 'u_translation', 
 
 const glslUniformPattern = /\buniform\s+(?:mediump\s+|highp\s+|lowp\s+|)(\w+)\s+(\w+)[^;]*;/g;
 
-const wgslUserUniformPattern = /@group\(\s*2\s*\)\s*@binding\(\s*\d+\s*\)\s*var(?:<[^>]+>|)\s+(\w+)\s*:\s*([^;]+);/g;
+const wgslUserUniformPattern = /@group\(\s*2\s*\)\s*@binding\(\s*\d+\s*\)\s*var(?:<[^>]+>\s*|\s+)(\w+)\s*:\s*([^;]+);/g;
 
 /**
  * Strip line and block comments from a shader source so the uniform

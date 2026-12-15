@@ -1,4 +1,3 @@
-import { hardwareGpuMedian } from '../competitive/metrics';
 import { PHYSICS_ARCHETYPES } from '../physics/archetypes';
 import type { PhysicsCellResult } from '../physics/PhysicsAdapter';
 import { ARCHETYPES } from '../rendering/archetypes';
@@ -6,6 +5,7 @@ import type { ArchetypeCategory, Backend, CellResult, StructuralCounters } from 
 import { isUiLayoutScene } from '../rendering/uiLayout';
 import type { ClockReport } from '../shared/clock';
 import { exceedsFrameBudget } from '../shared/frameBudget';
+import { hardwareGpuMedian } from '../shared/metrics';
 import type { TimerCheck } from '../shared/timerCheck';
 import { mergeTimerChecks, timerCheckOfRun } from '../shared/timerCheck';
 import type { LoadUnit } from '../suite/catalog';

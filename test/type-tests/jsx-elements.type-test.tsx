@@ -91,7 +91,7 @@ export const noSignal = <Button onHover={onAny} />;
 
 // Unsupported children are rejected.
 const caption = <Label text="x" />;
-// @ts-expect-error a Sprite is not a container
+// Renderable nodes own ordinary children without a wrapper.
 export const spriteChild = <Sprite texture={texture}>{caption}</Sprite>;
 // @ts-expect-error text is not a scene node
 export const textChild = <Container>Pause</Container>;

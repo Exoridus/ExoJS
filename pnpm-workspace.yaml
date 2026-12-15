@@ -16,6 +16,8 @@ packages:
   - packages/exojs-pathfinding
   - packages/exojs-cli
   - packages/exojs-skeleton
+  - packages/exojs-vfx
+  - packages/exojs-spatial
   - packages/create-exo-app
   - packages/eslint-plugin-exojs
   - packages/exojs-demo-assets

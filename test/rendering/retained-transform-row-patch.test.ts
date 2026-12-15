@@ -659,6 +659,25 @@ describe('automatic render-root representation: incremental transform rows', () 
 });
 
 describe('automatic render-root representation: incremental tint rows', () => {
+  test('inherited modulation patches descendant tint rows without geometry or transform uploads', () => {
+    const harness = createPatchingBackend();
+    const root = new Container();
+    const group = new Container();
+    root.addChild(group.addChild(new RecordableLeaf('a'), new RecordableLeaf('b')));
+    reachSpliceTier(root, harness);
+
+    group.setModulate(new Color(255, 0, 0, 0.5));
+    playFrame(root, harness.backend);
+
+    expect(harness.tintPatches).toEqual([
+      { localRow: 0, rgba: [255, 0, 0, 128] },
+      { localRow: 1, rgba: [255, 0, 0, 128] },
+    ]);
+    expect(harness.patches).toEqual([]);
+    expect(harness.events).toEqual(['replay:a,b']);
+    root.destroy();
+  });
+
   test('a tint change rewrites one row and keeps the recording', () => {
     // The change this exists for: a tint written every frame - a hit flash, a
     // selection highlight, a fade - used to throw the whole recorded product

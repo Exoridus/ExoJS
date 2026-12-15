@@ -126,6 +126,7 @@ export class WebGpuTextureNormalizer {
     }
 
     this._device.queue.submit([encoder.finish()]);
+    this._accountant?.recordQueueSubmission();
   }
 
   /**
@@ -155,6 +156,7 @@ export class WebGpuTextureNormalizer {
     this._recordPass(encoder, staging, destination, format, { level: 0, width, height });
 
     this._device.queue.submit([encoder.finish()]);
+    this._accountant?.recordQueueSubmission();
   }
 
   /**
@@ -187,6 +189,7 @@ export class WebGpuTextureNormalizer {
     this._recordPass(encoder, staging, destination, format, { level: 0, width, height });
 
     this._device.queue.submit([encoder.finish()]);
+    this._accountant?.recordQueueSubmission();
   }
 
   /**
@@ -237,6 +240,7 @@ export class WebGpuTextureNormalizer {
         },
       ],
     });
+    this._accountant?.recordEncoderRenderPass();
 
     pass.setPipeline(resources.pipeline);
     pass.setBindGroup(0, bindGroup);

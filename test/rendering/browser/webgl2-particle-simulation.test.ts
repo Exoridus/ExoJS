@@ -1,9 +1,9 @@
 /**
  * WebGL2 transform-feedback particle simulation: the per-update contract.
  *
- * The structural benchmark gate guards a total - `particles-lifecycle` records
- * 6 draw calls, 12 texture binds and 10 buffer uploads per frame against a
- * 1/0/1 baseline. That total is a useful tripwire but a poor specification: it
+ * The structural benchmark gate guards the `particles-lifecycle` three-frame
+ * total: 9 draw calls, 27 texture binds and 8 buffer uploads, including
+ * presentation. That total is a useful tripwire but a poor specification: it
  * cannot distinguish one required simulation pass from two, and it says nothing
  * about which scene pays. This suite pins the contract the total is made of.
  *

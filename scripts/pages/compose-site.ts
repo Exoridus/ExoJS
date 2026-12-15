@@ -13,7 +13,14 @@ import {
 } from './channels-document.ts';
 import { createGitHubClient, type GitHubClient } from './github-api.ts';
 import { type ChannelPlan, parseSelection, type Transport } from './select-channels.ts';
-import { evaluateSiteSize, SITE_SIZE_REFUSE_BYTES, type SiteSizeThresholds, type SiteSizeVerdict } from './site-budget.ts';
+import {
+  evaluateSiteSize,
+  forecastSiteSize,
+  SITE_SIZE_REFUSE_BYTES,
+  type SiteSizeForecast,
+  type SiteSizeThresholds,
+  type SiteSizeVerdict,
+} from './site-budget.ts';
 import { SITE_CHANNEL_BASE, type SiteChannel } from './site-channel.ts';
 import { readSiteBuildManifest, SITE_BUILD_FILE, type SiteBuildManifest, verifySiteTree } from './site-manifest.ts';
 
@@ -133,6 +140,7 @@ export interface ComposeReport {
   bytes: number;
   budget: SiteSizeVerdict;
   channels: ChannelsDocument | null;
+  forecast?: SiteSizeForecast;
 }
 
 const checkInput = (channel: SiteChannel, input: ComposeInput, problems: string[]): SiteBuildManifest | null => {
@@ -188,6 +196,23 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
     return empty;
   }
 
+  const channels = buildChannelsDocument({
+    stable: { manifest: stable, source: options.stable.source },
+    next: next === null || options.next === null ? null : { manifest: next, source: options.next.source },
+  });
+  const metadataBytes =
+    Buffer.byteLength(serializeChannelsDocument(channels)) +
+    statSync(join(options.stable.dir, SITE_BUILD_FILE)).size +
+    (options.next === null ? 0 : statSync(join(options.next.dir, SITE_BUILD_FILE)).size);
+  const forecast = forecastSiteSize(stable, next, metadataBytes);
+  const predicted = evaluateSiteSize(forecast.bytes, options.budget);
+
+  if (predicted.level === 'refuse') {
+    problems.push(`composed tree forecast: ${predicted.message}; the copy and upload are refused by the site budget`);
+
+    return { problems, bytes: 0, budget: predicted, channels: null, forecast };
+  }
+
   mkdirSync(outDir, { recursive: true });
   copyListed(options.stable.dir, outDir, stable);
 
@@ -195,10 +220,6 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
     copyListed(options.next.dir, join(outDir, 'next'), next);
   }
 
-  const channels = buildChannelsDocument({
-    stable: { manifest: stable, source: options.stable.source },
-    next: next === null || options.next === null ? null : { manifest: next, source: options.next.source },
-  });
   writeFileSync(join(outDir, NOJEKYLL_FILE), '');
   writeFileSync(join(outDir, CHANNELS_FILE), serializeChannelsDocument(channels));
 
@@ -223,11 +244,15 @@ export const composeSite = (options: ComposeOptions): ComposeReport => {
   const bytes = treeBytes(outDir);
   const budget = evaluateSiteSize(bytes, options.budget);
 
+  if (bytes !== forecast.bytes) {
+    problems.push(`composed tree: measured ${bytes} bytes differs from the verified manifest forecast ${forecast.bytes}`);
+  }
+
   if (budget.level === 'refuse') {
     problems.push(`composed tree: ${budget.message}; the upload is refused by the site budget`);
   }
 
-  return { problems, bytes, budget, channels };
+  return { problems, bytes, budget, channels, forecast };
 };
 
 /**
@@ -423,6 +448,22 @@ const main = async (): Promise<void> => {
 
   const report = composeSite({ outDir, stable, next });
 
+  mkdirSync(channelsOut, { recursive: true });
+  writeFileSync(
+    join(channelsOut, 'site-size.json'),
+    `${JSON.stringify({ forecast: report.forecast, measuredBytes: report.bytes, budget: report.budget, problems: report.problems }, null, 2)}\n`,
+  );
+
+  if (report.forecast) {
+    console.log(
+      `[compose-site] size forecast: ${report.forecast.bytes} bytes; stable ${report.forecast.stableBytes}, next ${report.forecast.nextBytes}, metadata ${report.forecast.metadataBytes}; identical cross-channel content ${report.forecast.crossChannelDuplicateBytes} bytes (preserved)`,
+    );
+
+    for (const section of report.forecast.largestSections) {
+      console.log(`[compose-site] ${section.section}: ${section.bytes} bytes`);
+    }
+  }
+
   if (report.budget.level === 'warn') {
     console.log(`::warning::Composed Pages tree: ${report.budget.message}`);
   }
@@ -431,7 +472,6 @@ const main = async (): Promise<void> => {
     throw new Error(`[compose-site] the composed tree is refused:\n  ${report.problems.join('\n  ')}`);
   }
 
-  mkdirSync(channelsOut, { recursive: true });
   copyFileSync(join(outDir, CHANNELS_FILE), join(channelsOut, CHANNELS_FILE));
   console.log(`[compose-site] composed ${report.bytes} bytes, pairing ${report.channels.pairing}; ${report.budget.message}`);
 };

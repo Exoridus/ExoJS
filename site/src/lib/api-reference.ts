@@ -20,6 +20,8 @@ export const API_SUBSYSTEM_ORDER = [
   'tilemap-physics',
   'lighting',
   'pathfinding',
+  'vfx',
+  'spatial',
   'skeleton',
   'skeleton-spine',
   'aseprite',
@@ -79,7 +81,7 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   },
   tiled: {
     label: 'Tiled (official extension)',
-    description: 'The @codexo/exojs-tiled package: load Tiled (.tmj) tilemaps through the loader.',
+    description: 'The @codexo/exojs-tiled package: load Tiled (.tmj or .tmx) tilemaps through the loader.',
   },
   physics: {
     label: 'Physics (Core subpath)',
@@ -104,6 +106,15 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
     description: 'The @codexo/exojs/pathfinding subpath: deterministic A* and jump-point search over weighted grids and waypoint graphs.',
+  },
+  vfx: {
+    label: 'Visual effects (Core subpath)',
+    description: 'The optional @codexo/exojs/vfx subpath: GPU fields, fluid simulation, shared distortion and procedural effect rendering.',
+  },
+  spatial: {
+    label: 'Native spatial rendering (Core subpath)',
+    description:
+      'The optional @codexo/exojs/spatial subpath: explicit 3D mathematics, scene nodes, cameras, geometry, lighting, instancing and native 2D composition.',
   },
   skeleton: {
     label: 'Skeleton (Core subpath)',

@@ -282,7 +282,7 @@ export class WebGl2ScalableSpriteRenderer
     f32[idx + 5] = uvParamY;
     f32[idx + 6] = offsetU;
     f32[idx + 7] = uvParamW;
-    u32[idx + 8] = sprite.tint.toRgba8();
+    u32[idx + 8] = sprite.getRenderTint().toRgba8();
     u32[idx + 9] = nodeIndex >>> 0;
 
     this._shaderQuadCount++;
@@ -294,7 +294,7 @@ export class WebGl2ScalableSpriteRenderer
     const quads: readonly RepeatingSpriteQuad[] = sprite.quads;
 
     const flipY = sprite.texture instanceof Texture && sprite.texture.flipY;
-    const tint = sprite.tint.toRgba8();
+    const tint = sprite.getRenderTint().toRgba8();
 
     let offset = 0;
 

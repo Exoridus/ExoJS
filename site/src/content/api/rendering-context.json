@@ -6,10 +6,10 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 25,
+  "memberCount": 26,
   "counts": {
     "constructors": 1,
-    "methods": 20,
+    "methods": 21,
     "properties": 4,
     "events": 0
   },
@@ -1374,6 +1374,53 @@
           ],
           "returnType": "void",
           "description": "Render node into a caller-owned RenderTexture that is reused across frames - the per-frame, allocation-free counterpart to capture. The target and view are supplied by the caller; the view defaults to the target's own view. Save/restore is handled by the pass coordinator."
+        },
+        {
+          "name": "renderView",
+          "signature": "renderView(view: View): boolean",
+          "signatureTokens": [
+            {
+              "text": "renderView",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "view",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "View",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "view",
+              "type": "View",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Present the root, camera and destination configured by a View. Returns whether a draw was submitted. On-demand mode requires an exclusive offscreen target: callers must requestRender after writing it elsewhere, changing untracked uniforms, or advancing external GPU simulations. Native reactive preparation and node/camera changes are observed automatically. Calling this once for each visible presentation never advances simulation."
         },
         {
           "name": "resize",

@@ -27,7 +27,8 @@ import { Vector } from '#math/Vector';
 import type { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
 
-import type { Component, ComponentClass, ComponentHostCheck } from './Component';
+import type { Component, ComponentClass, ComponentHostCheck, ComponentToken } from './Component';
+import type { ComponentNode } from './ComponentNode';
 import type { ComponentAnchor, ComponentRuntime } from './ComponentRuntime';
 import {
   maxPreparationRounds,
@@ -41,6 +42,7 @@ import { detachedNodeDirtyIndex, DirtyChannel, type NodeDirtyIndex } from './nod
 import { nextNodeRevision, NodeRevision } from './NodeRevision';
 import { runNodeTeardowns } from './nodeTeardown';
 import type { Stage } from './Stage';
+import { Transform2D } from './Transform2D';
 
 // Internal: dirty-flag bits used by SceneNode's transform cache.
 // Was previously exposed publicly as `TransformableFlags`. Inlined here
@@ -52,12 +54,12 @@ enum SceneNodeTransformFlags {
   Rotation = 1 << 1,
   Scaling = 1 << 2,
   Origin = 1 << 3,
-  Skew = 1 << 5,
+  Shear = 1 << 5,
   Transform = SceneNodeTransformFlags.Translation |
     SceneNodeTransformFlags.Rotation |
     SceneNodeTransformFlags.Scaling |
     SceneNodeTransformFlags.Origin |
-    SceneNodeTransformFlags.Skew,
+    SceneNodeTransformFlags.Shear,
   TransformInverse = 1 << 4,
   GlobalTransform = 1 << 8, // own _globalTransform is stale
   BoundsRect = 1 << 9, // own _bounds is stale
@@ -112,25 +114,25 @@ const NO_PARENT_VERSION = 0;
 
 const noComponents: readonly Component[] = Object.freeze([]);
 
-const describeNode = (node: SceneNode): string => {
+const describeNode = (node: ComponentNode): string => {
   const type = node.constructor.name || 'SceneNode';
 
   return node.name === null ? type : `${type} "${node.name}"`;
 };
 
-const describeComponent = (component: Component): string => component.constructor.name || 'a component';
+const describeComponent = (component: Component<ComponentNode>): string => component.constructor.name || 'a component';
 
 /**
  * Transform-bearing leaf in the scene-graph hierarchy. Carries position,
- * rotation, scale, skew and origin. Implements {@link Collidable} so any node
+ * rotation, scale, shear and origin. Implements {@link Collidable} so any node
  * can participate directly in the SAT collision pipeline via its AABB or
- * rotated/skewed quad.
+ * rotated/sheared quad.
  *
  * The normalized `anchor` convenience that derives `origin` from a layout box
  * lives on {@link Drawable}: it needs a box to measure, which a node that
  * carries no geometry of its own does not have.
  *
- * Transform state is dirty-flag-cached: position/rotation/scale/skew/origin
+ * Transform state is dirty-flag-cached: position/rotation/scale/shear/origin
  * mutations invalidate the local transform; either kind of mutation also
  * invalidates the global transform (own + descendants) and the bounds rect
  * for this node and every {@link Container} ancestor up the parent chain.
@@ -138,7 +140,7 @@ const describeComponent = (component: Component): string => component.constructo
  *
  * Collision and hit-testing take the cheaper AABB path when the node's *world*
  * box is axis-aligned (its own and any inherited rotation compose to a multiple
- * of 90° with no skew) and the oriented-quad SAT path otherwise. The public
+ * of 90° with no shear) and the oriented-quad SAT path otherwise. The public
  * `isAlignedBox` getter reports that predicate for this node's own rotation only.
  *
  * `_invalidate*` methods are exported as `public` for friend-class access
@@ -171,12 +173,32 @@ export class SceneNode implements Collidable {
   /** Separate from public bounds: a logical query must not consume render-envelope invalidation. */
   protected _renderBoundsDirty = true;
   protected _transform: Matrix = new Matrix();
+  private _transform2D: Transform2D | null = null;
   protected _position: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Position, 0, 0);
   protected _scale: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Scale, 1, 1);
   protected _origin: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Origin, 0, 0);
   protected _rotation = 0;
-  protected _skewX = 0;
-  protected _skewY = 0;
+  protected _shearX = 0;
+  protected _shearY = 0;
+
+  /** @deprecated Use `_shearX`; retained for subclasses of the previous transform contract. */
+  protected get _skewX(): number {
+    return this._shearX;
+  }
+
+  protected set _skewX(value: number) {
+    this._shearX = value;
+  }
+
+  /** @deprecated Use `_shearY`; retained for subclasses of the previous transform contract. */
+  protected get _skewY(): number {
+    return this._shearY;
+  }
+
+  protected set _skewY(value: number) {
+    this._shearY = value;
+  }
+
   protected _sin = 0;
   protected _cos = 1;
 
@@ -245,10 +267,16 @@ export class SceneNode implements Collidable {
   protected readonly _localBounds = new Rectangle();
   private _parentNode: Container | null = null;
   private _zIndex = 0;
-  private _isDestroyed = false;
+  /**
+   * Alive, hierarchy teardown, or base teardown entered. Reuses one lifetime
+   * slot so leaf nodes need no separate reentry guard. Subclasses must allow
+   * the hierarchy's phase 1 super call to finish the base teardown.
+   * @internal
+   */
+  protected _lifetimePhase: 0 | 1 | 2 = 0;
   // Allocated with the first component; a node without components keeps only
   // this null and the counter below.
-  private _components: Map<ComponentClass, Component> | null = null;
+  private _components: Map<ComponentToken, Component> | null = null;
   /**
    * How many nodes in this subtree, this one included, carry at least one
    * component. Lets structural changes skip component work entirely for a
@@ -267,6 +295,20 @@ export class SceneNode implements Collidable {
    * serialized state back onto an existing tree. Not required to be unique.
    */
   public name: string | null = null;
+
+  /** Dimensional identity of this transform hierarchy; ordinary 2D nodes never promote to 3D. */
+  public get transformDimension(): '2d' {
+    return '2d';
+  }
+
+  /**
+   * Stable, node-owned 2D transform access. Allocated only on first access;
+   * direct properties and this object share the same vectors and scalar state.
+   * The transform cannot be replaced or transferred to another node.
+   */
+  public get transform(): Transform2D {
+    return (this._transform2D ??= Transform2D._createForNode(this));
+  }
 
   public get position(): ObservableVector {
     synchronizeNode(this);
@@ -344,14 +386,15 @@ export class SceneNode implements Collidable {
   }
 
   /**
-   * `true` once {@link destroy} has run on this node. A destroyed node has
-   * released its pooled resources (transform/bounds), has been unlinked from
-   * its parent, renders nothing, and must not be reused or re-attached. The
+   * `true` once {@link destroy} starts on this node, including during child
+   * and component teardown callbacks. It must not be reused or re-attached.
+   * On completion its pooled resources (transform/bounds) are released and
+   * it is unlinked from its parent. The
    * render plan skips a destroyed node, so even one handed straight to a
    * renderer as a detached root contributes nothing.
    */
   public get destroyed(): boolean {
-    return this._isDestroyed;
+    return this._lifetimePhase !== 0;
   }
 
   public get visible(): boolean {
@@ -384,39 +427,62 @@ export class SceneNode implements Collidable {
   }
 
   /**
-   * Horizontal skew angle in degrees. Shears the node along the X axis
-   * (positive values lean the top edge right). Combines correctly with
-   * rotation and scale.
+   * Shear of the local X basis toward +Y, in degrees. Its coefficient is
+   * `tan(degrees)`: at zero rotation, `(x, y)` gains `tan(shearX) * x` in Y.
+   * The linear map is `R(-rotation) * [[scaleX, tan(shearY)], [tan(shearX), scaleY]]`.
+   * Origin is subtracted before this map; position is added afterwards.
+   * Angles approaching odd multiples of 90 degrees are ill-conditioned.
    */
-  public get skewX(): number {
-    return this._skewX;
+  public get shearX(): number {
+    synchronizeNode(this);
+
+    return this._shearX;
   }
 
-  public set skewX(degrees: number) {
-    if (this._skewX !== degrees) {
-      this._skewX = degrees;
-      this._setSkewDirty();
+  public set shearX(degrees: number) {
+    if (this._shearX !== degrees) {
+      this._shearX = degrees;
+      this._setShearDirty();
     }
   }
 
   /**
-   * Vertical skew angle in degrees. Shears the node along the Y axis
-   * (positive values lean the left edge downward). Combines correctly with
-   * rotation and scale.
+   * Shear of the local Y basis toward +X, in degrees. At zero rotation,
+   * `(x, y)` gains `tan(shearY) * y` in X. See {@link shearX} for composition.
    */
-  public get skewY(): number {
-    return this._skewY;
+  public get shearY(): number {
+    synchronizeNode(this);
+
+    return this._shearY;
   }
 
-  public set skewY(degrees: number) {
-    if (this._skewY !== degrees) {
-      this._skewY = degrees;
-      this._setSkewDirty();
+  public set shearY(degrees: number) {
+    if (this._shearY !== degrees) {
+      this._shearY = degrees;
+      this._setShearDirty();
     }
   }
 
+  /** @deprecated Use {@link shearX}. The angle and axis semantics are unchanged. */
+  public get skewX(): number {
+    return this.shearX;
+  }
+
+  public set skewX(degrees: number) {
+    this.shearX = degrees;
+  }
+
+  /** @deprecated Use {@link shearY}. The angle and axis semantics are unchanged. */
+  public get skewY(): number {
+    return this.shearY;
+  }
+
+  public set skewY(degrees: number) {
+    this.shearY = degrees;
+  }
+
   public get isAlignedBox(): boolean {
-    return this.rotation % 90 === 0 && this._skewX === 0 && this._skewY === 0;
+    return this.rotation % 90 === 0 && this._shearX === 0 && this._shearY === 0;
   }
 
   public setPosition(x: number, y: number = x): this {
@@ -442,11 +508,20 @@ export class SceneNode implements Collidable {
     return this;
   }
 
-  public setSkew(x: number, y: number = x): this {
-    this.skewX = x;
-    this.skewY = y;
+  /** Set both shear angles, in degrees, with one invalidation. */
+  public setShear(x: number, y: number = x): this {
+    if (this._shearX !== x || this._shearY !== y) {
+      this._shearX = x;
+      this._shearY = y;
+      this._setShearDirty();
+    }
 
     return this;
+  }
+
+  /** @deprecated Use {@link setShear}. The angle and axis semantics are unchanged. */
+  public setSkew(x: number, y: number = x): this {
+    return this.setShear(x, y);
   }
 
   public setOrigin(x: number, y: number = x): this {
@@ -480,12 +555,12 @@ export class SceneNode implements Collidable {
       this._sin = Math.sin(radians);
     }
 
-    if (this.flags.hasMask(SceneNodeTransformFlags.Rotation | SceneNodeTransformFlags.Scaling | SceneNodeTransformFlags.Skew)) {
+    if (this.flags.hasMask(SceneNodeTransformFlags.Rotation | SceneNodeTransformFlags.Scaling | SceneNodeTransformFlags.Shear)) {
       const { x, y } = this._scale;
 
-      if (this._skewX !== 0 || this._skewY !== 0) {
-        const shearX = Math.tan(degreesToRadians(this._skewX));
-        const shearY = Math.tan(degreesToRadians(this._skewY));
+      if (this._shearX !== 0 || this._shearY !== 0) {
+        const shearX = Math.tan(degreesToRadians(this._shearX));
+        const shearY = Math.tan(degreesToRadians(this._shearY));
 
         this._transform.a = x * this._cos + shearX * this._sin;
         this._transform.b = y * this._sin + shearY * this._cos;
@@ -499,7 +574,7 @@ export class SceneNode implements Collidable {
       }
     }
 
-    if (this._rotation || this._skewX !== 0 || this._skewY !== 0) {
+    if (this._rotation || this._shearX !== 0 || this._shearY !== 0) {
       const { x, y } = this._origin;
 
       this._transform.x = x * -this._transform.a - y * this._transform.b + this._position.x;
@@ -657,11 +732,27 @@ export class SceneNode implements Collidable {
   }
 
   public getGlobalTransform(): Matrix {
-    synchronizeNode(this);
+    return this._resolveGlobalTransform(synchronizeNode(this));
+  }
+
+  /**
+   * Compose the global transform. `settled` means the caller proved the whole
+   * tree has no pending native geometry work, so ancestors skip their own sync;
+   * without it every level would walk to the root again.
+   * @internal
+   */
+  public _resolveGlobalTransform(settled: boolean): Matrix {
     const preparation = nativePreparationRevision;
     const parent = this._parentNode;
     const boundary = parent !== null && parent._isTransformGroupBoundary && !this._escapesTransformGroup();
-    const parentTransform = parent !== null && !boundary ? parent.getGlobalTransform() : null;
+    let parentTransform: Matrix | null = null;
+
+    if (parent !== null && !boundary) {
+      parentTransform =
+        settled && parent.getGlobalTransform === SceneNode.prototype.getGlobalTransform
+          ? parent._resolveGlobalTransform(true)
+          : parent.getGlobalTransform();
+    }
 
     if (parent !== this._parentNode || preparation !== nativePreparationRevision) {
       return this.getGlobalTransform();
@@ -683,6 +774,15 @@ export class SceneNode implements Collidable {
     }
 
     return this._globalTransform;
+  }
+
+  /**
+   * True-world composition stamp, including retained ancestor dependencies.
+   * Read after {@link getWorldTransform} synchronizes those dependencies.
+   * @internal
+   */
+  public get _worldTransformStamp(): number {
+    return this._worldStamp;
   }
 
   /**
@@ -818,7 +918,7 @@ export class SceneNode implements Collidable {
 
   /**
    * Whether the world box is axis-aligned, so its AABB equals its oriented box.
-   * Unlike {@link isAlignedBox}, this includes inherited rotation and skew,
+   * Unlike {@link isAlignedBox}, this includes inherited rotation and shear,
    * including transforms across retained boundaries.
    * @internal
    */
@@ -877,8 +977,8 @@ export class SceneNode implements Collidable {
    * Hit-test the world-space point `(x, y)` against this node.
    *
    * For world-axis-aligned nodes (own and inherited rotation a multiple of 90°
-   * and no skew) the AABB equals the oriented box, so the cheap
-   * world-bounds test is exact. For rotated or skewed nodes the point is
+   * and no shear) the AABB equals the oriented box, so the cheap
+   * world-bounds test is exact. For rotated or sheared nodes the point is
    * mapped back into local space with the inverse of the world transform and
    * tested against the untransformed {@link getLocalBounds} - i.e. a true
    * oriented-box test. This is the exact inverse of the forward map that
@@ -945,28 +1045,44 @@ export class SceneNode implements Collidable {
    * (e.g. focus, which suppresses `onBlur` on a destroyed node) see a node that
    * is going away rather than one merely being reparented.
    *
+   * Overrides should guard reentry, call `super.destroy()` before invoking
+   * application callbacks, and release their own resources in `finally` so a
+   * throwing component or detach listener cannot strand subclass state.
+   *
    * Idempotent: a second call is a no-op.
    */
   public destroy(): void {
     // Matching Container.destroy() and Texture.destroy(): re-entry would take
     // already-released state through a second teardown.
-    if (this._isDestroyed) {
+    if (this._lifetimePhase === 2) {
       return;
     }
 
-    this._isDestroyed = true;
+    this._lifetimePhase = 2;
     releaseNodeDemand(this);
 
     // Before the unlink, so a property binding cannot write to the node while it is torn down.
-    const teardownErrors = runNodeTeardowns(this);
+    const errors = runNodeTeardowns(this);
 
-    this._parentNode?.removeChild(this as unknown as RenderNode);
+    try {
+      this._parentNode?.removeChild(this as unknown as RenderNode);
+    } catch (error) {
+      errors.push(error);
+    }
 
     // After the unlink, which disabled them, and before the node's own state
     // is released, so their teardown hooks can still read it.
-    const componentErrors = this._destroyComponents();
+    for (const error of this._destroyComponents()) {
+      errors.push(error);
+    }
 
-    releaseNodeReadAssets(this);
+    try {
+      releaseNodeReadAssets(this);
+    } catch (error) {
+      errors.push(error);
+    }
+
+    this._transform2D?._release();
     this._transform.destroy();
     this._position.destroy();
     this._scale.destroy();
@@ -986,8 +1102,6 @@ export class SceneNode implements Collidable {
     // frames advance, so a node destroyed with the frame loop already gone
     // would otherwise stay reachable through it forever.
     this._dirtyIndex().release(this);
-
-    const errors = teardownErrors.length > 0 ? teardownErrors : componentErrors;
 
     if (errors.length > 0) {
       throw errors[0];
@@ -1024,7 +1138,7 @@ export class SceneNode implements Collidable {
    *   already holds a different instance of the same class. If `onAttach`
    *   throws, the attachment is rolled back and the error rethrown.
    */
-  public addComponent<C extends Component>(component: C & ComponentHostCheck<this, C>): C {
+  public addComponent<C extends Component<ComponentNode>>(component: C & ComponentHostCheck<this, C>): C {
     if (component.attached && component.node === this) {
       return component;
     }
@@ -1033,7 +1147,7 @@ export class SceneNode implements Collidable {
       throw new Error(`SceneNode.addComponent(): ${describeComponent(component)} has been destroyed and cannot be attached again.`);
     }
 
-    if (this._isDestroyed) {
+    if (this.destroyed) {
       throw new Error(`SceneNode.addComponent(): ${describeNode(this)} has been destroyed; attach components to a live node.`);
     }
 
@@ -1044,7 +1158,7 @@ export class SceneNode implements Collidable {
       );
     }
 
-    const type = component.constructor as ComponentClass;
+    const type = component.constructor as ComponentToken;
 
     if (this._components?.has(type) === true) {
       throw new Error(
@@ -1060,7 +1174,8 @@ export class SceneNode implements Collidable {
 
     const slots = this._components;
 
-    slots.set(type, component);
+    // Admission proves this node satisfies the component's host requirement.
+    slots.set(type, component as unknown as Component);
     component._attachTo(this, () => this._releaseSlot(type));
 
     // onAttach may already have removed or destroyed it again.
@@ -1075,12 +1190,12 @@ export class SceneNode implements Collidable {
    * The component attached under exactly `type`, or `null`. A subclass
    * instance is not found under its base class.
    */
-  public getComponent<C extends Component>(type: ComponentClass<C>): C | null {
-    return (this._components?.get(type) as C | undefined) ?? null;
+  public getComponent<C extends Component<ComponentNode>>(type: ComponentClass<C>): C | null {
+    return (this._components?.get(type) as unknown as C | undefined) ?? null;
   }
 
   /** Whether a component of exactly `type` is attached. */
-  public hasComponent(type: ComponentClass): boolean {
+  public hasComponent(type: ComponentToken): boolean {
     return this._components?.has(type) === true;
   }
 
@@ -1090,16 +1205,19 @@ export class SceneNode implements Collidable {
    * component runs {@link Component.onDisable} if it was active, then
    * {@link Component.onDetach}, and can be attached again afterwards.
    */
-  public removeComponent<C extends Component>(target: ComponentClass<C> | C): C | null {
+  public removeComponent<C extends Component<ComponentNode>>(target: ComponentClass<C> | C): C | null {
     const slots = this._components;
 
     if (slots === null) {
       return null;
     }
 
-    const component = typeof target === 'function' ? (slots.get(target) as C | undefined) : target;
+    const component = typeof target === 'function' ? (slots.get(target) as unknown as C | undefined) : target;
 
-    if (component === undefined || slots.get(component.constructor as ComponentClass) !== component) {
+    if (
+      component === undefined ||
+      (slots.get(component.constructor as ComponentToken) as Component<ComponentNode> | undefined) !== component
+    ) {
       return null;
     }
 
@@ -1111,7 +1229,7 @@ export class SceneNode implements Collidable {
       errors.push(error);
     }
 
-    this._releaseSlot(component.constructor as ComponentClass);
+    this._releaseSlot(component.constructor as ComponentToken);
 
     try {
       component._detachFromNode();
@@ -1127,7 +1245,7 @@ export class SceneNode implements Collidable {
   }
 
   /** The component attached under exactly `type`, without a typed cast. @internal */
-  public _componentOf(type: ComponentClass): Component | undefined {
+  public _componentOf(type: ComponentToken): Component | undefined {
     return this._components?.get(type);
   }
 
@@ -1167,7 +1285,7 @@ export class SceneNode implements Collidable {
     return null;
   }
 
-  private _releaseSlot(type: ComponentClass): void {
+  private _releaseSlot(type: ComponentToken): void {
     const slots = this._components;
 
     if (slots === null || !slots.delete(type) || slots.size > 0) {
@@ -1351,7 +1469,7 @@ export class SceneNode implements Collidable {
 
   /**
    * @internal - aggregate transform-dirty stamp for this node's
-   * subtree: own-transform mutations (position/rotation/scale/skew/origin) at
+   * subtree: own-transform mutations (position/rotation/scale/shear/origin) at
    * or below. Orthogonal to {@link _contentRevision} - a content change does
    * not bump it and it does not bump content. Read by {@link RetainedContainer}
    * to detect a transform-only descendant move (patch rows) vs. a content
@@ -1497,7 +1615,7 @@ export class SceneNode implements Collidable {
 
   /**
    * Tail of every own-transform mutation path (position/rotation/scale/origin/
-   * skew). Cascades bounds (flag-based, revision-independent) and stamps ONLY
+   * shear). Cascades bounds (flag-based, revision-independent) and stamps ONLY
    * the transform channel - NOT content: an own-transform
    * move no longer invalidates a retained fragment, so an enclosing
    * {@link RetainedContainer} keeps its recorded instruction set and patches
@@ -1569,8 +1687,8 @@ export class SceneNode implements Collidable {
     this._markOwnTransformDirty();
   }
 
-  private _setSkewDirty(): void {
-    this.flags.addMask(SceneNodeTransformFlags.Skew);
+  private _setShearDirty(): void {
+    this.flags.addMask(SceneNodeTransformFlags.Shear);
     this._invalidateSubtreeTransform();
     this._markOwnTransformDirty();
   }

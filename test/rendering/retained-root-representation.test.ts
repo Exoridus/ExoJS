@@ -600,3 +600,73 @@ describe('automatic render-root representation: view-dependent content', () => {
     backend.destroy();
   });
 });
+
+describe('automatic render-root representation: simultaneous presentations', () => {
+  test('an aborted presentation reuses its empty slot without evicting a valid capture', () => {
+    const { backend, events, renderTarget } = createRecordingBackend();
+    const root = new Container();
+    const views = Array.from(
+      { length: 4 },
+      (_, index) => new View({ root, center: { x: index * 1000 + 100, y: 100 }, size: { width: 200, height: 200 } }),
+    );
+
+    for (let index = 0; index < 4; index++) {
+      root.addChild(new RecordableLeaf(String(index)).setPosition(index * 1000 + 50, 50));
+    }
+
+    for (let frame = 0; frame < 3; frame++) {
+      for (const view of views.slice(0, 2)) {
+        backend.setView(view);
+        playFrame(root, backend);
+      }
+    }
+
+    const representation = root._retainedRootRepresentation();
+    representation.selectCaptureSlot(backend, renderTarget, views[2]!);
+    representation.abortCapture();
+    backend.setView(views[3]!);
+    playFrame(root, backend);
+    events.length = 0;
+    backend.setView(views[0]!);
+    playFrame(root, backend);
+
+    expect(events).toEqual(['replay:0']);
+    root.destroy();
+    backend.destroy();
+    views.forEach(view => view.destroy());
+  });
+
+  test('four disjoint stationary cameras retain their own selection without discovering a moving-camera source', () => {
+    const { backend, events } = createRecordingBackend();
+    const root = new Container();
+    const views = Array.from(
+      { length: 4 },
+      (_, index) => new View({ root, center: { x: index * 1000 + 100, y: 100 }, size: { width: 200, height: 200 } }),
+    );
+
+    for (let index = 0; index < 4; index++) {
+      const leaf = new RecordableLeaf(String(index)).setPosition(index * 1000 + 50, 50);
+      root.addChild(leaf);
+    }
+
+    for (let frame = 0; frame < 4; frame++) {
+      for (const view of views) {
+        backend.setView(view);
+        playFrame(root, backend);
+      }
+    }
+
+    expect(root._retainedRootRepresentation().source === null).toBe(true);
+    events.length = 0;
+
+    for (const view of views) {
+      backend.setView(view);
+      playFrame(root, backend);
+    }
+
+    expect(events).toEqual(['replay:0', 'replay:1', 'replay:2', 'replay:3']);
+    root.destroy();
+    backend.destroy();
+    views.forEach(view => view.destroy());
+  });
+});

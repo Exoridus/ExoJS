@@ -58,12 +58,65 @@ export const sha256File = (absolutePath: string): { sha256: string; bytes: numbe
   return { sha256, bytes: statSync(absolutePath).size };
 };
 
+/**
+ * The Subresource Integrity string npm records for a tarball
+ * (`npm view <name>@<version> dist.integrity`).
+ */
+export const integrityOf = (absolutePath: string): string =>
+  `sha512-${createHash('sha512').update(readFileSync(absolutePath)).digest('base64')}`;
+
 export interface DriftIssue {
   file: string;
-  reason: 'missing' | 'size-mismatch' | 'hash-mismatch';
+  reason: 'missing' | 'size-mismatch' | 'hash-mismatch' | 'invalid-manifest';
   expected?: string;
   actual?: string;
 }
+
+/** Reject incomplete or redirected artifact inventories before reading files or querying npm. */
+export const manifestIssues = (manifest: ReleaseManifest): string[] => {
+  const issues: string[] = [];
+
+  if (
+    !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version) ||
+    !/^[0-9a-f]{40}$/.test(manifest.revision) ||
+    manifest.shortRevision !== manifest.revision.slice(0, 7) ||
+    manifest.tag !== `v${manifest.version}`
+  ) {
+    issues.push('release version, tag or exact revision identity is invalid');
+  }
+
+  if (!Array.isArray(manifest.packages)) {
+    return [...issues, 'package inventory is missing'];
+  }
+
+  const names = new Set<string>();
+  const files = new Set<string>();
+
+  for (const pkg of manifest.packages) {
+    if (!PUBLISH_ORDER.includes(pkg.name) || names.has(pkg.name) || pkg.version !== manifest.version) {
+      issues.push(`invalid, duplicated or differently versioned package ${pkg.name}`);
+    }
+
+    if (typeof pkg.file !== 'string' || !/^[a-z0-9][a-z0-9.+_-]*\.tgz$/i.test(pkg.file) || files.has(pkg.file)) {
+      issues.push(`unsafe or duplicated tarball path ${String(pkg.file)}`);
+    }
+
+    if (!/^[0-9a-f]{64}$/.test(pkg.sha256) || !Number.isSafeInteger(pkg.bytes) || pkg.bytes < 1) {
+      issues.push(`invalid digest or size for ${pkg.name}`);
+    }
+
+    names.add(pkg.name);
+    files.add(pkg.file);
+  }
+
+  for (const pkg of LOCKSTEP_PACKAGES) {
+    if (!names.has(pkg.name)) {
+      issues.push(`missing lockstep package ${pkg.name}`);
+    }
+  }
+
+  return issues;
+};
 
 /**
  * Re-hashes the npm tarballs referenced by the manifest against the files on
@@ -76,7 +129,11 @@ export interface DriftIssue {
  * @param resolve maps a manifest-relative tarball `file` to an absolute path
  */
 export const verifyManifestArtifacts = (manifest: ReleaseManifest, resolve: (relativeFile: string) => string): DriftIssue[] => {
-  const issues: DriftIssue[] = [];
+  const issues: DriftIssue[] = manifestIssues(manifest).map(actual => ({ file: '(manifest)', reason: 'invalid-manifest', actual }));
+
+  if (issues.length > 0) {
+    return issues;
+  }
 
   for (const record of manifest.packages) {
     const absolutePath = resolve(record.file);
@@ -105,6 +162,50 @@ export const verifyManifestArtifacts = (manifest: ReleaseManifest, resolve: (rel
   }
 
   return issues;
+};
+
+/** GitHub assets must be complete and intact before the first npm publication. */
+export const verifyFullReleaseZip = (manifest: ReleaseManifest, resolve: (relativeFile: string) => string): DriftIssue[] => {
+  const zip = manifest.fullZip;
+
+  if (!zip) {
+    return [{ file: '(full release ZIP)', reason: 'missing' }];
+  }
+
+  if (
+    zip.file !== `exojs-v${manifest.version}-full.zip` ||
+    !/^[a-f0-9]{64}$/.test(zip.sha256) ||
+    !Number.isSafeInteger(zip.bytes) ||
+    zip.bytes < 1
+  ) {
+    return [{ file: '(full release ZIP)', reason: 'invalid-manifest' }];
+  }
+
+  try {
+    const actual = sha256File(resolve(zip.file));
+
+    if (actual.bytes !== zip.bytes) {
+      return [{ file: zip.file, reason: 'size-mismatch' }];
+    }
+
+    if (actual.sha256 !== zip.sha256) {
+      return [{ file: zip.file, reason: 'hash-mismatch' }];
+    }
+  } catch {
+    return [{ file: zip.file, reason: 'missing' }];
+  }
+
+  const sidecar = `${zip.file}.sha256`;
+
+  try {
+    if (readFileSync(resolve(sidecar), 'utf8').trim() !== `${zip.sha256}  ${zip.file}`) {
+      return [{ file: sidecar, reason: 'hash-mismatch' }];
+    }
+  } catch {
+    return [{ file: sidecar, reason: 'missing' }];
+  }
+
+  return [];
 };
 
 /** Serialises a manifest deterministically (sorted package order, trailing LF). */

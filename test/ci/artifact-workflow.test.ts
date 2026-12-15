@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+const root = resolve(import.meta.dirname, '../..');
+const workflow = readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8');
+const setup = readFileSync(resolve(root, '.github/actions/setup/action.yml'), 'utf8');
+const job = (name: string): string => workflow.split(`\n  ${name}:\n`)[1]!.split(/\n {2}[\w-]+:\n/)[0]!;
+
+describe('CI artifact and environment contract', () => {
+  it('creates an identity manifest before uploading dist and verifies it immediately after download', () => {
+    expect(job('build').indexOf('build-artifact.ts create')).toBeLessThan(job('build').indexOf('name: dist'));
+    expect(setup.indexOf('build-artifact.ts verify')).toBeGreaterThan(setup.indexOf('actions/download-artifact@'));
+    expect(setup).toContain("if: inputs.dist == 'true'");
+  });
+
+  it('runs the same dependency-free skip checker without installing or building packages', () => {
+    expect(job('skip-budget')).toContain('node scripts/check-skipped-tests.ts');
+    expect(job('skip-budget')).not.toContain('./.github/actions/setup');
+    expect(job('skip-budget')).not.toContain('pnpm');
+    const checker = readFileSync(resolve(root, 'scripts/check-skipped-tests.ts'), 'utf8');
+    expect([...checker.matchAll(/from ['"]([^'"]+)['"]/g)].every(match => match[1]!.startsWith('node:'))).toBe(true);
+  });
+
+  it('pins remote actions to commits and limits PR write permission to the uploader job', () => {
+    for (const text of [workflow, setup]) {
+      for (const match of text.matchAll(/uses: ([^\s]+)/g)) {
+        if (!match[1]!.startsWith('./')) {
+          expect(match[1]).toMatch(/@[a-f0-9]{40}$/);
+        }
+      }
+    }
+
+    expect(workflow.split('\njobs:')[0]).toContain('pull-requests: read');
+    expect(job('test')).toContain('pull-requests: write');
+  });
+
+  it('keys browser binaries by browser revision owner, OS and architecture while installing host dependencies', () => {
+    const key = setup.split('\n').find(line => line.includes('key: playwright-'))!;
+    expect(key).toContain('runner.os');
+    expect(key).toContain('runner.arch');
+    expect(key).toContain('inputs.browser');
+    expect(key).toContain('steps.playwright-version.outputs.version');
+    expect(key).not.toContain('pnpm-lock');
+    expect(setup).toContain('playwright install --with-deps');
+  });
+});

@@ -6,7 +6,17 @@
  * A shipped declaration surface that accepts a data-less activation of a
  * data-carrying scene has lost the conditional arity the source declares.
  */
-import { Application, Assets, Container, type DecodedImage, fontType, type Loader, musicType, type Scene } from '@codexo/exojs';
+import {
+  Application,
+  Assets,
+  Container,
+  type DecodedImage,
+  fontType,
+  type Loader,
+  musicType,
+  type Scene,
+  Transform2D,
+} from '@codexo/exojs';
 
 import { type Armor, DataScene, Health, LocalizedAssetType, MetaAssetType, NotesAssetType, Spin } from './fixtures';
 
@@ -64,6 +74,12 @@ declare const decoded: DecodedImage;
 export const naturalWidth: number = decoded.naturalWidth;
 
 const holder = new Container();
+
+// @ts-expect-error a transform access object must come from its owning node
+export const orphanTransform = (): Transform2D => new Transform2D();
+
+// @ts-expect-error callers cannot construct a second access object for a node
+export const duplicateTransform = (): Transform2D => new Transform2D(holder);
 
 // @ts-expect-error a component that requires a sprite cannot be attached to a container
 export const spinOnContainer = holder.addComponent(new Spin());

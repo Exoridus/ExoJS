@@ -1,0 +1,5546 @@
+{
+  "schemaVersion": 1,
+  "sourceReport": {
+    "sourcePath": ".workspace/vfx-unification/performance-post-review/particle-populations-run3.json",
+    "originalRelativePath": "performance-post-review/particle-populations-run3.json",
+    "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/particle-populations-run3.json",
+    "bytes": 612289,
+    "sha256": "dd97a818f9f36899a256d3cedb79895dbb399197181441359e02eaa13e83fe3c"
+  },
+  "generatedAt": "2026-12-07T23:43:25.211Z",
+  "completedAt": "2026-12-07T23:43:30.944Z",
+  "status": "complete",
+  "browser": "158.0.8127.0",
+  "browserExecutable": "/tmp/chromium",
+  "launchArguments": [
+    "--enable-unsafe-webgpu",
+    "--ignore-gpu-blocklist",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--use-vulkan=swiftshader",
+    "--enable-features=Vulkan"
+  ],
+  "counts": [128, 4096, 32768, 131072],
+  "repetitions": 5,
+  "requireHardware": false,
+  "instrumentation": {
+    "sourceSha256": "82160d7789a4a27cbe738408a1f40fffd951c4d0227dc97169414d77d96b77a5",
+    "browserModuleSha256": "dd121440abc273882b2b308ed25bf4ea82a2e421b4f286c851cd293517c082f4",
+    "typescriptVersion": "6.0.3"
+  },
+  "methodology": "Fresh production modules, version order alternated per workload pair. One untimed warmup per cell, including timestamp resolution when supported; allocation instrumentation runs during startup only. Startup includes population construction, the initial zero-time update and its queue-completion wait, excluding timer resources. Baseline uses its host-authored WebGPU population; candidate uses an explicit device-owned program with constant velocity. Dense counts include initialization submission; sparse survivors occupy high baseline slots. CPU spawn and update submission timings exclude GPU completion waits, compilation, rendering and readbacks. Both arms request timestamp-query only when advertised. GPU duration is the median sum of compute-pass timestamp deltas for each measured update, excluding uploads, inter-pass copies, rendering, query resolution and readback. CPU update timings include per-pass timer wrapper/record creation overhead, which scales with each arm's observed pass count and is not subtracted; instrument setup and restoration are outside the timed interval. Raw pass pairs, invalid clock samples, query submission CPU time and query readback wait are retained separately. GPU duration is null without timestamp-query or a valid timestamp sample. No frame-rate or physical-GPU claim.",
+  "builds": {
+    "baseline": {
+      "revision": "243ccb49dc10f2906e0ef3b1bd0b03bb50a3331b",
+      "dirty": false,
+      "esmSha256": "7463ea7578c36cc44ecb45ba6d763b334f7c1534def984921e8d00ffb0000080",
+      "totalBytes": 7475853,
+      "fileCount": 1097
+    },
+    "candidate": {
+      "revision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+      "dirty": false,
+      "esmSha256": "f4f5c5fd43331eac82dfea071d2966745af3771dc8bb22a8ef8965b6b915ad2f",
+      "totalBytes": 7661749,
+      "fileCount": 1147
+    }
+  },
+  "cells": [
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 128,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 23.744999999180436,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 12832,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.085267,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0.044999999925494194,
+      "medianUpdateMs": 0.34500000067055225,
+      "medianCompletionWaitMs": 1.9299999997019768,
+      "structural": {
+        "uploadCount": 8,
+        "uploadBytes": 7696
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.069734,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9090114855535",
+              "endNs": "9090114925269",
+              "durationNs": "69734"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.5449999999254942,
+          "gpuTimestampReadbackWaitMs": 0.5899999998509884,
+          "spawnMs": 0.12000000104308128,
+          "updateMs": 0.13000000081956387,
+          "completionWaitMs": 1.9299999997019768,
+          "live": 128,
+          "uploadCount": 8,
+          "uploadBytes": 7696,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.128481,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9090118795162",
+              "endNs": "9090118923643",
+              "durationNs": "128481"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.3349999990314245,
+          "gpuTimestampReadbackWaitMs": 1.0100000016391277,
+          "spawnMs": 0.044999999925494194,
+          "updateMs": 0.34500000067055225,
+          "completionWaitMs": 3.8849999997764826,
+          "live": 128,
+          "uploadCount": 8,
+          "uploadBytes": 7696,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.149343,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9090126934673",
+              "endNs": "9090127084016",
+              "durationNs": "149343"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.32499999925494194,
+          "gpuTimestampReadbackWaitMs": 1.6400000005960464,
+          "spawnMs": 0.9149999991059303,
+          "updateMs": 0.5950000006705523,
+          "completionWaitMs": 4.769999999552965,
+          "live": 128,
+          "uploadCount": 8,
+          "uploadBytes": 7696,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.062904,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9090135438216",
+              "endNs": "9090135501120",
+              "durationNs": "62904"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.06500000134110451,
+          "gpuTimestampReadbackWaitMs": 0.5349999982863665,
+          "spawnMs": 0.009999999776482582,
+          "updateMs": 0.6850000005215406,
+          "completionWaitMs": 0.6800000015646219,
+          "live": 128,
+          "uploadCount": 8,
+          "uploadBytes": 7696,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.085267,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9090137291461",
+              "endNs": "9090137376728",
+              "durationNs": "85267"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.09999999962747097,
+          "gpuTimestampReadbackWaitMs": 3.8900000005960464,
+          "spawnMs": 0.014999998733401299,
+          "updateMs": 0.3399999998509884,
+          "completionWaitMs": 0.5449999999254942,
+          "live": 128,
+          "uploadCount": 8,
+          "uploadBytes": 7696,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 128,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 235.0800000000745,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 116352,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.125157,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0.009999999776482582,
+      "medianUpdateMs": 0.06499999947845936,
+      "medianCompletionWaitMs": 2.2450000010430813,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.161562,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090688596592",
+              "endNs": "9090688607028",
+              "durationNs": "10436"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090688607689",
+              "endNs": "9090688614489",
+              "durationNs": "6800"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090688614599",
+              "endNs": "9090688658064",
+              "durationNs": "43465"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090688658835",
+              "endNs": "9090688662851",
+              "durationNs": "4016"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9090688663051",
+              "endNs": "9090688678795",
+              "durationNs": "15744"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9090688678955",
+              "endNs": "9090688740467",
+              "durationNs": "61512"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090688740627",
+              "endNs": "9090688760216",
+              "durationNs": "19589"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.205000000074506,
+          "spawnMs": 0.03999999910593033,
+          "updateMs": 0.06499999947845936,
+          "completionWaitMs": 2.2400000002235174,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.125157,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090697705389",
+              "endNs": "9090697742645",
+              "durationNs": "37256"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090697743436",
+              "endNs": "9090697755324",
+              "durationNs": "11888"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090697755474",
+              "endNs": "9090697765639",
+              "durationNs": "10165"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090697766461",
+              "endNs": "9090697777377",
+              "durationNs": "10916"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9090697777567",
+              "endNs": "9090697787912",
+              "durationNs": "10345"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9090697788083",
+              "endNs": "9090697818318",
+              "durationNs": "30235"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090697818498",
+              "endNs": "9090697832850",
+              "durationNs": "14352"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.199999999254942,
+          "spawnMs": 0.009999999776482582,
+          "updateMs": 0.06500000134110451,
+          "completionWaitMs": 2.2599999997764826,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.117654,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090706685804",
+              "endNs": "9090706724101",
+              "durationNs": "38297"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090706724963",
+              "endNs": "9090706736099",
+              "durationNs": "11136"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090706736260",
+              "endNs": "9090706746064",
+              "durationNs": "9804"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090706746745",
+              "endNs": "9090706750261",
+              "durationNs": "3516"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9090706750401",
+              "endNs": "9090706760255",
+              "durationNs": "9854"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9090706760426",
+              "endNs": "9090706789179",
+              "durationNs": "28753"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090706789339",
+              "endNs": "9090706805633",
+              "durationNs": "16294"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.205000000074506,
+          "spawnMs": 0.005000000819563866,
+          "updateMs": 0.06500000134110451,
+          "completionWaitMs": 2.2349999994039536,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.186749,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090716459313",
+              "endNs": "9090716511180",
+              "durationNs": "51867"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090716511871",
+              "endNs": "9090716531150",
+              "durationNs": "19279"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090716531270",
+              "endNs": "9090716550279",
+              "durationNs": "19009"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090716550960",
+              "endNs": "9090716571060",
+              "durationNs": "20100"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9090716571220",
+              "endNs": "9090716591320",
+              "durationNs": "20100"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9090716591470",
+              "endNs": "9090716620924",
+              "durationNs": "29454"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090716621034",
+              "endNs": "9090716647974",
+              "durationNs": "26940"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1850000005215406,
+          "spawnMs": 0.009999999776482582,
+          "updateMs": 0.06000000052154064,
+          "completionWaitMs": 2.275000000372529,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.120669,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090725487760",
+              "endNs": "9090725526468",
+              "durationNs": "38708"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090725527249",
+              "endNs": "9090725538846",
+              "durationNs": "11597"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090725539027",
+              "endNs": "9090725550273",
+              "durationNs": "11246"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090725551015",
+              "endNs": "9090725556362",
+              "durationNs": "5347"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9090725556573",
+              "endNs": "9090725566758",
+              "durationNs": "10185"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9090725566928",
+              "endNs": "9090725595711",
+              "durationNs": "28783"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090725595871",
+              "endNs": "9090725610674",
+              "durationNs": "14803"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.200000001117587,
+          "spawnMs": 0.009999999776482582,
+          "updateMs": 0.055000001564621925,
+          "completionWaitMs": 2.2450000010430813,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 128,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 204.03999999910593,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 116352,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.143383,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.020000001415610313,
+      "medianCompletionWaitMs": 2.2299999985843897,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.143383,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090965728691",
+              "endNs": "9090965752226",
+              "durationNs": "23535"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090965753197",
+              "endNs": "9090965834859",
+              "durationNs": "81662"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090965835190",
+              "endNs": "9090965847528",
+              "durationNs": "12338"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090965848430",
+              "endNs": "9090965861529",
+              "durationNs": "13099"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090965862070",
+              "endNs": "9090965874819",
+              "durationNs": "12749"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.1899999994784594,
+          "spawnMs": 0,
+          "updateMs": 0.02499999850988388,
+          "completionWaitMs": 2.219999998807907,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.142774,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090977098641",
+              "endNs": "9090977128906",
+              "durationNs": "30265"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090977129647",
+              "endNs": "9090977201955",
+              "durationNs": "72308"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090977202175",
+              "endNs": "9090977215365",
+              "durationNs": "13190"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090977216236",
+              "endNs": "9090977231239",
+              "durationNs": "15003"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090977231659",
+              "endNs": "9090977243667",
+              "durationNs": "12008"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1799999997019768,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.2349999994039536,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.124966,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090988236804",
+              "endNs": "9090988258997",
+              "durationNs": "22193"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090988259869",
+              "endNs": "9090988334991",
+              "durationNs": "75122"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090988335321",
+              "endNs": "9090988344235",
+              "durationNs": "8914"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090988345076",
+              "endNs": "9090988354530",
+              "durationNs": "9454"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090988354971",
+              "endNs": "9090988364254",
+              "durationNs": "9283"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.1850000005215406,
+          "spawnMs": 0,
+          "updateMs": 0.020000001415610313,
+          "completionWaitMs": 2.2299999985843897,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.159398,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9090999363441",
+              "endNs": "9090999391113",
+              "durationNs": "27672"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9090999391734",
+              "endNs": "9090999482249",
+              "durationNs": "90515"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9090999482579",
+              "endNs": "9090999495448",
+              "durationNs": "12869"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9090999496470",
+              "endNs": "9090999510981",
+              "durationNs": "14511"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9090999511422",
+              "endNs": "9090999525253",
+              "durationNs": "13831"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.169999999925494,
+          "spawnMs": 0,
+          "updateMs": 0.015000000596046448,
+          "completionWaitMs": 2.224999999627471,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.159558,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091010511771",
+              "endNs": "9091010534124",
+              "durationNs": "22353"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091010535045",
+              "endNs": "9091010632961",
+              "durationNs": "97916"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091010633292",
+              "endNs": "9091010646091",
+              "durationNs": "12799"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091010647032",
+              "endNs": "9091010660923",
+              "durationNs": "13891"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091010661454",
+              "endNs": "9091010674053",
+              "durationNs": "12599"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0,
+          "gpuTimestampReadbackWaitMs": 2.1900000013411045,
+          "spawnMs": 0,
+          "updateMs": 0.014999998733401299,
+          "completionWaitMs": 2.2900000009685755,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 128,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 18.109999999403954,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 12832,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.052438,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.015000000596046448,
+      "medianCompletionWaitMs": 2.2450000010430813,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 16
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.052438,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091058613625",
+              "endNs": "9091058666063",
+              "durationNs": "52438"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.1899999994784594,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.205000000074506,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.057486,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091065746174",
+              "endNs": "9091065803660",
+              "durationNs": "57486"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1950000002980232,
+          "spawnMs": 0,
+          "updateMs": 0.015000000596046448,
+          "completionWaitMs": 2.224999999627471,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.050766,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091073370296",
+              "endNs": "9091073421062",
+              "durationNs": "50766"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 2.205000000074506,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.2450000010430813,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.049584,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091080173414",
+              "endNs": "9091080222998",
+              "durationNs": "49584"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1799999997019768,
+          "spawnMs": 0,
+          "updateMs": 0.015000000596046448,
+          "completionWaitMs": 2.2650000005960464,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.06015,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091086994699",
+              "endNs": "9091087054849",
+              "durationNs": "60150"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.175000000745058,
+          "spawnMs": 0,
+          "updateMs": 0.014999998733401299,
+          "completionWaitMs": 2.275000000372529,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 128,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 19.695000000298023,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 12832,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.06693,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.04000000096857548,
+      "medianCompletionWaitMs": 2.269999999552965,
+      "structural": {
+        "uploadCount": 3,
+        "uploadBytes": 1056
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.06693,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9091136243786",
+              "endNs": "9091136281983",
+              "durationNs": "38197"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091136282173",
+              "endNs": "9091136310906",
+              "durationNs": "28733"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.010000001639127731,
+          "gpuTimestampReadbackWaitMs": 2.2549999989569187,
+          "spawnMs": 0,
+          "updateMs": 0.044999999925494194,
+          "completionWaitMs": 2.269999999552965,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1056,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.08782,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9091143257538",
+              "endNs": "9091143306721",
+              "durationNs": "49183"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091143306882",
+              "endNs": "9091143345519",
+              "durationNs": "38637"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.375,
+          "spawnMs": 0,
+          "updateMs": 0.04000000096857548,
+          "completionWaitMs": 2.2649999987334013,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1056,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.068432,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9091150495434",
+              "endNs": "9091150539119",
+              "durationNs": "43685"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091150539309",
+              "endNs": "9091150564056",
+              "durationNs": "24747"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.004999998956918716,
+          "gpuTimestampReadbackWaitMs": 2.2450000010430813,
+          "spawnMs": 0,
+          "updateMs": 0.044999999925494194,
+          "completionWaitMs": 2.2899999991059303,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1056,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.059319,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9091157610797",
+              "endNs": "9091157649846",
+              "durationNs": "39049"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091157649996",
+              "endNs": "9091157670266",
+              "durationNs": "20270"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.269999999552965,
+          "spawnMs": 0,
+          "updateMs": 0.04000000096857548,
+          "completionWaitMs": 2.275000000372529,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1056,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.065428,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9091164691840",
+              "endNs": "9091164731219",
+              "durationNs": "39379"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091164731349",
+              "endNs": "9091164757398",
+              "durationNs": "26049"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.2900000009685755,
+          "spawnMs": 0,
+          "updateMs": 0.030000001192092896,
+          "completionWaitMs": 2.2649999987334013,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1056,
+          "dispatches": 2
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 128,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 208.839999999851,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 116352,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.179939,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.03999999910593033,
+      "medianCompletionWaitMs": 2.294999999925494,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.243124,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091407830582",
+              "endNs": "9091407878684",
+              "durationNs": "48102"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091407879736",
+              "endNs": "9091407989129",
+              "durationNs": "109393"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091407989609",
+              "endNs": "9091408046985",
+              "durationNs": "57376"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091408047906",
+              "endNs": "9091408063039",
+              "durationNs": "15133"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091408063359",
+              "endNs": "9091408076479",
+              "durationNs": "13120"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.029999999329447746,
+          "gpuTimestampReadbackWaitMs": 2.280000001192093,
+          "spawnMs": 0,
+          "updateMs": 0.12999999895691872,
+          "completionWaitMs": 2.324999999254942,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.179939,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091419536864",
+              "endNs": "9091419586989",
+              "durationNs": "50125"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091419587950",
+              "endNs": "9091419678966",
+              "durationNs": "91016"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091419679316",
+              "endNs": "9091419691605",
+              "durationNs": "12289"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091419692346",
+              "endNs": "9091419706166",
+              "durationNs": "13820"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091419706467",
+              "endNs": "9091419719156",
+              "durationNs": "12689"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.230000000447035,
+          "spawnMs": 0,
+          "updateMs": 0.044999999925494194,
+          "completionWaitMs": 2.294999999925494,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.196223,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091431126281",
+              "endNs": "9091431172981",
+              "durationNs": "46700"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091431174143",
+              "endNs": "9091431283966",
+              "durationNs": "109823"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091431284307",
+              "endNs": "9091431297907",
+              "durationNs": "13600"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091431298748",
+              "endNs": "9091431312499",
+              "durationNs": "13751"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091431312799",
+              "endNs": "9091431325148",
+              "durationNs": "12349"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.230000000447035,
+          "spawnMs": 0,
+          "updateMs": 0.03999999910593033,
+          "completionWaitMs": 2.305000001564622,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.176614,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091442582619",
+              "endNs": "9091442631112",
+              "durationNs": "48493"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091442631993",
+              "endNs": "9091442721456",
+              "durationNs": "89463"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091442721737",
+              "endNs": "9091442734356",
+              "durationNs": "12619"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091442735197",
+              "endNs": "9091442749268",
+              "durationNs": "14071"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091442749558",
+              "endNs": "9091442761526",
+              "durationNs": "11968"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.225000001490116,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.2850000001490116,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.164545,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091454033941",
+              "endNs": "9091454055733",
+              "durationNs": "21792"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091454056725",
+              "endNs": "9091454158777",
+              "durationNs": "102052"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091454159127",
+              "endNs": "9091454172577",
+              "durationNs": "13450"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091454173519",
+              "endNs": "9091454187860",
+              "durationNs": "14341"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091454188080",
+              "endNs": "9091454200990",
+              "durationNs": "12910"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.2299999985843897,
+          "spawnMs": 0,
+          "updateMs": 0.029999999329447746,
+          "completionWaitMs": 2.294999999925494,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 4096,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 201.10000000149012,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 640128,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.437562,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0.005000000819563866,
+      "medianUpdateMs": 0.03500000014901161,
+      "medianCompletionWaitMs": 2.269999999552965,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.54295,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091687599012",
+              "endNs": "9091687646412",
+              "durationNs": "47400"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091687647344",
+              "endNs": "9091687662186",
+              "durationNs": "14842"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091687662396",
+              "endNs": "9091687677719",
+              "durationNs": "15323"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091687678560",
+              "endNs": "9091687693723",
+              "durationNs": "15163"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9091687693933",
+              "endNs": "9091687708064",
+              "durationNs": "14131"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9091687708275",
+              "endNs": "9091688126679",
+              "durationNs": "418404"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091688126919",
+              "endNs": "9091688144606",
+              "durationNs": "17687"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.205000000074506,
+          "spawnMs": 0.005000000819563866,
+          "updateMs": 0.04999999888241291,
+          "completionWaitMs": 2.2850000001490116,
+          "live": 4096,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.516199,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091696675981",
+              "endNs": "9091696732395",
+              "durationNs": "56414"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091696733137",
+              "endNs": "9091696747268",
+              "durationNs": "14131"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091696747458",
+              "endNs": "9091696761369",
+              "durationNs": "13911"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091696762110",
+              "endNs": "9091696775740",
+              "durationNs": "13630"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9091696775920",
+              "endNs": "9091696788619",
+              "durationNs": "12699"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9091696788800",
+              "endNs": "9091697176798",
+              "durationNs": "387998"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091697177019",
+              "endNs": "9091697194435",
+              "durationNs": "17416"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.2400000002235174,
+          "spawnMs": 0.005000000819563866,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.2799999993294477,
+          "live": 4096,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.413638,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091705754613",
+              "endNs": "9091705790257",
+              "durationNs": "35644"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091705791268",
+              "endNs": "9091705805449",
+              "durationNs": "14181"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091705805660",
+              "endNs": "9091705818539",
+              "durationNs": "12879"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091705819510",
+              "endNs": "9091705833501",
+              "durationNs": "13991"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9091705833691",
+              "endNs": "9091705846120",
+              "durationNs": "12429"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9091705846310",
+              "endNs": "9091706158205",
+              "durationNs": "311895"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091706158426",
+              "endNs": "9091706171045",
+              "durationNs": "12619"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.2149999998509884,
+          "spawnMs": 0.005000000819563866,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.269999999552965,
+          "live": 4096,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.437562,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091714794908",
+              "endNs": "9091714850421",
+              "durationNs": "55513"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091714851373",
+              "endNs": "9091714866235",
+              "durationNs": "14862"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091714866405",
+              "endNs": "9091714879655",
+              "durationNs": "13250"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091714880466",
+              "endNs": "9091714893325",
+              "durationNs": "12859"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9091714893525",
+              "endNs": "9091714905603",
+              "durationNs": "12078"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9091714905794",
+              "endNs": "9091715215916",
+              "durationNs": "310122"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091715216117",
+              "endNs": "9091715234995",
+              "durationNs": "18878"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.14499999955296516,
+          "spawnMs": 0,
+          "updateMs": 0.06499999947845936,
+          "completionWaitMs": 2.2650000005960464,
+          "live": 4096,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 0.427108,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9091721700368",
+              "endNs": "9091721734920",
+              "durationNs": "34552"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9091721735931",
+              "endNs": "9091721745746",
+              "durationNs": "9815"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9091721745926",
+              "endNs": "9091721754980",
+              "durationNs": "9054"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9091721755751",
+              "endNs": "9091721764404",
+              "durationNs": "8653"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9091721764604",
+              "endNs": "9091721772806",
+              "durationNs": "8202"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9091721773007",
+              "endNs": "9091722111922",
+              "durationNs": "338915"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9091722112142",
+              "endNs": "9091722130059",
+              "durationNs": "17917"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.2350000012665987,
+          "spawnMs": 0.005000000819563866,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.2599999997764826,
+          "live": 4096,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 4096,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 17.644999999552965,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 409632,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.152358,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0.27999999932944775,
+      "medianUpdateMs": 0.2949999999254942,
+      "medianCompletionWaitMs": 2.6349999997764826,
+      "structural": {
+        "uploadCount": 113,
+        "uploadBytes": 245776
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.152358,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091766404465",
+              "endNs": "9091766556823",
+              "durationNs": "152358"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.19999999925494194,
+          "gpuTimestampReadbackWaitMs": 2.405000001192093,
+          "spawnMs": 0.3600000012665987,
+          "updateMs": 0.2949999999254942,
+          "completionWaitMs": 3.1899999994784594,
+          "live": 4096,
+          "uploadCount": 113,
+          "uploadBytes": 245776,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.129353,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091772590343",
+              "endNs": "9091772719696",
+              "durationNs": "129353"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.224999999627471,
+          "spawnMs": 0.27999999932944775,
+          "updateMs": 0.375,
+          "completionWaitMs": 2.424999998882413,
+          "live": 4096,
+          "uploadCount": 113,
+          "uploadBytes": 245776,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.132097,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091779077719",
+              "endNs": "9091779209816",
+              "durationNs": "132097"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.230000000447035,
+          "spawnMs": 0.3049999997019768,
+          "updateMs": 0.2350000012665987,
+          "completionWaitMs": 2.669999999925494,
+          "live": 4096,
+          "uploadCount": 113,
+          "uploadBytes": 245776,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.155111,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091783721797",
+              "endNs": "9091783876908",
+              "durationNs": "155111"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 2.450000001117587,
+          "spawnMs": 0.22499999962747097,
+          "updateMs": 0.26000000163912773,
+          "completionWaitMs": 2.6349999997764826,
+          "live": 4096,
+          "uploadCount": 113,
+          "uploadBytes": 245776,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.157114,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091789528719",
+              "endNs": "9091789685833",
+              "durationNs": "157114"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.030000001192092896,
+          "gpuTimestampReadbackWaitMs": 2.275000000372529,
+          "spawnMs": 0.24000000022351742,
+          "updateMs": 0.30000000074505806,
+          "completionWaitMs": 2.380000000819564,
+          "live": 4096,
+          "uploadCount": 113,
+          "uploadBytes": 245776,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 4096,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 16.46499999985099,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 409632,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.150435,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.02500000037252903,
+      "medianCompletionWaitMs": 2.230000000447035,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 16
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.137374,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091836655229",
+              "endNs": "9091836792603",
+              "durationNs": "137374"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.030000001192092896,
+          "gpuTimestampReadbackWaitMs": 2.4349999986588955,
+          "spawnMs": 0,
+          "updateMs": 0.04000000096857548,
+          "completionWaitMs": 2.2799999993294477,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.150435,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091844611115",
+              "endNs": "9091844761550",
+              "durationNs": "150435"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.2599999997764826,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.230000000447035,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.163514,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091852167066",
+              "endNs": "9091852330580",
+              "durationNs": "163514"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 0.13499999977648258,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.300000000745058,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.147771,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091857501633",
+              "endNs": "9091857649404",
+              "durationNs": "147771"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.230000000447035,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.205000000074506,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.198166,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9091864927099",
+              "endNs": "9091865125265",
+              "durationNs": "198166"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.24000000022351742,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.224999999627471,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 4096,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 202.32000000029802,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 640128,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.173771,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.029999999329447746,
+      "medianCompletionWaitMs": 2.294999999925494,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.164506,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092093230628",
+              "endNs": "9092093276636",
+              "durationNs": "46008"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092093277678",
+              "endNs": "9092093355274",
+              "durationNs": "77596"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092093355474",
+              "endNs": "9092093368924",
+              "durationNs": "13450"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092093369735",
+              "endNs": "9092093384087",
+              "durationNs": "14352"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092093384517",
+              "endNs": "9092093397617",
+              "durationNs": "13100"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 0.11500000022351742,
+          "spawnMs": 0,
+          "updateMs": 0.029999999329447746,
+          "completionWaitMs": 2.294999999925494,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.167811,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092102671049",
+              "endNs": "9092102708425",
+              "durationNs": "37376"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092102709427",
+              "endNs": "9092102787944",
+              "durationNs": "78517"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092102788254",
+              "endNs": "9092102803587",
+              "durationNs": "15333"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092102804418",
+              "endNs": "9092102818099",
+              "durationNs": "13681"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092102818399",
+              "endNs": "9092102841303",
+              "durationNs": "22904"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 2.2450000010430813,
+          "spawnMs": 0,
+          "updateMs": 0.054999999701976776,
+          "completionWaitMs": 2.325000001117587,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.187701,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092112185566",
+              "endNs": "9092112231244",
+              "durationNs": "45678"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092112232126",
+              "endNs": "9092112335250",
+              "durationNs": "103124"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092112335600",
+              "endNs": "9092112348720",
+              "durationNs": "13120"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092112349551",
+              "endNs": "9092112362961",
+              "durationNs": "13410"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092112363201",
+              "endNs": "9092112375570",
+              "durationNs": "12369"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.11500000022351742,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.2850000001490116,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.173771,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092119381470",
+              "endNs": "9092119424504",
+              "durationNs": "43034"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092119425365",
+              "endNs": "9092119515220",
+              "durationNs": "89855"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092119515600",
+              "endNs": "9092119528169",
+              "durationNs": "12569"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092119529050",
+              "endNs": "9092119543061",
+              "durationNs": "14011"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092119543361",
+              "endNs": "9092119557663",
+              "durationNs": "14302"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.2349999994039536,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.2850000001490116,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.178207,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092130910406",
+              "endNs": "9092130950126",
+              "durationNs": "39720"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092130951077",
+              "endNs": "9092131049444",
+              "durationNs": "98367"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092131049784",
+              "endNs": "9092131064276",
+              "durationNs": "14492"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092131065117",
+              "endNs": "9092131078647",
+              "durationNs": "13530"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092131078938",
+              "endNs": "9092131091036",
+              "durationNs": "12098"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 0.12999999895691872,
+          "spawnMs": 0,
+          "updateMs": 0.02499999850988388,
+          "completionWaitMs": 2.3399999998509884,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 4096,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 294.6749999988824,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 640128,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.63047,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.03500000014901161,
+      "medianCompletionWaitMs": 2.2850000001490116,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.632564,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092456238276",
+              "endNs": "9092456281130",
+              "durationNs": "42854"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092456281811",
+              "endNs": "9092456813304",
+              "durationNs": "531493"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092456813434",
+              "endNs": "9092456830569",
+              "durationNs": "17135"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092456831220",
+              "endNs": "9092456853824",
+              "durationNs": "22604"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092456853924",
+              "endNs": "9092456872402",
+              "durationNs": "18478"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.019999999552965164,
+          "gpuTimestampReadbackWaitMs": 0.13000000081956387,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.3149999994784594,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.66328,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092463662708",
+              "endNs": "9092463698271",
+              "durationNs": "35563"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092463698922",
+              "endNs": "9092464266309",
+              "durationNs": "567387"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092464266529",
+              "endNs": "9092464292017",
+              "durationNs": "25488"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092464292698",
+              "endNs": "9092464310915",
+              "durationNs": "18217"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092464311055",
+              "endNs": "9092464327680",
+              "durationNs": "16625"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.125,
+          "spawnMs": 0,
+          "updateMs": 0.04000000096857548,
+          "completionWaitMs": 2.2700000014156103,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.61761,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092470933792",
+              "endNs": "9092470978479",
+              "durationNs": "44687"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092470979190",
+              "endNs": "9092471506316",
+              "durationNs": "527126"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092471506456",
+              "endNs": "9092471523121",
+              "durationNs": "16665"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092471523742",
+              "endNs": "9092471540917",
+              "durationNs": "17175"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092471541008",
+              "endNs": "9092471552965",
+              "durationNs": "11957"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 0.13000000081956387,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.3049999997019768,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.623039,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092478183313",
+              "endNs": "9092478228200",
+              "durationNs": "44887"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092478228831",
+              "endNs": "9092478752512",
+              "durationNs": "523681"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092478752703",
+              "endNs": "9092478769397",
+              "durationNs": "16694"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092478770008",
+              "endNs": "9092478787354",
+              "durationNs": "17346"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092478787454",
+              "endNs": "9092478807885",
+              "durationNs": "20431"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 2.2150000017136335,
+          "spawnMs": 0,
+          "updateMs": 0.03999999910593033,
+          "completionWaitMs": 2.280000001192093,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.63047,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092487581099",
+              "endNs": "9092487622170",
+              "durationNs": "41071"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092487622821",
+              "endNs": "9092488172411",
+              "durationNs": "549590"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092488172561",
+              "endNs": "9092488187122",
+              "durationNs": "14561"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092488187683",
+              "endNs": "9092488200793",
+              "durationNs": "13110"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092488200903",
+              "endNs": "9092488213041",
+              "durationNs": "12138"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 0.12999999895691872,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.2850000001490116,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 4096,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 19.459999999031425,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 409632,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.223233,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.06499999947845936,
+      "medianCompletionWaitMs": 2.2350000012665987,
+      "structural": {
+        "uploadCount": 3,
+        "uploadBytes": 32800
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.286838,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9092538140579",
+              "endNs": "9092538258074",
+              "durationNs": "117495"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092538258204",
+              "endNs": "9092538427547",
+              "durationNs": "169343"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.10999999940395355,
+          "spawnMs": 0,
+          "updateMs": 0.10500000044703484,
+          "completionWaitMs": 2.25,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 32800,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.223233,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9092543445440",
+              "endNs": "9092543528785",
+              "durationNs": "83345"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092543528915",
+              "endNs": "9092543668803",
+              "durationNs": "139888"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 0.10999999940395355,
+          "spawnMs": 0,
+          "updateMs": 0.06499999947845936,
+          "completionWaitMs": 2.2299999985843897,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 32800,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.361149,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9092548726246",
+              "endNs": "9092548964571",
+              "durationNs": "238325"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092548964701",
+              "endNs": "9092549087525",
+              "durationNs": "122824"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.10999999940395355,
+          "spawnMs": 0,
+          "updateMs": 0.06499999947845936,
+          "completionWaitMs": 2.2350000012665987,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 32800,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.218025,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9092554561829",
+              "endNs": "9092554642279",
+              "durationNs": "80450"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092554642509",
+              "endNs": "9092554780084",
+              "durationNs": "137575"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.029999999329447746,
+          "gpuTimestampReadbackWaitMs": 0.08999999985098839,
+          "spawnMs": 0,
+          "updateMs": 0.125,
+          "completionWaitMs": 2.2650000005960464,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 32800,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 0.186708,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9092560047379",
+              "endNs": "9092560118475",
+              "durationNs": "71096"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092560118646",
+              "endNs": "9092560234258",
+              "durationNs": "115612"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.0800000000745058,
+          "spawnMs": 0,
+          "updateMs": 0.06000000052154064,
+          "completionWaitMs": 2.2349999994039536,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 32800,
+          "dispatches": 2
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 32768,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 18.27500000037253,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 3276832,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.64331,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 1.8599999994039536,
+      "medianUpdateMs": 1.0900000017136335,
+      "medianCompletionWaitMs": 2.9649999998509884,
+      "structural": {
+        "uploadCount": 897,
+        "uploadBytes": 1966096
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.65703,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092606545931",
+              "endNs": "9092607202961",
+              "durationNs": "657030"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1899999994784594,
+          "spawnMs": 1.8599999994039536,
+          "updateMs": 1.3900000005960464,
+          "completionWaitMs": 3.650000000372529,
+          "live": 32768,
+          "uploadCount": 897,
+          "uploadBytes": 1966096,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.700254,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092615675707",
+              "endNs": "9092616375961",
+              "durationNs": "700254"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1799999997019768,
+          "spawnMs": 2.775000000372529,
+          "updateMs": 1.0900000017136335,
+          "completionWaitMs": 2.974999999627471,
+          "live": 32768,
+          "uploadCount": 897,
+          "uploadBytes": 1966096,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.64331,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092623929466",
+              "endNs": "9092624572776",
+              "durationNs": "643310"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.019999999552965164,
+          "gpuTimestampReadbackWaitMs": 2.2450000010430813,
+          "spawnMs": 1.9599999990314245,
+          "updateMs": 1.0850000008940697,
+          "completionWaitMs": 2.919999999925494,
+          "live": 32768,
+          "uploadCount": 897,
+          "uploadBytes": 1966096,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.590851,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092632110948",
+              "endNs": "9092632701799",
+              "durationNs": "590851"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.3049999997019768,
+          "spawnMs": 1.8049999997019768,
+          "updateMs": 1.175000000745058,
+          "completionWaitMs": 2.599999999627471,
+          "live": 32768,
+          "uploadCount": 897,
+          "uploadBytes": 1966096,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.624391,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9092640175725",
+              "endNs": "9092640800116",
+              "durationNs": "624391"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.1799999997019768,
+          "spawnMs": 1.7900000009685755,
+          "updateMs": 1.0650000013411045,
+          "completionWaitMs": 2.9649999998509884,
+          "live": 32768,
+          "uploadCount": 897,
+          "uploadBytes": 1966096,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 32768,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 210.50499999895692,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 4424832,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 2.102096,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0.004999998956918716,
+      "medianUpdateMs": 0.03500000014901161,
+      "medianCompletionWaitMs": 3.3599999994039536,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 2.311899,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092880113015",
+              "endNs": "9092880154467",
+              "durationNs": "41452"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092880155168",
+              "endNs": "9092880171633",
+              "durationNs": "16465"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092880171733",
+              "endNs": "9092880187336",
+              "durationNs": "15603"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092880187997",
+              "endNs": "9092880202379",
+              "durationNs": "14382"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9092880202489",
+              "endNs": "9092880216500",
+              "durationNs": "14011"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9092880216600",
+              "endNs": "9092882408308",
+              "durationNs": "2191708"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092882408448",
+              "endNs": "9092882426726",
+              "durationNs": "18278"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.199999999254942,
+          "spawnMs": 0.005000000819563866,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 3.3599999994039536,
+          "live": 32768,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 2.742,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092890152808",
+              "endNs": "9092890184135",
+              "durationNs": "31327"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092890184896",
+              "endNs": "9092890194240",
+              "durationNs": "9344"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092890194330",
+              "endNs": "9092890203113",
+              "durationNs": "8783"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092890203644",
+              "endNs": "9092890212026",
+              "durationNs": "8382"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9092890212146",
+              "endNs": "9092890220609",
+              "durationNs": "8463"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9092890220739",
+              "endNs": "9092892892173",
+              "durationNs": "2671434"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092892892353",
+              "endNs": "9092892896620",
+              "durationNs": "4267"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1899999994784594,
+          "spawnMs": 0.004999998956918716,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 3.369999999180436,
+          "live": 32768,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 2.048356,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092900161915",
+              "endNs": "9092900170428",
+              "durationNs": "8513"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092900171089",
+              "endNs": "9092900190888",
+              "durationNs": "19799"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092900191048",
+              "endNs": "9092900198329",
+              "durationNs": "7281"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092900199020",
+              "endNs": "9092900203567",
+              "durationNs": "4547"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9092900203747",
+              "endNs": "9092900209776",
+              "durationNs": "6029"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9092900209896",
+              "endNs": "9092902193645",
+              "durationNs": "1983749"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092902193785",
+              "endNs": "9092902212223",
+              "durationNs": "18438"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 0.08999999985098839,
+          "spawnMs": 0.009999999776482582,
+          "updateMs": 0.07500000111758709,
+          "completionWaitMs": 2.244999999180436,
+          "live": 32768,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 2.061615,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092904869766",
+              "endNs": "9092904904858",
+              "durationNs": "35092"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092904905499",
+              "endNs": "9092904914943",
+              "durationNs": "9444"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092904915033",
+              "endNs": "9092904923206",
+              "durationNs": "8173"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092904923726",
+              "endNs": "9092904933170",
+              "durationNs": "9444"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9092904933261",
+              "endNs": "9092904941333",
+              "durationNs": "8072"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9092904941413",
+              "endNs": "9092906929077",
+              "durationNs": "1987664"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092906929237",
+              "endNs": "9092906932963",
+              "durationNs": "3726"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.219999998807907,
+          "spawnMs": 0.004999998956918716,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.2200000006705523,
+          "live": 32768,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 2.102096,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9092914171528",
+              "endNs": "9092914184167",
+              "durationNs": "12639"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9092914184768",
+              "endNs": "9092914207913",
+              "durationNs": "23145"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9092914208043",
+              "endNs": "9092914214152",
+              "durationNs": "6109"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9092914214693",
+              "endNs": "9092914233000",
+              "durationNs": "18307"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9092914233090",
+              "endNs": "9092914238458",
+              "durationNs": "5368"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9092914238568",
+              "endNs": "9092916259202",
+              "durationNs": "2020634"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9092916259342",
+              "endNs": "9092916275236",
+              "durationNs": "15894"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.02500000037252903,
+          "gpuTimestampReadbackWaitMs": 0.0949999988079071,
+          "spawnMs": 0,
+          "updateMs": 0.07000000029802322,
+          "completionWaitMs": 3.369999999180436,
+          "live": 32768,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 32768,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 209.39000000059605,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 4424832,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.144947,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.029999999329447746,
+      "medianCompletionWaitMs": 2.2649999987334013,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.347929,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093158410894",
+              "endNs": "9093158639335",
+              "durationNs": "228441"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093158640106",
+              "endNs": "9093158726825",
+              "durationNs": "86719"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093158727005",
+              "endNs": "9093158737842",
+              "durationNs": "10837"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093158738663",
+              "endNs": "9093158749709",
+              "durationNs": "11046"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093158749950",
+              "endNs": "9093158760836",
+              "durationNs": "10886"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.09500000067055225,
+          "spawnMs": 0,
+          "updateMs": 0.029999999329447746,
+          "completionWaitMs": 2.2599999997764826,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.143573,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093168662744",
+              "endNs": "9093168681932",
+              "durationNs": "19188"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093168682603",
+              "endNs": "9093168759798",
+              "durationNs": "77195"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093168759928",
+              "endNs": "9093168779728",
+              "durationNs": "19800"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093168780429",
+              "endNs": "9093168794760",
+              "durationNs": "14331"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093168794941",
+              "endNs": "9093168808000",
+              "durationNs": "13059"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.25,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 2.2649999987334013,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.15371,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093181375472",
+              "endNs": "9093181395032",
+              "durationNs": "19560"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093181395773",
+              "endNs": "9093181473549",
+              "durationNs": "77776"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093181473699",
+              "endNs": "9093181493138",
+              "durationNs": "19439"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093181493889",
+              "endNs": "9093181514009",
+              "durationNs": "20120"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093181514149",
+              "endNs": "9093181530964",
+              "durationNs": "16815"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.004999998956918716,
+          "gpuTimestampReadbackWaitMs": 0.10500000044703484,
+          "spawnMs": 0,
+          "updateMs": 0.03999999910593033,
+          "completionWaitMs": 2.2599999997764826,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.144947,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093193960751",
+              "endNs": "9093193992629",
+              "durationNs": "31878"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093193993190",
+              "endNs": "9093194071727",
+              "durationNs": "78537"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093194071867",
+              "endNs": "9093194088702",
+              "durationNs": "16835"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093194089293",
+              "endNs": "9093194093189",
+              "durationNs": "3896"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093194093489",
+              "endNs": "9093194107290",
+              "durationNs": "13801"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.004999998956918716,
+          "gpuTimestampReadbackWaitMs": 0.09999999962747097,
+          "spawnMs": 0,
+          "updateMs": 0.030000001192092896,
+          "completionWaitMs": 2.3149999994784594,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.138417,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093204472478",
+              "endNs": "9093204492789",
+              "durationNs": "20311"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093204493650",
+              "endNs": "9093204568952",
+              "durationNs": "75302"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093204569103",
+              "endNs": "9093204583644",
+              "durationNs": "14541"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093204584365",
+              "endNs": "9093204598607",
+              "durationNs": "14242"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093204598847",
+              "endNs": "9093204612868",
+              "durationNs": "14021"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.10500000044703484,
+          "spawnMs": 0,
+          "updateMs": 0.029999999329447746,
+          "completionWaitMs": 2.2650000005960464,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 32768,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 17.93999999947846,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 3276832,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 0.712303,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.08499999903142452,
+      "medianCompletionWaitMs": 2.1900000013411045,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 16
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.761946,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093260798590",
+              "endNs": "9093261560536",
+              "durationNs": "761946"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.205000000074506,
+          "spawnMs": 0,
+          "updateMs": 0.08499999903142452,
+          "completionWaitMs": 2.200000001117587,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.704531,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093271717163",
+              "endNs": "9093272421694",
+              "durationNs": "704531"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.2200000006705523,
+          "spawnMs": 0,
+          "updateMs": 0.08499999903142452,
+          "completionWaitMs": 2.1799999997019768,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.734686,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093282708935",
+              "endNs": "9093283443621",
+              "durationNs": "734686"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.2400000002235174,
+          "spawnMs": 0,
+          "updateMs": 0.0800000000745058,
+          "completionWaitMs": 2.1799999997019768,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.712303,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093293789250",
+              "endNs": "9093294501553",
+              "durationNs": "712303"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1950000002980232,
+          "spawnMs": 0,
+          "updateMs": 0.08999999985098839,
+          "completionWaitMs": 2.1900000013411045,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 0.686664,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093304355328",
+              "endNs": "9093305041992",
+              "durationNs": "686664"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1899999994784594,
+          "spawnMs": 0,
+          "updateMs": 0.07499999925494194,
+          "completionWaitMs": 2.1950000002980232,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 32768,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 20.52500000037253,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 3276832,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 1.082906,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.35500000044703484,
+      "medianCompletionWaitMs": 2.2450000010430813,
+      "structural": {
+        "uploadCount": 3,
+        "uploadBytes": 262176
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 1.094642,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9093362553812",
+              "endNs": "9093362905346",
+              "durationNs": "351534"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093362905737",
+              "endNs": "9093363648845",
+              "durationNs": "743108"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.1899999994784594,
+          "spawnMs": 0,
+          "updateMs": 0.35500000044703484,
+          "completionWaitMs": 2.244999999180436,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 262176,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 1.101374,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9093373565374",
+              "endNs": "9093373943028",
+              "durationNs": "377654"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093373943388",
+              "endNs": "9093374667108",
+              "durationNs": "723720"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.205000000074506,
+          "spawnMs": 0,
+          "updateMs": 0.34999999962747097,
+          "completionWaitMs": 2.230000000447035,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 262176,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 1.082906,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9093384757996",
+              "endNs": "9093385100778",
+              "durationNs": "342782"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093385101058",
+              "endNs": "9093385841182",
+              "durationNs": "740124"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.03500000014901161,
+          "gpuTimestampReadbackWaitMs": 2.294999999925494,
+          "spawnMs": 0,
+          "updateMs": 0.3399999998509884,
+          "completionWaitMs": 2.269999999552965,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 262176,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 1.029065,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9093396339909",
+              "endNs": "9093396655700",
+              "durationNs": "315791"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093396655980",
+              "endNs": "9093397369254",
+              "durationNs": "713274"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.2100000008940697,
+          "spawnMs": 0,
+          "updateMs": 0.4299999997019768,
+          "completionWaitMs": 2.25,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 262176,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 1.078317,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9093407080086",
+              "endNs": "9093407394094",
+              "durationNs": "314008"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9093407394245",
+              "endNs": "9093408158554",
+              "durationNs": "764309"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.1950000002980232,
+          "spawnMs": 0,
+          "updateMs": 0.35500000044703484,
+          "completionWaitMs": 2.2450000010430813,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 262176,
+          "dispatches": 2
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 32768,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 206.31000000052154,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 4424832,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 3.344218,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.02499999850988388,
+      "medianCompletionWaitMs": 4.384999999776483,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 3.529782,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093647544082",
+              "endNs": "9093647590060",
+              "durationNs": "45978"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093647590952",
+              "endNs": "9093651004352",
+              "durationNs": "3413400"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093651004743",
+              "endNs": "9093651046605",
+              "durationNs": "41862"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093651047427",
+              "endNs": "9093651063190",
+              "durationNs": "15763"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093651063481",
+              "endNs": "9093651076260",
+              "durationNs": "12779"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.004999998956918716,
+          "gpuTimestampReadbackWaitMs": 0.11500000022351742,
+          "spawnMs": 0,
+          "updateMs": 0.019999999552965164,
+          "completionWaitMs": 4.400000000372529,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 2.949207,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093659994360",
+              "endNs": "9093660093949",
+              "durationNs": "99589"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093660094980",
+              "endNs": "9093662882637",
+              "durationNs": "2787657"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093662882948",
+              "endNs": "9093662901966",
+              "durationNs": "19018"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093662902888",
+              "endNs": "9093662927534",
+              "durationNs": "24646"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093662927935",
+              "endNs": "9093662946232",
+              "durationNs": "18297"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.10999999940395355,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 3.4399999994784594,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 3.344218,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093669280869",
+              "endNs": "9093669326047",
+              "durationNs": "45178"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093669327208",
+              "endNs": "9093672568552",
+              "durationNs": "3241344"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093672568903",
+              "endNs": "9093672586369",
+              "durationNs": "17466"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093672587200",
+              "endNs": "9093672605898",
+              "durationNs": "18698"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093672606199",
+              "endNs": "9093672627731",
+              "durationNs": "21532"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.205000000074506,
+          "spawnMs": 0,
+          "updateMs": 0.02499999850988388,
+          "completionWaitMs": 4.384999999776483,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 3.010562,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093683761244",
+              "endNs": "9093683806502",
+              "durationNs": "45258"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093683807533",
+              "endNs": "9093686731815",
+              "durationNs": "2924282"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093686732375",
+              "endNs": "9093686746026",
+              "durationNs": "13651"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093686746847",
+              "endNs": "9093686760968",
+              "durationNs": "14121"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093686761258",
+              "endNs": "9093686774508",
+              "durationNs": "13250"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.010000001639127731,
+          "gpuTimestampReadbackWaitMs": 0.14499999955296516,
+          "spawnMs": 0,
+          "updateMs": 0.02499999850988388,
+          "completionWaitMs": 3.3799999989569187,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 3.474463,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093691906982",
+              "endNs": "9093691920322",
+              "durationNs": "13340"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093691921284",
+              "endNs": "9093695352601",
+              "durationNs": "3431317"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093695352911",
+              "endNs": "9093695363968",
+              "durationNs": "11057"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093695364669",
+              "endNs": "9093695374484",
+              "durationNs": "9815"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093695374914",
+              "endNs": "9093695383848",
+              "durationNs": "8934"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.010000001639127731,
+          "gpuTimestampReadbackWaitMs": 2.2099999990314245,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 4.449999999254942,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 131072,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 209.08500000089407,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 17400960,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 8.715738,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.029999999329447746,
+      "medianCompletionWaitMs": 9.93500000052154,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 9.112461,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093937654782",
+              "endNs": "9093937699159",
+              "durationNs": "44377"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093937699910",
+              "endNs": "9093937714241",
+              "durationNs": "14331"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093937714341",
+              "endNs": "9093937726740",
+              "durationNs": "12399"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093937727401",
+              "endNs": "9093937741171",
+              "durationNs": "13770"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9093937741311",
+              "endNs": "9093937753740",
+              "durationNs": "12429"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9093937753830",
+              "endNs": "9093946758970",
+              "durationNs": "9005140"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093946759390",
+              "endNs": "9093946769405",
+              "durationNs": "10015"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.10500000044703484,
+          "spawnMs": 0.005000000819563866,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 9.779999999329448,
+          "live": 131072,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 8.703971,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093951008419",
+              "endNs": "9093951072554",
+              "durationNs": "64135"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093951073235",
+              "endNs": "9093951083621",
+              "durationNs": "10386"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093951083871",
+              "endNs": "9093951093436",
+              "durationNs": "9565"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093951094117",
+              "endNs": "9093951102379",
+              "durationNs": "8262"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9093951102499",
+              "endNs": "9093951111943",
+              "durationNs": "9444"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9093951112063",
+              "endNs": "9093959700502",
+              "durationNs": "8588439"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093959700662",
+              "endNs": "9093959714402",
+              "durationNs": "13740"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 0.125,
+          "spawnMs": 0,
+          "updateMs": 0.029999999329447746,
+          "completionWaitMs": 10.91499999910593,
+          "live": 131072,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 9.848347,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093963426829",
+              "endNs": "9093963472587",
+              "durationNs": "45758"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093963473539",
+              "endNs": "9093963487259",
+              "durationNs": "13720"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093963487349",
+              "endNs": "9093963500198",
+              "durationNs": "12849"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093963500889",
+              "endNs": "9093963514239",
+              "durationNs": "13350"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9093963514339",
+              "endNs": "9093963526628",
+              "durationNs": "12289"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9093963526728",
+              "endNs": "9093973258251",
+              "durationNs": "9731523"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093973258491",
+              "endNs": "9093973277349",
+              "durationNs": "18858"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 0.125,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 10.974999999627471,
+          "live": 131072,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 8.715738,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093976915745",
+              "endNs": "9093976929666",
+              "durationNs": "13921"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093976930457",
+              "endNs": "9093976945249",
+              "durationNs": "14792"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093976945380",
+              "endNs": "9093976958068",
+              "durationNs": "12688"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093976958699",
+              "endNs": "9093976971729",
+              "durationNs": "13030"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9093976971939",
+              "endNs": "9093976984077",
+              "durationNs": "12138"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9093976984167",
+              "endNs": "9093985618845",
+              "durationNs": "8634678"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093985618985",
+              "endNs": "9093985633476",
+              "durationNs": "14491"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.11500000022351742,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 9.875,
+          "live": 131072,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        },
+        {
+          "gpuDurationMs": 8.646705,
+          "gpuPassCount": 7,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9093989324852",
+              "endNs": "9093989360024",
+              "durationNs": "35172"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9093989360775",
+              "endNs": "9093989374125",
+              "durationNs": "13350"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9093989374215",
+              "endNs": "9093989386514",
+              "durationNs": "12299"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9093989387135",
+              "endNs": "9093989400605",
+              "durationNs": "13470"
+            },
+            {
+              "label": "particle-reserveHost",
+              "beginningNs": "9093989400695",
+              "endNs": "9093989412703",
+              "durationNs": "12008"
+            },
+            {
+              "label": "particle-spawnHost",
+              "beginningNs": "9093989412793",
+              "endNs": "9093997959669",
+              "durationNs": "8546876"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9093997959900",
+              "endNs": "9093997973430",
+              "durationNs": "13530"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.11999999918043613,
+          "spawnMs": 0,
+          "updateMs": 0.029999999329447746,
+          "completionWaitMs": 9.93500000052154,
+          "live": 131072,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 7
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 131072,
+      "scenario": "dense",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 20.390000000596046,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 13107232,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 2.399088,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 8.209999999031425,
+      "medianUpdateMs": 4.594999998807907,
+      "medianCompletionWaitMs": 6.855000000447035,
+      "structural": {
+        "uploadCount": 3585,
+        "uploadBytes": 7864336
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 2.329384,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094079344002",
+              "endNs": "9094081673386",
+              "durationNs": "2329384"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.38000000081956387,
+          "gpuTimestampReadbackWaitMs": 2.480000000447035,
+          "spawnMs": 8.209999999031425,
+          "updateMs": 5.365000000223517,
+          "completionWaitMs": 9.160000000149012,
+          "live": 131072,
+          "uploadCount": 3585,
+          "uploadBytes": 7864336,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.418967,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094102148942",
+              "endNs": "9094104567909",
+              "durationNs": "2418967"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.019999999552965164,
+          "gpuTimestampReadbackWaitMs": 2.855000000447035,
+          "spawnMs": 8.220000000670552,
+          "updateMs": 5.375,
+          "completionWaitMs": 6.400000000372529,
+          "live": 131072,
+          "uploadCount": 3585,
+          "uploadBytes": 7864336,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.327571,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094128958484",
+              "endNs": "9094131286055",
+              "durationNs": "2327571"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.03999999910593033,
+          "gpuTimestampReadbackWaitMs": 0.8949999995529652,
+          "spawnMs": 8.949999999254942,
+          "updateMs": 4.594999998807907,
+          "completionWaitMs": 9.654999999329448,
+          "live": 131072,
+          "uploadCount": 3585,
+          "uploadBytes": 7864336,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.399088,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094148943899",
+              "endNs": "9094151342987",
+              "durationNs": "2399088"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.030000001192092896,
+          "gpuTimestampReadbackWaitMs": 2.849999999627471,
+          "spawnMs": 8.089999999850988,
+          "updateMs": 4.4150000009685755,
+          "completionWaitMs": 6.855000000447035,
+          "live": 131072,
+          "uploadCount": 3585,
+          "uploadBytes": 7864336,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.411887,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094171131658",
+              "endNs": "9094173543545",
+              "durationNs": "2411887"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.02500000037252903,
+          "gpuTimestampReadbackWaitMs": 0.849999999627471,
+          "spawnMs": 8.105000000447035,
+          "updateMs": 4.355000000447035,
+          "completionWaitMs": 6.599999999627471,
+          "live": 131072,
+          "uploadCount": 3585,
+          "uploadBytes": 7864336,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 131072,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 18.125,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 13107232,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 2.538466,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.1600000001490116,
+      "medianCompletionWaitMs": 3.524999998509884,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 16
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 2.856299,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094271479037",
+              "endNs": "9094274335336",
+              "durationNs": "2856299"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 2.255000000819564,
+          "spawnMs": 0,
+          "updateMs": 0.15000000037252903,
+          "completionWaitMs": 3.519999999552965,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.638514,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094308892153",
+              "endNs": "9094311530667",
+              "durationNs": "2638514"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.08999999985098839,
+          "gpuTimestampReadbackWaitMs": 0.5299999993294477,
+          "spawnMs": 0,
+          "updateMs": 0.30000000074505806,
+          "completionWaitMs": 3.894999999552965,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.522031,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094391531587",
+              "endNs": "9094394053618",
+              "durationNs": "2522031"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.02499999850988388,
+          "gpuTimestampReadbackWaitMs": 2.230000000447035,
+          "spawnMs": 0,
+          "updateMs": 0.21000000089406967,
+          "completionWaitMs": 4.1849999986588955,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.538466,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094424291143",
+              "endNs": "9094426829609",
+              "durationNs": "2538466"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.2400000002235174,
+          "spawnMs": 0,
+          "updateMs": 0.1600000001490116,
+          "completionWaitMs": 3.524999998509884,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        },
+        {
+          "gpuDurationMs": 2.114353,
+          "gpuPassCount": 1,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9094454438403",
+              "endNs": "9094456552756",
+              "durationNs": "2114353"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.1600000001490116,
+          "spawnMs": 0,
+          "updateMs": 0.15499999932944775,
+          "completionWaitMs": 2.544999999925494,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 16,
+          "dispatches": 1
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 131072,
+      "scenario": "sparse",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 215.74000000022352,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 17400960,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 0.154129,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.030000001192092896,
+      "medianCompletionWaitMs": 2.300000000745058,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 0.176211,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9094741097913",
+              "endNs": "9094741135139",
+              "durationNs": "37226"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9094741135990",
+              "endNs": "9094741234877",
+              "durationNs": "98887"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9094741235008",
+              "endNs": "9094741248287",
+              "durationNs": "13279"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9094741249029",
+              "endNs": "9094741262989",
+              "durationNs": "13960"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9094741263240",
+              "endNs": "9094741276099",
+              "durationNs": "12859"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.02500000037252903,
+          "gpuTimestampReadbackWaitMs": 0.09500000067055225,
+          "spawnMs": 0,
+          "updateMs": 0.15999999828636646,
+          "completionWaitMs": 2.2400000002235174,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.176514,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9094767327741",
+              "endNs": "9094767352087",
+              "durationNs": "24346"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9094767353409",
+              "endNs": "9094767459417",
+              "durationNs": "106008"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9094767460028",
+              "endNs": "9094767476513",
+              "durationNs": "16485"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9094767477464",
+              "endNs": "9094767492917",
+              "durationNs": "15453"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9094767493217",
+              "endNs": "9094767507439",
+              "durationNs": "14222"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.219999998807907,
+          "spawnMs": 0,
+          "updateMs": 0.030000001192092896,
+          "completionWaitMs": 2.3049999997019768,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.154129,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9094797401411",
+              "endNs": "9094797409583",
+              "durationNs": "8172"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9094797410535",
+              "endNs": "9094797495201",
+              "durationNs": "84666"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9094797495562",
+              "endNs": "9094797515652",
+              "durationNs": "20090"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9094797517084",
+              "endNs": "9094797539437",
+              "durationNs": "22353"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9094797540128",
+              "endNs": "9094797558976",
+              "durationNs": "18848"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.2599999997764826,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 2.3700000010430813,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.136073,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9094825667395",
+              "endNs": "9094825694075",
+              "durationNs": "26680"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9094825695287",
+              "endNs": "9094825773974",
+              "durationNs": "78687"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9094825774324",
+              "endNs": "9094825783879",
+              "durationNs": "9555"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9094825784730",
+              "endNs": "9094825794765",
+              "durationNs": "10035"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9094825795216",
+              "endNs": "9094825806332",
+              "durationNs": "11116"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 2.2200000006705523,
+          "spawnMs": 0,
+          "updateMs": 0.029999999329447746,
+          "completionWaitMs": 2.300000000745058,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 0.145737,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9094853664308",
+              "endNs": "9094853698889",
+              "durationNs": "34581"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9094853699871",
+              "endNs": "9094853783766",
+              "durationNs": "83895"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9094853784126",
+              "endNs": "9094853794452",
+              "durationNs": "10326"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9094853795173",
+              "endNs": "9094853804056",
+              "durationNs": "8883"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9094853804387",
+              "endNs": "9094853812439",
+              "durationNs": "8052"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.004999998956918716,
+          "gpuTimestampReadbackWaitMs": 2.2200000006705523,
+          "spawnMs": 0,
+          "updateMs": 0.02499999850988388,
+          "completionWaitMs": 2.280000001192093,
+          "live": 128,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "candidate",
+      "mode": "webgpu",
+      "strategy": "device-owned",
+      "count": 131072,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 209.30499999970198,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 17400960,
+      "allocatedBuffers": 10,
+      "gpuDurationMs": 10.454862,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 0.02500000037252903,
+      "medianCompletionWaitMs": 10.794999999925494,
+      "structural": {
+        "uploadCount": 1,
+        "uploadBytes": 640
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 10.907606,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9095121206182",
+              "endNs": "9095121220503",
+              "durationNs": "14321"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9095121221575",
+              "endNs": "9095132057715",
+              "durationNs": "10836140"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9095132058086",
+              "endNs": "9095132086428",
+              "durationNs": "28342"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9095132087319",
+              "endNs": "9095132102632",
+              "durationNs": "15313"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9095132102752",
+              "endNs": "9095132116242",
+              "durationNs": "13490"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 2.224999999627471,
+          "spawnMs": 0,
+          "updateMs": 0.019999999552965164,
+          "completionWaitMs": 12.190000001341105,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 10.454862,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9095148749238",
+              "endNs": "9095148759573",
+              "durationNs": "10335"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9095148760314",
+              "endNs": "9095159164691",
+              "durationNs": "10404377"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9095159164861",
+              "endNs": "9095159180264",
+              "durationNs": "15403"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9095159180855",
+              "endNs": "9095159193254",
+              "durationNs": "12399"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9095159193354",
+              "endNs": "9095159205702",
+              "durationNs": "12348"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.010000001639127731,
+          "gpuTimestampReadbackWaitMs": 0.11999999918043613,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 10.890000000596046,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 10.32082,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9095172075945",
+              "endNs": "9095172092480",
+              "durationNs": "16535"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9095172093171",
+              "endNs": "9095182366251",
+              "durationNs": "10273080"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9095182366442",
+              "endNs": "9095182381093",
+              "durationNs": "14651"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9095182381724",
+              "endNs": "9095182394543",
+              "durationNs": "12819"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9095182394654",
+              "endNs": "9095182398389",
+              "durationNs": "3735"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.005000000819563866,
+          "gpuTimestampReadbackWaitMs": 0.10999999940395355,
+          "spawnMs": 0,
+          "updateMs": 0.02500000037252903,
+          "completionWaitMs": 10.794999999925494,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 10.30668,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9095193963597",
+              "endNs": "9095193973592",
+              "durationNs": "9995"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9095193974273",
+              "endNs": "9095204232982",
+              "durationNs": "10258709"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9095204233123",
+              "endNs": "9095204245902",
+              "durationNs": "12779"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9095204246493",
+              "endNs": "9095204259682",
+              "durationNs": "13189"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9095204259772",
+              "endNs": "9095204271780",
+              "durationNs": "12008"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.09999999962747097,
+          "spawnMs": 0,
+          "updateMs": 0.04000000096857548,
+          "completionWaitMs": 10.714999999850988,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        },
+        {
+          "gpuDurationMs": 10.517014,
+          "gpuPassCount": 5,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-begin",
+              "beginningNs": "9095215830849",
+              "endNs": "9095215842396",
+              "durationNs": "11547"
+            },
+            {
+              "label": "particle-simulate",
+              "beginningNs": "9095215842967",
+              "endNs": "9095226313792",
+              "durationNs": "10470825"
+            },
+            {
+              "label": "particle-reserveEvents",
+              "beginningNs": "9095226313983",
+              "endNs": "9095226327152",
+              "durationNs": "13169"
+            },
+            {
+              "label": "particle-spawnEvents",
+              "beginningNs": "9095226327763",
+              "endNs": "9095226345720",
+              "durationNs": "17957"
+            },
+            {
+              "label": "particle-finalize",
+              "beginningNs": "9095226345930",
+              "endNs": "9095226349446",
+              "durationNs": "3516"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.009999999776482582,
+          "gpuTimestampReadbackWaitMs": 0.10500000044703484,
+          "spawnMs": 0,
+          "updateMs": 0.03500000014901161,
+          "completionWaitMs": 10.75,
+          "live": 0,
+          "uploadCount": 1,
+          "uploadBytes": 640,
+          "dispatches": 5
+        }
+      ]
+    },
+    {
+      "version": "baseline",
+      "mode": "webgpu",
+      "strategy": "host-authored",
+      "count": 131072,
+      "scenario": "expiry",
+      "adapterInfo": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "softwareAdapter": true,
+      "startupMs": 18.08999999985099,
+      "startupScope": "Population construction, initial zero-time update and initial queue-completion wait; excludes timer resources.",
+      "allocatedBufferBytes": 13107232,
+      "allocatedBuffers": 9,
+      "gpuDurationMs": 4.183158,
+      "gpuTiming": {
+        "supported": true,
+        "featureAdvertised": true,
+        "source": "timestamp-query-compute-passes",
+        "unavailableReason": null,
+        "validSamples": 5,
+        "invalidSamples": 0,
+        "passCapacity": 64,
+        "queryCapacity": 128,
+        "allocatedBufferBytes": 2048,
+        "allocatedBuffers": 2,
+        "querySets": 1,
+        "cpuInstrumentation": "Update submission includes per-pass timer wrapper/record creation overhead; it scales with the observed pass count and is not subtracted."
+      },
+      "framePacing": null,
+      "medianSpawnMs": 0,
+      "medianUpdateMs": 1.3699999991804361,
+      "medianCompletionWaitMs": 5.554999999701977,
+      "structural": {
+        "uploadCount": 3,
+        "uploadBytes": 1048608
+      },
+      "samples": [
+        {
+          "gpuDurationMs": 4.310759,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9095324796471",
+              "endNs": "9095326212553",
+              "durationNs": "1416082"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9095326212954",
+              "endNs": "9095329107631",
+              "durationNs": "2894677"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 0.2599999997764826,
+          "spawnMs": 0,
+          "updateMs": 1.4400000013411045,
+          "completionWaitMs": 5.3599999994039536,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1048608,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 4.204802,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9095352165938",
+              "endNs": "9095353553027",
+              "durationNs": "1387089"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9095353553377",
+              "endNs": "9095356371090",
+              "durationNs": "2817713"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.015000000596046448,
+          "gpuTimestampReadbackWaitMs": 2.2450000010430813,
+          "spawnMs": 0,
+          "updateMs": 1.3550000004470348,
+          "completionWaitMs": 5.700000001117587,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1048608,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 4.168056,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9095381409821",
+              "endNs": "9095382813745",
+              "durationNs": "1403924"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9095382814246",
+              "endNs": "9095385578378",
+              "durationNs": "2764132"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.020000001415610313,
+          "gpuTimestampReadbackWaitMs": 2.2649999987334013,
+          "spawnMs": 0,
+          "updateMs": 1.3949999995529652,
+          "completionWaitMs": 5.614999998360872,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1048608,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 4.087947,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9095410992439",
+              "endNs": "9095412353980",
+              "durationNs": "1361541"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9095412354190",
+              "endNs": "9095415080596",
+              "durationNs": "2726406"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 2.2599999997764826,
+          "spawnMs": 0,
+          "updateMs": 1.344999998807907,
+          "completionWaitMs": 5.5150000005960464,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1048608,
+          "dispatches": 2
+        },
+        {
+          "gpuDurationMs": 4.183158,
+          "gpuPassCount": 2,
+          "gpuTimestampPasses": [
+            {
+              "label": "particle-expiry-pass",
+              "beginningNs": "9095440397232",
+              "endNs": "9095441760465",
+              "durationNs": "1363233"
+            },
+            {
+              "label": "particle-compute-pass",
+              "beginningNs": "9095441760716",
+              "endNs": "9095444580641",
+              "durationNs": "2819925"
+            }
+          ],
+          "gpuTimestampInvalidReason": null,
+          "gpuTimestampResolveSubmissionMs": 0.014999998733401299,
+          "gpuTimestampReadbackWaitMs": 2.2700000014156103,
+          "spawnMs": 0,
+          "updateMs": 1.3699999991804361,
+          "completionWaitMs": 5.554999999701977,
+          "live": 0,
+          "uploadCount": 3,
+          "uploadBytes": 1048608,
+          "dispatches": 2
+        }
+      ]
+    }
+  ]
+}

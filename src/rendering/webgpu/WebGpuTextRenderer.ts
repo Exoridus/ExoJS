@@ -158,6 +158,8 @@ interface TextRetainedRendererData {
  * @internal
  */
 class TextRetainedReplayState implements WebGpuRetainedRendererReplayState {
+  public constructor(private readonly accountant: WebGpuBackend['accountant']) {}
+
   public uniformBuffer: GPUBuffer | null = null;
   public nodeDataBuffer: GPUBuffer | null = null;
   public nodeDataCapacity = 0;
@@ -206,7 +208,7 @@ class TextRetainedReplayState implements WebGpuRetainedRendererReplayState {
 
   public flushRowPatches(): void {
     if (this._device !== null && this.nodeDataBuffer !== null && this._nodeData !== null) {
-      this._dirtyRows.flush(this._device, this.nodeDataBuffer, this._nodeData);
+      this.accountant.recordBufferUpload(this._dirtyRows.flush(this._device, this.nodeDataBuffer, this._nodeData));
     }
   }
 
@@ -581,6 +583,7 @@ export class WebGpuTextRenderer
       this._hasWrittenProjection = true;
 
       device.queue.writeBuffer(this._projBuffer!, 0, this._projData.buffer, 0, projectionBytes);
+      this._backend!.accountant.recordBufferUpload(projectionBytes);
     }
 
     // Upload per-node style data at this flush's sub-range of the pass, and
@@ -608,7 +611,9 @@ export class WebGpuTextRenderer
     this._ensureGpuVertexBuffer(device, targetVertexBytes);
     this._ensureGpuIndexBuffer(device, targetIndexBytes);
     device.queue.writeBuffer(this._vertexBuffer!, vertexBase, this._vertexData, 0, flushVertexBytes);
+    this._backend!.accountant.recordBufferUpload(flushVertexBytes);
     device.queue.writeBuffer(this._indexBuffer!, indexBase, this._indexData.buffer, 0, flushIndexBytes);
+    this._backend!.accountant.recordBufferUpload(flushIndexBytes);
 
     const format = backend.renderTargetFormat;
     const stencil = coordinator.stencilMode;
@@ -969,6 +974,7 @@ export class WebGpuTextRenderer
 
     if (flushBytes > 0) {
       device.queue.writeBuffer(this._nodeBuffer!, base * nodeFloats * 4, this._nodeDataArray.buffer, 0, flushBytes);
+      this._backend!.accountant.recordBufferUpload(flushBytes);
     }
   }
 
@@ -1421,6 +1427,7 @@ export class WebGpuTextRenderer
       state.uboData.set(scratch);
       state.uboWritten = true;
       device.queue.writeBuffer(state.uniformBuffer!, 0, state.uboData.buffer, state.uboData.byteOffset, projectionBytes);
+      this._backend!.accountant.recordBufferUpload(projectionBytes);
     }
 
     // Text's own recording stages one or more atlas `Texture`s in packed-slot
@@ -1526,7 +1533,7 @@ export class WebGpuTextRenderer
 
   private _getTextReplayState(bundle: WebGpuRetainedGroupBundle, device: GPUDevice): TextRetainedReplayState {
     const existing = bundle.rendererReplayStates.get(this);
-    const state = existing instanceof TextRetainedReplayState ? existing : new TextRetainedReplayState();
+    const state = existing instanceof TextRetainedReplayState ? existing : new TextRetainedReplayState(this.getBackend().accountant);
 
     if (existing !== state) {
       bundle.rendererReplayStates.set(this, state);
@@ -1566,6 +1573,7 @@ export class WebGpuTextRenderer
 
     if (requiredBytes > 0) {
       device.queue.writeBuffer(state.nodeDataBuffer, 0, data.nodeData.buffer, data.nodeData.byteOffset, requiredBytes);
+      this.getBackend().accountant.recordBufferUpload(requiredBytes);
     }
 
     state.adoptNodeData(device, data.nodeData, data.nodeCount);
@@ -1642,6 +1650,7 @@ export class WebGpuTextRenderer
       usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
     });
     device.queue.writeBuffer(this._retainedQuadIndexBuffer, 0, indices.buffer, 0, indices.byteLength);
+    this._backend!.accountant.recordBufferUpload(indices.byteLength);
     this._retainedQuadIndexCapacity = capacity;
 
     return this._retainedQuadIndexBuffer;

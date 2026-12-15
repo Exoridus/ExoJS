@@ -12,3 +12,22 @@
 (globalThis as typeof globalThis & { __DEV__?: boolean; __VERSION__?: string; __REVISION__?: string }).__DEV__ ??= true;
 (globalThis as typeof globalThis & { __DEV__?: boolean; __VERSION__?: string; __REVISION__?: string }).__VERSION__ ??= '0.0.0';
 (globalThis as typeof globalThis & { __DEV__?: boolean; __VERSION__?: string; __REVISION__?: string }).__REVISION__ ??= 'test';
+
+// Report every WebGPU device loss that was not an explicit destroy(). A lost GPU process
+// otherwise surfaces only as unrelated follow-up failures ("A valid external Instance
+// reference no longer exists", a null adapter) in whichever tests run in parallel.
+if (typeof GPUAdapter !== 'undefined') {
+  const requestDevice = GPUAdapter.prototype.requestDevice;
+
+  GPUAdapter.prototype.requestDevice = async function (this: GPUAdapter, ...args: Parameters<GPUAdapter['requestDevice']>) {
+    const device = await requestDevice.apply(this, args);
+
+    void device.lost.then(info => {
+      if (info.reason !== 'destroyed') {
+        console.error(`[webgpu] device lost (${info.reason}): ${info.message}`);
+      }
+    });
+
+    return device;
+  };
+}

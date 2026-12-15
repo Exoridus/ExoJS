@@ -23,7 +23,7 @@ const writeInstance = (modeX: string, modeY: string): Float32Array => {
       fitY: 'clip',
       offsetX: 8,
       offsetY: 4,
-      tint: { toRgba8: () => 0xffffffff },
+      getRenderTint: () => ({ toRgba8: () => 0xffffffff }),
     },
     0,
   );

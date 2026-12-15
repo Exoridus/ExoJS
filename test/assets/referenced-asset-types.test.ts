@@ -164,6 +164,29 @@ describe('asset types named by a request', () => {
     loader.destroy();
   });
 
+  it('keeps the static format reachable after lazy installation of an alternative', async () => {
+    const alternate = testAssetType<string, Widget>({
+      id: 'test.other',
+      extensions: ['other'],
+      token: Widget,
+      acquires: false,
+      create: async () => new Widget('other'),
+    });
+    const loader = createLoader();
+    expect((await loader.load({ type: alternate, source: 'a.other' })).name).toBe('other');
+    expect(() => loader.get({ type: Widget, source: 'a.json' })).toThrow(/ambiguous/);
+    expect((await loader.load({ type: Widget, source: 'b.widget' })).name).toBe('b.widget');
+    expect((await loader.load({ type: Widget, source: 'b.other' })).name).toBe('other');
+    expect((await loader.load({ type: widgetType, source: 'b.other' })).name).toBe('b.other');
+    expect((await loader.load(new AssetRef<Widget>(Widget, 'c.other'))).name).toBe('other');
+    loader.variants.define('logical.widget', [{ source: 'chosen.other' }]);
+    const variant = new AssetRef<Widget>(Widget, 'logical.widget');
+    expect((await loader.load(variant)).name).toBe('other');
+    expect(loader._assetReference(variant)).toMatchObject({ $type: 'test.other', source: 'logical.widget' });
+    expect(loader.resolveExtensionType('other')).toBeUndefined();
+    loader.destroy();
+  });
+
   it('installs a dependency type a factory names', async () => {
     const outer = testAssetType<string, Widget>({
       id: 'test.outer',

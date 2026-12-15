@@ -1,4 +1,4 @@
-import type { PhasedSceneTransition } from '#core/scene/PhasedSceneTransition';
+import type { composePhasedSceneTransition, PhasedSceneTransition } from '#core/scene/PhasedSceneTransition';
 import type { SceneTransition } from '#core/scene/SceneTransition';
 import type { SceneTransitionPhases, SceneTransitionSelection } from '#core/scene/sceneTypes';
 
@@ -23,5 +23,13 @@ const _selectionPhases: SceneTransitionSelection = { enter: enterPhase };
 const _selectionFalse: SceneTransitionSelection = false;
 // @ts-expect-error - {} is not a valid SceneTransitionSelection either (same empty-phases rejection)
 const _selectionEmpty: SceneTransitionSelection = {};
+
+// Every phase owns its own private session state. Composition must accept
+// different state shapes rather than accidentally requiring the default void.
+declare const numericStatePhase: PhasedSceneTransition<{ elapsed: number }>;
+declare const resourceStatePhase: PhasedSceneTransition<{ resources: readonly object[] }>;
+const _statefulPair: SceneTransitionPhases = { exit: numericStatePhase, enter: resourceStatePhase };
+const _statefulSelection: SceneTransitionSelection = { enter: resourceStatePhase };
+const _statefulComposerArguments: Parameters<typeof composePhasedSceneTransition> = [numericStatePhase, resourceStatePhase];
 
 export {};

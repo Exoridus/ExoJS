@@ -731,6 +731,25 @@ export const ARCHETYPES: readonly ArchetypeSpec[] = [
     cullingEnabled: false,
     particles: 'lifecycle',
   },
+  // DEVICE-OWNED PARTICLES. The lifecycle scene's question - age, move,
+  // expire and respawn a steady pool - answered by a WebGPU compute population
+  // instead of the CPU, so the delta against `particles-lifecycle` on the same
+  // backend is what moving the simulation onto the device buys. WebGPU only,
+  // because the population exists only there, and ExoJS-only because no other
+  // arm has one. It carries no catalogue scenario, so it runs under `full` and
+  // never enters the pinned reference protocol.
+  {
+    id: 'vfx-device-particles',
+    category: 'particles',
+    crossArm: false,
+    nodeCounts: [10_000, 100_000, 1_000_000],
+    nestingDepth: 1,
+    textureCount: 1,
+    mutationFraction: 0,
+    cullingEnabled: false,
+    deviceParticles: true,
+    backends: ['webgpu'],
+  },
   // LIGHTS OVER A FIXED SPRITE FIELD. The node count is the LIGHT count and the
   // field beneath it never changes, so the row states what one more light costs
   // - which is the number the `lightmap` renderer exists to make affordable, and
@@ -927,7 +946,7 @@ export const buildMatrix = (adapters: readonly EngineAdapter[], backends: readon
       for (const archetype of ARCHETYPES) {
         // Arms that are a variant of another arm cover only the archetypes
         // where the variation is the point (see `EngineAdapter.coversArchetype`).
-        if (adapter.coversArchetype?.(archetype) === false) {
+        if (adapter.coversArchetype?.(archetype) === false || (archetype.backends !== undefined && !archetype.backends.includes(backend))) {
           continue;
         }
 

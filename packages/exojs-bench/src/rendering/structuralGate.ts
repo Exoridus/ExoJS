@@ -1,4 +1,4 @@
-import type { ArchetypeId, Backend, CellResult, StructuralCounters } from './EngineAdapter';
+import type { ArchetypeId, Backend, CellResult, CellSpec, StructuralCounters } from './EngineAdapter';
 
 /**
  * The structural regression gate: exact integer counters, compared against a
@@ -46,6 +46,8 @@ export const UNGUARDED_ARCHETYPES: Readonly<Partial<Record<ArchetypeId, string>>
   'dirty-50': 'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
   'dirty-75': 'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
   'dirty-100': 'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
+  'vfx-device-particles':
+    'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
 };
 
 /** Identity of one guarded cell. */
@@ -121,6 +123,39 @@ export const gateCellId = (cell: GateCellKey): string =>
 
 /** Whether the gate guards this archetype; see {@link UNGUARDED_ARCHETYPES}. */
 export const isGuarded = (archetype: string): boolean => !(archetype in UNGUARDED_ARCHETYPES);
+
+/** Acquire existing guards only; --update may explicitly record all currently guarded candidates. */
+export const selectGateCells = (candidates: readonly CellSpec[], baseline?: GateBaseline): readonly CellSpec[] => {
+  const guarded = candidates.filter(cell => isGuarded(cell.archetype));
+
+  if (baseline === undefined) {
+    return guarded;
+  }
+
+  if (baseline.schemaVersion !== 1 || baseline.countBasis !== 'per-cell' || baseline.cells.length === 0) {
+    throw new Error('Unsupported or empty structural baseline. Qualify its units and guarded cells before acquisition.');
+  }
+
+  const available = new Map(guarded.map(cell => [gateCellId(cell), cell]));
+  const requested = new Set<string>();
+
+  return baseline.cells.map(expected => {
+    const id = gateCellId(expected);
+    const cell = available.get(id);
+
+    if (requested.has(id)) {
+      throw new Error(`Duplicate structural baseline cell: ${id}.`);
+    }
+
+    if (cell === undefined) {
+      throw new Error(`Required structural baseline cell is unavailable or unguarded: ${id}.`);
+    }
+
+    requested.add(id);
+
+    return cell;
+  });
+};
 
 /** The cell key of a measured result. */
 const keyOf = (result: CellResult): GateCellKey => ({

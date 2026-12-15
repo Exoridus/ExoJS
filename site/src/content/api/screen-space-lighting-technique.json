@@ -1,0 +1,71 @@
+{
+  "title": "ScreenSpaceLightingTechnique",
+  "description": "Visibility bitmask is an experimental comparison with known underestimation, not a quality-equivalent alternative.",
+  "symbol": "ScreenSpaceLightingTechnique",
+  "kind": "type",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/lighting",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Visibility bitmask is an experimental comparison with known underestimation, not a quality-equivalent alternative."
+      ],
+      "importLine": "import { ScreenSpaceLightingTechnique } from '@codexo/exojs/spatial/lighting'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "ScreenSpaceLightingTechnique",
+          "signature": "\"ray-march\" | \"visibility-bitmask\"",
+          "signatureTokens": [
+            {
+              "text": "\"ray-march\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"visibility-bitmask\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts"
+}

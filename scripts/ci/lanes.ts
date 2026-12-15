@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { type EffectiveLanes, effectiveLanes, type LaneAreas, selectAreas } from './select-lanes.ts';
+import { ALL_AREAS, type EffectiveLanes, effectiveLanes, fullValidationReason, type LaneAreas, selectAreas } from './select-lanes.ts';
 
 /**
  * The lane table - the single description of what CI and the pre-push hook run.
@@ -90,7 +90,12 @@ const qualifiedRow = (row: QualifiedRow): string => {
   return `${row.env ? `${row.env} ` : ''}${row.xvfb ? 'xvfb-run -a ' : ''}pnpm qualify ${flags.join(' ')} -- ${row.command}`;
 };
 
-const rows = (...list: QualifiedRow[]): string => list.map(qualifiedRow).join(' && ');
+// Independent required rows should all leave evidence even if one fails.
+const rows = (...list: QualifiedRow[]): string => {
+  const commands = list.map(row => `${qualifiedRow(row)} || qualification_status=$?`);
+
+  return `qualification_status=0; ${commands.join('; ')}; exit "$qualification_status"`;
+};
 
 const coverageFlags =
   '--coverage --coverage.reporter=lcov --coverage.reporter=text-summary ' +
@@ -105,6 +110,14 @@ const webgl2Row = (coverage: boolean): QualifiedRow => ({
   timeoutMinutes: coverage ? 15 : 10,
   command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
 });
+
+const webgl2LightingVisualRow: QualifiedRow = {
+  name: 'Chromium / WebGL2 Lighting Visual',
+  preflight: 'chromium-webgl2',
+  requires: ['webgl2'],
+  timeoutMinutes: 6,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-lighting-visual ${junit('lighting-visual')}`,
+};
 
 /** Chromium suites with no GPU contract of their own: the build output, the asset cache and core surfaces jsdom cannot host. */
 const chromiumHostRows: QualifiedRow[] = [
@@ -179,7 +192,9 @@ export const LANES: readonly Lane[] = [
         name: 'Chromium / WebGPU Core',
         preflight: 'chromium-webgpu',
         requires: ['webgpu-device'],
-        timeoutMinutes: 15,
+        // A typical runner needs about 12 minutes; slower runners take up to
+        // 1.4 times as long for every file alike.
+        timeoutMinutes: 20,
         env: webgpuEnv,
         xvfb: true,
         command: `node scripts/ci/affected-run.ts --project=browser-webgpu ${junit('webgpu')}`,
@@ -198,7 +213,42 @@ export const LANES: readonly Lane[] = [
     local: 'browser',
     junit: true,
     affectedProjects: ['browser-webgpu', 'browser-webgpu-media'],
-    timeoutMinutes: 30,
+    // Core and Media retain independent row deadlines inside the existing job cap.
+    timeoutMinutes: 35,
+  },
+  {
+    id: 'lighting-visual',
+    stage: 'test',
+    when: 'browserWebgl2',
+    run: 'pnpm test:browser:webgl:lighting-visual && pnpm test:browser:webgpu:lighting-visual',
+    ciRun: rows(
+      webgl2LightingVisualRow,
+      {
+        name: 'Chromium / WebGPU Lighting Visual',
+        preflight: 'chromium-webgpu',
+        requires: ['webgpu-device'],
+        timeoutMinutes: 6,
+        env: webgpuEnv,
+        xvfb: true,
+        command: `node scripts/ci/affected-run.ts --project=browser-webgpu-lighting-visual ${junit('webgpu-lighting-visual')}`,
+      },
+      {
+        name: 'Chromium / WebGPU Radiance Visual',
+        preflight: 'chromium-webgpu',
+        requires: ['webgpu-device'],
+        timeoutMinutes: 6,
+        env: webgpuEnv,
+        xvfb: true,
+        command: `node scripts/ci/affected-run.ts --project=browser-webgpu-radiance-visual ${junit('webgpu-radiance-visual')}`,
+      },
+    ),
+    browser: 'chromium',
+    local: 'browser',
+    junit: true,
+    affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
+    // Each of the three supervised recordings can use its six-minute bound.
+    // Leave room for setup and receipt collection before the job deadline.
+    timeoutMinutes: 20,
   },
   {
     id: 'firefox',
@@ -263,6 +313,27 @@ export const LANES: readonly Lane[] = [
     timeoutMinutes: 30,
   },
   {
+    id: 'firefox-workloads',
+    stage: 'test',
+    when: 'browserFirefox',
+    run: 'pnpm test:browser:webgl:firefox:workloads',
+    ciRun: rows({
+      name: 'Firefox / WebGL2 Workloads',
+      preflight: 'firefox-webgl2',
+      requires: ['webgl2'],
+      timeoutMinutes: 8,
+      env: `EXOJS_FIREFOX_CI_HEADED=1 ${firefoxEnv}`,
+      xvfb: true,
+      command: `node scripts/ci/affected-run.ts --project=browser-webgl-firefox-workloads ${junit('firefox-workloads')}`,
+    }),
+    browser: 'firefox',
+    apt: ['pulseaudio', 'pulseaudio-utils'],
+    local: 'browser',
+    ciOnly: true,
+    junit: true,
+    affectedProjects: ['browser-webgl-firefox-workloads'],
+  },
+  {
     id: 'audio',
     stage: 'test',
     when: 'browserAudio',
@@ -316,14 +387,19 @@ export const LANES: readonly Lane[] = [
     // The external consumer installs the packed tarballs into a project outside
     // the repository, so a public API or runtime change is proven against what
     // npm would ship, not only against the source tree.
-    run: 'pnpm size && pnpm size:summary && pnpm verify:exports && pnpm verify:declaration-imports && pnpm verify:declaration-semantics && pnpm verify:lockstep && pnpm verify:release-matrix && pnpm verify:publish && pnpm verify:external-consumers',
+    run: 'pnpm size && pnpm size:summary && pnpm verify:exports && pnpm verify:declaration-imports && pnpm verify:declaration-semantics && node --import tsx scripts/verify-package-surface.ts && pnpm verify:lockstep && pnpm verify:release-matrix && pnpm verify:publish && pnpm verify:external-consumers',
     dist: true,
   },
   {
     id: 'release',
     stage: 'verify',
     when: 'releaseDryRun',
-    run: 'pnpm release:prepare --build --skip-zip',
+    // Packs the build job's dist rather than building it a second time; the
+    // Release workflow and `release:preflight` still run the release build
+    // itself. The projection check reports what the next patch and minor cut
+    // would write and require.
+    run: 'pnpm release:prepare --skip-zip && pnpm release:plan --check',
+    dist: true,
     pullRequestOnly: true,
     minimumOutput: 'normal',
   },
@@ -425,20 +501,6 @@ const COVERAGE_BRANCHES = new Set(['main', 'next']);
 /** Branches whose pushes publish a site channel; see `scripts/pages/site-channel.ts`. */
 const CHANNEL_BRANCHES = new Set(['main', 'next']);
 
-const ALL_AREAS: LaneAreas = {
-  engine: true,
-  site: true,
-  audioFx: true,
-  tilemapWorker: true,
-  exampleCatalog: true,
-  benchStructural: true,
-  release: true,
-  guides: true,
-  siteData: true,
-  createExoApp: true,
-  authoredMapFixture: true,
-};
-
 const toEntry = (lane: Lane, coverage: boolean, affectedMode: MatrixEntry['affectedMode']): MatrixEntry => ({
   id: lane.id,
   run: (coverage && lane.coverageRun) || lane.ciRun || lane.run,
@@ -466,7 +528,8 @@ export const selectLanes = (effective: EffectiveLanes, isPullRequest: boolean): 
 export const planCi = ({ eventName, changedFiles, refName, fullQualification = false, affectedShadow = false }: PlanInput): CiPlan => {
   const isPullRequest = eventName === 'pull_request';
   const isSelectivePush = eventName === 'push' && changedFiles.length > 0;
-  const areas = !fullQualification && (isPullRequest || isSelectivePush) ? selectAreas(changedFiles) : ALL_AREAS;
+  const areas =
+    !fullQualification && ((isPullRequest && changedFiles.length > 0) || isSelectivePush) ? selectAreas(changedFiles) : ALL_AREAS;
   const effective = effectiveLanes(areas);
   const coverage = fullQualification || (eventName === 'push' && COVERAGE_BRANCHES.has(refName));
   const affectedMode = isPullRequest && !fullQualification && !coverage ? (affectedShadow ? 'shadow' : 'enforce') : '';
@@ -545,6 +608,37 @@ const main = (): void => {
 
   const { areas, gates, test, verify, smokeMatrix, ...flags } = plan;
   process.stderr.write(`plan: ${JSON.stringify({ areas, lanes: [...gates, ...test, ...verify].map(entry => entry.id), ...flags })}\n`);
+  const summary = process.env['GITHUB_STEP_SUMMARY'];
+
+  if (summary) {
+    const reasons = parseChangedFiles(changedFiles).map(fullValidationReason).filter(Boolean);
+    const escape = (text: string): string =>
+      text
+        .replaceAll('|', '\\|')
+        .replaceAll('`', "'")
+        .replace(/[\r\n]/g, ' ');
+    const selected = new Set([...gates, ...test, ...verify].map(lane => lane.id));
+    const rows = LANES.map(
+      lane =>
+        `| ${lane.id} | ${selected.has(lane.id) ? 'run' : 'skip'} | ${lane.when === 'always' ? 'always required' : lane.when} | \`${escape(lane.run)}\` |`,
+    );
+    appendFileSync(
+      summary,
+      [
+        '## Validation plan',
+        '',
+        `Source: \`${process.env['GITHUB_SHA'] ?? 'local'}\`. ${plan.fullQualification ? 'Full qualification explicitly requested.' : 'Conservative changed-input selection; unknown inputs retain full coverage.'}`,
+        ...reasons.slice(0, 20).map(reason => `- ${escape(reason!)}`),
+        '',
+        '| Lane | Decision | Selection rule | Local reproduction |',
+        '| --- | --- | --- | --- |',
+        ...rows,
+        '',
+        `Build: ${plan.build}; site: ${plan.site}; smoke: ${plan.smoke}; coverage: ${plan.coverage}.`,
+        '',
+      ].join('\n'),
+    );
+  }
 
   const lines = [
     `gates=${JSON.stringify(gates)}`,

@@ -34,7 +34,7 @@ This complete program uses `TextInput`, `Button`, `Label`, and `Stack`. Pointer 
 
 <SourceSnippet source="examples/guides/ui-and-widgets/name-form.ts" region="name-form" language="ts" title="A mounted form with shared submit validation" />
 
-Click or tab into the canvas. Tab/Shift-Tab and the built-in D-pad navigation move focus; this form adds South only when the Save button is focused and effectively enabled. It does not synthesize Enter globally. The scene owns the widgets and the input registration, so they clean up together. The text field uses the DOM editing/IME bridge rather than gameplay key-to-character conversion.
+Click or tab into the canvas. This menu explicitly claims Tab with `this.inputs.onTrigger(Keyboard.Tab)`, so Tab/Shift-Tab traverse its widgets instead of moving browser focus outside the canvas. D-pad navigation is built in; this form adds South only when the Save button is focused and effectively enabled. It does not synthesize Enter globally. The scene owns the widgets and input registrations, so they clean up together. The text field uses the DOM editing/IME bridge rather than gameplay key-to-character conversion.
 
 This is a dedicated menu scene with no competing gameplay ActionMap. In an in-game dialog, combine an interaction scope with the game's input-scope/pause policy: focused widgets do not erase an action that has already been sampled. See [Keyboard and actions](/ExoJS/en/guide/input/keyboard-and-actions/) and [Pause menus](/ExoJS/en/guide/recipes/pause-menu/).
 

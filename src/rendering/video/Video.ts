@@ -414,27 +414,59 @@ export class Video extends Sprite {
       return;
     }
 
-    super.destroy();
-    this.stop();
+    let errors: unknown[] | undefined;
+
+    try {
+      super.destroy();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
+
+    try {
+      this.stop();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
+
     this._videoElement.removeEventListener('error', this._onErrorHandler);
 
     // Always release the texture allocated by this Video, even if a caller
     // replaced Sprite.texture. A replacement remains caller-owned.
     this._ownedTexture.frameSource.onFrame.remove(this._onFrameHandler);
-    this._ownedTexture.destroy();
+
+    try {
+      this._ownedTexture.destroy();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
 
     onAudioContextReady.remove(this._onAudioContextReady);
 
     if (this._audioSetup) {
-      this._audioSetup.sourceNode.disconnect();
-      this._audioSetup.gainNode.disconnect();
+      const audioSetup = this._audioSetup;
       this._audioSetup = null;
+
+      try {
+        audioSetup.sourceNode.disconnect();
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
+
+      try {
+        audioSetup.gainNode.disconnect();
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
     }
 
     this.onStart.destroy();
     this.onStop.destroy();
     this.onError.destroy();
     this._frameScratch.destroy();
+
+    if (errors !== undefined) {
+      throw errors[0];
+    }
   }
 
   private readonly _onPlayStarted = (): void => {

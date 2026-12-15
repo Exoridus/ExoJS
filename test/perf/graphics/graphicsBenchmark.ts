@@ -2,7 +2,9 @@ import { commands } from 'vitest/browser';
 
 import { Color } from '#core/Color';
 import type { Container } from '#rendering/Container';
+import { Mesh } from '#rendering/mesh/Mesh';
 import { Graphics } from '#rendering/primitives/Graphics';
+import { DataTexture } from '#rendering/texture/DataTexture';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { TextureFormat } from '#rendering/types';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
@@ -10,6 +12,7 @@ import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import type { SamplingProfileNode } from '../webgpu/heapSamplingCommands';
 import type { GraphicsBenchmarkOptions, GraphicsHeapUsage } from './benchmarkCommands';
+import { assertNativeGraphicsAdapter, graphicsBrowserArguments } from './browserProfile';
 import { type GraphicsBufferTrafficCounts, graphicsBufferTrafficDelta, observeGraphicsBufferTraffic } from './bufferTrafficCounters';
 import { type GraphicsCompilationCounts, observeGraphicsCompilations } from './compilationCounters';
 import { type GraphicsGeometryWorkCounts, graphicsGeometryWorkDelta, observeGraphicsGeometryWork } from './geometryWorkCounters';
@@ -112,6 +115,10 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
   let snapshot: ((source: Graphics) => Container) | null = null;
 
   if (options.representation === 'compiled-snapshot') {
+    if (workload.mode === 'texture') {
+      throw new Error('Texture-region diagnostics require the native mesh representation.');
+    }
+
     const moduleUrl = '/src/rendering/primitives/CompiledGraphics.ts';
     const module = (await import(/* @vite-ignore */ moduleUrl)) as { CompiledGraphics: new (source: Graphics) => Container };
     snapshot = source => new module.CompiledGraphics(source);
@@ -122,6 +129,7 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
     throw new Error('Graphics benchmark backend creation failed', { cause: error });
   });
   const backendInitializationMs = performance.now() - backendStarted;
+  let backendDestroyed = false;
   let restoreCompilations = (): void => {};
   let restoreBufferTraffic = (): void => {};
   let restorePackCache = (): void => {};
@@ -160,6 +168,10 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
           };
         })();
 
+    if (options.browserProfile === 'native') {
+      assertNativeGraphicsAdapter(identity);
+    }
+
     if (gpu) {
       try {
         await backend.device.queue.onSubmittedWorkDone();
@@ -175,7 +187,22 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
     backend.setRenderTarget(target);
     const constructionStarted = performance.now();
     const graphics = new Graphics();
-    paint(graphics, workload);
+    const regionTexture = workload.mode === 'texture' ? new DataTexture({ width: 1024, height: 1024, format: TextureFormat.Rgba8 }) : null;
+
+    if (regionTexture === null) {
+      paint(graphics, workload);
+    } else {
+      regionTexture.buffer.fill(255);
+      graphics.addChild(
+        new Mesh({
+          vertices: new Float32Array([16, 16, 496, 16, 496, 496, 16, 496]),
+          indices: new Uint16Array([0, 1, 2, 0, 2, 3]),
+          uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
+          texture: regionTexture,
+        }),
+      );
+    }
+
     const constructionMs = performance.now() - constructionStarted;
     const geometryWork = observeGraphicsGeometryWork(graphics);
     let root: Container = graphics;
@@ -208,8 +235,10 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
 
           backend.setRenderTarget(null);
           target.destroy();
+          regionTexture?.destroy();
         } finally {
           try {
+            backendDestroyed = true;
             backend.destroy();
           } finally {
             geometryWork.restore();
@@ -244,6 +273,18 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
         authoredShapeCount++;
       } else if (workload.mode === 'transform') {
         root.setPosition(Math.sin(index * 0.07) * 2, Math.cos(index * 0.09) * 2);
+      } else if (regionTexture !== null) {
+        const edge = workload.textureRegion!;
+        const x = 1 + ((index * 13) % (1023 - edge));
+        const y = 1 + ((index * 7) % (1023 - edge));
+        const bytes = regionTexture.buffer;
+        const value = (bytes[(y * 1024 + x) * 4]! + 1) & 255;
+
+        for (let row = y; row < y + edge; row++) {
+          bytes.fill(value, (row * 1024 + x) * 4, (row * 1024 + x + edge) * 4);
+        }
+
+        regionTexture.commitRect(x, y, edge, edge);
       }
 
       if (snapshot !== null && (workload.mode === 'redraw' || workload.mode === 'append')) {
@@ -426,6 +467,7 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
         developmentChecks: __DEV__,
         workloadDefinition: workload,
         browser: navigator.userAgent,
+        browserArguments: graphicsBrowserArguments(name, options.browserProfile),
         adapter: identity,
         target: {
           kind: 'offscreen-render-texture',
@@ -518,7 +560,13 @@ export const runGraphicsBenchmark = async (name: 'webgl2' | 'webgpu', createBack
       try {
         restoreBufferTraffic();
       } finally {
-        restoreCompilations();
+        try {
+          restoreCompilations();
+        } finally {
+          if (!backendDestroyed) {
+            backend.destroy();
+          }
+        }
       }
     }
   }

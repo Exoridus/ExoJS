@@ -1,11 +1,18 @@
 import { LightmapBackend } from './backends/LightmapBackend';
+import type { DensityMedium } from './DensityMedium';
+import type { FieldEmission } from './FieldEmission';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
 import { Lighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
 import { TransmissionOccluderField } from './occluders/TransmissionOccluderField';
 
 /** Construction options for {@link LightmapLighting}. */
-export type LightmapLightingOptions = FrameLightingOptions;
+export interface LightmapLightingOptions extends FrameLightingOptions {
+  /** Borrowed world-space density that attenuates direct light from every light type. */
+  readonly densityMedium?: DensityMedium;
+  /** Borrowed scalar field whose values emit light into the lightmap. */
+  readonly fieldEmission?: FieldEmission;
+}
 
 /**
  * Lighting accumulated into a target of its own and multiplied onto the frame.
@@ -40,7 +47,12 @@ export class LightmapLighting extends Lighting {
     // Half resolution is the right default for the quads, which PAINT the
     // light field: a falloff is low-frequency and halving the fill is free.
     const settings = frameBackendOptions(options, 0.5);
-    const create = (target: LightingHost): LightmapBackend => new LightmapBackend(settings(target));
+    const create = (target: LightingHost): LightmapBackend =>
+      new LightmapBackend({
+        ...settings(target),
+        densityMedium: options.densityMedium,
+        fieldEmission: options.fieldEmission,
+      });
 
     super(host === null ? create : create(host), host, options, new TransmissionOccluderField());
   }

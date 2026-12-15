@@ -5,6 +5,7 @@ import type { ReadonlyRectangle } from '#math/Rectangle';
 import { affineMat4FloatCount, packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
 import { colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
+import { hookMaterialDispose, releaseDisposeHooks } from '#rendering/material/Material';
 import {
   createRetainedMaterialState,
   isRetainedMaterialState,
@@ -332,11 +333,8 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
   // Custom-material state. Per-material pipelines/bind groups are cached; the
   // current batch's material/base-texture decide when to flush.
   private readonly _customMaterials = new Map<AnySpriteMaterial, CustomSpriteResources>();
-  // Material.onDispose cannot unregister, so the hook is added once per material
-  // and survives reconnects; it resolves resources through _customMaterials.
-  // destroy() drops all hooks while the material stays usable, so the hook
-  // clears its own entry.
-  private readonly _disposeHooked = new WeakSet<AnySpriteMaterial>();
+  /** Dispose subscriptions for cached materials; released with the cache so a shared material never retains this renderer. */
+  private readonly _disposeHooks = new Map<AnySpriteMaterial, () => void>();
   private _customTextureBindGroupLayout: GPUBindGroupLayout | null = null;
   private _currentMaterial: AnySpriteMaterial | null = null;
   // Material uniform buffers a draw already recorded into the currently open
@@ -453,6 +451,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
       usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
     });
     this._device.queue.writeBuffer(this._indexBuffer, 0, quadIndices.buffer, quadIndices.byteOffset, quadIndices.byteLength);
+    this._backend!.accountant.recordBufferUpload(quadIndices.byteLength);
   }
 
   protected onDisconnect(): void {
@@ -468,6 +467,8 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
     }
 
     this._customMaterials.clear();
+
+    releaseDisposeHooks(this._disposeHooks);
     this._pipelines.clear();
     // The persistent stores themselves belong to the backend, which invalidates
     // them on the same event; what dies here is only this renderer's device-
@@ -691,6 +692,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
     if (uniformDirty) {
       device.queue.writeBuffer(store.uniformBuffer!, 0, store.uniformData.buffer, store.uniformData.byteOffset, persistentUniformBytes);
+      this._backend!.accountant.recordBufferUpload(persistentUniformBytes);
       store.uniformWritten = true;
     }
 
@@ -1009,6 +1011,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
         this._projectionData.byteOffset,
         this._projectionData.byteLength,
       );
+      this._backend!.accountant.recordBufferUpload(this._projectionData.byteLength);
     }
 
     const scissor = backend.getScissorRect();
@@ -1080,6 +1083,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
       const pass = active.pass;
 
       device.queue.writeBuffer(instanceBuffer, offset, this._instanceData, 0, batchBytes);
+      this._backend!.accountant.recordBufferUpload(batchBytes);
 
       // Resolve the shared transform storage buffer (rows uploaded up to the
       // max nodeIndex referenced by this batch) and bind it alongside the
@@ -1422,7 +1426,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
           this._instanceArena.resetPass();
         }
 
-        applyUserUniformUpload(material, customResources, device);
+        this._backend!.accountant.recordBufferUpload(applyUserUniformUpload(material, customResources, device));
         customResources.replayBindGroup = this._getUserBindGroup(material, customResources, backend, device);
         customResources.replayEpoch = backend.renderPlanEpoch;
       }
@@ -1469,6 +1473,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
       bundle.uboViewUpdateId = view.updateId;
       bundle.uboWritten = true;
       device.queue.writeBuffer(bundle.uniformBuffer!, 0, bundle.uboData.buffer, bundle.uboData.byteOffset, retainedGroupUniformBytes);
+      this._backend!.accountant.recordBufferUpload(retainedGroupUniformBytes);
     }
 
     const active = coordinator.acquirePass();
@@ -1991,7 +1996,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
   ): void {
     // Planned before the pass was settled; the write only happens when the
     // material's values actually changed since its last upload.
-    applyUserUniformUpload(material, resources, device);
+    this._backend!.accountant.recordBufferUpload(applyUserUniformUpload(material, resources, device));
 
     const pipeline = this._getOrCreateCustomPipeline(resources, this._currentBlendMode!, backend.renderTargetFormats, stencil, device);
 
@@ -2051,19 +2056,14 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
     this._customMaterials.set(material, resources);
 
-    if (!this._disposeHooked.has(material)) {
-      this._disposeHooked.add(material);
-      material.onDispose(() => {
-        this._disposeHooked.delete(material);
+    hookMaterialDispose(this._disposeHooks, material, () => {
+      const stored = this._customMaterials.get(material);
 
-        const stored = this._customMaterials.get(material);
-
-        if (stored !== undefined) {
-          this._customMaterials.delete(material);
-          this._releaseCustomResources(stored);
-        }
-      });
-    }
+      if (stored !== undefined) {
+        this._customMaterials.delete(material);
+        this._releaseCustomResources(stored);
+      }
+    });
 
     return resources;
   }

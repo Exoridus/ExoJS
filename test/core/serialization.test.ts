@@ -170,15 +170,15 @@ describe('serialization — common fields round-trip', () => {
       rotation: 45,
       scaleX: 2,
       scaleY: 3,
-      skewX: 10,
+      shearX: 10,
       originX: 4,
       originY: 5,
       visible: false,
       zIndex: 7,
       cullable: false,
     });
-    // skewY defaulted to 0 → omitted.
-    expect(data.skewY).toBeUndefined();
+    // Default shearY is omitted.
+    expect(data.shearY).toBeUndefined();
 
     const restored = deserializeTree(data) as Container;
 
@@ -393,7 +393,7 @@ describe('serialization — default-registry reset', () => {
 
 describe('serialization — errors & version', () => {
   it('stamps the current version on a serialized scene shape', () => {
-    expect(SERIALIZATION_VERSION).toBe(4);
+    expect(SERIALIZATION_VERSION).toBe(5);
   });
 
   it('throws on an unknown type during deserialize', () => {

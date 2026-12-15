@@ -1,12 +1,14 @@
 import type { AssetOwner } from '#assets/ApplicationAssets';
 import type { Application } from '#core/Application';
-import type { ComponentClass } from '#core/Component';
+import type { ComponentToken } from '#core/Component';
+import type { ComponentRoot } from '#core/ComponentNode';
 import type { ComponentQuery } from '#core/ComponentQuery';
+import type { ComponentRuntime } from '#core/ComponentRuntime';
 import { DestroyScope } from '#core/DestroyScope';
 import { destroyFailedRead } from '#core/serialization/deserializeOwnership';
 import { deserializeSceneInto, migrate, serializeSceneTrees } from '#core/serialization/serialize';
 import type { DeserializeOptions, SerializedScene, SerializeOptions } from '#core/serialization/types';
-import { Signal } from '#core/Signal';
+import { Signal, type SignalSubscription } from '#core/Signal';
 import type { SystemRegistry } from '#core/SystemRegistry';
 import type { Destroyable, Synchronous } from '#core/types';
 import type { Seconds } from '#core/units';
@@ -123,6 +125,7 @@ export class Scene<Data = void, AppLike extends ApplicationLike = Application> {
   public readonly onResume = new Signal();
 
   private _scope: SceneScope<Data> | null = null;
+  declare private _componentRoots: Map<ComponentRoot, SignalSubscription> | undefined;
   private readonly _destroyScope = new DestroyScope();
   private readonly _lifecycle = new AbortController();
 
@@ -340,6 +343,89 @@ export class Scene<Data = void, AppLike extends ApplicationLike = Application> {
     return this._destroyScope.track(item);
   }
 
+  /**
+   * Attach a caller-owned component tree to this scene's existing component
+   * runtime. The tree keeps its dimensional hierarchy and is not rendered by
+   * this operation. Components participate in normal scene queries and frame
+   * scheduling. The root must have no parent or other scene owner.
+   *
+   * Scene teardown detaches the tree; it does not destroy it. Pair this with
+   * `this.track(root)` when the scene should own its destruction as well.
+   */
+  public attachComponentRoot<T extends ComponentRoot>(root: T): T {
+    if (this._destroyScope.destroyed || root.destroyed || root.parent !== null) {
+      throw new Error('Scene.attachComponentRoot() requires a live scene and an unparented live root.');
+    }
+
+    if (this._componentRoots?.has(root) === true) {
+      return root;
+    }
+
+    if (root._componentAnchor() !== null) {
+      throw new Error('The component root already belongs to a scene; detach it before moving it.');
+    }
+
+    const subscription = root.onDestroy.subscribe(() => this.detachComponentRoot(root));
+    this._componentRoots ??= new Map();
+    this._componentRoots.set(root, subscription);
+    root._setComponentAnchor({ componentRuntime: create => this._scope?.componentRuntime(create) ?? null });
+
+    if (root._componentNodes > 0) {
+      const runtime = this._scope?.componentRuntime(false);
+
+      if (runtime != null) {
+        runtime.attachSubtree(root);
+      } else {
+        this._scope?.componentRuntime(true);
+      }
+    }
+
+    return root;
+  }
+
+  /** Remove a borrowed tree from scene queries and component scheduling. Does not destroy its nodes. */
+  public detachComponentRoot(root: ComponentRoot): void {
+    const roots = this._componentRoots;
+    const subscription = roots?.get(root);
+
+    if (roots === undefined || subscription === undefined) {
+      return;
+    }
+
+    const runtime = root._componentRuntime(false);
+    roots.delete(root);
+
+    if (roots.size === 0) {
+      this._componentRoots = undefined;
+    }
+
+    subscription();
+    root._setComponentAnchor(null);
+    runtime?.detachSubtree(root);
+  }
+
+  /** Whether a borrowed tree already carries components before activation. @internal */
+  public _hasAttachedComponents(): boolean {
+    if (this._componentRoots !== undefined) {
+      for (const root of this._componentRoots.keys()) {
+        if (root._componentNodes > 0) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  /** Publish borrowed roots to the scene's single shared component runtime. @internal */
+  public _attachComponentRoots(runtime: ComponentRuntime): void {
+    if (this._componentRoots !== undefined) {
+      for (const root of this._componentRoots.keys()) {
+        runtime.attachSubtree(root);
+      }
+    }
+  }
+
   private _ui: UIRoot | null = null;
   private _pendingUI: UIRoot | null = null;
 
@@ -385,7 +471,7 @@ export class Scene<Data = void, AppLike extends ApplicationLike = Application> {
    * });
    * ```
    */
-  public query<T extends readonly [ComponentClass, ...ComponentClass[]]>(...types: T): ComponentQuery<T> {
+  public query<T extends readonly [ComponentToken, ...ComponentToken[]]>(...types: T): ComponentQuery<T> {
     if (types.length === 0) {
       throw new Error('Scene.query() needs at least one component class.');
     }
@@ -670,6 +756,16 @@ export class Scene<Data = void, AppLike extends ApplicationLike = Application> {
     this.onSuspend.destroy();
     this.onPause.destroy();
     this.onResume.destroy();
+
+    if (this._componentRoots !== undefined) {
+      for (const root of this._componentRoots.keys()) {
+        try {
+          this.detachComponentRoot(root);
+        } catch (error) {
+          (failures ??= []).push(error);
+        }
+      }
+    }
 
     try {
       this._root.destroy();

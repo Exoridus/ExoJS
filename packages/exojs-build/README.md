@@ -161,7 +161,7 @@ The text is inlined into the bundle, so nothing is fetched at runtime.
 
 Only a bare import is claimed. `./effect.frag?raw`, `?url` and any other query are left to the bundler, so Vite's asset handling keeps working next to this plugin.
 
-Under `minify` the emitted text loses its comments and layout whitespace and nothing else - no identifier is renamed, no expression rewritten, no statement reordered, and every line that still has content keeps its own line, which is what keeps `#version` and the other preprocessor directives valid. This is not a shader optimizer and there is deliberately no option that would make it one: the driver already has one, and it is the only one that knows the target GPU.
+Under `minify` the emitted text loses its comments and layout whitespace and nothing else. Layout whitespace includes a space beside punctuation (`a = f(x, y);` ships as `a=f(x,y);`), except between two operator characters and on preprocessor lines, so code that searches shader text at runtime must not depend on spacing. No identifier is renamed, no expression rewritten, no statement reordered, and every line that still has content keeps its own line, which is what keeps `#version` and the other preprocessor directives valid. This is not a shader optimizer and there is deliberately no option that would make it one: the driver already has one, and it is the only one that knows the target GPU.
 
 ## Typed AudioWorklet
 

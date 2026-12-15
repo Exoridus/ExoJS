@@ -1,4 +1,6 @@
+import { Size } from '#math/Size';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
+import { View } from '#rendering/View';
 
 describe('RenderTexture dev assertions', () => {
   test('throws when width is zero', () => {
@@ -36,6 +38,44 @@ describe('RenderTexture dev assertions', () => {
 });
 
 describe('RenderTexture default view', () => {
+  test('inherited resize and size setters invalidate color/depth storage and update the owned default view', () => {
+    const target = new RenderTexture(64, 64, { depth: true });
+    let version = target.textureVersion;
+
+    const check = (width: number, height: number) => {
+      expect(target.textureVersion).toBe(version + 1);
+      version = target.textureVersion;
+      expect([target.width, target.height]).toEqual([width, height]);
+      expect([target.depthTexture?.width, target.depthTexture?.height]).toEqual([width, height]);
+      expect([target.view.size.width, target.view.size.height]).toEqual([width, height]);
+      expect([target.view.center.x, target.view.center.y]).toEqual([width / 2, height / 2]);
+    };
+
+    target.resize(32, 48);
+    check(32, 48);
+    target.width = 24;
+    check(24, 48);
+    target.height = 12;
+    check(24, 12);
+    target.size = new Size(12, 24);
+    check(12, 24);
+    target.resize(12, 24);
+    expect(target.textureVersion).toBe(version);
+    target.destroy();
+  });
+
+  test('resizing storage preserves the caller-owned view', () => {
+    const target = new RenderTexture(16, 16);
+    const external = new View(2, 3, 4, 5);
+    target.view = external;
+    target.resize(32, 48);
+    expect(target.view).toBe(external);
+    expect([external.center.x, external.center.y, external.size.width, external.size.height]).toEqual([2, 3, 4, 5]);
+    target.destroy();
+    expect(external.destroyed).toBe(false);
+    external.destroy();
+  });
+
   test('a new texture is viewed from its own centre', () => {
     const rt = new RenderTexture(64, 32);
 

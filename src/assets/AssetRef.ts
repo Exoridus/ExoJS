@@ -45,6 +45,7 @@ export class AssetRef<T> {
   private _hasValue = false;
   private _parse: ((raw: unknown) => T) | undefined;
   private _changed?: Signal<[value: T, previous: T | undefined]>;
+  private _pendingRefs: Set<object> | undefined;
 
   /**
    * Without arguments, a ref a loader creates and fills. With a type and a
@@ -74,6 +75,8 @@ export class AssetRef<T> {
       return;
     }
 
+    const resource = typeof type === 'function' && !_isAssetTypeClass(type) ? type : undefined;
+
     if (_isAssetTypeClass(type)) {
       type = _instantiateAssetType(type);
     } else if (!(type instanceof AssetType)) {
@@ -81,7 +84,13 @@ export class AssetRef<T> {
     }
 
     this._loadState.markIdle();
-    _stampMeta(this, options === undefined ? { kind: type.id, src: source, type } : { kind: type.id, src: source, opts: options, type });
+    _stampMeta(this, {
+      kind: type.id,
+      src: source,
+      type,
+      ...(options !== undefined && { opts: options }),
+      ...(resource !== undefined && resource === type._token && { byClass: true }),
+    });
   }
 
   /** Load lifecycle of this ref: `'idle' | 'loading' | 'ready' | 'failed'`. */
@@ -111,7 +120,21 @@ export class AssetRef<T> {
   public get loaded(): Promise<T> {
     // The owner argument is only used to materialize an already-'ready'
     // promise, in which case _value is guaranteed to be set.
-    return this._loadState.loaded(this._value as T);
+    const promise = this._loadState.loaded(this._value as T);
+    this._pendingRefs?.add(this);
+
+    return promise;
+  }
+
+  /** @internal - a native await can outlive the ref and the promise returned by its getter. */
+  public _retainPendingLoad(refs: Set<object>): void {
+    if (this.state === 'loading' || this.state === 'idle') {
+      this._pendingRefs = refs;
+
+      if (this._loadState.hasPendingPromise) {
+        refs.add(this);
+      }
+    }
   }
 
   /** Observe accepted explicit reloads. A failed candidate leaves this ref unchanged. */
@@ -131,6 +154,7 @@ export class AssetRef<T> {
     this._hasValue = true;
     this._loadState.begin();
     this._loadState.settle(value);
+    this._releasePendingLoad();
 
     return previous;
   }
@@ -173,11 +197,18 @@ export class AssetRef<T> {
     this._value = value;
     this._hasValue = true;
     this._loadState.settle(value);
+    this._releasePendingLoad();
   }
 
   /** @internal */
   public _fail(error: Error): void {
     this._loadState.fail(error);
+    this._releasePendingLoad();
+  }
+
+  private _releasePendingLoad(): void {
+    this._pendingRefs?.delete(this);
+    this._pendingRefs = undefined;
   }
 
   /** @internal - re-arm for a retry. */

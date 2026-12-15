@@ -100,3 +100,6 @@ export const isParticles = (spec: ArchetypeSpec): boolean => spec.particles !== 
 
 /** Whether the archetype simulates its particles rather than only drawing them. */
 export const isParticleLifecycle = (spec: ArchetypeSpec): boolean => spec.particles === 'lifecycle';
+
+/** Whether an archetype simulates its particles in a device-owned WebGPU population. */
+export const isDeviceParticles = (spec: ArchetypeSpec): boolean => spec.deviceParticles === true;

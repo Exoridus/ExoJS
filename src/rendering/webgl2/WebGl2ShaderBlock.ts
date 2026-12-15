@@ -61,6 +61,9 @@ export class WebGl2ShaderBlock {
 
     gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniformBuffer);
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this._blockData);
+    // Native extension passes and other reflected blocks may replace the same
+    // indexed binding. Uploading the generic target alone does not restore it.
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, this.binding, this._uniformBuffer);
   }
 
   public destroy(): void {

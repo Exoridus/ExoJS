@@ -31,6 +31,7 @@ Without batch recording, a retained subtree can still replay its entries and sub
 
 - `disconnect()` must be repeatable. A later `connect` rebuilds that connection's resources.
 - On loss and restoration, the registry disconnects and reconnects renderers. Drop connection-owned handles in `disconnect()` and re-create them in `connect()`.
+- `material.onDispose(callback)` returns a function that removes the callback. Call it when you drop your cached state for that material in `disconnect()` or `destroy()`, so a material shared with other applications never keeps your renderer alive.
 - A renderer that was never connected must draw nothing rather than throw.
 - `destroy()`, where you have one, runs after `disconnect()` and must be safe twice.
 - Flushing when nothing was recorded must issue no GPU work.
@@ -89,6 +90,24 @@ Target, view, clear, the scissor stack and the stencil-clip stack belong to the 
 - Treat it as optional. Generic orchestration falls back to an inline target and view save-restore when a backend has none, and your renderer has to tolerate its absence the same way.
 - Pushes and pops are stacks, and every `beginPass` needs its `endPass`. Use `withChildPass` where you can: it restores the previous target and view even if the body throws.
 - Leave the coordinator as you found it. Ending a pass the engine opened, or leaving one of yours open, corrupts the frame for everything drawn after you.
+
+## Native drawing and depth ownership
+
+Both native backends expose `flushPending()` to submit queued renderer work before an extension reads or changes a shared resource. It preserves the frame timing window and does not wait for GPU completion. Use it at a real resource or pipeline boundary; calling it after every object defeats batching.
+
+A native WebGL2 pass uses `backend.withNativeState(body, textureUnitCount)`. The synchronous callback receives the existing WebGL2 context. The backend flushes preceding draws, and restores the selected render target, viewport, clipping and painter depth state even when the callback throws. Shader and vertex bindings are invalidated. Declare the number of texture units the callback can touch, starting at unit zero, to bound cleanup; omitting the count clears every available unit. Native scopes cannot nest. The callback owns its own GPU objects and must not mutate engine-owned objects, framebuffer attachments or draw-buffer configuration.
+
+For WebGPU, `backend.passCoordinator.withDepthWrites(body)` opens an explicit depth scope and restores an outer scope on return or throw. Acquire the pass inside the callback and use a pipeline with compatible depth/stencil state. The target must own depth (`target.hasDepth`); `depthWritesActive` reports the effective attachment contract. Lower-level `beginDepthWrites()` and `endDepthWrites()` retain nested ownership, with the final end closing the depth pass. Pair them in `try`/`finally` and flush queued backend work before entering. Ordinary 2D pipelines continue to use passes without a writable depth aspect.
+
+Depth targets clear to the far plane even when the pass contains no depth-writing draws. `depth: true` exposes a single-sample depth texture; `depth: 'attachment'` provides depth testing and writing with the color target's supported MSAA count, without a sampleable depth texture. Sample depth in a later pass targeting a different attachment. WebGL2 removes lingering color and depth sampler bindings before rebinding their owner as a destination.
+
+## Extension resource accounting and texture observation
+
+Use `backend.resourceAccounting` for resources allocated by an extension on the native device. Its `GpuResourceAccounting` contract exposes `allocate(bytes)`, `free(bytes)`, `reallocate(previousBytes, nextBytes)`, `recordBufferUpload(bytes)` and `recordTextureUpload(bytes)`, plus `liveBytes`. Account the storage the extension owns, including alignment and sample counts, and pair it with frees during resize, disconnect and destruction. Managed textures and backend-owned buffers are already counted. These values estimate owned storage and submitted transfer bytes; they are not physical VRAM queries or GPU execution timings. Allocating an empty render texture increases storage without inventing a CPU-to-GPU texture transfer.
+
+`observeTextureChanges(observer, texture)` accepts the dimension-neutral `TextureChangeObserver` interface. It borrows the texture and returns a disposer. The observer supplies `destroyed`, `invalidateCache()` and the explicitly documented SDK callback `_invalidateTexturePixels()`. Size or payload changes invalidate cached content; unchanged-dimension pixel refreshes use the pixel callback. Dispose on texture reassignment or consumer destruction. The existing `RenderNode` calls use the same path and incur no adapter allocation.
+
+Native color shaders resolve `shouldForceOpaqueTextureSample(texture)` alongside `shouldPremultiplyTextureSample(texture)`. Apply `forceOpaqueSampleAlpha` before alpha association, and suppress premultiplication when opaque alpha is forced. This preserves opaque RGB BC1 when WebGPU uses RGBA BC1 storage, while retaining punchthrough coverage for RGBA BC1. WebGL2 has native RGB block storage and does not need the override.
 
 ## Seam 5 — transform storage
 

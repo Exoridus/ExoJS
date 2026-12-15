@@ -7,8 +7,8 @@ import { Collider } from '../src/Collider';
 import { BoxShape, PhysicsBody, PhysicsWorld } from '../src/index';
 
 interface FakeNode {
-  skewX: number;
-  skewY: number;
+  shearX: number;
+  shearY: number;
   x: number;
   y: number;
   rotation: number;
@@ -16,9 +16,9 @@ interface FakeNode {
   setRotation(degrees: number): FakeNode;
 }
 
-const fakeNode = (skewX = 0, skewY = 0): FakeNode => ({
-  skewX,
-  skewY,
+const fakeNode = (shearX = 0, shearY = 0): FakeNode => ({
+  shearX,
+  shearY,
   x: 0,
   y: 0,
   rotation: 0,
@@ -180,7 +180,7 @@ describe('SceneNode binding', () => {
     node.destroy();
   });
 
-  it('rejects binding a node with non-zero skew', () => {
+  it('rejects binding a node with non-zero shear', () => {
     const world = new PhysicsWorld();
     const body = world.add(new PhysicsBody({ type: 'kinematic', position: { x: 0, y: 0 }, colliders: [{ shape: new BoxShape(10, 10) }] }));
 

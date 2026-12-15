@@ -4,6 +4,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (idx >= sim.liveCount) { return; }
 
     let dt = sim.dt;
+    let seedParts = timing[sim.capacity + idx];
+    let seed = u32(seedParts.x) | (u32(seedParts.y) << 16u);
 
     // The reserved rotation lane carries terminal state without replacing the
     // lifetime that modules still need during the final simulation step.

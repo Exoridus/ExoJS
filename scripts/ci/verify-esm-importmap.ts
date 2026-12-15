@@ -44,7 +44,18 @@ const MIME: Readonly<Record<string, string>> = {
   '.d.ts': 'text/plain',
 };
 
-const SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding'] as const;
+const SUBPATHS = [
+  'tilemap',
+  'particles',
+  'audio-fx',
+  'physics',
+  'tilemap-physics',
+  'lighting',
+  'pathfinding',
+  'vfx',
+  'spatial',
+  'spatial/lighting',
+] as const;
 
 const importMap = Object.fromEntries([
   ['@codexo/exojs', '/esm/index.js'],
@@ -69,6 +80,10 @@ const probeScript = `
     report.identity.physicsDebugDraw = debug.PhysicsDebugDraw.prototype instanceof debug.DebugLayer;
     report.identity.tilemapNode = subpaths.tilemap.TileMapNode.prototype instanceof core.Container;
     report.identity.particles = subpaths.particles.ParticleSystem.prototype instanceof core.Drawable;
+    const spatialNode = new subpaths.spatial.Node3D();
+    report.identity.spatialSignal = spatialNode.onDestroy instanceof core.Signal;
+    spatialNode.destroy();
+    report.imports.spatialLighting = typeof subpaths['spatial/lighting'].ScreenSpaceLighting === 'function';
 
     // Compiled JSX imports the runtime by its own specifier; the nodes it builds
     // must be the root entry's classes.
@@ -98,7 +113,7 @@ const html = `<!doctype html>
 </html>`;
 
 interface ProbeResult {
-  imports: { root?: boolean };
+  imports: { root?: boolean; spatialLighting?: boolean };
   identity: Record<string, boolean | undefined>;
   worker: Record<string, { status: number; contentType: string }>;
   errors: string[];
@@ -177,6 +192,10 @@ const main = async (): Promise<void> => {
 
     if (!result.imports.root) {
       failures.push('root import did not expose Application');
+    }
+
+    if (!result.imports.spatialLighting) {
+      failures.push('spatial/lighting import did not expose ScreenSpaceLighting');
     }
 
     for (const [name, ok] of Object.entries(result.identity)) {
