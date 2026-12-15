@@ -311,5 +311,78 @@
     "reviewMode": "Independent read-only source/configuration review; no reviewer tests or edits.",
     "rootVerification": "All nine typecheck commands pass. Where the host rejects the tsx CLI Unix socket, the same scripts use node --import tsx. The CLI compiler program also passes with Core dist unavailable while retaining bootstrap-built tooling declarations.",
     "ciGate": "The main required verdict must run on the published correction; the earlier installed workflow pass is a distinct result."
+  },
+  "unsupportedHostGuardReview": {
+    "date": "2026-12-15",
+    "status": "passed",
+    "observedHead": "f0afdd424c9e1058aa534d999cd9f7f07013aad4",
+    "includesWorkingTreeTestChanges": true,
+    "scope": "Independent read-only inspection of two unsupported-host test corrections and their production guard call paths; no production corrections, test execution, gate changes or CI reruns by the reviewer.",
+    "hashMethod": "SHA-256 of sorted repository-relative UTF-8 path, NUL, exact file bytes, NUL for each listed input.",
+    "sha256": "3abd70083e54535b68cca34102351ce37463b80b243117e5dd346fcd602ef54e",
+    "inputs": [
+      {
+        "path": "packages/exojs-build/test/pack-nonce.test.ts",
+        "sha256": "0f3d1ed85a5224534a50c0f5aa9b19bd036f57546abaf239aa47989808ac0e48",
+        "bytes": 7149,
+        "beforeSha256": "1649e96a2ec4011c82c2b97dac6793707f27c8524e005d498b2be9c37454fb64"
+      },
+      {
+        "path": "packages/exojs-cli/test/assets-project.test.ts",
+        "sha256": "d31a81c7512a9b6a91882115d2c330484f7208c245c6628772bb04166bacefc5",
+        "bytes": 9135,
+        "beforeSha256": "f76ea8464166cb6e18228d2306b4fd150c8b656e777d490e15e2540f7e6ff56f"
+      }
+    ],
+    "productionSourceAggregateUnchanged": "5cb2e9221d44c2571768f2926672629903e198bc877be3b3d34c666669a0044f",
+    "qualificationHarnessAggregateUnchanged": "edae55e43cc8d7b7fe6f993f4a6bc8c3f986f25c7d8dd234a7d7e03a92ad407f",
+    "checks": [
+      {
+        "name": "Real unsupported-host guards execute",
+        "result": "passed",
+        "evidence": "The tests call the unmocked FileNonceSequence constructor and runAssetsKeygen with process.platform synchronously set to win32. The constructor rejects before ledger initialization. The CLI reaches that constructor before its first await and returns a rejected promise."
+      },
+      {
+        "name": "Platform restoration precedes asynchronous work",
+        "result": "passed",
+        "evidence": "Both tests restore the complete original property descriptor in finally and assert equality before awaiting anything. Neither is a concurrent test; the current Node project configuration retains worker isolation. No suspended callback runs while the simulated platform value is installed."
+      },
+      {
+        "name": "Filesystem assertions and existing durability coverage remain intact",
+        "result": "passed",
+        "evidence": "The nonce test requires an empty working directory. The CLI test requires the key and ledger paths to remain absent and the entire working directory empty. Existing Linux durability and encrypted-content tests are unchanged; no skip budget, baseline or CI gate is changed."
+      }
+    ],
+    "implementationOwnerVerification": {
+      "namedFiles": 2,
+      "tests": 27,
+      "passed": 27,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "suites": [
+        {
+          "path": "packages/exojs-build/test/pack-nonce.test.ts",
+          "tests": 15
+        },
+        {
+          "path": "packages/exojs-cli/test/assets-project.test.ts",
+          "tests": 12
+        }
+      ],
+      "junitSha256": "4d85a72bf0bf2891069e14d46bbb7441ecc4b3252968b33811aa3ef42b0dd85c",
+      "reviewerEvidence": "Inspected the matching JUnit XML: both corrected guard cases execute and pass, with zero skipped cases in either named suite.",
+      "additionalOwnerReportedChecks": [
+        "Both affected package test typechecks passed.",
+        "Scoped ESLint passed.",
+        "Scoped git diff --check passed."
+      ]
+    },
+    "unresolvedFindings": [],
+    "limits": [
+      "Simulating win32 exercises the early unsupported-host rejection only; it does not qualify Windows filesystem durability.",
+      "The reviewer did not run tests or build artifacts. Focused execution results belong to the implementation owner and were inspected through the hash-bound JUnit report.",
+      "Required exact-head CI and verdict after publication remain separate gates."
+    ]
   }
 }

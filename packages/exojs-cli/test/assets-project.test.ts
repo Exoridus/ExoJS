@@ -185,9 +185,22 @@ describe('ExoPack project commands', () => {
     },
   );
 
-  test.runIf(process.platform !== 'linux')('rejects unsupported nonce durability before creating a key or ledger', async () => {
-    await expect(runAssetsKeygen(['content.key', '--nonce-dir', 'nonce-state'])).rejects.toThrow('requires Linux');
+  test('rejects simulated unsupported nonce durability before creating a key or ledger', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    let keygen: Promise<number>;
+
+    try {
+      // Exercise the real early guard; this does not qualify Windows durability.
+      Object.defineProperty(process, 'platform', { value: 'win32' });
+      keygen = runAssetsKeygen(['content.key', '--nonce-dir', 'nonce-state']);
+    } finally {
+      Object.defineProperty(process, 'platform', descriptor);
+    }
+
+    expect(Object.getOwnPropertyDescriptor(process, 'platform')).toEqual(descriptor);
+    await expect(keygen).rejects.toThrow('requires Linux');
     expect(existsSync(join(work, 'content.key'))).toBe(false);
     expect(existsSync(join(work, 'nonce-state'))).toBe(false);
+    expect(readdirSync(work)).toEqual([]);
   });
 });

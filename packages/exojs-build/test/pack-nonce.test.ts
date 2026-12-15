@@ -25,8 +25,18 @@ afterEach(async () => {
   await rm(work, { recursive: true, force: true });
 });
 
-test.skipIf(process.platform === 'linux')('unsupported native host fails before nonce-ledger mutation', async () => {
-  expect(() => new FileNonceSequence(work, material)).toThrow(/Linux filesystem durability/);
+test('a simulated unsupported host fails before nonce-ledger mutation', async () => {
+  const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
+
+  try {
+    // Exercise the real early guard; this does not qualify Windows durability.
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    expect(() => new FileNonceSequence(work, material)).toThrow(/Linux filesystem durability/);
+  } finally {
+    Object.defineProperty(process, 'platform', descriptor);
+  }
+
+  expect(Object.getOwnPropertyDescriptor(process, 'platform')).toEqual(descriptor);
   expect(await readdir(work)).toEqual([]);
 });
 
