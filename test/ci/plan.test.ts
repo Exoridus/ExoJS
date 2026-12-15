@@ -88,7 +88,7 @@ describe('lane table', () => {
       expect(plan.test.find(lane => lane.id === 'lighting-visual')).toMatchObject({
         browser: 'chromium',
         junit: true,
-        timeoutMinutes: 15,
+        timeoutMinutes: 20,
         affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
       });
     },

@@ -104,7 +104,7 @@ describe('WebGPU Core / Media project split', () => {
     const lane = plan.test.find(entry => entry.id === 'lighting-visual');
     expect(lane).toMatchObject({
       junit: true,
-      timeoutMinutes: 15,
+      timeoutMinutes: 20,
       affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
     });
     expect(lane?.run).toContain(
@@ -145,6 +145,8 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
       "include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts']",
     );
     expect(firefox).toContain('exclude: [...configDefaults.exclude, ...firefoxWebglWorkloads]');
+    const workloads = /const firefoxWebglWorkloads = \[([^\]]+)\]/.exec(config)?.[1];
+    expect(workloads).toContain("'test/rendering/browser/webgl2-lighting-showcases.test.ts'");
     expect(firefox).not.toContain('webglLightingVisualTests');
   });
 
@@ -165,7 +167,7 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     const lane = plan.test.find(entry => entry.id === 'lighting-visual');
     expect(lane).toMatchObject({
       junit: true,
-      timeoutMinutes: 15,
+      timeoutMinutes: 20,
       affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
     });
     expect(lane?.run).toContain('--row "Chromium / WebGL2 Lighting Visual" --preflight chromium-webgl2 --requires webgl2 --timeout 6');

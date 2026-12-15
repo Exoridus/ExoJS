@@ -246,7 +246,9 @@ export const LANES: readonly Lane[] = [
     local: 'browser',
     junit: true,
     affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
-    timeoutMinutes: 15,
+    // Each of the three supervised recordings can use its six-minute bound.
+    // Leave room for setup and receipt collection before the job deadline.
+    timeoutMinutes: 20,
   },
   {
     id: 'firefox',

@@ -230,6 +230,7 @@ const firefoxWebglWorkloads = [
   'test/rendering/browser/webgl2-lightmap.test.ts',
   'test/rendering/browser/webgl2-vfx-fields.test.ts',
   'test/rendering/browser/webgl2-ktx2-basis.test.ts',
+  'test/rendering/browser/webgl2-lighting-showcases.test.ts',
 ];
 
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
