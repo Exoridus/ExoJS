@@ -1,21 +1,8 @@
-import { spawnSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/**
- * Decides whether a release tag may be published without re-running CI: the
- * tagged commit must carry the package.json version, sit on `main`, and have a
- * green `verdict` check run - the required check that only passes when every
- * lane the plan asked for succeeded on the push that brought the commit there.
- *
- * The Release workflow's `trust` job and the pre-push hook's tag path both run
- * this, so what a developer's push accepts is exactly what the workflow
- * accepts. Dependency-free and type-strippable like `lanes.ts`: plain `node`
- * runs it before any install.
- *
- * Usage: node scripts/ci/trust.ts <tag> [--main <ref>]
- *   --main defaults to `origin/main`; the caller fetches it first.
- */
+import { assertPromotableTree } from './build-artifact.ts';
 
 export interface ReleaseTrustRun {
   readonly id: number;
@@ -38,15 +25,15 @@ export interface ReleaseTrustJob {
   readonly conclusion: string | null;
 }
 
-/** Only Actions' exact CI main-push run can authorize a release candidate. */
-export const qualifiedMainRun = (run: ReleaseTrustRun, sha: string, repository: string): boolean =>
+/** Only successful repository CI on an integration branch may supply release artifacts. */
+export const qualifiedIntegrationRun = (run: ReleaseTrustRun, sha: string, repository: string): boolean =>
   Number.isSafeInteger(run?.id) &&
   run.id > 0 &&
   Number.isSafeInteger(run.run_attempt) &&
   run.run_attempt > 0 &&
   run.path === '.github/workflows/ci.yml' &&
-  run.event === 'push' &&
-  run.head_branch === 'main' &&
+  (run.event === 'push' || run.event === 'workflow_dispatch') &&
+  (run.head_branch === 'main' || run.head_branch === 'next') &&
   run.head_sha === sha &&
   run.repository?.full_name === repository &&
   run.head_repository?.full_name === repository &&
@@ -62,99 +49,82 @@ export const qualifiedVerdict = (job: ReleaseTrustJob, run: ReleaseTrustRun): bo
   job.conclusion === 'success';
 
 const main = (): void => {
-  const args = process.argv.slice(2);
-  const tag = args.find(arg => !arg.startsWith('--'));
-  const mainIndex = args.indexOf('--main');
-  const mainRef = mainIndex === -1 ? 'origin/main' : (args[mainIndex + 1] ?? 'origin/main');
+  const [id] = process.argv.slice(2);
+  const repository = process.env['GITHUB_REPOSITORY'];
 
-  const fail: (message: string) => never = message => {
-    process.stdout.write(`${process.env['GITHUB_ACTIONS'] ? '::error::' : '[trust] '}${message}\n`);
-    process.exit(1);
+  if (!id || (id !== '--find-next' && !/^[1-9][0-9]*$/.test(id)) || !repository || !/^[\w.-]+\/[\w.-]+$/.test(repository)) {
+    throw new Error('Pass the successful CI run ID and set GITHUB_REPOSITORY.');
+  }
+
+  const api = <T>(endpoint: string): T => {
+    const result = spawnSync('gh', ['api', `repos/${repository}/actions/${endpoint}`], { encoding: 'utf8' });
+
+    if (result.status !== 0) {
+      throw new Error(result.stderr || `Cannot read GitHub Actions ${endpoint}.`);
+    }
+
+    return JSON.parse(result.stdout) as T;
   };
 
-  const capture = (command: string, commandArgs: readonly string[]): string | null => {
-    const result = spawnSync(command, commandArgs, { encoding: 'utf8' });
+  const qualify = (id: string, branch?: string): ReleaseTrustRun => {
+    const run = api<ReleaseTrustRun>(`runs/${id}`);
 
-    return result.status === 0 ? result.stdout.trim() : null;
+    if (
+      String(run.id) !== id ||
+      !qualifiedIntegrationRun(run, run.head_sha, repository) ||
+      (branch !== undefined && run.head_branch !== branch)
+    ) {
+      throw new Error('Production outputs must come from successful repository CI on main or next.');
+    }
+
+    assertPromotableTree(process.cwd(), run.head_sha, gitRevision(), branch === undefined);
+    const { jobs } = api<{ jobs: ReleaseTrustJob[] }>(`runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
+
+    if (!jobs.some(job => qualifiedVerdict(job, run))) {
+      throw new Error('The selected CI attempt has no successful verdict.');
+    }
+
+    const { artifacts } = api<{ artifacts: Array<{ name: string; expired: boolean; digest?: string }> }>(
+      `runs/${id}/artifacts?per_page=100`,
+    );
+    const retained = (name: string): boolean =>
+      artifacts.some(artifact => artifact.name === name && !artifact.expired && /^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? ''));
+
+    if (!retained('dist') || (run.event === 'workflow_dispatch' && !retained('full-qualification'))) {
+      throw new Error('The selected run has no retained production artifact and required qualification.');
+    }
+
+    return run;
   };
 
-  if (!tag) {
-    fail('usage: node scripts/ci/trust.ts <tag> [--main <ref>]');
-  }
+  if (id === '--find-next') {
+    const { workflow_runs } = api<{ workflow_runs: ReleaseTrustRun[] }>(
+      'workflows/ci.yml/runs?branch=next&event=push&status=success&per_page=12',
+    );
 
-  const sha = capture('git', ['rev-parse', `${tag}^{commit}`]);
+    for (const candidate of workflow_runs) {
+      try {
+        const run = qualify(String(candidate.id), 'next');
+        appendFileSync(process.env['GITHUB_OUTPUT']!, `reused=${run.id}\n`);
+        console.log(`Reusing CI qualification from next at ${run.head_sha} (run ${run.id}).`);
 
-  if (!sha) {
-    fail(`Tag '${tag}' does not exist locally.`);
-  }
-
-  const version = `v${(JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version}`;
-
-  if (tag !== version) {
-    fail(`Tag '${tag}' does not match package.json version '${version}'.`);
-  }
-
-  const onMain = spawnSync('git', ['merge-base', '--is-ancestor', sha, mainRef], { stdio: 'ignore' });
-
-  if (onMain.status !== 0) {
-    fail(`${tag} (${sha}) is not on ${mainRef}. Releases are cut from main only.`);
-  }
-
-  const repository =
-    process.env['GITHUB_REPOSITORY'] ?? capture('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']);
-
-  if (!repository || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) {
-    fail('Could not resolve the release repository.');
-  }
-
-  const rawRuns = capture('gh', ['api', `repos/${repository}/actions/runs?head_sha=${sha}&event=push&per_page=100`]);
-
-  if (rawRuns === null) {
-    fail("Could not read the tag commit's CI workflow runs - is gh authenticated?");
-  }
-
-  let runs: ReleaseTrustRun[];
-
-  try {
-    runs = (JSON.parse(rawRuns) as { workflow_runs: ReleaseTrustRun[] }).workflow_runs;
-
-    if (!Array.isArray(runs)) {
-      fail('GitHub returned no workflow-run inventory.');
-    }
-  } catch {
-    fail('GitHub returned malformed workflow-run metadata.');
-  }
-
-  for (const run of runs.filter(candidate => qualifiedMainRun(candidate, sha, repository))) {
-    const rawJobs = capture('gh', ['api', `repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`]);
-
-    if (rawJobs === null) {
-      continue;
+        return;
+      } catch (error) {
+        console.log(`CI ${candidate.id} could not be reused: ${String(error)}`);
+      }
     }
 
-    let jobs: ReleaseTrustJob[];
-
-    try {
-      jobs = (JSON.parse(rawJobs) as { jobs: ReleaseTrustJob[] }).jobs;
-    } catch {
-      continue;
-    }
-
-    if (!Array.isArray(jobs) || !jobs.some(job => qualifiedVerdict(job, run))) {
-      continue;
-    }
-
-    if (process.env['GITHUB_OUTPUT']) {
-      appendFileSync(process.env['GITHUB_OUTPUT'], `ci_run_id=${run.id}\nci_run_attempt=${run.run_attempt}\n`);
-    }
-
-    process.stdout.write(`${tag} = ${sha}, on ${mainRef}, CI main push ${run.id} attempt ${run.run_attempt}, verdict green.\n`);
+    console.log('No equivalent qualified next build; running normal main validation.');
 
     return;
   }
 
-  fail(`No successful verdict from the repository's CI main-push workflow on ${sha}. Let CI finish on main before tagging.`);
+  const run = qualify(id);
+  appendFileSync(process.env['GITHUB_OUTPUT']!, `sha=${run.head_sha}\nrun_id=${run.id}\n`);
+  console.log(`CI ${run.id} attempt ${run.run_attempt} qualified production outputs at ${run.head_sha}`);
 };
+
+const gitRevision = (): string => execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main();

@@ -89,7 +89,7 @@ export interface EvidenceStamp {
   /**
    * Release these rows are published as part of, e.g. `0.16.0`.
    *
-   * Written by `release:cut`, not by this sink - the runner executes before the
+   * Written for published claims only - the runner executes before the
    * release, when `package.json` still carries the previous version. Absent for
    * a browser measured since the last release, which is the honest reading: it
    * is current data, but no release has claimed it yet.

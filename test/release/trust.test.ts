@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { qualifiedMainRun, qualifiedVerdict, type ReleaseTrustRun } from '../../scripts/ci/trust';
+import { qualifiedIntegrationRun, qualifiedVerdict, type ReleaseTrustRun } from '../../scripts/ci/trust';
 
 const sha = 'a'.repeat(40);
 const repository = 'Exoridus/ExoJS';
@@ -19,14 +19,14 @@ const run: ReleaseTrustRun = {
 
 describe('release trust boundary', () => {
   it('accepts only the completed CI main push and its successful verdict', () => {
-    expect(qualifiedMainRun(run, sha, repository)).toBe(true);
+    expect(qualifiedIntegrationRun(run, sha, repository)).toBe(true);
+    expect(qualifiedIntegrationRun({ ...run, head_branch: 'next' }, sha, repository)).toBe(true);
     expect(qualifiedVerdict({ run_id: 123, head_sha: sha, name: 'verdict', status: 'completed', conclusion: 'success' }, run)).toBe(true);
   });
 
   it.each<Partial<ReleaseTrustRun>>([
     { event: 'pull_request' },
-    { event: 'workflow_dispatch' },
-    { head_branch: 'next' },
+    { head_branch: 'untrusted' },
     { path: '.github/workflows/unrelated.yml' },
     { head_sha: 'b'.repeat(40) },
     { conclusion: 'failure' },
@@ -36,7 +36,7 @@ describe('release trust boundary', () => {
     { id: 0 },
     { run_attempt: 0 },
   ])('refuses incorrect run provenance %j', difference => {
-    expect(qualifiedMainRun({ ...run, ...difference }, sha, repository)).toBe(false);
+    expect(qualifiedIntegrationRun({ ...run, ...difference }, sha, repository)).toBe(false);
   });
 
   it('refuses a verdict attached to another run or revision, or one skipped', () => {

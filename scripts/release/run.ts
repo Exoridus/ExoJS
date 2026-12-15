@@ -1,55 +1,38 @@
 #!/usr/bin/env tsx
-/**
- * Coordinated-release driver - the local/CI entrypoint for the two-stage,
- * build-once release pipeline.
- *
- *   tsx scripts/release/run.ts prepare   [--build] [--skip-attw] [--skip-consumers] [--skip-zip]
- *   tsx scripts/release/run.ts full-zip
- *   tsx scripts/release/run.ts publish   [--execute] [--no-check-existing]
- *   tsx scripts/release/run.ts bootstrap <package> [--execute] [--skip-build]
- *   tsx scripts/release/run.ts publish-independent <package> [--execute] [--skip-build]
- *   tsx scripts/release/run.ts registry-plan [--version X.Y.Z]
- *
- * `prepare` builds (optionally), freezes the exact source revision (failing on
- * a dirty tree or unknown revision), packs one tarball per lockstep package WITHOUT
- * rebuilding them, hashes them into `release-manifest.json` + `checksums.sha256`,
- * runs attw and the external-consumer smoke against those exact tarballs, and
- * assembles the Full GitHub Release ZIP. `publish` consumes only the prepared
- * artifacts - it re-hashes them (build-once guard) and never builds. The real
- * publish is gated behind `--execute`; the default is a dry-run.
- *
- * `bootstrap` is the one-off first publish of a package name npm has never
- * seen, which the coordinated release cannot do - see `bootstrap-publish.ts`.
- * `publish-independent` publishes a further version of a package that is off
- * the engine's lockstep line, which no coordinated release ever touches. Both
- * stand outside the build-once pipeline and touch one package each.
- *
- * `registry-plan` prints and records (`.release/registry-plan.{json,txt}`) the
- * ordered registry actions of the release of `--version` (default: the current
- * Core version), including which legacy shims it publishes and deprecates and
- * why the others are not republished. It is a dry run only: it reads the
- * working tree and release tags and has no execute mode.
- */
+/** Local candidate preparation and the Release workflow's packaging and publication steps. */
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readBenchmarkSession } from '../../packages/exojs-bench/src/unified/evidence.ts';
+import { RELEASE_BENCHMARK_RESULT, renderReleaseBenchmark } from '../../packages/exojs-bench/src/unified/release-result.ts';
 import { checkAllTarballTypes } from './attw.ts';
 import {
   downloadApprovedBenchmarkEvidence,
+  manifestFingerprint,
   type PublicationBenchmark,
   qualifyPublicationBenchmark,
-  requiresBenchmarkEvidence,
 } from './benchmark-evidence.ts';
 import { bootstrapPublish, bootstrapTargets } from './bootstrap-publish.ts';
+import { dateChangelogFile, hasCuttableChangelog } from './changelog.ts';
 import { createExecRunner } from './command-runner.ts';
 import { verifyExternalConsumers } from './external-consumers.ts';
 import { assembleFullReleaseTree, compressTree, treeBytes } from './full-zip.ts';
 import { shimReleaseStatus } from './legacy-shims.ts';
 import { LEGACY_SHIMS, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
-import { type ReleaseManifest, renderChecksums, serializeManifest, verifyFullReleaseZip } from './manifest.ts';
+import {
+  integrityOf,
+  type ReleaseManifest,
+  renderChecksums,
+  serializeManifest,
+  verifyFullReleaseZip,
+  verifyManifestArtifacts,
+} from './manifest.ts';
 import { prepareRelease } from './prepare.ts';
-import { defaultPublishOptions, publishRelease, renderPublishSummary } from './publish.ts';
+import { applyProjection, blockingFindings, projectRelease, readProjectionInput } from './projection.ts';
+import { defaultPublishOptions, publishRelease, registryIntegrity, renderPublishSummary } from './publish.ts';
 import { buildRegistryPlan, RegistryPlanError, renderRegistryPlan, writeRegistryPlan } from './registry-plan.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -249,7 +232,7 @@ const doPrepare = (): void => {
 
 const doFullZip = (): void => {
   if (!existsSync(manifestPath)) {
-    die('No manifest — run "release:prepare" first.');
+    die('No manifest — run "release prepare" first.');
   }
 
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
@@ -282,7 +265,7 @@ const doFullZip = (): void => {
 
 const doPublish = async (): Promise<void> => {
   if (!existsSync(manifestPath)) {
-    die('No manifest — run "release:prepare" first.');
+    die('No manifest — run "release prepare" first.');
   }
 
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
@@ -299,38 +282,18 @@ const doPublish = async (): Promise<void> => {
 
   let benchmark: PublicationBenchmark | undefined;
 
-  if (requiresBenchmarkEvidence(manifest.version)) {
-    const evidenceIndex = argv.indexOf('--benchmark-evidence');
-    let evidencePath = evidenceIndex === -1 ? undefined : argv[evidenceIndex + 1];
-
-    if (evidenceIndex !== -1 && (!evidencePath || evidencePath.startsWith('--'))) {
-      die('--benchmark-evidence requires a benchmark.json path.');
+  if (has('--execute')) {
+    if (process.env['GITHUB_WORKFLOW'] !== 'Release' || process.env['GITHUB_REF'] !== 'refs/heads/main') {
+      die('Publish from the protected Release workflow on main.');
     }
 
-    let downloaded: ReturnType<typeof downloadApprovedBenchmarkEvidence> | undefined;
+    const tagged = execFileSync('git', ['rev-parse', `refs/tags/${manifest.tag}^{commit}`], { encoding: 'utf8' }).trim();
 
-    try {
-      if (has('--execute') && !evidencePath && process.env['GITHUB_ACTIONS'] === 'true') {
-        downloaded = downloadApprovedBenchmarkEvidence(runner, repoRoot, manifest.version);
-        evidencePath = downloaded.path;
-      }
-
-      benchmark = await qualifyPublicationBenchmark({ rootDir: repoRoot, stagingDir, manifest, path: evidencePath });
-    } finally {
-      downloaded?.cleanup();
+    if (tagged !== manifest.revision || freezeRevision() !== manifest.revision) {
+      die('The release tag, checkout and prepared manifest must identify the same release revision.');
     }
 
-    if (benchmark.status !== 'qualified') {
-      const message = `Final-runtime publication evidence is BLOCKED: ${benchmark.blockers.join('; ')}`;
-
-      if (has('--execute')) {
-        die(message);
-      }
-
-      log(`\n${message}\nContinuing package dry-run checks only. This projection does not qualify a real publication.`);
-    } else {
-      log(`\n✓ final-runtime benchmark evidence ${benchmark.evidence.documentSha256} matches the prepared production modules`);
-    }
+    benchmark = { ...readBenchmarkAuthorization(manifest), manifestSha256: manifestFingerprint(manifest) };
   }
 
   const options = {
@@ -394,6 +357,10 @@ const doSinglePackage = (mode: 'bootstrap' | 'release'): void => {
   }
 
   const dryRun = !has('--execute');
+
+  if (!dryRun && mode === 'release' && process.env['GITHUB_WORKFLOW'] !== 'Release') {
+    die('Publish independent packages from the protected Release workflow.');
+  }
 
   log(`
 → ${command} (${dryRun ? 'DRY-RUN' : 'EXECUTE'}) — ${name}`);
@@ -459,15 +426,162 @@ ${renderRegistryPlan(plan)}`);
   }
 };
 
+const authorizationPath = resolve(stagingDir, 'benchmark-authorization.json');
+
+const readBenchmarkAuthorization = (manifest: ReleaseManifest): PublicationBenchmark => {
+  const value = JSON.parse(readFileSync(authorizationPath, 'utf8')) as PublicationBenchmark;
+  // Adding the verified site ZIP changes the final manifest after benchmark admission.
+  const { fullZip: _fullZip, ...packages } = manifest;
+
+  if (
+    value.status !== 'qualified' ||
+    value.evidence.status !== 'qualified' ||
+    !/^[a-f0-9]{64}$/.test(value.evidence.executableFingerprint ?? '') ||
+    !/^[a-f0-9]{64}$/.test(value.evidence.documentSha256 ?? '') ||
+    value.releaseRevision !== manifest.revision ||
+    value.manifestSha256 !== manifestFingerprint(packages)
+  ) {
+    die('Prepared packages or release revision differ from the benchmark qualification.');
+  }
+
+  return value;
+};
+
+const qualifyPreparedBenchmark = async (): Promise<void> => {
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
+  const path = argv[1];
+  const downloaded = path ? undefined : downloadApprovedBenchmarkEvidence(runner, repoRoot, manifest.version);
+
+  try {
+    const benchmark = await qualifyPublicationBenchmark({
+      rootDir: repoRoot,
+      stagingDir,
+      manifest,
+      path: path ?? downloaded!.path,
+    });
+
+    if (benchmark.status !== 'qualified') {
+      throw new Error(benchmark.blockers.join('; '));
+    }
+
+    const { path: _localPath, ...evidence } = benchmark.evidence;
+    writeFileSync(authorizationPath, JSON.stringify({ ...benchmark, evidence }));
+    log(
+      `Measured ${evidence.runtimeRevision}, harness ${evidence.harnessRevision}, release ${manifest.revision}, executable ${evidence.executableFingerprint}`,
+    );
+  } finally {
+    downloaded?.cleanup();
+  }
+};
+
+const recordBenchmark = (): void => {
+  const path = argv[1];
+
+  if (!path) {
+    die('Usage: pnpm release record <bundle>/benchmark.json');
+  }
+
+  const bytes = readFileSync(path);
+  const session = readBenchmarkSession(path);
+  const data = renderReleaseBenchmark(session, createHash('sha256').update(bytes).digest('hex'));
+
+  if (!bytes.equals(readFileSync(path))) {
+    die('Benchmark evidence changed during validation.');
+  }
+
+  writeFileSync(resolve(repoRoot, RELEASE_BENCHMARK_RESULT), data);
+  log(`Wrote ${RELEASE_BENCHMARK_RESULT} for review and commit.`);
+};
+
+const prepareCandidate = (): void => {
+  const version = argv[1];
+
+  if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
+    die('Usage: pnpm release candidate X.Y.Z');
+  }
+
+  if (!has('--check')) {
+    freezeRevision();
+  }
+
+  const projection = projectRelease(readProjectionInput(repoRoot, version));
+  const blockers = blockingFindings(projection.findings);
+
+  if (blockers.length > 0) {
+    die(blockers.map(({ message }) => message).join('\n'));
+  }
+
+  if (has('--check')) {
+    log(`Release candidate v${version} projects ${projection.packages.length} package(s).`);
+
+    return;
+  }
+
+  const tags = execFileSync('git', ['tag', '--list', `v${version}`], { encoding: 'utf8' }).trim();
+
+  if (tags) {
+    die(`v${version} already exists.`);
+  }
+
+  const changelog = resolve(repoRoot, 'CHANGELOG.md');
+
+  if (!hasCuttableChangelog(readFileSync(changelog, 'utf8'), version)) {
+    die('Generate and review the changelog with pnpm release:changelog --write before preparing a candidate.');
+  }
+
+  dateChangelogFile(changelog, version);
+  applyProjection(repoRoot, projection);
+  log('Review and commit the candidate changes, then qualify its production build on next or main.');
+};
+
 const command = argv[0];
 
 switch (command) {
+  case 'candidate':
+    prepareCandidate();
+    break;
+  case 'record':
+    recordBenchmark();
+    break;
+  case 'qualify':
+    await qualifyPreparedBenchmark();
+    break;
   case 'prepare':
     doPrepare();
     break;
   case 'full-zip':
     doFullZip();
     break;
+  case 'verify-publication': {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
+
+    if (manifest.revision !== freezeRevision() || manifest.tag !== process.env['TARGET_TAG']) {
+      die('Prepared manifest does not describe this release checkout and tag.');
+    }
+
+    readBenchmarkAuthorization(manifest);
+    const issues = [
+      ...verifyManifestArtifacts(manifest, file => resolve(stagingDir, file)),
+      ...verifyFullReleaseZip(manifest, file => resolve(releaseDir, file)),
+    ];
+
+    if (issues.length > 0) {
+      die(issues.map(issue => `${issue.file}: ${issue.reason}`).join('\n'));
+    }
+
+    break;
+  }
+  case 'verify-registry': {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
+    const mismatches = manifest.packages.filter(pkg => registryIntegrity(runner, pkg) !== integrityOf(resolve(stagingDir, pkg.file)));
+
+    if (mismatches.length > 0) {
+      die(`Registry integrity could not be verified for ${mismatches.map(pkg => pkg.name).join(', ')}.`);
+    }
+
+    log(`Verified ${manifest.packages.length} published npm tarballs.`);
+    break;
+  }
   case 'publish':
     await doPublish();
     break;
@@ -481,5 +595,7 @@ switch (command) {
     doRegistryPlan();
     break;
   default:
-    die(`Unknown command "${command ?? ''}". Use: prepare | full-zip | publish | bootstrap | publish-independent | registry-plan.`);
+    die(
+      `Unknown command "${command ?? ''}". Use: candidate | record | qualify | prepare | full-zip | publish | bootstrap | publish-independent | registry-plan.`,
+    );
 }

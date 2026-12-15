@@ -239,34 +239,43 @@ export const buildAcquisitionPlan = (settings: AcquisitionSettings, required = f
   };
 };
 
-/** Release policy replaces the former reference + standard campaigns with their workload union. */
+/** Recurring release sentinels. Extended workloads remain available through the normal selectors. */
+export const RELEASE_SCENARIOS = [
+  'static-heavy',
+  'dynamic-heavy',
+  'scrolling-world',
+  'batch-breaking',
+  'fill-layers',
+  'filter-chain-1',
+  'box-stack',
+  'many-dynamic',
+  'raycast',
+] as const;
+
 export const requiredPlan = (settings: AcquisitionSettings): AcquisitionPlan => {
   const { steps: _steps, ...base } = settings;
 
-  return buildAcquisitionPlan(
-    {
-      ...base,
-      domains: ['rendering', 'physics'],
-      scenarios: ['all'],
-      engines: ['all'],
-      configs: ['all'],
-      backends: ['webgl2', 'webgpu'],
-      runs: 3,
-      frames: 300,
-      warmupFrames: 90,
-      cycles: 1,
-      instrumentation: ['timing'],
-      runtime: 'production-esm',
-      smoke: false,
-      software: false,
-      capture: false,
-      cpuProfile: false,
-      monitored: true,
-      browser: 'chromium',
-      load: 'primary',
-    },
-    true,
-  );
+  return buildAcquisitionPlan({
+    ...base,
+    domains: ['rendering', 'physics'],
+    scenarios: RELEASE_SCENARIOS,
+    engines: ['all'],
+    configs: ['current', 'default', 'native', 'webgl2'],
+    backends: ['webgl2', 'webgpu'],
+    runs: 3,
+    frames: 300,
+    warmupFrames: 90,
+    cycles: 1,
+    instrumentation: ['timing'],
+    runtime: 'production-esm',
+    smoke: false,
+    software: false,
+    capture: false,
+    cpuProfile: false,
+    monitored: true,
+    browser: 'chromium',
+    load: 'primary',
+  });
 };
 
 /** Identical repeated requests collapse; requested independent repetitions have distinct IDs. */

@@ -14,6 +14,9 @@ inputs:
   dist:
     description: Download the dist artifact the build job uploaded
     default: 'false'
+  tooling:
+    description: Build workspace tooling when the job does not build or consume dist
+    default: 'true'
 
 runs:
   using: composite
@@ -28,16 +31,21 @@ runs:
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
       with:
         node-version-file: .nvmrc
-        check-latest: true
         cache: pnpm
         cache-dependency-path: pnpm-lock.yaml
 
     - shell: bash
-      run: pnpm bootstrap
+      run: bash scripts/ci/retry-setup.sh pnpm install --frozen-lockfile --ignore-scripts
+
+    - if: inputs.tooling == 'true' && inputs.dist != 'true'
+      shell: bash
+      run: pnpm build:tooling
 
     - if: inputs.apt != ''
       shell: bash
-      run: sudo apt-get update && sudo apt-get install -y ${{ inputs.apt }}
+      env:
+        APT_PACKAGES: ${{ inputs.apt }}
+      run: bash scripts/ci/retry-setup.sh bash -c 'sudo apt-get update && sudo apt-get -o Acquire::Retries=2 install -y "$@"' -- $APT_PACKAGES
 
     - if: inputs.browser != ''
       id: playwright-version
@@ -45,6 +53,7 @@ runs:
       run: node -e "console.log('version=' + require('playwright/package.json').version)" >> "$GITHUB_OUTPUT"
 
     - if: inputs.browser != ''
+      id: playwright-cache
       uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
         path: ~/.cache/ms-playwright
@@ -55,7 +64,14 @@ runs:
 
     - if: inputs.browser != ''
       shell: bash
-      run: pnpm exec playwright install --with-deps ${{ inputs.browser }}
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: |
+        if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = true ]; then
+          bash scripts/ci/retry-setup.sh pnpm exec playwright install-deps "$BROWSER"
+        else
+          bash scripts/ci/retry-setup.sh pnpm exec playwright install --with-deps "$BROWSER"
+        fi
 
     - if: inputs.naga == 'true'
       id: naga-cache
