@@ -32,7 +32,7 @@ interface ConsumerSurface {
   destroy(): Promise<void>;
   startMeasurement(): void;
 }
-interface RunOptions {
+export interface RunOptions {
   out?: string;
   backend?: string;
   fixtures?: string;
@@ -40,6 +40,7 @@ interface RunOptions {
   samples?: string;
   warmup?: string;
   software?: boolean;
+  allowSoftware?: boolean;
   'software-vulkan'?: boolean;
   capture?: boolean;
   headed?: boolean;
@@ -88,23 +89,39 @@ export const summarize = (values: readonly number[]) => {
   return { count: values.length, median: quantile(0.5), p95: quantile(0.95), p99: quantile(0.99), max: sorted.at(-1), min: sorted[0] };
 };
 
-export const admitAdapter = (adapter: Record<string, unknown> | null | undefined, softwareAllowed: boolean) => {
+export const admitAdapter = (
+  adapter: Record<string, unknown> | null | undefined,
+  softwareAllowed: boolean,
+  allowHardwareAndSoftware = false,
+) => {
   const text = adapter === null || adapter === undefined ? '' : JSON.stringify(adapter);
   const software = /swiftshader|llvmpipe|lavapipe|software adapter|microsoft basic|\bwarp\b/iu.test(text) || adapter?.fallback === true;
   const identified = /nvidia|geforce|radeon|amd|intel|apple|qualcomm|0x10de|0x1002|0x8086/iu.test(text);
 
   return {
-    expectation: softwareAllowed ? 'software-correctness' : 'physical-hardware',
+    expectation: allowHardwareAndSoftware
+      ? 'identified-adapter-correctness'
+      : softwareAllowed
+        ? 'software-correctness'
+        : 'physical-hardware',
     software,
     identified,
-    admitted: softwareAllowed ? software : identified && !software && adapter?.fallback !== true,
-    reason: softwareAllowed
-      ? software
-        ? 'Named software adapter observed.'
-        : 'The requested software path was not identified.'
-      : identified && !software
-        ? 'A named non-software adapter was observed; driver and display qualification remain separate.'
-        : 'Fallback, software or unidentified adapter cannot enter physical results.',
+    admitted: allowHardwareAndSoftware
+      ? software || identified
+      : softwareAllowed
+        ? software
+        : identified && !software && adapter?.fallback !== true,
+    reason: allowHardwareAndSoftware
+      ? software || identified
+        ? 'An identified software or hardware adapter is admitted for functional correctness only.'
+        : 'An unidentified adapter cannot enter functional correctness results.'
+      : softwareAllowed
+        ? software
+          ? 'Named software adapter observed.'
+          : 'The requested software path was not identified.'
+        : identified && !software
+          ? 'A named non-software adapter was observed; driver and display qualification remain separate.'
+          : 'Fallback, software or unidentified adapter cannot enter physical results.',
   };
 };
 
@@ -230,6 +247,10 @@ const processTree = async (browserSession: CDPSession, resourceServerPid?: numbe
 };
 
 export const runConsumers = async (options: RunOptions = {}) => {
+  if (options.allowSoftware && (options.cdp === undefined || options.software)) {
+    throw new Error('allowSoftware is a CDP-only functional policy and cannot be combined with software-only admission.');
+  }
+
   const output = path.resolve(options.out ?? path.join(root, '.workspace/runtime/browser-results'));
   await mkdir(output, { recursive: true });
 
@@ -267,7 +288,12 @@ export const runConsumers = async (options: RunOptions = {}) => {
     schemaVersion: 2,
     started: new Date().toISOString(),
     status: 'running',
-    qualification: options.software ? 'software-correctness' : 'physical-admission-required',
+    qualification: options.allowSoftware
+      ? 'identified-adapter-correctness'
+      : options.software
+        ? 'software-correctness'
+        : 'physical-admission-required',
+    ...(options.allowSoftware ? { physicalGpuQualified: false } : {}),
     operatingSystem: {
       platform: process.platform,
       architecture: process.arch,
@@ -327,11 +353,12 @@ export const runConsumers = async (options: RunOptions = {}) => {
       record.nativeResourceService = server.ready;
     }
 
-    const args = options.software
-      ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist']
-      : [];
+    const args =
+      options.cdp === undefined && options.software
+        ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist']
+        : [];
 
-    if (options['software-vulkan']) {
+    if (options.cdp === undefined && options['software-vulkan']) {
       // Reuses the separately qualified ExoJS VFX canvas-presentation recipe.
       args.push('--use-vulkan=swiftshader', '--enable-features=Vulkan');
     }
@@ -346,7 +373,7 @@ export const runConsumers = async (options: RunOptions = {}) => {
       '--unsafely-disable-devtools-self-xss-warnings',
       ...(options.software ? [] : ['--enable-unsafe-swiftshader']),
     ];
-    record.removedAutomationFlags = preservedDefaults;
+    record.removedAutomationFlags = options.cdp === undefined ? preservedDefaults : [];
     browser =
       options.cdp !== undefined
         ? await chromium.connectOverCDP(options.cdp, { noDefaults: true })
@@ -471,7 +498,11 @@ export const runConsumers = async (options: RunOptions = {}) => {
             if (!cell.renderedWork || cell.raw.backendHealth.deviceLost || cell.raw.backendHealth.contextLost) {
               cell.errors.push('A healthy renderer with nonzero draw submission is required in every sampled frame.');
             }
-            cell.adapterAdmission = admitAdapter(cell.raw.adapter, options.software === true);
+            cell.adapterAdmission = admitAdapter(cell.raw.adapter, options.software === true, options.allowSoftware === true);
+
+            if (options.allowSoftware) {
+              cell.physicalGpuQualified = false;
+            }
             cell.summaries = Object.fromEntries(Object.entries(cell.raw.metrics).map(([name, values]) => [name, summarize(values)]));
             cell.memoryAtMeasurementEnd = await processTree(session, server?.child.pid);
             cell.longCadenceOver33ms = cell.raw.metrics.rafCadenceMs.filter(value => value > 1000 / 30).length;

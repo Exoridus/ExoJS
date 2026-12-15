@@ -15,6 +15,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -415,10 +416,25 @@ private:
             Callback<ICoreWebView2NavigationStartingEventHandler>(
                 [weak](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* args) -> HRESULT {
                     if (const auto self = weak.lock()) {
-                        CoString uri;
-                        if (FAILED(args->get_Uri(uri.address())) || !self->navigation_allowed(uri.get())) {
+                        if (self->closing_) {
                             args->put_Cancel(TRUE);
-                            self->log_.event("navigation.denied");
+                            return S_OK;
+                        }
+                        try {
+                            CoString uri;
+                            UINT64 navigation = 0;
+                            require_hr(args->get_NavigationId(&navigation), "Read navigation identity");
+                            if (FAILED(args->get_Uri(uri.address())) || !self->navigation_allowed(uri.get())) {
+                                require_hr(args->put_Cancel(TRUE), "Cancel untrusted navigation");
+                                if (self->denied_navigations_.size() >= 128 && !self->denied_navigations_.contains(navigation)) {
+                                    throw std::runtime_error("Too many pending denied navigations");
+                                }
+                                self->denied_navigations_.insert(navigation);
+                                self->log_.event("navigation.denied", {{"navigationId", navigation}});
+                            }
+                        } catch (const std::exception& error) {
+                            args->put_Cancel(TRUE);
+                            self->fail("navigation.policy-failed", error.what());
                         }
                     } else args->put_Cancel(TRUE);
                     return S_OK;
@@ -450,14 +466,35 @@ private:
                 }).Get(), &resource_token_), "Register native resource service");
         require_hr(webview_->add_NavigationCompleted(
             Callback<ICoreWebView2NavigationCompletedEventHandler>(
-                [weak](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs* args) -> HRESULT {
+                [weak](ICoreWebView2* view, ICoreWebView2NavigationCompletedEventArgs* args) -> HRESULT {
                     if (const auto self = weak.lock()) {
-                        BOOL success = FALSE;
-                        COREWEBVIEW2_WEB_ERROR_STATUS error = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
-                        args->get_IsSuccess(&success);
-                        args->get_WebErrorStatus(&error);
-                        self->log_.event("page.navigation", {{"success", success != FALSE}, {"error", static_cast<int>(error)}});
-                        if (!success && !self->closing_) self->fail("page.navigation-failed", "Application entry did not load");
+                        if (self->closing_) return S_OK;
+                        try {
+                            BOOL success = FALSE;
+                            UINT64 navigation = 0;
+                            COREWEBVIEW2_WEB_ERROR_STATUS error = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+                            require_hr(args->get_IsSuccess(&success), "Read navigation outcome");
+                            require_hr(args->get_WebErrorStatus(&error), "Read navigation error");
+                            require_hr(args->get_NavigationId(&navigation), "Read completed navigation identity");
+                            const bool denied = self->denied_navigations_.erase(navigation) != 0;
+                            CoString source;
+                            require_hr(view->get_Source(source.address()), "Read current document origin");
+                            const bool trusted = self->navigation_allowed(source.get());
+                            // Cancelling a forbidden destination intentionally
+                            // produces OPERATION_CANCELED while retaining the
+                            // previous document. Suppress only our own matched
+                            // cancellation after a trusted document loaded.
+                            const bool policy_cancelled = !success && denied && trusted && self->trusted_document_loaded_ &&
+                                error == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED;
+                            self->log_.event("page.navigation", {{"success", success != FALSE}, {"error", static_cast<int>(error)},
+                                {"navigationId", navigation}, {"policyCancelled", policy_cancelled}});
+                            if (success && trusted) self->trusted_document_loaded_ = true;
+                            if ((!success && !policy_cancelled) || (success && !trusted)) {
+                                if (!self->closing_) self->fail("page.navigation-failed", "Application entry did not load");
+                            }
+                        } catch (const std::exception& error) {
+                            self->fail("page.navigation-observation-failed", error.what());
+                        }
                     }
                     return S_OK;
                 }).Get(), &navigation_completed_token_), "Observe application entry loading");
@@ -916,6 +953,7 @@ private:
     bool environment_created_ = false;
     bool empty_process_inventory_ = false;
     bool controller_requested_ = false;
+    bool trusted_document_loaded_ = false;
     bool closing_ = false;
     bool browser_closed_ = false;
     bool browser_exited_ = false;
@@ -925,6 +963,7 @@ private:
     Clock::time_point close_requested_{};
     LifecycleDeadlines deadlines_;
     std::optional<Clock::time_point> shutdown_acknowledged_;
+    std::set<std::uint64_t> denied_navigations_;
     Handle browser_process_;
     std::shared_ptr<ResourceService> service_;
     std::shared_ptr<CompletionQueue> completions_;

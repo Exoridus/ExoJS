@@ -2,7 +2,7 @@ import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createWriteStream } from 'node:fs';
-import { access, mkdir, open, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, open, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -89,6 +89,7 @@ class Cdp {
   }
 
   public request(method: string, params: Record<string, unknown> = {}, milliseconds = 30000): Promise<Record<string, unknown>> {
+    if (this.socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error('Native debugger is not connected.'));
     return new Promise((resolveCommand, reject) => {
       const id = ++this.sequence;
       const timeout = setTimeout(() => {
@@ -205,7 +206,7 @@ const waitForDocument = async (run: HostRun, cdp: Cdp): Promise<void> => {
 
 // This function executes in the real hosted renderer. Its source is serialized
 // after Node's type stripping; it does not depend on closures or Node globals.
-async function exercisePage(round: number): Promise<Record<string, unknown>> {
+async function exercisePage(round: number, expectedProfile: 'debug' | 'release' = 'debug'): Promise<Record<string, unknown>> {
   const checks: string[] = [];
   const expect = (condition: boolean, name: string): void => {
     if (!condition) throw new Error(name);
@@ -217,7 +218,7 @@ async function exercisePage(round: number): Promise<Record<string, unknown>> {
     __exoSmokeModule?: { answer: number; readyAt: number };
     __exoSmokeEvidence?: Record<string, unknown>;
   };
-  const partial: Record<string, unknown> = { round, checks };
+  const partial: Record<string, unknown> = { round, expectedProfile, checks };
   page.__exoSmokeEvidence = partial;
   while (!page.__exoSmokeModule && performance.now() < deadline) await new Promise(resolveWait => setTimeout(resolveWait, 20));
   expect(page.__exoSmokeModule?.answer === 42, 'ES modules, dynamic imports and relative imports execute from installed content');
@@ -228,6 +229,7 @@ async function exercisePage(round: number): Promise<Record<string, unknown>> {
   const metadataResponse = await fetch('/__exo/runtime');
   const metadata = (await metadataResponse.json()) as {
     protocolVersion: number;
+    profile: string;
     host: { browserVersion: string };
     capabilities: { cancellation: boolean; shutdown: boolean };
   };
@@ -238,6 +240,7 @@ async function exercisePage(round: number): Promise<Record<string, unknown>> {
     metadataResponse.ok && metadata.protocolVersion === 1 && metadata.host.browserVersion.length > 0,
     'Runtime metadata comes from the live browser environment',
   );
+  expect(metadata.profile === expectedProfile, 'The running host uses the expected application profile');
   expect(
     metadata.capabilities.cancellation && metadata.capabilities.shutdown,
     'Native cancellation and cooperative shutdown are advertised',
@@ -412,6 +415,7 @@ async function exercisePage(round: number): Promise<Record<string, unknown>> {
   expect(nativeReadElapsedMs.length === 100, 'One hundred complete native range-read samples retain matched payload validation');
   return {
     round,
+    expectedProfile,
     checks,
     metadata,
     metadataElapsedMs,
@@ -521,11 +525,10 @@ async function main(): Promise<void> {
     argv: ['--app', manifest, '--debug-port', '<allocated loopback port>', '--log-file', '<cycle log>'],
     cycles: [],
   };
-  const launch = async (label: string): Promise<{ run: HostRun; port: number }> => {
-    const port = await freePort();
+  const launchProcess = (label: string, arguments_: string[]): HostRun => {
     const log = join(output, `${label}-host.jsonl`);
     const started = performance.now();
-    const child = spawn(executable, ['--app', manifest, '--debug-port', String(port), '--log-file', log], {
+    const child = spawn(executable, [...arguments_, '--log-file', log], {
       windowsHide: false,
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd: output,
@@ -539,7 +542,11 @@ async function main(): Promise<void> {
     child.stderr?.pipe(stream, { end: false });
     child.once('close', () => stream.end());
     runs.push(run);
-    return { run, port };
+    return run;
+  };
+  const launch = async (label: string): Promise<{ run: HostRun; port: number }> => {
+    const port = await freePort();
+    return { run: launchProcess(label, ['--app', manifest, '--debug-port', String(port)]), port };
   };
   try {
     for (let round = 1; round <= 2; round++) {
@@ -584,6 +591,18 @@ async function main(): Promise<void> {
       if (resizedViewport.width !== 640 || resizedViewport.height !== 480)
         throw new Error('Native window sizing did not produce the requested browser viewport.');
       const result = await cdp.evaluate<Record<string, unknown>>(`(${exercisePage.toString()})(${round})`);
+      const cycle: Record<string, unknown> = {
+        ...result,
+        status: 'renderer-checks-passed',
+        hostPid: run.child.pid,
+        pageConnectedElapsedMs,
+        documentReadyElapsedMs,
+        viewportBeforeResize,
+        nativeWindowResize,
+        resizedViewport,
+        startupBoundary: 'Node spawn invocation to first CDP connection for the packaged page; distinct from visible presentation',
+      };
+      (evidence.cycles as unknown[]).push(cycle);
       const screenshot = await cdp.request('Page.captureScreenshot', { format: 'png' });
       if (typeof screenshot.data !== 'string') throw new Error('The native page did not produce its evidence screenshot.');
       await writeFile(join(output, `cycle-${round}.png`), Buffer.from(screenshot.data, 'base64'));
@@ -615,21 +634,96 @@ async function main(): Promise<void> {
         throw new Error('Native shutdown lacks observed browser exit or retains pending requests.');
       if (!log.some(value => value.event === 'navigation.denied'))
         throw new Error('Remote navigation denial was not recorded by the host.');
-      (evidence.cycles as unknown[]).push({
-        ...result,
-        hostPid: run.child.pid,
-        pageConnectedElapsedMs,
-        documentReadyElapsedMs,
-        viewportBeforeResize,
-        nativeWindowResize,
-        resizedViewport,
-        startupBoundary: 'Node spawn invocation to first CDP connection for the packaged page; distinct from visible presentation',
+      Object.assign(cycle, {
+        status: 'passed',
         hostLog: log,
         exitCode: run.child.exitCode,
         browserDiagnostics: cdp.events,
       });
       cdp.close();
     }
+
+    // The release application executes the same browser checks itself and
+    // persists its report through the declared saves capability. No debugger,
+    // development URL or profile override participates in this launch.
+    const releaseManifest = join(output, 'release-application.json');
+    const releaseConfiguration = JSON.parse(await readFile(manifest, 'utf8')) as Record<string, unknown>;
+    releaseConfiguration.profile = 'release';
+    releaseConfiguration.entry = 'release.html';
+    await writeFile(releaseManifest, JSON.stringify(releaseConfiguration, null, 2));
+    await writeFile(
+      join(game, 'release.html'),
+      '<!doctype html><meta charset="utf-8"><title>ExoJS release application smoke</title><h1>ExoJS release application smoke</h1><p>Installed local content with production runtime policy.</p><script type="module" src="/release-entry.js"></script>',
+    );
+    const releaseEntry = `
+const report = { schemaVersion: 1, status: 'failed', execution: 'installed local content; no development server or debugger' };
+try {
+  await import('./entry.js');
+  Object.assign(report, await (${exercisePage.toString()})(3, 'release'));
+  report.status = 'passed';
+} catch (error) {
+  report.error = error instanceof Error ? error.stack : String(error);
+  report.partial = globalThis.__exoSmokeEvidence;
+}
+const json = JSON.stringify(report);
+if (new TextEncoder().encode(json).byteLength > 65536) throw new Error('Release report exceeds its bounded output size.');
+const stored = await fetch('/__exo/fs/saves/probe/release-report.json', {
+  method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: json
+});
+if (!stored.ok) throw new Error('Cannot persist release report: ' + stored.status);
+document.querySelector('p').textContent = 'Release self-report: ' + report.status;
+await fetch('/__exo/control', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"action":"quit"}'
+});
+`;
+    await writeFile(join(game, 'release-entry.js'), releaseEntry);
+    const localAppData = process.env.LOCALAPPDATA;
+    if (!localAppData) throw new Error('The Windows qualification account has no LocalAppData directory.');
+    const persistedReport = join(localAppData, 'ExoJS', id, 'saves', 'probe', 'release-report.json');
+    const releaseArguments = ['--app', releaseManifest];
+    const release = launchProcess('release', releaseArguments);
+    const releaseEvidence: Record<string, unknown> = {
+      arguments: [...releaseArguments, '--log-file', release.log],
+      hostPid: release.child.pid,
+      debuggerAttached: false,
+      networkIsolationApplied: false,
+      persistedReport,
+    };
+    evidence.release = releaseEvidence;
+    await waitForExit(release, 60000);
+    releaseEvidence.elapsedToExitMs = performance.now() - release.started;
+    releaseEvidence.exitCode = release.child.exitCode;
+    let report: { status?: string; expectedProfile?: string; metadata?: { profile?: string } } | undefined;
+    try {
+      const reportInfo = await stat(persistedReport);
+      if (!reportInfo.isFile() || reportInfo.size > 65536)
+        throw new Error('Release application report is missing or exceeds its size limit.');
+      const reportText = await readFile(persistedReport, 'utf8');
+      await writeFile(join(output, 'release-report.json'), reportText);
+      report = JSON.parse(reportText) as typeof report;
+      releaseEvidence.report = report;
+    } catch (error) {
+      releaseEvidence.reportReadError = String(error);
+    }
+    if (release.error || release.child.exitCode !== 0)
+      throw new Error(`Release application did not exit cleanly: ${release.error ?? release.child.exitCode ?? 'timeout'}`);
+    if (report?.status !== 'passed' || report.expectedProfile !== 'release' || report.metadata?.profile !== 'release')
+      throw new Error('The installed release application did not report successful production-profile checks.');
+    const releaseLog = (await readFile(release.log, 'utf8'))
+      .trim()
+      .split(/\r?\n/u)
+      .map(line => JSON.parse(line) as Record<string, unknown>);
+    releaseEvidence.hostLog = releaseLog;
+    const releaseStart = releaseLog.find(value => value.event === 'host.start');
+    const releaseExit = [...releaseLog].reverse().find(value => value.event === 'host.exit');
+    if (
+      releaseStart?.profile !== 'release' ||
+      releaseStart.debugPort !== 0 ||
+      releaseStart.gpuDiagnostics !== false ||
+      releaseExit?.browserExitObserved !== true ||
+      releaseExit.pendingRequests !== 0
+    )
+      throw new Error('Release launch or browser shutdown lacks the required native policy evidence.');
     evidence.status = 'passed';
   } catch (error) {
     evidence.error = error instanceof Error ? error.stack : String(error);

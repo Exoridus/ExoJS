@@ -53,8 +53,20 @@ jobs:
           cmake -S native/runtime -B .workspace/runtime/release -DCMAKE_BUILD_TYPE=Release
           cmake --build .workspace/runtime/release --parallel 2
           ctest --test-dir .workspace/runtime/release --output-on-failure
+      - name: Build actual ExoJS consumer applications for native execution
+        run: |
+          pnpm build
+          pnpm exec tsc -p native/runtime/consumers/tsconfig.json
+          node --experimental-strip-types native/runtime/tools/build-consumers.ts --out .workspace/runtime/ci-consumer --profile debug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: exo-runtime-consumer
+          path: .workspace/runtime/ci-consumer
+          retention-days: 14
+          if-no-files-found: error
 
   windows-build:
+    needs: [portable-core]
     runs-on: windows-2025
     timeout-minutes: 25
     strategy:
@@ -88,10 +100,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git rev-parse HEAD | Set-Content .workspace/runtime/host-windows-x64/source-commit.txt
           Get-ChildItem .workspace/runtime/host-windows-x64 -Recurse -File | Get-FileHash -Algorithm SHA256 | ConvertTo-Json | Set-Content .workspace/runtime/host-windows-x64/sha256.json
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: ./.github/actions/setup
         if: matrix.configuration == 'Release'
-        with:
-          node-version-file: .nvmrc
       - name: Execute the actual Windows host with pinned local content
         if: matrix.configuration == 'Release'
         shell: pwsh
@@ -99,6 +109,15 @@ jobs:
           ./native/runtime/tools/acquire-runtime.ps1 -Destination .workspace/runtime/windows-smoke/runtime
           node --experimental-strip-types native/runtime/tools/windows-smoke.ts --host .workspace/runtime/host-windows-x64/exo-runtime.exe --runtime .workspace/runtime/windows-smoke/runtime --output .workspace/runtime/windows-smoke
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        if: matrix.configuration == 'Release'
+        with:
+          name: exo-runtime-consumer
+          path: .workspace/runtime/ci-consumer
+      - name: Execute actual ExoJS consumers inside the Windows host
+        if: matrix.configuration == 'Release'
+        shell: pwsh
+        run: node --experimental-strip-types native/runtime/tools/windows-consumer-smoke.ts --host .workspace/runtime/host-windows-x64/exo-runtime.exe --runtime .workspace/runtime/windows-smoke/runtime --consumer .workspace/runtime/ci-consumer --output .workspace/runtime/windows-consumer-smoke
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && matrix.configuration == 'Release'
         with:
@@ -108,6 +127,13 @@ jobs:
             .workspace/runtime/windows-smoke/*.jsonl
             .workspace/runtime/windows-smoke/*.log
             .workspace/runtime/windows-smoke/*.png
+          retention-days: 14
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && matrix.configuration == 'Release'
+        with:
+          name: exo-runtime-windows-consumers
+          path: .workspace/runtime/windows-consumer-smoke
           retention-days: 14
           if-no-files-found: warn
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -139,6 +165,21 @@ jobs:
           path: .workspace/runtime/cef/cef-comparison/Release
           retention-days: 14
           if-no-files-found: error
+      - uses: ./.github/actions/setup
+      - name: Execute the CEF sandbox bootstrap and intended debugger attachment
+        shell: pwsh
+        run: node --experimental-strip-types native/runtime/tools/cef-smoke.ts --host .workspace/runtime/cef/cef-comparison/Release/exo-cef.exe --output .workspace/runtime/cef-smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: exo-cef-windows-smoke
+          path: |
+            .workspace/runtime/cef-smoke/*.json
+            .workspace/runtime/cef-smoke/*.jsonl
+            .workspace/runtime/cef-smoke/*.log
+            .workspace/runtime/cef-smoke/*.png
+          retention-days: 14
+          if-no-files-found: warn
 
   native-verdict:
     if: always()

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <future>
 #include <iostream>
@@ -20,8 +21,12 @@ template<class Fn> double elapsed(Fn fn) {
 nlohmann::json distribution(std::vector<double> samples) {
     const auto raw = samples;
     std::sort(samples.begin(), samples.end());
-    const auto percentile = [&](double p) { return samples[static_cast<std::size_t>((samples.size() - 1) * p)]; };
-    return {{"samplesMs", raw}, {"medianMs", percentile(0.5)}, {"p95Ms", percentile(0.95)}, {"p99Ms", percentile(0.99)}};
+    const auto percentile = [&](double p) {
+        const auto rank = static_cast<std::size_t>(std::ceil(p * static_cast<double>(samples.size())));
+        return samples[std::min(samples.size() - 1, rank == 0 ? 0 : rank - 1)];
+    };
+    return {{"samplesMs", raw}, {"sampleCount", samples.size()}, {"percentileMethod", "nearest-rank"},
+        {"medianMs", percentile(0.5)}, {"p95Ms", percentile(0.95)}, {"p99Ms", percentile(0.99)}};
 }
 }
 
