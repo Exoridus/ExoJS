@@ -61,7 +61,8 @@ const qualitySamples = {
 /**
  * Optional, stateless screen-space diffuse illumination and ambient occlusion.
  * Borrows native material surfaces and the existing shadow map; never traces offscreen or hidden geometry.
- * The owning view requires single-sample rendering. Use an HDR target to retain emission above one.
+ * Uses a cleared single-sample view. Views that load existing depth use direct lighting.
+ * Use an HDR target to retain emission above one.
  */
 export class ScreenSpaceLighting implements SpatialIllumination, SpatialIlluminationCapture {
   public readonly metrics: ScreenSpaceLightingMetrics = {
@@ -270,7 +271,8 @@ export class ScreenSpaceLighting implements SpatialIllumination, SpatialIllumina
     this._assertAlive();
     this.metrics.capturePasses = this.metrics.gatherPasses = this.metrics.compositionPasses = 0;
 
-    if (!this._enabled) {
+    // The separate surface capture cannot test against depth retained from earlier draws.
+    if (!this._enabled || view.clear === null) {
       return null;
     }
 

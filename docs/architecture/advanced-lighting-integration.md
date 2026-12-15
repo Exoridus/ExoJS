@@ -39,7 +39,7 @@ This selects a candidate quality configuration, not a certified 2 ms preset. The
 
 The existing spatial renderer prepares its own visibility, instances and shadows. It renders opaque/cutout geometry normally, captures the same selected opaque runs into lighting-owned MRT attachments, runs low-resolution gathering and full-resolution reconstruction/composition, then resumes native sorted and weighted transparent rendering. Composition preserves the native destination depth.
 
-The extra surface pass is deliberately counted as GI work. It currently repeats material evaluation rather than claiming that a G-buffer already existed for free. Future fusion into the main opaque pass requires coordination with native pass scheduling and material ownership. The capture callback and `SpatialIlluminationCapture` keep that integration narrow.
+The extra surface pass repeats material evaluation and counts toward GI cost. The built-in effect uses direct lighting when a view loads existing color and depth (`clear: null`). The separate capture cannot recover the earlier draws that contributed that depth. Future fusion into the main opaque pass requires coordination with native pass scheduling and material ownership. The capture callback and `SpatialIlluminationCapture` keep that integration narrow.
 
 | Capture attachment | Format                  | Meaning                                                                                                         |
 | ------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------- |

@@ -1,12 +1,47 @@
 import { Color, DataTexture, MultiRenderTarget, RenderTexture, Texture, TextureFormat, TextureRegion } from '@codexo/exojs';
 import { type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { Camera3D, createQuad3D, InstancedMesh3D, Material3D, SpatialEnvironment, SpatialRenderer } from '@codexo/exojs/spatial';
-import { ParticleSystem3D } from '@codexo/exojs/vfx';
+import { DistortionSource3D, ParticleSystem3D } from '@codexo/exojs/vfx';
 
 type Backend = WebGl2Backend | WebGpuBackend;
 
 export const spatialVfxRenderingContracts = (name: string, create: (size: number) => Promise<Backend>): void => {
   describe(`${name} native spatial VFX`, () => {
+    test('retires native bindings on backend destruction and preserves host-owned state', async () => {
+      const first = await create(32);
+      const second = await create(32);
+      const gpu = first instanceof WebGpuBackend;
+      const particles = new ParticleSystem3D({ capacity: 8, execution: gpu ? 'gpu' : 'cpu', seed: 7 });
+      const distortion = new DistortionSource3D({ strength: 10 });
+      const resets: string[] = [];
+      particles.onReset.add(reason => resets.push(reason));
+
+      try {
+        particles.initialize(first);
+        distortion.prepareSpatial(first);
+        particles.emit(1);
+        particles.update(0);
+        const before = await particles.readParticles();
+        expect(before).toHaveLength(1);
+        expect(() => particles.initialize(second)).toThrow('one native backend');
+        expect(() => distortion.prepareSpatial(second)).toThrow('one native backend');
+
+        first.destroy();
+        expect(() => particles.initialize(first)).toThrow('destroyed');
+        expect(() => distortion.prepareSpatial(first)).toThrow('destroyed');
+        particles.initialize(second);
+        distortion.prepareSpatial(second);
+        expect(await particles.readParticles()).toEqual(gpu ? [] : before);
+        expect(resets).toEqual(gpu ? ['device-loss'] : []);
+        expect(distortion.strength).toBe(10);
+      } finally {
+        particles.destroy();
+        distortion.destroy();
+        first.destroy();
+        second.destroy();
+      }
+    });
+
     test('native depth excludes foreground geometry and weighted soft intersections fade in view distance', async () => {
       const backend = await create(64);
 

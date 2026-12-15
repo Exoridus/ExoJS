@@ -1,5 +1,5 @@
 import { type RenderTexture, Signal, type Texture, type TextureRegion } from '@codexo/exojs';
-import { type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { observeNativeBackendLifetime, type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { Box3, type Geometry3D, type SpatialDrawContext, SpatialRenderNode3D, Vector3 } from '@codexo/exojs/spatial';
 
 import type { ParticleColliders3D } from './collision/ParticleColliders3D';
@@ -128,7 +128,7 @@ export class ParticleSystem3D extends SpatialRenderNode3D implements ParticleSim
   private _gpu: GpuParticlePopulation3D | null = null;
   private _backend: WebGl2Backend | WebGpuBackend | null = null;
   private _renderer: ParticleRenderer3D | null = null;
-  private _releaseLoss: (() => void) | null = null;
+  private _releaseBackend: (() => void) | null = null;
   private readonly _commands: Uint32Array;
   private readonly _commandFloats: Float32Array;
   private readonly _pending: PendingStep[] = [];
@@ -381,10 +381,11 @@ export class ParticleSystem3D extends SpatialRenderNode3D implements ParticleSim
 
     if (this._backend === null) {
       this._backend = backend;
-      this._releaseLoss =
-        backend instanceof WebGpuBackend
-          ? backend.onDeviceLost.subscribe(() => this._loseDevice())
-          : backend.onContextLost.subscribe(() => this._loseDevice());
+      const lose = (): void => this._loseDevice();
+      this._releaseBackend = observeNativeBackendLifetime(backend, lose, () => {
+        this._backend = this._releaseBackend = null;
+        lose();
+      });
     }
 
     this._gpu?.setDrawVertices(this.geometry?.indexCount ?? 6);
@@ -580,8 +581,8 @@ export class ParticleSystem3D extends SpatialRenderNode3D implements ParticleSim
       }
     };
 
-    release(() => this._releaseLoss?.());
-    this._releaseLoss = null;
+    release(() => this._releaseBackend?.());
+    this._backend = this._releaseBackend = null;
 
     for (const checkpoint of this._checkpoints) {
       release(() => checkpoint.destroy());
@@ -593,7 +594,6 @@ export class ParticleSystem3D extends SpatialRenderNode3D implements ParticleSim
     release(() => this._gpu?.destroy());
     this._gpu = null;
     this._cpu = null;
-    this._backend = null;
     this._pending.length = 0;
     this._commands.fill(0);
     this._commandCount = this._requested = this._pendingLifetime = 0;
@@ -643,12 +643,12 @@ export class ParticleSystem3D extends SpatialRenderNode3D implements ParticleSim
   }
 
   private _validateBackend(backend: WebGl2Backend | WebGpuBackend): void {
-    if (this._backend !== null && this._backend !== backend) {
-      throw new Error('A spatial particle population belongs to one native backend. Use separate populations for different devices.');
+    if (backend._isDestroyed || (backend instanceof WebGpuBackend ? backend.deviceLost : backend.contextLost)) {
+      throw new Error('The spatial particle backend is lost or destroyed.');
     }
 
-    if (backend instanceof WebGpuBackend ? backend.deviceLost : backend.contextLost) {
-      throw new Error('Cannot initialize spatial particles on a lost native backend.');
+    if (this._backend !== null && this._backend !== backend) {
+      throw new Error('A spatial particle population belongs to one native backend.');
     }
 
     if (

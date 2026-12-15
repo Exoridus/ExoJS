@@ -1,5 +1,5 @@
 import type { RenderTexture } from '@codexo/exojs';
-import { StencilAttachmentMode, WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { observeNativeBackendLifetime, StencilAttachmentMode, WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import fragment from './shaders/compose.frag';
 import vertex from './shaders/compose.vert';
@@ -79,7 +79,12 @@ export class LightingComposite {
           gl.uniform1i(gl.getUniformLocation(program, name), index);
         }
 
-        resource = { program, uniform, vao, release: backend.onContextLost.subscribe(() => this._releaseGl(backend)) };
+        resource = {
+          program,
+          uniform,
+          vao,
+          release: observeNativeBackendLifetime(backend, () => this._releaseGl(backend)),
+        };
         this._gl.set(backend, resource);
       }
 
@@ -137,7 +142,7 @@ export class LightingComposite {
         pipelines: new Map(),
         views: [null, null, null, null],
         group: null,
-        release: backend.onDeviceLost.subscribe(() => this._releaseGpu(backend)),
+        release: observeNativeBackendLifetime(backend, () => this._releaseGpu(backend)),
       };
       backend.resourceAccounting.allocate(uniformBytes);
       this._gpu.set(backend, resource);

@@ -81,6 +81,65 @@ export const lightingContracts = (name: string, create: (size: number) => Promis
       }
     };
 
+    test('retires only the destroyed backend from shared illumination', async () => {
+      const first = await create(size);
+      const second = await create(size);
+      const firstRenderer = new SpatialRenderer(first);
+      const secondRenderer = new SpatialRenderer(second);
+      const firstTarget = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+      const secondTarget = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+      const eye = camera();
+      const illumination = new ScreenSpaceLighting({ quality: 'low' });
+      const view = { camera: eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.black, illumination };
+      const env = environment();
+
+      try {
+        firstRenderer.renderView(view, firstTarget, [], env);
+        secondRenderer.renderView(view, secondTarget, [], env);
+        const owner = Reflect.get(illumination, '_composite') as object;
+        const resources = Reflect.get(owner, first instanceof WebGl2Backend ? '_gl' : '_gpu') as ReadonlyMap<NativeBackend, unknown>;
+        expect([...resources.keys()]).toEqual([first, second]);
+
+        first.destroy();
+        expect([...resources.keys()]).toEqual([second]);
+        secondRenderer.renderView(view, secondTarget, [], env);
+        expect(illumination.metrics.compositionPasses).toBe(1);
+        expect(Array.from(await pixel(second, secondTarget))).toEqual([0, 0, 0, 1]);
+      } finally {
+        close(firstRenderer, secondRenderer, illumination, firstTarget, secondTarget, eye, first, second);
+      }
+    });
+
+    test('a load override preserves previously written opaque color and depth', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(1.6, 1.6, { centeredY: true });
+        const red = new Material3D({ color: 0xff0000, unlit: true, cullMode: 'none' });
+        const blue = new Material3D({ color: 0x0000ff, unlit: true, cullMode: 'none' });
+        const near = new InstancedMesh3D(geometry, red);
+        const far = new InstancedMesh3D(geometry, blue);
+        near.add({ position: { x: 0, y: 0, z: 1 } });
+        far.add({ position: { x: 0, y: 0, z: 0 } });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const illumination = new ScreenSpaceLighting({ quality: 'low', intensity: 0 });
+        const view = { camera: eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.black, illumination };
+        const env = environment();
+
+        try {
+          renderer.renderView(view, target, [near], env);
+          expect(illumination.metrics.compositionPasses).toBe(1);
+          const previous = await pixel(backend, target);
+          expect(previous[0]).toBeGreaterThan(0.9);
+
+          renderer.renderView(view, target, [far], env, undefined, { clear: null });
+          expect(Array.from(await pixel(backend, target))).toEqual(Array.from(previous));
+          expect(illumination.metrics.compositionPasses).toBe(0);
+        } finally {
+          close(renderer, illumination, target, near, far, red, blue, geometry, eye);
+        }
+      }));
+
     test('captures PBR diffuse response and preserves emissive HDR color with either ambient source', async () => {
       await run(async backend => {
         const geometry = createQuad3D(1.8, 1.8, { centeredY: true });

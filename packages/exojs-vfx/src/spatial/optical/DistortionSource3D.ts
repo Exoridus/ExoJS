@@ -1,4 +1,4 @@
-import { type WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { observeNativeBackendLifetime, type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { type Box3, type SpatialDrawContext, SpatialRenderNode3D } from '@codexo/exojs/spatial';
 
 import { readSpatialNumber } from '#spatial/spatialSampling';
@@ -46,7 +46,7 @@ export class DistortionSource3D extends SpatialRenderNode3D {
   private _phase = 0;
   private _backend: WebGl2Backend | WebGpuBackend | null = null;
   private _renderer: DistortionRenderer3D | null = null;
-  private _releaseLoss: (() => void) | null = null;
+  private _releaseBackend: (() => void) | null = null;
 
   public constructor(options: DistortionSourceOptions3D = {}) {
     super();
@@ -125,6 +125,10 @@ export class DistortionSource3D extends SpatialRenderNode3D {
   public override prepareSpatial(backend: WebGl2Backend | WebGpuBackend): void {
     this._assertSourceAlive();
 
+    if (backend._isDestroyed) {
+      throw new Error('Cannot prepare spatial distortion on a destroyed native backend.');
+    }
+
     if (this._backend !== null && this._backend !== backend) {
       throw new Error('A spatial distortion source belongs to one native backend.');
     }
@@ -138,7 +142,10 @@ export class DistortionSource3D extends SpatialRenderNode3D {
         this.markChanged();
       };
 
-      this._releaseLoss = backend instanceof WebGpuBackend ? backend.onDeviceLost.subscribe(lose) : backend.onContextLost.subscribe(lose);
+      this._releaseBackend = observeNativeBackendLifetime(backend, lose, () => {
+        this._backend = this._releaseBackend = null;
+        lose();
+      });
     }
 
     this._renderer ??= new DistortionRenderer3D(backend, this);
@@ -185,11 +192,10 @@ export class DistortionSource3D extends SpatialRenderNode3D {
     try {
       super.destroy();
     } finally {
-      this._releaseLoss?.();
-      this._releaseLoss = null;
+      this._releaseBackend?.();
+      this._backend = this._releaseBackend = null;
       this._renderer?.destroy();
       this._renderer = null;
-      this._backend = null;
     }
   }
 
