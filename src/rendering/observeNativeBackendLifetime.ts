@@ -1,7 +1,7 @@
 import { WebGl2Backend } from './webgl2/WebGl2Backend';
 import type { WebGpuBackend } from './webgpu/WebGpuBackend';
 
-/** @internal Observe recoverable loss and release that observer before terminal teardown. */
+/** Observe recoverable loss and release that observer before terminal teardown. */
 export const observeNativeBackendLifetime = (
   backend: WebGl2Backend | WebGpuBackend,
   onLoss: () => void,
