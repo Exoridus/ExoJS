@@ -10,6 +10,47 @@ npm install --save-dev @codexo/exojs-build
 
 Keep this package in `devDependencies`. The source transforms produce self-contained strings, and the optional asset reload client belongs inside Vite's `import.meta.hot` guard so production builds remove it. ExoJS itself does not depend on this package.
 
+## Native content pipeline
+
+The optional asset pipeline discovers complete asset roots, generates passive typed descriptors and project path definitions, cooks selected representations, and writes independently addressable `.exopack` content through the existing Loader architecture. Loose assets remain supported without this package.
+
+```ts
+// exo.config.ts
+import { defineConfig } from '@codexo/exojs-build';
+
+export default defineConfig({
+  assets: { root: './assets', pack: true },
+});
+```
+
+The existing CLI consumes this same configuration:
+
+```sh
+exo assets types
+exo assets types --watch
+exo assets types --check
+exo assets pack
+```
+
+Every asset under the root is included by default, including dynamically addressed assets. Multiple roots can have explicit logical prefixes; ordered glob rules select processors and options, and groups assign each asset to one pack. `AssetPipeline` exposes `discover()`, `generateTypes()`, `cook()`, `pack()` and `watch()` for build scripts and future tooling. `pack()` publishes complete content-addressed pack files before atomically replacing `assets.manifest.json`.
+
+The default cook preserves source bytes. The JSON processor compacts existing JSON, and the optional `Ktx2AssetProcessor` invokes installed Khronos KTX Software for explicit PNG-to-KTX2 recipes. Cooking preserves the logical key and resource type: `textures/player.png` can contain KTX2 while the Loader still returns a texture. Processor caches incorporate source and dependency hashes, settings, processor/tool identity and relevant format versions.
+
+Use the same asset configuration with Vite for ordinary relative descriptor imports and logical source routing:
+
+```ts
+// vite.config.ts
+import { exojs } from '@codexo/exojs-build';
+import { defineConfig } from 'vite';
+import project from './exo.config';
+
+export default defineConfig({ plugins: exojs({ assets: project.assets }) });
+```
+
+Generated declarations augment the existing `Loader`; `assets.types.strict: true` rejects unknown string paths and requires an explicit descriptor for dynamic or external sources. No application, network request, ownership claim or GPU allocation is created by importing a descriptor. Asset declarations use TypeScript's `allowArbitraryExtensions`; include the generated `.exo/assets.d.ts` in the project. `exo assets init` creates the initial reference file.
+
+The [configuration, cooking, imports, security and update guide](../../docs/architecture/exopack-pipeline.md), [binary specification](../../docs/architecture/exopack-format.md) and [pipeline qualification report](../../docs/architecture/exopack-pipeline-qualification.md) define supported behavior and limits. Programmatic subpaths are `asset-pipeline`, `asset-config`, `asset-pack`, `asset-pack-tools` and `asset-pack-security`. Browser applications import the optional reader from `@codexo/exojs/exopack`; no build-time module belongs in their runtime bundle.
+
 ## Standard decorators
 
 `exojs()` includes a standard-decorator transform. It lowers candidate `.ts`/`.tsx` modules using the existing esbuild dependency, keeps modern decorator contexts and auto-accessor initialization, and preserves JSX for the application's chosen automatic JSX transform. It does not enable legacy `experimentalDecorators` or `emitDecoratorMetadata`. A conservative token scan selects candidates; an `@` annotation in a comment may also cause TypeScript syntax lowering. Modules without a possible decorator token and `?raw`/`?url`/`?worker`/`?worklet` inputs stay with their existing pipeline.
