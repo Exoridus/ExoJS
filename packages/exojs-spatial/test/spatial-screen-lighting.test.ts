@@ -22,6 +22,9 @@ describe('screen-space lighting resource and quality contracts', () => {
       expect(shader.fragmentSource.match(/^\s*#version\b/gm)).toHaveLength(1);
       expect(shader.fragmentSource.match(/\bvoid\s+main\s*\(/g)).toHaveLength(1);
       expect(shader.fragmentSource).toContain('void shadeNativeColor() {');
+      expect(shader.fragmentSource).toContain('const int u_renderMode = 0;');
+      expect(shader.fragmentSource).not.toContain('uniform int u_renderMode;');
+      expect(sources.fragment).toContain('uniform int u_renderMode;');
       expect(shader.fragmentSource).toContain('void captureSpatialSurface() {');
       expect(shader.fragmentSource).toContain('void main() { captureSpatialSurface(); }');
       expect(shader.gpuSource).toContain('fn surfaceFragmentMain(');

@@ -365,9 +365,15 @@ try {
                           const page = await context.newPage();
                           page.on('pageerror', error => cell.errors.push(error.message));
                           page.on('console', message => {
-                            if (message.type() === 'error') {
+                            const type = message.type();
+                            const detail = message.text();
+                            const nativeFailure =
+                              type === 'warning' &&
+                              /\bGL_(?:INVALID_(?:OPERATION|FRAMEBUFFER_OPERATION|VALUE|ENUM)|OUT_OF_MEMORY)\b/.test(detail);
+
+                            if (type === 'error' || nativeFailure) {
                               const { url } = message.location();
-                              cell.errors.push(url ? `${url}: ${message.text()}` : message.text());
+                              cell.errors.push(url ? `${url}: ${detail}` : detail);
                             }
                           });
                           await page.addInitScript(settings => {

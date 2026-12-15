@@ -34,9 +34,15 @@ export const createSurfaceCaptureShader = (
     throw new TypeError('Spatial illumination requires a compatible material surface contract.');
   }
 
+  // Surface capture draws only opaque and cutout geometry. Unused render modes
+  // can make ANGLE D3D11 reject the specialized multiple-output pixel shader.
+  const opaque = sources.fragment
+    .replace(/\buniform\s+int\s+u_renderMode\s*;/, 'const int u_renderMode = 0;')
+    .replace(entry, 'void shadeNativeColor() {');
+
   return new SpatialShader({
     vertex: sources.vertex,
-    fragment: `${spliceGlslPrologue(sources.fragment.replace(entry, 'void shadeNativeColor() {'), 'precision highp sampler2D;')}\n${fragment}\nvoid main() { captureSpatialSurface(); }\n`,
+    fragment: `${spliceGlslPrologue(opaque, 'precision highp sampler2D;')}\n${fragment}\nvoid main() { captureSpatialSurface(); }\n`,
     gpu: `${sources.gpu}\n${gpu}`,
     attributes,
     label: 'spatial-illumination-surface',
