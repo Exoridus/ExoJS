@@ -382,10 +382,11 @@ interface FrameDiagnostics {
 // executed animation frames and watches the GL context. Capture-phase listeners
 // on `window` see `webglcontextlost` even though it does not bubble, so the
 // engine's own canvas listener stays untouched.
-const captureDiagnostics = (pacePreview: boolean): void => {
+const captureDiagnostics = (stepPreview: boolean): void => {
   interface SmokeWindow {
     __SMOKE_ERRORS__?: Array<{ message: string }>;
     __SMOKE_FRAMES__?: { animationFrames: number; contextEvents: Array<{ type: string; atMs: number }> };
+    __SMOKE_NEXT_FRAME__?: () => void;
   }
   const w = window as unknown as SmokeWindow;
   w.__SMOKE_ERRORS__ = [];
@@ -405,7 +406,7 @@ const captureDiagnostics = (pacePreview: boolean): void => {
 
   const requestFrame = window.requestAnimationFrame.bind(window);
 
-  if (!pacePreview || window === window.top) {
+  if (!stepPreview || window === window.top || !location.pathname.endsWith('/preview.html')) {
     window.requestAnimationFrame = (callback): number =>
       requestFrame(time => {
         w.__SMOKE_FRAMES__!.animationFrames += 1;
@@ -415,26 +416,20 @@ const captureDiagnostics = (pacePreview: boolean): void => {
     return;
   }
 
-  // Give the software compositor time to deliver the full-quality frame.
-  // Count callbacks only when they reach the example, not on paced wakeups.
+  // Hold animation requests while the software compositor is sampled. A wall-clock
+  // throttle cannot create a gap when a single frame already exceeds its interval.
   const cancelFrame = window.cancelAnimationFrame.bind(window);
   const callbacks = new Map<number, FrameRequestCallback>();
   let nextId = 0;
   let scheduledFrame: number | null = null;
-  let lastFrame = -Infinity;
+  let frameRequested = true;
 
   // Playwright serializes this initializer. A named function binding would
   // make tsx emit a helper reference from outside that serialized body.
   const pacer = {
     dispatch(time: number): void {
-      if (time - lastFrame < 1_000) {
-        scheduledFrame = requestFrame(pacer.dispatch);
-
-        return;
-      }
-
-      lastFrame = time;
       scheduledFrame = null;
+      frameRequested = false;
 
       for (const id of [...callbacks.keys()]) {
         const callback = callbacks.get(id);
@@ -450,12 +445,22 @@ const captureDiagnostics = (pacePreview: boolean): void => {
         }
       }
     },
+    schedule(): void {
+      if (frameRequested && callbacks.size > 0) {
+        scheduledFrame ??= requestFrame(pacer.dispatch);
+      }
+    },
+  };
+
+  w.__SMOKE_NEXT_FRAME__ = (): void => {
+    frameRequested = true;
+    pacer.schedule();
   };
 
   window.requestAnimationFrame = (callback): number => {
     const id = ++nextId;
     callbacks.set(id, callback);
-    scheduledFrame ??= requestFrame(pacer.dispatch);
+    pacer.schedule();
 
     return id;
   };
@@ -526,11 +531,11 @@ const readFrameDiagnostics = async (frame: Frame): Promise<FrameDiagnostics> =>
  * to be either too short for the slowest example or wasted on every other one,
  * and picking it wrong turns a working example into a failure.
  */
-const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number): Promise<boolean> => {
+const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number, stepPreview: boolean): Promise<boolean> => {
   const deadline = Date.now() + timeoutMs;
 
   do {
-    if (!(await isCanvasBlank(page, previewFrame))) {
+    if (!(await isCanvasBlank(page, previewFrame, stepPreview))) {
       return false;
     }
 
@@ -545,12 +550,12 @@ const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number): P
  * still proves that the example rendered, while preserving the full delay in
  * which deferred errors are allowed to surface.
  */
-const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: number): Promise<boolean> => {
+const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: number, stepPreview: boolean): Promise<boolean> => {
   const deadline = Date.now() + durationMs;
   let rendered = false;
 
   do {
-    rendered ||= !(await isCanvasBlank(page, previewFrame));
+    rendered ||= !(await isCanvasBlank(page, previewFrame, stepPreview));
 
     const remaining = deadline - Date.now();
 
@@ -562,7 +567,7 @@ const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: 
   return rendered;
 };
 
-const isCanvasBlank = async (page: Page, previewFrame: Frame): Promise<boolean> => {
+const isCanvasBlank = async (page: Page, previewFrame: Frame, stepPreview: boolean): Promise<boolean> => {
   // Measured on the preview IFRAME in the host document, never on the canvas
   // inside it: the playground scales the preview with a CSS transform, under
   // which the inner canvas reports a rect in its own untransformed space -
@@ -593,7 +598,7 @@ const isCanvasBlank = async (page: Page, previewFrame: Frame): Promise<boolean> 
 
   const dataUrl = `data:image/png;base64,${png.toString('base64')}`;
 
-  return page.evaluate(async (imageDataUrl: string) => {
+  const blank = await page.evaluate(async (imageDataUrl: string) => {
     const image = new Image();
     image.src = imageDataUrl;
     await image.decode();
@@ -621,6 +626,12 @@ const isCanvasBlank = async (page: Page, previewFrame: Frame): Promise<boolean> 
 
     return true;
   }, dataUrl);
+
+  if (blank && stepPreview) {
+    await previewFrame.evaluate(() => (window as unknown as { __SMOKE_NEXT_FRAME__?: () => void }).__SMOKE_NEXT_FRAME__?.());
+  }
+
+  return blank;
 };
 
 /**
@@ -901,11 +912,17 @@ const runExample = async (
   });
 
   try {
-    const pacePreview = graphics.softwareRasteriser && !graphics.webgpu && entry.path === 'lighting/radiance-rooms-next.js';
-    await page.addInitScript(captureDiagnostics, pacePreview);
+    // Timed captures observe continuous animation rather than the startup smoke frame.
+    const stepPreview =
+      graphics.softwareRasteriser &&
+      !graphics.webgpu &&
+      context.browser()?.browserType().name() === 'chromium' &&
+      shotTimes.length === 0 &&
+      entry.path === 'lighting/radiance-rooms-next.js';
+    await page.addInitScript(captureDiagnostics, stepPreview);
 
-    if (pacePreview) {
-      console.log(`[smoke] PACE    ${entry.path} - software preview RAF capped at 1 Hz`);
+    if (stepPreview) {
+      console.log(`[smoke] STEP    ${entry.path} - software preview renders on demand`);
     }
 
     // The real playground route, not preview.html on its own: this exercises
@@ -921,7 +938,7 @@ const runExample = async (
     // Let async load()/init() settle so deferred rejections surface too. Keep
     // observing during that window: transient examples may intentionally draw
     // their only automatic effect before the settling delay has elapsed.
-    const renderedDuringSettle = previewFrame ? await rendersDuringSettle(page, previewFrame, 1500) : false;
+    const renderedDuringSettle = previewFrame ? await rendersDuringSettle(page, previewFrame, 1500, stepPreview) : false;
 
     // After the settle, never before it: the example subscribes to its pointer
     // events in `init()`, and an input pressed while that is still pending is
@@ -957,7 +974,7 @@ const runExample = async (
         result.status = 'failed';
         result.note = 'the preview iframe never mounted a canvas (no error thrown)';
       }
-    } else if (!renderedDuringSettle && (await staysBlank(page, previewFrame, timeoutMs))) {
+    } else if (!renderedDuringSettle && (await staysBlank(page, previewFrame, timeoutMs, stepPreview))) {
       const reason = BLANK_ALLOWLIST[entry.path];
 
       if (reason) {
