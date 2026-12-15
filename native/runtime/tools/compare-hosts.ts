@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright';
 
 import { admitPhysicalAdapter, summarizeConsumer, type ConsumerSnapshot } from './comparison-metrics.ts';
+import { sha256File } from './runtime-artifacts.ts';
 
 interface Host {
   name: string;
@@ -100,6 +101,8 @@ await mkdir(output, { recursive: true });
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 const sourceStatus = execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim();
 const results: { label: string; status: string; error?: string; admission?: ReturnType<typeof admitPhysicalAdapter> }[] = [];
+const binaryHashes = new Map<string, string>();
+for (const host of config.hosts) binaryHashes.set(host.name, await sha256File(resolve(host.executable)));
 
 if (sourceStatus !== '') {
   throw new Error('Physical qualification requires a clean committed source tree in its own worktree.');
@@ -213,15 +216,10 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
         }).toString();
         const baseArgs = host.arguments ?? [];
 
-        if (
-          !Array.isArray(baseArgs) ||
-          baseArgs.some(
-            value =>
-              typeof value !== 'string' ||
-              /no-sandbox|disable-web-security|ignore-certificate|ignore-gpu-blocklist|use-angle=swiftshader/iu.test(value),
-          )
-        ) {
-          throw new Error('Comparison arguments contain unsupported or security-disabling options.');
+        if (!Array.isArray(baseArgs) || baseArgs.length !== 0) {
+          throw new Error(
+            'Admitted comparisons use only the explicit host arguments defined in this harness. Custom browser flags require a separately reviewed campaign.',
+          );
         }
 
         const debug = [`--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1', '--enable-webgpu-developer-features'];
@@ -297,6 +295,7 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
           backend,
           host: host.name,
           executable: resolve(host.executable),
+          executableSha256: binaryHashes.get(host.name),
           arguments: args,
           startupBoundary:
             'New process with persistent per-host profile; first profile creation is distinguished by run order. OS file cache uncontrolled. Not a cold-boot measurement.',

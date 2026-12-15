@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <objbase.h>
 #include <WebView2.h>
 #include <WebView2EnvironmentOptions.h>
 #include <wrl.h>
@@ -273,6 +274,7 @@ private:
         require_hr(process_environment->GetProcessInfos(&processes), "Read browser process inventory");
         UINT process_count = 0;
         require_hr(processes->get_Count(&process_count), "Read browser process count");
+        empty_process_inventory_ = process_count == 0;
         for (UINT index = 0; index < process_count; ++index) {
             ComPtr<ICoreWebView2ProcessInfo> process;
             require_hr(processes->GetValueAtIndex(index, &process), "Read browser process information");
@@ -296,6 +298,7 @@ private:
             close_browser();
             return;
         }
+        controller_requested_ = true;
         require_hr(environment_->CreateCoreWebView2Controller(window_,
             Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
                 [weak](HRESULT status, ICoreWebView2Controller* controller) -> HRESULT {
@@ -762,7 +765,8 @@ private:
         if (closing_ && !browser_closed_ && now - close_requested_ >= std::chrono::milliseconds(1500)) close_browser();
         if (!closing_) return;
         if (browser_process_ && WaitForSingleObject(browser_process_.get(), 0) == WAIT_OBJECT_0) browser_exited_ = true;
-        const bool browser_never_created = !environment_created_ && !initializing_;
+        const bool browser_never_created = !initializing_ &&
+            (!environment_created_ || (empty_process_inventory_ && !controller_requested_));
         if (browser_closed_ && !initializing_ && pending_.empty() && (browser_exited_ || browser_never_created)) {
             KillTimer(window_, lifecycle_timer);
             DestroyWindow(window_);
@@ -910,6 +914,8 @@ private:
     WINDOWPLACEMENT placement_{};
     bool initializing_ = false;
     bool environment_created_ = false;
+    bool empty_process_inventory_ = false;
+    bool controller_requested_ = false;
     bool closing_ = false;
     bool browser_closed_ = false;
     bool browser_exited_ = false;

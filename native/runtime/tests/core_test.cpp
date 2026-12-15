@@ -28,7 +28,7 @@ void rejects(const std::function<void()>& operation, std::string_view message) {
     expect(rejected, message);
 }
 std::span<const std::byte> bytes(std::string_view text) { return std::as_bytes(std::span(text.data(), text.size())); }
-std::string read(const std::shared_ptr<ReadFile>& file, std::uint64_t offset = 0, std::size_t length = 4096) {
+std::string read(const std::shared_ptr<exo::runtime::ReadFile>& file, std::uint64_t offset = 0, std::size_t length = 4096) {
     std::string value(length, '\0');
     const auto count = file->read_at(offset, std::as_writable_bytes(std::span(value.data(), value.size())));
     value.resize(count);
@@ -152,8 +152,8 @@ int main() {
             expect(file->size() == 5ull * 1024 * 1024 * 1024 + 5, "Sparse file beyond 4 GiB");
             expect(read(file, 5ull * 1024 * 1024 * 1024, 5) == "LARGE", "Read beyond 4 GiB");
             std::vector<std::future<std::string>> reads;
-            auto small = root.open("chunk.bin");
-            for (int i = 0; i < 32; ++i) reads.push_back(std::async(std::launch::async, [&, i] { return read(small, static_cast<std::uint64_t>(i % 16), 1); }));
+            auto small_file = root.open("chunk.bin");
+            for (int i = 0; i < 32; ++i) reads.push_back(std::async(std::launch::async, [&, i] { return read(small_file, static_cast<std::uint64_t>(i % 16), 1); }));
             for (int i = 0; i < 32; ++i) expect(reads[i].get() == std::string(1, "0123456789abcdef"[i % 16]), "Concurrent reads use independent offsets");
         }
         {
