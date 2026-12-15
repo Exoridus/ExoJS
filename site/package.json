@@ -29,7 +29,8 @@
     "lint": "tsx scripts/lint.ts",
     "lint:fix": "tsx scripts/lint.ts --fix",
     "lint:eslint": "eslint --max-warnings=0 .",
-    "lint:styles": "stylelint --max-warnings=0 \"src/**/*.{scss,astro}\""
+    "lint:styles": "stylelint --max-warnings=0 \"src/**/*.{scss,astro}\"",
+    "versions:snapshot": "cd .. && node scripts/pages/versioned/source-snapshot.ts"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

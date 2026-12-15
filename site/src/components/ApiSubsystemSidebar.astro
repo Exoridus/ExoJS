@@ -1,0 +1,66 @@
+---
+import { toApiHref } from '../lib/api-reference';
+
+interface Props {
+  base: string;
+  locale: 'en' | 'de';
+  subsystem: string;
+  title: string;
+  symbol: string;
+  symbolTitle: string;
+}
+
+const { base, locale, subsystem, title, symbol, symbolTitle } = Astro.props;
+const fallback = `${base + locale}/api/all/?subsystem=${encodeURIComponent(subsystem)}`;
+---
+
+<section
+  class="side-section"
+  data-open="true"
+  data-api-navigation
+  data-navigation-src={`${base}api-navigation/${subsystem}.json`}
+  data-navigation-base={`${base + locale}/api/`}
+  data-navigation-active={symbol}
+>
+  <h6>
+    <span>{title}</span>
+  </h6>
+  <ul data-api-navigation-list>
+    <li>
+      <a href={toApiHref(base, symbol, locale)} class="side-link" data-active="true" aria-current="page">
+        <span>{symbolTitle}</span>
+      </a>
+    </li>
+    <li>
+      <a href={fallback} class="side-link">
+        <span>All symbols in this subsystem</span>
+      </a>
+    </li>
+  </ul>
+</section>
+<script>
+  import { appendApiNavigation, parseApiNavigation } from '../lib/api-navigation';
+
+  for (const section of document.querySelectorAll<HTMLElement>('[data-api-navigation]')) {
+    const source = section.dataset.navigationSrc;
+    const base = section.dataset.navigationBase;
+    const active = section.dataset.navigationActive;
+    const list = section.querySelector<HTMLUListElement>('[data-api-navigation-list]');
+    if (!source || !base || !active || !list) {
+      continue;
+    }
+    void fetch(source)
+      .then(async response => {
+        if (!response.ok) {
+          return;
+        }
+        const items = parseApiNavigation(await response.json());
+        if (items?.some(item => item.id === active)) {
+          appendApiNavigation(list, items, base, active);
+        }
+      })
+      .catch(() => {
+        /* Keep the complete static index link on failure. */
+      });
+  }
+</script>

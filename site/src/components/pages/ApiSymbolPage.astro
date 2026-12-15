@@ -3,10 +3,12 @@ import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
+import { apiMemberAnchor } from '../../lib/api-navigation';
 import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, toApiHref } from '../../lib/api-reference';
 import type { ApiSection } from '../../lib/api-schema';
 import type { SignatureLink } from '../ApiSignature.astro';
 import ApiSignature from '../ApiSignature.astro';
+import ApiSubsystemSidebar from '../ApiSubsystemSidebar.astro';
 import DocsSidebar from '../DocsSidebar.astro';
 import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
 
@@ -85,10 +87,6 @@ const mobileTabs: ApiMobileTab[] = [
   })),
 ];
 
-const currentSubsystemEntries = apiEntries
-  .filter((item: ApiEntry) => item.data.subsystem === currentSubsystem)
-  .sort((a: ApiEntry, b: ApiEntry) => a.data.title.localeCompare(b.data.title));
-
 const sidebarGroups = [
   {
     title: 'API',
@@ -104,18 +102,20 @@ const sidebarGroups = [
       label: API_SUBSYSTEM_META[subsystem].label,
     })),
   },
-  {
-    title: `${API_SUBSYSTEM_META[currentSubsystem].label}`,
-    items: currentSubsystemEntries.map((item: ApiEntry) => ({
-      href: toApiHref(import.meta.env.BASE_URL, item.id, locale),
-      label: item.data.title,
-    })),
-  },
 ];
 ---
 
 <DocsLayout title={`${entry.data.title} | ExoJS API`} description={entry.data.description} variant="api">
-  <DocsSidebar slot="sidebar" groups={sidebarGroups} />
+  <DocsSidebar slot="sidebar" groups={sidebarGroups}>
+    <ApiSubsystemSidebar
+      base={import.meta.env.BASE_URL}
+      locale={locale}
+      subsystem={currentSubsystem}
+      title={API_SUBSYSTEM_META[currentSubsystem].label}
+      symbol={entry.id}
+      symbolTitle={entry.data.title}
+    />
+  </DocsSidebar>
   <aside slot="rail" class="toc" aria-label="API symbol page table of contents">
     <h6>On this page</h6>
     <ul data-api-toc>
@@ -233,8 +233,15 @@ const sidebarGroups = [
           )}
 
           {section.members.length > 0 &&
-            section.members.map(member => (
-              <div class="api-row">
+            section.members.map((member, index) => (
+              <div
+                class="api-row"
+                id={apiMemberAnchor(
+                  section.id,
+                  section.members.map(item => item.name),
+                  index,
+                )}
+              >
                 <div class="sig">
                   <div class="name">
                     <ApiSignature tokens={member.signatureTokens} links={typeLinks} />
@@ -345,8 +352,30 @@ const sidebarGroups = [
         revealAllMobileSections();
       });
 
+      const revealHash = () => {
+        if (!mobileMediaQuery.matches) {
+          return false;
+        }
+        let id;
+        try {
+          id = decodeURIComponent(location.hash.slice(1));
+        } catch {
+          return false;
+        }
+        const target = document.getElementById(id);
+        const section = target?.closest('[data-api-mobile-section]');
+        if (!(section instanceof HTMLElement) || !(target instanceof HTMLElement)) {
+          return false;
+        }
+        setMobileSection(section.dataset.apiMobileKey ?? 'overview', { scroll: false });
+        requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+        return true;
+      };
+      window.addEventListener('hashchange', revealHash);
       if (mobileMediaQuery.matches) {
-        setMobileSection('overview', { scroll: false });
+        if (!revealHash()) {
+          setMobileSection('overview', { scroll: false });
+        }
       } else {
         revealAllMobileSections();
       }

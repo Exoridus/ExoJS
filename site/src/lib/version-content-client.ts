@@ -1,0 +1,108 @@
+import {
+  parseVersionManifest,
+  parseVersionRegistry,
+  resolveVersion,
+  resolveVersionResource,
+  resourceBlobPath,
+  VERSION_CONTENT_ROOT,
+  type VersionContentManifest,
+  type VersionEntry,
+  type VersionRegistry,
+} from './version-content';
+
+/** Fetch only from the chosen store; no latest-version fallback, npm fetch or arbitrary manifest URLs. */
+export class VersionContentClient {
+  private registryPromise: Promise<VersionRegistry> | null = null;
+  private readonly manifests = new Map<string, Promise<VersionContentManifest>>();
+
+  constructor(
+    private readonly root = VERSION_CONTENT_ROOT,
+    private readonly request: typeof fetch = (input, init) => fetch(input, init),
+  ) {}
+
+  async registry(): Promise<VersionRegistry> {
+    this.registryPromise ??= this.request(`${this.root}registry.json`)
+      .then(async response => {
+        if (!response.ok) {
+          throw new Error(`Version registry unavailable (${response.status})`);
+        }
+
+        return parseVersionRegistry(await response.json());
+      })
+      .catch(error => {
+        this.registryPromise = null;
+
+        throw error;
+      });
+
+    return this.registryPromise;
+  }
+
+  private async blob(hash: string, size?: number): Promise<ArrayBuffer> {
+    const response = await this.request(this.root + resourceBlobPath(hash));
+
+    if (!response.ok) {
+      throw new Error(`Version resource unavailable (${response.status})`);
+    }
+
+    const bytes = await response.arrayBuffer();
+    const actual = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), value =>
+      value.toString(16).padStart(2, '0'),
+    ).join('');
+
+    if ((size !== undefined && bytes.byteLength !== size) || actual !== hash) {
+      throw new Error('Version resource integrity check failed');
+    }
+
+    return bytes;
+  }
+
+  async manifest(entry: VersionEntry): Promise<VersionContentManifest> {
+    let pending = this.manifests.get(entry.manifest);
+
+    if (!pending) {
+      pending = this.blob(entry.manifest).then(bytes => parseVersionManifest(JSON.parse(new TextDecoder().decode(bytes))));
+      this.manifests.set(entry.manifest, pending);
+      void pending.catch(() => this.manifests.delete(entry.manifest));
+    }
+
+    const manifest = await pending;
+
+    if (
+      manifest.id !== entry.id ||
+      manifest.sourceSha !== entry.sourceSha ||
+      manifest.packageVersion !== entry.packageVersion ||
+      manifest.applicationBase !== entry.applicationBase
+    ) {
+      throw new Error('Version manifest identity mismatch');
+    }
+
+    return manifest;
+  }
+
+  async resolve(id: string): Promise<VersionEntry> {
+    const entry = resolveVersion(await this.registry(), id);
+
+    if (!entry) {
+      throw new Error(`Version not available: ${id}`);
+    }
+
+    return entry;
+  }
+
+  async text(entry: VersionEntry, path: string): Promise<string> {
+    const reference = resolveVersionResource(await this.manifest(entry), path);
+
+    if (!reference) {
+      throw new Error(`Resource not available in ${entry.id}: ${path}`);
+    }
+
+    return new TextDecoder().decode(await this.blob(reference.sha256, reference.size));
+  }
+
+  async json<T>(entry: VersionEntry, path: string): Promise<T> {
+    return JSON.parse(await this.text(entry, path)) as T;
+  }
+}
+
+export const versionContent = new VersionContentClient();

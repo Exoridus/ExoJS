@@ -8,6 +8,7 @@ import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
 import { LanguagePicker } from './LanguagePicker';
 import { css, cx } from './react-utils';
 import { ThemeToggle } from './ThemeToggle';
+import { VersionPicker } from './VersionPicker';
 
 export interface ExoHeaderProps {
   baseUrl: string;
@@ -122,6 +123,7 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
           <div className={css(styles, 'search-slot')}>
             <GlobalSearch baseUrl={baseUrl} locale={normalizedLocale} />
           </div>
+          <VersionPicker locale={normalizedLocale} baseUrl={baseUrl} currentPath={currentPath} />
           <ThemeToggle />
           <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
         </div>
@@ -152,6 +154,7 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
         <div id="global-menu-sheet" className={css(styles, 'sheet-grid')}>
           <section className={css(styles, 'sheet-block')}>
             <h3>NAVIGATE</h3>
+            <VersionPicker locale={normalizedLocale} baseUrl={baseUrl} currentPath={currentPath} />
             <div className={css(styles, 'sheet-links')}>
               <a href={homeHref} onClick={dismissSheets}>
                 Home
