@@ -38,6 +38,7 @@ const checks: Array<{ name: string; ok: boolean; detail?: unknown }> = [];
 const report: Record<string, unknown> = {
   status: 'running',
   node: process.version,
+  nodeVersion: process.version,
   platform: process.platform,
   architecture: process.arch,
   headed: values.headed,

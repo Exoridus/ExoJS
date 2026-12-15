@@ -10,13 +10,13 @@
     "cpu": "AMD EPYC 9V74 80-Core Processor",
     "logicalCpus": 9
   },
-  "repositoryHeadAtReport": "c8bfbe53edbeecfbcd00af1450bdd1c3e7eda2ab",
+  "repositoryHeadAtReport": "2ac4b142e190a6edb409cc5f94c8458c5025f570",
   "baselineCommit": "647838f4ade3628ca14c1d5e41c55bd73b2aed2b",
   "command": "pnpm exec vitest run --project=exojs --project=exojs-build test/assets/asset-pack-source.test.ts test/assets/asset-pack-security.test.ts test/assets/asset-pack-protected.test.ts test/assets/asset-pack-adversarial.test.ts test/assets/asset-pack.test.ts test/assets/exopack-index-validation.test.ts test/assets/exopack-acquisition.test.ts test/assets/exopack-loader.test.ts packages/exojs-build/test/pack-nonce.test.ts packages/exojs-build/test/asset-pack-tools.test.ts packages/exojs-build/test/exopack-block-reuse.test.ts packages/exojs-build/test/asset-pipeline.test.ts --reporter=json --outputFile=security-vitest.json",
-  "passed": 279,
+  "passed": 289,
   "skipped": 1,
   "failed": 0,
-  "runnerElapsedMs": 4335.73583984375,
+  "runnerElapsedMs": 4085.2939453125,
   "durationMeaning": "Vitest start to last selected suite completion; diagnostic only, not a performance benchmark.",
   "skippedReason": "The unsupported-host constructor check is intentionally skipped on Linux; the Linux suite also simulates an unsupported host and verifies rejection before mutation.",
   "inputSnapshotsMatched": true,
@@ -28,7 +28,7 @@
     },
     {
       "file": "packages/exojs-build/package.json",
-      "sha256": "525b54248b4c097446aa892bf0e42396cb350772cf3fe3d5c4f53fd3fcdef5d4"
+      "sha256": "504b3b3c54d80b98c9e1dc8a27013a621730dc6ff5eb740b2c590bed0510e221"
     },
     {
       "file": "packages/exojs-build/src/AssetPackFile.ts",
@@ -76,7 +76,7 @@
     },
     {
       "file": "packages/exojs-build/src/assetProcessors.ts",
-      "sha256": "cc2ccf0d6d325bf6c0f5f11734364437eaa0fc222bd3096ca3960730c812fdee"
+      "sha256": "97572bc3e9630485292592799a806e163d65b7c3d16509a50e889fde74e015d3"
     },
     {
       "file": "packages/exojs-build/src/exojs.ts",
@@ -96,7 +96,7 @@
     },
     {
       "file": "packages/exojs-build/test/asset-pipeline.test.ts",
-      "sha256": "e113a22432c840b5837bff38a2af10c1d54d0b3f82c949e675276c11b4755e41"
+      "sha256": "0868f7838b13a54955bf4822fbeafa7a534cc6b7242132669c4ce46c9f71a9b4"
     },
     {
       "file": "packages/exojs-build/test/exopack-block-reuse.test.ts",
@@ -144,7 +144,7 @@
     },
     {
       "file": "src/assets/assetPackMounts.ts",
-      "sha256": "e24fc920124b238146a2d2e19f9e457ba6c079fbaa2f2bd89e205286ae90a469"
+      "sha256": "ebcdda205cebc985449f6b8d131eee4fb894518ae3ec345abe5af160ab5ff8db"
     },
     {
       "file": "src/assets/assetReloadOperations.ts",
@@ -168,7 +168,7 @@
     },
     {
       "file": "src/assets/pack/AssetPack.ts",
-      "sha256": "d84d901c148d8f245d8fc40a91c600d98a4b622cb60a991bd69ffed0ff0abc53"
+      "sha256": "8c50d439fba9ece017235f09b8f0911ca6cf1869297f39fa8211b69885371d53"
     },
     {
       "file": "src/assets/pack/AssetPackError.ts",
@@ -180,7 +180,7 @@
     },
     {
       "file": "src/assets/pack/AssetPackSource.ts",
-      "sha256": "a33cfc02e383fa6c4ef564cf802ac3bb17d47f41f8757c9d8d960279ee3f0033"
+      "sha256": "32c4a22244e6cc7b124c2f38af46367e85654dce3ed1ad1032c2b88863c65c8d"
     },
     {
       "file": "src/assets/pack/BufferAssetPackSource.ts",
@@ -220,7 +220,7 @@
     },
     {
       "file": "test/assets/exopack-acquisition.test.ts",
-      "sha256": "b048423936a83613ff12275200e81d878e190611f59a714c1e525015c4a66db7"
+      "sha256": "bf9c8a7437bcf9f52b6e2f08aa7d9e3ff8063aa0abc236a84f3ee422795e735f"
     },
     {
       "file": "test/assets/exopack-index-validation.test.ts",
@@ -228,7 +228,7 @@
     },
     {
       "file": "test/assets/exopack-loader.test.ts",
-      "sha256": "dd56291d3dc71457c4815a9e0af7bea907b097a2a3f94b0aba58d362fa499eb7"
+      "sha256": "0f9d913713ddf2f1dae977481cca7f0ace314d48f0d57074422a053d2bd1a3e5"
     },
     {
       "file": "vitest.config.ts",
@@ -243,132 +243,132 @@
         {
           "name": "ExoPack inspection and safe extraction inspects generic stored representations and extracts actual cooked suffixes",
           "status": "passed",
-          "durationMs": 25.113383999999968
+          "durationMs": 25.512865000000005
         },
         {
           "name": "ExoPack inspection and safe extraction refuses colliding extraction paths same.png and same.jpg",
           "status": "passed",
-          "durationMs": 5.64367900000002
+          "durationMs": 7.652840999999995
         },
         {
           "name": "ExoPack inspection and safe extraction refuses colliding extraction paths Player.png and player.png",
           "status": "passed",
-          "durationMs": 3.4876090000000204
+          "durationMs": 5.461801000000008
         },
         {
           "name": "ExoPack inspection and safe extraction refuses colliding extraction paths folder/ITEM.bin and folder/item.bin",
           "status": "passed",
-          "durationMs": 5.97797700000001
+          "durationMs": 4.971568999999988
         },
         {
           "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path con.bin",
           "status": "passed",
-          "durationMs": 4.040973000000008
+          "durationMs": 4.768854000000033
         },
         {
           "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path nul/data.bin",
           "status": "passed",
-          "durationMs": 5.860548999999992
+          "durationMs": 4.37199499999997
         },
         {
           "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path COM1.bin",
           "status": "passed",
-          "durationMs": 3.573596000000009
+          "durationMs": 5.127849000000026
         },
         {
           "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path folder./data.bin",
           "status": "passed",
-          "durationMs": 4.126840000000016
+          "durationMs": 5.2188730000000305
         },
         {
           "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path CONIN$.bin",
           "status": "passed",
-          "durationMs": 15.365672999999958
+          "durationMs": 4.532352000000003
         },
         {
-          "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path COM¹.bin",
+          "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path COM\u00b9.bin",
           "status": "passed",
-          "durationMs": 8.537937
+          "durationMs": 5.398442999999986
         },
         {
           "name": "ExoPack inspection and safe extraction rejects filesystem-unsafe extraction path unsafe*/data.bin",
           "status": "passed",
-          "durationMs": 7.169910000000016
+          "durationMs": 3.5901020000000017
         },
         {
           "name": "ExoPack inspection and safe extraction rejects untrusted format metadata that would become a path suffix",
           "status": "passed",
-          "durationMs": 26.166562
+          "durationMs": 8.599757000000011
         },
         {
           "name": "ExoPack inspection and safe extraction rejects a symlink anywhere in the output parent path",
           "status": "passed",
-          "durationMs": 5.749846000000048
+          "durationMs": 4.9597949999999855
         },
         {
           "name": "ExoPack inspection and safe extraction preserves existing output and leaves no staged content after acquisition failure",
           "status": "passed",
-          "durationMs": 16.708972999999958
+          "durationMs": 12.966523999999993
         },
         {
           "name": "ExoPack block update tooling compaction rejects a false whole-asset digest for 0 bytes before replacing output",
           "status": "passed",
-          "durationMs": 14.277316999999982
+          "durationMs": 21.220347000000004
         },
         {
           "name": "ExoPack block update tooling compaction rejects a false whole-asset digest for 64 bytes before replacing output",
           "status": "passed",
-          "durationMs": 16.63583
+          "durationMs": 9.714338999999995
         },
         {
           "name": "ExoPack block update tooling compaction rejects a false whole-asset digest for 130 bytes before replacing output",
           "status": "passed",
-          "durationMs": 26.04919000000001
+          "durationMs": 19.07623000000001
         },
         {
           "name": "ExoPack block update tooling compaction and verification decode a shared block once for many small assets",
           "status": "passed",
-          "durationMs": 53.81441699999999
+          "durationMs": 205.06337599999995
         },
         {
           "name": "ExoPack block update tooling compaction authenticates preserved blocks without current asset references",
           "status": "passed",
-          "durationMs": 6.5390520000000265
+          "durationMs": 5.20275300000003
         },
         {
           "name": "ExoPack block update tooling patch builds never activate bytes copied from a replaced previous pathname",
           "status": "passed",
-          "durationMs": 6.833054000000004
+          "durationMs": 15.953832000000034
         },
         {
           "name": "ExoPack block update tooling closing during a pending file open prevents late handle and manifest activation",
           "status": "passed",
-          "durationMs": 2.8694399999999973
+          "durationMs": 2.441287999999986
         },
         {
           "name": "ExoPack block update tooling reconstruction stays bound to authenticated metadata when the target path is atomically replaced",
           "status": "passed",
-          "durationMs": 118.10677399999997
+          "durationMs": 32.044384000000036
         },
         {
           "name": "ExoPack block update tooling diff and reconstruction identify and acquire only missing physical blocks",
           "status": "passed",
-          "durationMs": 169.66956500000003
+          "durationMs": 16.580731000000014
         },
         {
           "name": "ExoPack block update tooling failed block acquisition preserves the previous active file and removes incomplete staging",
           "status": "passed",
-          "durationMs": 5.937877999999955
+          "durationMs": 6.414835999999923
         },
         {
           "name": "ExoPack block update tooling metadata-only changes are reported even when payload blocks remain identical",
           "status": "passed",
-          "durationMs": 10.32923100000005
+          "durationMs": 14.000270999999998
         },
         {
           "name": "ExoPack block update tooling compacts signed encrypted content without changing ciphertext or silently removing trust",
           "status": "passed",
-          "durationMs": 23.412235999999893
+          "durationMs": 16.001601999999934
         }
       ]
     },
@@ -379,82 +379,97 @@
         {
           "name": "canonical project configuration and discovery keeps build roots, logical prefixes, runtime types and inclusion independent",
           "status": "passed",
-          "durationMs": 13.35505999999998
+          "durationMs": 12.79687899999999
         },
         {
           "name": "canonical project configuration and discovery detects missing/excluded dependencies across groups and rejects overlapping groups",
           "status": "passed",
-          "durationMs": 5.446590000000015
+          "durationMs": 6.099410999999975
         },
         {
           "name": "canonical project configuration and discovery fails portable identity collisions, traversal, ambiguous configuration and symlinks",
           "status": "passed",
-          "durationMs": 3.766539000000023
+          "durationMs": 3.6384439999999927
+        },
+        {
+          "name": "incremental cooking JSON cooking preserves numeric values and original quoted tokens",
+          "status": "passed",
+          "durationMs": 24.09917999999999
+        },
+        {
+          "name": "incremental cooking JSON cooking rejects invalid syntax before publishing cooked content",
+          "status": "passed",
+          "durationMs": 3.9237249999999904
+        },
+        {
+          "name": "incremental cooking JSON cooking rejects invalid UTF-8 before publishing cooked content",
+          "status": "passed",
+          "durationMs": 4.62518300000005
         },
         {
           "name": "incremental cooking caches independently, detects damaged blobs, and invalidates only relevant settings",
           "status": "passed",
-          "durationMs": 59.288995
+          "durationMs": 41.31242500000002
         },
         {
           "name": "incremental cooking includes declared dependency hashes, preserves distinct same-byte identities and bounds concurrency",
           "status": "passed",
-          "durationMs": 61.49841300000003
+          "durationMs": 237.61879399999998
         },
         {
           "name": "incremental cooking shares safe target outputs and fails processor reads exceeding the configured budget",
           "status": "passed",
-          "durationMs": 28.609444999999994
+          "durationMs": 13.678907999999979
         },
         {
           "name": "incremental cooking preserves discovered resource types and generates descriptors for explicit rule types",
           "status": "passed",
-          "durationMs": 14.442610000000002
+          "durationMs": 10.391568000000007
         },
         {
           "name": "complete packaging and definitions workflow keeps immutable artifact paths distinct across signing transitions and key rotation",
           "status": "passed",
-          "durationMs": 53.81884999999994
+          "durationMs": 67.00452200000007
         },
         {
           "name": "complete packaging and definitions workflow compact builds reuse protected ciphertext and reject implicit protection removal before activation",
           "status": "passed",
-          "durationMs": 300.8272840000001
+          "durationMs": 28.742185999999947
         },
         {
           "name": "complete packaging and definitions workflow publishes readable cooked groups, stable logical keys, actual extraction formats and patch reuse",
           "status": "passed",
-          "durationMs": 103.46697399999994
+          "durationMs": 38.82929999999999
         },
         {
           "name": "complete packaging and definitions workflow keeps the previous deployment manifest if a later build fails",
           "status": "passed",
-          "durationMs": 56.54618000000005
+          "durationMs": 15.946726000000012
         },
         {
           "name": "complete packaging and definitions workflow refuses to reuse or replace another target deployment in the same output directory",
           "status": "passed",
-          "durationMs": 43.211880000000065
+          "durationMs": 8.680824999999913
         },
         {
           "name": "complete packaging and definitions workflow types are deterministic, read-only in check mode, and follow deletions without cooking",
           "status": "passed",
-          "durationMs": 6.248379
+          "durationMs": 4.428947999999991
         },
         {
           "name": "complete packaging and definitions workflow watches additions and removals, serializing updates without a generated-file loop",
           "status": "passed",
-          "durationMs": 112.89085299999988
+          "durationMs": 107.49219699999992
         },
         {
           "name": "complete packaging and definitions workflow watches authored asset names containing .d. while ignoring generated declarations",
           "status": "passed",
-          "durationMs": 256.1083980000001
+          "durationMs": 254.8333530000001
         },
         {
           "name": "KTX command settings preserve pixel art and normal-map semantics without hidden conversion",
           "status": "passed",
-          "durationMs": 1.7358629999998811
+          "durationMs": 2.2940510000000813
         }
       ]
     },
@@ -465,92 +480,92 @@
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=false) one changed byte writes one block in patch layout",
           "status": "passed",
-          "durationMs": 32.50272100000001
+          "durationMs": 24.351872999999983
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=false) one changed byte writes one block in compact layout",
           "status": "passed",
-          "durationMs": 9.166179999999997
+          "durationMs": 11.501193999999998
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=false) preserves shared leading/trailing blocks and the original interior boundaries",
           "status": "passed",
-          "durationMs": 15.656925000000001
+          "durationMs": 10.483530000000002
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=false) auto replaces expanded forced-deflate blocks (changed asset=false)",
           "status": "passed",
-          "durationMs": 20.087292000000048
+          "durationMs": 8.116964999999993
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=false) auto replaces expanded forced-deflate blocks (changed asset=true)",
           "status": "passed",
-          "durationMs": 8.178043000000002
+          "durationMs": 6.328319000000022
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=true) one changed byte writes one block in patch layout",
           "status": "passed",
-          "durationMs": 41.347447000000045
+          "durationMs": 19.609406999999976
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=true) one changed byte writes one block in compact layout",
           "status": "passed",
-          "durationMs": 11.729089000000045
+          "durationMs": 15.46657399999998
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=true) preserves shared leading/trailing blocks and the original interior boundaries",
           "status": "passed",
-          "durationMs": 21.401205000000004
+          "durationMs": 30.297356999999977
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=true) auto replaces expanded forced-deflate blocks (changed asset=false)",
           "status": "passed",
-          "durationMs": 21.151847000000032
+          "durationMs": 22.92757899999998
         },
         {
           "name": "ExoPack unchanged blocks inside a modified asset (signed/encrypted=true) auto replaces expanded forced-deflate blocks (changed asset=true)",
           "status": "passed",
-          "durationMs": 17.228317000000004
+          "durationMs": 186.33587
         },
         {
           "name": "ExoPack block reuse policy boundaries auto retains beneficial deflate when only the AES-GCM tag makes the stored block larger",
           "status": "passed",
-          "durationMs": 18.561688000000004
+          "durationMs": 12.514317000000005
         },
         {
           "name": "ExoPack block reuse policy boundaries explicit recompression from none to deflate-raw invalidates old representations",
           "status": "passed",
-          "durationMs": 12.202326000000028
+          "durationMs": 8.727053999999953
         },
         {
           "name": "ExoPack block reuse policy boundaries explicit recompression from deflate-raw to none invalidates old representations",
           "status": "passed",
-          "durationMs": 17.834559000000013
+          "durationMs": 23.06411700000001
         },
         {
           "name": "ExoPack block reuse policy boundaries a smaller decoded-block limit does not reuse oversized previous blocks",
           "status": "passed",
-          "durationMs": 7.496403999999984
+          "durationMs": 11.598987999999963
         },
         {
           "name": "ExoPack block reuse policy boundaries key rotation cannot reuse old ciphertext",
           "status": "passed",
-          "durationMs": 8.861606999999992
+          "durationMs": 23.522763000000054
         },
         {
           "name": "ExoPack block reuse policy boundaries domain rotation cannot reuse old ciphertext",
           "status": "passed",
-          "durationMs": 12.923981999999967
+          "durationMs": 16.995816999999988
         },
         {
           "name": "ExoPack block reuse policy boundaries a changed actual key under the same key id fails instead of trusting the old ciphertext",
           "status": "passed",
-          "durationMs": 101.48102899999998
+          "durationMs": 10.926125999999954
         },
         {
           "name": "whole-asset reuse verifies the asset digest before replacing the output",
           "status": "passed",
-          "durationMs": 14.974771999999916
+          "durationMs": 9.457200000000057
         }
       ]
     },
@@ -566,72 +581,72 @@
         {
           "name": "durable ExoPack nonce allocation requires explicit initialization and never reinitializes existing state",
           "status": "passed",
-          "durationMs": 19.95043000000001
+          "durationMs": 14.392993000000018
         },
         {
           "name": "durable ExoPack nonce allocation persists reservations before exposure and burns interrupted reservations",
           "status": "passed",
-          "durationMs": 9.343174000000005
+          "durationMs": 19.473736000000002
         },
         {
           "name": "durable ExoPack nonce allocation concurrent instances sharing an actual key never allocate the same nonce",
           "status": "passed",
-          "durationMs": 83.16384099999999
+          "durationMs": 84.95396300000002
         },
         {
           "name": "durable ExoPack nonce allocation separate processes coordinate through the shared ledger",
           "status": "passed",
-          "durationMs": 278.147184
+          "durationMs": 328.537735
         },
         {
           "name": "durable ExoPack nonce allocation only one concurrent initialization succeeds",
           "status": "passed",
-          "durationMs": 21.307521000000065
+          "durationMs": 5.7252090000000635
         },
         {
           "name": "durable ExoPack nonce allocation fails closed on missing state without resetting it",
           "status": "passed",
-          "durationMs": 5.7491959999999835
+          "durationMs": 3.376406999999972
         },
         {
           "name": "durable ExoPack nonce allocation fails closed on invalid-json state without resetting it",
           "status": "passed",
-          "durationMs": 72.42298399999993
+          "durationMs": 5.813743999999929
         },
         {
           "name": "durable ExoPack nonce allocation fails closed on wrong-key state without resetting it",
           "status": "passed",
-          "durationMs": 79.51365799999996
+          "durationMs": 11.216107999999963
         },
         {
           "name": "durable ExoPack nonce allocation fails closed on fractional state without resetting it",
           "status": "passed",
-          "durationMs": 19.619313000000034
+          "durationMs": 5.330547000000024
         },
         {
           "name": "durable ExoPack nonce allocation fails closed on oversized state without resetting it",
           "status": "passed",
-          "durationMs": 2.789884000000029
+          "durationMs": 7.122487999999976
         },
         {
           "name": "durable ExoPack nonce allocation rejects a symlink substituted for nonce state",
           "status": "passed",
-          "durationMs": 2.790924999999902
+          "durationMs": 5.525730000000067
         },
         {
           "name": "durable ExoPack nonce allocation never wraps the 96-bit counter",
           "status": "passed",
-          "durationMs": 3.4341009999999415
+          "durationMs": 6.196440000000052
         },
         {
           "name": "durable ExoPack nonce allocation rejects a non-AES-256 key before touching the filesystem",
           "status": "passed",
-          "durationMs": 0.5962470000000621
+          "durationMs": 1.0994499999999334
         },
         {
           "name": "durable ExoPack nonce allocation reports unsupported host durability before creating any state",
           "status": "passed",
-          "durationMs": 1.3332110000000057
+          "durationMs": 1.319774999999936
         }
       ]
     },
@@ -642,302 +657,302 @@
         {
           "name": "ExoPack independent hostile-format qualification both readers reject variants string expansion before constructing catalogs",
           "status": "passed",
-          "durationMs": 10.232246999999973
+          "durationMs": 13.254928000000007
         },
         {
           "name": "ExoPack independent hostile-format qualification both readers reject dependencies string expansion before constructing catalogs",
           "status": "passed",
-          "durationMs": 1.3790550000000508
+          "durationMs": 1.4726709999999912
         },
         {
           "name": "ExoPack independent hostile-format qualification both readers reject overlapping-keys string expansion before constructing catalogs",
           "status": "passed",
-          "durationMs": 1.3638270000000148
+          "durationMs": 1.5400000000000205
         },
         {
           "name": "ExoPack independent hostile-format qualification the writer refuses excessive shared variants and accepts ordinary interned variants",
           "status": "passed",
-          "durationMs": 19.58895799999999
+          "durationMs": 23.335511999999994
         },
         {
           "name": "ExoPack independent hostile-format qualification reads a physical block beyond 4 GiB without allocating the sparse file length",
           "status": "passed",
-          "durationMs": 4.932409000000007
+          "durationMs": 5.393900999999971
         },
         {
           "name": "ExoPack independent hostile-format qualification the Node reader acquires an actual sparse-file payload beyond 4 GiB",
           "status": "passed",
-          "durationMs": 4.346867000000032
+          "durationMs": 10.24239799999998
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects magic before reading the index",
           "status": "passed",
-          "durationMs": 0.7456169999999815
+          "durationMs": 1.054062999999985
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects major version before reading the index",
           "status": "passed",
-          "durationMs": 0.7485320000000115
+          "durationMs": 1.339334000000008
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects minor version before reading the index",
           "status": "passed",
-          "durationMs": 0.7079919999999902
+          "durationMs": 1.353144000000043
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects header size before reading the index",
           "status": "passed",
-          "durationMs": 0.8231519999999932
+          "durationMs": 1.8074040000000196
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unknown required feature before reading the index",
           "status": "passed",
-          "durationMs": 3.7428390000000036
+          "durationMs": 0.941597999999999
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects reserved header bytes before reading the index",
           "status": "passed",
-          "durationMs": 0.6496159999999804
+          "durationMs": 0.8046560000000227
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unsafe file length before reading the index",
           "status": "passed",
-          "durationMs": 0.5463239999999701
+          "durationMs": 1.1070320000000038
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unsafe index offset before reading the index",
           "status": "passed",
-          "durationMs": 0.523809999999969
+          "durationMs": 1.2152410000000486
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unsafe index length before reading the index",
           "status": "passed",
-          "durationMs": 0.5017289999999548
+          "durationMs": 0.7477419999999597
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects index overlapping header before reading the index",
           "status": "passed",
-          "durationMs": 0.7791859999999815
+          "durationMs": 0.7568249999999921
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects oversized index before reading the index",
           "status": "passed",
-          "durationMs": 0.7807690000000207
+          "durationMs": 0.6727520000000027
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects empty signature with required flag before reading the index",
           "status": "passed",
-          "durationMs": 0.7267190000000028
+          "durationMs": 0.6968880000000013
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects signature without required flag before reading the index",
           "status": "passed",
-          "durationMs": 0.722422999999992
+          "durationMs": 0.7077830000000063
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects invalid alignment before reading the index",
           "status": "passed",
-          "durationMs": 0.6690649999999891
+          "durationMs": 0.7285439999999994
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects mismatched container length before reading the index",
           "status": "passed",
-          "durationMs": 0.7693120000000135
+          "durationMs": 0.6271639999999934
         },
         {
           "name": "ExoPack independent hostile-format qualification applies the configured index limit before acquiring an index",
           "status": "passed",
-          "durationMs": 0.8757889999999975
+          "durationMs": 0.8334679999999821
         },
         {
           "name": "ExoPack independent hostile-format qualification ignores unknown optional flags while preserving the required-feature gate",
           "status": "passed",
-          "durationMs": 4.681750000000022
+          "durationMs": 5.045387000000005
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects asset count limit after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.7877289999999562
+          "durationMs": 0.9183329999999614
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects block count limit after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.7214119999999866
+          "durationMs": 0.8553499999999872
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects overflowing span extent after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.767599999999959
+          "durationMs": 0.7970349999999939
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects overflowing dependency extent after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.8360509999999977
+          "durationMs": 0.8556520000000205
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects overflowing string extent after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.7328090000000316
+          "durationMs": 0.7062310000000025
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unknown index flags after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.6999299999999948
+          "durationMs": 2.3560130000000186
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects reserved index bytes after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 1.2553879999999822
+          "durationMs": 0.7303260000000478
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects reserved asset bytes after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 1.8683900000000335
+          "durationMs": 1.0663920000000076
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects reserved block bytes after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 5.188535000000002
+          "durationMs": 0.6675329999999917
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unknown compression after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 1.0237470000000144
+          "durationMs": 0.6861519999999928
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unknown encryption after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5764080000000149
+          "durationMs": 0.7122299999999768
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unaligned payload after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.6185299999999643
+          "durationMs": 0.8025730000000522
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects payload overlapping header after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5564080000000331
+          "durationMs": 0.7370070000000055
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects payload overlapping index after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.6085550000000239
+          "durationMs": 0.6940829999999778
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unsafe block offset after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.548326999999972
+          "durationMs": 0.6261030000000005
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects oversized decoded block after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.667951999999957
+          "durationMs": 0.6363379999999665
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects oversized stored block after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5996620000000235
+          "durationMs": 4.2882660000000214
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects nonce on unencrypted block after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5760780000000523
+          "durationMs": 4.206200000000024
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects missing encrypted key after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.6212939999999776
+          "durationMs": 1.1702250000000163
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects nonexistent span block after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.7290230000000406
+          "durationMs": 3.17910599999999
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects empty span after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.6495859999999993
+          "durationMs": 1.0076909999999657
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects span outside block after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.6298160000000053
+          "durationMs": 0.6958759999999984
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects reserved span bytes after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.56861600000002
+          "durationMs": 0.9350079999999252
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects asset span extent after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5374209999999948
+          "durationMs": 0.47638199999994413
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects unsafe asset length after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5878640000000814
+          "durationMs": 0.6399629999999661
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects asset span sum after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.524721999999997
+          "durationMs": 2.0750880000000507
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects asset stored-size sum after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5673439999999346
+          "durationMs": 0.5248629999999821
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects invalid UTF-8 key after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5905190000000857
+          "durationMs": 0.5833299999999326
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects path traversal after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.6319090000000642
+          "durationMs": 0.8575940000000628
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects empty resource type after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5262139999999818
+          "durationMs": 0.35723700000005465
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects empty stored format after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5711000000000013
+          "durationMs": 0.7571460000000343
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects empty security domain after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5444800000000214
+          "durationMs": 0.4810489999999845
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects metadata outside section after valid SHA-256 but before payload acquisition",
           "status": "passed",
-          "durationMs": 0.5058440000000246
+          "durationMs": 0.48415299999999206
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects corrupt index bytes before table interpretation",
           "status": "passed",
-          "durationMs": 1.1661149999999907
+          "durationMs": 1.9967930000000251
         },
         {
           "name": "ExoPack independent hostile-format qualification checks stored, decoded, and whole-asset hashes at their distinct boundaries",
           "status": "passed",
-          "durationMs": 2.4938170000000355
+          "durationMs": 2.506334000000038
         },
         {
           "name": "ExoPack independent hostile-format qualification rejects a decompression bomb exceeding its authenticated decoded length",
           "status": "passed",
-          "durationMs": 21.479208000000085
+          "durationMs": 14.525300000000016
         },
         {
           "name": "ExoPack independent hostile-format qualification retained authenticated metadata is isolated from mutable source buffers",
           "status": "passed",
-          "durationMs": 2.892082999999957
+          "durationMs": 2.993752000000086
         }
       ]
     },
@@ -948,102 +963,102 @@
         {
           "name": "ExoPack protected build and acquisition forced deflate and encryption admit incompressible maximum-size blocks",
           "status": "passed",
-          "durationMs": 1457.757457
+          "durationMs": 1715.513427
         },
         {
           "name": "ExoPack protected build and acquisition incremental builds cannot implicitly remove signing",
           "status": "passed",
-          "durationMs": 18.806122999999843
+          "durationMs": 17.082229000000098
         },
         {
           "name": "ExoPack protected build and acquisition incremental builds cannot implicitly remove encryption",
           "status": "passed",
-          "durationMs": 13.38357700000006
+          "durationMs": 14.321920999999747
         },
         {
           "name": "ExoPack protected build and acquisition an explicit asset encryption request never becomes plaintext when its key is missing",
           "status": "passed",
-          "durationMs": 4.501169000000118
+          "durationMs": 4.743490999999722
         },
         {
           "name": "ExoPack protected build and acquisition rejects a lone Unicode surrogate in the key before producing ambiguous UTF-8 identity",
           "status": "passed",
-          "durationMs": 3.447014999999965
+          "durationMs": 2.563438999999562
         },
         {
           "name": "ExoPack protected build and acquisition rejects a lone Unicode surrogate in the domain before producing ambiguous UTF-8 identity",
           "status": "passed",
-          "durationMs": 3.006110000000035
+          "durationMs": 2.1245020000001205
         },
         {
           "name": "ExoPack protected build and acquisition rejects a lone Unicode surrogate in the key-id before producing ambiguous UTF-8 identity",
           "status": "passed",
-          "durationMs": 6.327155000000175
+          "durationMs": 2.566863000000012
         },
         {
           "name": "ExoPack protected build and acquisition signed encrypted multi-block content round-trips through both readers without eager keys",
           "status": "passed",
-          "durationMs": 21.216121999999814
+          "durationMs": 21.248671000000286
         },
         {
           "name": "ExoPack protected build and acquisition requires an externally trusted signing key and authenticates changed index metadata",
           "status": "passed",
-          "durationMs": 12.036836999999878
+          "durationMs": 11.113295000000107
         },
         {
           "name": "ExoPack protected build and acquisition wrong encryption keys and key-provider refusals fail closed",
           "status": "passed",
-          "durationMs": 8.501591999999846
+          "durationMs": 10.622567999999774
         },
         {
           "name": "ExoPack protected build and acquisition authenticates domain even when an attacker repairs unkeyed digests",
           "status": "passed",
-          "durationMs": 13.785610000000133
+          "durationMs": 10.128725000000031
         },
         {
           "name": "ExoPack protected build and acquisition authenticates content-hash even when an attacker repairs unkeyed digests",
           "status": "passed",
-          "durationMs": 23.197851000000128
+          "durationMs": 13.388394999999946
         },
         {
           "name": "ExoPack protected build and acquisition authenticates tag even when an attacker repairs unkeyed digests",
           "status": "passed",
-          "durationMs": 13.039250999999695
+          "durationMs": 12.845945000000029
         },
         {
           "name": "ExoPack protected build and acquisition rejects a broken nonce provider returning 11-byte repeated values",
           "status": "passed",
-          "durationMs": 6.5132589999998345
+          "durationMs": 6.3397140000001855
         },
         {
           "name": "ExoPack protected build and acquisition rejects a broken nonce provider returning 12-byte repeated values",
           "status": "passed",
-          "durationMs": 4.438677999999982
+          "durationMs": 4.230415999999877
         },
         {
           "name": "ExoPack protected build and acquisition rejects a nonce collision with an earlier encrypted container",
           "status": "passed",
-          "durationMs": 6.760891999999785
+          "durationMs": 7.5177709999998115
         },
         {
           "name": "ExoPack protected build and acquisition compact relocation reuses unchanged ciphertext while modified content receives fresh nonces",
           "status": "passed",
-          "durationMs": 10.807193000000098
+          "durationMs": 24.893918000000212
         },
         {
           "name": "ExoPack protected build and acquisition patch layout preserves reused physical offsets and validates the new version",
           "status": "passed",
-          "durationMs": 12.89439799999991
+          "durationMs": 13.021033999999872
         },
         {
           "name": "ExoPack protected build and acquisition changed compression and maximum block size invalidate incompatible reuse",
           "status": "passed",
-          "durationMs": 28.790447000000313
+          "durationMs": 29.626557999999932
         },
         {
           "name": "ExoPack protected build and acquisition security domain and key-id rotation rebuild incompatible encrypted blocks",
           "status": "passed",
-          "durationMs": 18.833452000000307
+          "durationMs": 15.892045000000053
         }
       ]
     },
@@ -1054,57 +1069,57 @@
         {
           "name": "ExoPack cryptographic boundaries SHA-256 uses only the requested view and checks actual bytes",
           "status": "passed",
-          "durationMs": 11.235346999999933
+          "durationMs": 13.334684999999979
         },
         {
           "name": "ExoPack cryptographic boundaries integrity is never silently skipped without WebCrypto",
           "status": "passed",
-          "durationMs": 0.8219289999999546
+          "durationMs": 0.659432000000038
         },
         {
           "name": "ExoPack cryptographic boundaries platform AES-256-GCM matches independent known-answer bytes",
           "status": "passed",
-          "durationMs": 3.0901139999999714
+          "durationMs": 3.709307000000024
         },
         {
           "name": "ExoPack cryptographic boundaries platform Ed25519 matches the RFC 8032 empty-message vector",
           "status": "passed",
-          "durationMs": 2.155069000000026
+          "durationMs": 2.9159180000000333
         },
         {
           "name": "ExoPack cryptographic boundaries AAD encoding is unambiguous and follows the published array contract",
           "status": "passed",
-          "durationMs": 1.2771979999999985
+          "durationMs": 1.3211480000000506
         },
         {
           "name": "ExoPack cryptographic boundaries authenticates independently produced ciphertext and rejects cross-context substitution",
           "status": "passed",
-          "durationMs": 6.141918000000032
+          "durationMs": 8.084962000000019
         },
         {
           "name": "ExoPack cryptographic boundaries rejects unsupported key lengths and incomplete authentication tags",
           "status": "passed",
-          "durationMs": 0.6817819999999983
+          "durationMs": 0.6510800000000359
         },
         {
           "name": "ExoPack cryptographic boundaries verifies a Node-signed exact header/index and requires external trust",
           "status": "passed",
-          "durationMs": 12.437172000000032
+          "durationMs": 6.7243009999999686
         },
         {
           "name": "ExoPack cryptographic boundaries unsigned policy and contradictory signature feature flags fail closed",
           "status": "passed",
-          "durationMs": 1.0763529999999264
+          "durationMs": 1.3925719999999728
         },
         {
           "name": "ExoPack cryptographic boundaries rejects a malformed signing key identifier before trust lookup",
           "status": "passed",
-          "durationMs": 1.065998000000036
+          "durationMs": 0.6943129999999655
         },
         {
           "name": "ExoPack cryptographic boundaries rejects a malformed signing key identifier before trust lookup",
           "status": "passed",
-          "durationMs": 0.4206089999998994
+          "durationMs": 0.5687479999999709
         }
       ]
     },
@@ -1115,182 +1130,182 @@
         {
           "name": "ExoPack buffer source snapshots only the requested range and preserves the source view offset",
           "status": "passed",
-          "durationMs": 3.3421359999999822
+          "durationMs": 3.2869750000000124
         },
         {
           "name": "ExoPack buffer source rejects invalid extent -1/1",
           "status": "passed",
-          "durationMs": 1.448709999999977
+          "durationMs": 1.5112369999999942
         },
         {
           "name": "ExoPack buffer source rejects invalid extent 0.5/1",
           "status": "passed",
-          "durationMs": 0.2886039999999923
+          "durationMs": 0.34351599999999394
         },
         {
           "name": "ExoPack buffer source rejects invalid extent 0/-1",
           "status": "passed",
-          "durationMs": 0.2846279999999979
+          "durationMs": 0.2509600000000205
         },
         {
           "name": "ExoPack buffer source rejects invalid extent 0/10.5",
           "status": "passed",
-          "durationMs": 0.27826900000002297
+          "durationMs": 0.22588300000001027
         },
         {
           "name": "ExoPack buffer source rejects invalid extent 0/Infinity",
           "status": "passed",
-          "durationMs": 0.3690430000000049
+          "durationMs": 0.5920130000000086
         },
         {
           "name": "ExoPack buffer source rejects invalid extent 9007199254740992/0",
           "status": "passed",
-          "durationMs": 0.26818499999998835
+          "durationMs": 0.2585509999999829
         },
         {
           "name": "ExoPack buffer source rejects invalid extent 9/2",
           "status": "passed",
-          "durationMs": 0.2517400000000123
+          "durationMs": 0.234926999999999
         },
         {
           "name": "ExoPack buffer source cancellation and close cannot turn into successful empty reads",
           "status": "passed",
-          "durationMs": 0.8907999999999845
+          "durationMs": 0.8137299999999925
         },
         {
           "name": "ExoPack HTTP source opens one fixed prefix and pins later exact ranges with If-Match",
           "status": "passed",
-          "durationMs": 10.611647000000005
+          "durationMs": 10.31982099999999
         },
         {
           "name": "ExoPack HTTP source reads a sparse source above 4 GiB without allocating the gap",
           "status": "passed",
-          "durationMs": 1.1477490000000046
+          "durationMs": 1.4142949999999814
         },
         {
           "name": "ExoPack HTTP source rejects an unbound mutable source with ETag null",
           "status": "passed",
-          "durationMs": 1.255406999999991
+          "durationMs": 1.5979560000000106
         },
         {
           "name": "ExoPack HTTP source rejects an unbound mutable source with ETag W/\"weak\"",
           "status": "passed",
-          "durationMs": 0.43662199999999984
+          "durationMs": 0.6384109999999907
         },
         {
           "name": "ExoPack HTTP source rejects an unbound mutable source with ETag unquoted",
           "status": "passed",
-          "durationMs": 0.38609800000000405
+          "durationMs": 0.4561920000000157
         },
         {
           "name": "ExoPack HTTP source permits an explicitly immutable content URL without an ETag",
           "status": "passed",
-          "durationMs": 0.5895369999999787
+          "durationMs": 0.5803559999999948
         },
         {
           "name": "ExoPack HTTP source refuses a huge 200 response before reading any body bytes",
           "status": "passed",
-          "durationMs": 0.6207330000000013
+          "durationMs": 0.593605000000025
         },
         {
           "name": "ExoPack HTTP source whole-file fallback is explicit and bounded even without Content-Length",
           "status": "passed",
-          "durationMs": 0.9258719999999983
+          "durationMs": 1.1706259999999986
         },
         {
           "name": "ExoPack HTTP source a dishonest fallback body is stopped at the limit",
           "status": "passed",
-          "durationMs": 0.7456559999999968
+          "durationMs": 0.6374199999999917
         },
         {
           "name": "ExoPack HTTP source an oversized declared fallback is rejected before reading",
           "status": "passed",
-          "durationMs": 0.5071259999999995
+          "durationMs": 0.5871559999999931
         },
         {
           "name": "ExoPack HTTP source rejects malformed or wrong initial Content-Range bytes 1-160/4096",
           "status": "passed",
-          "durationMs": 0.40358399999999506
+          "durationMs": 0.43771499999996877
         },
         {
           "name": "ExoPack HTTP source rejects malformed or wrong initial Content-Range bytes 0-158/4096",
           "status": "passed",
-          "durationMs": 0.4502420000000029
+          "durationMs": 0.4515650000000164
         },
         {
           "name": "ExoPack HTTP source rejects malformed or wrong initial Content-Range bytes 0-159/*",
           "status": "passed",
-          "durationMs": 0.34503700000001913
+          "durationMs": 0.8022230000000263
         },
         {
           "name": "ExoPack HTTP source rejects malformed or wrong initial Content-Range bytes 0-159/9007199254740992",
           "status": "passed",
-          "durationMs": 0.26297700000000646
+          "durationMs": 0.48285199999997985
         },
         {
           "name": "ExoPack HTTP source rejects malformed or wrong initial Content-Range items 0-159/4096",
           "status": "passed",
-          "durationMs": 0.25885099999999284
+          "durationMs": 0.21072000000003754
         },
         {
           "name": "ExoPack HTTP source rejects a 159-byte body for a 160-byte prefix",
           "status": "passed",
-          "durationMs": 0.7676989999999932
+          "durationMs": 0.4899330000000077
         },
         {
           "name": "ExoPack HTTP source rejects a 161-byte body for a 160-byte prefix",
           "status": "passed",
-          "durationMs": 0.44791900000001306
+          "durationMs": 0.42409500000002254
         },
         {
           "name": "ExoPack HTTP source refuses mixed or unaddressable later responses: Content-Range=bytes 201-220/4096",
           "status": "passed",
-          "durationMs": 0.7503330000000119
+          "durationMs": 0.727121000000011
         },
         {
           "name": "ExoPack HTTP source refuses mixed or unaddressable later responses: Content-Range=bytes 200-219/4097",
           "status": "passed",
-          "durationMs": 0.5813949999999863
+          "durationMs": 0.6091480000000047
         },
         {
           "name": "ExoPack HTTP source refuses mixed or unaddressable later responses: ETag=\"v2\"",
           "status": "passed",
-          "durationMs": 0.4323259999999891
+          "durationMs": 0.3662699999999859
         },
         {
           "name": "ExoPack HTTP source refuses mixed or unaddressable later responses: ETag=W/\"v1\"",
           "status": "passed",
-          "durationMs": 0.4642629999999599
+          "durationMs": 0.4474999999999909
         },
         {
           "name": "ExoPack HTTP source refuses mixed or unaddressable later responses: Content-Encoding=gzip",
           "status": "passed",
-          "durationMs": 0.4806270000000268
+          "durationMs": 0.9475370000000112
         },
         {
           "name": "ExoPack HTTP source never changes a ranged source into a whole-file download during reading",
           "status": "passed",
-          "durationMs": 0.5717109999999934
+          "durationMs": 1.0208549999999832
         },
         {
           "name": "ExoPack HTTP source keeps transport failures distinguishable from malformed content",
           "status": "passed",
-          "durationMs": 0.4892000000000394
+          "durationMs": 0.5868450000000394
         },
         {
           "name": "ExoPack HTTP source preserves caller headers and rejects invalid ranges without another request",
           "status": "passed",
-          "durationMs": 0.6613230000000385
+          "durationMs": 0.44750999999996566
         },
         {
           "name": "ExoPack HTTP source cancels a pending body read and does not leave a successful partial result",
           "status": "passed",
-          "durationMs": 1.2944539999999733
+          "durationMs": 1.5308760000000348
         },
         {
           "name": "ExoPack HTTP source close cannot be undone by a late open response",
           "status": "passed",
-          "durationMs": 1.8973100000000045
+          "durationMs": 1.8313190000000077
         }
       ]
     },
@@ -1301,27 +1316,27 @@
         {
           "name": "ExoPack native blocks mount reads metadata only and partial reads fetch only intersecting verified blocks",
           "status": "passed",
-          "durationMs": 21.337081000000012
+          "durationMs": 28.985253999999998
         },
         {
           "name": "ExoPack native blocks keeps content-equal logical entries distinct and rejects normalized collisions",
           "status": "passed",
-          "durationMs": 5.137360000000001
+          "durationMs": 12.181100000000015
         },
         {
           "name": "ExoPack native blocks rejects equal-length corrupted cache entries and verifies acquired bytes",
           "status": "passed",
-          "durationMs": 4.173611999999991
+          "durationMs": 6.028075999999999
         },
         {
           "name": "ExoPack native blocks full reads verify decoded asset hashes; output mutation cannot poison cached blocks",
           "status": "passed",
-          "durationMs": 19.296464000000014
+          "durationMs": 23.96441900000002
         },
         {
           "name": "ExoPack native blocks streams a split asset with bounded slices and supports empty generic payloads",
           "status": "passed",
-          "durationMs": 20.789851
+          "durationMs": 24.328079000000002
         }
       ]
     },
@@ -1332,47 +1347,57 @@
         {
           "name": "ExoPack bounded shared acquisitions canceling one caller keeps an acquisition needed by another caller alive",
           "status": "passed",
-          "durationMs": 82.44130500000006
+          "durationMs": 81.36772399999995
         },
         {
           "name": "ExoPack bounded shared acquisitions repeated queued cancellations release records while an active source remains stalled",
           "status": "passed",
-          "durationMs": 1941.7587159999998
+          "durationMs": 1759.980204
         },
         {
           "name": "ExoPack bounded shared acquisitions a foreground join promotes an already queued prefetch without duplicating its read",
           "status": "passed",
-          "durationMs": 109.31226599999991
+          "durationMs": 112.32021399999985
         },
         {
           "name": "ExoPack bounded shared acquisitions already canceled open performs no source read or background acquisition",
           "status": "passed",
-          "durationMs": 3.3939919999997983
+          "durationMs": 7.926206999999977
         },
         {
           "name": "ExoPack optional persistent cache cancellation canceling a stalled get releases the active slot and permits the next read",
           "status": "passed",
-          "durationMs": 55.29605099999981
+          "durationMs": 56.40876100000014
         },
         {
           "name": "ExoPack optional persistent cache cancellation canceling a stalled put releases the active slot and permits the next read",
           "status": "passed",
-          "durationMs": 55.541803999999956
+          "durationMs": 54.74876399999994
         },
         {
           "name": "ExoPack optional persistent cache cancellation canceling one waiter during get preserves the shared acquisition",
           "status": "passed",
-          "durationMs": 67.62475800000038
+          "durationMs": 56.51727099999971
         },
         {
           "name": "ExoPack optional persistent cache cancellation canceling one waiter during put preserves the shared acquisition",
           "status": "passed",
-          "durationMs": 55.99464900000021
+          "durationMs": 54.57364600000028
         },
         {
           "name": "ExoPack optional persistent cache cancellation rejects an oversized cached value before allocating a snapshot",
           "status": "passed",
-          "durationMs": 4.072818999999981
+          "durationMs": 3.572805999999673
+        },
+        {
+          "name": "ExoPack key provider cancellation the last canceled waiter releases a stalled key acquisition and handles a late provider failure",
+          "status": "passed",
+          "durationMs": 56.0611329999997
+        },
+        {
+          "name": "ExoPack key provider cancellation one canceled waiter leaves a shared key acquisition and authenticated read alive",
+          "status": "passed",
+          "durationMs": 55.80498400000033
         }
       ]
     },
@@ -1383,137 +1408,137 @@
         {
           "name": "ExoPack independent index reader agreement valid partitions preserve empty assets and block deduplication",
           "status": "passed",
-          "durationMs": 6.938963999999999
+          "durationMs": 7.088298000000009
         },
         {
           "name": "ExoPack independent index reader agreement rejects overlapping or backwards range at asset field 80",
           "status": "passed",
-          "durationMs": 2.3082950000000437
+          "durationMs": 1.762217000000021
         },
         {
           "name": "ExoPack independent index reader agreement rejects overlapping or backwards range at asset field 88",
           "status": "passed",
-          "durationMs": 0.7541889999999967
+          "durationMs": 0.9274980000000141
         },
         {
           "name": "ExoPack independent index reader agreement rejects overlapping or backwards range at asset field 96",
           "status": "passed",
-          "durationMs": 0.5453219999999988
+          "durationMs": 0.755644000000018
         },
         {
           "name": "ExoPack independent index reader agreement rejects a gap before the first asset range at field 80",
           "status": "passed",
-          "durationMs": 0.5886859999999956
+          "durationMs": 0.6289270000000045
         },
         {
           "name": "ExoPack independent index reader agreement rejects a gap before the first asset range at field 88",
           "status": "passed",
-          "durationMs": 0.7523259999999823
+          "durationMs": 0.8944779999999923
         },
         {
           "name": "ExoPack independent index reader agreement rejects a gap before the first asset range at field 96",
           "status": "passed",
-          "durationMs": 0.7313550000000077
+          "durationMs": 0.7942809999999838
         },
         {
           "name": "ExoPack independent index reader agreement requires even empty asset ranges to use the current partition cursor at field 80",
           "status": "passed",
-          "durationMs": 0.7467479999999682
+          "durationMs": 0.8552409999999782
         },
         {
           "name": "ExoPack independent index reader agreement requires even empty asset ranges to use the current partition cursor at field 88",
           "status": "passed",
-          "durationMs": 0.5864819999999895
+          "durationMs": 0.48189000000002125
         },
         {
           "name": "ExoPack independent index reader agreement requires even empty asset ranges to use the current partition cursor at field 96",
           "status": "passed",
-          "durationMs": 0.5786509999999794
+          "durationMs": 0.7097559999999987
         },
         {
           "name": "ExoPack independent index reader agreement rejects orphan span rows after the final asset",
           "status": "passed",
-          "durationMs": 0.6495949999999766
+          "durationMs": 0.9173119999999813
         },
         {
           "name": "ExoPack independent index reader agreement rejects orphan dependency rows after the final asset",
           "status": "passed",
-          "durationMs": 0.6655880000000138
+          "durationMs": 0.42359399999998004
         },
         {
           "name": "ExoPack independent index reader agreement rejects orphan JSON bytes after the final asset",
           "status": "passed",
-          "durationMs": 0.51961399999999
+          "durationMs": 1.018131000000011
         },
         {
           "name": "ExoPack independent index reader agreement offsets beyond 4 GiB preserve exact values without large allocations",
           "status": "passed",
-          "durationMs": 1.5386829999999918
+          "durationMs": 1.684884000000011
         },
         {
           "name": "ExoPack independent index reader agreement invalid UTF-8 is rejected by both index readers",
           "status": "passed",
-          "durationMs": 0.4345389999999725
+          "durationMs": 0.4901230000000112
         },
         {
           "name": "ExoPack decoding metadata limits rejects JSON values nested 65 levels deep",
           "status": "passed",
-          "durationMs": 0.5750749999999698
+          "durationMs": 0.7480219999999917
         },
         {
           "name": "ExoPack decoding metadata limits rejects JSON values nested 66 levels deep",
           "status": "passed",
-          "durationMs": 0.4973709999999869
+          "durationMs": 0.2905380000000264
         },
         {
           "name": "ExoPack decoding metadata limits rejects JSON values nested 1000 levels deep",
           "status": "passed",
-          "durationMs": 1.632285999999965
+          "durationMs": 0.7205020000000104
         },
         {
           "name": "ExoPack decoding metadata limits accepts depth 64 and ignores brackets and escaped quotes inside strings",
           "status": "passed",
-          "durationMs": 1.181993000000034
+          "durationMs": 1.0218260000000328
         },
         {
           "name": "ExoPack decoding metadata limits rejects nonfinite JSON numeric values accepted by JSON.parse",
           "status": "passed",
-          "durationMs": 0.41759400000000824
+          "durationMs": 0.7157750000000078
         },
         {
           "name": "ExoPack decoding metadata limits rejects malformed JSON before publishing entries",
           "status": "passed",
-          "durationMs": 0.47453799999999546
+          "durationMs": 0.5512119999999641
         },
         {
           "name": "ExoPack canonical Unicode names rejects control or unmatched surrogate name \"line\\nfeed\"",
           "status": "passed",
-          "durationMs": 0.2836470000000304
+          "durationMs": 0.22664399999996476
         },
         {
           "name": "ExoPack canonical Unicode names rejects control or unmatched surrogate name \"tab\\tkey\"",
           "status": "passed",
-          "durationMs": 0.15796199999999772
+          "durationMs": 0.11477899999999863
         },
         {
-          "name": "ExoPack canonical Unicode names rejects control or unmatched surrogate name \"delkey\"",
+          "name": "ExoPack canonical Unicode names rejects control or unmatched surrogate name \"del\u007fkey\"",
           "status": "passed",
-          "durationMs": 0.17429600000002665
+          "durationMs": 0.25834099999997306
         },
         {
           "name": "ExoPack canonical Unicode names rejects control or unmatched surrogate name \"\\ud800\"",
           "status": "passed",
-          "durationMs": 0.24508000000002994
+          "durationMs": 0.3213230000000067
         },
         {
           "name": "ExoPack canonical Unicode names rejects control or unmatched surrogate name \"\\udc00\"",
           "status": "passed",
-          "durationMs": 0.22136599999998907
+          "durationMs": 0.2350460000000112
         },
         {
           "name": "ExoPack canonical Unicode names accepts Unicode scalar values and normalizes canonically equivalent spellings",
           "status": "passed",
-          "durationMs": 0.16064599999998563
+          "durationMs": 0.2002650000000017
         }
       ]
     },
@@ -1524,191 +1549,218 @@
         {
           "name": "ExoPack acquisition through Loader mount reads no payloads or entry records; a request reads only its asset",
           "status": "passed",
-          "durationMs": 11.868726000000152
+          "durationMs": 17.820276999999805
         },
         {
           "name": "ExoPack acquisition through Loader descriptors, normalized handwritten paths and base-qualified paths share residency",
           "status": "passed",
-          "durationMs": 4.11674499999981
+          "durationMs": 4.021777999999813
         },
         {
           "name": "ExoPack acquisition through Loader a previously loaded loose asset remains the same resource when its pack mounts",
           "status": "passed",
-          "durationMs": 4.582779000000301
+          "durationMs": 4.113593000000037
         },
         {
           "name": "ExoPack acquisition through Loader explicit types can interpret the stored bytes independently",
           "status": "passed",
-          "durationMs": 1.464774000000034
+          "durationMs": 1.6114749999997002
         },
         {
           "name": "ExoPack acquisition through Loader equal bytes under distinct logical keys remain distinct resources",
           "status": "passed",
-          "durationMs": 1.276376999999684
+          "durationMs": 1.5940089999999145
+        },
+        {
+          "name": "ExoPack acquisition through Loader rejects fragment-bearing mount base assets/#ignored/ before opening without changing loose loading",
+          "status": "passed",
+          "durationMs": 3.5569530000002487
+        },
+        {
+          "name": "ExoPack acquisition through Loader rejects fragment-bearing mount base https://cdn.example/content/#ignored/ before opening without changing loose loading",
+          "status": "passed",
+          "durationMs": 1.9005910000000767
+        },
+        {
+          "name": "ExoPack acquisition through Loader a percent-encoded hash in the mount base remains a valid path segment",
+          "status": "passed",
+          "durationMs": 0.9271070000004329
         },
         {
           "name": "ExoPack acquisition through Loader physical format metadata is independent of the logical extension",
           "status": "passed",
-          "durationMs": 1.047019999999975
+          "durationMs": 1.7841499999999542
         },
         {
           "name": "ExoPack acquisition through Loader a subview is handed to byte codecs without exposing neighboring bytes",
           "status": "passed",
-          "durationMs": 0.7358319999998457
+          "durationMs": 1.0339139999996405
         },
         {
           "name": "ExoPack acquisition through Loader whole owned buffers avoid a redundant copy before the existing codec",
           "status": "passed",
-          "durationMs": 0.7244550000000345
+          "durationMs": 0.490643000000091
         },
         {
           "name": "ExoPack acquisition through Loader mount and a patch collision fail atomically without replacing earlier content",
           "status": "passed",
-          "durationMs": 2.8160509999997885
+          "durationMs": 1.036858000000393
         },
         {
           "name": "ExoPack acquisition through Loader replacement changes future acquisition while unmount restores the earlier provider",
           "status": "passed",
-          "durationMs": 2.33328100000017
+          "durationMs": 1.2464469999999892
         },
         {
           "name": "ExoPack acquisition through Loader removing a shadowed pack never resurrects it when the patch is unmounted",
           "status": "passed",
-          "durationMs": 0.8550170000003163
+          "durationMs": 0.9114739999999983
         },
         {
           "name": "ExoPack acquisition through Loader a failed index authentication registers no source and never reads a payload",
           "status": "passed",
-          "durationMs": 0.7545500000001084
+          "durationMs": 0.6396429999999782
         },
         {
           "name": "ExoPack acquisition through Loader authentication and acquisition failures never retry through the loose network",
           "status": "passed",
-          "durationMs": 1.4993500000000495
+          "durationMs": 1.3159900000000562
         },
         {
           "name": "ExoPack acquisition through Loader a pack can be borrowed by multiple loaders without sharing ownership or closing the source",
           "status": "passed",
-          "durationMs": 1.2623459999999795
+          "durationMs": 0.8880589999998847
         },
         {
           "name": "ExoPack acquisition through Loader concurrent mounts of one pack share opening and cancelled mounts never register later",
           "status": "passed",
-          "durationMs": 1.2451810000002297
+          "durationMs": 1.113561000000118
+        },
+        {
+          "name": "ExoPack acquisition through Loader unmounting stalled metadata releases a following mount without canceling another borrower",
+          "status": "passed",
+          "durationMs": 122.36149400000022
+        },
+        {
+          "name": "ExoPack acquisition through Loader destroying a loader cancels its stalled mount while the shared pack remains open for another borrower",
+          "status": "passed",
+          "durationMs": 108.87677299999996
         },
         {
           "name": "ExoPack acquisition through Loader loader destruction during index acquisition cannot leave a registered mount",
           "status": "passed",
-          "durationMs": 1.3311630000002879
+          "durationMs": 1.0703879999996389
         },
         {
           "name": "ExoPack acquisition through Loader unmount preserves an acquired resource and its existing ownership claims",
           "status": "passed",
-          "durationMs": 1.230188999999882
+          "durationMs": 1.1538409999998294
         },
         {
           "name": "ExoPack acquisition through Loader unmount during acquisition preserves that captured read without a network downgrade",
           "status": "passed",
-          "durationMs": 0.9271429999998873
+          "durationMs": 0.6581499999997504
         },
         {
           "name": "ExoPack acquisition through Loader scope cancellation reaches the packed read only after the final owner withdraws",
           "status": "passed",
-          "durationMs": 1.8882370000001174
+          "durationMs": 0.8631319999999505
         },
         {
           "name": "ExoPack acquisition through Loader URL-owning types must use verified packed bytes rather than their unacquired shortcut",
           "status": "passed",
-          "durationMs": 0.774869999999737
+          "durationMs": 0.542410000000018
         },
         {
           "name": "ExoPack acquisition through Loader explicit remote URLs remain available beside logical pack paths",
           "status": "passed",
-          "durationMs": 1.161297999999988
+          "durationMs": 1.1996679999997468
         },
         {
           "name": "ExoPack acquisition through Loader pack resolution follows the base captured at mount while dependency scopes retain their original base",
           "status": "passed",
-          "durationMs": 1.1249649999999747
+          "durationMs": 1.1879109999999855
         },
         {
           "name": "ExoPack acquisition through Loader canonical Unicode spellings address one mounted logical asset",
           "status": "passed",
-          "durationMs": 1.6158970000001318
+          "durationMs": 1.0508490000001984
         },
         {
           "name": "ExoPack acquisition through Loader background requests retain the same existing Loader acquisition queue",
           "status": "passed",
-          "durationMs": 2.2246009999998932
+          "durationMs": 2.467536999999993
         },
         {
           "name": "ExoPack dependency and representation contracts a relative parent dependency can live in another pack and keeps ordinary residency",
           "status": "passed",
-          "durationMs": 1.5792830000000322
+          "durationMs": 1.6038039999998546
         },
         {
           "name": "ExoPack dependency and representation contracts decoded defaults and explicit options participate coherently in resource identity",
           "status": "passed",
-          "durationMs": 2.209559999999783
+          "durationMs": 2.281032000000323
         },
         {
           "name": "ExoPack dependency and representation contracts get and background descriptor adoption apply packed defaults before decoding",
           "status": "passed",
-          "durationMs": 1.4741579999999885
+          "durationMs": 1.2501830000001064
         },
         {
           "name": "ExoPack dependency and representation contracts packed sampler defaults apply to immediate and background texture placeholders",
           "status": "passed",
-          "durationMs": 3.2424089999999524
+          "durationMs": 3.6596449999997276
         },
         {
           "name": "ExoPack dependency and representation contracts a packed font family takes precedence over the implicit filename fallback",
           "status": "passed",
-          "durationMs": 1.111214999999902
+          "durationMs": 0.9343080000003283
         },
         {
           "name": "ExoPack dependency and representation contracts an explicit reload activates a replacement pack without changing identity",
           "status": "passed",
-          "durationMs": 3.049964999999702
+          "durationMs": 3.6810270000000855
         },
         {
           "name": "ExoPack dependency and representation contracts a packed reload failure preserves the previous qualified resource without network fallback",
           "status": "passed",
-          "durationMs": 1.3442969999996421
+          "durationMs": 1.1893730000001597
         },
         {
           "name": "ExoPack dependency and representation contracts explicit binary descriptors continue using the same codec and permit arbitrary payload kinds",
           "status": "passed",
-          "durationMs": 0.809961000000385
+          "durationMs": 0.6178310000000238
         },
         {
           "name": "ExoPack source prefetch ordinary cacheSource warms blocks without constructing complete assets or following dependencies",
           "status": "passed",
-          "durationMs": 0.8478470000000016
+          "durationMs": 0.6349059999997735
         },
         {
           "name": "ExoPack source prefetch dependency prefetch spans packs, deduplicates cycles and preserves the mounted base",
           "status": "passed",
-          "durationMs": 1.584820000000036
+          "durationMs": 1.0588910000001306
         },
         {
           "name": "ExoPack source prefetch large dependency lists use bounded acquisition concurrency",
           "status": "passed",
-          "durationMs": 2.3179129999998622
+          "durationMs": 1.8780480000000352
         },
         {
           "name": "ExoPack source prefetch cancellation aborts active dependency reads and starts no further work",
           "status": "passed",
-          "durationMs": 2.4852249999999003
+          "durationMs": 2.0057670000001053
         },
         {
           "name": "ExoPack source prefetch a dependency authentication failure rejects prefetch without a loose URL fallback",
           "status": "passed",
-          "durationMs": 0.8632589999997435
+          "durationMs": 0.9754680000000917
         }
       ]
     }
   ],
   "documentation": "docs/architecture/exopack-security.md",
-  "reportPathNote": "Only the JSON reporter destination is normalized for reproduction; selected projects, suites and reporter are unchanged."
+  "reportPathNote": "Only the JSON reporter destination is normalized for reproduction; selected projects, suites and reporter are unchanged.",
+  "implementationCommit": "e2e5772788b1fbed6a534b582ec148edd9c84620",
+  "implementationSourcesMatchCommit": true
 }
