@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 29,
+  "memberCount": 30,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 29,
+    "properties": 30,
     "events": 0
   },
   "sections": [
@@ -361,6 +361,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "proceduralUploadedBytes",
+          "signature": "proceduralUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "proceduralUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Uploads issued by procedural node preparation/drawing; external simulation uploads stay in backend stats."
         },
         {
           "name": "shadowCacheHits",

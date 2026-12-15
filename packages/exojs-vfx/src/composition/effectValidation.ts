@@ -524,20 +524,61 @@ const layerResources = (definition: EffectLayerDefinition, resources: VisualEffe
   }
 };
 
+/** Shared validated timing, parameters, resources and dependency ordering for explicit dimensions. */
+export interface EffectTimelineData<L, P> extends Omit<EffectTimelineEntry, 'layer' | 'position'> {
+  readonly layer: L;
+  readonly position: P;
+}
+
+export interface EffectDocumentData<L, P> extends Omit<VisualEffectDocument, 'version' | 'timeline'> {
+  readonly version: 2 | 3;
+  readonly dimension?: '3d';
+  readonly timeline: ReadonlyArray<EffectTimelineData<L, P>>;
+}
+
+export interface EffectDataContract<L, P> {
+  readonly version: 2 | 3;
+  readonly dimension?: '3d';
+  layer(value: unknown, path: string): L;
+  position(value: unknown, path: string): P;
+  properties(layer: L): readonly string[];
+  resources(layer: L, resources: VisualEffectDocument['resources'], path: string): void;
+}
+
 /**
  * Validate and copy one document; no renderer or module registration occurs. Version 1 documents are
  * upgraded to version 2 first.
  */
-export const normalizeEffectDocument = (value: unknown): VisualEffectDocument => {
+export const normalizeEffectData = <L, P>(value: unknown, contract: EffectDataContract<L, P>): EffectDocumentData<L, P> => {
   let document = effectRecord(value, '$');
-  keys(document, ['format', 'version', 'id', 'parameters', 'timeline', 'cues', 'loop', 'resources', 'metadata'], '$');
+  keys(
+    document,
+    [
+      'format',
+      'version',
+      'id',
+      'parameters',
+      'timeline',
+      'cues',
+      'loop',
+      'resources',
+      'metadata',
+      ...(contract.dimension === undefined ? [] : ['dimension']),
+    ],
+    '$',
+  );
 
-  if (document.format === 'exojs.vfx' && document.version === 1) {
+  if (contract.version === 2 && document.format === 'exojs.vfx' && document.version === 1) {
     document = upgrade(document);
   }
 
-  if (document.format !== 'exojs.vfx' || document.version !== 2) {
-    fail('$.version', 'unsupported format or version; expected exojs.vfx version 1 or 2');
+  if (document.format !== 'exojs.vfx' || document.version !== contract.version || document.dimension !== contract.dimension) {
+    fail(
+      '$.version',
+      contract.version === 2
+        ? 'unsupported format or version; expected exojs.vfx version 1 or 2'
+        : 'unsupported format or version; expected exojs.vfx version 3 with dimension 3d',
+    );
   }
 
   const parameters = parameterDeclarations(document.parameters);
@@ -545,7 +586,7 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
   const resources = effectResources(document.resources);
 
   const ids = new Set<string>();
-  const timeline = list(document.timeline, '$.timeline').map((raw, index): EffectTimelineEntry => {
+  const timeline = list(document.timeline, '$.timeline').map((raw, index): EffectTimelineData<L, P> => {
     const path = `$.timeline[${index}]`;
     const item = effectRecord(raw, path);
     keys(item, ['id', 'at', 'duration', 'layer', 'renderOrder', 'bindings', 'tracks', 'dependencies', 'position'], path);
@@ -556,8 +597,8 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
     }
 
     ids.add(name);
-    const definition = layer(item.layer, `${path}.layer`);
-    const supported = supportedProperties(definition.type);
+    const definition = contract.layer(item.layer, `${path}.layer`);
+    const supported = contract.properties(definition);
     const assigned = new Set<string>();
     const bindings = list(item.bindings ?? [], `${path}.bindings`, 128).map((rawBinding, bindingIndex) => {
       const bindingPath = `${path}.bindings[${bindingIndex}]`;
@@ -612,10 +653,9 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
       fail(`${path}.tracks`, 'normalized-time tracks require a finite layer duration');
     }
 
-    const position = effectRecord(item.position ?? { x: 0, y: 0 }, `${path}.position`);
-    keys(position, ['x', 'y'], `${path}.position`);
+    const position = contract.position(item.position, `${path}.position`);
 
-    layerResources(definition, resources, `${path}.layer`);
+    contract.resources(definition, resources, `${path}.layer`);
 
     return {
       id: name,
@@ -628,15 +668,15 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
       dependencies: list(item.dependencies ?? [], `${path}.dependencies`, 128).map((dependency, dependencyIndex) =>
         id(dependency, `${path}.dependencies[${dependencyIndex}]`),
       ),
-      position: { x: number(position.x, `${path}.position.x`), y: number(position.y, `${path}.position.y`) },
+      position,
     };
   });
   const byId = new Map(timeline.map(entry => [entry.id, entry]));
   const visited = new Set<string>();
   const visiting = new Set<string>();
-  const ordered: EffectTimelineEntry[] = [];
+  const ordered: Array<EffectTimelineData<L, P>> = [];
 
-  const visit = (entry: EffectTimelineEntry): void => {
+  const visit = (entry: EffectTimelineData<L, P>): void => {
     if (visited.has(entry.id)) {
       return;
     }
@@ -692,7 +732,8 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
 
   return {
     format: 'exojs.vfx',
-    version: 2,
+    version: contract.version,
+    ...(contract.dimension === undefined ? {} : { dimension: contract.dimension }),
     id: id(document.id, '$.id'),
     parameters,
     timeline: ordered,
@@ -701,4 +742,32 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
     resources,
     ...(metadata === undefined ? {} : { metadata }),
   };
+};
+
+/** Validate and copy a 2D document, preserving the version-1 migration and version-2 format. */
+export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
+  normalizeEffectData(value, {
+    version: 2,
+    layer,
+    position(raw, path) {
+      const position = effectRecord(raw ?? { x: 0, y: 0 }, path);
+      keys(position, ['x', 'y'], path);
+
+      return { x: number(position.x, `${path}.x`), y: number(position.y, `${path}.y`) };
+    },
+    properties: definition => supportedProperties(definition.type),
+    resources: layerResources,
+  }) as VisualEffectDocument;
+
+export {
+  boolean as effectBoolean,
+  id as effectIdentifier,
+  integer as effectInteger,
+  json as effectJson,
+  keys as effectKeys,
+  list as effectList,
+  number as effectNumber,
+  resourceOf as effectResourceOf,
+  selection as effectSelection,
+  tint as effectTint,
 };

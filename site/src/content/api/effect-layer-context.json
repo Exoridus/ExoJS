@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "dependencies",
-          "signature": "dependencies: ReadonlyMap<string, EffectLayerRuntime>",
+          "signature": "dependencies: ReadonlyMap<string, EffectLayerRuntime<RenderNode>>",
           "signatureTokens": [
             {
               "text": "dependencies",
@@ -59,6 +59,18 @@
             {
               "text": "EffectLayerRuntime",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",

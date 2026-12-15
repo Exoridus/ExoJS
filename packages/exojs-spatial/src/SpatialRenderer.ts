@@ -22,9 +22,12 @@ import type { Camera3D } from './Camera3D';
 import type { InstancedMesh3D } from './InstancedMesh3D';
 import type { SpatialEnvironment } from './SpatialEnvironment';
 import type { SpatialIlluminationCapture } from './SpatialIllumination';
+import type { SpatialRenderNode3D } from './SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from './spatialTypes';
 
 export type { SpatialFrameMetrics } from '#rendering/spatialRendering';
+
+const emptyProcedural: readonly SpatialRenderNode3D[] = [];
 
 /** Native spatial execution on an existing ExoJS backend. Owns GPU copies, borrowing scenes and texture resources. */
 export class SpatialRenderer {
@@ -47,6 +50,7 @@ export class SpatialRenderer {
     orderUploadedBytes: 0,
     uniformUploadedBytes: 0,
     textureUploadedBytes: 0,
+    proceduralUploadedBytes: 0,
     totalUploadedBytes: 0,
     dirtyUploadRanges: 0,
     visibilityCacheHits: 0,
@@ -157,7 +161,7 @@ export class SpatialRenderer {
       m.wboitCompositeDraws =
         0;
     m.visibleInstances = m.culledInstances = m.sortedInstances = m.instanceUploadedBytes = m.orderUploadedBytes = 0;
-    m.uniformUploadedBytes = m.textureUploadedBytes = m.totalUploadedBytes = m.dirtyUploadRanges = 0;
+    m.uniformUploadedBytes = m.textureUploadedBytes = m.proceduralUploadedBytes = m.totalUploadedBytes = m.dirtyUploadRanges = 0;
     m.visibilityCacheHits = m.shadowCacheHits = m.gpuVisibilityDispatches = m.gpuVisibilityInstances = 0;
     m.gpuIndirectDrawCalls = m.gpuVisibilityUploadedBytes = 0;
     m.visibilityCounts = 'cpu';
@@ -172,7 +176,7 @@ export class SpatialRenderer {
     layers: readonly InstancedMesh3D[],
     environment: SpatialEnvironment,
     textures?: SpatialTextureBindingSet,
-    options: { clear?: SpatialRenderView['clear']; shadowPass?: boolean } = {},
+    options: { clear?: SpatialRenderView['clear']; shadowPass?: boolean; procedural?: readonly SpatialRenderNode3D[] } = {},
   ): void {
     if (this._destroyed) {
       throw new Error('SpatialRenderer has been destroyed.');
@@ -192,7 +196,11 @@ export class SpatialRenderer {
     this._active.length = this._opaque.length = this._transparent.length = this._wboit.length = this._shadow.length = 0;
     this._runCount = this._sortCount = 0;
 
-    const weighted = this._resolveTransparency(layers, target);
+    const procedural = options.procedural ?? emptyProcedural;
+    const proceduralWeighted = procedural.some(node => node.transparency === 'weighted');
+    const weighted = this._resolveTransparency(layers, target, proceduralWeighted);
+    this._prepareProcedural(procedural, proceduralWeighted, weighted);
+
     const shadows = options.shadowPass ?? environment.shadowEnabled;
 
     this._updateLight(environment);
@@ -230,6 +238,9 @@ export class SpatialRenderer {
       target,
       illumination,
       layers: this._active,
+      procedural,
+      proceduralWeighted,
+      environment,
       opaque: this._opaque,
       transparent: this._transparent,
       wboit: this._wboit,
@@ -259,7 +270,24 @@ export class SpatialRenderer {
       this.metrics.orderUploadedBytes +
       this.metrics.uniformUploadedBytes +
       this.metrics.textureUploadedBytes +
-      this.metrics.gpuVisibilityUploadedBytes;
+      this.metrics.gpuVisibilityUploadedBytes +
+      this.metrics.proceduralUploadedBytes;
+  }
+
+  private _prepareProcedural(nodes: readonly SpatialRenderNode3D[], requestedWeighted: boolean, weighted: boolean): void {
+    if (requestedWeighted && !weighted) {
+      throw new Error(
+        `Weighted procedural spatial drawing is unavailable: ${this.metrics.transparencyFallback}. Use additive drawing explicitly or a compatible sampleable-depth view.`,
+      );
+    }
+
+    const stats = this.backend.stats;
+
+    for (const node of nodes) {
+      const uploads = stats.bufferUploadBytes + stats.textureUploadBytes;
+      node.prepareSpatial(this.backend);
+      this.metrics.proceduralUploadedBytes += stats.bufferUploadBytes + stats.textureUploadBytes - uploads;
+    }
   }
 
   private _prepareIllumination(
@@ -363,8 +391,8 @@ export class SpatialRenderer {
     writeSpatialPixelViewport(this._viewport, view.viewport, target.width, target.height);
   }
 
-  private _resolveTransparency(layers: readonly InstancedMesh3D[], target: RenderTexture): boolean {
-    let wantsWeighted = false;
+  private _resolveTransparency(layers: readonly InstancedMesh3D[], target: RenderTexture, proceduralWeighted = false): boolean {
+    let wantsWeighted = proceduralWeighted;
     let wantsSorted = false;
     let totalInstances = 0;
     let customWeighted = true;

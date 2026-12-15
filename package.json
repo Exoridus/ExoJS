@@ -451,7 +451,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -486,7 +488,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -499,7 +503,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -512,7 +518,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -538,7 +546,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -551,7 +561,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -564,7 +576,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -577,7 +591,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -590,7 +606,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -603,7 +621,9 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
     },
     {
@@ -616,8 +636,55 @@
         "../index.js",
         "../../index.js",
         "../renderer-sdk.js",
-        "../../renderer-sdk.js"
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
       ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (minimal spatial particles)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ ParticleSystem3D }",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
+      ],
+      "limit": "30 KB"
+    },
+    {
+      "name": "@codexo/exojs/vfx (spatial composition)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ VisualEffect3D, VisualEffectSystem3D, EffectTimeline3D }",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
+      ],
+      "limit": "18 KB"
+    },
+    {
+      "name": "@codexo/exojs/vfx (advanced spatial effects)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ ParticleSystem3D, ParticleShape3D, ShapeCorrespondence3D, MorphToShape3D, ParticleColliders3D, SweptTrail3D, Ribbon3D, EnergyBeam3D, DistortionSource3D, VisualEffect3D, VisualEffectSystem3D, ParticleEffectLayerType3D }",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js",
+        "../../../index.js",
+        "../../../renderer-sdk.js"
+      ],
+      "limit": "62.2 KB"
     },
     {
       "path": "dist/exo.debug.esm.js",

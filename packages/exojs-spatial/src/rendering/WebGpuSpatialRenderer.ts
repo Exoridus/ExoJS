@@ -10,6 +10,7 @@ import {
   accountDraw,
   type DrawMode,
   drawModeIndex,
+  drawSpatialNodes,
   instanceBytes,
   instancesPerRow,
   type PreparedLayer,
@@ -127,15 +128,15 @@ export class WebGpuSpatialRenderer {
     this._renderMainPass(frame);
 
     if (frame.illumination !== null) {
-      this._captureIllumination(frame);
+      this._renderMainPass(frame, 'capture');
       frame.illumination.compose(this._backend, frame.view, frame.target);
 
-      if (frame.transparent.length > 0) {
-        this._renderMainPass(frame, true);
+      if (frame.transparent.length > 0 || frame.procedural.length > 0) {
+        this._renderMainPass(frame, 'transparent');
       }
     }
 
-    if (frame.wboit.length > 0) {
+    if (frame.wboit.length > 0 || frame.proceduralWeighted) {
       this._drawWeighted(frame);
     }
   }
@@ -225,45 +226,37 @@ export class WebGpuSpatialRenderer {
     );
   }
 
-  private _renderMainPass(frame: SpatialFrame, transparentOnly = false): void {
+  private _renderMainPass(frame: SpatialFrame, phase: 'opaque' | 'capture' | 'transparent' = 'opaque'): void {
+    const capture = phase === 'capture';
     this._backend.passCoordinator.withChildPass(
-      { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+      {
+        target: capture ? frame.illumination!.target : frame.target,
+        view: null,
+        load: capture ? 'clear' : 'load',
+        clearColor: capture ? transparentBlack : null,
+        stencil: StencilAttachmentMode.None,
+      },
       () => {
         this._backend.passCoordinator.withDepthWrites(() => {
           const pass = this._backend.passCoordinator.acquirePass().pass;
           this._viewport(pass, frame);
 
-          if (!transparentOnly) {
-            if (frame.clear !== null) {
+          if (phase !== 'transparent') {
+            if (!capture && frame.clear !== null) {
               this._drawClear(pass, frame);
             }
 
             for (const run of frame.opaque) {
-              this._draw(pass, run, 'opaque', frame);
+              this._draw(pass, run, capture ? 'capture' : 'opaque', frame);
             }
           }
 
-          if (transparentOnly || frame.illumination === null) {
+          if (!capture && (phase === 'transparent' || frame.illumination === null)) {
             for (const run of frame.transparent) {
               this._draw(pass, run, 'transparent', frame);
             }
-          }
-        });
-      },
-    );
-  }
 
-  private _captureIllumination(frame: SpatialFrame): void {
-    const target = frame.illumination!.target;
-    this._backend.passCoordinator.withChildPass(
-      { target, view: null, load: 'clear', clearColor: transparentBlack, stencil: StencilAttachmentMode.None },
-      () => {
-        this._backend.passCoordinator.withDepthWrites(() => {
-          const pass = this._backend.passCoordinator.acquirePass().pass;
-          this._viewport(pass, frame);
-
-          for (const run of frame.opaque) {
-            this._draw(pass, run, 'capture', frame);
+            drawSpatialNodes(frame, this._backend, frame.target, false, this._metrics);
           }
         });
       },
@@ -1029,6 +1022,8 @@ export class WebGpuSpatialRenderer {
         for (const run of frame.wboit) {
           this._draw(pass, run, 'wboit', frame);
         }
+
+        drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
       },
     );
     const accumulation = this._backend.getTextureBinding(weighted.attachment(0)).view;

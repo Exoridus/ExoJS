@@ -13,6 +13,7 @@ import {
   accountDraw,
   type DrawMode,
   drawModeIndex,
+  drawSpatialNodes,
   instanceBytes,
   instanceFloats,
   instancesPerRow,
@@ -181,16 +182,14 @@ export class WebGl2SpatialRenderer {
           }
 
           if (frame.illumination === null) {
-            for (const run of frame.transparent) {
-              this._draw(run, 'transparent', frame);
-            }
+            this._drawTransparent(frame);
           }
         },
       );
 
       if (frame.illumination !== null) {
         this._captureIllumination(frame);
-      } else if (frame.wboit.length > 0) {
+      } else if (frame.wboit.length > 0 || frame.proceduralWeighted) {
         this._drawWeighted(frame);
       }
 
@@ -200,25 +199,34 @@ export class WebGl2SpatialRenderer {
     if (frame.illumination !== null) {
       frame.illumination.compose(this._backend, frame.view, frame.target);
       this._backend.withNativeState(() => {
-        if (frame.transparent.length > 0) {
+        if (frame.transparent.length > 0 || frame.procedural.length > 0) {
           this._backend.passCoordinator.withChildPass(
             { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
             () => {
               this._viewport(frame);
 
-              for (const run of frame.transparent) {
-                this._draw(run, 'transparent', frame);
-              }
+              this._drawTransparent(frame);
             },
           );
         }
 
-        if (frame.wboit.length > 0) {
+        if (frame.wboit.length > 0 || frame.proceduralWeighted) {
           this._drawWeighted(frame);
         }
 
         this._backend.resolveRenderTarget(frame.target);
       }, 16);
+    }
+  }
+
+  private _drawTransparent(frame: SpatialFrame): void {
+    for (const run of frame.transparent) {
+      this._draw(run, 'transparent', frame);
+    }
+
+    if (frame.procedural.length > 0) {
+      drawSpatialNodes(frame, this._backend, frame.target, false, this._metrics);
+      this._backend.context.bindBufferBase(this._backend.context.UNIFORM_BUFFER, 0, this._uniform);
     }
   }
 
@@ -860,6 +868,9 @@ export class WebGl2SpatialRenderer {
             for (const run of frame.wboit) {
               this._draw(run, 'wboit', frame);
             }
+
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
           } finally {
             indexed.disableiOES(gl.BLEND, 0);
             indexed.disableiOES(gl.BLEND, 1);
@@ -875,12 +886,18 @@ export class WebGl2SpatialRenderer {
               this._draw(run, 'wboit', frame);
             }
 
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
+
             gl.drawBuffers([gl.NONE, gl.COLOR_ATTACHMENT1]);
             gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
 
             for (const run of frame.wboit) {
               this._draw(run, 'wboit', frame);
             }
+
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
           } finally {
             gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
           }

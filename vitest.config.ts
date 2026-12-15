@@ -251,6 +251,7 @@ const releaseDistTests = [
   'test/release/spatial-installed-package.test.ts',
   'test/release/spatial-content-installed-package.test.ts',
   'test/release/spatial-lighting-installed-package.test.ts',
+  'test/release/spatial-vfx-package.test.ts',
   'test/release/legacy-shims-tarball.test.ts',
 ];
 

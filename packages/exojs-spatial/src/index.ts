@@ -33,6 +33,7 @@ export * from './SpatialEnvironment';
 export type { SpatialIllumination, SpatialIlluminationCapture } from './SpatialIllumination';
 export * from './SpatialRaycaster';
 export * from './SpatialRenderer';
+export * from './SpatialRenderNode3D';
 export * from './SpatialShader';
 export * from './spatialTypes';
 export * from './SpatialView';

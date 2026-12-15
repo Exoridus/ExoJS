@@ -275,7 +275,7 @@
         },
         {
           "name": "renderView",
-          "signature": "renderView(view: SpatialRenderView, target: RenderTexture, layers: readonly InstancedMesh3D[], environment: SpatialEnvironment, textures?: SpatialTextureBindingSet, options?: { clear?: Color | null; shadowPass?: boolean }): void",
+          "signature": "renderView(view: SpatialRenderView, target: RenderTexture, layers: readonly InstancedMesh3D[], environment: SpatialEnvironment, textures?: SpatialTextureBindingSet, options?: { clear?: Color | null; procedural?: readonly SpatialRenderNode3D[]; shadowPass?: boolean }): void",
           "signatureTokens": [
             {
               "text": "renderView",
@@ -426,6 +426,38 @@
               "kind": "punctuation"
             },
             {
+              "text": "procedural",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialRenderNode3D",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
               "text": "shadowPass",
               "kind": "name"
             },
@@ -486,7 +518,7 @@
             },
             {
               "name": "options",
-              "type": "{ clear?: Color | null; shadowPass?: boolean }",
+              "type": "{ clear?: Color | null; procedural?: readonly SpatialRenderNode3D[]; shadowPass?: boolean }",
               "optional": true
             }
           ],

@@ -1,0 +1,84 @@
+import type { Vector3Like } from '@codexo/exojs/spatial';
+
+import type { ParticleSubEmission3D } from '#spatial/particleTypes3D';
+
+import type { CustomEffectLayer, EffectParameterDeclarations, EffectTimelineEntry, VisualEffectDocument } from './EffectDefinition';
+
+/** A bounded command at layer-local seconds. Position and velocity use the layer's simulation units. */
+export interface ParticleEffectEmission3D {
+  readonly at: number;
+  readonly count: number;
+  readonly position?: Vector3Like;
+  readonly velocity?: Vector3Like;
+  readonly seed?: number;
+  readonly lifetime?: number;
+  readonly size?: number;
+  readonly tint?: string;
+  readonly opacity?: number;
+  readonly emitterId?: number;
+}
+
+/** One native spatial population, owned by a playing effect instance. */
+export interface ParticleEffectLayer3D {
+  readonly type: 'particles3d';
+  readonly capacity?: number;
+  readonly execution?: 'auto' | 'cpu' | 'gpu';
+  readonly space?: 'local' | 'world';
+  /** Name of a loaded texture resource; omitted uses the native white particle texture. */
+  readonly texture?: string;
+  /** Borrowed ParticleShape3D, MorphToShape3D and Geometry3D resources, respectively. */
+  readonly shape?: string;
+  readonly morph?: string;
+  readonly geometry?: string;
+  readonly colliders?: string;
+  readonly collisionRadius?: number;
+  readonly subEmission?: ParticleSubEmission3D;
+  readonly eventCapacity?: number;
+  readonly maxEmittersPerStep?: number;
+  readonly rate?: number;
+  readonly burst?: number;
+  readonly lifetime?: number;
+  readonly size?: number;
+  readonly tint?: string;
+  readonly opacity?: number;
+  readonly velocity?: Vector3Like;
+  readonly acceleration?: Vector3Like;
+  readonly drag?: number;
+  readonly transparency?: 'additive' | 'weighted';
+  readonly billboard?: 'spherical' | 'cylindrical' | 'fixed' | 'velocity' | 'stretched';
+  readonly softDistance?: number;
+  readonly nearFade?: number;
+  readonly emissive?: number;
+  readonly stretch?: number;
+  readonly lit?: boolean;
+  readonly fadeIn?: number;
+  readonly fadeOut?: number;
+  readonly angularVelocity?: number;
+  readonly radius?: number;
+  readonly spread?: number;
+  readonly sheet?: { readonly columns: number; readonly rows: number; readonly fps: number };
+  readonly emissions?: readonly ParticleEffectEmission3D[];
+  /** Named inputs routed by instance.trigger(name), each producing the configured bounded burst. */
+  readonly events?: Readonly<Record<string, number>>;
+}
+
+export type EffectLayerDefinition3D = ParticleEffectLayer3D | CustomEffectLayer;
+
+/** Explicit spatial offsets; no optional Z coordinate is added to the 2D timeline. */
+export interface EffectTimelineEntry3D<K extends string = string> extends Omit<
+  EffectTimelineEntry<K>,
+  'layer' | 'position' | 'renderOrder'
+> {
+  readonly layer: EffectLayerDefinition3D;
+  readonly position?: Vector3Like;
+}
+
+/** Same native VFX format and authoring rules, with a mandatory spatial dimension marker. */
+export interface VisualEffectDocument3D<D extends EffectParameterDeclarations = EffectParameterDeclarations> extends Omit<
+  VisualEffectDocument<D>,
+  'version' | 'timeline'
+> {
+  readonly version: 3;
+  readonly dimension: '3d';
+  readonly timeline: readonly EffectTimelineEntry3D[];
+}

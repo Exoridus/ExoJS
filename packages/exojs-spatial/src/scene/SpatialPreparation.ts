@@ -7,6 +7,7 @@ import { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
+import { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import { InstanceFlag } from '#spatialTypes';
 import { Sprite3D } from '#Sprite3D';
 
@@ -154,6 +155,7 @@ export class SpatialPreparation {
   public readonly layers: InstancedMesh3D[] = [];
   public readonly meshes: Mesh3D[] = [];
   public readonly populations: InstancedMesh3D[] = [];
+  public readonly procedural: SpatialRenderNode3D[] = [];
   public readonly metrics: SpatialPreparationMetrics = {
     nodesVisited: 0,
     worldMatricesUpdated: 0,
@@ -169,6 +171,7 @@ export class SpatialPreparation {
   private readonly _dirtyGroups: MeshGroup[] = [];
   private readonly _layerIndices = new Map<InstancedMesh3D, number>();
   private readonly _populationIndices = new Map<InstancedMesh3D, number>();
+  private readonly _proceduralIndices = new Map<SpatialRenderNode3D, number>();
   private readonly _deformedMeshes = new Set<NodeEntry>();
   private readonly _structuralChanges = new Set<Node3D>();
   private readonly _ancestors: Node3D[] = [];
@@ -255,6 +258,7 @@ export class SpatialPreparation {
     try {
       this._reconcileStructure();
       this._walkPreparedTree(structure);
+
       // Joints may have changed on a different branch than the skinned mesh.
       for (const record of this._deformedMeshes) {
         if (record.visited !== this._epoch && record.node instanceof Mesh3D) {
@@ -262,6 +266,7 @@ export class SpatialPreparation {
           this._prepareMesh(record.node, record);
         }
       }
+
       this._flushGroups();
       this._version = version;
       this._worldVersion = worldVersion;
@@ -366,11 +371,18 @@ export class SpatialPreparation {
       }
     }
 
-    this._groups.length = this._dirtyGroups.length = this.layers.length = this.meshes.length = this.populations.length = 0;
+    this._groups.length =
+      this._dirtyGroups.length =
+      this.layers.length =
+      this.meshes.length =
+      this.populations.length =
+      this.procedural.length =
+        0;
     this._nodes.clear();
     this._groupsByKey.clear();
     this._layerIndices.clear();
     this._populationIndices.clear();
+    this._proceduralIndices.clear();
     this._deformedMeshes.clear();
     this._structuralChanges.clear();
     this._ancestors.length = 0;
@@ -440,7 +452,12 @@ export class SpatialPreparation {
   private _prepareContent(record: NodeEntry, worldVersion: number, contentChanged: boolean): void {
     const node = record.node;
 
-    if (node instanceof InstancedMesh3D) {
+    if (node instanceof SpatialRenderNode3D) {
+      if (!this._proceduralIndices.has(node)) {
+        this._proceduralIndices.set(node, this.procedural.length);
+        this.procedural.push(node);
+      }
+    } else if (node instanceof InstancedMesh3D) {
       if (node.geometry.destroyed || node.material.destroyed) {
         this._removePopulation(node);
       } else {
@@ -621,7 +638,26 @@ export class SpatialPreparation {
       this._removeMesh(record);
     } else if (record.node instanceof InstancedMesh3D) {
       this._removePopulation(record.node);
+    } else if (record.node instanceof SpatialRenderNode3D) {
+      this._removeProcedural(record.node);
     }
+  }
+
+  private _removeProcedural(node: SpatialRenderNode3D): void {
+    const index = this._proceduralIndices.get(node);
+
+    if (index === undefined) {
+      return;
+    }
+
+    const last = this.procedural.pop();
+
+    if (last !== undefined && last !== node) {
+      this.procedural[index] = last;
+      this._proceduralIndices.set(last, index);
+    }
+
+    this._proceduralIndices.delete(node);
   }
 
   private _addLayer(layer: InstancedMesh3D): void {
