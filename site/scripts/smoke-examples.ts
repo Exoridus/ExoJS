@@ -382,7 +382,7 @@ interface FrameDiagnostics {
 // executed animation frames and watches the GL context. Capture-phase listeners
 // on `window` see `webglcontextlost` even though it does not bubble, so the
 // engine's own canvas listener stays untouched.
-const captureDiagnostics = (): void => {
+const captureDiagnostics = (pacePreview: boolean): void => {
   interface SmokeWindow {
     __SMOKE_ERRORS__?: Array<{ message: string }>;
     __SMOKE_FRAMES__?: { animationFrames: number; contextEvents: Array<{ type: string; atMs: number }> };
@@ -399,18 +399,71 @@ const captureDiagnostics = (): void => {
     w.__SMOKE_ERRORS__!.push({ message: reason?.message ?? String(event.reason) });
   });
 
-  const nativeRequestAnimationFrame = window.requestAnimationFrame.bind(window);
-
-  window.requestAnimationFrame = function (callback: FrameRequestCallback): number {
-    return nativeRequestAnimationFrame((time: number): void => {
-      w.__SMOKE_FRAMES__!.animationFrames += 1;
-      callback(time);
-    });
-  };
-
   for (const type of ['webglcontextlost', 'webglcontextrestored']) {
     window.addEventListener(type, () => w.__SMOKE_FRAMES__!.contextEvents.push({ type, atMs: Math.round(performance.now()) }), true);
   }
+
+  const requestFrame = window.requestAnimationFrame.bind(window);
+
+  const runFrameCallback = (callback: FrameRequestCallback, time: number): void => {
+    w.__SMOKE_FRAMES__!.animationFrames += 1;
+    callback(time);
+  };
+
+  if (!pacePreview || window === window.top) {
+    window.requestAnimationFrame = (callback): number => requestFrame(time => runFrameCallback(callback, time));
+
+    return;
+  }
+
+  // Give the software compositor time to deliver the full-quality frame.
+  // Count callbacks only when they reach the example, not on paced wakeups.
+  const cancelFrame = window.cancelAnimationFrame.bind(window);
+  const callbacks = new Map<number, FrameRequestCallback>();
+  let nextId = 0;
+  let scheduledFrame: number | null = null;
+  let lastFrame = -Infinity;
+
+  const dispatch = (time: number): void => {
+    if (time - lastFrame < 1_000) {
+      scheduledFrame = requestFrame(dispatch);
+
+      return;
+    }
+
+    lastFrame = time;
+    scheduledFrame = null;
+
+    for (const id of [...callbacks.keys()]) {
+      const callback = callbacks.get(id);
+      callbacks.delete(id);
+
+      if (callback) {
+        try {
+          runFrameCallback(callback, time);
+        } catch (error) {
+          window.reportError(error);
+        }
+      }
+    }
+  };
+
+  window.requestAnimationFrame = (callback): number => {
+    const id = ++nextId;
+    callbacks.set(id, callback);
+    scheduledFrame ??= requestFrame(dispatch);
+
+    return id;
+  };
+
+  window.cancelAnimationFrame = (id): void => {
+    callbacks.delete(id);
+
+    if (callbacks.size === 0 && scheduledFrame !== null) {
+      cancelFrame(scheduledFrame);
+      scheduledFrame = null;
+    }
+  };
 };
 
 /** The preview frame's {@link FrameDiagnostics}, or nulls when the realm is unreachable. */
@@ -753,8 +806,6 @@ const createContextPool = (browser: Browser, colorScheme: 'light' | 'dark', forc
             await context.addInitScript(withholdWebGpu);
           }
 
-          await context.addInitScript(captureDiagnostics);
-
           return context;
         });
         contexts.set(hasTouch, pending);
@@ -846,6 +897,13 @@ const runExample = async (
   });
 
   try {
+    const pacePreview = graphics.softwareRasteriser && !graphics.webgpu && entry.path === 'lighting/radiance-rooms-next.js';
+    await page.addInitScript(captureDiagnostics, pacePreview);
+
+    if (pacePreview) {
+      console.log(`[smoke] PACE    ${entry.path} - software preview RAF capped at 1 Hz`);
+    }
+
     // The real playground route, not preview.html on its own: this exercises
     // the editor shell, the TypeScript transpile that feeds the iframe, the
     // capability gate and the iframe embedding - everything a visitor hits.

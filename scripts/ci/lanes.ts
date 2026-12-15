@@ -39,7 +39,7 @@ export interface Lane {
   dist?: boolean;
   /** Needs a browser locally too (skipped by `lanes --quick`). */
   local?: 'browser' | 'gate';
-  /** Runs on CI only: its assertions hold for the runner's software rasteriser, not a developer's GPU. */
+  /** Has a dedicated hosted job and no separate local invocation. */
   ciOnly?: boolean;
   /** Lowest output mode this lane permits; useful for reportable measurements. */
   minimumOutput?: 'compact' | 'normal' | 'silent' | 'verbose';
@@ -157,11 +157,20 @@ export const LANES: readonly Lane[] = [
     run: `${supervisorTests}pnpm test && pnpm test:alloc && pnpm test:physics-perf`,
     // The WGSL tests validate through Naga when it is on PATH and skip
     // otherwise; CI installs it and refuses the skip.
-    ciRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test ${junit('unit')} && pnpm test:alloc && pnpm test:physics-perf`,
-    coverageRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test:coverage ${junit('unit')} && pnpm test:alloc && pnpm test:physics-perf`,
+    ciRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test ${junit('unit')}`,
+    coverageRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test:coverage ${junit('unit')}`,
     naga: true,
     junit: true,
     affectedProjects: ['exojs*', 'rendering-perf'],
+  },
+  {
+    id: 'unit-perf',
+    stage: 'test',
+    when: 'unit',
+    // Coverage can consume the whole unit job window. Keep these checks in
+    // their own hosted job and in the existing sequential local unit run.
+    run: 'pnpm test:alloc && pnpm test:physics-perf',
+    ciOnly: true,
   },
   {
     id: 'webgl',
