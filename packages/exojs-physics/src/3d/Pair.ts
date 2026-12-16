@@ -1,4 +1,5 @@
 import type { Body } from './Body';
+import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
 
@@ -71,19 +72,21 @@ export class Pair {
   public count = 0;
   public stamp = 0;
   public index = -1;
+  public patches?: Pair[];
+  public patchCount = 0;
   public readonly sensor;
   private readonly _friction;
   private readonly _restitution;
-  private readonly _matchDistanceSquared;
 
   public constructor(
     public readonly a: Body,
     public readonly b: Body,
+    public readonly x: Body | Child = a,
+    public readonly y: Body | Child = b,
   ) {
-    this.sensor = a.sensor || b.sensor;
+    this.sensor = x.sensor || y.sensor;
     this._friction = Math.sqrt(a.friction * b.friction);
     this._restitution = Math.max(a.restitution, b.restitution);
-    this._matchDistanceSquared = (0.06 * Math.min(a.reach, b.reach)) ** 2;
   }
 
   private readonly _next = new Vec();
@@ -129,13 +132,14 @@ export class Pair {
     t.normalize();
     u.cross(n, t);
     this.count = this._length;
-    const limit = this._matchDistanceSquared;
+    const match = 0.06 * (a.reach < b.reach ? a.reach : b.reach);
+    const limit = match * match;
 
     for (let i = 0; i < this.count; i++) {
       const c = this.points[i]!;
 
-      c.r.sub(c.p, a.colliderPosition);
-      c.s.sub(c.p, b.colliderPosition);
+      c.r.sub(c.p, a.centerOfMass);
+      c.s.sub(c.p, b.centerOfMass);
       c.normal.prepare(a, b, c.r, c.s, n, c.ja, c.jb);
       // Tangent rows use shared contact-point velocity during solving.
       c.t.prepare(a, b, c.r, c.s, t, axis, axis);

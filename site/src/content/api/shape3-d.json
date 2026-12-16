@@ -30,139 +30,19 @@
       "members": [
         {
           "name": "Shape3D",
-          "signature": "{ halfExtents: Vector3Like; type: \"box\" } | { halfHeight: number; radius: number; type: \"capsule\" } | { radius: number; type: \"sphere\" }",
+          "signature": "SolidShape3D | SurfaceShape3D",
           "signatureTokens": [
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "halfExtents",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Vector3Like",
+              "text": "SolidShape3D",
               "kind": "type"
             },
             {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "type",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"box\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
               "text": " | ",
               "kind": "punctuation"
             },
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "halfHeight",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "radius",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "type",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"capsule\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "radius",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "type",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"sphere\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
+              "text": "SurfaceShape3D",
+              "kind": "type"
             }
           ],
           "params": [],

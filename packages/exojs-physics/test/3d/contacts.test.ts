@@ -78,6 +78,55 @@ describe('3D contact generation and resolution', () => {
     expect(a.linearVelocity.z + b.linearVelocity.z).toBeCloseTo(0.25, 12);
   });
 
+  it('reconciles compound center-of-mass contacts, dynamic reach updates and zero-offset fast paths', () => {
+    const world = new PhysicsWorld3D();
+    floor(world);
+    // Primary collider has zero offset; adding a heavy offset child shifts COM and expands BVH bounds.
+    const body = world.createBody({ shape: box(0.4, 0.4, 0.4), position: v(0, 0.4), mass: 1 });
+    step(world, 30);
+    expect(body.position.y).toBeCloseTo(0.4, 2);
+
+    const arm = body.addCollider({ shape: sphere(0.4), offset: v(1.6, 0, 0), mass: 3 });
+    const target = world.createBody({ shape: sphere(0.4), position: v(2.2, 0.4, 0) });
+    const events: string[] = [];
+    world.onEvent(e => events.push(`${e.type}:${e.colliderA.id}:${e.colliderB.id}`));
+
+    // Expanding a zero-offset body into a compound must update dynamic BVH neighbors and hit target via the child.
+    body.setVelocity(v(3, 0, 0));
+    step(world, 30);
+    expect(target.position.x).toBeGreaterThan(2.5);
+    expect(events.some(e => e.includes(String(arm.id)))).toBe(true);
+
+    // Removing the child must cleanly revert to single-collider integration without corrupting contacts.
+    arm.destroy();
+    body.teleport(v(0, 0.4, 0));
+    body.setVelocity(v(0, 0, 0), v(0, 0, 0));
+    step(world, 90);
+    expect(body.position.y).toBeCloseTo(0.4, 2);
+    expect(body.sleeping).toBe(true);
+  });
+
+  it('applies friction and restitution cleanly when CCD impacts share world contact scratch', () => {
+    const world = new PhysicsWorld3D({ gravity: v(), fixedDelta: 0.1, substeps: 1 });
+    world.createBody({ type: 'static', shape: box(10, 0.01, 10), position: v(0, -0.01), friction: 0.5, restitution: 0.5 });
+    // Resting discrete pair prepares contact scratch before _advanceSphere runs in the same tick.
+    const resting = world.createBody({ shape: box(0.5, 0.5, 0.5), position: v(-4, 0.5), friction: 0.5 });
+    const shot = world.createBody({
+      shape: sphere(0.1),
+      ccd: 'static',
+      position: v(2, 3),
+      linearVelocity: v(10, -80),
+      friction: 0.5,
+      restitution: 0.5,
+    });
+    world.step();
+    expect(resting.position.y).toBeCloseTo(0.5, 6);
+    expect(shot.linearVelocity.y).toBeCloseTo(40, 6);
+    expect(shot.linearVelocity.x).toBeLessThan(10);
+    expect(shot.linearVelocity.x).toBeGreaterThan(0);
+    expect(shot.angularVelocity.z).toBeLessThan(0);
+  });
+
   it.each([25, 28])('respects the static friction limit on a %i degree incline', degrees => {
     const angle = (Math.PI * degrees) / 180;
     const c = Math.cos(angle);

@@ -187,7 +187,7 @@ Import `PhysicsWorld3D` and `PhysicsBinding3D` from `@codexo/exojs/physics/3d`. 
 
 ### Ownership and time
 
-A world owns its bodies. One body owns exactly one immutable primitive with the same identity and lifetime. A handle is an object reference. Numeric IDs increase within a world, never recycle, and stop at the safe integer limit. Array and tree slots can be reused. Keep references across structural changes, never array indices. Destroy is idempotent. Removal invalidates mutations and releases the world reference. Deactivation suspends simulation and removes query visibility while retaining the pose and velocities. A reactivated body starts a new contact lifetime.
+A world owns its bodies. A body owns a primary collider with the same identity and lifetime, plus optional children. A handle is an object reference. Numeric body IDs increase within a world, never recycle, and stop at the safe integer limit. Array and tree slots can be reused. Keep references across structural changes, never array indices. Destroy is idempotent. Removal invalidates mutations and releases the world reference. Deactivation suspends simulation and removes query visibility while retaining the pose and velocities. A reactivated body starts a new contact lifetime.
 
 Use exactly one clock. Add the world as a system to the scene or application to use its fixed updates with the same timestep in seconds. Registry removal detaches without destroying the world. Registry teardown destroys registered worlds. Alternatively call `step()` once per fixed tick or `advance(seconds)` once per variable frame. The accumulator processes at most eight ticks and discards excess whole steps. Pause by withholding ticks, then resume with the new frame delta. Use the host interpolation fraction for a hosted world and `world.alpha` with the accumulator.
 
@@ -195,11 +195,11 @@ A binding borrows a body and a unit-scale spatial node. Dynamic poses flow to th
 
 ### Contacts and queries
 
-Lengths use meters, mass uses kilograms, and angles use radians. The body pose describes its frame. The collider offset and rotation are local to it. Linear velocities, applied forces and impulses refer to the center of mass at the primitive center. Optional application points use world coordinates. Force and torque accumulators last one fixed tick. Solid pairs require a dynamic participant. Sensors also detect kinematics. Two static bodies are never paired. Both layer masks must match.
+Lengths use meters, mass uses kilograms, and angles use radians. The body pose describes its frame. The collider offset and rotation are local to it. Linear velocities, applied forces and impulses refer to the combined center of mass. Optional application points use world coordinates. Force and torque accumulators last one fixed tick. Solid pairs require a dynamic participant. Sensors also detect kinematics. Two static bodies are never paired. Both layer masks must match.
 
 A collision pass runs at the start of every substep. Pair transitions are queued in detection order, with the smaller ID first. A pair can enter and leave during one tick. Sleeping preserves contacts and triggers. The final sleeping pose is checked once more on the next tick. Listeners run synchronously after the fixed tick. The batch is historical. Mutations from listeners immediately affect queries and queue any removal exits for the next dispatch. Avoid recursively stepping the world. Destroying the world cancels pending delivery. Contact visitors borrow the last solver witnesses and must not mutate the simulation.
 
-Queries see current active poses, including sleepers. AABB queries return tight world-bound overlaps. Shape queries refine these against the primitive. Both can overwrite a caller array. Ray distances are measured along a normalized direction. Starting inside a solid gives a zero-distance hit with the opposite direction as normal. Multi-hit results are ordered by distance then ID. Hits own their point and normal and borrow the body.
+Queries see current active poses, including sleepers. AABB queries return tight world-bound overlaps. Shape queries refine these against each collider. Both can overwrite a caller array. Ray distances are measured along a normalized direction. Starting inside a solid gives a zero-distance hit with the opposite direction as normal. Multi-hit results are ordered by distance then ID. Hits own their point and normal and borrow the body.
 
 ### Numerical envelope
 
@@ -207,4 +207,60 @@ Separate height-balanced AABB trees index static and movable shapes. Loose leaf 
 
 The solver uses substepped sequential impulses with warm starting and a separate bounded pseudo-velocity solve for penetration. Friction uses the geometric mean coefficient and projects accumulated tangential impulses onto a Coulomb disk for sticking and sliding. Restitution uses the larger coefficient above the impact threshold at any substep. Semi-implicit Euler advances the center. A normalized exponential quaternion update advances orientation. Principal inertia is transformed into world space. Gyroscopic precession is omitted. Active connectivity is rebuilt by union-find each tick. Wake propagation follows persistent solid edges and never crosses a shared static floor or trigger.
 
-This is discrete simulation. Thin or fast objects can tunnel. Increase the substep rate and keep displacement small relative to the smallest feature. The default 1 mm penetration allowance and 3 m/s correction target suit meter-scale gameplay. Very small features, extreme mass ratios and deep initial overlap can require rescaling, more iterations or better initial placement. World-state arithmetic uses JavaScript doubles. Scene presentation and the graphics backend may have less precision. Deterministic replay assumes the same build, JavaScript engine, ordered creation, mutations and fixed ticks. Cross-engine bit identity, asynchronous query snapshots, shape sweeps, compound shapes, joints and mesh colliders are outside this contract.
+Simulation defaults to discrete collision detection. Thin or fast objects can tunnel. Increase the substep rate and keep displacement small relative to the smallest feature. The default 1 mm penetration allowance and 3 m/s correction target suit meter-scale gameplay. Very small features, extreme mass ratios and deep initial overlap can require rescaling, more iterations or better initial placement. World-state arithmetic uses JavaScript doubles. Scene presentation and the graphics backend may have less precision. Deterministic replay assumes the same build, JavaScript engine, ordered creation, mutations and fixed ticks. Cross-engine bit identity, asynchronous query snapshots and asynchronous mutation are outside this contract.
+
+### Cooked convex solids
+
+Call `createConvexHull3D(points)` outside the simulation loop and share its immutable result as a shape. The constructor accepts 4 to 65,536 finite points. It rejects flat, singular or ill-conditioned solids and more than 256 final vertices. For predictable costs, use small proxies. Incremental horizon construction merges planar facets, validates the closed edge loops and integrates volume and centroidal inertia over tetrahedra. Vertices are relative to the center of mass. Pass `offset: shape.center` for points authored in the body frame, or rotate the offset too when rotating the input about its original origin.
+
+Polyhedral contacts use face normals and edge cross products, with additional closest-feature axes for rounded shapes. Clipping retains up to four witnesses. Worst-case work grows with the product of the edge counts times the combined vertex count. Primitive pairs keep their specialized tests.
+
+### Compound editing
+
+Use `body.addCollider({ shape, offset, localRotation, mass })` to attach a child. Each child has independent layers, mask and sensor state, and a negative world-unique ID. Child mass defaults to 1 kg for a solid and zero for a sensor. The primary contributes the original body mass. Overlapping parts are additive. Material and motion are body properties. The primary is `body.collider`. Call `child.destroy()` to remove another part. Re-read `body.colliders` after edits. Contact transitions and ray hits identify the participating colliders. An overlap returns each matching body once. The tree indexes a single aggregate bound, so keep assemblies compact.
+
+The body origin and rigid velocity field are preserved when the mass distribution changes. `body.centerOfMass` gives its current world center. Re-read it after edits. Each tensor is rotated to the body frame, shifted to the combined center by the parallel-axis theorem and diagonalized. Hulls and composites with principal moment ratio above 10¹² are outside the numerical envelope. An invalid edit leaves the previous assembly intact.
+
+### Static surfaces and sweeps
+
+Use `createTriangleMesh3D({ vertices, indices })` for indexed XYZ triangles or `cookGeometry3D(geometry)` to copy a spatial primitive's interleaved rest positions and indices. The latter works on imported geometry without depending on physics metadata. Pass an affine transform to bake scale and placement, or place a local result with the matching rigid pose. Cook once per shared geometry. Source buffers and rendering resources can be released independently. Open boundaries are allowed. Use shared vertex indices and opposite edge directions on adjacent triangles. Duplicate seams, self-intersections and arbitrary non-manifold input are outside the contract.
+
+`createHeightfield3D({ columns, rows, heights, spacingX, spacingZ })` indexes samples as `z * columns + x`, with local Y up. The diagonal joins the +X and +Z corners. An implicit grid narrows the cells to visit. Meshes use a local bounding volume hierarchy. Both surfaces are two-sided, have zero thickness and must be the only collider on a static body. Surface pairs are ignored. Flat shared edges suppress lateral seam contacts. Sharp creases can yield several independent normal patches.
+
+`world.castShape(query, translation, filter, out)` sweeps a solid at fixed orientation, returning the first obstacle with its outward normal, a representative witness and a fraction of the full displacement. Pass a previous result to reuse its vectors. Touching or penetrating starts hit at zero with a nonnegative depth. Use `ignoreSeparating` to skip touching starts moving out or along the contact. Filters accept `excludeBody`, `includeSensors`, `mask` and an optional reciprocal `layer`. Each candidate advances along successive separating planes, up to 48 refinements with a 1 nm gap tolerance. Tangencies, very large translations and ill-conditioned geometry can exceed this precision or iteration limit. Rays return the closest triangle per surface.
+
+### Continuous spheres
+
+Use `ccd: 'static'` for a single dynamic solid sphere. Its spin does not change the swept volume. After the discrete solve it sweeps the remaining displacement against static solids, resolves a witness at impact using the contact solver, and continues with the new velocity. The impact limit is eight per substep. Any excess travel is discarded. The position update includes split correction until the first hit. Repeated hits on the same collider in one substep form a single event pair. Exit is determined on the next collision pass.
+
+The ordinary solver handles initial overlap. The cast limits above also apply to CCD. Moving or sleeping dynamic targets, kinematic geometry and sensors still use discrete contacts. This mode does not sweep rotating boxes, compound movers or convex movers.
+
+### Joints
+
+Call `world.createJoint({ type, a, b, ... })` with at least one dynamic endpoint. Local anchors default to the body origins, including when those differ from the centers of mass. A ball joint brings the anchors together. A fixed joint also preserves the initial relative rotation. A distance joint holds the initial anchor separation or the requested length. A spring uses the same rest length with frequency in Hz and damping ratio (default 1). Its implicit scalar constraint scales stiffness and damping by the effective mass. At zero rest length each Cartesian axis is constrained separately.
+
+Hinges and sliders take an axis local to A. A hinge measures twist about that axis relative to the initial orientation, unwrapping the nearest turn at each substep. Keep relative rotations below π per substep, including pose edits. A slider measures the signed anchor separation and locks relative rotation. Set optional min and max in radians or meters. Use `joint.setMotor(speed, maxForce)` for speed control with a torque or force cap, and zero effort to release. Drives track speed within the available impulse and limit constraints. Each substep reuses 80% of the previous impulse to damp alternating errors. High ratios, long chains and large timesteps can need more iterations or substeps.
+
+Connected bodies skip mutual contacts and sensors unless every joint between them specifies `collideConnected: true`. Disabling an endpoint suspends the joint. Destroying an endpoint destroys its joints. Use `joint.destroy()` to disconnect explicitly. Active joint rows participate in the same impulse iterations and wake graph as contacts.
+
+### Capsule movement
+
+Create a `CharacterController3D` with its world, radius, halfHeight and center position. Once per fixed tick, step the world and call `move(displacement)` including vertical travel. Read position, grounded, groundBody, groundNormal and ceiling afterward. The controller borrows the world and owns no scene node or rigid body. Teleport clears support. Apply input, gravity and jumps in game code. No character-to-character collisions or trigger events are generated by this query helper.
+
+An upright capsule follows a kinematic support by its lower cap center. It sweeps and projects the remaining intent against up to eight obstacles, supports walkable slopes and allows downhill slip on steeper ones. Step height and ground snap are in meters, maximum slope is in radians. A short leading-edge support test bridges the lip of a stair. Small bevels can also be walkable by the slope test. Place characters clear of existing solids. Moving geometry can crush a capsule when the remaining space is too small. The application must handle those situations. Dynamic pushing applies one horizontal impulse per tick up to pushForce times the fixed interval, without two-way rigid-body coupling.
+
+### Imported rest geometry
+
+For an ordinary glTF instance, select the rigid collision meshes from `instance.meshes`. A static snapshot can include the hierarchy's scale, shear and placement. Do that once at load time, before releasing the instance. The transformed coordinates are already in world space.
+
+```ts
+import { cookGeometry3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import type { Mesh3D } from '@codexo/exojs/spatial';
+
+export function addStaticMesh(world: PhysicsWorld3D, mesh: Mesh3D) {
+  const shape = cookGeometry3D(mesh.geometry, { transform: mesh.getWorldMatrix(), weld: true });
+  return world.createBody({ type: 'static', shape });
+}
+```
+
+Welding merges exactly equal positions across duplicated rendering vertices. Use it only where these positions represent one surface. For shared local shapes, omit the transform and cache per geometry identity, version and cook options. Reuse the same shape on several bodies. Convert source units to meters before cooking. Use `cookConvexGeometry3D(geometry, transform)` to fit a solid to the referenced vertices and set its offset to the returned center. Avoid applying a baked transform a second time. Collision snapshots never follow skin, morph or vertex animation. No embedded physics extension is required or interpreted.

@@ -1,14 +1,15 @@
 import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 
+import type { ColliderOptions3D, PhysicsCollider3D } from './Collider3D';
 import type { Aabb3D, Shape3D } from './geometry';
 
-/** One primitive per body. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution. */
+/** Primary collider and body options. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution. */
 export interface BodyOptions3D {
   shape: Shape3D;
   type?: 'dynamic' | 'kinematic' | 'static';
   position?: Vector3Like;
   rotation?: QuaternionLike;
-  /** Local origin of the single solid primitive. Its center is the center of mass. */
+  /** Primary collider center in the body frame. */
   offset?: Vector3Like;
   localRotation?: QuaternionLike;
   mass?: number;
@@ -23,11 +24,18 @@ export interface BodyOptions3D {
   layer?: number;
   mask?: number;
   allowSleep?: boolean;
+  /** Sweep a single dynamic solid sphere against static geometry during each substep. */
+  ccd?: 'discrete' | 'static';
 }
 
-/** One body owns one collider. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass. */
+/** A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass. */
 export interface PhysicsBody3D {
   readonly id: number;
+  readonly collider: PhysicsCollider3D;
+  readonly colliders: readonly PhysicsCollider3D[];
+  /** Current world center of mass, including all mass-bearing children. */
+  readonly centerOfMass: Vector3Like;
+  addCollider(options: ColliderOptions3D): PhysicsCollider3D;
   readonly type: 'dynamic' | 'kinematic' | 'static';
   readonly shape: Shape3D;
   readonly position: Vector3Like;
@@ -40,13 +48,14 @@ export interface PhysicsBody3D {
   readonly angularVelocity: Vector3Like;
   readonly bounds: Aabb3D;
   readonly active: boolean;
+  readonly ccd: 'discrete' | 'static';
   readonly sleeping: boolean;
   readonly destroyed: boolean;
   readonly sensor: boolean;
   readonly layer: number;
   readonly mask: number;
   readonly mass: number;
-  /** Principal moments about the center, in collider axes. */
+  /** Principal moments about the combined center of mass. */
   readonly inertia: Vector3Like;
   setVelocity(linear: Vector3Like, angular?: Vector3Like): void;
   teleport(position: Vector3Like, rotation?: QuaternionLike): void;

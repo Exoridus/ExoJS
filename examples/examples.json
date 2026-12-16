@@ -2074,6 +2074,28 @@
       "level": "advanced"
     },
     {
+      "slug": "tide-runner",
+      "path": "spatial/tide-runner.js",
+      "language": "typescript",
+      "title": "Tide Runner",
+      "description": "Guide a capsule courier up a mesh ramp, climb the stairs and ride the ferry to a grassy heightfield. Reverse the windmill motor and toggle continuous collision detection to see a fast ball bounce or miss the thin plates.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "character", "joints", "ccd"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "twin-flywheels",
+      "path": "spatial/twin-flywheels.js",
+      "language": "typescript",
+      "title": "Twin Flywheels",
+      "description": "Compare two compound rotors with equal mass. Swap the radii of their convex crystal weights, apply equal angular impulses and watch the spin rates change. Drop a shower of gems or inspect the individual colliders.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "convex", "compound"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "cargo-shift",
       "path": "spatial/cargo-shift.js",
       "language": "typescript",

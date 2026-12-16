@@ -1,13 +1,15 @@
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
-import type { Body } from './Body';
-import type { Aabb3D } from './geometry';
+import type { PhysicsCollider3D } from './Collider3D';
+import type { Aabb3D, Hull } from './geometry';
 import { clamp, dot, scalar, validate, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
+import { SurfaceRay } from './SurfaceContact';
 
 /** Caller-owned world-space point and unit normal. Distance is in meters regardless of input direction length. */
 export interface RayHit3D {
   readonly body: PhysicsBody3D;
+  readonly collider: PhysicsCollider3D;
   readonly point: Vector3Like;
   readonly normal: Vector3Like;
   readonly distance: number;
@@ -17,12 +19,14 @@ export class RayQuery {
   public readonly bounds = { min: new Vec(), max: new Vec() };
   public readonly normal = new Vec();
   public readonly direction = new Vec();
+  private _surface?: SurfaceRay;
+  private _max = 0;
   private readonly _origin = new Vec();
   private readonly _p = new Vec();
   private readonly _q = new Vec();
 
   public set(origin: Vector3Like, direction: Vector3Like, max: number): void {
-    scalar(max, 0);
+    this._max = scalar(max, 0);
     validate(origin);
     validate(direction);
     const length = scalar(Math.sqrt(dot(direction, direction)), 1e-15, 2e12);
@@ -64,11 +68,58 @@ export class RayQuery {
     return low <= high;
   }
 
-  public intersect(b: Body): number {
+  private _convex(shape: NonNullable<Hull['convex']>, b: Hull): number {
+    const d = this.direction,
+      n = this.normal,
+      p = this._p;
+    let enter = 0,
+      exit = Infinity;
+
+    for (const face of shape.faces) {
+      const axis = this._q.rotate(face.normal, b.colliderRotation);
+      const delta = dot(face.normal, shape.vertices[face.indices[0]!]!) - dot(axis, p);
+      const v = dot(axis, d);
+
+      if (v === 0) {
+        if (delta < 0) {
+          return Infinity;
+        }
+
+        continue;
+      }
+
+      const t = delta / v;
+
+      if (v < 0) {
+        if (t > enter) {
+          enter = t;
+          n.copy(axis);
+        }
+      } else {
+        exit = Math.min(exit, t);
+      }
+
+      if (exit < enter) {
+        return Infinity;
+      }
+    }
+
+    return enter;
+  }
+
+  public intersect(b: Hull): number {
     const d = this.direction,
       n = this.normal,
       p = this._p.sub(this._origin, b.colliderPosition);
     n.copy(d).scale(-1);
+
+    if (b.surface) {
+      return (this._surface ??= new SurfaceRay()).intersect(b, this._origin, d, this._max, n);
+    }
+
+    if (b.convex) {
+      return this._convex(b.convex, b);
+    }
 
     if (b.box) {
       let enter = 0,
@@ -106,6 +157,13 @@ export class RayQuery {
       return enter;
     }
 
+    return this._round(b);
+  }
+
+  private _round(b: Hull): number {
+    const d = this.direction,
+      p = this._p,
+      n = this.normal;
     const axis = b.axes[1],
       h = b.half,
       r2 = b.radius * b.radius;
