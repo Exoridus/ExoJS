@@ -10,13 +10,13 @@ import Callout from '../../../components/Callout.astro';
 
 # Writing your own transition
 
-The stock transitions — [`FadeSceneTransition`](/ExoJS/en/api/fade-scene-transition/), [`CrossFadeSceneTransition`](/ExoJS/en/api/cross-fade-scene-transition/), [`SlideSceneTransition`](/ExoJS/en/api/slide-scene-transition/) — cover most projects. When your game needs its own look for a scene change, you write a [`SceneTransition`](/ExoJS/en/api/scene-transition/) yourself. The rules are few, but they are not optional: the director enforces them at runtime and aborts the navigation when one is broken.
+The stock transitions — [`FadeSceneTransition`](/ExoJS/api/fade-scene-transition/), [`CrossFadeSceneTransition`](/ExoJS/api/cross-fade-scene-transition/), [`SlideSceneTransition`](/ExoJS/api/slide-scene-transition/) — cover most projects. When your game needs its own look for a scene change, you write a [`SceneTransition`](/ExoJS/api/scene-transition/) yourself. The rules are few, but they are not optional: the director enforces them at runtime and aborts the navigation when one is broken.
 
 This chapter is that contract, in order, with a complete transition built against it.
 
 ## When you only need a loading screen
 
-If the goal is to cover a scene change while the incoming scene loads, use [`LoadingSceneTransition`](/ExoJS/en/api/loading-scene-transition/) instead of writing a session. It shows an overlay immediately, hands it the incoming scene's loading progress, and removes it the moment the switch commits, with no fixed delay. The overlay is a render tree you build per navigation:
+If the goal is to cover a scene change while the incoming scene loads, use [`LoadingSceneTransition`](/ExoJS/api/loading-scene-transition/) instead of writing a session. It shows an overlay immediately, hands it the incoming scene's loading progress, and removes it the moment the switch commits, with no fixed delay. The overlay is a render tree you build per navigation:
 
 <SourceSnippet source="examples/guides/model-b-plus/transition.ts" region="loading-transition" language="ts" title="A progress bar overlay" />
 
@@ -45,7 +45,7 @@ For one navigation, in this order:
 ## What your transition must guarantee
 
 1. `getRequirements()` is pure and synchronous. The director calls it before every session; it may not allocate, mutate, or await.
-2. The session calls `environment.commit()` **exactly once**. Nothing else will: a session that never commits leaves the navigation hanging forever, and a second call throws a [`SceneTransitionLifecycleError`](/ExoJS/en/api/scene-transition-lifecycle-error/) with reason `'commit-reentrant'` in a development build.
+2. The session calls `environment.commit()` **exactly once**. Nothing else will: a session that never commits leaves the navigation hanging forever, and a second call throws a [`SceneTransitionLifecycleError`](/ExoJS/api/scene-transition-lifecycle-error/) with reason `'commit-reentrant'` in a development build.
 3. `done` is never `true` while `environment.committed` is `false`. The director treats that as reason `'done-before-commit'`, rejects the navigation, and leaves the old scene active — in production builds too.
 4. `destroy()` releases everything the session allocated, and releases it once.
 
@@ -55,7 +55,7 @@ For one navigation, in this order:
 
 ## Declaring what you need to draw
 
-`getRequirements()` tells the director which render resources to hand your session each frame, via the [`SceneTransitionFrame`](/ExoJS/en/api/scene-transition-frame/):
+`getRequirements()` tells the director which render resources to hand your session each frame, via the [`SceneTransitionFrame`](/ExoJS/api/scene-transition-frame/):
 
 - `currentFrame: 'direct'` — the live scene draws straight to the screen. Your `render()` draws on top of it. `frame.current` stays `null`. This is what an overlay effect (a fade, a wipe, a flash) wants.
 - `currentFrame: 'texture'` — the live scene is redirected into an off-screen texture instead, handed to you as `frame.current`. You decide where and how it lands on screen. This is what a slide or a cross-fade wants, and it is the only way to move the scene itself.
@@ -235,7 +235,7 @@ Your side of that is small but real:
 
 ## The shortcut: PhasedSceneTransition
 
-Most transitions are symmetric: something covers the screen, the scene switches, the same thing uncovers it. [`PhasedSceneTransition`](/ExoJS/en/api/phased-scene-transition/) implements that whole session — timing, easing, the commit request and the hold — and leaves you two drawing hooks. The bar wipe as a phased transition:
+Most transitions are symmetric: something covers the screen, the scene switches, the same thing uncovers it. [`PhasedSceneTransition`](/ExoJS/api/phased-scene-transition/) implements that whole session — timing, easing, the commit request and the hold — and leaves you two drawing hooks. The bar wipe as a phased transition:
 
 ```ts
 import { Color, PhasedSceneTransition, type SceneTransitionPhaseContext, type SceneTransitionPhaseRequirements } from '@codexo/exojs';
@@ -327,4 +327,4 @@ Scene switching with a phased bar wipe and a lifecycle event readout.
 
 ## Where to go next
 
-[Scene graph](/ExoJS/en/guide/runtime/scene-graph/) covers the tree your transition draws over. For effects that live inside a scene rather than between two of them, see [Post-processing](/ExoJS/en/guide/effects/post-processing/).
+[Scene graph](/ExoJS/guide/runtime/scene-graph/) covers the tree your transition draws over. For effects that live inside a scene rather than between two of them, see [Post-processing](/ExoJS/guide/effects/post-processing/).

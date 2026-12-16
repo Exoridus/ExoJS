@@ -4,11 +4,12 @@ import AppShell from './AppShell.astro';
 interface Props {
   title?: string;
   description?: string;
+  fillViewport?: boolean;
 }
 
-const { title = 'ExoJS', description = 'ExoJS docs' } = Astro.props;
+const { title = 'ExoJS', description = 'ExoJS docs', fillViewport = false } = Astro.props;
 ---
 
-<AppShell title={title} description={description}>
+<AppShell title={title} description={description} fillViewport={fillViewport}>
   <slot />
 </AppShell>

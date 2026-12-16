@@ -10,7 +10,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Keyboard & actions
 
-ExoJS maps keys to numeric channels via the [`Keyboard`](/ExoJS/en/api/keyboard/) enum. A member names a **physical key position**, resolved from the browser's layout-independent `KeyboardEvent.code` — `Keyboard.A` is the key at the QWERTY "A" position on every layout, the one an AZERTY keyboard prints "Q" on, so a WASD binding stays the same physical square under the player's hand. The names describe the US-QWERTY legend, not the character the key produces; use DOM text input for typed characters, dead keys, and IME composition. The channel numbers themselves are opaque values — do not assume they equal any `keyCode`. Keys only fire while the canvas has focus; when focus leaves, all held keys are released automatically.
+ExoJS maps keys to numeric channels via the [`Keyboard`](/ExoJS/api/keyboard/) enum. A member names a **physical key position**, resolved from the browser's layout-independent `KeyboardEvent.code` — `Keyboard.A` is the key at the QWERTY "A" position on every layout, the one an AZERTY keyboard prints "Q" on, so a WASD binding stays the same physical square under the player's hand. The names describe the US-QWERTY legend, not the character the key produces; use DOM text input for typed characters, dead keys, and IME composition. The channel numbers themselves are opaque values — do not assume they equal any `keyCode`. Keys only fire while the canvas has focus; when focus leaves, all held keys are released automatically.
 
 ## Scene-scoped bindings
 
@@ -233,7 +233,7 @@ Give the player one movement action with two bindings. Read the vector once per 
   title="examples/guides/keyboard-and-actions/player-scene.ts"
 />
 
-Hold D and push the stick slightly upward. The full keyboard vector wins; releasing D hands control to the stick. Each binding contributes a whole vector. For a runnable version with a canvas and arena boundaries, see [the first movement checkpoint](/ExoJS/en/guide/recipes/build-orb-dodge/#what-you-need).
+Hold D and push the stick slightly upward. The full keyboard vector wins; releasing D hands control to the stick. Each binding contributes a whole vector. For a runnable version with a canvas and arena boundaries, see [the first movement checkpoint](/ExoJS/guide/recipes/build-orb-dodge/#what-you-need).
 
 ### Structuring input in production scenes
 
@@ -285,7 +285,7 @@ The rule of thumb: gameplay is `this.inputs`; system input is `app.input`.
 - **`ButtonAction`** — `value` (0..1), `active`, `pressed`, `released`. Sources may be digital or analog; the strongest one wins. `pressed` and `released` both fire on the same frame for a tap that started and ended between two frames, so a fast press is never missed.
 - **`AxisAction`** — a signed `value` in -1..1, from a stick axis or from two opposing button groups (`{ negative, positive }`). Either side may be omitted for a one-sided axis.
 - **`VectorAction`** — a 2D `value`, from `{ x, y }` stick axes or from `{ up, down, left, right }` buttons. The result is clamped to unit length, so a digital diagonal is no faster than a cardinal direction.
-- **`ChordAction`** and **`SequenceAction`** — several channels required at once, or in order. Covered in their own chapter, [Chords and sequences](/ExoJS/en/guide/input/chords-and-sequences/).
+- **`ChordAction`** and **`SequenceAction`** — several channels required at once, or in order. Covered in their own chapter, [Chords and sequences](/ExoJS/guide/input/chords-and-sequences/).
 
 Pass one binding directly or several as an array; options are always a separate second argument (`new ButtonAction(GamepadButton.RightTrigger, { threshold: 0.5 })`).
 
@@ -370,4 +370,4 @@ A scope is not a `preventDefault()`: it decides which of your actions sees a con
 
 ## Where to go next
 
-Continue with [Mouse and pointer](/ExoJS/en/guide/input/mouse-and-pointer/), which covers the unified pointer system — mouse, touch, and pen input with multi-touch slot management and gesture recognition.
+Continue with [Mouse and pointer](/ExoJS/guide/input/mouse-and-pointer/), which covers the unified pointer system — mouse, touch, and pen input with multi-touch slot management and gesture recognition.

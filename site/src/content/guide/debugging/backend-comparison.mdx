@@ -31,7 +31,7 @@ try {
 }
 ```
 
-This starts an application without a scene so that the example isolates backend initialization. A normal project registers and starts a scene as in [Your first scene](/ExoJS/en/guide/getting-started/your-first-scene/). Handle a rejected startup at the application boundary; do not continue as though a backend exists.
+This starts an application without a scene so that the example isolates backend initialization. A normal project registers and starts a scene as in [Your first scene](/ExoJS/guide/getting-started/your-first-scene/). Handle a rejected startup at the application boundary; do not continue as though a backend exists.
 
 Inspect `app.backend` and the backend's format capabilities after startup resolves. Ask `app.rendering.supportsReadbackFormat(format)` separately if you need CPU readback. Set `backend: { type: 'webgl2' }` or `{ type: 'webgpu' }` to test a required path. For a manual backend switch, create a new application with a fresh canvas.
 
@@ -43,7 +43,7 @@ The conformance suite exercises specific scenes through both backends and compar
 
 A matching case is evidence for that case under the recorded conditions. It is not proof for every shader, driver, device, or composition of features. An unmeasured cell is unknown, not automatically a failure. Use the recorded provenance rather than translating a browser name into a permanent support promise.
 
-Parity and performance answer different questions. A scene can match visually and have different submission costs or GPU time on two backends. Use the [benchmark methodology](/ExoJS/en/benchmarks/) for measured workloads and [Performance](/ExoJS/en/guide/debugging/performance/) for your own application.
+Parity and performance answer different questions. A scene can match visually and have different submission costs or GPU time on two backends. Use the [benchmark methodology](/ExoJS/benchmarks/) for measured workloads and [Performance](/ExoJS/guide/debugging/performance/) for your own application.
 
 ## Where portability needs attention
 
@@ -57,13 +57,13 @@ Parity and performance answer different questions. A scene can match visually an
 
 Both backends support multi-texture sprite batching. That does not mean arbitrary sprites collapse into one draw: materials, blend state, clipping, capacity, and ordering can split work. Do not select a backend using a single texture-count rule.
 
-For a `ShaderFilter`, a missing language can fail when the filter attaches to the other backend. Providing both strings avoids that omission, but each program still needs compilation and visual testing. [Custom mesh shaders](/ExoJS/en/guide/effects/custom-mesh-shaders/) explains the material boundary; [Shader files](/ExoJS/en/guide/shipping/typed-shaders/) explains build-time authoring.
+For a `ShaderFilter`, a missing language can fail when the filter attaches to the other backend. Providing both strings avoids that omission, but each program still needs compilation and visual testing. [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/) explains the material boundary; [Shader files](/ExoJS/guide/shipping/typed-shaders/) explains build-time authoring.
 
 ## Device loss and restoration
 
 The application exposes `onBackendLost` and `onBackendRestored`. Engine-owned resources participate in the engine's recovery path. Resources allocated directly from a raw device or context remain your responsibility: recreate pipelines, buffers, textures, and cached handles when their underlying device changes.
 
-For an SDK renderer, implement repeatable `connect` and `disconnect` behavior rather than keeping stale GPU handles across restoration. A recovered canvas with one missing custom effect often indicates that the effect retained an old resource. See [The renderer SDK contract](/ExoJS/en/guide/debugging/renderer-sdk-contract/).
+For an SDK renderer, implement repeatable `connect` and `disconnect` behavior rather than keeping stale GPU handles across restoration. A recovered canvas with one missing custom effect often indicates that the effect retained an old resource. See [The renderer SDK contract](/ExoJS/guide/debugging/renderer-sdk-contract/).
 
 ## Test the deployment you intend to ship
 

@@ -22,7 +22,7 @@ There is no `extensions: [...]` entry. Nothing in this package renders, loads or
 
 ## A grid is a window of costs
 
-[`GridSpace`](/ExoJS/en/api/grid-space/) is a rectangular window of cells. Each cell carries a **cost**: `0` blocks it, `1` is ordinary ground, and anything larger is terrain an actor will walk around when the detour is cheaper than crossing it.
+[`GridSpace`](/ExoJS/api/grid-space/) is a rectangular window of cells. Each cell carries a **cost**: `0` blocks it, `1` is ordinary ground, and anything larger is terrain an actor will walk around when the detour is cheaper than crossing it.
 
 <SourceSnippet
   source="examples/guides/pathfinding/grid-setup.ts"
@@ -53,7 +53,7 @@ Changing a stored cost inside the window advances `grid.revision`. Repeating the
   title="examples/guides/pathfinding/queries.ts"
 />
 
-`findPath` takes node ids; `findPathBetween` takes world coordinates and resolves them for you. Both return a [`PathResult`](/ExoJS/en/api/path-result/) whose `status` is a **value, not an exception** — "there is no way through" is an ordinary game state, not an error:
+`findPath` takes node ids; `findPathBetween` takes world coordinates and resolves them for you. Both return a [`PathResult`](/ExoJS/api/path-result/) whose `status` is a **value, not an exception** — "there is no way through" is an ordinary game state, not an error:
 
 | `status`          | What you get                                                          |
 | ----------------- | --------------------------------------------------------------------- |
@@ -88,7 +88,7 @@ Set `snapToNearest` for a click on a wall or an unreachable goal when the actor 
 
 ## Jump-point search comes for free
 
-On a grid where every walkable cell costs exactly 1, with a one-cell actor and the default diagonal policy, the grid hands the search a **pruned expansion**: jump-point search. It skips whole runs of forced steps and returns the same cost-optimal path from a fraction of the expanded nodes. `result.expandedNodes` shows the difference, and the [Grid Navigation](/ExoJS/en/playground/?version=current&example=pathfinding/grid-navigation) example puts that counter on screen.
+On a grid where every walkable cell costs exactly 1, with a one-cell actor and the default diagonal policy, the grid hands the search a **pruned expansion**: jump-point search. It skips whole runs of forced steps and returns the same cost-optimal path from a fraction of the expanded nodes. `result.expandedNodes` shows the difference, and the [Grid Navigation](/ExoJS/playground/?version=current&example=pathfinding/grid-navigation) example puts that counter on screen.
 
 Nothing has to be switched on. Painting a single weighted cell switches it back off by itself, because its pruning rules only hold while every walkable cell costs the same.
 
@@ -112,7 +112,7 @@ Keep the two in step wherever you edit the map:
   title="examples/guides/pathfinding/tilemap-bridge.ts"
 />
 
-For a [`TileLayer`](/ExoJS/en/api/tile-layer/), [`TileNavigationSpace`](/ExoJS/en/api/tile-navigation-space/) packages this bridge as a class: it takes the same cost callback, follows edits, chunk loads and evictions on its own, and resamples only what changed - see [Navigation agents](/ExoJS/en/guide/pathfinding/navigation-agents/), and the [Tilemap Navigation](/ExoJS/en/playground/?version=current&example=pathfinding/tilemap-navigation) example that uses it.
+For a [`TileLayer`](/ExoJS/api/tile-layer/), [`TileNavigationSpace`](/ExoJS/api/tile-navigation-space/) packages this bridge as a class: it takes the same cost callback, follows edits, chunk loads and evictions on its own, and resamples only what changed - see [Navigation agents](/ExoJS/guide/pathfinding/navigation-agents/), and the [Tilemap Navigation](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation) example that uses it.
 
 ## Reachable areas
 
@@ -134,5 +134,5 @@ One `Pathfinder` reuses its search buffers across every query, including queries
 Share a pathfinder freely; just do not mutate a space while a query against it is running.
 
 <Callout type="hint" title="Next">
-A grid cannot express "jump across this gap". [Waypoint graphs](/ExoJS/en/guide/pathfinding/waypoint-graphs/) can.
+A grid cannot express "jump across this gap". [Waypoint graphs](/ExoJS/guide/pathfinding/waypoint-graphs/) can.
 </Callout>

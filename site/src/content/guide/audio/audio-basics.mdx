@@ -10,7 +10,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Audio basics
 
-ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors — [`Sound`](/ExoJS/en/api/sound/) for short, pooled, decoded-buffer clips, [`Music`](/ExoJS/en/api/music/) for long, streamed, seekable tracks, and [`AudioStream`](/ExoJS/en/api/audio-stream/) for live or unbounded sources such as internet radio — and a **`Voice`** is the live, controllable playback instance you get back when you play one. You never call playback methods on the asset itself. Instead you call `app.audio.play(asset, options)`, which returns a `Voice`, and all live control (volume, fade, seek, loop, rate, pause) lives on that `Voice`.
+ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors — [`Sound`](/ExoJS/api/sound/) for short, pooled, decoded-buffer clips, [`Music`](/ExoJS/api/music/) for long, streamed, seekable tracks, and [`AudioStream`](/ExoJS/api/audio-stream/) for live or unbounded sources such as internet radio — and a **`Voice`** is the live, controllable playback instance you get back when you play one. You never call playback methods on the asset itself. Instead you call `app.audio.play(asset, options)`, which returns a `Voice`, and all live control (volume, fade, seek, loop, rate, pause) lives on that `Voice`.
 
 ## Sound, Music and AudioStream
 
@@ -24,7 +24,7 @@ ExoJS audio splits cleanly into two halves: **assets** are pure data descriptors
 | Concurrent voices | Yes — `poolSize` controls the pool | No — one playhead, one active voice | No — one playhead, one active voice |
 | Default bus | `app.audio.sound` | `app.audio.music` | `app.audio.music` |
 
-Use `Sound` when you need many overlapping instances of the same short clip. Use `Music` for a finite track that the browser should stream rather than decode entirely into memory. Use `AudioStream` for a source that may never end. (A fourth descriptor, [`AudioGenerator`](/ExoJS/en/api/audio-generator/), synthesises tones from an oscillator — covered in the [Audio effects](/ExoJS/en/guide/audio/audio-effects/) chapter.)
+Use `Sound` when you need many overlapping instances of the same short clip. Use `Music` for a finite track that the browser should stream rather than decode entirely into memory. Use `AudioStream` for a source that may never end. (A fourth descriptor, [`AudioGenerator`](/ExoJS/api/audio-generator/), synthesises tones from an oscillator — covered in the [Audio effects](/ExoJS/guide/audio/audio-effects/) chapter.)
 
 ## Loading and playing
 
@@ -280,7 +280,7 @@ const line = application.audio.play(sound, { bus: voiceBus });
 line.bus = application.audio.master;
 ```
 
-Buses have independent `volume` (0..2), `muted`, and `pan` controls, plus a filter chain. The [Audio effects](/ExoJS/en/guide/audio/audio-effects/) chapter covers bus filters in detail.
+Buses have independent `volume` (0..2), `muted`, and `pan` controls, plus a filter chain. The [Audio effects](/ExoJS/guide/audio/audio-effects/) chapter covers bus filters in detail.
 
 ## Audio sprites
 
@@ -345,8 +345,8 @@ Start the tracks, then crossfade. Listen to the overlap during the ramp: the out
 
 ## Source effects, emitters and recording
 
-A `Sound` can keep reusable `effects` defaults; each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
+A `Sound` can keep reusable `effects` defaults; each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
 
 ## Where to go next
 
-Continue with [Spatial audio](/ExoJS/en/guide/audio/spatial-audio/), which covers 2D positional audio — how to place sounds in world space so they pan and attenuate based on the listener's position.
+Continue with [Spatial audio](/ExoJS/guide/audio/spatial-audio/), which covers 2D positional audio — how to place sounds in world space so they pan and attenuate based on the listener's position.

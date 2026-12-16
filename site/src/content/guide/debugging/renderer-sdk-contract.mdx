@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # The renderer SDK contract
 
-Once a drawable has a [renderer binding](/ExoJS/en/guide/debugging/authoring-extensions/#typesafe-renderer-registration), its renderer must work inside the surrounding frame. These contracts describe resource lifetime, render-pass state, and the optional retained recording protocol.
+Once a drawable has a [renderer binding](/ExoJS/guide/debugging/authoring-extensions/#typesafe-renderer-registration), its renderer must work inside the surrounding frame. These contracts describe resource lifetime, render-pass state, and the optional retained recording protocol.
 
 Use them to diagnose a renderer that works in a simple scene and fails inside a `RetainedContainer`, behind a mask, after context loss, or on the second frame.
 

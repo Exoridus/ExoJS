@@ -11,13 +11,13 @@ import Callout from '../../../components/Callout.astro';
 
 The scene graph earns its keep on content that changes: every frame the engine walks the tree, resolves transforms, culls, and rebuilds the render plan. For a subtree that is _mostly static and/or moves as a whole_ — a decorated tilemap, a parallax backdrop, a built-once UI panel with hundreds of icons — that per-frame walk is pure overhead. You already know the subtree looks the same as last frame; the engine re-derives it anyway.
 
-[`RetainedContainer`](/ExoJS/en/api/retained-container/) is a [`Container`](/ExoJS/en/api/container/) that lets you _declare_ that fact. While its subtree is unchanged, the whole previously-collected command range is spliced straight into the render plan — no walk, no per-child culling, no material keys — and moving the container (or the camera over it) changes exactly one per-group GPU matrix instead of touching every descendant.
+[`RetainedContainer`](/ExoJS/api/retained-container/) is a [`Container`](/ExoJS/api/container/) that lets you _declare_ that fact. While its subtree is unchanged, the whole previously-collected command range is spliced straight into the render plan — no walk, no per-child culling, no material keys — and moving the container (or the camera over it) changes exactly one per-group GPU matrix instead of touching every descendant.
 
 It is the third rendering tier, sitting between the two you already have:
 
 - **Plain scene graph** — the default. Flexible, re-walked every frame. Right for anything that changes.
 - **`RetainedContainer`** — a static subtree that replays whole and moves as a unit.
-- **[Immediate mode](/ExoJS/en/guide/rendering/immediate-mode/)** — no nodes at all; you draw geometry yourself each frame. Right for throwaway, procedural, or self-simulated content.
+- **[Immediate mode](/ExoJS/guide/rendering/immediate-mode/)** — no nodes at all; you draw geometry yourself each frame. Right for throwaway, procedural, or self-simulated content.
 
 ## When to reach for it
 
@@ -29,7 +29,7 @@ A subtree is a good `RetainedContainer` when all of these hold:
 
 Reach for immediate mode instead when the content is procedural or changes completely every frame; reach for a plain container when children animate independently. `RetainedContainer` is specifically the "thousands of things that sit still while the camera glides over them" case.
 
-One special case: a **streamed tile layer** (see [Infinite maps](/ExoJS/en/guide/rendering/infinite-maps/)) mutates structurally every time a chunk loads or unloads. Give it its own `RetainedContainer` or none at all — sharing a group with unrelated static content drags that whole group through re-capture on every chunk boundary the camera crosses.
+One special case: a **streamed tile layer** (see [Infinite maps](/ExoJS/guide/rendering/infinite-maps/)) mutates structurally every time a chunk loads or unloads. Give it its own `RetainedContainer` or none at all — sharing a group with unrelated static content drags that whole group through re-capture on every chunk boundary the camera crosses.
 
 <Callout type="hint" title="It is opt-in, and only at construction">
 There is no runtime toggle and no configuration. You choose the tier by constructing a `RetainedContainer` instead of a `Container`; everything else is the normal node API. If the subtree turns out to be a poor fit, swapping back is a one-word edit.
@@ -57,11 +57,11 @@ Fill it once with static children, add it to your scene, and move only the group
 
 The speed comes from a deliberate trade: descendants of an engaged group resolve their transforms in **group-local space**, and the group matrix is applied once, on the GPU, at playback. That is invisible to rendering — the pixels are identical to a plain container — but it changes what spatial queries return _inside_ the group.
 
-- [`getBounds()`](/ExoJS/en/api/scene-node/) and hit-testing on a child report **group-local** coordinates, not world coordinates.
+- [`getBounds()`](/ExoJS/api/scene-node/) and hit-testing on a child report **group-local** coordinates, not world coordinates.
 - Per-child view culling is disabled inside the group; the group is culled as a whole.
 - `pixelSnapMode` is resolved entirely on the GPU against the composed world origin in **both** modes — `position` rounds the origin, `geometry` additionally rounds the boundaries — so snapping stays correct inside a group and never opts it out of batch recording.
 
-For a true world-space position or orientation of a node inside the group — picking, spatial audio, physics, any math against nodes outside the group — use [`getWorldTransform()`](/ExoJS/en/api/scene-node/), which composes through the group boundary and returns the real world matrix:
+For a true world-space position or orientation of a node inside the group — picking, spatial audio, physics, any math against nodes outside the group — use [`getWorldTransform()`](/ExoJS/api/scene-node/), which composes through the group boundary and returns the real world matrix:
 
 <SourceSnippet
   source="examples/guides/retained-containers/decor-layer.ts"
@@ -80,7 +80,7 @@ The engine has no inherited alpha, so a group-wide fade is not a property you se
 
 A structural edit, such as adding or removing a sprite, invalidates the recording. When the backend can patch a recorded drawable's transform or tint row, moving that child can reuse the other rows. Moving the group itself updates the shared transform. These paths preserve the picture automatically.
 
-If you mutate through a custom `Drawable` backed by externally mutable data (the pattern the tilemap package uses), call [`invalidateContent()`](/ExoJS/en/api/scene-node/) after the mutation so the skip does not serve a stale frame.
+If you mutate through a custom `Drawable` backed by externally mutable data (the pattern the tilemap package uses), call [`invalidateContent()`](/ExoJS/api/scene-node/) after the mutation so the skip does not serve a stale frame.
 
 <Callout type="pitfall" title="A group that changes every frame is pure overhead">
 Repeated structural edits force repeated walks and recording. If you add and remove projectiles while the background stays still, keep the projectiles in a sibling container. A development build warns when the group repeatedly invalidates.
@@ -92,7 +92,7 @@ The whole-range splice described above is the fragment's first tier — call it 
 
 On the first clean frame after a capture, each backend (WebGL2 and WebGPU alike, across every renderer — sprites, nine-slices, repeating sprites, meshes, tilemap chunks, and text) uses that entry replay as the source for a second, faster tier: it **records** a compact, backend-native instruction set — the batches it would submit to the GPU — instead of re-deriving them from entries every frame. Every subsequent clean frame **replays that recorded instruction set directly**: no entries, no per-drawable material-key resolution, just the already-batched GPU work reissued with the group's current matrix.
 
-That is what makes the cost **O(batches)** rather than O(nodes) in the group. It is also why rendering the same retained subtree through more than one [`View`](/ExoJS/en/api/view/) at once — split-screen, a minimap, picture-in-picture — stays cheap: each additional view replays the same recorded batches, it does not re-walk or re-collect the subtree per view. An eligible descendant transform move can patch that node's row in place; any structural change (add/remove/texture swap) drops the recording and the next clean frame re-records it from a fresh entry replay.
+That is what makes the cost **O(batches)** rather than O(nodes) in the group. It is also why rendering the same retained subtree through more than one [`View`](/ExoJS/api/view/) at once — split-screen, a minimap, picture-in-picture — stays cheap: each additional view replays the same recorded batches, it does not re-walk or re-collect the subtree per view. An eligible descendant transform move can patch that node's row in place; any structural change (add/remove/texture swap) drops the recording and the next clean frame re-records it from a fresh entry replay.
 
 ### Adaptive WebGPU command reuse
 
@@ -108,7 +108,7 @@ The example rebuilds the field when you switch container type. Let that frame pa
 
 Adding, removing and destroying children all work exactly as on a plain container, and all three correctly invalidate the fragment.
 
-The fragment holds the whole previously-collected command range, so it keeps references to the resources of every child until something drops it. That something is the structure revision: [`destroy()`](/ExoJS/en/api/scene-node/) unlinks the node from its parent, and that removal bumps the revision up to the group boundary. Whether you call `retained.removeChild(child)` first or destroy the child in place, the next frame re-collects without it — no stale replay of freed resources either way. Destroying the whole `RetainedContainer` tears down its subtree and releases the retained GPU bundle together.
+The fragment holds the whole previously-collected command range, so it keeps references to the resources of every child until something drops it. That something is the structure revision: [`destroy()`](/ExoJS/api/scene-node/) unlinks the node from its parent, and that removal bumps the revision up to the group boundary. Whether you call `retained.removeChild(child)` first or destroy the child in place, the next frame re-collects without it — no stale replay of freed resources either way. Destroying the whole `RetainedContainer` tears down its subtree and releases the retained GPU bundle together.
 
 The reverse direction matters just as much: **a render root you never destroy holds GPU memory for as long as the backend lives.** From the frame it is first recorded, a root owns a group-scoped instance, transform and tint buffer, and the backend keeps that bundle in its registry until either the root is destroyed or the backend itself is. A plain `Container` you simply drop on the floor costs nothing GPU-side; a retained one does. Deterministic `destroy()` is the ownership contract here by design — the engine deliberately does not hang GPU lifetime off garbage collection, because the collector decides neither when nor in what order memory comes back, and it would reclaim last exactly under the load where you need it most. Drop a retained root the way you drop a texture: destroy it.
 
@@ -122,7 +122,7 @@ Nesting such an effect-bearing node _deeper_ than one level below the group boun
 
 The retained tier removes **CPU** work: the per-frame subtree walk, per-child transform resolution, per-child culling, and render-plan rebuilding. It does not change the number of draw calls — batching is identical to a plain container — so a GPU-bound scene will not get faster, and a small subtree will not show a measurable difference because its walk was already cheap.
 
-Where it wins is a large, static subtree that the camera pans across: the walk that a plain container repeats every frame collapses to an O(batches) replay plus one matrix update. The gap grows with child count and is widest on lower-end machines and mobile. Measure it in your scene rather than assuming — the [Performance](/ExoJS/en/guide/debugging/performance/) chapter and the debug overlay's frame-time and submitted-node counters are the right instruments.
+Where it wins is a large, static subtree that the camera pans across: the walk that a plain container repeats every frame collapses to an O(batches) replay plus one matrix update. The gap grows with child count and is widest on lower-end machines and mobile. Measure it in your scene rather than assuming — the [Performance](/ExoJS/guide/debugging/performance/) chapter and the debug overlay's frame-time and submitted-node counters are the right instruments.
 
 ## Worked example
 
@@ -132,4 +132,4 @@ The example holds a field of several thousand static sprites and pans it as a ca
 
 ## Where to go next
 
-`RetainedContainer` and [immediate mode](/ExoJS/en/guide/rendering/immediate-mode/) are the two escape hatches from the per-frame scene-graph walk — retention for static node trees, immediate mode for procedural geometry with no nodes at all. To find out whether the walk is actually your bottleneck before reaching for either, start with the [Performance](/ExoJS/en/guide/debugging/performance/) chapter.
+`RetainedContainer` and [immediate mode](/ExoJS/guide/rendering/immediate-mode/) are the two escape hatches from the per-frame scene-graph walk — retention for static node trees, immediate mode for procedural geometry with no nodes at all. To find out whether the walk is actually your bottleneck before reaching for either, start with the [Performance](/ExoJS/guide/debugging/performance/) chapter.

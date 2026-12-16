@@ -5,27 +5,26 @@ import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts
 import { BottomSheet } from './BottomSheet';
 import styles from './ExoHeader.module.scss';
 import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
-import { LanguagePicker } from './LanguagePicker';
 import { css, cx } from './react-utils';
 import { ThemeToggle } from './ThemeToggle';
+import { VersionPicker } from './VersionPicker';
 
 export interface ExoHeaderProps {
   baseUrl: string;
   currentPath: string;
-  locale: 'en' | 'de';
+  versionLabel: string;
 }
 
-export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX.Element => {
+export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps): JSX.Element => {
   const [menuOpen, setMenuOpen] = useState(false);
   const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
-  const normalizedLocale = locale === 'de' ? 'de' : 'en';
-  const homeHref = `${baseUrl}${normalizedLocale}/`;
-  const guideHref = `${baseUrl}${normalizedLocale}/guide/`;
-  const playgroundHref = `${baseUrl}${normalizedLocale}/playground/`;
-  const apiHref = `${baseUrl}${normalizedLocale}/api/`;
-  const benchmarksHref = `${baseUrl}${normalizedLocale}/benchmarks/`;
+  const homeHref = `${baseUrl}`;
+  const guideHref = `${baseUrl}guide/`;
+  const playgroundHref = `${baseUrl}playground/`;
+  const apiHref = `${baseUrl}api/`;
+  const benchmarksHref = `${baseUrl}benchmarks/`;
   const npmUrl = appInfo.packageName ? `https://www.npmjs.com/package/${appInfo.packageName}` : '';
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>): void => {
@@ -120,10 +119,10 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
         <div className={css(styles, 'spacer')} />
         <div className={css(styles, 'tools')}>
           <div className={css(styles, 'search-slot')}>
-            <GlobalSearch baseUrl={baseUrl} locale={normalizedLocale} />
+            <GlobalSearch baseUrl={baseUrl} />
           </div>
+          <VersionPicker baseUrl={baseUrl} currentPath={currentPath} label={versionLabel} />
           <ThemeToggle />
-          <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
         </div>
         <div className={css(styles, 'mobile-tools')}>
           <button
@@ -145,13 +144,14 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
       </header>
       <BottomSheet open={searchOpen} title="Search" opener={sheetOpener} onOpenChange={setSearchOpen}>
         <div id="global-search-sheet" className={css(styles, 'sheet-block')}>
-          {searchOpen && <GlobalSearchPanel baseUrl={baseUrl} locale={normalizedLocale} onNavigate={dismissSheets} />}
+          {searchOpen && <GlobalSearchPanel baseUrl={baseUrl} onNavigate={dismissSheets} />}
         </div>
       </BottomSheet>
       <BottomSheet open={menuOpen} title="Menu" opener={sheetOpener} onOpenChange={setMenuOpen}>
         <div id="global-menu-sheet" className={css(styles, 'sheet-grid')}>
           <section className={css(styles, 'sheet-block')}>
             <h3>NAVIGATE</h3>
+            <VersionPicker baseUrl={baseUrl} currentPath={currentPath} label={versionLabel} />
             <div className={css(styles, 'sheet-links')}>
               <a href={homeHref} onClick={dismissSheets}>
                 Home
@@ -173,10 +173,6 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
           <section className={css(styles, 'sheet-block')}>
             <h3>THEME</h3>
             <ThemeToggle />
-          </section>
-          <section className={css(styles, 'sheet-block')}>
-            <h3>LANGUAGE</h3>
-            <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
           </section>
           <section className={css(styles, 'sheet-block')}>
             <h3>PROJECT</h3>

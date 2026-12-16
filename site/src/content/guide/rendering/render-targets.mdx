@@ -9,7 +9,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Render targets
 
-Normally you draw into the current scene target. It may be an offscreen surface during a transition or a frame effect. A [`RenderTexture`](/ExoJS/en/api/render-texture/) is a second target: an off-screen surface you can draw into and then sample as a texture on a sprite, apply filters to, or composite back into the main scene.
+Normally you draw into the current scene target. It may be an offscreen surface during a transition or a frame effect. A [`RenderTexture`](/ExoJS/api/render-texture/) is a second target: an off-screen surface you can draw into and then sample as a texture on a sprite, apply filters to, or composite back into the main scene.
 
 This is the foundation of multi-pass rendering in ExoJS: render-to-texture for caching, minimaps, picture-in-picture views, reflection maps, and as a staging area before post-processing.
 
@@ -63,7 +63,7 @@ WebGPU supports one or four samples for eligible RGBA8, sRGB RGBA8, and RGBA16F 
 
 The multisampled attachment keeps color between interrupted passes. A separate single-sample texture receives the resolve and is the texture sampled by sprites, filters, masks, and readback. Call `backend.resolveRenderTarget(target)` before explicitly sampling a target you render into; WebGPU also resolves at each completed render pass. Resize or sample-count changes recreate compatible color and stencil storage, and pipeline variants match the effective sample count.
 
-Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density; use the [Graphics quality labs](/ExoJS/en/guide/rendering/graphics/#examples) to compare these effects independently.
+Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density; use the [Graphics quality labs](/ExoJS/guide/rendering/graphics/#examples) to compare these effects independently.
 
 ## Drawing into a RenderTexture
 
@@ -106,7 +106,7 @@ The display samples the updated GPU texture directly. Keep the display sprite ou
 
 ## RenderTexture as a RenderTarget
 
-`RenderTexture` extends [`RenderTarget`](/ExoJS/en/api/render-target/), which carries a `View` for camera control, size management, and viewport configuration. When drawing into a `RenderTexture`, the render target's view determines the coordinate system. By default it uses a pixel-aligned view matching the texture dimensions:
+`RenderTexture` extends [`RenderTarget`](/ExoJS/api/render-target/), which carries a `View` for camera control, size management, and viewport configuration. When drawing into a `RenderTexture`, the render target's view determines the coordinate system. By default it uses a pixel-aligned view matching the texture dimensions:
 
 ```ts
 import { RenderTexture, View } from '@codexo/exojs';
@@ -135,7 +135,7 @@ The `setSize()` method changes the texture dimensions. `powerOfTwo` reports whet
 
 **Compositing.** Render two independent scene layers into separate `RenderTexture` instances, then composite them with different blend modes, tints, or filters applied to the result sprites.
 
-**Staging for post-processing.** Render a scene into a `RenderTexture`, apply a filter to the sprite that displays it, and render the result to the canvas. The [Post-processing](/ExoJS/en/guide/effects/post-processing/) chapter covers this pattern in detail.
+**Staging for post-processing.** Render a scene into a `RenderTexture`, apply a filter to the sprite that displays it, and render the result to the canvas. The [Post-processing](/ExoJS/guide/effects/post-processing/) chapter covers this pattern in detail.
 
 ## Reusing a layer in local coordinates
 
@@ -320,9 +320,9 @@ Changing `cacheResolution` invalidates the cache, as does anything that moves th
 
 ## Reading pixels and generated data
 
-Use [`RenderingContext.readPixels`](/ExoJS/en/api/rendering-context/) for a one-shot read, or [`PixelReader`](/ExoJS/en/api/pixel-reader/) for repeated non-blocking reads with a fixed number of staging slots. Both return top-row-first RGBA data, and both are raw: they hand back the attachment's own stored representation with no hidden transform. The default mode reads `rgba8` and `rgba8-srgb` into `Uint8ClampedArray`; an `rgba8-srgb` target's bytes are its encoded sRGB storage, and an `rgba8` target's bytes preserve whatever the draw wrote, including premultiplied RGB when it contains scene colour.
+Use [`RenderingContext.readPixels`](/ExoJS/api/rendering-context/) for a one-shot read, or [`PixelReader`](/ExoJS/api/pixel-reader/) for repeated non-blocking reads with a fixed number of staging slots. Both return top-row-first RGBA data, and both are raw: they hand back the attachment's own stored representation with no hidden transform. The default mode reads `rgba8` and `rgba8-srgb` into `Uint8ClampedArray`; an `rgba8-srgb` target's bytes are its encoded sRGB storage, and an `rgba8` target's bytes preserve whatever the draw wrote, including premultiplied RGB when it contains scene colour.
 
-For an image a person will look at, use `RenderingContext.readImageData(source, options)` instead. It runs the same output transform the canvas goes through, once, against the source, and returns straight-alpha sRGB bytes ready for `new ImageData(...)`, whatever the source's own format is. `exposure` and `toneMapping` default to `0` and `'none'` rather than following the application's setting, and `background` composites over an opaque colour instead of preserving coverage. Without a background, a pixel with zero alpha but nonzero colour throws, because premultiplied emission cannot be expressed as straight alpha. See [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/).
+For an image a person will look at, use `RenderingContext.readImageData(source, options)` instead. It runs the same output transform the canvas goes through, once, against the source, and returns straight-alpha sRGB bytes ready for `new ImageData(...)`, whatever the source's own format is. `exposure` and `toneMapping` default to `0` and `'none'` rather than following the application's setting, and `background` composites over an opaque colour instead of preserving coverage. Without a background, a pixel with zero alpha but nonzero colour throws, because premultiplied emission cannot be expressed as straight alpha. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
 
 To read a float target, explicitly pass `{ dataType: 'float32' }` to `readPixels` or `createPixelReader`. Both `rgba32f` and `rgba16f` then return `Float32Array`; half-float storage retains its original precision. Signed values and values above one survive without clipping or normalization. The byte mode rejects float targets, and the float mode rejects byte targets. Check `context.supportsReadbackFormat(format)` separately from rendering support before choosing a target format; the engine never silently selects a lower-precision fallback.
 
@@ -346,4 +346,4 @@ A second view of the world rendered into a small `RenderTexture` and displayed t
 
 ## Where to go next
 
-The next chapter, [Pixel snapping](/ExoJS/en/guide/rendering/pixel-snapping/), shows how to keep sprites, panels, and tilemaps crisp on the device-pixel grid without touching logical state. After that, the [Effects](/ExoJS/en/guide/effects/filters/) section builds directly on render targets — in particular, [Post-processing](/ExoJS/en/guide/effects/post-processing/) extends the render-to-texture pattern into multi-pass filtering and screen-space effects.
+The next chapter, [Pixel snapping](/ExoJS/guide/rendering/pixel-snapping/), shows how to keep sprites, panels, and tilemaps crisp on the device-pixel grid without touching logical state. After that, the [Effects](/ExoJS/guide/effects/filters/) section builds directly on render targets — in particular, [Post-processing](/ExoJS/guide/effects/post-processing/) extends the render-to-texture pattern into multi-pass filtering and screen-space effects.

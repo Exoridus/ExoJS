@@ -6,13 +6,6 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, toApiHref } from '../../lib/api-reference';
 import type { ApiCounts } from '../../lib/api-schema';
 import DocsSidebar from '../DocsSidebar.astro';
-import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
-
-interface Props {
-  locale: 'en' | 'de';
-}
-
-const { locale } = Astro.props;
 
 interface ApiListItem {
   entry: CollectionEntry<'api'>;
@@ -33,7 +26,7 @@ const items: ApiListItem[] = sortedEntries.map(entry => {
 
   return {
     entry,
-    href: toApiHref(import.meta.env.BASE_URL, entry.id, locale),
+    href: toApiHref(import.meta.env.BASE_URL, entry.id),
     kind: entry.data.kind.toLowerCase(),
     shortDescription: compactDescription(entry.data.description ?? '', 126),
     searchText:
@@ -78,14 +71,14 @@ const sidebarGroups = [
   {
     title: 'API',
     items: [
-      { href: `${import.meta.env.BASE_URL}${locale}/api/`, label: 'Overview' },
-      { href: `${import.meta.env.BASE_URL}${locale}/api/all/`, label: 'All symbols A-Z' },
+      { href: `${import.meta.env.BASE_URL}api/`, label: 'Overview' },
+      { href: `${import.meta.env.BASE_URL}api/all/`, label: 'All symbols A-Z' },
     ],
   },
   {
     title: 'Subsystems',
     items: groupedSubsystems.map(group => ({
-      href: `${import.meta.env.BASE_URL}${locale}/api/all/?subsystem=${group.subsystem}`,
+      href: `${import.meta.env.BASE_URL}api/all/?subsystem=${group.subsystem}`,
       label: `${group.label} (${group.count})`,
     })),
   },
@@ -109,7 +102,6 @@ const sidebarGroups = [
   </aside>
 
   <div class="prose api-all-prose">
-    {locale === 'de' && <EnglishFallbackNotice />}
     <div class="api-all-controls">
       <header class="api-head">
         <div>

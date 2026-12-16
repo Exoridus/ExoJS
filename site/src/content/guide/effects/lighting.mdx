@@ -10,7 +10,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 `@codexo/exojs/lighting` offers three different ways to shade a 2D scene. They share light nodes and registration concepts, but they are not interchangeable quality levels that produce the same picture at different speeds.
 
-The current development version can bind a lighting system to the scene that registers it. Import the model from the Core package's `@codexo/exojs/lighting` entry, then add it to `this.systems` in the scene. Stable v0.20 uses the explicit host and registration form described below. See [Setup](/ExoJS/en/guide/getting-started/setup/) to match your installation to the guide version.
+The current development version can bind a lighting system to the scene that registers it. Import the model from the Core package's `@codexo/exojs/lighting` entry, then add it to `this.systems` in the scene. Stable v0.20 uses the explicit host and registration form described below. See [Setup](/ExoJS/guide/getting-started/setup/) to match your installation to the guide version.
 
 ## Choose the model
 
@@ -68,7 +68,7 @@ The normal prepass of the lightmap and radiance models stores one normal per cov
 
 In the current development version, `LitMaterial.receiverElevation` sets the elevation of a Forward receiver in the same world units as a point, spot, or line light's `height`. It defaults to zero and is shared by every sprite using that material. Raising the receiver changes the direction toward the light; radius falloff and spotlight alignment remain in the XY plane. A spotlight includes its XY apex in the cone; elevation still determines incidence there. A flat receiver above a light receives no direct contribution from it. A light exactly coincident with the receiver has no direction and contributes no direct light. Ambient and emission remain independent of elevation.
 
-Receiver elevation does not move the sprite, change draw order, or create a shadow volume. Use separate materials when surfaces need different elevations. The [Many Lights playground](/ExoJS/en/playground/?example=lighting/many-lights&version=current) exposes this value while keeping the emitters in place.
+Receiver elevation does not move the sprite, change draw order, or create a shadow volume. Use separate materials when surfaces need different elevations. The [Many Lights playground](/ExoJS/playground/?example=lighting/many-lights&version=current) exposes this value while keeping the emitters in place.
 
 <ExamplePreview chapter="lighting" slug="lightmap-normals" />
 
@@ -120,8 +120,8 @@ Bounced light uses prior-frame information. Setting `bounce` to zero removes tha
 
 `lighting.hdr` reports whether the active path accumulates with headroom above one. Lightmap lighting can fall back to an `rgba8` target where its float target is unavailable; that clips earlier and changes what a thresholded bloom can detect. Radiance has its own float-target requirement. Inspect capabilities rather than assuming that one model's fallback applies to another.
 
-A post filter operates on the shaded frame, and the application's output transform still runs after it. Lighting accumulation headroom and the application's working format are separate switches: lighting can accumulate above one internally, but the frame only carries values above display white to the output transform when `rendering.color.workingFormat` is `'hdr'`; on the default SDR working target they clip when the lit frame is written. Exposure and tone mapping belong to the output transform, not to a bloom or a filter. Keep source colour interpretation, lighting accumulation, and display conversion conceptually separate, and read [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/) for the output side.
+A post filter operates on the shaded frame, and the application's output transform still runs after it. Lighting accumulation headroom and the application's working format are separate switches: lighting can accumulate above one internally, but the frame only carries values above display white to the output transform when `rendering.color.workingFormat` is `'hdr'`; on the default SDR working target they clip when the lit frame is written. Exposure and tone mapping belong to the output transform, not to a bloom or a filter. Keep source colour interpretation, lighting accumulation, and display conversion conceptually separate, and read [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) for the output side.
 
 The lighting system owns its renderer resources. Light nodes, occluder sources, the host, normal sources, and filters supplied by the caller retain their own ownership. Track or dispose caller-created resources at their actual lifetime boundary; do not destroy a shared loader texture to remove one light.
 
-Use the [Lighting API](/ExoJS/en/api/lighting/) for exact registration and capability contracts and [Performance](/ExoJS/en/guide/debugging/performance/) to measure the complete effect rather than a fixed pass-count slogan.
+Use the [Lighting API](/ExoJS/api/lighting/) for exact registration and capability contracts and [Performance](/ExoJS/guide/debugging/performance/) to measure the complete effect rather than a fixed pass-count slogan.

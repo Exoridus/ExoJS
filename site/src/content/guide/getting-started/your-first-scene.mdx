@@ -9,7 +9,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Your first scene
 
-Start with the `minimal` project from [Setup](/ExoJS/en/guide/getting-started/setup/). It draws a rotating square without downloading textures or audio. A visible object gives you a working baseline before you need to reason about loading and network failures.
+Start with the `minimal` project from [Setup](/ExoJS/guide/getting-started/setup/). It draws a rotating square without downloading textures or audio. A visible object gives you a working baseline before you need to reason about loading and network failures.
 
 ## Define the scene
 
@@ -24,15 +24,15 @@ The maintained starter's scene contains one graphics object:
 
 `Graphics` stores the rectangle. The rectangle is centered around the object's local origin, then placed at `(400, 300)` in the starter's 800 by 600 canvas. `addChild` attaches it to the scene's root container.
 
-The constructor only creates local objects. Application-bound services such as `this.app`, `this.loader`, and `this.inputs` are not available there. Use `init()` for setup that needs those services; use the awaitable `load()` hook for asynchronous prerequisites. The [lifecycle chapter](/ExoJS/en/guide/runtime/scenes-and-lifecycle/) explains their order and cleanup.
+The constructor only creates local objects. Application-bound services such as `this.app`, `this.loader`, and `this.inputs` are not available there. Use `init()` for setup that needs those services; use the awaitable `load()` hook for asynchronous prerequisites. The [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) explains their order and cleanup.
 
-When you add an image later, give a `Sprite` its path and add it the same way: `this.root.addChild(new Sprite('hero.png'))`. The texture loads when the scene first needs it and is released with the scene. [Migrating to path-based assets](/ExoJS/en/guide/assets/migrating-to-model-b-plus/) covers preloading with `assets.load()` and the cases that still use the loader.
+When you add an image later, give a `Sprite` its path and add it the same way: `this.root.addChild(new Sprite('hero.png'))`. The texture loads when the scene first needs it and is released with the scene. [Migrating to path-based assets](/ExoJS/guide/assets/migrating-to-model-b-plus/) covers preloading with `assets.load()` and the cases that still use the loader.
 
 ## Update state, then draw it
 
 `update(delta)` receives elapsed time in **seconds**. The starter rotates the square by `90 * delta`, giving a rate of 90 degrees per second. Changing `90` changes the speed; omitting `delta` makes the motion depend on the number of frames rendered.
 
-The scene draws what is attached to its root each frame, so the starter has no `draw` method of its own. Override `draw(context)` only when the scene needs to choose what is rendered - the [lifecycle chapter](/ExoJS/en/guide/runtime/scenes-and-lifecycle/) shows how. Avoid creating objects or starting asset requests in `draw`; it should use state that already exists.
+The scene draws what is attached to its root each frame, so the starter has no `draw` method of its own. Override `draw(context)` only when the scene needs to choose what is rendered - the [lifecycle chapter](/ExoJS/guide/runtime/scenes-and-lifecycle/) shows how. Avoid creating objects or starting asset requests in `draw`; it should use state that already exists.
 
 The application clears its output each frame by default. Persistent-frame effects are a separate rendering workflow, not something this scene needs.
 
@@ -63,10 +63,10 @@ Make one change at a time and predict the result before running it:
 
 This is the basic loop: create state, change it during updates, and let the scene's default draw render the root. If nothing appears, check that the scene is registered and started, its node is attached, and the canvas is mounted. A custom `draw` override replaces the default and must submit the content it wants to show.
 
-The [Hello World playground example](/ExoJS/en/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
+The [Hello World playground example](/ExoJS/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
 
 <TryIt examples={['getting-started/hello-world']} api={['application', 'scene', 'graphics']} />
 
-<NextStep href="/ExoJS/en/guide/runtime/scenes-and-lifecycle/" label="Understand the scene lifecycle">
+<NextStep href="/ExoJS/guide/runtime/scenes-and-lifecycle/" label="Understand the scene lifecycle">
 Learn where asynchronous loading, scene-bound services, pause, and cleanup belong.
 </NextStep>

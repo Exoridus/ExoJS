@@ -486,6 +486,7 @@
     {
       "slug": "world-vs-screen-coords",
       "path": "application-scenes/world-vs-screen-coords.js",
+      "showcase": { "order": 6, "motif": "camera" },
       "language": "typescript",
       "title": "Camera Follow and Navigation",
       "description": "Move a target with WASD, arrows or a stick while View follows it; press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates.",
@@ -530,6 +531,7 @@
     {
       "slug": "frame-animation",
       "path": "tweens-animation/frame-animation.js",
+      "showcase": { "order": 4, "motif": "frames" },
       "language": "typescript",
       "title": "Sprite Animation",
       "description": "One loaded spritesheet character with adjustable FPS, Play/Pause and a live frame index. Space pauses or resumes.",
@@ -874,6 +876,7 @@
     {
       "slug": "crt-scanlines",
       "path": "filters/crt-scanlines.js",
+      "showcase": { "order": 2, "motif": "chroma" },
       "language": "typescript",
       "title": "Retro Display",
       "description": "Compare scanlines, grain and RGB separation with the original image. Turn CRT off to compare the original signal.",
@@ -1185,6 +1188,7 @@
     {
       "slug": "many-lights",
       "path": "lighting/many-lights.js",
+      "showcase": { "order": 5, "motif": "lights", "hero": true },
       "language": "typescript",
       "title": "Normal-Mapped Lighting",
       "description": "Drag the large light marker across a normal-mapped floor, then vary the active light count from 1 to 48 with the slider and watch the draw-call readout stay flat; Resume first orbit releases the dragged light.",
@@ -1302,6 +1306,7 @@
     {
       "slug": "bonfire",
       "path": "particles/bonfire.js",
+      "showcase": { "order": 1, "motif": "particles" },
       "language": "typescript",
       "title": "Campfire",
       "description": "Adjust flame intensity and wind with the sliders while fire and smoke rise from a visible ring of logs and stones.",
@@ -1693,6 +1698,7 @@
     {
       "slug": "beat-sync-pulse",
       "path": "beat-detection/beat-sync-pulse.js",
+      "showcase": { "order": 3, "motif": "fft" },
       "language": "typescript",
       "title": "Beat and Tempo",
       "description": "A BeatDetector on the music bus pulses the ship and bursts particles on every detected beat while the tempo estimate and its confidence update continuously.",

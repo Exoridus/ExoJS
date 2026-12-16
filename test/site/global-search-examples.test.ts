@@ -38,7 +38,7 @@ it('finds an example by capability and preserves a locale-scoped direct link whe
   document.body.append(host);
 
   try {
-    await act(async () => root.render(createElement(GlobalSearchPanel, { baseUrl: '/ExoJS/next/', locale: 'de' })));
+    await act(async () => root.render(createElement(GlobalSearchPanel, { baseUrl: '/ExoJS/next/' })));
     const input = host.querySelector('input')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'shader pointer');
@@ -52,7 +52,7 @@ it('finds an example by capability and preserves a locale-scoped direct link whe
     });
     const hit = host.querySelector('a');
     expect(hit?.textContent ?? '').toContain('Pointer ripple');
-    expect(hit?.getAttribute('href')).toBe('/ExoJS/next/de/playground/#/current/filters/ripple');
+    expect(hit?.getAttribute('href')).toBe('/ExoJS/next/playground/#/current/filters/ripple');
   } finally {
     await act(async () => root.unmount());
     host.remove();

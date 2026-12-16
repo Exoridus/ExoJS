@@ -1,0 +1,8 @@
+{
+  "name": "exojs-pr-previews",
+  "main": "./preview-worker.ts",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [{ "binding": "PREVIEW_BUCKET", "bucket_name": "exojs-pr-previews" }],
+}

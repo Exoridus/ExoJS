@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Tiled maps
 
-[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The official `@codexo/exojs-tiled` package loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
+[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The official `@codexo/exojs-tiled` package loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
 
 > **Note:** `TiledMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
 > ```sh
@@ -25,7 +25,7 @@ Export a finite orthogonal map to `public/levels/forest.tmj` with at least one v
 
 <SourceSnippet source="examples/guides/tiled-maps/map-scene.ts" region="map-scene" language="ts" title="Load and display an authored level" />
 
-Change a tile in the editor, export again and reload: the visible level should change without editing the rendering code. A blank canvas usually means the map has no visible tile/image layer, lies outside the camera view, or failed to load a dependency; inspect the startup error and requested URL first. Object layers carry gameplay data and need a spawner, covered in [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/).
+Change a tile in the editor, export again and reload: the visible level should change without editing the rendering code. A blank canvas usually means the map has no visible tile/image layer, lies outside the camera view, or failed to load a dependency; inspect the startup error and requested URL first. Object layers carry gameplay data and need a spawner, covered in [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/).
 
 The scene owns the map claim and the render node. Leaving the scene releases both in the Engine's teardown order. Continue below when you need metadata, animation or collision from the imported map.
 
@@ -53,9 +53,9 @@ Import `TiledXmlTileMapAssetType` from `@codexo/exojs-tiled/xml` and call `await
 
 Install `tiledXmlExtension` for bare `.tmx` paths. If both extensions are present, `TileMap` selects by map suffix. For the parsed source model, choose `TiledSourceAssetType` or `TiledXmlSourceAssetType` explicitly. Neither claims a map suffix.
 
-Register `tileMapXmlImport` from `@codexo/exojs-tiled/formats` for typed TMX imports. If JSON maps also use XML dependencies, use one entry `{ ...tileMapXmlImport, extensions: ['tmx', 'tmj'] }` for both. The [Playground example](/ExoJS/en/playground/?version=current&example=tilemap/tiled-map-import) compares the two paths.
+Register `tileMapXmlImport` from `@codexo/exojs-tiled/formats` for typed TMX imports. If JSON maps also use XML dependencies, use one entry `{ ...tileMapXmlImport, extensions: ['tmx', 'tmj'] }` for both. The [Playground example](/ExoJS/playground/?version=current&example=tilemap/tiled-map-import) compares the two paths.
 
-Both adapters handle finite and [infinite maps](/ExoJS/en/guide/rendering/infinite-maps/) with CSV, base64, gzip or zlib layer data. They share the runtime conversion for orthogonal, isometric, staggered and hexagonal maps.
+Both adapters handle finite and [infinite maps](/ExoJS/guide/rendering/infinite-maps/) with CSV, base64, gzip or zlib layer data. They share the runtime conversion for orthogonal, isometric, staggered and hexagonal maps.
 
 The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
 
@@ -187,7 +187,7 @@ caption.text.halign;     // 'left' | 'center' | 'right' | 'justify'
 caption.text.valign;     // 'top' | 'center' | 'bottom'
 ```
 
-`caption.x`, `caption.y`, `caption.width`, and `caption.height` (inherited from the common `TileMapObject` fields) give the text box's placement and bounds; ExoJS does not lay out or draw the text for you — pair `caption.text` with a [`Text`](/ExoJS/en/guide/rendering/text/) node or your own renderer.
+`caption.x`, `caption.y`, `caption.width`, and `caption.height` (inherited from the common `TileMapObject` fields) give the text box's placement and bounds; ExoJS does not lay out or draw the text for you — pair `caption.text` with a [`Text`](/ExoJS/guide/rendering/text/) node or your own renderer.
 
 ## Image layers
 
@@ -254,7 +254,7 @@ export class LevelScene extends Scene {
 }
 ```
 
-It owns one static body per resident chunk and keeps them in step with the layer, so a streamed map gains and loses collision along with its chunks. See [Physics basics](/ExoJS/en/guide/physics/physics-basics/) for the mapping table and the two region modes.
+It owns one static body per resident chunk and keeps them in step with the layer, so a streamed map gains and loses collision along with its chunks. See [Physics basics](/ExoJS/guide/physics/physics-basics/) for the mapping table and the two region modes.
 
 ## Base64 and compressed tile data
 
@@ -295,7 +295,7 @@ scene.systems.add({ update: (delta) => animator.update(delta) });
 
 Load a level through the scene's asset owner or a child scope. The map's dependency scope keeps tileset textures resident, and compatible requests from other owners can share them. End your scope or release your claim when leaving the level; do not manually destroy a loader-owned map or texture that another owner may still use.
 
-A `TileMapNode` owns its render nodes, not the map data or textures. A runtime map you construct yourself needs its own `destroy()` lifetime. For loaded maps, let the loader dispose their data and dependencies after the final claim. [Loading and resource lifetimes](/ExoJS/en/guide/assets/loading-and-resources/) explains the separation between source caching and residency.
+A `TileMapNode` owns its render nodes, not the map data or textures. A runtime map you construct yourself needs its own `destroy()` lifetime. For loaded maps, let the loader dispose their data and dependencies after the final claim. [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) explains the separation between source caching and residency.
 
 ## Supported scope
 
@@ -303,7 +303,7 @@ The extension covers the Tiled JSON workflow, including format details beyond th
 
 - Orthogonal, isometric, staggered, and hexagonal orientations (see [Staggered and hexagonal maps](#staggered-and-hexagonal-maps) below)
 - Tile layers, including base64 and gzip/zlib-compressed `data`
-- Infinite (chunked) maps — each chunked layer becomes an unbounded runtime layer whose data streams in on demand via `getChunkSource()` (see the [Infinite maps](/ExoJS/en/guide/rendering/infinite-maps/) chapter)
+- Infinite (chunked) maps — each chunked layer becomes an unbounded runtime layer whose data streams in on demand via `getChunkSource()` (see the [Infinite maps](/ExoJS/guide/rendering/infinite-maps/) chapter)
 - Atlas tilesets and collection-of-images tilesets, embedded in the map or referenced externally (`.tsj`)
 - Object layers — rectangle, ellipse, point, polygon, polyline, tile, and text objects
 - Object templates saved as JSON (`.tj`), merged into each placed object when the map loads
@@ -323,12 +323,12 @@ These raise a clear error or are intentionally absent from this release:
 ## Where to look next
 
 - **Package README:** [`@codexo/exojs-tiled`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/README.md) — install, entry points, and the supported-format matrix.
-- **API reference:** the [`Loader`](/ExoJS/en/api/loader/) page documents `load(...)`, explicit `{ type, source }` descriptors, and the `.tmj` extension lookup.
-- **Spawning objects:** [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/) turns an object layer into game objects with `MapObjectSpawner`, and shows how to drive several Tiled maps as one streamed world.
+- **API reference:** the [`Loader`](/ExoJS/api/loader/) page documents `load(...)`, explicit `{ type, source }` descriptors, and the `.tmj` extension lookup.
+- **Spawning objects:** [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) turns an object layer into game objects with `MapObjectSpawner`, and shows how to drive several Tiled maps as one streamed world.
 
 ## Isometric coordinates and physics
 
-The [Tilemap Projections example](/ExoJS/en/playground/?version=current&example=tilemap/tiled-isometric) loads real isometric and hexagonal maps. Select one large projection and point at cells to inspect its screen-to-tile conversion. Physics integration remains a separate example.
+The [Tilemap Projections example](/ExoJS/playground/?version=current&example=tilemap/tiled-isometric) loads real isometric and hexagonal maps. Select one large projection and point at cells to inspect its screen-to-tile conversion. Physics integration remains a separate example.
 
 `TileMap.projection` owns the mapping. `tileToPixel(tx, ty)` returns the top vertex of an isometric cell; `pixelToTile(x, y)` inverse-projects and floors both coordinates. Negative cells work for infinite maps. Pass map-local display coordinates after undoing camera and scene transforms. This selects a logical cell, not the opaque pixel of artwork extending above it.
 

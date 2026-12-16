@@ -756,13 +756,11 @@ const renderLearningLinks = (example: Example, apiLimit = 3): JSX.Element | null
     return null;
   }
 
-  const locale = typeof document !== 'undefined' && document.documentElement.lang === 'de' ? 'de' : 'en';
-
   return (
     <nav className={css(styles, 'learning-links')} aria-label="Learn about this example">
-      {chapter && <a href={buildPublicUrl(`${locale}/guide/${chapter.path}/`)}>Learn in the Guide</a>}
+      {chapter && <a href={buildPublicUrl(`guide/${chapter.path}/`)}>Learn in the Guide</a>}
       {apiLinks.slice(0, apiLimit).map(symbol => (
-        <a key={symbol} href={buildPublicUrl(`${locale}/api/${symbol}/`)}>
+        <a key={symbol} href={buildPublicUrl(`api/${symbol}/`)}>
           API:{' '}
           {symbol
             .split('-')

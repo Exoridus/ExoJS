@@ -1,0 +1,15 @@
+---
+name: exojs-spatial
+description: Build native ExoJS 3D scenes, HD-2D worlds, glTF and PBR workflows, spatial VFX, or 2D and 3D render-texture composition.
+---
+
+# ExoJS native spatial workflow
+
+Verify exact snapshot availability in the [version and resource map](references/resources.md). Use `@codexo/exojs/spatial` for `Node3D`, `Camera3D`, `Mesh3D` and `SpatialView` inside an ordinary ExoJS scene. Spatial coordinates are right-handed with +Y up, camera forward is local -Z, and Euler or orbit angles use radians.
+
+- Give the view a spatial root and camera. Add geometry and material to a mesh, then attach that mesh to the spatial root. Track resources your scene owns; meshes borrow explicitly supplied geometry and materials. Reuse shared geometry and materials until the last consumer detaches.
+- Use the view's 2D display to place a spatial render in a 2D scene. Render the view before rendering its display. To place 2D content in 3D, draw it to a render texture and sample it from a spatial material or sprite. Each hierarchy keeps its own coordinates and transforms. Avoid reading from a target in the same pass that writes it.
+- Check the matching `spatial/gltf`, `spatial/pbr`, `spatial/animation` and `spatial/lighting` entry points before selecting an importer, material, animation or light. Use the imported character or HD-2D example to validate the corresponding workflow.
+- Discover spatial effects through the matching `@codexo/exojs/vfx` example. Confirm actual backend capabilities before using GPU-specific features. Inspect camera clipping, render order and borrowed-resource lifetime when the view is blank.
+
+Check the symbol index before attempting 3D rigid-body integration. The 2D physics entry point has 2D body and shape semantics. Keep any supported physics bindings in their own dimension.

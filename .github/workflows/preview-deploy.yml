@@ -1,0 +1,110 @@
+name: Preview deployment dry run
+
+# This qualification workflow can verify a preview artifact without publication credentials.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Trusted same-repository PR number
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: preview-dry-run
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.authorize.outputs.sha }}
+      pr: ${{ steps.authorize.outputs.pr }}
+      requested-at: ${{ steps.authorize.outputs.requested_at }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+      - name: Authorize and freeze target
+        id: authorize
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREVIEW_PR: ${{ inputs.pr }}
+          PREVIEW_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        run: node scripts/pages/versioned/preview-cli.ts authorize "$RUNNER_TEMP/request.json"
+
+  build:
+    needs: authorize
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm bootstrap
+      - run: pnpm build:all
+      - run: pnpm gates site
+      - name: Build exact preview base
+        env:
+          EXOJS_SITE_CHANNEL: next
+          EXOJS_SITE_LOCAL_TEST: '1'
+          EXOJS_SITE_PREVIEW_PR: ${{ needs.authorize.outputs.pr }}
+          EXOJS_SITE_SOURCE_SHA: ${{ needs.authorize.outputs.sha }}
+          EXOJS_SITE_BASE: /ExoJS/pr/${{ needs.authorize.outputs.pr }}/
+        run: pnpm site:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: preview-${{ needs.authorize.outputs.pr }}-${{ needs.authorize.outputs.sha }}-${{ github.run_attempt }}
+          path: site/dist/
+          retention-days: 14
+          if-no-files-found: error
+
+  verify:
+    needs: [authorize, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+      - name: Reauthorize and verify artifact without executing its contents
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.sha }}
+          PREVIEW_PR: ${{ needs.authorize.outputs.pr }}
+          REQUESTED_AT: ${{ needs.authorize.outputs.requested-at }}
+        run: |
+          node --input-type=module -e 'import {writeFileSync} from "node:fs"; const e=process.env; writeFileSync(e.RUNNER_TEMP+"/request.json",JSON.stringify({pr:Number(e.PREVIEW_PR),sourceSha:e.SOURCE_SHA,repository:e.GITHUB_REPOSITORY,actor:e.GITHUB_ACTOR,runId:Number(e.GITHUB_RUN_ID),requestedAt:e.REQUESTED_AT}));'
+          node scripts/pages/versioned/preview-cli.ts verify "$RUNNER_TEMP/request.json" "$RUNNER_TEMP/preview"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: preview-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preview-metadata.json
+          retention-days: 14
+          if-no-files-found: error

@@ -14,7 +14,7 @@ Components are ordinary classes. You construct them yourself, keep them in field
 
 ## State on a node
 
-Derive from [`Component`](/ExoJS/en/api/component/) and attach an instance with `addComponent()`. It returns the same instance, typed as you passed it, so it can go straight into a field:
+Derive from [`Component`](/ExoJS/api/component/) and attach an instance with `addComponent()`. It returns the same instance, typed as you passed it, so it can go straight into a field:
 
 <SourceSnippet
   source="examples/guides/components/components.ts"
@@ -47,7 +47,7 @@ A node holds at most one component per exact class. Attaching the instance that 
 
 ## Behaviour every frame
 
-A plain component is never called per frame. Behaviour that must run every frame derives from [`BehaviorComponent`](/ExoJS/en/api/behavior-component/) and overrides `update()`, `fixedUpdate()`, or both:
+A plain component is never called per frame. Behaviour that must run every frame derives from [`BehaviorComponent`](/ExoJS/api/behavior-component/) and overrides `update()`, `fixedUpdate()`, or both:
 
 <SourceSnippet
   source="examples/guides/components/components.ts"
@@ -58,7 +58,7 @@ A plain component is never called per frame. Behaviour that must run every frame
 
 The type parameter is the node type the component needs: `BehaviorComponent<Sprite>` gives `this.node` the type `Sprite`, and attaching it to a node that is not a sprite is a compile error.
 
-In native JSX, pass an instance in `components={[spin]}`. A reusable list for a sprite can be typed `ComponentFor<Sprite>[]`. Keep the concrete component reference for imperative calls to `sprite.addComponent(spin)`. JSX attaches the list in order after the children and before the `ref`. If the `ref` throws, JSX detaches components from the list and leaves them available for reuse. See [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/#components).
+In native JSX, pass an instance in `components={[spin]}`. A reusable list for a sprite can be typed `ComponentFor<Sprite>[]`. Keep the concrete component reference for imperative calls to `sprite.addComponent(spin)`. JSX attaches the list in order after the children and before the `ref`. If the `ref` throws, JSX detaches components from the list and leaves them available for reuse. See [JSX construction](/ExoJS/guide/runtime/jsx-construction/#components).
 
 The scene calls behaviours inside its own frame phases, between the scene's hook and its systems:
 
@@ -98,7 +98,7 @@ Pausing a scene stops behaviours from being called, nothing more. Components sta
 
 ## Querying many nodes at once
 
-[`Scene.query()`](/ExoJS/en/api/scene/) selects the nodes under the root and UI layer that carry every requested class. It returns a reusable [`ComponentQuery`](/ExoJS/en/api/component-query/); asking again with the same classes returns the same query, so a system can keep it:
+[`Scene.query()`](/ExoJS/api/scene/) selects the nodes under the root and UI layer that carry every requested class. It returns a reusable [`ComponentQuery`](/ExoJS/api/component-query/); asking again with the same classes returns the same query, so a system can keep it:
 
 <SourceSnippet
   source="examples/guides/components/components.ts"
@@ -129,7 +129,7 @@ A base query includes disabled components. Choose the filter that matches the wo
 
 `onAttach({ scene, app, systems })` receives the registry's context, so the movement system can acquire its query when registered. `scene` is `null` for `app.systems`; this system deliberately requires a scene. `onAttach()` can run during scene preparation. Acquire resources that require an active scene in `onEnable()` and release them in `onDisable()`; clear references in `onDetach()`. A retained scene disables its systems and re-enables them on restore, while pause only gates frame work.
 
-The registry calls `destroy()` for systems still registered when it is destroyed. Removing a system detaches it; it does not call its `destroy()` method. See the [`System`](/ExoJS/en/api/system/) contract for phase order and registration during a frame.
+The registry calls `destroy()` for systems still registered when it is destroyed. Removing a system detaches it; it does not call its `destroy()` method. See the [`System`](/ExoJS/api/system/) contract for phase order and registration during a frame.
 
 ## Putting it together
 
@@ -203,4 +203,4 @@ Format 4 supports registered component **data**. Register the exact component cl
 
 <SourceSnippet source="examples/guides/serialization-and-prefabs/registered-component.ts" region="component-registration" language="ts" title="Register once on the owning application's registry" />
 
-`Scene.serialize()` uses the application's registry. `Prefab.from` and `Prefab.instantiate` must receive that same registry explicitly. Unregistered components throw; `{ omitComponents: true }` intentionally omits **all** components, including registered ones. The special `scene.root` and `scene.ui` objects cannot persist their own attached components; attach persisted components to descendants instead. Methods, live signals, input bindings, and system registrations remain code. See [Serialization and prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/) for local references and asset readiness.
+`Scene.serialize()` uses the application's registry. `Prefab.from` and `Prefab.instantiate` must receive that same registry explicitly. Unregistered components throw; `{ omitComponents: true }` intentionally omits **all** components, including registered ones. The special `scene.root` and `scene.ui` objects cannot persist their own attached components; attach persisted components to descendants instead. Methods, live signals, input bindings, and system registrations remain code. See [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/) for local references and asset readiness.

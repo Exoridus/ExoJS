@@ -1,24 +1,114 @@
+# Coverage arrives in exactly two uploads: `unit` (jsdom lane) and `webgl`
+# (Chromium-WebGL2 lane), both from a push to a long-lived branch. Both lanes
+# are enabled by the same `engine` area, so they either both upload or neither
+# does — there is no case where one upload arrives alone and the second never
+# comes.
+#
+# Without this, Codecov judges the first upload it receives and posts a verdict
+# on jsdom-only coverage: every line the browser lane covers counts as a miss,
+# so `codecov/patch` goes red for several minutes and only flips to green once
+# the second upload lands. The verdict was always correct in the end — the red
+# was purely an artefact of judging half the data.
+codecov:
+  notify:
+    after_n_builds: 2
+    # Don't judge before the CI run itself has finished reporting.
+    wait_for_ci: true
+
 coverage:
+  # Minimum project-wide coverage before Codecov reports a failure.
+  # Start permissive; tighten once coverage grows above these floors.
+  # These statuses are informational — the hard regression gate is the
+  # vitest coverage thresholds in vitest.config.ts (fails the CI job itself).
   status:
     project:
       default:
-        target: auto
-        threshold: 1%
+        target: 50%
+        threshold: 2% # allow up to 2 pp drop before failing
     patch:
       default:
-        target: auto
+        target: 60% # new code in a PR should be ≥ 60% covered
 
-# Coverage runs only on pushes to main/next, and only when the pushed diff
-# actually needs the test lanes (scripts/ci/lanes.ts). A push that narrows to
-# e.g. docs or release metadata skips the whole test job and uploads nothing,
-# which otherwise leaves that commit - and the repo-level badge, when it lands
-# on the default branch - with no report at all. Carryforward reuses each
-# flag's last real upload for those commits instead of showing no coverage.
-flag_management:
+  # Files / paths excluded from coverage accounting.
+ignore:
+  - 'src/**/*.d.ts'
+  - 'src/**/index.ts' # barrel re-exports add noise, not signal
+  - 'packages/*/src/**/*.d.ts'
+  - 'packages/*/src/**/index.ts'
+  - 'scripts/**'
+  - 'test/**'
+  - 'packages/*/test/**'
+  - 'site/**'
+
+comment: false
+
+# Keep bundle diagnostics informational. The package-size gate runs in CI.
+bundle_analysis:
+  status: informational
+  warning_threshold: '5%'
+
+# Upload flags — one per test lane that uploads coverage (see scripts/ci/lanes.ts).
+flags:
+  unit:
+    paths:
+      - src/
+      - packages/
+    carryforward: true
+  # Istanbul coverage collected by the Chromium-WebGL2 browser lane — the
+  # only lane that executes the real GPU backend paths (src/rendering/webgl2,
+  # webgpu bootstrap, browser-only branches). Merged with `unit` into the
+  # overall number; carryforward keeps it for commits whose CI run skips the
+  # browser lane.
+  webgl:
+    paths:
+      - src/
+      - packages/
+    carryforward: true
+
+# Per-package coverage breakdown in the dashboard.
+# Components are pure reporting slices over the merged uploads (`unit` +
+# `webgl`) — no extra uploads needed.
+component_management:
   default_rules:
-    carryforward: false
-  individual_flags:
-    - name: unit
-      carryforward: true
-    - name: webgl
-      carryforward: true
+    statuses: [] # informational only — no per-component commit statuses
+  individual_components:
+    - component_id: core
+      name: core
+      paths:
+        - src/**
+    - component_id: particles
+      name: particles
+      paths:
+        - packages/exojs-particles/src/**
+    - component_id: tilemap
+      name: tilemap
+      paths:
+        - packages/exojs-tilemap/src/**
+    - component_id: tiled
+      name: tiled
+      paths:
+        - packages/exojs-tiled/src/**
+    - component_id: physics
+      name: physics
+      paths:
+        - packages/exojs-physics/src/**
+    - component_id: tilemap-physics
+      name: tilemap-physics
+      paths:
+        - packages/exojs-tilemap-physics/src/**
+    - component_id: lighting
+      name: lighting
+      paths:
+        - packages/exojs-lighting/src/**
+    - component_id: pathfinding
+      name: pathfinding
+      paths:
+        - packages/exojs-pathfinding/src/**
+    - component_id: skeleton
+      name: skeleton
+      paths:
+        - packages/exojs-skeleton/src/**
+    - component_id: audio-fx
+      name: audio-fx
+      paths:
+        - packages/exojs-audio-fx/src/**
