@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "JointOptions3D",
-          "signature": "JointAnchors3D & { axis: V; max?: number; maxForce?: number; min?: number; motorSpeed?: number; type: \"hinge\" | \"slider\" } | { dampingRatio?: number; frequency: number; length?: number; type: \"spring\" } | { length?: number; type: \"distance\" } | { type: \"ball\" | \"fixed\" }",
+          "signature": "JointAnchors3D & { axis: V; max?: number; maxForce?: number; min?: number; motorSpeed?: number; type: \"hinge\" | \"slider\" } | { axis: V; max?: number; min?: number; swing: number; type: \"cone-twist\" } | { dampingRatio?: number; frequency: number; length?: number; type: \"spring\" } | { length?: number; type: \"distance\" } | { type: \"ball\" | \"fixed\" }",
           "signatureTokens": [
             {
               "text": "JointAnchors3D",
@@ -158,6 +158,102 @@
             },
             {
               "text": "\"slider\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "axis",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "V",
+              "kind": "type"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "max",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "min",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "swing",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"cone-twist\"",
               "kind": "keyword"
             },
             {
