@@ -14,6 +14,42 @@ interface Bucket {
   get(key: string, options?: { range: Headers }): Promise<ObjectBody | null>;
 }
 
+interface ApplicationRoutes {
+  assets: PreviewApplication['assets'];
+  files: ReadonlyMap<string, PreviewApplication['files'][number]>;
+}
+
+const routeCache = new Map<string, ApplicationRoutes>();
+
+const applicationRoutes = async (bucket: Bucket, hash: string): Promise<ApplicationRoutes | null> => {
+  const cached = routeCache.get(hash);
+
+  if (cached) {
+    return cached;
+  }
+
+  const application = await (await bucket.get(`applications/${hash}.json`))?.json<PreviewApplication>();
+
+  if (!application) {
+    return null;
+  }
+
+  const routes = { assets: application.assets, files: new Map(application.files.map(file => [file.path, file])) };
+
+  // The deployment pointer is read per request. Only its immutable file table can be cached.
+  if (routeCache.size >= 4) {
+    const oldest = routeCache.keys().next().value;
+
+    if (oldest) {
+      routeCache.delete(oldest);
+    }
+  }
+
+  routeCache.set(hash, routes);
+
+  return routes;
+};
+
 const types = new Map([
   ['html', 'text/html; charset=utf-8'],
   ['css', 'text/css'],
@@ -82,7 +118,7 @@ export const servePreview = async (request: Request, bucket: Bucket, now = Date.
     return new Response('Preview update pending', { status: 404, headers: safetyHeaders });
   }
 
-  const application = await (await bucket.get(`applications/${state.deployment.applicationHash}.json`))?.json<PreviewApplication>();
+  const application = await applicationRoutes(bucket, state.deployment.applicationHash);
 
   if (!application) {
     return new Response('Preview temporarily unavailable', { status: 503, headers: safetyHeaders });
@@ -100,15 +136,15 @@ export const servePreview = async (request: Request, bucket: Bucket, now = Date.
     return new Response(null, { status: 404 });
   }
 
-  const file = application.files.find(item => item.path === (path && !path.endsWith('/') ? path : `${path}index.html`));
+  const file = application.files.get(path && !path.endsWith('/') ? path : `${path}index.html`);
 
-  if ((!file && application.files.some(item => item.path === `${path}/index.html`)) || route[2] === undefined) {
+  if ((!file && application.files.has(`${path}/index.html`)) || route[2] === undefined) {
     url.pathname += '/';
 
     return new Response(null, { status: 308, headers: { Location: url.href, ...safetyHeaders } });
   }
 
-  const selected = file ?? application.files.find(item => item.path === '404.html');
+  const selected = file ?? application.files.get('404.html');
 
   if (!selected) {
     return new Response('Page unavailable in this preview', { status: 404, headers: safetyHeaders });

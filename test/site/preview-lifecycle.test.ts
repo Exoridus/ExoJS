@@ -74,8 +74,13 @@ describe('isolated preview lifecycle', () => {
       [`applications/${published.applicationHash}.json`, JSON.stringify({ files: [{ path: 'guide/index.html', size: 12, sha256 }] })],
       [`blobs/${sha256}`, '<h1>Old</h1>'],
     ]);
+    let applicationReads = 0;
     const bucket = {
       async get(key: string) {
+        if (key.startsWith('applications/')) {
+          applicationReads++;
+        }
+
         const value = objects.get(key);
 
         if (!value) {
@@ -101,6 +106,21 @@ describe('isolated preview lifecycle', () => {
     );
     expect((await request('/previews.json')).status).toBe(404);
     expect((await request('/ExoJS/pr/43/guide/')).status).toBe(404);
+    expect(applicationReads).toBe(1);
+
+    const applicationHash = '1'.repeat(64);
+    const updatedBlob = '2'.repeat(64);
+    objects.set(
+      `applications/${applicationHash}.json`,
+      JSON.stringify({ files: [{ path: 'guide/index.html', size: 12, sha256: updatedBlob }] }),
+    );
+    objects.set(`blobs/${updatedBlob}`, '<h1>New</h1>');
+    objects.set(
+      'previews.json',
+      JSON.stringify({ 42: { ...state, state: 'current', deployment: { ...published, sourceSha: head, applicationHash } } }),
+    );
+    expect(await (await request('/ExoJS/pr/42/guide/')).text()).toBe('<h1>New</h1>');
+    expect(applicationReads).toBe(2);
   });
 
   it('stores shared HTML once and restores the exact source SHA and base for every deployment', () => {
