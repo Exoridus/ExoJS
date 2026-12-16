@@ -84,8 +84,9 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
     description: 'The @codexo/exojs-tiled package: load Tiled (.tmj or .tmx) tilemaps through the loader.',
   },
   physics: {
-    label: 'Physics (Core subpath)',
-    description: 'The @codexo/exojs/physics subpath: rigid bodies, colliders, joints, sleeping, CCD, queries, and the TGS-Soft solver.',
+    label: 'Physics (Core subpaths)',
+    description:
+      'Use @codexo/exojs/physics for 2D bodies, joints and CCD. The separate @codexo/exojs/physics/3d entry provides rigid bodies, primitive collisions, sensors and spatial queries.',
   },
   aseprite: {
     label: 'Aseprite (official extension)',

@@ -114,6 +114,21 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-physics/src/',
   },
   {
+    importPath: '@codexo/exojs/physics/3d',
+    functionsTitle: 'Physics 3D Functions',
+    subsystem: 'physics',
+    entryPoint: 'packages/exojs-physics/src/3d/index.ts',
+    tsconfig: 'packages/exojs-physics/tsconfig.json',
+    sourceMarker: 'packages/exojs-physics/src/3d/',
+  },
+  {
+    importPath: '@codexo/exojs/physics/3d/debug',
+    subsystem: 'physics',
+    entryPoint: 'packages/exojs-physics/src/3d/debug.ts',
+    tsconfig: 'packages/exojs-physics/tsconfig.json',
+    sourceMarker: 'packages/exojs-physics/src/3d/',
+  },
+  {
     importPath: '@codexo/exojs-aseprite',
     subsystem: 'aseprite',
     entryPoint: 'packages/exojs-aseprite/src/index.ts',

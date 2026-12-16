@@ -54,11 +54,13 @@ const SUBPATHS = [
   'pathfinding',
   'vfx',
   'spatial',
+  'physics/3d',
   'spatial/lighting',
 ] as const;
 
 const importMap = Object.fromEntries([
   ['@codexo/exojs', '/esm/index.js'],
+  ['@codexo/exojs/physics/3d/debug', '/esm/physics/3d/debug.js'],
   ['@codexo/exojs/debug', '/esm/debug/index.js'],
   ['@codexo/exojs/jsx-runtime', '/esm/jsx/runtime.js'],
   ...SUBPATHS.map(subpath => [`@codexo/exojs/${subpath}`, `/esm/${subpath}/index.js`]),
@@ -83,6 +85,8 @@ const probeScript = `
     const spatialNode = new subpaths.spatial.Node3D();
     report.identity.spatialSignal = spatialNode.onDestroy instanceof core.Signal;
     spatialNode.destroy();
+    const {PhysicsDebug3D}=await import('@codexo/exojs/physics/3d/debug');
+    report.imports.physics3D=typeof subpaths['physics/3d'].PhysicsWorld3D==='function' && typeof PhysicsDebug3D==='function';
     report.imports.spatialLighting = typeof subpaths['spatial/lighting'].ScreenSpaceLighting === 'function';
 
     // Compiled JSX imports the runtime by its own specifier; the nodes it builds
@@ -113,7 +117,7 @@ const html = `<!doctype html>
 </html>`;
 
 interface ProbeResult {
-  imports: { root?: boolean; spatialLighting?: boolean };
+  imports: { root?: boolean; physics3D?: boolean; spatialLighting?: boolean };
   identity: Record<string, boolean | undefined>;
   worker: Record<string, { status: number; contentType: string }>;
   errors: string[];
@@ -192,6 +196,10 @@ const main = async (): Promise<void> => {
 
     if (!result.imports.root) {
       failures.push('root import did not expose Application');
+    }
+
+    if (!result.imports.physics3D) {
+      failures.push('Missing 3D physics or debug entry');
     }
 
     if (!result.imports.spatialLighting) {
