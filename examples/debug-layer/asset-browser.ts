@@ -104,6 +104,7 @@ const GROUP_OF: Record<Category, Group> = {
   fonts: 'Fonts',
   models: 'Data',
   effects: 'Data',
+  packs: 'Data',
 };
 
 const descriptors = new Map<string, Descriptor>(

@@ -59,6 +59,11 @@
       "import": "./dist/generated/music.js",
       "default": "./dist/generated/music.js"
     },
+    "./packs": {
+      "types": "./dist/generated/packs.d.ts",
+      "import": "./dist/generated/packs.js",
+      "default": "./dist/generated/packs.js"
+    },
     "./sounds": {
       "types": "./dist/generated/sounds.d.ts",
       "import": "./dist/generated/sounds.js",

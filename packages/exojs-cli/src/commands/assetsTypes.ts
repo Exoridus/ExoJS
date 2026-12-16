@@ -10,6 +10,7 @@ import {
   generateAssetModule,
   listAssetFiles,
   nodeAssetFileSystem,
+  spatialAssetImports,
   syncAssetDeclarations,
 } from '@codexo/exojs-build';
 
@@ -133,6 +134,15 @@ export const loadAssetFormats = async (projectRoot: string, formatsModule?: stri
         formats.push(format);
       }
     }
+  }
+
+  try {
+    // Resolution only: spatial runtime modules need a browser, while these
+    // structural definitions import no renderer or application in Node.
+    require.resolve('@codexo/exojs/spatial');
+    formats.push(...spatialAssetImports);
+  } catch {
+    // Optional native spatial runtime is not installed in this project.
   }
 
   return formats;

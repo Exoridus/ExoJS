@@ -1,0 +1,71 @@
+name: Native ExoPack installed workflows
+
+on:
+  pull_request:
+    branches: [next]
+    paths:
+      - '.github/workflows/native-exopack.yml'
+      - '.github/actions/setup/**'
+      - '.nvmrc'
+      - 'src/**'
+      - 'packages/exojs-build/**'
+      - 'packages/exojs-cli/**'
+      - 'packages/create-exo-app/**'
+      - 'packages/exojs-config/**'
+      - 'scripts/build*.ts'
+      - 'scripts/source-hash.ts'
+      - 'scripts/release/external-consumers.ts'
+      - 'scripts/ci/browser-profiles.ts'
+      - 'scripts/qualification/exopack-*'
+      - 'scripts/qualification/fixtures/exopack/**'
+      - 'test/fixtures/color-external/source.png'
+      - 'examples/assets/audio/sound-ui-confirm.ogg'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-exopack-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  installed:
+    name: Installed content on WebGL2 and WebGPU
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          apt: xvfb
+      - name: Build the exact candidate and all package artifacts
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          pnpm build:all
+      - name: Install real archives and verify content and visible pixels
+        shell: bash
+        run: |
+          xvfb-run -a node --import tsx scripts/qualification/exopack-installed.ts \
+            --headed \
+            --cooked scripts/qualification/fixtures/exopack/player-uastc.ktx2 \
+            --output .workspace/exopack/installed-ci
+      - name: Preserve reports, package identities, captures and failures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-exopack-installed-${{ env.CANDIDATE_SHA }}
+          path: .workspace/exopack/installed-ci
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

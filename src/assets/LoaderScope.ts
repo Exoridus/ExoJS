@@ -11,7 +11,7 @@ import type {
   ValidatedAssetDescriptor,
   ValidatedLeafDescriptor,
 } from './AssetDescriptor';
-import type { AssetLoadInput, LoadedAssets, ValidatedAssetLoadInput } from './assetLoadGroup';
+import type { AssetLoadInput, LoadedAssets, ProjectAssetMap, ProjectAssetPath, ValidatedAssetLoadInput } from './assetLoadGroup';
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
 import type { AssetReloadOptions } from './AssetReload';
 import type { Assets, InferAssetsProperties } from './Assets';
@@ -234,6 +234,7 @@ export class LoaderScope implements Destroyable {
    * ```
    */
   public load<M extends Record<string, CatalogEntry>>(assets: Assets<M>, options?: LoadOptions): LoadingQueue<InferLoadedMap<M>>;
+  public load<const Path extends ProjectAssetPath>(path: Path, options?: LoadOptions): LoadingQueue<ProjectAssetMap[Path]>;
   public load<const Input extends AssetLoadInput>(
     input: Input & ValidatedAssetLoadInput<Input>,
     options?: LoadOptions,

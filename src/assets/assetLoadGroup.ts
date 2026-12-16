@@ -23,11 +23,36 @@ export type AssetLoadEntry = string | AssetLoadHandle | CatalogLeafBrand<unknown
 /** A single entry, or an array, tuple or named object of entries whose shape a load preserves. Named groups reserve `type` for descriptors. */
 export type AssetLoadInput = AssetLoadEntry | readonly AssetLoadEntry[] | Readonly<Record<string, AssetLoadEntry>>;
 
+/**
+ * Project-generated logical paths and their resource types. Augment this
+ * interface in `@codexo/exojs`; it has no runtime representation.
+ */
+export interface ProjectAssetMap {}
+
+/**
+ * Project typing policy. Generated definitions may add `strictPaths: true`
+ * to require known paths. Descriptors remain available for dynamic and external sources.
+ */
+export interface ProjectAssetOptions {}
+
+/** Known project paths, kept as a flat map so large projects need no combinatorial path unions. */
+export type ProjectAssetPath = Extract<keyof ProjectAssetMap, string>;
+
+// Keep membership separate from narrowing: intersecting each generic group
+// entry with a large catalog union makes TypeScript construct a cross-product.
+type IsProjectAssetPath<Path extends string> = [Path] extends [keyof ProjectAssetMap] ? true : false;
+
 /** The value one {@link AssetLoadEntry} resolves to. */
 export type LoadedAssetEntry<E> = E extends string
-  ? [KindByPath<E>] extends [never]
-    ? unknown
-    : ResourceForKind<KindByPath<E>>
+  ? IsProjectAssetPath<E> extends true
+    ? ProjectAssetMap extends Record<E, infer Resource>
+      ? Resource
+      : ProjectAssetMap extends Partial<Record<E, infer OptionalResource>>
+        ? OptionalResource | undefined
+        : never
+    : [KindByPath<E>] extends [never]
+      ? unknown
+      : ResourceForKind<KindByPath<E>>
   : E extends CatalogLeafBrand<infer T>
     ? T
     : E extends AssetLoadHandle
@@ -49,12 +74,22 @@ export type LoadedAssets<Input> = Input extends AssetLoadEntry
 export type UnclaimedAssetPath<S extends string> =
   `ExoJS: no asset type claims the suffix of "${S}". Name its type explicitly, for example { type: Video, source: "${S}" }.`;
 
+/** Diagnostic for a path outside a project's strict generated catalog. */
+export type UnknownProjectAssetPath<S extends string> =
+  `ExoJS: "${S}" is not a generated project asset. Regenerate asset definitions, or use an explicit descriptor for a dynamic or external source.`;
+
 type ValidatedEntry<E> = E extends string
-  ? string extends E
-    ? E
-    : [KindByPath<E>] extends [never]
-      ? UnclaimedAssetPath<E>
-      : E
+  ? ProjectAssetOptions extends { strictPaths: true }
+    ? IsProjectAssetPath<E> extends true
+      ? E
+      : UnknownProjectAssetPath<E>
+    : IsProjectAssetPath<E> extends true
+      ? E
+      : string extends E
+        ? E
+        : [KindByPath<E>] extends [never]
+          ? UnclaimedAssetPath<E>
+          : E
   : E extends CatalogLeafBrand<unknown> | AssetLoadHandle
     ? E
     : E extends AssetDescriptor

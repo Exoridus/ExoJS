@@ -1,11 +1,15 @@
 import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
+import { type AssetsConfig, resolveAssetConfig, type ResolvedAssetsConfig } from '../assetConfig.js';
+import { type AssetDiscovery, discoverAssets, type DiscoveredAsset } from '../assetDiscovery.js';
 import { describeAsset, isAssetProblem } from './analyzeAsset.js';
 import { nodeAssetFileSystem, syncAssetDeclarations } from './assetDeclarations.js';
 import { DECLARATION_HEADER, renderAssetImportModule } from './assetImportModule.js';
+import { assetSourceBasePath, type AssetSourceMiddleware, createAssetSourceMiddleware } from './assetSourceMiddleware.js';
 import type { AssetImportFormat } from './contract.js';
 import { createFormatTable, type FormatTable } from './formatTable.js';
+import { generateProjectAssetDefinitions, logicalAssetDescription } from './projectAssetDefinitions.js';
 
 /** Options for typed asset imports; see {@link assetImportPlugin}. */
 export interface AssetImportPluginOptions {
@@ -17,6 +21,10 @@ export interface AssetImportPluginOptions {
    * under Rollup. Relative paths resolve against the project root.
    */
   readonly root?: string;
+  /** Canonical project asset configuration, including multiple roots and prefixes. Mutually exclusive with root. */
+  readonly assets?: AssetsConfig;
+  /** Vite development URL prefix for logical roots, default `/`. Independent of descriptor keys. */
+  readonly basePath?: string;
   /**
    * What happens to the declaration beside each asset (`world.d.tmj.ts`) at
    * build start and, in a dev server, after every change: `'write'` (default)
@@ -44,6 +52,7 @@ interface ResolvedConfig {
 }
 
 interface DevServer {
+  readonly middlewares?: { use(middleware: AssetSourceMiddleware): unknown };
   readonly config: { readonly logger: { warn(message: string): void; error(message: string): void } };
   readonly watcher: {
     add(paths: string | readonly string[]): unknown;
@@ -86,29 +95,80 @@ const insideRoot = (root: string, file: string): string | undefined => {
  * - Importing a descriptor loads nothing and creates no handle. Pass it to an
  *   application's loader, which acquires, caches and releases the asset as for
  *   any descriptor. One descriptor may be loaded by several applications.
- * - The descriptor's `source` is the file's path relative to {@link AssetImportPluginOptions.root},
- *   the same source a handwritten descriptor would use, so the asset itself is
- *   never inlined, hashed or relocated, and the relative references of
- *   multi-file formats keep working. The root must therefore be served as is,
- *   which Vite's `publicDir` is.
+ * - The descriptor's `source` is a logical key: root-relative by default, or
+ *   prefixed by the canonical project configuration. A mounted pack can supply
+ *   a cooked representation without changing the importing module.
  * - Only claimed suffixes are affected. Ordinary `.json` imports, and imports
  *   with a query such as `?raw` or `?url`, keep their usual meaning.
  *
  * TypeScript finds the declarations through `allowArbitraryExtensions`.
  */
-export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'write' }: AssetImportPluginOptions): AssetImportPlugin => {
+export const assetImportPlugin = ({
+  formats,
+  root: rootOption,
+  assets,
+  basePath = '/',
+  declarations = 'write',
+}: AssetImportPluginOptions): AssetImportPlugin => {
+  if (assets !== undefined && rootOption !== undefined) {
+    throw new TypeError('Configure asset import root or assets, not both.');
+  }
+
   const table: FormatTable = createFormatTable(formats);
+  const sourceBasePath = assetSourceBasePath(basePath);
   let projectRoot = process.cwd();
   let publicDir: string | undefined;
   let root: string | undefined = rootOption === undefined ? undefined : resolve(rootOption);
   let generated: readonly string[] = [];
   let dependencies = new Set<string>();
+  let projectAssets: ResolvedAssetsConfig | undefined = assets === undefined ? undefined : resolveAssetConfig({ assets });
+  let discovered: AssetDiscovery | undefined;
+  let byFile = new Map<string, DiscoveredAsset>();
+  let byKey = new Map<string, DiscoveredAsset>();
+  let logicalKeys = new Map<string, string>();
+
+  const refresh = (): AssetDiscovery => {
+    if (projectAssets === undefined) {
+      throw new Error('Project asset configuration is required for discovery.');
+    }
+
+    discovered = discoverAssets(projectAssets, formats);
+    byFile = new Map(discovered.assets.map(asset => [real(asset.file), asset]));
+    byKey = new Map(discovered.assets.map(asset => [asset.key, asset]));
+    logicalKeys = new Map(discovered.assets.map(asset => [asset.file, asset.key]));
+
+    return discovered;
+  };
 
   const requireRoot = (context: PluginContext): string =>
     root ?? context.error('exojs asset imports need an asset root: set the "assetRoot" option, or a Vite publicDir.');
 
   /** Brings the declarations up to date (or checks them), and learns which exist and what they depend on. */
   const sync = (report: (message: string) => void, fail: (message: string) => never): void => {
+    if (projectAssets !== undefined) {
+      try {
+        const current = refresh();
+
+        dependencies = new Set(current.assets.map(asset => asset.file));
+
+        if (projectAssets.types !== false) {
+          const result = generateProjectAssetDefinitions(projectAssets, current, declarations !== 'write');
+
+          generated = current.assets.flatMap(asset =>
+            asset.description === undefined ? [] : [asset.file.replace(/(\.[^./]+)$/, '.d$1.ts')],
+          );
+
+          if (declarations === 'check' && result.stale) {
+            fail(`Asset definitions are out of date: ${[...result.changed, ...result.removed].join(', ')}. Run \`exo assets types\`.`);
+          }
+        }
+      } catch (error: unknown) {
+        fail(error instanceof Error ? error.message : String(error));
+      }
+
+      return;
+    }
+
     if (root === undefined || !existsSync(root)) {
       return;
     }
@@ -146,13 +206,17 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
       projectRoot = config.root;
       publicDir = config.publicDir === '' ? undefined : config.publicDir;
       root = rootOption === undefined ? publicDir : resolve(projectRoot, rootOption);
+      projectAssets = assets === undefined ? undefined : resolveAssetConfig({ assets }, projectRoot);
     },
     buildStart() {
       if (formats.length === 0) {
         return;
       }
 
-      requireRoot(this);
+      if (projectAssets === undefined) {
+        requireRoot(this);
+      }
+
       sync(
         message => this.warn(message),
         message => this.error(message),
@@ -167,6 +231,20 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
 
       if (resolved === null || resolved.external === true || resolved.id.includes('?') || resolved.id.startsWith('\0')) {
         return null;
+      }
+
+      if (projectAssets !== undefined) {
+        if (discovered === undefined) {
+          refresh();
+        }
+
+        if (!byFile.has(real(resolved.id))) {
+          return this.error(
+            `Typed import "${source}" is excluded or outside the configured asset roots. A statically imported asset must be included.`,
+          );
+        }
+
+        return `${PREFIX}${toPosix(relative(projectRoot, resolved.id))}${SUFFIX}`;
       }
 
       const assetRoot = requireRoot(this);
@@ -187,6 +265,26 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
       }
 
       const file = resolve(projectRoot, id.slice(PREFIX.length, -SUFFIX.length));
+
+      if (projectAssets !== undefined) {
+        const current = discovered ?? refresh();
+        const asset = byFile.get(real(file)) ?? this.error(`Typed import "${file}" is excluded or outside the configured asset roots.`);
+        const description =
+          logicalAssetDescription(asset, current.assets, logicalKeys) ?? this.error(`"${asset.key}" is not a typed asset.`);
+
+        this.addWatchFile?.(file);
+
+        for (const dependency of asset.dependencies) {
+          const target = byKey.get(dependency);
+
+          if (target !== undefined) {
+            this.addWatchFile?.(target.file);
+          }
+        }
+
+        return renderAssetImportModule(description);
+      }
+
       const assetRoot = requireRoot(this);
       const path = insideRoot(assetRoot, file) ?? this.error(`${file} is outside the asset root.`);
       const description = describeAsset(table, path, nodeAssetFileSystem(assetRoot));
@@ -208,11 +306,28 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
       return renderAssetImportModule(description);
     },
     configureServer(server) {
-      if (formats.length === 0 || root === undefined) {
+      if (formats.length === 0 || (root === undefined && projectAssets === undefined)) {
         return;
       }
 
-      const assetRoot = root;
+      const assetRoot = root ?? projectAssets?.roots[0]?.root;
+
+      if (assetRoot === undefined) {
+        return;
+      }
+
+      if (projectAssets !== undefined) {
+        server.middlewares?.use(
+          createAssetSourceMiddleware(key => {
+            if (discovered === undefined) {
+              refresh();
+            }
+
+            return byKey.get(key);
+          }, sourceBasePath),
+        );
+      }
+
       let timer: ReturnType<typeof setTimeout> | undefined;
 
       const { logger } = server.config;
@@ -220,9 +335,26 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
       const onChange = (file: string): void => {
         const absolute = resolve(file);
 
-        // Only claimed files and what they reference change a declaration.
-        if (!dependencies.has(absolute) && (insideRoot(assetRoot, absolute) === undefined || table.match(absolute) === undefined)) {
+        if (
+          /\.d\.[^/]+\.ts$/.test(absolute) ||
+          (projectAssets?.types !== undefined &&
+            projectAssets.types !== false &&
+            (absolute === projectAssets.types.out || absolute === projectAssets.types.catalog))
+        ) {
           return;
+        }
+
+        // Only claimed files and what they reference change a declaration.
+        if (
+          projectAssets === undefined &&
+          !dependencies.has(absolute) &&
+          (insideRoot(assetRoot, absolute) === undefined || table.match(absolute) === undefined)
+        ) {
+          return;
+        }
+
+        if (projectAssets !== undefined) {
+          discovered = undefined;
         }
 
         clearTimeout(timer);
@@ -240,13 +372,29 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
         }, 50);
       };
 
-      server.watcher.add(assetRoot);
+      server.watcher.add(projectAssets?.roots.map(entry => entry.root) ?? assetRoot);
 
       for (const event of ['add', 'change', 'unlink'] as const) {
         server.watcher.on(event, onChange);
       }
     },
     writeBundle(options) {
+      if (projectAssets !== undefined && options.dir !== undefined && publicDir !== undefined) {
+        for (const declaration of generated) {
+          const path = insideRoot(publicDir, declaration);
+
+          if (path !== undefined) {
+            const target = resolve(options.dir, path);
+
+            if (existsSync(target) && readFileSync(target, 'utf8').startsWith(DECLARATION_HEADER)) {
+              rmSync(target);
+            }
+          }
+        }
+
+        return;
+      }
+
       // Vite copies its public directory into the output as is; the
       // declarations beside the assets are for the compiler only.
       if (options.dir === undefined || root === undefined || publicDir === undefined || resolve(root) !== resolve(publicDir)) {

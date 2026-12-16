@@ -1,7 +1,7 @@
 {
   "name": "@codexo/exojs-build",
   "version": "0.2.0",
-  "description": "Build-time tooling for ExoJS: Vite/Rollup plugins that load shader files and inline typed AudioWorklet and Web Worker TypeScript modules as source strings, plus the writer for the .exoa asset container.",
+  "description": "Build-time tooling for ExoJS: ExoPack asset discovery, cooking, packaging and inspection; typed asset definitions and imports; and Vite/Rollup shader, AudioWorklet and Web Worker plugins.",
   "keywords": [
     "audioworklet",
     "glsl",
@@ -53,7 +53,32 @@
       "import": "./dist/esm/shaderStrip.js",
       "default": "./dist/esm/shaderStrip.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./asset-pack": {
+      "types": "./dist/esm/assetPack.d.ts",
+      "import": "./dist/esm/assetPack.js",
+      "default": "./dist/esm/assetPack.js"
+    },
+    "./asset-pack-tools": {
+      "types": "./dist/esm/assetPackTools.d.ts",
+      "import": "./dist/esm/assetPackTools.js",
+      "default": "./dist/esm/assetPackTools.js"
+    },
+    "./asset-pipeline": {
+      "types": "./dist/esm/AssetPipeline.d.ts",
+      "import": "./dist/esm/AssetPipeline.js",
+      "default": "./dist/esm/AssetPipeline.js"
+    },
+    "./asset-config": {
+      "types": "./dist/esm/assetConfig.d.ts",
+      "import": "./dist/esm/assetConfig.js",
+      "default": "./dist/esm/assetConfig.js"
+    },
+    "./asset-pack-security": {
+      "types": "./dist/esm/FileNonceSequence.d.ts",
+      "import": "./dist/esm/FileNonceSequence.js",
+      "default": "./dist/esm/FileNonceSequence.js"
+    }
   },
   "files": [
     "dist/esm/",

@@ -1,0 +1,83 @@
+{
+  "title": "MountAssetPackOptions",
+  "description": "Controls explicit replacement when two mounted packs declare the same logical asset.",
+  "symbol": "MountAssetPackOptions",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Controls explicit replacement when two mounted packs declare the same logical asset."
+      ],
+      "importLine": "import { MountAssetPackOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "collision",
+          "signature": "collision?: \"error\" | \"replace\"",
+          "signatureTokens": [
+            {
+              "text": "collision",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"error\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"replace\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/assetPackMounts.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/assetPackMounts.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/assetPackMounts.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/assetPackMounts.ts"
+}

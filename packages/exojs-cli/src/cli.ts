@@ -1,6 +1,15 @@
 import { CliError } from './CliError.js';
 import { readCliVersion } from './cliVersion.js';
+import { ASSETS_CONTENT_USAGE, runAssetsContent } from './commands/assetsContent.js';
 import { ASSETS_USAGE, runAssetsPack } from './commands/assetsPack.js';
+import {
+  ASSETS_INIT_USAGE,
+  ASSETS_PROJECT_TYPES_USAGE,
+  ASSETS_PROJECT_USAGE,
+  runAssetsInit,
+  runProjectAssets,
+} from './commands/assetsProject.js';
+import { ASSETS_KEYGEN_USAGE, runAssetsKeygen } from './commands/assetsSecurity.js';
 import { ASSETS_TYPES_USAGE, runAssetsTypes } from './commands/assetsTypes.js';
 import { CREATE_USAGE, runCreate } from './commands/create.js';
 import { DOCTOR_USAGE, runDoctor } from './commands/doctor.js';
@@ -13,13 +22,15 @@ Commands:
                          cross-origin isolation headers
   create [name]          Scaffold a new app
   doctor [dir]           Check an installed project's environment
-  assets pack <pack-description>
-                         Pack assets into an .exoa container, optionally under a
-                         content-addressed name plus an asset manifest
-  assets types <asset-root> (--out <file> | --declarations)
-                         Type the Tiled, LDtk, Aseprite, skeleton and sound
-                         sprite files under a root: one descriptor module, or
-                         the declarations typed asset imports use
+  assets init [dir]      Initialize asset configuration and generated definitions
+  assets types          Generate/check/watch path types and typed import declarations
+  assets pack           Discover, cook and incrementally package configured ExoPacks
+  assets list|inspect   Inspect logical assets and their actual stored formats
+  assets verify         Verify index authentication and all payloads
+  assets extract|unpack Extract actual cooked bytes into a new directory
+  assets diff|compact   Compare content versions or reclaim unused pack space
+  assets reconstruct    Rebuild a target using verified unchanged base blocks
+  assets keygen         Create a fresh content key and durable nonce ledger
 
 Options:
   -h, --help             Show this help, or a command's help after the command
@@ -29,17 +40,22 @@ const COMMAND_USAGE = new Map<string, string>([
   ['serve', SERVE_USAGE],
   ['create', CREATE_USAGE],
   ['doctor', DOCTOR_USAGE],
-  ['assets', `${ASSETS_USAGE}\n\n${ASSETS_TYPES_USAGE}`],
+  ['assets', `${ASSETS_PROJECT_USAGE}\n\n${ASSETS_PROJECT_TYPES_USAGE}\n\n${ASSETS_CONTENT_USAGE}`],
 ]);
 
 const SUBCOMMAND_USAGE = new Map<string, string>([
-  ['assets pack', ASSETS_USAGE],
-  ['assets types', ASSETS_TYPES_USAGE],
+  ['assets pack', `${ASSETS_PROJECT_USAGE}\n\n${ASSETS_USAGE}`],
+  ['assets types', `${ASSETS_PROJECT_TYPES_USAGE}\n\n${ASSETS_TYPES_USAGE}`],
+  ['assets init', ASSETS_INIT_USAGE],
+  ['assets keygen', ASSETS_KEYGEN_USAGE],
+  ...['list', 'inspect', 'verify', 'extract', 'unpack', 'diff', 'compact', 'reconstruct'].map(
+    command => [`assets ${command}`, ASSETS_CONTENT_USAGE] as const,
+  ),
 ]);
 
 const wantsHelp = (argv: readonly string[]): boolean => argv.includes('--help') || argv.includes('-h');
 
-const ASSETS_HINT = 'Use `exo assets pack <pack-description>` or `exo assets types <asset-root> --out <file>`.';
+const ASSETS_HINT = 'Use `exo assets init`, `exo assets types`, `exo assets pack`, or `exo assets --help`.';
 
 const runAssets = (argv: readonly string[]): number | Promise<number> => {
   const subcommand = argv[0];
@@ -49,11 +65,23 @@ const runAssets = (argv: readonly string[]): number | Promise<number> => {
   }
 
   if (subcommand === 'pack') {
-    return runAssetsPack(argv.slice(1));
+    return argv[1] !== undefined && !argv[1].startsWith('-') ? runAssetsPack(argv.slice(1)) : runProjectAssets('pack', argv.slice(1));
   }
 
   if (subcommand === 'types') {
-    return runAssetsTypes(argv.slice(1));
+    return argv[1] !== undefined && !argv[1].startsWith('-') ? runAssetsTypes(argv.slice(1)) : runProjectAssets('types', argv.slice(1));
+  }
+
+  if (subcommand === 'init') {
+    return runAssetsInit(argv.slice(1));
+  }
+
+  if (subcommand === 'keygen') {
+    return runAssetsKeygen(argv.slice(1));
+  }
+
+  if (['list', 'inspect', 'verify', 'extract', 'unpack', 'diff', 'compact', 'reconstruct'].includes(subcommand)) {
+    return runAssetsContent(subcommand, argv.slice(1));
   }
 
   throw new CliError(`unknown assets subcommand "${subcommand}"`, { hint: ASSETS_HINT });

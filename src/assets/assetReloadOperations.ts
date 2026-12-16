@@ -449,14 +449,14 @@ const publishReload = (
   state: AssetReloadState,
   job: ReloadJob,
   prepared: PreparedReload,
-  resource: unknown,
+  candidate: AssetCandidate,
   reload: 'value' | AssetReload<unknown>,
 ): void => {
-  const { asset } = job.previous;
+  const asset = candidate.asset ?? job.previous.asset;
   prepared.transaction?.commit();
   assertCurrentReload(state, job);
   assertReloadConsumers(state, job, prepared);
-  const value = reload === 'value' ? resource : job.previous.value;
+  const value = reload === 'value' ? candidate.resource : job.previous.value;
   const generation = (job.previous.generation ?? 1) + 1;
   const oldDependencies = state.context.dependencyScopes.get(asset.key);
   const previousValues = prepared.refs.map((ref, index) => ref._commitReload(prepared.values[index]));
@@ -567,7 +567,7 @@ const runReload = async (state: AssetReloadState, job: ReloadJob): Promise<void>
     publicationOpen = true;
 
     try {
-      publishReload(state, job, prepared, candidate.resource, reload);
+      publishReload(state, job, prepared, candidate, reload);
     } catch (error) {
       try {
         prepared.transaction?.rollback();

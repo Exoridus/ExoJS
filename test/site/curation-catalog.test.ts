@@ -45,6 +45,7 @@ describe('curated curriculum preservation', () => {
         'examples/application-scenes/explicit-preload.ts',
         'examples/application-scenes/loading-transition.ts',
         'examples/application-scenes/typed-custom-assets.ts',
+        'examples/application-scenes/native-exopack.ts',
         'examples/getting-started/lazy-sprite.ts',
         'examples/scene-graph/prefab-format-3.ts',
         'examples/sprites-textures/shared-texture-ownership.ts',
