@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d/debug",
   "tier": "stable",
-  "memberCount": 9,
+  "memberCount": 10,
   "counts": {
     "constructors": 1,
     "methods": 1,
-    "properties": 7,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -184,6 +184,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "drawCones",
+          "signature": "drawCones: boolean",
+          "signatureTokens": [
+            {
+              "text": "drawCones",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Draw cone-twist axes, swing rims and twist intervals in the current pose."
         },
         {
           "name": "drawContacts",

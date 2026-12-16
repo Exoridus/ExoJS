@@ -1,8 +1,10 @@
 import type { Graphics } from '@codexo/exojs';
 import { Matrix4, type SpatialView, Vector3, type Vector3Like } from '@codexo/exojs/spatial';
 
+import type { Body } from './Body';
 import type { PhysicsCollider3D } from './Collider3D';
-import { Vec } from './math';
+import type { Joint } from './Joint3D';
+import { dot, Rot, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
 import { surfaceData } from './Surface3D';
@@ -14,11 +16,19 @@ import { surfaceData } from './Surface3D';
  * Lines are frustum-clipped but deliberately visible through other objects.
  */
 export class PhysicsDebug3D {
+  /** Draw cone-twist axes, swing rims and twist intervals in the current pose. */
+  public drawCones = false;
   public drawShapes = true;
   public drawAabb = false;
   public drawContacts = true;
   public drawNormals = true;
 
+  private readonly _axis = new Vec();
+  private readonly _u = new Vec();
+  private readonly _v = new Vec();
+  private readonly _point = new Vec();
+  private readonly _q = new Rot();
+  private readonly _inverse = new Rot();
   private readonly _model = new Matrix4();
   private readonly _unit = new Vector3(1, 1, 1);
   private readonly _a = new Vector3();
@@ -42,10 +52,22 @@ export class PhysicsDebug3D {
     // Synchronize this view's aspect and frustum even when sharing a camera.
     this.view.worldToScreen(this._unit, this._start);
 
-    if (this.drawShapes || this.drawAabb) {
+    if (this.drawShapes || this.drawAabb || this.drawCones) {
       for (const body of this.world.bodies) {
         if (!body.active) {
           continue;
+        }
+
+        if (this.drawCones) {
+          const joints = (body as Body).joints;
+
+          if (joints) {
+            for (const joint of joints) {
+              if (joint.cone && joint.a === body && joint.b.active) {
+                this._cone(joint, joint.cone);
+              }
+            }
+          }
         }
 
         if (this.drawAabb) {
@@ -67,6 +89,63 @@ export class PhysicsDebug3D {
       this._model.identity();
       g.lineWidth = 2;
       this.world.forEachContact(this._contact);
+    }
+  }
+
+  private _cone(joint: Joint, cone: NonNullable<Joint['cone']>): void {
+    const { axis, anchor, reference, swing, min, max } = cone;
+    const a = joint.a;
+    this._model.compose(this._point.rotate(anchor, a.rotation).add(a.position), a.rotation, this._unit);
+    const q = this._q.mul(this._inverse.inverse(a.rotation), joint.b.rotation);
+    q.mul(q, reference);
+    const other = this._axis.rotate(axis, q);
+    const u = this._u.set(0, 0, 0);
+
+    if (Math.abs(axis.x) < 0.8) {
+      u.x = 1;
+    } else {
+      u.y = 1;
+    }
+
+    u.cross(axis, u).normalize();
+    this._v.cross(axis, u);
+    const g = this.graphics;
+    g.lineWidth = 1;
+    g.lineColor.setHex(0x46edff);
+    this._line(0, 0, 0, axis.x * 0.26, axis.y * 0.26, axis.z * 0.26);
+    this._arc(axis, 0.23 * Math.cos(swing), 0.23 * Math.sin(swing), -Math.PI, Math.PI);
+    g.lineColor.setHex(0xffbb4a);
+    this._arc(axis, 0, 0.12, Math.max(min, -Math.PI), Math.min(max, Math.PI));
+    g.lineWidth = 2;
+    g.lineColor.setHex(0xffffff);
+    this._line(0, 0, 0, other.x * 0.28, other.y * 0.28, other.z * 0.28);
+    const t = 2 * Math.atan2(dot(q, axis), q.w);
+    const p = this._point
+      .copy(u)
+      .scale(0.13 * Math.cos(t))
+      .add(this._v, 0.13 * Math.sin(t));
+    this._line(0, 0, 0, p.x, p.y, p.z);
+    g.lineWidth = 1;
+  }
+
+  private _arc(axis: Vector3Like, height: number, radius: number, min: number, max: number): void {
+    const p = this._point;
+
+    for (let i = 0; i <= 24; i++) {
+      const { x, y, z } = p;
+      const t = min + ((max - min) * i) / 24;
+      p.copy(axis)
+        .scale(height)
+        .add(this._u, radius * Math.cos(t))
+        .add(this._v, radius * Math.sin(t));
+
+      if (i > 0) {
+        this._line(x, y, z, p.x, p.y, p.z);
+      }
+
+      if (i === 0 || i === 24 || (height !== 0 && i % 6 === 0)) {
+        this._line(0, 0, 0, p.x, p.y, p.z);
+      }
     }
   }
 

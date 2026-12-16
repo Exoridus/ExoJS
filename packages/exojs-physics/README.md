@@ -241,6 +241,39 @@ Call `world.createJoint({ type, a, b, ... })` with at least one dynamic endpoint
 
 Hinges and sliders take an axis local to A. A hinge measures twist about that axis relative to the initial orientation, unwrapping the nearest turn at each substep. Keep relative rotations below π per substep, including pose edits. A slider measures the signed anchor separation and locks relative rotation. Set optional min and max in radians or meters. Use `joint.setMotor(speed, maxForce)` for speed control with a torque or force cap, and zero effort to release. Drives track speed within the available impulse and limit constraints. Each substep reuses 80% of the previous impulse to damp alternating errors. High ratios, long chains and large timesteps can need more iterations or substeps.
 
+A cone-twist joint holds the anchors together and allows the axis to tip in any direction by up to `swing` radians (0 to pi). Supply a nonzero `axis` local to A. The joint captures the matching direction in B and zero twist from the initial relative orientation. The example below allows 60 degrees of swing and asymmetric axial twist. Set each anchor in its body's local coordinates so they coincide at creation.
+
+```ts
+import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+
+const world = new PhysicsWorld3D();
+const torso = world.createBody({
+  type: 'static',
+  shape: { type: 'box', halfExtents: { x: 0.195, y: 0.205, z: 0.115 } },
+});
+const arm = world.createBody({
+  shape: { type: 'capsule', radius: 0.068, halfHeight: 0.117 },
+  position: { x: 0.28, y: -0.005, z: 0 },
+  mass: 2.6,
+});
+
+world.createJoint({
+  type: 'cone-twist',
+  a: torso,
+  b: arm,
+  anchorA: { x: 0.22, y: 0.14, z: 0 },
+  anchorB: { x: -0.06, y: 0.145, z: 0 },
+  axis: { x: 0, y: -1, z: 0 },
+  swing: Math.PI / 3,
+  min: -0.4,
+  max: 0.8,
+});
+```
+
+Twist is the signed rotation remaining after removing the shortest swing. Each optional stop is in [-pi, pi] and the lower stop must not exceed the upper. Omit both for free twist. The solver follows the nearest turn, so keep twist changes below pi per substep. Zero swing acts like an undriven hinge. At pi the swing stop is disabled. Twist is undefined when the axes oppose each other. Near opposition the solver temporarily suspends twist stops until a direction is available again. Keep the cone comfortably below pi for a dependable twist stop. Like other velocity constraints, limits can overshoot under impact or with too few iterations.
+
+The [Ragdoll Lab](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/ragdoll-lab) combines seven sockets and four hinges per mannequin. Release starts simulation, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
+
 Connected bodies skip mutual contacts and sensors unless every joint between them specifies `collideConnected: true`. Disabling an endpoint suspends the joint. Destroying an endpoint destroys its joints. Use `joint.destroy()` to disconnect explicitly. Active joint rows participate in the same impulse iterations and wake graph as contacts.
 
 ### Capsule movement

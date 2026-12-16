@@ -35,6 +35,33 @@ describe('PhysicsDebug3D', () => {
     return { world, lines, overlay };
   };
 
+  it('draws one live cone in the authored frame and removes it on disconnect', () => {
+    const { world, lines, overlay } = setup();
+    const shape = { type: 'sphere', radius: 0.1 } as const;
+    const a = world.createBody({ shape });
+    const b = world.createBody({ shape });
+    const j = world.createJoint({
+      type: 'cone-twist',
+      a,
+      b,
+      anchorA: { x: 1, y: 0, z: 0 },
+      axis: { x: 0, y: 1, z: 0 },
+      swing: 0.6,
+      min: -1,
+      max: 1,
+    });
+    overlay.drawShapes = false;
+    overlay.drawCones = true;
+    overlay.draw();
+    expect(lines.mock.calls[0]![0]).toBeCloseTo(220);
+    expect(lines.mock.calls.length).toBeGreaterThan(48);
+    expect(lines.mock.calls.length).toBeLessThan(64);
+    lines.mockClear();
+    j.destroy();
+    overlay.draw();
+    expect(lines).not.toHaveBeenCalled();
+  });
+
   it('uses the collider pose, not the body origin, in view-local pixels', () => {
     const { world, lines, overlay } = setup();
     const body = world.createBody({

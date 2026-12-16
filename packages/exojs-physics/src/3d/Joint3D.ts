@@ -20,6 +20,17 @@ export type JointOptions3D = JointAnchors3D &
     | { type: 'fixed' | 'ball' }
     | { type: 'distance'; length?: number }
     | { type: 'spring'; length?: number; frequency: number; dampingRatio?: number }
+    | {
+        type: 'cone-twist';
+        /** Nonzero axis local to A. B captures the coincident axis at creation. */
+        axis: V;
+        /** Maximum swing from the axis in radians, from zero to pi. */
+        swing: number;
+        /** Lower twist limit in radians relative to the creation pose. Omit for no lower stop. */
+        min?: number;
+        /** Upper twist limit in radians relative to the creation pose. Omit for no upper stop. */
+        max?: number;
+      }
     | { type: 'hinge' | 'slider'; axis: V; min?: number; max?: number; motorSpeed?: number; maxForce?: number }
   );
 
@@ -91,35 +102,51 @@ class Equation {
     this._impulse = 0;
   }
 
-  public warm(a: Body, b: Body): void {
-    const old = this._impulse;
-    this._impulse = 0;
-    // Dampen the cached impulse to suppress alternating errors in under-solved chains.
-    this._apply(a, b, old * 0.8);
-  }
+  public solve(a: Body, b: Body, warm = false): void {
+    let next: number;
 
-  private _apply(a: Body, b: Body, next: number): void {
+    if (warm) {
+      // Dampen the cached impulse to suppress alternating errors in under-solved chains.
+      next = this._impulse * 0.8;
+      this._impulse = 0;
+    } else {
+      let speed = dot(this._jb, b.angularVelocity) - dot(this._ja, a.angularVelocity);
+
+      if (!this._angular) {
+        speed += dot(this._axis, b.linearVelocity) - dot(this._axis, a.linearVelocity);
+      }
+
+      next = this._impulse + (this.target - speed - this.gamma * this._impulse) / (this._mass + this.gamma);
+    }
+
     const value = Math.min(this.high, Math.max(this.low, next));
     const delta = value - this._impulse;
+
+    if (delta === 0) {
+      return;
+    }
+
     this._impulse = value;
 
+    // Keep scaled additions in the row. Calls with a scalar argument box
+    // impulses when the outer iteration exhausts the JIT inlining budget.
     if (!this._angular) {
-      a.linearVelocity.add(this._axis, -delta * a.invMass);
-      b.linearVelocity.add(this._axis, delta * b.invMass);
+      const da = delta * a.invMass;
+      const db = delta * b.invMass;
+      a.linearVelocity.x -= this._axis.x * da;
+      a.linearVelocity.y -= this._axis.y * da;
+      a.linearVelocity.z -= this._axis.z * da;
+      b.linearVelocity.x += this._axis.x * db;
+      b.linearVelocity.y += this._axis.y * db;
+      b.linearVelocity.z += this._axis.z * db;
     }
 
-    a.angularVelocity.add(this._ia, -delta);
-    b.angularVelocity.add(this._ib, delta);
-  }
-
-  public solve(a: Body, b: Body): void {
-    let speed = dot(this._jb, b.angularVelocity) - dot(this._ja, a.angularVelocity);
-
-    if (!this._angular) {
-      speed += dot(this._axis, b.linearVelocity) - dot(this._axis, a.linearVelocity);
-    }
-
-    this._apply(a, b, this._impulse + (this.target - speed - this.gamma * this._impulse) / (this._mass + this.gamma));
+    a.angularVelocity.x -= this._ia.x * delta;
+    a.angularVelocity.y -= this._ia.y * delta;
+    a.angularVelocity.z -= this._ia.z * delta;
+    b.angularVelocity.x += this._ib.x * delta;
+    b.angularVelocity.y += this._ib.y * delta;
+    b.angularVelocity.z += this._ib.z * delta;
   }
 }
 
@@ -150,6 +177,7 @@ export class Joint implements PhysicsJoint3D {
   private _force = 0;
   private _length = 0;
   private _angle = 0;
+  public readonly cone?: { axis: V; anchor: V; reference: Rot; swing: number; min: number; max: number };
   private _omega = 0;
   private _zeta = 0;
 
@@ -180,34 +208,50 @@ export class Joint implements PhysicsJoint3D {
         }
 
         break;
+      case 'cone-twist':
       case 'slider':
       case 'hinge': {
-        this._local.copy(validate(o.axis));
+        this._configureAxis(o.axis, o.type === 'slider' ? 1e12 : Math.PI, o.min, o.max);
 
-        if (dot(this._local, this._local) < 1e-20) {
-          throw new RangeError('Invalid joint axis.');
+        if (o.type === 'cone-twist') {
+          this.cone = {
+            axis: this._local,
+            anchor: this._anchorA,
+            reference: this._reference,
+            swing: scalar(o.swing, 0, Math.PI),
+            min: this._min,
+            max: this._max,
+          };
+        } else {
+          this._motor(o.motorSpeed ?? 0, o.maxForce ?? 0);
         }
 
-        this._local.normalize();
-        const limit = o.type === 'hinge' ? Math.PI : 1e12;
-
-        if (o.min !== undefined) {
-          this._min = scalar(o.min, -limit, limit);
-        }
-
-        if (o.max !== undefined) {
-          this._max = scalar(o.max, -limit, limit);
-        }
-
-        if (this._max < this._min) {
-          throw new RangeError('Inverted joint interval.');
-        }
-
-        this._motor(o.motorSpeed ?? 0, o.maxForce ?? 0);
         break;
       }
       default:
         throw new TypeError('Unknown joint type.');
+    }
+  }
+
+  private _configureAxis(axis: V, limit: number, min?: number, max?: number): void {
+    this._local.copy(validate(axis));
+
+    if (dot(this._local, this._local) < 1e-20) {
+      throw new RangeError('Invalid joint axis.');
+    }
+
+    this._local.normalize();
+
+    if (min !== undefined) {
+      this._min = scalar(min, -limit, limit);
+    }
+
+    if (max !== undefined) {
+      this._max = scalar(max, -limit, limit);
+    }
+
+    if (this._max < this._min) {
+      throw new RangeError('Inverted joint interval.');
     }
   }
 
@@ -332,9 +376,15 @@ export class Joint implements PhysicsJoint3D {
       q.set(-q.x, -q.y, -q.z, -q.w);
     }
 
+    if (this.cone && this.cone.swing > 0) {
+      this._cone(h, k, this.cone.swing);
+
+      return;
+    }
+
     this._error.copy(q).scale(2);
 
-    if (this.type !== 'hinge') {
+    if (this.type === 'fixed' || this.type === 'slider') {
       for (const axis of basis) {
         this._row(axis, true, clamp(k * dot(axis, this._error), 10));
       }
@@ -349,16 +399,13 @@ export class Joint implements PhysicsJoint3D {
     const n = this._axis.rotate(this._local, this.a.rotation);
     const u = this._u.cross(n, Math.abs(n.x) < 0.8 ? x : y).normalize(),
       v = this._v.cross(n, u);
-    const angular = this.type === 'hinge';
+    const angular = this.type !== 'slider';
     let value = dot(n, this._delta);
     let error = this._delta;
 
     if (angular) {
       const q = this._rotation;
-      value = 2 * Math.atan2(dot(q, n), q.w);
-      // Follow the nearest continuous turn across quaternion sign changes.
-      value += 2 * Math.PI * Math.round((this._angle - value) / (2 * Math.PI));
-      this._angle = value;
+      value = this._twist(n);
       // Swing error remains independent of the allowed twist.
       const other = this._error.rotate(n, q),
         c = clamp(dot(n, other), 1);
@@ -381,20 +428,85 @@ export class Joint implements PhysicsJoint3D {
       motor.high = this._force * h;
     }
 
+    this._limits(n, angular, value, h, k);
+  }
+
+  private _twist(n: V): number {
+    const q = this._rotation;
+    const value = 2 * Math.atan2(dot(q, n), q.w);
+    // Follow the nearest continuous turn across quaternion sign changes.
+    this._angle = value + 2 * Math.PI * Math.round((this._angle - value) / (2 * Math.PI));
+
+    return this._angle;
+  }
+
+  private _cone(h: number, k: number, swing: number): void {
+    const n = this._axis.rotate(this._local, this.a.rotation);
+    const other = this._error.rotate(n, this._rotation);
+    const axis = this._u.cross(n, other);
+    const sin = Math.sqrt(dot(axis, axis));
+    const cos = clamp(dot(n, other), 1);
+
+    if (swing < Math.PI) {
+      if (sin > 1e-10) {
+        axis.scale(1 / sin);
+      } else {
+        // At alignment use the impending swing.
+        axis.sub(this.b.angularVelocity, this.a.angularVelocity);
+        axis.add(n, -dot(n, axis));
+
+        if (cos < 0) {
+          // Undo the half turn itself, with the same escape axis for q and -q.
+          axis.copy(this._rotation).add(n, -dot(n, this._rotation));
+          const yz = Math.abs(axis.y) > 0.5 ? axis.y : axis.z;
+          const component = Math.abs(axis.x) > 0.5 ? axis.x : yz;
+
+          if (component < 0) {
+            axis.scale(-1);
+          }
+        } else if (dot(axis, axis) < 1e-20) {
+          axis.cross(n, Math.abs(n.x) < 0.8 ? x : y);
+        }
+
+        axis.normalize();
+      }
+
+      const d = Math.atan2(sin, cos) - swing;
+      this._row(axis, true, d < 0 ? -d / h : clamp(k * d, 10)).high = 0;
+    }
+
+    // The twist gradient is (n + other) / (1 + cos). Normalize the row
+    // and scale its target by cos(swing / 2) to keep effective mass bounded.
+    const bisector = this._v.copy(n).add(other);
+    const half = 0.5 * Math.sqrt(dot(bisector, bisector));
+
+    if (half < 1e-5) {
+      // Twist is undefined at opposition. Never replay a stale stop on exit.
+      for (let i = this._count; i < this._rows.length; i++) {
+        this._rows[i]!.reset();
+      }
+
+      return;
+    }
+
+    this._limits(bisector.scale(0.5 / half), true, this._twist(n), h, k, half);
+  }
+
+  private _limits(n: V, angular: boolean, value: number, h: number, k: number, scale = 1): void {
     if (Number.isFinite(this._min)) {
-      const d = value - this._min;
+      const d = (value - this._min) * scale;
       this._row(n, angular, d > 0 ? -d / h : clamp(k * d, 10)).low = 0;
     }
 
     if (Number.isFinite(this._max)) {
-      const d = value - this._max;
+      const d = (value - this._max) * scale;
       this._row(n, angular, d < 0 ? -d / h : clamp(k * d, 10)).high = 0;
     }
   }
 
   public warm(): void {
     for (let i = 0; i < this._count; i++) {
-      this._rows[i]!.warm(this.a, this.b);
+      this._rows[i]!.solve(this.a, this.b, true);
     }
   }
 
