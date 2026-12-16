@@ -6,7 +6,7 @@ import { extractZip } from '../archive-safety.ts';
 import { verifyChannelTree, verifyDigest } from '../channel-artifact.ts';
 import { extractComposedChannel } from '../compose-site.ts';
 import { evaluateSiteSize, SITE_SIZE_REFUSE_BYTES } from '../site-budget.ts';
-import { readSiteBuildManifest } from '../site-manifest.ts';
+import { readSiteBuildManifest, SITE_BUILD_FILE } from '../site-manifest.ts';
 import { snapshotSource } from './source-snapshot.ts';
 import { composeArchivePlatform } from './static-platform.ts';
 import { ContentStore } from './store.ts';
@@ -49,7 +49,12 @@ const downloadHistoricalSites = async (directory: string): Promise<Map<string, s
 
     const target = join(directory, tag);
     extractZip(bytes, target, { maxUnpackedBytes: SITE_SIZE_REFUSE_BYTES });
-    const root = join(target, name, 'site');
+    const root = [join(target, 'site'), join(target, name, 'site')].find(site => existsSync(join(site, SITE_BUILD_FILE)));
+
+    if (!root) {
+      throw new Error(`Missing site build in the official ${tag} Full ZIP`);
+    }
+
     const manifest = readSiteBuildManifest(root);
 
     for (const file of ['serve.mjs', 'README.md']) {
