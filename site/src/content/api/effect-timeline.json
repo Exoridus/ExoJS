@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(entries?: readonly EffectTimelineEntry<K>[]): EffectTimeline<K>",
+          "signature": "new(entries?: readonly Omit<EffectTimelineEntry<K>, \"layer\" | \"position\"> & { layer: L; position?: P }[]): EffectTimeline<K, L, P>",
           "signatureTokens": [
             {
               "text": "new",
@@ -61,6 +61,14 @@
               "kind": "punctuation"
             },
             {
+              "text": "Omit",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
               "text": "EffectTimelineEntry",
               "kind": "type"
             },
@@ -74,6 +82,70 @@
             },
             {
               "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"layer\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"position\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "layer",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "L",
+              "kind": "type"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "position",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
+              "text": " }",
               "kind": "punctuation"
             },
             {
@@ -101,6 +173,22 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "L",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
@@ -108,11 +196,11 @@
           "params": [
             {
               "name": "entries",
-              "type": "readonly EffectTimelineEntry<K>[]",
+              "type": "readonly Omit<EffectTimelineEntry<K>, \"layer\" | \"position\"> & { layer: L; position?: P }[]",
               "optional": true
             }
           ],
-          "returnType": "EffectTimeline<K>",
+          "returnType": "EffectTimeline<K, L, P>",
           "description": ""
         }
       ],
@@ -126,7 +214,7 @@
       "members": [
         {
           "name": "at",
-          "signature": "at(at: number, layer: EffectLayerDefinition, options: Omit<EffectTimelineEntry<K>, \"at\" | \"layer\">): this",
+          "signature": "at(at: number, layer: L, options: Omit<EffectTimelineEntry<K>, \"at\" | \"layer\" | \"position\"> & { position?: P }): this",
           "signatureTokens": [
             {
               "text": "at",
@@ -161,7 +249,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "EffectLayerDefinition",
+              "text": "L",
               "kind": "type"
             },
             {
@@ -217,7 +305,43 @@
               "kind": "keyword"
             },
             {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"position\"",
+              "kind": "keyword"
+            },
+            {
               "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "position",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
+              "text": " }",
               "kind": "punctuation"
             },
             {
@@ -241,12 +365,12 @@
             },
             {
               "name": "layer",
-              "type": "EffectLayerDefinition",
+              "type": "L",
               "optional": false
             },
             {
               "name": "options",
-              "type": "Omit<EffectTimelineEntry<K>, \"at\" | \"layer\">",
+              "type": "Omit<EffectTimelineEntry<K>, \"at\" | \"layer\" | \"position\"> & { position?: P }",
               "optional": false
             }
           ],
@@ -264,7 +388,7 @@
       "members": [
         {
           "name": "entries",
-          "signature": "entries: readonly EffectTimelineEntry<K>[]",
+          "signature": "entries: readonly Omit<EffectTimelineEntry<K>, \"layer\" | \"position\"> & { layer: L; position?: P }[]",
           "signatureTokens": [
             {
               "text": "entries",
@@ -283,6 +407,14 @@
               "kind": "punctuation"
             },
             {
+              "text": "Omit",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
               "text": "EffectTimelineEntry",
               "kind": "type"
             },
@@ -296,6 +428,70 @@
             },
             {
               "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"layer\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"position\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "layer",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "L",
+              "kind": "type"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "position",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
+              "text": " }",
               "kind": "punctuation"
             },
             {

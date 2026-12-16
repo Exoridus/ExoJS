@@ -81,7 +81,7 @@ export class Transform3D {
   public invalidate(): void {
     this.assertMutable();
     this._revision++;
-    this._node?.markChanged();
+    this._node?._markTransformChanged();
   }
 
   /** Check before a value mutation, so a failed update is atomic. @internal */

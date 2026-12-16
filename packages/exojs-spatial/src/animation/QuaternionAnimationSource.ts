@@ -2,7 +2,7 @@ import type { AnimationEvent, AnimationPose, AnimationSampler, AnimationSource }
 
 import { Quaternion, type QuaternionLike } from '#math/Quaternion';
 
-import { SpatialAnimationTarget } from './SpatialAnimationTarget';
+import { quaternionBlendSign } from './quaternionBlending';
 
 const requireValue = <T>(value: T | undefined): T => {
   if (value === undefined) {
@@ -129,10 +129,7 @@ export class QuaternionAnimationSource<E extends AnimationEvent = AnimationEvent
     }
 
     const rotation = new Quaternion();
-    // Every contribution to a crossfade uses the same previously finalized
-    // orientation. Aligning each source to a fixed rest quaternion would send
-    // a 170 -> -170 degree crossfade through zero instead of through 180.
-    const reference = pose.target instanceof SpatialAnimationTarget && this.path === 'rotation' ? pose.target.node.rotation : null;
+    const indices = new Int32Array([x, y, z, w]);
     const times = this._times;
     const rotations = this._rotations;
 
@@ -164,12 +161,7 @@ export class QuaternionAnimationSource<E extends AnimationEvent = AnimationEvent
           );
         }
 
-        const belowDot =
-          rotation.x * (reference?.x ?? (pose.get(x) as number)) +
-          rotation.y * (reference?.y ?? (pose.get(y) as number)) +
-          rotation.z * (reference?.z ?? (pose.get(z) as number)) +
-          rotation.w * (reference?.w ?? (pose.get(w) as number));
-        const sign = belowDot < -1e-8 ? -1 : 1;
+        const sign = quaternionBlendSign(pose, indices, rotation.x, rotation.y, rotation.z, rotation.w);
         pose.add(x, rotation.x * sign, weight);
         pose.add(y, rotation.y * sign, weight);
         pose.add(z, rotation.z * sign, weight);

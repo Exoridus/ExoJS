@@ -57,11 +57,11 @@ export const compareCells = (cells: readonly ComparisonCell[], directory: string
         decodeScreenshot(readFileSync(join(directory, reference.screenshot))),
         decodeScreenshot(readFileSync(join(directory, candidate.screenshot))),
       );
+      const nativeReference = reference.arm === 'baseline' || reference.arm === 'previous';
       // 2D output is exactly preserved. Independent engines allow narrow raster-edge rounding.
-      const pixelPass =
-        reference.arm === 'baseline'
-          ? pixelComparison.differentPixels === 0
-          : pixelComparison.rgbRootMeanSquareError <= 1 && pixelComparison.fractionOverTwo <= 0.001;
+      const pixelPass = nativeReference
+        ? pixelComparison.differentPixels === 0
+        : pixelComparison.rgbRootMeanSquareError <= 1 && pixelComparison.fractionOverTwo <= 0.001;
       comparisons.push({
         baselineArm: reference.arm,
         candidateArm: candidate.arm,
@@ -73,10 +73,9 @@ export const compareCells = (cells: readonly ComparisonCell[], directory: string
         pixelPass,
         cpuFrameRatio: ratio(reference.summary?.['cpuFrameMs'], candidate.summary?.['cpuFrameMs']),
         // Native Scene.draw ends before Application UI/output; the Three loop includes them.
-        submissionRatio:
-          reference.arm === 'baseline'
-            ? ratio(reference.summary?.['sceneDrawSubmissionMs'], candidate.summary?.['sceneDrawSubmissionMs'])
-            : null,
+        submissionRatio: nativeReference
+          ? ratio(reference.summary?.['sceneDrawSubmissionMs'], candidate.summary?.['sceneDrawSubmissionMs'])
+          : null,
         nativeMemoryDeltaBytes: delta(reference.summary?.['nativeGpuMemoryBytes'], candidate.summary?.['nativeGpuMemoryBytes']),
         drawCallDelta: delta(reference.summary?.['drawCalls'], candidate.summary?.['drawCalls']),
       });

@@ -211,11 +211,20 @@ export class RendererRegistry<Runtime extends RenderBackend> {
    * A renderer bound to several targets is disconnected exactly once.
    */
   public disconnect(): void {
+    this._backend = null;
+    const failures: unknown[] = [];
+
     for (const renderer of this._renderers.uniqueValues()) {
-      renderer.disconnect();
+      try {
+        renderer.disconnect();
+      } catch (error) {
+        failures.push(error);
+      }
     }
 
-    this._backend = null;
+    if (failures.length > 0) {
+      throw new AggregateError(failures, 'Failed to disconnect renderers.');
+    }
   }
 
   /**

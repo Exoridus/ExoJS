@@ -531,6 +531,13 @@ export class MusicalSequencePlayer implements MusicalClock {
     }
 
     const reference = Math.max(after, this._clock.currentTime + lead);
+
+    // The display position clamps at the arrangement end, but a requested
+    // future boundary must not resolve backwards to that clamped endpoint.
+    if (!this._loop && reference > this._origin + this.sequence.duration / this._rate) {
+      throw new RangeError('No requested boundary remains in this arrangement.');
+    }
+
     const position = this._position((reference - this._origin) * this._rate);
 
     const next = (beat: number): number => {

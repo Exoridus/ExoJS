@@ -1,6 +1,6 @@
 # Synthetic beat evaluation
 
-The tables below preserve the pre-evolution baseline. The [beat-intelligence research and qualification report](beat-intelligence-research.md) records the subsequent guarded tempo-ramp correction, non-causal analysis, separate holdout failures and strengthened ramp regression floor. The current ramp floor is 0.90; the historical 0.45 value below explains the baseline capability.
+The tables below record the original generated fixture baseline. The current guarded tempo-ramp regression floor is 0.90. For subsequent measurements, separate holdout failures and interpretation limits, see [the musical-audio integration PR](https://github.com/Exoridus/ExoJS/pull/1306).
 
 The companion [recorded music corpus](../test/fixtures/music/README.md) adds five pinned CC0 excerpts and an annotation-review contract. Three click-overlay references are accepted by auditory review and have descriptive quality measurements. ChillMenu and Cave Theme retain rejected proposals with no accuracy scores until corrected and reviewed. It does not change the synthetic reference data or the production detector.
 

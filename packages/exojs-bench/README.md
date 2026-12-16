@@ -28,6 +28,10 @@ pnpm bench --domain=rendering --engine=exojs --backend=webgl2 --scenario=dirty-1
 
 Selectors combine orthogonally. `--load` accepts `low`, `primary`, `high`, `all`, or explicit comma-separated values. Physics accepts only its existing seeded load ladder. `--config=all` includes retained/culling investigation variants; the regular configurations are `current`, `default`, `webgl2` and `native`. Unsupported adapters appear in the plan with a reason and never as zero-cost results. `--browser=webkit` preserves existing WebKit diagnostics where the host supports it. `--runtime=source` is available for development diagnostics and has a distinct executable identity. `--capture` retains separate visual diagnostic evidence and cannot qualify release timing.
 
+## Native 3D comparison
+
+Use `pnpm bench --domain=spatial --dry-run` to list the bounded competitive matrix. Production acquisition takes a frozen ExoJS checkout and compares its native instancing and ordinary scene workloads with pinned Three.js, Babylon.js and PlayCanvas. See the [native 3D method](docs/spatial-comparison.md) for reproduction, physical admission, metrics and evidence.
+
 ## Continue and analyze existing evidence
 
 The default output is `packages/exojs-bench/.runs/<timestamp>/`. An explicit `--out` is relative to the package working directory; use an absolute path when invoking from another directory. Existing output directories cannot be overwritten.

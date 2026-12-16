@@ -174,8 +174,8 @@ export class SpatialRaycaster {
   }
 
   private _triangles(node: Mesh3D | InstancedMesh3D, slot: number | null, geometry: Geometry3D): void {
-    const vertices = geometry.vertices;
-    const indices = geometry.indices;
+    const vertices = geometry._rawVertices;
+    const indices = geometry._rawIndices;
     const stride = geometry.stride / 4;
 
     for (let index = 0; index < indices.length; index += 3) {

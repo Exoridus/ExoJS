@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 1,
     "methods": 2,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -272,6 +272,27 @@
             },
             {
               "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "dimension",
+          "signature": "dimension: \"2d\"",
+          "signatureTokens": [
+            {
+              "text": "dimension",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"2d\"",
               "kind": "keyword"
             }
           ],

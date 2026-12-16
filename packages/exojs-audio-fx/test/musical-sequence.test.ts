@@ -490,6 +490,18 @@ describe('native timeline scheduling evolution', () => {
     player.destroy();
   });
 
+  it('rejects boundaries after a non-looping arrangement while allowing its exact endpoint', () => {
+    const { player } = createPlayer([{ notes: [{ beat: 0, duration: 4, note: 60 }] }]);
+    player.play();
+    const endpoint = player.quantize({ division: 'beat', after: 13, lead: 0 });
+    expect(endpoint.beat).toBe(4);
+    expect(endpoint.contextTime).toBeCloseTo(13.02);
+    expect(player.quantize({ division: 'beat', after: endpoint.contextTime, lead: 0 })).toEqual(endpoint);
+    expect(() => player.quantize({ division: 'beat', after: endpoint.contextTime + 0.001, lead: 0 })).toThrow('No requested boundary');
+    expect(() => player.quantize({ division: 'bar', after: 20 })).toThrow('No requested boundary');
+    player.destroy();
+  });
+
   it('quantizes a fractional loop without labelling the loop start as a bar', () => {
     const { player } = createPlayer([{ notes: [] }], { loop: { start: 0.6, end: 2.2 } });
     player.play();

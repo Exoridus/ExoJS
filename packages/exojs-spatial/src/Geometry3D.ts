@@ -25,8 +25,8 @@ let nextGeometryId = 1;
 /** Indexed triangle geometry, shared by meshes and instance populations. Arrays are borrowed until replacement or destruction. */
 export class Geometry3D {
   public readonly id = nextGeometryId++;
-  public readonly onChanged = new Signal();
-  public readonly onDestroy = new Signal();
+  public readonly onChanged = Signal._createIndexed();
+  public readonly onDestroy = Signal._createIndexed();
   public readonly localBounds = new Box3();
   public readonly label: string;
   public readonly stride: number;
@@ -36,6 +36,7 @@ export class Geometry3D {
   private _indices: Uint16Array | Uint32Array;
   private _version = 1;
   private _destroyed = false;
+  private _immutable = false;
   private _boundingRadius = 0;
 
   public constructor(vertices: Float32Array, indices: Uint16Array | Uint32Array, label = 'geometry3d', layout: SpatialGeometryLayout = {}) {
@@ -76,12 +77,41 @@ export class Geometry3D {
     this._updateBounds();
   }
 
-  public get vertices(): Float32Array {
+  /** @internal Mark a shared built-in primitive immutable and indestructible. */
+  public static _markImmutable<T extends Geometry3D>(geometry: T): T {
+    geometry._immutable = true;
+    Object.freeze(geometry.localBounds.min);
+    Object.freeze(geometry.localBounds.max);
+    Object.freeze(geometry.localBounds);
+
+    return geometry;
+  }
+
+  /** @internal */
+  public get _isImmutable(): boolean {
+    return this._immutable;
+  }
+
+  /** @internal Read-only direct buffer access for internal renderers and raycasters. */
+  public get _rawVertices(): Float32Array {
     return this._vertices;
   }
 
-  public get indices(): Uint16Array | Uint32Array {
+  /** @internal Read-only direct index access for internal renderers and raycasters. */
+  public get _rawIndices(): Uint16Array | Uint32Array {
     return this._indices;
+  }
+
+  public get vertices(): Float32Array {
+    return this._immutable ? new Float32Array(this._vertices) : this._vertices;
+  }
+
+  public get indices(): Uint16Array | Uint32Array {
+    if (!this._immutable) {
+      return this._indices;
+    }
+
+    return this._indices instanceof Uint32Array ? new Uint32Array(this._indices) : new Uint16Array(this._indices);
   }
 
   public get vertexCount(): number {
@@ -107,6 +137,10 @@ export class Geometry3D {
 
   /** Notify after editing borrowed arrays, or atomically replace them. GPU storage is refreshed on the next draw. */
   public update(vertices = this._vertices, indices = this._indices): this {
+    if (this._immutable) {
+      throw new Error('Cannot update a shared built-in Geometry3D.');
+    }
+
     if (this._destroyed) {
       throw new Error('Cannot update destroyed Geometry3D.');
     }
@@ -121,9 +155,9 @@ export class Geometry3D {
     return this;
   }
 
-  /** Releases renderer-owned copies. Meshes borrow geometry and do not destroy it. */
+  /** Releases renderer-owned copies. Meshes borrow geometry and do not destroy it. Built-in shared primitives ignore destroy. */
   public destroy(): void {
-    if (this._destroyed) {
+    if (this._destroyed || this._immutable) {
       return;
     }
 
@@ -146,7 +180,7 @@ export class Geometry3D {
     let maxX = -Infinity;
     let maxY = -Infinity;
     let maxZ = -Infinity;
-    let radius = 0;
+    let radiusSquared = 0;
 
     for (let offset = 0; offset < this._vertices.length; offset += this.stride / 4) {
       const x = this._vertices[offset]!;
@@ -159,12 +193,14 @@ export class Geometry3D {
       maxX = Math.max(maxX, x);
       maxY = Math.max(maxY, y);
       maxZ = Math.max(maxZ, z);
-      radius = Math.max(radius, Math.hypot(x, y, z));
+      radiusSquared = Math.max(radiusSquared, x * x + y * y + z * z);
     }
 
     min.set(minX, minY, minZ);
     max.set(maxX, maxY, maxZ);
-    this._boundingRadius = radius;
+    // Validated Float32 positions have squared lengths within double range.
+    // Round the one final norm outward so every vertex remains enclosed.
+    this._boundingRadius = Math.sqrt(radiusSquared) * (1 + 4 * Number.EPSILON);
   }
 
   private static _validate(vertices: Float32Array, indices: Uint16Array | Uint32Array, stride: number): void {

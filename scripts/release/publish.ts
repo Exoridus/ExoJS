@@ -223,12 +223,12 @@ export const publishRelease = (
       benchmark?.status !== 'qualified' ||
       benchmark.manifestSha256 !== manifestFingerprint(manifest) ||
       benchmark.evidence.status !== 'qualified' ||
-      benchmark.evidence.runtimeRevision !== manifest.revision ||
+      benchmark.releaseRevision !== manifest.revision ||
+      !/^[a-f0-9]{40}$/.test(benchmark.evidence.runtimeRevision ?? '') ||
       !/^[a-f0-9]{64}$/.test(benchmark.evidence.documentSha256 ?? '') ||
       !/^[a-f0-9]{64}$/.test(benchmark.evidence.executableFingerprint ?? '')
     ) {
-      report.abortReason =
-        'v0.22+ publication requires revalidated final-tag hardware evidence matching this exact prepared executable and manifest.';
+      report.abortReason = 'v0.22+ publication requires verified hardware evidence matching this prepared executable and release revision.';
 
       return report;
     }

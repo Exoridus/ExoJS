@@ -1,11 +1,13 @@
 import type { RenderTexture, Texture } from '@codexo/exojs';
 
-import type { Box3 } from '#math/Box3';
+import { Box3 } from '#math/Box3';
 import type { Frustum } from '#math/Frustum';
 import { Matrix4 } from '#math/Matrix4';
 import type { QuaternionLike } from '#math/Quaternion';
 import { Sphere3 } from '#math/Sphere3';
 import type { Vector3Like } from '#math/Vector3';
+import { InstanceBoundsTree } from '#rendering/InstanceBoundsTree';
+import { sortDepthIndices } from '#rendering/sortDepthIndices';
 
 import type { Camera3D } from './Camera3D';
 import { DirtyRangeTracker } from './DirtyRangeTracker';
@@ -39,6 +41,8 @@ export interface SpatialInstancingOptions {
   readonly label?: string;
   readonly frustumCulling?: boolean;
   readonly textures?: SpatialTextureBindingSet;
+  /** Auto selects native GPU visibility for sufficiently large supported populations. */
+  readonly visibility?: 'auto' | 'cpu' | 'gpu';
 }
 
 const matrix = new Matrix4();
@@ -57,10 +61,11 @@ export class InstancedMesh3D extends Node3D {
   public readonly geometry: Geometry3D;
   public readonly material: Material3D;
   public readonly label: string;
-  /** Exact changed records up to 256 runs; greater fragmentation uses one covering span. */
+  /** Reusable dirty ranges; native backends drain fragmented changes in bounded batches. */
   public readonly dirtyTracker = new DirtyRangeTracker(1, 256);
   public readonly uploadStrategy = 'persistent-dirty' as const;
   public frustumCulling: boolean;
+  private _visibility: 'auto' | 'cpu' | 'gpu' = 'auto';
   private _textureBindings: SpatialTextureBindingSet | null;
   private readonly _defaultTextures: [Texture | RenderTexture];
   private readonly _defaultBindings: SpatialTextureBindingSet;
@@ -73,15 +78,24 @@ export class InstancedMesh3D extends Node3D {
   private _count = 0;
   private _activeCount = 0;
   private _dataVersion = 0;
+  private _recordVersion = 0;
+  private _appearanceVersion = 0;
+  private _membershipVersion = 0;
+  private _windingVersion = 0;
+  private _billboardCount = 0;
+  private _shadowCasterCount = 0;
   private _data = new Float32Array(0);
   private _local = new Float32Array(0);
   private _centers = new Float64Array(0);
+  private _worldBounds: Map<number, Box3> | null = null;
   private _active = new Uint8Array(0);
+  private _winding = new Uint8Array(0);
   private _ids = new Float64Array(0);
   private _localDirty = new Uint8Array(0);
   private _dirtySlots = new Uint32Array(0);
   private _dirtyCount = 0;
   private _instanceWorldVersion = -1;
+  private _retainedWorld = false;
   private readonly _free: number[] = [];
   private _order = new Uint32Array(0);
   private _previous = new Uint32Array(0);
@@ -91,6 +105,8 @@ export class InstancedMesh3D extends Node3D {
   private _previousCount = -1;
   private _orderDirty = true;
   private readonly _planes = new Float64Array(24);
+  private _boundsTree: InstanceBoundsTree | null = null;
+  private _lastVisibilityDataVersion = -1;
   private readonly _onGeometryChanged = (): void => {
     this._instanceWorldVersion = -1;
     this.markChanged();
@@ -100,6 +116,8 @@ export class InstancedMesh3D extends Node3D {
 
   public lastCulledCount = 0;
   public lastSortedCount = 0;
+  public lastVisibilityStrategy: 'linear' | 'hierarchical' = 'linear';
+  public lastTestedInstances = 0;
 
   public constructor(geometry: Geometry3D, material?: Material3D, options: SpatialInstancingOptions = {}) {
     super(options.label ?? geometry.label);
@@ -115,6 +133,7 @@ export class InstancedMesh3D extends Node3D {
     this._defaultBindings = { textures: this._defaultTextures };
     this.label = options.label ?? geometry.label;
     this.frustumCulling = options.frustumCulling ?? true;
+    this.visibility = options.visibility ?? 'auto';
     this._textureBindings = options.textures ?? null;
     this._maximum = options.maxCapacity ?? 1_048_576;
 
@@ -123,9 +142,13 @@ export class InstancedMesh3D extends Node3D {
     }
 
     this.reserve(options.initialCapacity ?? 0);
-    geometry.onChanged.add(this._onGeometryChanged);
+
+    if (!geometry._isImmutable) {
+      geometry.onChanged.add(this._onGeometryChanged);
+      geometry.onDestroy.add(this._onGeometryChanged);
+    }
+
     this.material.onChanged.add(this._onMaterialChanged);
-    geometry.onDestroy.add(this._onGeometryChanged);
     this.material.onDestroy.add(this._onMaterialChanged);
   }
 
@@ -142,10 +165,75 @@ export class InstancedMesh3D extends Node3D {
     return this._capacity;
   }
 
+  public get visibility(): 'auto' | 'cpu' | 'gpu' {
+    return this._visibility;
+  }
+
+  public set visibility(value: 'auto' | 'cpu' | 'gpu') {
+    this._assertPopulationAlive();
+
+    if (!['auto', 'cpu', 'gpu'].includes(value)) {
+      throw new RangeError('Unknown spatial visibility strategy.');
+    }
+
+    if (this._visibility !== value) {
+      this._visibility = value;
+      this.markChanged();
+    }
+  }
+
   public get dataVersion(): number {
     this.syncWorldData();
 
     return this._dataVersion;
+  }
+
+  /** @internal GPU record changes; removing membership does not rewrite a record. */
+  public get recordVersion(): number {
+    this.syncWorldData();
+
+    return this._recordVersion;
+  }
+
+  /** Changes only when appearance or admission can invalidate sampler validation. */
+  public get appearanceVersion(): number {
+    this._syncMaterialData();
+
+    return this._appearanceVersion;
+  }
+
+  /** @internal Stable population membership revision, independent of transforms. */
+  public get membershipVersion(): number {
+    return this._membershipVersion;
+  }
+
+  /** @internal Explicit bounds require the CPU visibility path. */
+  public get _hasWorldBounds(): boolean {
+    return (this._worldBounds?.size ?? 0) > 0;
+  }
+
+  /** @internal Changes only when a synchronized instance changes handedness. */
+  public get _windingRevision(): number {
+    this.syncWorldData();
+
+    return this._windingVersion;
+  }
+
+  /** @internal Read-only cached handedness bytes; synchronize world data before reading. */
+  public get _windingData(): Uint8Array {
+    return this._winding;
+  }
+
+  /** @internal Read-only native membership bytes; padding permits aligned GPU transfers. */
+  public get activeData(): Uint8Array {
+    return this._active;
+  }
+
+  /** @internal Camera-facing geometry prevents cross-camera shadow reuse. */
+  public get cameraDependent(): boolean {
+    this._syncMaterialData();
+
+    return this._billboardCount > 0 || this.material.shader !== null;
   }
 
   public get instanceData(): Float32Array {
@@ -175,12 +263,14 @@ export class InstancedMesh3D extends Node3D {
   }
 
   public get castShadow(): boolean {
-    return this.material.castShadow && (this.material.shader === null || this.material.shader.castShadow);
+    this._syncMaterialData();
+
+    return this._shadowCasterCount > 0 && this.material.castShadow && (this.material.shader === null || this.material.shader.castShadow);
   }
 
   /** Whether a caller supplied a table, distinct from the material's ergonomic default. */
   public get hasTextureBindingsOverride(): boolean {
-    return this._textureBindings !== null;
+    return this._textureBindings !== null || this.material.textureBindings !== null;
   }
 
   public get textureBatchMode(): 'multi-texture-table' | 'texture-array' {
@@ -191,7 +281,7 @@ export class InstancedMesh3D extends Node3D {
   public get textureBindings(): SpatialTextureBindingSet {
     this._defaultTextures[0] = this.material.sampleTexture;
 
-    return this._textureBindings ?? this._defaultBindings;
+    return this._textureBindings ?? this.material.textureBindings ?? this._defaultBindings;
   }
 
   public set textureBindings(value: SpatialTextureBindingSet | null) {
@@ -236,7 +326,8 @@ export class InstancedMesh3D extends Node3D {
     this._data = grow(this._data, new Float32Array(padded * INSTANCE_FLOATS));
     this._local = grow(this._local, new Float32Array(capacity * 12));
     this._centers = grow(this._centers, new Float64Array(capacity * 4));
-    this._active = grow(this._active, new Uint8Array(capacity));
+    this._active = grow(this._active, new Uint8Array(Math.ceil(capacity / 4) * 4));
+    this._winding = grow(this._winding, new Uint8Array(capacity));
     this._ids = grow(this._ids, new Float64Array(capacity));
     this._inherited = grow(this._inherited, new Uint8Array(capacity));
     this._localDirty = grow(this._localDirty, new Uint8Array(capacity));
@@ -246,10 +337,12 @@ export class InstancedMesh3D extends Node3D {
     this._sortTemp = new Uint32Array(capacity);
     this._depths = new Float64Array(capacity);
     this._capacity = capacity;
+    this._boundsTree?.reserve(capacity);
     this._previousCount = -1;
     this.dirtyTracker.ensureCapacity(capacity);
     this.dirtyTracker.markAll(this._count);
     this._dataVersion++;
+    this._recordVersion++;
 
     return this;
   }
@@ -263,17 +356,7 @@ export class InstancedMesh3D extends Node3D {
     matrix.compose(init.position, init.rotation ?? defaultRotation, init.scale ?? defaultScale);
     this._validateMatrix(matrix.elements);
     this._validateRecord(init);
-    const slot = this._free.length > 0 ? this._free[this._free.length - 1]! : this._count;
-    this.reserve(slot + 1);
-
-    if (this._free.length > 0) {
-      this._free.pop();
-    }
-
-    this._count = Math.max(this._count, slot + 1);
-    this._active[slot] = 1;
-    this._activeCount++;
-    this._ids[slot] = init.userId ?? nextInstanceId++;
+    const slot = this._allocateSlot(init.userId);
     this.setMatrix(slot, matrix);
     const offset = slot * INSTANCE_FLOATS;
     this.material.writeColor(this._data, offset + 12);
@@ -305,6 +388,30 @@ export class InstancedMesh3D extends Node3D {
       (init.flags === undefined ? 4 : 0) |
       (init.emissive === undefined ? 8 : 0) |
       (init.specular === undefined ? 16 : 0);
+
+    return slot;
+  }
+
+  /** @internal Scene compilation fills the complete world record before exposing this slot. */
+  public _addPrepared(): number {
+    return this._allocateSlot();
+  }
+
+  private _allocateSlot(userId?: number): number {
+    const slot = this._free.length > 0 ? this._free[this._free.length - 1]! : this._count;
+    this.reserve(slot + 1);
+
+    if (this._free.length > 0) {
+      this._free.pop();
+    }
+
+    this._count = Math.max(this._count, slot + 1);
+    this._active[slot] = 1;
+    this._activeCount++;
+    this._membershipVersion++;
+    this._ids[slot] = userId ?? nextInstanceId++;
+    this._inherited[slot] = 0;
+    this._data[slot * INSTANCE_FLOATS + 21] = 0;
     this._orderDirty = true;
 
     return slot;
@@ -318,7 +425,11 @@ export class InstancedMesh3D extends Node3D {
     }
 
     this._active[slot] = 0;
+    this._trackFlags(this._data[slot * INSTANCE_FLOATS + 21]!, 0);
+    this._boundsTree?.markSlot(slot);
+    this._worldBounds?.delete(slot);
     this._activeCount--;
+    this._membershipVersion++;
     this._free.push(slot);
     this._orderDirty = true;
     this._dataVersion++;
@@ -330,10 +441,15 @@ export class InstancedMesh3D extends Node3D {
   public clear(): void {
     this._assertPopulationAlive();
     this._active.fill(0);
+    this._boundsTree = null;
+    this._worldBounds?.clear();
     this._localDirty.fill(0);
     this._free.length = 0;
     this._count = 0;
     this._activeCount = 0;
+    this._billboardCount = 0;
+    this._shadowCasterCount = 0;
+    this._membershipVersion++;
     this._visibleCount = 0;
     this._previousCount = -1;
     this._dirtyCount = 0;
@@ -365,7 +481,76 @@ export class InstancedMesh3D extends Node3D {
       }
     }
 
-    this._markTransform(slot);
+    this._markTransform(slot, 1);
+  }
+
+  /** @internal Compiled scene groups are identity nodes; write their world rows directly. */
+  public _setPreparedMatrix(slot: number, value: Matrix4): void {
+    this._checkSlot(slot);
+    const elements = value.elements;
+    this._validateMatrix(elements);
+    const local = slot * 12;
+    const output = slot * INSTANCE_FLOATS;
+
+    for (let column = 0; column < 4; column++) {
+      for (let row = 0; row < 3; row++) {
+        const component = elements[column * 4 + row]!;
+        this._local[local + column * 3 + row] = component;
+        this._data[output + (column === 3 ? row * 4 + 3 : column * 4 + row)] = component;
+      }
+    }
+
+    this._localDirty[slot] = 0;
+
+    if (this._instanceWorldVersion < 0) {
+      this._instanceWorldVersion = this.getWorldVersion();
+    }
+
+    this._writeBounds(slot);
+    this.markChanged();
+  }
+
+  /**
+   * Supplies a conservative world envelope for deformation. The caller refreshes it when the pose or parent changes.
+   * Passing null restores the ordinary transformed geometry sphere. Does not upload vertex or instance data.
+   */
+  public setInstanceWorldBounds(slot: number, bounds: Box3 | null): void {
+    this._checkSlot(slot);
+
+    if (bounds === null) {
+      if (this._worldBounds?.delete(slot) === true) {
+        this._writeBounds(slot, true, false);
+      }
+
+      return;
+    }
+
+    const { min, max } = bounds;
+
+    if (
+      bounds.empty ||
+      !Number.isFinite(min.x) ||
+      !Number.isFinite(min.y) ||
+      !Number.isFinite(min.z) ||
+      !Number.isFinite(max.x) ||
+      !Number.isFinite(max.y) ||
+      !Number.isFinite(max.z)
+    ) {
+      throw new RangeError('Instance world bounds require a finite, nonempty envelope.');
+    }
+
+    this._worldBounds ??= new Map();
+    let stored = this._worldBounds.get(slot);
+
+    if (stored === undefined) {
+      stored = new Box3();
+      this._worldBounds.set(slot, stored);
+    }
+
+    stored.copy(bounds);
+    this._applyWorldBounds(slot, stored);
+    this._boundsTree?.markSlot(slot);
+    this._dataVersion++;
   }
 
   public setPositionFast(slot: number, x: number, y: number, z: number): void {
@@ -377,7 +562,7 @@ export class InstancedMesh3D extends Node3D {
     this._local[offset] = x;
     this._local[offset + 1] = y;
     this._local[offset + 2] = z;
-    this._markTransform(slot);
+    this._markTransform(slot, 2);
   }
 
   public setColor(slot: number, r: number, g: number, b: number, a = 1): void {
@@ -431,6 +616,7 @@ export class InstancedMesh3D extends Node3D {
 
     this._inherited[slot] = this._inherited[slot]! & ~28;
     const offset = slot * INSTANCE_FLOATS + 20;
+    this._trackFlags(this._data[offset + 1]!, flags);
     this._data[offset] = textureSlot;
     this._data[offset + 1] = (this._data[offset + 1]! & ~63) | flags;
     this._data[offset + 2] = emissive;
@@ -504,27 +690,49 @@ export class InstancedMesh3D extends Node3D {
   /** Synchronize world records once per scene mutation, independently of camera motion. */
   public syncWorldData(): void {
     this._syncMaterialData();
+    // Classify before calling virtual providers: they may replace themselves.
+    const retained = this.getWorldMatrix === Node3D.prototype.getWorldMatrix && this.getWorldVersion === Node3D.prototype.getWorldVersion;
     const version = this.getWorldVersion();
 
+    if (version === this._instanceWorldVersion && this._dirtyCount === 0) {
+      return;
+    }
+
+    const world = this.getWorldMatrix().elements;
+
     if (version !== this._instanceWorldVersion) {
+      this._retainedWorld = retained;
+
       for (let slot = 0; slot < this._count; slot++) {
         if (this._active[slot] === 1) {
-          this._syncSlot(slot);
+          this._syncSlot(slot, world);
         }
       }
 
       this._instanceWorldVersion = version;
       this._localDirty.fill(0);
       this._dirtyCount = 0;
-    } else if (this._dirtyCount > 0) {
-      for (let index = 0; index < this._dirtyCount; index++) {
-        const slot = this._dirtySlots[index]!;
+    } else {
+      this._retainedWorld &&= retained;
+      let index = 0;
 
-        if (this._active[slot] === 1) {
-          this._syncSlot(slot);
+      try {
+        for (; index < this._dirtyCount; index++) {
+          const slot = this._dirtySlots[index]!;
+          const dirty = this._localDirty[slot]!;
+
+          if (this._active[slot] === 1 && dirty !== 0) {
+            this._syncSlot(slot, world, !this._retainedWorld || dirty === 1);
+          }
+
+          this._localDirty[slot] = 0;
         }
+      } catch (error) {
+        // Completed slots may be edited again before retry; keep the queue unique.
+        this._dirtySlots.copyWithin(0, index, this._dirtyCount);
+        this._dirtyCount -= index;
 
-        this._localDirty[slot] = 0;
+        throw error;
       }
 
       this._dirtyCount = 0;
@@ -539,28 +747,11 @@ export class InstancedMesh3D extends Node3D {
   /** @internal Shadow casters use the light frustum independently of the viewing camera. */
   public _prepareVisibility(camera: Camera3D, shadow: boolean, frustum: Frustum | null): number {
     this.syncWorldData();
-    let visible = 0;
+    this.lastVisibilityStrategy = 'linear';
+    this.lastTestedInstances = 0;
+    const visible = this._selectVisibility(frustum, shadow);
 
-    if (this.worldVisible && !this.geometry.destroyed && !this.material.destroyed) {
-      const cull = this._loadFrustum(frustum);
-
-      for (let slot = 0; slot < this._count; slot++) {
-        if (this._active[slot] !== 1) {
-          continue;
-        }
-
-        if (shadow && (this._data[slot * INSTANCE_FLOATS + 21]! & InstanceFlag.CastShadow) === 0) {
-          continue;
-        }
-
-        if (cull && !this._insideFrustum(slot)) {
-          continue;
-        }
-
-        this._order[visible++] = slot;
-      }
-    }
-
+    this._lastVisibilityDataVersion = this._dataVersion;
     this._visibleCount = visible;
     this.lastCulledCount = this._activeCount - visible;
     this.lastSortedCount = 0;
@@ -588,6 +779,53 @@ export class InstancedMesh3D extends Node3D {
 
       this._previousCount = visible;
       this._orderDirty = true;
+    }
+
+    return visible;
+  }
+
+  private _selectVisibility(frustum: Frustum | null, shadow: boolean): number {
+    if (!this.worldVisible || this.geometry.destroyed || this.material.destroyed) {
+      return 0;
+    }
+
+    let visible = 0;
+    const cull = this._loadFrustum(frustum);
+    const tree = cull && this._activeCount >= 4096 ? (this._boundsTree ??= new InstanceBoundsTree()) : null;
+
+    tree?.reserve(this._capacity);
+
+    // Refit amortizes for sparse or unchanged populations. Fully dynamic
+    // populations keep a linear pass until a subsequent view can reuse it.
+    const hierarchical =
+      tree !== null &&
+      (this._lastVisibilityDataVersion < 0 ||
+        this._lastVisibilityDataVersion === this._dataVersion ||
+        tree.dirtyCount * 64 < this._activeCount / 4);
+
+    if (hierarchical) {
+      tree.refit(this._centers, this._active, this._count);
+      visible = tree.query(this._planes, this._centers, this._active, this._data, this._count, shadow, this._order);
+      this.lastVisibilityStrategy = 'hierarchical';
+      this.lastTestedInstances = tree.testedInstances;
+    } else {
+      for (let slot = 0; slot < this._count; slot++) {
+        if (this._active[slot] !== 1) {
+          continue;
+        }
+
+        if (shadow && (this._data[slot * INSTANCE_FLOATS + 21]! & InstanceFlag.CastShadow) === 0) {
+          continue;
+        }
+
+        this.lastTestedInstances++;
+
+        if (cull && !this._insideFrustum(slot)) {
+          continue;
+        }
+
+        this._order[visible++] = slot;
+      }
     }
 
     return visible;
@@ -665,9 +903,12 @@ export class InstancedMesh3D extends Node3D {
     try {
       super.destroy();
     } finally {
-      this.geometry.onChanged.remove(this._onGeometryChanged);
+      if (!this.geometry._isImmutable) {
+        this.geometry.onChanged.remove(this._onGeometryChanged);
+        this.geometry.onDestroy.remove(this._onGeometryChanged);
+      }
+
       this.material.onChanged.remove(this._onMaterialChanged);
-      this.geometry.onDestroy.remove(this._onGeometryChanged);
       this.material.onDestroy.remove(this._onMaterialChanged);
 
       if (this._ownsMaterial) {
@@ -740,6 +981,7 @@ export class InstancedMesh3D extends Node3D {
       }
 
       if ((flags & 4) !== 0) {
+        this._trackFlags(this._data[offset + 21]!, this.material.flags);
         this._data[offset + 21] = (this._data[offset + 21]! & ~63) | this.material.flags;
       }
 
@@ -754,62 +996,124 @@ export class InstancedMesh3D extends Node3D {
       if (flags !== 0) {
         this.dirtyTracker.markSlot(slot);
         this._dataVersion++;
+        this._recordVersion++;
+        this._appearanceVersion++;
       }
     }
   }
 
-  private _syncSlot(slot: number): void {
-    const world = this.getWorldMatrix().elements;
+  private _syncSlot(slot: number, world: Float64Array, linearChanged = true): void {
     const local = this._local;
     const offset = slot * 12;
     const output = slot * INSTANCE_FLOATS;
     const d = this._data;
 
-    for (let column = 0; column < 4; column++) {
-      const x = local[offset + column * 3]!;
-      const y = local[offset + column * 3 + 1]!;
-      const z = local[offset + column * 3 + 2]!;
+    if (linearChanged) {
+      for (let column = 0; column < 3; column++) {
+        const x = local[offset + column * 3]!;
+        const y = local[offset + column * 3 + 1]!;
+        const z = local[offset + column * 3 + 2]!;
 
-      for (let row = 0; row < 3; row++) {
-        const value = world[row]! * x + world[4 + row]! * y + world[8 + row]! * z + (column === 3 ? world[12 + row]! : 0);
-        this._finite(value);
-        d[output + (column === 3 ? row * 4 + 3 : column * 4 + row)] = value;
+        for (let row = 0; row < 3; row++) {
+          // Keep the addition of +0 for signed-zero parity with the packed linear rows.
+          const value = world[row]! * x + world[4 + row]! * y + world[8 + row]! * z + 0;
+          this._finite(value);
+          d[output + column * 4 + row] = value;
+        }
       }
     }
 
-    // Frobenius norm is a conservative singular-value bound, including shear from nested nonuniform TRS.
-    const scale = Math.hypot(
-      d[output]!,
-      d[output + 1]!,
-      d[output + 2]!,
-      d[output + 4]!,
-      d[output + 5]!,
-      d[output + 6]!,
-      d[output + 8]!,
-      d[output + 9]!,
-      d[output + 10]!,
-    );
+    const x = local[offset + 9]!;
+    const y = local[offset + 10]!;
+    const z = local[offset + 11]!;
+    const tx = world[0]! * x + world[4]! * y + world[8]! * z + world[12]!;
+    const ty = world[1]! * x + world[5]! * y + world[9]! * z + world[13]!;
+    const tz = world[2]! * x + world[6]! * y + world[10]! * z + world[14]!;
+    this._finite(tx);
+    d[output + 3] = tx;
+    this._finite(ty);
+    d[output + 7] = ty;
+    this._finite(tz);
+    d[output + 11] = tz;
+    this._writeBounds(slot, linearChanged);
+  }
+
+  private _writeBounds(slot: number, linearChanged = true, recordChanged = true): void {
+    const d = this._data;
+    const output = slot * INSTANCE_FLOATS;
     const center = slot * 4;
+
+    if (linearChanged) {
+      const a = d[output]!;
+      const b = d[output + 1]!;
+      const c = d[output + 2]!;
+      const e = d[output + 4]!;
+      const f = d[output + 5]!;
+      const g = d[output + 6]!;
+      const i = d[output + 8]!;
+      const j = d[output + 9]!;
+      const k = d[output + 10]!;
+      // Float32 products cannot overflow or underflow a double. Round the
+      // Frobenius bound outward to cover summation, square-root and radius rounding.
+      const scale = Math.sqrt(a * a + b * b + c * c + e * e + f * f + g * g + i * i + j * j + k * k) * (1 + 4 * Number.EPSILON);
+      const reflected = a * (f * k - g * j) - e * (b * k - c * j) + i * (b * g - c * f) < 0 ? 1 : 0;
+
+      if (this._winding[slot] !== reflected) {
+        this._winding[slot] = reflected;
+        this._windingVersion++;
+      }
+
+      this._centers[center + 3] = this.geometry.boundingRadius * scale;
+    }
+
     this._centers[center] = d[output + 3]!;
     this._centers[center + 1] = d[output + 7]!;
     this._centers[center + 2] = d[output + 11]!;
-    this._centers[center + 3] = this.geometry.boundingRadius * scale;
-    this.dirtyTracker.markSlot(slot);
+    const bounds = this._worldBounds?.get(slot);
+
+    if (bounds !== undefined) {
+      this._applyWorldBounds(slot, bounds);
+    }
+
+    this._boundsTree?.markSlot(slot);
     this._dataVersion++;
+
+    if (recordChanged) {
+      this.dirtyTracker.markSlot(slot);
+      this._recordVersion++;
+    }
   }
 
-  private _markTransform(slot: number): void {
+  private _applyWorldBounds(slot: number, bounds: Box3): void {
+    const offset = slot * 4;
+    bounds.getCenter(sphere.center).toArray(this._centers, offset);
+    this._centers[offset + 3] = bounds.min.distanceTo(bounds.max) * 0.5;
+  }
+
+  /** 1 requires all affine rows; 2 retains the synchronized linear transform. */
+  private _markTransform(slot: number, dirty: 1 | 2): void {
     if (this._localDirty[slot] === 0) {
-      this._localDirty[slot] = 1;
+      this._localDirty[slot] = dirty;
       this._dirtySlots[this._dirtyCount++] = slot;
+    } else if (dirty === 1) {
+      this._localDirty[slot] = 1;
     }
 
     this.markChanged();
   }
 
+  private _trackFlags(previous: number, next: number): void {
+    const before = (previous & 32) !== 0;
+    const after = (next & 32) !== 0;
+    this._shadowCasterCount += (after ? 1 : 0) - (before ? 1 : 0);
+    this._billboardCount += (after && (next & 3) !== 0 ? 1 : 0) - (before && (previous & 3) !== 0 ? 1 : 0);
+  }
+
   private _markData(slot: number): void {
     this.dirtyTracker.markSlot(slot);
     this._dataVersion++;
+    this._recordVersion++;
+    this._appearanceVersion++;
     this.markChanged();
   }
 
@@ -901,34 +1205,7 @@ export class InstancedMesh3D extends Node3D {
   }
 
   private _sort(count: number): void {
-    let source = this._order;
-    let destination = this._sortTemp;
-
-    for (let width = 1; width < count; width *= 2) {
-      for (let left = 0; left < count; left += width * 2) {
-        const middle = Math.min(left + width, count);
-        const right = Math.min(left + width * 2, count);
-        let a = left;
-        let b = middle;
-        let write = left;
-
-        while (a < middle && b < right) {
-          destination[write++] = this._depths[source[a]!]! >= this._depths[source[b]!]! ? source[a++]! : source[b++]!;
-        }
-
-        while (a < middle) {
-          destination[write++] = source[a++]!;
-        }
-
-        while (b < right) {
-          destination[write++] = source[b++]!;
-        }
-      }
-
-      const swap = source;
-      source = destination;
-      destination = swap;
-    }
+    const source = sortDepthIndices(this._order, this._sortTemp, this._depths, count);
 
     if (source !== this._order) {
       for (let index = 0; index < count; index++) {

@@ -11,7 +11,7 @@ import { assertLockstepVersion, officialPackages } from '../../scripts/release/p
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-describe('officialPackages — the set release:prepare actually packs', () => {
+describe('officialPackages — the set release prepare actually packs', () => {
   it('covers every lockstep package and only the due legacy shims, in PUBLISH_ORDER', () => {
     // A package missing here is silently never packed - and therefore never
     // published - while verify:lockstep and the publish unit tests still pass.

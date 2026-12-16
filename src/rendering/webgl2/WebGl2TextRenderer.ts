@@ -63,13 +63,12 @@ const identityGroupMat3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 const vertexStrideBytes = 28;
 const vertexStrideWords = vertexStrideBytes / 4;
 const initialVertexCapacity = 256;
-const initialIndexCapacity = 384;
 const initialNodeCapacity = 32;
 // One short line of text is already ~64 quads, so that floor made almost
 // every real retained draw pay several doubling steps (a fresh GL buffer plus
 // a CPU index fill each). 1024 quads is 24 KiB (uint32 indices) and covers
 // normal text scenes in one allocation.
-const initialRetainedQuadCapacity = 1024;
+const initialQuadCapacity = 128;
 
 type ShaderType = 'sdf' | 'msdf' | 'color';
 
@@ -129,7 +128,6 @@ interface TextRendererConnection {
   readonly gl: WebGL2RenderingContext;
   readonly buffers: Map<WebGl2RenderBuffer, { handle: WebGLBuffer; dataByteLength: number }>;
   readonly vertexBuffer: WebGl2RenderBuffer;
-  readonly indexBuffer: WebGl2RenderBuffer;
   readonly vao: WebGl2VertexArrayObject;
   nodeDataTexture: WebGLTexture;
   nodeDataCapacity: number;
@@ -187,19 +185,12 @@ export class WebGl2TextRenderer
   private readonly _patchRowScratch = new Float32Array(8);
 
   private _vertexCapacity = initialVertexCapacity;
-  private _indexCapacity = initialIndexCapacity;
   private _vertexData: ArrayBuffer = new ArrayBuffer(initialVertexCapacity * vertexStrideBytes);
   private _float32View: Float32Array = new Float32Array(this._vertexData);
   private _uint32View: Uint32Array = new Uint32Array(this._vertexData);
-  private _indexData: Uint32Array = new Uint32Array(initialIndexCapacity);
 
-  // Retained-batch state: the renderer-owned, grow-only quad-index buffer (the
-  // standard `0,1,2, 0,2,3` glyph pattern shared by every recorded batch) and
-  // which capture windows have already recorded a Text batch. A group reuses
-  // its bundle for every re-record, so a window is the bundle at the
-  // generation its capture-open bumped it to, not the bundle alone.
-  private _retainedQuadIndexBuffer: WebGl2RenderBuffer | null = null;
-  private _retainedQuadCapacity = 0;
+  private _quadIndexBuffer: WebGl2RenderBuffer | null = null;
+  private _quadIndexCapacity = 0;
   private readonly _retainedNodeDataUnitScratch = new Int32Array([textAtlasTextureSlots]);
   private readonly _recordedCaptures = new WeakMap<WebGl2RetainedGroupResources, number>();
 
@@ -260,7 +251,6 @@ export class WebGl2TextRenderer
     const gl = backend.context;
     const buffers: TextRendererConnection['buffers'] = new Map();
 
-    const indexBuffer = new WebGl2RenderBuffer(BufferTypes.ElementArrayBuffer, this._indexData, BufferUsage.DynamicDraw);
     const vertexBuffer = new WebGl2RenderBuffer(BufferTypes.ArrayBuffer, this._vertexData, BufferUsage.DynamicDraw);
     let vaoHandle: WebGLVertexArrayObject | null = null;
 
@@ -273,7 +263,6 @@ export class WebGl2TextRenderer
       this._colorShader.sync();
       this._pinAtlasSamplerUnits();
 
-      indexBuffer.connect(this._createBufferRuntime(gl, buffers), backend.accountant);
       vertexBuffer.connect(this._createBufferRuntime(gl, buffers), backend.accountant);
       vaoHandle = gl.createVertexArray();
 
@@ -282,7 +271,6 @@ export class WebGl2TextRenderer
       }
 
       const vao = new WebGl2VertexArrayObject()
-        .addIndex(indexBuffer, IndexElementTypes.UnsignedInt)
         .addAttribute(vertexBuffer, this._sdfShader.getAttribute('a_position'), gl.FLOAT, false, vertexStrideBytes, 0)
         .addAttribute(vertexBuffer, this._sdfShader.getAttribute('a_texcoord'), gl.FLOAT, false, vertexStrideBytes, 8)
         .addAttribute(vertexBuffer, this._sdfShader.getAttribute('a_oppositeTexcoord'), gl.FLOAT, false, vertexStrideBytes, 20)
@@ -292,12 +280,11 @@ export class WebGl2TextRenderer
 
       const nodeDataTexture = this._createNodeDataTexture(backend, initialNodeCapacity);
 
-      this._connection = { gl, buffers, vertexBuffer, indexBuffer, vao, nodeDataTexture, nodeDataCapacity: initialNodeCapacity };
+      this._connection = { gl, buffers, vertexBuffer, vao, nodeDataTexture, nodeDataCapacity: initialNodeCapacity };
     } catch (error) {
       this._sdfShader.destroy();
       this._msdfShader.destroy();
       this._colorShader.destroy();
-      indexBuffer.destroy();
       vertexBuffer.destroy();
       gl.deleteVertexArray(vaoHandle);
 
@@ -315,13 +302,12 @@ export class WebGl2TextRenderer
     this._sdfShader.destroy();
     this._msdfShader.destroy();
     this._colorShader.destroy();
-    c.indexBuffer.destroy();
     c.vertexBuffer.destroy();
     c.vao.destroy();
     c.gl.deleteTexture(c.nodeDataTexture);
-    this._retainedQuadIndexBuffer?.destroy();
-    this._retainedQuadIndexBuffer = null;
-    this._retainedQuadCapacity = 0;
+    this._quadIndexBuffer?.destroy();
+    this._quadIndexBuffer = null;
+    this._quadIndexCapacity = 0;
 
     this._connection = null;
   }
@@ -539,22 +525,16 @@ export class WebGl2TextRenderer
 
       const shader = this._shaderFor(first.shaderType);
 
-      // Build vertex + index data for quads[i..j)
-      let totalVerts = 0;
-      let totalIndices = 0;
+      let quadCount = 0;
 
       for (let k = i; k < j; k++) {
         // In-bounds: `k` ranges over `[i, j)` ⊆ `[0, quads.length)`.
-        totalVerts += quads[k]!.quads.quadCount * 4;
-        totalIndices += quads[k]!.quads.indices.length;
+        quadCount += quads[k]!.quads.quadCount;
       }
 
+      const totalVerts = quadCount * 4;
       this._ensureVertexCapacity(totalVerts);
-      this._ensureIndexCapacity(totalIndices);
-
       let vOffset = 0; // next vertex slot in _float32View
-      let iOffset = 0; // next index slot in _indexData
-      let baseV = 0; // vertex base for current quad group (for index rewriting)
 
       const recordThisBatch = capturing && batchCount === 0;
 
@@ -563,7 +543,7 @@ export class WebGl2TextRenderer
         const { quads: batch, nodeIndex, atlasTexture } = quads[k]!;
         const atlasSlot = atlasSlots.get(atlasTexture)!;
         const qVerts = batch.quadCount * 4;
-        const { vertices, uvs, indices, decorations } = batch;
+        const { vertices, uvs, decorations } = batch;
 
         for (let v = 0; v < qVerts; v++) {
           const w = (vOffset + v) * vertexStrideWords;
@@ -580,19 +560,12 @@ export class WebGl2TextRenderer
           this._uint32View[w + 4] = packTextNodeAtlasSlot(nodeIndex, atlasSlot, decorations[v >> 2] === 1);
         }
 
-        for (let x = 0; x < indices.length; x++) {
-          // In-bounds: `x` < `indices.length`.
-          this._indexData[iOffset + x] = indices[x]! + baseV;
-        }
-
         vOffset += qVerts;
-        iOffset += indices.length;
-        baseV += qVerts;
       }
 
       if (recordThisBatch) {
         recWordCount = totalVerts * vertexStrideWords;
-        recQuadCount = totalIndices / 6;
+        recQuadCount = quadCount;
         recAtlases = atlasTextures;
         recShaderType = first.shaderType;
         recBlendMode = first.blendMode;
@@ -601,7 +574,12 @@ export class WebGl2TextRenderer
       batchCount++;
 
       c.vertexBuffer.upload(this._float32View, 0, totalVerts * vertexStrideWords);
-      c.indexBuffer.upload(this._indexData, 0, totalIndices);
+      // Every glyph uses the same indices. Resubmitting them between draws can drop glyphs on Firefox.
+      const indexBuffer = this._ensureQuadIndexBuffer(quadCount);
+
+      if (c.vao.indexBuffer !== indexBuffer) {
+        c.vao.addIndex(indexBuffer, IndexElementTypes.UnsignedInt);
+      }
 
       backend.bindVertexArrayObject(c.vao);
 
@@ -642,7 +620,7 @@ export class WebGl2TextRenderer
       // The GL blend state is global and shared with every other renderer, so
       // this batch establishes its own at the draw.
       backend.setBlendMode(first.blendMode);
-      c.vao.draw(totalIndices, 0, RenderingPrimitives.Triangles);
+      c.vao.draw(quadCount * 6, 0, RenderingPrimitives.Triangles);
       backend.stats.batches++;
       backend.stats.drawCalls++;
 
@@ -780,7 +758,7 @@ export class WebGl2TextRenderer
 
     const shader = this._shaderFor(data.shaderType);
     const base = payload.byteOffset;
-    const indexBuffer = this._ensureRetainedQuadIndexBuffer(data.quadCount);
+    const indexBuffer = this._ensureQuadIndexBuffer(data.quadCount);
 
     vao
       .addIndex(indexBuffer, IndexElementTypes.UnsignedInt)
@@ -944,18 +922,18 @@ export class WebGl2TextRenderer
     return state;
   }
 
-  private _ensureRetainedQuadIndexBuffer(quadCount: number): WebGl2RenderBuffer {
+  private _ensureQuadIndexBuffer(quadCount: number): WebGl2RenderBuffer {
     const c = this._connection;
 
     if (c === null) {
-      throw new Error('WebGl2TextRenderer: retained quad-index buffer requires a connected backend.');
+      throw new Error('WebGl2TextRenderer: quad-index buffer requires a connected backend.');
     }
 
-    if (this._retainedQuadIndexBuffer !== null && this._retainedQuadCapacity >= quadCount) {
-      return this._retainedQuadIndexBuffer;
+    if (this._quadIndexBuffer !== null && this._quadIndexCapacity >= quadCount) {
+      return this._quadIndexBuffer;
     }
 
-    let capacity = Math.max(this._retainedQuadCapacity, initialRetainedQuadCapacity);
+    let capacity = Math.max(this._quadIndexCapacity, initialQuadCapacity);
 
     while (capacity < quadCount) {
       capacity *= 2;
@@ -975,18 +953,22 @@ export class WebGl2TextRenderer
       indices[o + 5] = baseV + 3;
     }
 
-    if (this._retainedQuadIndexBuffer === null) {
-      this._retainedQuadIndexBuffer = new WebGl2RenderBuffer(BufferTypes.ElementArrayBuffer, indices, BufferUsage.StaticDraw).connect(
+    const backend = this.getBackend();
+    // Element-buffer uploads change the active VAO's index binding.
+    backend.bindVertexArrayObject(null);
+
+    if (this._quadIndexBuffer === null) {
+      this._quadIndexBuffer = new WebGl2RenderBuffer(BufferTypes.ElementArrayBuffer, indices, BufferUsage.StaticDraw).connect(
         this._createBufferRuntime(c.gl, c.buffers),
-        this.getBackend().accountant,
+        backend.accountant,
       );
     } else {
-      this._retainedQuadIndexBuffer.upload(indices);
+      this._quadIndexBuffer.upload(indices);
     }
 
-    this._retainedQuadCapacity = capacity;
+    this._quadIndexCapacity = capacity;
 
-    return this._retainedQuadIndexBuffer;
+    return this._quadIndexBuffer;
   }
 
   private _resetFrameState(): void {
@@ -1011,18 +993,6 @@ export class WebGl2TextRenderer
     this._vertexData = new ArrayBuffer(this._vertexCapacity * vertexStrideBytes);
     this._float32View = new Float32Array(this._vertexData);
     this._uint32View = new Uint32Array(this._vertexData);
-  }
-
-  private _ensureIndexCapacity(indexCount: number): void {
-    if (indexCount <= this._indexCapacity) {
-      return;
-    }
-
-    while (this._indexCapacity < indexCount) {
-      this._indexCapacity *= 2;
-    }
-
-    this._indexData = new Uint32Array(this._indexCapacity);
   }
 
   private _ensureNodeCapacity(nodeCount: number): void {

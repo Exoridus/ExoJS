@@ -103,6 +103,28 @@ describe('PCM capture processor', () => {
     expect(s.packets[2]).toMatchObject({ epoch: 2, droppedFrames: 4, startFrame: 12 });
   });
 
+  it('fails closed when the native clock repeats a quantum and then jumps forward', () => {
+    const s = sandbox(1, 512, 8);
+    s.send({ type: 'state', epoch: 1, active: true });
+    const quantum = [new Float32Array(128)];
+
+    for (let frame = 0; frame < 512; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    // A stale timestamp repeats the last quantum; the next native timestamp
+    // exposes the jump. Discard ambiguous PCM, never infer a replacement clock.
+    s.render(384, quantum);
+
+    for (let frame = 640; frame < 1152; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets).toHaveLength(2);
+    expect(s.packets[0]).toMatchObject({ startFrame: 0, sequence: 0, droppedFrames: 0 });
+    expect(s.packets[1]).toMatchObject({ startFrame: 640, sequence: 1, droppedFrames: 256, discontinuity: true });
+  });
+
   it('discards partial blocks across missing input, render gaps and control epochs', () => {
     const s = sandbox(1);
     s.send({ type: 'state', epoch: 1, active: true });

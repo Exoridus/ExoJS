@@ -51,16 +51,16 @@
  * not fail the run.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { type Browser, type BrowserContext, chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
+import { serveBuiltSite } from './serve-built-site.ts';
 import { selectSmokeShard } from './smoke-shard.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -159,32 +159,6 @@ const HELD_INPUT: Readonly<Record<string, (frame: Frame) => Promise<number>>> = 
     ]),
 };
 
-const MIME: Record<string, string> = {
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.html': 'text/html; charset=utf-8',
-  '.json': 'application/json',
-  '.map': 'application/json',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.txt': 'text/plain',
-  '.xml': 'application/xml',
-  '.csv': 'text/csv',
-};
-
 // Mirrors EditorPreview._isRecoverablePreviewError: backend-unsupported
 // failures are environment limits, not example bugs - they are skipped.
 const RECOVERABLE = [
@@ -267,92 +241,6 @@ const summariseBlank = (diagnostics: BlankDiagnostics): string => {
   );
 };
 
-interface ServedFile {
-  body: Buffer;
-  type: string;
-}
-
-const startServer = (root: string): Promise<{ port: number; server: Server }> => {
-  // Every playground page pulls the editor shell, Monaco and the vendored
-  // engine typings - upwards of a thousand files - and the run asks for the same
-  // ones again for each example. `dist` cannot change while the run is in
-  // flight, so each file is read once and answered from memory afterwards, and
-  // never with a blocking read: one thread serves every concurrent page, and a
-  // synchronous read stalls all of them for the duration of the slowest one.
-  const files = new Map<string, Promise<ServedFile | null>>();
-
-  const load = async (urlPath: string): Promise<ServedFile | null> => {
-    let filePath = resolve(join(root, urlPath));
-    const stats = await stat(filePath).catch(() => null);
-
-    if (stats?.isDirectory()) {
-      filePath = join(filePath, 'index.html');
-    }
-
-    const body = await readFile(filePath).catch(() => null);
-
-    return body && { body, type: MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream' };
-  };
-
-  const server = createServer((req, res) => {
-    let urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
-
-    // The site is built with a configured `base`, so every URL the emitted
-    // HTML references carries that prefix while `dist` itself is flat.
-    if (urlPath !== SITE_BASE && !urlPath.startsWith(`${SITE_BASE}/`)) {
-      res.writeHead(404);
-      res.end('Outside the site base');
-
-      return;
-    }
-
-    urlPath = urlPath.slice(SITE_BASE.length) || '/';
-
-    if (!resolve(join(root, urlPath)).startsWith(root)) {
-      res.writeHead(403);
-      res.end('Forbidden');
-
-      return;
-    }
-
-    let pending = files.get(urlPath);
-
-    if (!pending) {
-      pending = load(urlPath);
-      files.set(urlPath, pending);
-    }
-
-    pending
-      .then(file => {
-        if (!file) {
-          res.writeHead(404);
-          res.end('Not found');
-
-          return;
-        }
-
-        // Cacheable on purpose, matching what a static host serves: a browser
-        // cache is part of what the shell has to survive, and serving
-        // `no-store` here would hide any regression that only shows up once
-        // responses can be cached.
-        res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=0, must-revalidate' });
-        res.end(file.body);
-      })
-      .catch((error: unknown) => {
-        res.writeHead(500);
-        res.end(error instanceof Error ? error.message : String(error));
-      });
-  });
-
-  return new Promise(resolvePromise => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      const port = typeof address === 'object' && address ? address.port : 0;
-      resolvePromise({ port, server });
-    });
-  });
-};
-
 // Runs in every frame before any page script. Overriding the prototype rather
 // than leaving out `--enable-unsafe-webgpu`: current Chromium exposes the
 // adapter without that flag, so only the page-level property is a reliable way
@@ -382,10 +270,11 @@ interface FrameDiagnostics {
 // executed animation frames and watches the GL context. Capture-phase listeners
 // on `window` see `webglcontextlost` even though it does not bubble, so the
 // engine's own canvas listener stays untouched.
-const captureDiagnostics = (): void => {
+const captureDiagnostics = (stepPreview: boolean): void => {
   interface SmokeWindow {
     __SMOKE_ERRORS__?: Array<{ message: string }>;
     __SMOKE_FRAMES__?: { animationFrames: number; contextEvents: Array<{ type: string; atMs: number }> };
+    __SMOKE_NEXT_FRAME__?: () => void;
   }
   const w = window as unknown as SmokeWindow;
   w.__SMOKE_ERRORS__ = [];
@@ -399,18 +288,79 @@ const captureDiagnostics = (): void => {
     w.__SMOKE_ERRORS__!.push({ message: reason?.message ?? String(event.reason) });
   });
 
-  const nativeRequestAnimationFrame = window.requestAnimationFrame.bind(window);
-
-  window.requestAnimationFrame = function (callback: FrameRequestCallback): number {
-    return nativeRequestAnimationFrame((time: number): void => {
-      w.__SMOKE_FRAMES__!.animationFrames += 1;
-      callback(time);
-    });
-  };
-
   for (const type of ['webglcontextlost', 'webglcontextrestored']) {
     window.addEventListener(type, () => w.__SMOKE_FRAMES__!.contextEvents.push({ type, atMs: Math.round(performance.now()) }), true);
   }
+
+  const requestFrame = window.requestAnimationFrame.bind(window);
+
+  if (!stepPreview || window === window.top || !location.pathname.endsWith('/preview.html')) {
+    window.requestAnimationFrame = (callback): number =>
+      requestFrame(time => {
+        w.__SMOKE_FRAMES__!.animationFrames += 1;
+        callback(time);
+      });
+
+    return;
+  }
+
+  // Hold animation requests while the software compositor is sampled. A wall-clock
+  // throttle cannot create a gap when a single frame already exceeds its interval.
+  const cancelFrame = window.cancelAnimationFrame.bind(window);
+  const callbacks = new Map<number, FrameRequestCallback>();
+  let nextId = 0;
+  let scheduledFrame: number | null = null;
+  let frameRequested = true;
+
+  // Playwright serializes this initializer. A named function binding would
+  // make tsx emit a helper reference from outside that serialized body.
+  const pacer = {
+    dispatch(time: number): void {
+      scheduledFrame = null;
+      frameRequested = false;
+
+      for (const id of [...callbacks.keys()]) {
+        const callback = callbacks.get(id);
+        callbacks.delete(id);
+
+        if (callback) {
+          try {
+            w.__SMOKE_FRAMES__!.animationFrames += 1;
+            callback(time);
+          } catch (error) {
+            window.reportError(error);
+          }
+        }
+      }
+    },
+    schedule(): void {
+      if (frameRequested && callbacks.size > 0) {
+        scheduledFrame ??= requestFrame(pacer.dispatch);
+      }
+    },
+  };
+
+  w.__SMOKE_NEXT_FRAME__ = (): void => {
+    frameRequested = true;
+    pacer.schedule();
+  };
+
+  window.requestAnimationFrame = (callback): number => {
+    const id = ++nextId;
+    callbacks.set(id, callback);
+    pacer.schedule();
+
+    return id;
+  };
+
+  window.cancelAnimationFrame = (id): void => {
+    callbacks.delete(id);
+
+    if (callbacks.size === 0 && scheduledFrame !== null) {
+      cancelFrame(scheduledFrame);
+      scheduledFrame = null;
+    }
+  };
 };
 
 /** The preview frame's {@link FrameDiagnostics}, or nulls when the realm is unreachable. */
@@ -469,11 +419,11 @@ const readFrameDiagnostics = async (frame: Frame): Promise<FrameDiagnostics> =>
  * to be either too short for the slowest example or wasted on every other one,
  * and picking it wrong turns a working example into a failure.
  */
-const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number): Promise<boolean> => {
+const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number, stepPreview: boolean): Promise<boolean> => {
   const deadline = Date.now() + timeoutMs;
 
   do {
-    if (!(await isCanvasBlank(page, previewFrame))) {
+    if (!(await isCanvasBlank(page, previewFrame, stepPreview))) {
       return false;
     }
 
@@ -488,12 +438,12 @@ const staysBlank = async (page: Page, previewFrame: Frame, timeoutMs: number): P
  * still proves that the example rendered, while preserving the full delay in
  * which deferred errors are allowed to surface.
  */
-const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: number): Promise<boolean> => {
+const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: number, stepPreview: boolean): Promise<boolean> => {
   const deadline = Date.now() + durationMs;
   let rendered = false;
 
   do {
-    rendered ||= !(await isCanvasBlank(page, previewFrame));
+    rendered ||= !(await isCanvasBlank(page, previewFrame, stepPreview));
 
     const remaining = deadline - Date.now();
 
@@ -505,7 +455,7 @@ const rendersDuringSettle = async (page: Page, previewFrame: Frame, durationMs: 
   return rendered;
 };
 
-const isCanvasBlank = async (page: Page, previewFrame: Frame): Promise<boolean> => {
+const isCanvasBlank = async (page: Page, previewFrame: Frame, stepPreview: boolean): Promise<boolean> => {
   // Measured on the preview IFRAME in the host document, never on the canvas
   // inside it: the playground scales the preview with a CSS transform, under
   // which the inner canvas reports a rect in its own untransformed space -
@@ -536,7 +486,7 @@ const isCanvasBlank = async (page: Page, previewFrame: Frame): Promise<boolean> 
 
   const dataUrl = `data:image/png;base64,${png.toString('base64')}`;
 
-  return page.evaluate(async (imageDataUrl: string) => {
+  const blank = await page.evaluate(async (imageDataUrl: string) => {
     const image = new Image();
     image.src = imageDataUrl;
     await image.decode();
@@ -564,6 +514,12 @@ const isCanvasBlank = async (page: Page, previewFrame: Frame): Promise<boolean> 
 
     return true;
   }, dataUrl);
+
+  if (blank && stepPreview) {
+    await previewFrame.evaluate(() => (window as unknown as { __SMOKE_NEXT_FRAME__?: () => void }).__SMOKE_NEXT_FRAME__?.());
+  }
+
+  return blank;
 };
 
 /**
@@ -753,8 +709,6 @@ const createContextPool = (browser: Browser, colorScheme: 'light' | 'dark', forc
             await context.addInitScript(withholdWebGpu);
           }
 
-          await context.addInitScript(captureDiagnostics);
-
           return context;
         });
         contexts.set(hasTouch, pending);
@@ -846,6 +800,19 @@ const runExample = async (
   });
 
   try {
+    // Timed captures observe continuous animation rather than the startup smoke frame.
+    const stepPreview =
+      graphics.softwareRasteriser &&
+      !graphics.webgpu &&
+      context.browser()?.browserType().name() === 'chromium' &&
+      shotTimes.length === 0 &&
+      entry.path === 'lighting/radiance-rooms-next.js';
+    await page.addInitScript(captureDiagnostics, stepPreview);
+
+    if (stepPreview) {
+      console.log(`[smoke] STEP    ${entry.path} - software preview renders on demand`);
+    }
+
     // The real playground route, not preview.html on its own: this exercises
     // the editor shell, the TypeScript transpile that feeds the iframe, the
     // capability gate and the iframe embedding - everything a visitor hits.
@@ -859,7 +826,7 @@ const runExample = async (
     // Let async load()/init() settle so deferred rejections surface too. Keep
     // observing during that window: transient examples may intentionally draw
     // their only automatic effect before the settling delay has elapsed.
-    const renderedDuringSettle = previewFrame ? await rendersDuringSettle(page, previewFrame, 1500) : false;
+    const renderedDuringSettle = previewFrame ? await rendersDuringSettle(page, previewFrame, 1500, stepPreview) : false;
 
     // After the settle, never before it: the example subscribes to its pointer
     // events in `init()`, and an input pressed while that is still pending is
@@ -895,7 +862,7 @@ const runExample = async (
         result.status = 'failed';
         result.note = 'the preview iframe never mounted a canvas (no error thrown)';
       }
-    } else if (!renderedDuringSettle && (await staysBlank(page, previewFrame, timeoutMs))) {
+    } else if (!renderedDuringSettle && (await staysBlank(page, previewFrame, timeoutMs, stepPreview))) {
       const reason = BLANK_ALLOWLIST[entry.path];
 
       if (reason) {
@@ -1155,7 +1122,7 @@ const main = async (): Promise<void> => {
     .filter(value => Number.isFinite(value) && value > 0)
     .sort((a, b) => a - b);
 
-  const { port, server } = await startServer(distDir);
+  const { port, server } = await serveBuiltSite(distDir, SITE_BASE);
   const baseUrl = `http://127.0.0.1:${port}`;
 
   const launchBrowser = (): Promise<Browser> => {

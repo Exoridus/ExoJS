@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 24,
+  "memberCount": 26,
   "counts": {
     "constructors": 1,
     "methods": 9,
-    "properties": 14,
+    "properties": 16,
     "events": 0
   },
   "sections": [
@@ -861,6 +861,35 @@
           "description": ""
         },
         {
+          "name": "illumination",
+          "signature": "illumination: SpatialIllumination | null",
+          "signatureTokens": [
+            {
+              "text": "illumination",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialIllumination",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "label",
           "signature": "label: string",
           "signatureTokens": [
@@ -1120,6 +1149,39 @@
           "params": [],
           "returnType": null,
           "description": "Shared camera-independent traversals performed for this root, useful for diagnostics."
+        },
+        {
+          "name": "preparationMetrics",
+          "signature": "preparationMetrics: Readonly<SpatialPreparationMetrics>",
+          "signatureTokens": [
+            {
+              "text": "preparationMetrics",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialPreparationMetrics",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Work performed by the last shared preparation; subsequent unchanged views report zero."
         }
       ],
       "paragraphs": [],

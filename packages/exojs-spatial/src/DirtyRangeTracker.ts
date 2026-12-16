@@ -7,14 +7,12 @@ export class DirtyRangeTracker {
   public readonly blockSize: number;
   public readonly maxRuns: number;
 
-  private _consumptionVersion = 0;
-  private _capacity = 0;
-  private _words = new Uint32Array(0);
-  private _minBlock = Infinity;
-  private _maxBlock = -1;
-  private _fullDirty = false;
-  private readonly _ranges: DirtyRange[];
-  private readonly _result: { ranges: readonly DirtyRange[]; count: number };
+  #consumptionVersion = 0;
+  #words = new Uint32Array(0);
+  #minBlock = Infinity;
+  #maxBlock = -1;
+  #fullDirty = false;
+  readonly #result = { ranges: [{ start: 0, count: 0 }], count: 0 };
 
   public constructor(blockSize = 64, maxRuns = 4) {
     if (!Number.isSafeInteger(blockSize) || blockSize < 1 || !Number.isSafeInteger(maxRuns) || maxRuns < 1) {
@@ -23,198 +21,182 @@ export class DirtyRangeTracker {
 
     this.blockSize = blockSize;
     this.maxRuns = maxRuns;
-    this._ranges = Array.from({ length: maxRuns }, () => ({ start: 0, count: 0 }));
-    this._result = { ranges: this._ranges, count: 0 };
   }
 
   public get consumptionVersion(): number {
-    return this._consumptionVersion;
+    return this.#consumptionVersion;
   }
 
   public get hasDirty(): boolean {
-    return this._fullDirty || this._maxBlock >= this._minBlock;
+    return this.#fullDirty || this.#maxBlock >= this.#minBlock;
   }
 
   public ensureCapacity(slotCount: number): void {
     const blocks = Math.ceil(slotCount / this.blockSize);
     const wordsNeeded = Math.ceil(blocks / 32);
 
-    if (wordsNeeded > this._words.length) {
-      const next = new Uint32Array(Math.max(wordsNeeded, this._words.length * 2, 4));
-      next.set(this._words);
-      this._words = next;
+    if (wordsNeeded > this.#words.length) {
+      const next = new Uint32Array(Math.max(wordsNeeded, this.#words.length * 2, 4));
+      next.set(this.#words);
+      this.#words = next;
     }
-
-    this._capacity = slotCount;
   }
 
   public markAll(slotCount: number): void {
     this.ensureCapacity(slotCount);
-    this._fullDirty = true;
-    this._minBlock = 0;
-    this._maxBlock = Math.max(0, Math.ceil(slotCount / this.blockSize) - 1);
+    this.#fullDirty = true;
+    this.#minBlock = 0;
+    this.#maxBlock = Math.max(0, Math.ceil(slotCount / this.blockSize) - 1);
   }
 
   public markSlot(slot: number): void {
-    if (this._fullDirty) {
+    if (this.#fullDirty) {
       return;
-    }
-
-    if (slot >= this._capacity) {
-      this.ensureCapacity(slot + 1);
     }
 
     const block = Math.floor(slot / this.blockSize);
     const wordIndex = block >>> 5;
-    this._words[wordIndex] = (this._words[wordIndex] ?? 0) | (1 << (block & 31));
 
-    if (block < this._minBlock) {
-      this._minBlock = block;
+    if (wordIndex >= this.#words.length) {
+      this.ensureCapacity(slot + 1);
     }
 
-    if (block > this._maxBlock) {
-      this._maxBlock = block;
+    this.#words[wordIndex] = (this.#words[wordIndex] ?? 0) | (1 << (block & 31));
+
+    if (block < this.#minBlock) {
+      this.#minBlock = block;
+    }
+
+    if (block > this.#maxBlock) {
+      this.#maxBlock = block;
     }
   }
 
   public markRange(startSlot: number, count: number): void {
-    if (count <= 0 || this._fullDirty) {
+    if (count <= 0 || this.#fullDirty) {
       return;
     }
 
     const endSlot = startSlot + count - 1;
 
-    if (endSlot >= this._capacity) {
-      this.ensureCapacity(endSlot + 1);
-    }
-
     const firstBlock = Math.floor(startSlot / this.blockSize);
     const lastBlock = Math.floor(endSlot / this.blockSize);
 
+    if (lastBlock >>> 5 >= this.#words.length) {
+      this.ensureCapacity(endSlot + 1);
+    }
+
     for (let block = firstBlock; block <= lastBlock; block++) {
       const wordIndex = block >>> 5;
-      this._words[wordIndex] = (this._words[wordIndex] ?? 0) | (1 << (block & 31));
+      this.#words[wordIndex] = (this.#words[wordIndex] ?? 0) | (1 << (block & 31));
     }
 
-    if (firstBlock < this._minBlock) {
-      this._minBlock = firstBlock;
+    if (firstBlock < this.#minBlock) {
+      this.#minBlock = firstBlock;
     }
 
-    if (lastBlock > this._maxBlock) {
-      this._maxBlock = lastBlock;
+    if (lastBlock > this.#maxBlock) {
+      this.#maxBlock = lastBlock;
     }
   }
 
-  /**
-   * Collect coalesced dirty slot ranges into reusable internal structs and reset dirty bits.
-   * Returns the number of valid entries written into `outRanges`.
-   */
+  /** Collect all dirty slots, using one covering span when the run limit is exceeded. */
   public consume(activeSlotCount: number): { readonly ranges: readonly DirtyRange[]; readonly count: number } {
+    return this.consumeNext(activeSlotCount, -1);
+  }
+
+  /**
+   * Consume at most maxRuns ranges, leaving any remainder dirty for the next call.
+   * Includes at most maxGap clean slots between runs; negative maxGap retains the covering-span fallback.
+   * Storage grows only to consumed demand and is reused on subsequent calls.
+   */
+  public consumeNext(activeSlotCount: number, maxGap: number): { readonly ranges: readonly DirtyRange[]; readonly count: number } {
+    const result = this.#result;
+    const ranges = result.ranges;
+    result.count = 0;
+
     if (activeSlotCount <= 0 || !this.hasDirty) {
       this.clear();
 
-      this._result.count = 0;
-
-      return this._result;
+      return result;
     }
 
-    if (this._fullDirty) {
-      this._ranges[0]!.start = 0;
-      this._ranges[0]!.count = activeSlotCount;
+    if (this.#fullDirty) {
+      ranges[0]!.start = 0;
+      ranges[0]!.count = activeSlotCount;
       this.clear();
+      result.count = 1;
 
-      this._result.count = 1;
-
-      return this._result;
+      return result;
     }
 
-    const maxValidBlock = Math.min(this._maxBlock, Math.ceil(activeSlotCount / this.blockSize) - 1);
+    const maxValidBlock = Math.min(this.#maxBlock, Math.ceil(activeSlotCount / this.blockSize) - 1);
     let runCount = 0;
-    let inRun = false;
-    let runStartBlock = 0;
+    let runStart = -1;
+    let previous: DirtyRange | undefined;
 
-    for (let block = this._minBlock; block <= maxValidBlock; block++) {
-      const word = this._words[block >>> 5] ?? 0;
-      const bit = (word >>> (block & 31)) & 1;
+    // A final zero bit closes the last run through the same path as interior runs.
+    for (let block = this.#minBlock; block <= maxValidBlock + 1; block++) {
+      const word = block <= maxValidBlock ? (this.#words[block >>> 5] ?? 0) : 0;
 
-      if (bit === 1) {
-        if (!inRun) {
-          inRun = true;
-          runStartBlock = block;
+      if ((word & (1 << (block & 31))) !== 0) {
+        if (runStart < 0) {
+          runStart = block;
         }
-      } else if (inRun) {
-        inRun = false;
+      } else if (runStart >= 0) {
+        const start = runStart * this.blockSize;
+        const end = Math.min(block * this.blockSize, activeSlotCount);
 
-        if (runCount < this.maxRuns) {
-          const start = runStartBlock * this.blockSize;
-          const end = Math.min(block * this.blockSize, activeSlotCount);
-          this._ranges[runCount]!.start = start;
-          this._ranges[runCount]!.count = end - start;
+        if (previous !== undefined && start - previous.start - previous.count <= maxGap) {
+          previous.count = end - previous.start;
+        } else if (runCount < this.maxRuns) {
+          previous = ranges[runCount] ??= { start: 0, count: 0 };
           runCount++;
+          previous.start = start;
+          previous.count = end - start;
         } else {
-          // Collapse scattered updates into one covering span.
-          const firstStart = this._minBlock * this.blockSize;
-          const lastEnd = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount);
-          this._ranges[0]!.start = firstStart;
-          this._ranges[0]!.count = lastEnd - firstStart;
-          this.clear();
+          if (maxGap >= 0) {
+            // Retain the unreturned run, including bits sharing the last consumed word.
+            const nextWord = runStart >>> 5;
+            this.#words.fill(0, this.#minBlock >>> 5, nextWord);
+            this.#words[nextWord] = this.#words[nextWord]! & (-1 << (runStart & 31));
+            this.#minBlock = runStart;
+            this.#consumptionVersion++;
+          } else {
+            ranges[0]!.start = this.#minBlock * this.blockSize;
+            ranges[0]!.count = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount) - ranges[0]!.start;
+            runCount = 1;
+            this.clear();
+          }
 
-          this._result.count = 1;
+          result.count = runCount;
 
-          return this._result;
+          return result;
         }
+
+        runStart = -1;
       }
 
-      if (word === 0) {
-        // Fine-grained sparse edits can be far apart. Skip the rest of an empty
-        // bitmap word after closing any preceding run, without scanning slots.
-        block += 31 - (block & 31);
-      }
-    }
-
-    if (inRun) {
-      if (runCount < this.maxRuns) {
-        const start = runStartBlock * this.blockSize;
-        const end = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount);
-        this._ranges[runCount]!.start = start;
-        this._ranges[runCount]!.count = end - start;
-        runCount++;
-      } else {
-        const firstStart = this._minBlock * this.blockSize;
-        const lastEnd = Math.min((maxValidBlock + 1) * this.blockSize, activeSlotCount);
-        this._ranges[0]!.start = firstStart;
-        this._ranges[0]!.count = lastEnd - firstStart;
-        this.clear();
-
-        this._result.count = 1;
-
-        return this._result;
+      if (block < maxValidBlock && (word === 0 || word === 0xffffffff)) {
+        // Skip uniform words after handling their first bit, without crossing the sentinel.
+        block = Math.min(maxValidBlock, block + 31 - (block & 31));
       }
     }
 
     this.clear();
+    result.count = runCount;
 
-    this._result.count = runCount;
-
-    return this._result;
+    return result;
   }
 
   public clear(): void {
     if (this.hasDirty) {
-      this._consumptionVersion++;
+      this.#consumptionVersion++;
+      this.#words.fill(0, this.#minBlock >>> 5, this.#fullDirty ? this.#words.length : (this.#maxBlock >>> 5) + 1);
     }
 
-    if (this._maxBlock >= this._minBlock && !this._fullDirty) {
-      const firstWord = this._minBlock >>> 5;
-      const lastWord = this._maxBlock >>> 5;
-
-      this._words.fill(0, firstWord, lastWord + 1);
-    } else if (this._fullDirty) {
-      this._words.fill(0);
-    }
-
-    this._minBlock = Infinity;
-    this._maxBlock = -1;
-    this._fullDirty = false;
+    this.#minBlock = Infinity;
+    this.#maxBlock = -1;
+    this.#fullDirty = false;
   }
 }

@@ -168,6 +168,7 @@ exports[`root index type-level export inventory > all exported symbols with kind
   "BaseVoiceInit: interface",
   "BehaviorComponent: class",
   "BinaryAsset: class",
+  "BinaryAssetOptions: interface",
   "BinaryAssetType: class",
   "BindableSource: type alias",
   "BindingConflict: interface",

@@ -1,0 +1,69 @@
+{
+  "title": "EffectAttachmentTarget3D",
+  "description": "",
+  "symbol": "EffectAttachmentTarget3D",
+  "kind": "type",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { EffectAttachmentTarget3D } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "EffectAttachmentTarget3D",
+          "signature": "EffectAttachmentSource3D | Node3D",
+          "signatureTokens": [
+            {
+              "text": "EffectAttachmentSource3D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Node3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/composition/SpatialEffectAttachment.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/SpatialEffectAttachment.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/composition/SpatialEffectAttachment.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/SpatialEffectAttachment.ts"
+}

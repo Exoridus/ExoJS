@@ -1,9 +1,9 @@
 import { Color, RenderTexture, Signal, Texture, TextureRegion } from '@codexo/exojs';
-import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 
 import { dispatchResourceSignal } from './resourceSignals';
 import { SpatialShader } from './SpatialShader';
-import { InstanceFlag, type SpatialCullMode, type TransparencyMode } from './spatialTypes';
+import { observeSpatialTexture, type SpatialTextureObservation } from './spatialTextureObserver';
+import { InstanceFlag, type SpatialCullMode, type SpatialTextureBindingSet, type TransparencyMode } from './spatialTypes';
 import { refreshSpatialRegion } from './textureRegions';
 
 export interface SpatialMaterialOptions {
@@ -26,14 +26,14 @@ let nextMaterialId = 1;
 /** Shared spatial material. Color is authored in sRGB; shading and output are linear premultiplied RGBA. */
 export class Material3D {
   public readonly id = nextMaterialId++;
-  public readonly onChanged = new Signal();
-  public readonly onDestroy = new Signal();
+  public readonly onChanged = Signal._createIndexed();
+  public readonly onDestroy = Signal._createIndexed();
 
   private readonly _color = new Color(0xffffff);
   private _texture: Texture | RenderTexture | null = null;
   private _region: TextureRegion | null = null;
   private _regionSource: TextureRegion | null = null;
-  private _releaseTexture: (() => void) | null = null;
+  private _textureObservation: SpatialTextureObservation | null = null;
   private _releaseShader: (() => void) | null = null;
   private _transparency: TransparencyMode;
   private _cullMode: SpatialCullMode;
@@ -79,6 +79,12 @@ export class Material3D {
     this._shader = value;
     this._releaseShader = value?.onDestroy.subscribe(() => this.invalidateCache()) ?? null;
     this.invalidateCache();
+  }
+
+  /** Optional fixed texture table for a shader-backed material; entries remain caller-owned. */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Subclasses override this accessor to prepare borrowed texture bindings lazily.
+  public get textureBindings(): SpatialTextureBindingSet | null {
+    return null;
   }
 
   /** Offset/scale applied inside the selected texture region; negative scale mirrors it. */
@@ -169,16 +175,21 @@ export class Material3D {
     const regionSource = value instanceof TextureRegion ? value : null;
     const region = regionSource === null ? null : refreshSpatialRegion(regionSource);
 
-    this._releaseTexture?.();
+    this._textureObservation?.release();
     this._regionSource = regionSource;
     this._region = region;
     this._texture = source;
-    this._releaseTexture = this._texture instanceof Texture ? observeTextureChanges(this, this._texture) : null;
+    this._textureObservation = this._texture === null ? null : observeSpatialTexture(this, this._texture);
     this.invalidateCache();
   }
 
   public get sampleTexture(): Texture | RenderTexture {
     return this._texture ?? Texture.white;
+  }
+
+  /** Native sampler destruction is visible before the resource's callbacks finish. @internal */
+  public get _textureDestroyed(): boolean {
+    return this._textureObservation?.destroyed ?? false;
   }
 
   public get region(): TextureRegion | null {
@@ -312,8 +323,8 @@ export class Material3D {
     }
 
     this._destroyed = true;
-    this._releaseTexture?.();
-    this._releaseTexture = null;
+    this._textureObservation?.release();
+    this._textureObservation = null;
     this._releaseShader?.();
     this._releaseShader = null;
 

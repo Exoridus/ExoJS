@@ -169,6 +169,18 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
     expect(failures).toEqual([]);
     expect(droppedFrames).toBe(0);
     expect(coverage.every(value => value === 1)).toBe(true);
+    expect(trace[0]).toMatchObject({ sequence: 0, discontinuity: true });
+
+    for (let index = 1; index < trace.length; index++) {
+      const prior = trace[index - 1]!;
+      expect(trace[index]).toMatchObject({
+        epoch: prior.epoch,
+        sequence: prior.sequence + 1,
+        startFrame: prior.startFrame + prior.frames,
+        discontinuity: false,
+      });
+    }
+
     expect(actualOnset).toBe(prefixFrames);
     expect(actualEnd).toBe(expectedEnd);
     expect(maximumError).toBeLessThan(0.000001);

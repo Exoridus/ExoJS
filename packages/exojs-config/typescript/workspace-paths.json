@@ -32,7 +32,14 @@
       "@codexo/exojs-aseprite/binary": ["../../exojs-aseprite/src/binary.ts"],
       "@codexo/exojs-aseprite/formats": ["../../exojs-aseprite/src/formats.ts"],
       "@codexo/exojs-ldtk/formats": ["../../exojs-ldtk/src/formats.ts"],
-      "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"]
+      "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"],
+      "@codexo/exojs/spatial/gpu": ["../../exojs-spatial/src/gpu.ts"],
+      "@codexo/exojs/spatial/gltf": ["../../exojs-spatial/src/gltf/index.ts"],
+      "@codexo/exojs/spatial/pbr": ["../../exojs-spatial/src/pbr/index.ts"],
+      "@codexo/exojs/spatial/animation": ["../../exojs-spatial/src/animation/index.ts"],
+      "@codexo/exojs/spatial/gltf/formats": ["../../../packages/exojs-spatial/src/gltf/formats.ts"],
+      "@codexo/exojs/spatial/lighting": ["../../exojs-spatial/src/lighting/index.ts"],
+      "@examples/runtime": ["../../../examples/shared/runtime.ts"]
     }
   }
 }

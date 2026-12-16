@@ -1,10 +1,10 @@
-/** Canonical production spatial and independent 2D-baseline qualification. No releases or GPU waits inside measured frames. */
+/** Matched native spatial/2D and independent renderer qualification. No GPU waits inside measured frames. */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { cpus, platform, release, totalmem } from 'node:os';
+import { cpus, freemem, loadavg, platform, release, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -13,6 +13,7 @@ import { buildSync, type Metafile } from 'esbuild';
 import { chromium } from 'playwright';
 
 import { getVfxLaunchArgs, verifyVfxAdapter } from '../vfx-performance-report.ts';
+import { planArms, type QualificationArm, unchangedSpatialWorld } from './campaign.ts';
 import { compareCells, summarizeComparisons } from './comparisons.ts';
 import {
   assertNoUncapturedGpuErrors,
@@ -24,12 +25,15 @@ import {
   SPATIAL_SCENARIOS,
   summarizeFrames,
 } from './contracts.ts';
+import { summarizeCpuProfile } from './cpu-profile.ts';
+import type { CpuFrameInterval } from './frame-profile.ts';
 
 const repository = resolve(import.meta.dirname, '../../..');
 const { values } = parseArgs({
   options: {
     candidate: { type: 'string', default: repository },
     baseline: { type: 'string' },
+    'previous-candidate': { type: 'string' },
     output: { type: 'string' },
     backends: { type: 'string', default: 'webgl2,webgpu' },
     scenarios: { type: 'string', default: SPATIAL_SCENARIOS.join(',') },
@@ -43,6 +47,7 @@ const { values } = parseArgs({
     'expect-adapter': { type: 'string', default: 'RTX 5070 Ti' },
     'executable-path': { type: 'string' },
     'three-module': { type: 'string' },
+    visibility: { type: 'string', default: 'auto' },
     software: { type: 'boolean', default: false },
     'software-vulkan': { type: 'boolean', default: false },
     source: { type: 'boolean', default: false },
@@ -51,6 +56,7 @@ const { values } = parseArgs({
     'gpu-timing': { type: 'boolean', default: true },
     'disable-gpu-timing': { type: 'boolean', default: false },
     'allocation-profile': { type: 'boolean', default: false },
+    'cpu-profile': { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
 });
@@ -60,7 +66,8 @@ if (values.help) {
 node --import tsx scripts/qualification/spatial/run.ts [options]
 
 --candidate <checkout>        Production candidate (default this checkout)
---baseline <checkout>         Independent built baseline; adds its identical 2D cells
+--baseline <checkout>         Independent built baseline; adds matched spatial and 2D cells
+--previous-candidate <path>   Independent earlier candidate; adds a third native arm
 --scenarios <comma-list|all>  ${[...SPATIAL_SCENARIOS, ...CORE2D_SCENARIOS].join(',')}
 --counts 1000,10000 --width 960 --height 600 --repeats 3 --warmup 60 --frames 180
 --backends webgl2,webgpu --expect-adapter "RTX 5070 Ti"
@@ -68,10 +75,18 @@ node --import tsx scripts/qualification/spatial/run.ts [options]
 --software-vulkan            Software Vulkan canvas recipe for WebGPU
 --source --allow-dirty        Source diagnostic only; requires --software
 --three-module <module>       Optional pinned Three.js reference, WebGL2 only
+--visibility auto|cpu|gpu     Requested explicit-population strategy; baseline capability is recorded
 --disable-gpu-timing          Diagnostic isolation; report unavailable GPU samples
 --allocation-profile         Separate CDP sampled allocation run (timing perturbed)
+--cpu-profile                Separate CDP sampled CPU profile (timing perturbed)
 --output <new directory>      Preserve raw samples, browser errors, PNGs, bundles/maps
 --executable-path <chromium> --headless --timeout-ms 180000
+
+Retained hierarchy diagnostics include graph-full-dynamic, hierarchy-static,
+hierarchy-sparse (1% of 128-leaf parents), hierarchy-deep (64 ancestors), and
+hierarchy-deep-static. multi-view-shadows renders two cameras with one light.
+Run --counts 100000 separately for large-population diagnostics; instanced cells
+preallocate that capacity, while graph cells construct the recorded node hierarchy.
 
 Physical mode requires fresh distributions and clean checkouts. Actual adapter labels,
 source identities, compiled/served hashes and failures are recorded. No failed check
@@ -100,7 +115,10 @@ const git = (root: string, args: string[]): string => execFileSync('git', args, 
 const message = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
 const candidate = realpathSync(values.candidate);
 const baseline = values.baseline === undefined ? null : realpathSync(values.baseline);
+const previous = values['previous-candidate'] === undefined ? null : realpathSync(values['previous-candidate']);
 assert(candidate !== baseline, 'Baseline and candidate must be independent checkouts.');
+assert(previous === null || (previous !== candidate && previous !== baseline), 'The previous candidate must be an independent checkout.');
+assert(!(values['cpu-profile'] && values['allocation-profile']), 'Run CPU and allocation sampling separately.');
 assert(
   values.software || (!values.source && !values['allow-dirty'] && !values['software-vulkan']),
   'Diagnostic source/dirty/software flags require --software.',
@@ -108,6 +126,8 @@ assert(
 const allScenarios = [...SPATIAL_SCENARIOS, ...CORE2D_SCENARIOS] as const;
 const scenarios = values.scenarios === 'all' ? [...allScenarios] : select(values.scenarios, allScenarios, 'scenarios');
 const backends = select(values.backends, ['webgl2', 'webgpu'] as const, 'backends');
+const visibility = select(values.visibility, ['auto', 'cpu', 'gpu'] as const, 'visibility');
+assert(visibility.length === 1, 'Select one visibility strategy per capture.');
 const counts = values.counts.split(',').map(value => integer(value, 'count', 1, 1_000_000));
 assert(new Set(counts).size === counts.length, 'Duplicate counts.');
 const repeats = integer(values.repeats, 'repeats', 1, 20);
@@ -122,12 +142,10 @@ const output = resolve(
 assert(!existsSync(output), 'Evidence output already exists. Choose a new directory to preserve every attempt.');
 mkdirSync(output, { recursive: true });
 
-type Arm = 'baseline' | 'candidate' | 'three-idiomatic' | 'three-ranges';
-const matchedScenarios = ['static', 'camera', 'sparse', 'full-dynamic'];
 const threeModule = values['three-module'] === undefined ? null : realpathSync(values['three-module']);
 
 interface Cell {
-  readonly arm: Arm;
+  readonly arm: QualificationArm;
   readonly backend: QualificationBackend;
   readonly scenario: QualificationScenario;
   readonly count: number;
@@ -142,12 +160,21 @@ interface Cell {
   readonly pageErrors: string[];
   readonly consoleErrors: string[];
   allocationProfile: string | null;
+  cpuProfile: string | null;
+  cpuProfileSummary: string | null;
+  cpuProfileClock: { navigationStartUs: number; timestampUs: number; pageNowMs: number } | null;
+  readonly hostActivityBefore: { loadAverage: number[]; freeMemory: number };
+  hostActivityAfter: { loadAverage: number[]; freeMemory: number } | null;
 }
 const cells: Cell[] = [];
 const bundles = new Map<string, Uint8Array>();
 const bundleInfo: Array<{ arm: string; kind: string; sha256: string; bytes: number; metafile: Metafile }> = [];
+const harnessFiles = readdirSync(import.meta.dirname)
+  .filter(file => file.endsWith('.ts'))
+  .sort()
+  .map(path => ({ path, sha256: hash(readFileSync(join(import.meta.dirname, path))) }));
 const report: Record<string, unknown> = {
-  schema: 1,
+  schema: 2,
   startedAt: new Date().toISOString(),
   status: 'running',
   settings: values,
@@ -155,7 +182,10 @@ const report: Record<string, unknown> = {
   measurementMode: values.source ? 'production-source-diagnostic' : 'production-distribution',
   qualificationClass: values.software ? 'software-diagnostic' : 'physical-adapter-required',
   timingPerturbedByAllocationSampling: values['allocation-profile'],
+  timingPerturbedByCpuSampling: values['cpu-profile'],
+  cpuSamplingIntervalUs: values['cpu-profile'] ? 100 : null,
   runnerSha256: hash(readFileSync(import.meta.filename)),
+  harness: { sha256: hash(JSON.stringify(harnessFiles)), files: harnessFiles },
   host: { platform: platform(), release: release(), cpus: cpus().map(cpu => cpu.model), totalMemory: totalmem(), node: process.version },
   cells,
   bundles: bundleInfo,
@@ -194,13 +224,15 @@ const provenance = (root: string): Record<string, unknown> => {
   };
 };
 
-const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'core' | 'spatial'): void => {
+const compile = (root: string, arm: 'baseline' | 'previous' | 'candidate', kind: 'core' | 'spatial'): void => {
   const entry = join(import.meta.dirname, kind === 'core' ? 'core2d-browser.ts' : 'spatial-browser.ts');
   const source = values.source;
+  const gpuEntry = join(root, source ? 'packages/exojs-spatial/src/gpu.ts' : 'dist/esm/spatial/gpu.js');
   const alias: Record<string, string> = {
     '@codexo/exojs': join(root, source ? 'src/index.ts' : 'dist/esm/index.js'),
     '@codexo/exojs/renderer-sdk': join(root, source ? 'src/renderer-sdk.ts' : 'dist/esm/renderer-sdk.js'),
     '@codexo/exojs/spatial': join(root, source ? 'packages/exojs-spatial/src/index.ts' : 'dist/esm/spatial/index.js'),
+    '@codexo/exojs/spatial/gpu': existsSync(gpuEntry) ? gpuEntry : join(import.meta.dirname, 'gpu-unavailable.ts'),
     '@codexo/exojs/physics': join(root, source ? 'packages/exojs-physics/src/index.ts' : 'dist/esm/physics/index.js'),
     '@codexo/exojs/vfx': join(root, source ? 'packages/exojs-vfx/src/index.ts' : 'dist/esm/vfx/index.js'),
     '@codexo/exojs/particles': join(root, source ? 'packages/exojs-particles/src/index.ts' : 'dist/esm/particles/index.js'),
@@ -222,7 +254,10 @@ const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'core' | 'sp
     conditions: source
       ? ['@codexo/exojs-source', '@codexo/exojs-spatial-source', '@codexo/exojs-particles-source', '@codexo/exojs-vfx-source']
       : [],
-    define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
+    define: {
+      ...createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
+      __EXO_SPATIAL_CPU_PROFILE__: String(values['cpu-profile']),
+    },
     loader: { '.vert': 'text', '.frag': 'text', '.wgsl': 'text' },
     logLevel: 'silent',
   });
@@ -280,6 +315,7 @@ const compileThree = (): void => {
       write: false,
       metafile: true,
       sourcemap: 'external',
+      define: { __EXO_SPATIAL_CPU_PROFILE__: String(values['cpu-profile']) },
       logLevel: 'silent',
     });
 
@@ -344,12 +380,12 @@ const validate = (cell: Cell): void => {
     assert(Number.isFinite(sample.cpuFrameMs) && sample.cpuFrameMs >= 0, 'Invalid CPU frame duration.');
     assert(sample.downloadBytes === 0, 'Steady-state benchmark unexpectedly performed a GPU readback.');
 
-    if (cell.arm === 'candidate' && ['static', 'camera', 'graph-static', 'multi-view'].includes(cell.scenario)) {
+    if (!cell.arm.startsWith('three-') && unchangedSpatialWorld(cell.scenario)) {
       assert(sample.spatial?.instanceUploadedBytes === 0, 'Unchanged spatial world transforms were uploaded after warmup.');
     }
   }
 
-  if (cell.arm === 'candidate' && ['static', 'camera', 'graph-static', 'multi-view'].includes(cell.scenario)) {
+  if (!cell.arm.startsWith('three-') && unchangedSpatialWorld(cell.scenario)) {
     assert(
       new Set(observed.samples.map(value => value.preparationCount)).size === 1,
       'An unchanged world was re-prepared during measurement.',
@@ -380,16 +416,32 @@ try {
     report['baseline'] = provenance(baseline);
   }
 
+  if (previous !== null) {
+    report['previousCandidate'] = provenance(previous);
+  }
+
   if (scenarios.some(scenario => scenario.startsWith('2d-'))) {
     compile(candidate, 'candidate', 'core');
 
     if (baseline !== null) {
       compile(baseline, 'baseline', 'core');
     }
+
+    if (previous !== null) {
+      compile(previous, 'previous', 'core');
+    }
   }
 
   if (scenarios.some(scenario => !scenario.startsWith('2d-'))) {
     compile(candidate, 'candidate', 'spatial');
+
+    if (baseline !== null) {
+      compile(baseline, 'baseline', 'spatial');
+    }
+
+    if (previous !== null) {
+      compile(previous, 'previous', 'spatial');
+    }
   }
 
   if (threeModule !== null) {
@@ -425,18 +477,14 @@ try {
 
         for (const scenario of rotated) {
           for (const count of counts) {
-            const matched = backend === 'webgl2' && threeModule !== null && matchedScenarios.includes(scenario);
-            let arms: Arm[] =
-              scenario.startsWith('2d-') && baseline !== null
-                ? repeat % 2 === 1
-                  ? ['baseline', 'candidate']
-                  : ['candidate', 'baseline']
-                : ['candidate'];
-
-            if (matched) {
-              const referenceArms: Arm[] = ['candidate', 'three-idiomatic', 'three-ranges'];
-              arms = referenceArms.slice((repeat - 1) % 3).concat(referenceArms.slice(0, (repeat - 1) % 3));
-            }
+            const { arms, threeComparison } = planArms(
+              backend,
+              scenario,
+              repeat,
+              baseline !== null,
+              threeModule !== null,
+              previous !== null,
+            );
 
             for (const arm of arms) {
               const cell: Cell = {
@@ -455,6 +503,11 @@ try {
                 pageErrors: [],
                 consoleErrors: [],
                 allocationProfile: null,
+                cpuProfile: null,
+                cpuProfileSummary: null,
+                cpuProfileClock: null,
+                hostActivityBefore: { loadAverage: loadavg(), freeMemory: freemem() },
+                hostActivityAfter: null,
               };
               cells.push(cell);
               save();
@@ -467,15 +520,22 @@ try {
                   cell.consoleErrors.push(item.text());
                 }
               });
-              const cdp = values['allocation-profile'] ? await context.newCDPSession(page) : null;
+              const cdp = values['allocation-profile'] || values['cpu-profile'] ? await context.newCDPSession(page) : null;
 
               try {
-                if (cdp !== null) {
+                if (cdp !== null && values['allocation-profile']) {
                   await cdp.send('HeapProfiler.startSampling', {
                     samplingInterval: 32768,
                     includeObjectsCollectedByMajorGC: true,
                     includeObjectsCollectedByMinorGC: true,
                   });
+                }
+
+                if (cdp !== null && values['cpu-profile']) {
+                  await cdp.send('Performance.enable');
+                  await cdp.send('Profiler.enable');
+                  await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
+                  await cdp.send('Profiler.start');
                 }
 
                 const config: BrowserSettings = {
@@ -487,8 +547,9 @@ try {
                   warmup,
                   frames,
                   gpuTiming: values['gpu-timing'] && !values['disable-gpu-timing'],
-                  comparison: matched,
+                  comparison: threeComparison,
                   referenceMode: arm === 'three-ranges' ? 'ranges' : 'idiomatic',
+                  visibility: visibility[0],
                 };
                 await page.addInitScript({ content: `window.__EXO_SPATIAL_SETTINGS__=${JSON.stringify(config)};` });
                 const servedBundle = arm.startsWith('three-')
@@ -518,7 +579,7 @@ try {
                   )
                   .catch(() => null);
               } finally {
-                if (cdp !== null) {
+                if (cdp !== null && values['allocation-profile']) {
                   try {
                     const profile = await cdp.send('HeapProfiler.stopSampling');
                     cell.allocationProfile = `${id}.allocation.json`;
@@ -529,6 +590,55 @@ try {
                   }
                 }
 
+                if (cdp !== null && values['cpu-profile']) {
+                  try {
+                    const { metrics } = await cdp.send('Performance.getMetrics');
+                    const navigationStart = metrics.find(metric => metric.name === 'NavigationStart')?.value;
+                    const timestamp = metrics.find(metric => metric.name === 'Timestamp')?.value;
+                    assert(navigationStart !== undefined && timestamp !== undefined, 'CPU profile monotonic clock metadata is missing.');
+                    cell.cpuProfileClock = {
+                      navigationStartUs: navigationStart * 1e6,
+                      timestampUs: timestamp * 1e6,
+                      pageNowMs: await page.evaluate(() => performance.now()),
+                    };
+                    const { profile } = await cdp.send('Profiler.stop');
+                    cell.cpuProfile = `${id}.cpuprofile`;
+                    writeFileSync(join(output, cell.cpuProfile), JSON.stringify(profile));
+                    const measured = cell.observation?.metadata['cpuProfileFrames'] as CpuFrameInterval[] | undefined;
+                    assert(Array.isArray(measured) && measured.length === frames, 'CPU profile measured frame windows are incomplete.');
+                    const windows = measured.map(frame => ({ startMs: frame.startMs, endMs: frame.observationMs ?? frame.endMs }));
+                    const phases = [...new Set(measured.flatMap(frame => frame.phases.map(phase => phase.name)))];
+                    const summary = {
+                      boundary: cell.observation?.metadata['cpuProfileBoundary'],
+                      samplingIntervalUs: 100,
+                      timingPerturbed: true,
+                      frames: measured.length,
+                      completeCapture: summarizeCpuProfile(profile),
+                      measuredFrames: summarizeCpuProfile(profile, windows, cell.cpuProfileClock.navigationStartUs),
+                      phases: Object.fromEntries(
+                        phases.map(name => [
+                          name,
+                          summarizeCpuProfile(
+                            profile,
+                            measured.flatMap(frame => frame.phases.filter(phase => phase.name === name)),
+                            cell.cpuProfileClock!.navigationStartUs,
+                          ),
+                        ]),
+                      ),
+                    };
+                    cell.cpuProfileSummary = `${id}.cpu-summary.json`;
+                    writeFileSync(join(output, cell.cpuProfileSummary), JSON.stringify(summary, null, 2));
+                    assert(
+                      summary.completeCapture.clock.status !== 'unreliable',
+                      'CPU profile clock regression exceeds diagnostic tolerance.',
+                    );
+                  } catch (error) {
+                    cell.error = `${cell.error ?? ''} CPU sampling: ${message(error)}`;
+                    cell.status = 'failed';
+                  }
+                }
+
+                cell.hostActivityAfter = { loadAverage: loadavg(), freeMemory: freemem() };
                 await context.close();
                 save();
                 console.log(`${cell.status}: ${id}${cell.error === null ? '' : ` — ${cell.error}`}`);

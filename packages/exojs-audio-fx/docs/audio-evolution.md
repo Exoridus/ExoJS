@@ -1,6 +1,6 @@
 # Live audio, pitch and musical interaction
 
-Use the engine's shared audio graph to bring an input into a scene, inspect samples or pitch, and compare a performance with an authored chart. The input and recording APIs live in `@codexo/exojs`. Capture, analysis and musical comparison are available from `@codexo/exojs/audio-fx`. A scene can adopt any one of them independently. This document retains the earlier pitch and input evidence; the post-v0.22 musical implementation adds [direct musical timelines](musical-sequence.md), [native musical assets and MIDI](musical-assets.md), [sample instruments](sample-instruments.md), and [measured beat intelligence](beat-intelligence-research.md).
+Use the engine's shared audio graph to bring an input into a scene, inspect samples or pitch, and compare a performance with an authored chart. The input and recording APIs live in `@codexo/exojs`. Capture, analysis and musical comparison are available from `@codexo/exojs/audio-fx`. A scene can adopt any one of them independently. The musical implementation includes [direct musical timelines](musical-sequence.md), [native musical assets and MIDI](musical-assets.md), [sample instruments](sample-instruments.md), and [beat maps and timing intelligence](beat-maps.md).
 
 ## Scope and remaining boundaries
 

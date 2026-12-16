@@ -173,17 +173,6 @@ interface ManagedTextureState {
   accountedBytes: number;
   sharedBitmap?: SharedWebGlBitmap;
   sampler?: WebGLSampler;
-  /**
-   * Reusable packing buffer for a partial `DataTexture` upload (see
-   * `_syncTexture`'s partial branch), sized to the largest region packed so
-   * far and never shrunk. Kept per-texture (not a shared backend scratch) so
-   * concurrently-tracked `DataTexture`s (e.g. the transform + tint pair, each
-   * syncing every flush of a barrier-heavy scene) never race over one buffer.
-   * `null` until the first partial upload; the array kind narrows to the
-   * texture's own buffer kind (`Float32Array` for `rgba32f`/`r32f`, `Uint8Array`
-   * for `rgba8`/`r8`) and never changes for a given texture instance.
-   */
-  partialUploadScratch: Float32Array | Uint8Array | null;
 }
 
 interface SharedWebGlBitmap {
@@ -324,20 +313,6 @@ interface RetainedCaptureFrame {
 const renderTargetTextureSyncUnit = 17;
 
 /**
- * Row length (in channels) from which packing a rectangular texture region
- * switches from a plain element loop to `set(subarray(...))`.
- *
- * `set` copies natively but needs a view per row, and below roughly this length
- * the call overhead outweighs the copy: measured per pack, 8x8 rows 74 ns
- * (loop) vs 421 ns (set) and 32x32 rows 1.20 us vs 1.66 us, flipping at 48-64
- * to 4.5 us vs 3.9 us at 64x64 and 10.5 us vs 6.0 us at 96x96. Glyph-atlas
- * updates - the only rectangular region the engine itself produces - sit on the
- * small side, where the loop is both faster AND allocation-free (a 32x32 pack
- * allocated 3.3 KB of row views).
- */
-const nativeRowCopyThreshold = 48;
-
-/**
  * WebGL 2.0 implementation of {@link RenderBackend}. Manages the GL
  * context, texture and framebuffer caches keyed by user-side
  * {@link Texture}/{@link RenderTexture} identity, the active VAO, shader
@@ -367,6 +342,8 @@ export class WebGl2Backend implements RenderBackend {
    * {@link RenderError} throws from `flush()` - but the signal satisfies the
    * backend interface and gives custom passes a stable reporting surface.
    */
+  /** @internal Notifies attached extensions before context resources are torn down. */
+  public readonly _onDestroy = new Signal();
   public readonly onRenderError = new Signal<[RenderError]>();
 
   private readonly _context: WebGL2RenderingContext;
@@ -2702,9 +2679,12 @@ export class WebGl2Backend implements RenderBackend {
     if (owned instanceof WebGl2RetainedGroupResources && this._retainedBundles.has(owned)) {
       bundle = owned;
     } else {
-      // No bundle yet, or one owned by a different backend instance (backend
-      // switch): start fresh. The stale bundle stays owned by its backend and
-      // is released by that backend's destroy().
+      // No bundle yet, or one owned by a different backend (the group moved to
+      // another Application): only this set could ever reuse it, so release it
+      // now instead of leaving its GPU memory with the previous backend until
+      // that backend is destroyed. Destroying bumps its generation, which
+      // invalidates any outer recording that still references it.
+      owned?.destroy?.();
       bundle = new WebGl2RetainedGroupResources(destroyed => this._retainedBundles.delete(destroyed));
       this._retainedBundles.add(bundle);
       set.ownedBundle = bundle;
@@ -2961,7 +2941,12 @@ export class WebGl2Backend implements RenderBackend {
 
       const payload = instruction.payload as WebGl2RetainedBatchPayload | null;
 
-      if (payload === null || typeof payload !== 'object' || !(payload.bundle instanceof WebGl2RetainedGroupResources)) {
+      if (
+        payload === null ||
+        typeof payload !== 'object' ||
+        !(payload.bundle instanceof WebGl2RetainedGroupResources) ||
+        !this._retainedBundles.has(payload.bundle)
+      ) {
         return false;
       }
 
@@ -3022,6 +3007,11 @@ export class WebGl2Backend implements RenderBackend {
     }
   }
 
+  /** @internal */
+  public get _isDestroyed(): boolean {
+    return this._destroyed;
+  }
+
   public destroy(): void {
     if (this._destroyed) {
       return;
@@ -3030,6 +3020,12 @@ export class WebGl2Backend implements RenderBackend {
     this._destroyed = true;
 
     try {
+      try {
+        this._onDestroy.dispatchIsolated(() => undefined);
+      } finally {
+        this._onDestroy.destroy();
+      }
+
       this._disposeContextResources();
     } finally {
       // Always request a terminal loss, even when resource cleanup failed.
@@ -3601,7 +3597,6 @@ export class WebGl2Backend implements RenderBackend {
       width: 0,
       height: 0,
       accountedBytes: 0,
-      partialUploadScratch: null,
     };
   }
 
@@ -4227,34 +4222,6 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   /**
-   * Return the packing scratch for `state`, at least `length` elements long
-   * (grown on demand, never shrunk, kind-matched to `format`). It is NOT
-   * narrowed to `length`: the caller passes it to the `(..., srcData, srcOffset)`
-   * overload, which reads exactly the rectangle's worth of elements from the
-   * offset - so a longer buffer uploads the same bytes as an exact-length view
-   * would, without allocating one per pack. Reusing this buffer across every
-   * `DataTexture` upload that
-   * has to be packed at all - instead of allocating a fresh temporary array
-   * per sync - is what keeps a barrier-heavy scene's per-frame CPU garbage
-   * flat instead of scaling with flush count: each flush's transform (and now
-   * separate tint) sync would otherwise allocate its own throwaway packing
-   * buffer. Full-width regions never reach here: their rows are already
-   * contiguous, so `_syncTexture` hands GL an offset into the texture buffer
-   * itself.
-   */
-  private _acquirePartialUploadScratch(state: ManagedTextureState, format: DataTextureFormat, length: number): Float32Array | Uint8Array {
-    const isFloat = format === TextureFormat.R32F || format === TextureFormat.Rgba32F;
-    let scratch = state.partialUploadScratch;
-
-    if (scratch === null || scratch.length < length || isFloat !== scratch instanceof Float32Array) {
-      scratch = isFloat ? new Float32Array(length) : new Uint8Array(length);
-      state.partialUploadScratch = scratch;
-    }
-
-    return scratch;
-  }
-
-  /**
    * Bind `texture` to the active unit, uploading first if its contents moved on
    * since the last bind.
    *
@@ -4359,7 +4326,6 @@ export class WebGl2Backend implements RenderBackend {
         width: texture.width,
         height: texture.height,
         accountedBytes: 0,
-        partialUploadScratch: null,
       };
       this._depthTextureStates.set(texture, state);
     }
@@ -4433,7 +4399,7 @@ export class WebGl2Backend implements RenderBackend {
       // guarantees it is a `DataTextureFormat`, so restore that type here.
       const format: DataTextureFormat = texture.format;
       const formatInfo = webgl2DataTextureFormat(format);
-      const region = texture._consumeDirtyRegion();
+      const region = texture._consumeDirtyRegion(state.version);
       const needsAlloc = state.version === -1 || state.width !== texture.width || state.height !== texture.height;
 
       // Our DataTexture buffers are tightly packed (no per-row padding), but
@@ -4448,93 +4414,55 @@ export class WebGl2Backend implements RenderBackend {
 
       const bytesPerPixel = dataTextureBytesPerPixel(format);
 
-      if (needsAlloc || region === null || region.full) {
-        gl.texImage2D(
-          gl.TEXTURE_2D,
-          0,
-          formatInfo.internalFormat,
-          texture.width,
-          texture.height,
-          0,
-          formatInfo.format,
-          formatInfo.type,
-          texture.buffer,
-        );
-        this._bookTextureStorage(state, texture, bytesPerPixel);
-        this._accountant.recordTextureUpload(texture.width * texture.height * bytesPerPixel);
-      } else {
-        const channels = formatInfo.channels;
-        const rowChannels = texture.width * channels;
-
-        // A region is already contiguous and tightly packed in the row-major
-        // buffer when it spans full rows, and equally when it is a single row
-        // (however narrow - one row never straddles a gap). Both let the
-        // `(..., srcData, srcOffset)` overload read straight out of the texture
-        // buffer at an element offset, with nothing to pack. Between them they
-        // cover every shape the engine's own uploads take: full-width bands
-        // (ring-buffer style writes, a whole transform store) and single-row
-        // spans (a patched transform row, a dirty range inside one texture
-        // line), so the packing path below is left to genuinely rectangular
-        // sub-regions like a partial glyph-atlas update.
-        if ((region.x === 0 && region.width === texture.width) || region.height === 1) {
-          gl.texSubImage2D(
+      try {
+        if (needsAlloc || region === null || region.full) {
+          gl.texImage2D(
             gl.TEXTURE_2D,
             0,
-            region.x,
-            region.y,
-            region.width,
-            region.height,
+            formatInfo.internalFormat,
+            texture.width,
+            texture.height,
+            0,
             formatInfo.format,
             formatInfo.type,
             texture.buffer,
-            region.y * rowChannels + region.x * channels,
           );
+          this._bookTextureStorage(state, texture, bytesPerPixel);
+          this._accountant.recordTextureUpload(texture.width * texture.height * bytesPerPixel);
         } else {
-          // The rows are no longer contiguous, so lift the sub-region out of
-          // the row-major buffer into a reusable scratch view (grown once,
-          // never reallocated per call - see `_acquirePartialUploadScratch`)
-          // that gl.texSubImage2D can read as one tightly packed block.
-          const subRowChannels = region.width * channels;
-          const subView = this._acquirePartialUploadScratch(state, format, region.width * region.height * channels);
-          const source = texture.buffer;
+          // Full rows and single-row spans are already tightly packed. Only a
+          // multi-row inset needs an explicit source stride; the element offset
+          // is relative to the supplied TypedArray, including foreign views.
+          const strided = region.height > 1 && region.width !== texture.width;
 
-          if (subRowChannels <= nativeRowCopyThreshold) {
-            for (let row = 0; row < region.height; row++) {
-              const sourceStart = (region.y + row) * rowChannels + region.x * channels;
-              const targetStart = row * subRowChannels;
+          if (strided) {
+            gl.pixelStorei(gl.UNPACK_ROW_LENGTH, texture.width);
+          }
 
-              for (let i = 0; i < subRowChannels; i++) {
-                // In-bounds: the scratch is sized `region.width * region.height
-                // * channels` and the region lies inside the texture buffer.
-                subView[targetStart + i] = source[sourceStart + i]!;
-              }
-            }
-          } else {
-            for (let row = 0; row < region.height; row++) {
-              const sourceStart = (region.y + row) * rowChannels + region.x * channels;
-
-              subView.set(source.subarray(sourceStart, sourceStart + subRowChannels), row * subRowChannels);
+          try {
+            gl.texSubImage2D(
+              gl.TEXTURE_2D,
+              0,
+              region.x,
+              region.y,
+              region.width,
+              region.height,
+              formatInfo.format,
+              formatInfo.type,
+              texture.buffer,
+              (region.y * texture.width + region.x) * formatInfo.channels,
+            );
+          } finally {
+            if (strided) {
+              gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
             }
           }
 
-          gl.texSubImage2D(
-            gl.TEXTURE_2D,
-            0,
-            region.x,
-            region.y,
-            region.width,
-            region.height,
-            formatInfo.format,
-            formatInfo.type,
-            subView,
-            0,
-          );
+          this._accountant.recordTextureUpload(region.width * region.height * bytesPerPixel);
         }
-
-        this._accountant.recordTextureUpload(region.width * region.height * bytesPerPixel);
+      } finally {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       }
-
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     } else if (texture instanceof RenderTexture) {
       const info = webgl2DataTextureFormat(texture.format);
       const source = texture.source;

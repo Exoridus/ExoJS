@@ -1,6 +1,8 @@
 /** Optional independent Three.js reference, loaded only by the qualification harness. */
-import { fail, observation, settings } from './browser-common.ts';
+import { fail, frameProfile, observation, settings } from './browser-common.ts';
 import type { FrameObservation } from './contracts.ts';
+
+declare const __EXO_SPATIAL_CPU_PROFILE__: boolean;
 
 // A narrow structural interface keeps the benchmark reference out of engine dependencies.
 interface ThreeVector {
@@ -105,6 +107,11 @@ interface TimerExtension {
 }
 
 const run = async (): Promise<void> => {
+  if (__EXO_SPATIAL_CPU_PROFILE__ && frameProfile !== null) {
+    observation.metadata['cpuProfileBoundary'] =
+      'Measured frames only. Page performance.now() milliseconds; startMs begins the reference frame and observationMs precedes sample/report construction. endMs includes profiling metadata writes. Phase intervals overlap their enclosing frame.';
+  }
+
   const referenceUrl = '/three-reference.js';
   const THREE = (await import(referenceUrl)) as ThreeNamespace;
 
@@ -244,6 +251,7 @@ const run = async (): Promise<void> => {
   observation.sceneCreationMs = performance.now() - created;
   observation.startupMs = performance.now() - startup;
   observation.metadata = {
+    ...observation.metadata,
     engine: 'Three.js',
     version: THREE.REVISION,
     population: settings.count,
@@ -311,6 +319,11 @@ const run = async (): Promise<void> => {
     try {
       const start = performance.now();
       frame++;
+
+      if (__EXO_SPATIAL_CPU_PROFILE__ && frameProfile !== null && frame > settings.warmup) {
+        frameProfile.begin(frame, start);
+      }
+
       uploadedBytes = 0;
       renderer.info.reset();
 
@@ -377,6 +390,10 @@ const run = async (): Promise<void> => {
         queries.push(query);
       }
 
+      if (__EXO_SPATIAL_CPU_PROFILE__ && frameProfile !== null && frame > settings.warmup) {
+        frameProfile.observe();
+      }
+
       const sample: FrameObservation = {
         frame,
         cpuFrameMs: performance.now() - start,
@@ -393,6 +410,13 @@ const run = async (): Promise<void> => {
         preparationCount: null,
         spatial: null,
       };
+
+      if (__EXO_SPATIAL_CPU_PROFILE__ && frameProfile !== null && frame > settings.warmup) {
+        frameProfile.phase('scene-mutation', updateStarted, updateStarted + updateMs);
+        frameProfile.phase('scene-draw', drawStarted, drawStarted + drawMs);
+        frameProfile.end();
+      }
+
       lastRaf = rafTime;
 
       if (frame <= Math.min(settings.warmup, 8)) {
