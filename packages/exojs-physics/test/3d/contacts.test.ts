@@ -65,6 +65,19 @@ describe('3D contact generation and resolution', () => {
     expect(Math.abs(slider.linearVelocity.x)).toBeLessThan(0.01);
   });
 
+  it('charges both angular inverse masses to a tangential contact impulse', () => {
+    const world = new PhysicsWorld3D({ gravity: v(), substeps: 1, iterations: 1 });
+    const a = world.createBody({ shape: sphere(), linearVelocity: v(1, 0.5, 0.25) });
+    const b = world.createBody({ shape: sphere(), position: v(1) });
+    world.step();
+
+    // Each unit mass contributes 1 + r^2 / (2/5 * r^2) to the row.
+    expect(b.linearVelocity.y).toBeCloseTo(0.5 / 7, 12);
+    expect(b.linearVelocity.z).toBeCloseTo(0.25 / 7, 12);
+    expect(a.linearVelocity.y + b.linearVelocity.y).toBeCloseTo(0.5, 12);
+    expect(a.linearVelocity.z + b.linearVelocity.z).toBeCloseTo(0.25, 12);
+  });
+
   it.each([25, 28])('respects the static friction limit on a %i degree incline', degrees => {
     const angle = (Math.PI * degrees) / 180;
     const c = Math.cos(angle);

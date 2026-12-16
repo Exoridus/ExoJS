@@ -4,7 +4,7 @@ import { bits, Body } from './Body';
 import { Collision } from './Collision';
 import { type Aabb3D, Hull, type Shape3D } from './geometry';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
-import { Pair } from './Pair';
+import { ContactScratch, Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
 import { Tree } from './Tree';
@@ -75,6 +75,7 @@ export class PhysicsWorld3D {
   private readonly _dynamic = new Tree();
   private readonly _fixed = new Tree();
   private readonly _collision = new Collision();
+  private readonly _contactScratch = new ContactScratch();
   private readonly _probe = new Hull();
   private readonly _ray = new RayQuery();
   private readonly _listeners = new Set<(e: PhysicsEvent3D) => void>();
@@ -539,7 +540,7 @@ export class PhysicsWorld3D {
 
     a.stamp = this._stamp;
     const hits = this._hits;
-    let size = this._dynamic.query(a.bounds, hits);
+    let size = a.type === 'static' ? this._dynamic.query(a.bounds, hits) : this._dynamic.queryNeighbors(a, hits);
 
     if (a.type !== 'static') {
       size = this._fixed.query(a.bounds, hits, size);
@@ -643,7 +644,7 @@ export class PhysicsWorld3D {
     time = this._time();
 
     for (const p of contacts) {
-      p.prepare(h, this._threshold);
+      p.prepare(h, this._threshold, this._contactScratch);
     }
 
     for (const p of contacts) {
@@ -679,12 +680,14 @@ export class PhysicsWorld3D {
       return;
     }
 
-    for (const p of b.links.values()) {
-      if (p.stamp !== this._stamp) {
-        this._unlink(p);
-      }
-    }
+    b.links.forEach(this._expirePair);
   }
+
+  private readonly _expirePair = (p: Pair): void => {
+    if (p.stamp !== this._stamp) {
+      this._unlink(p);
+    }
+  };
 
   // Rebuild only awake connectivity. Sleeping components retain their
   // contact graph and pay traversal cost only on an explicit wake.
@@ -696,8 +699,11 @@ export class PhysicsWorld3D {
       b.rank = 0;
       b.ready = true;
       b.supported = false;
-      const speed = Math.sqrt(dot(b.linearVelocity, b.linearVelocity)) + b.reach * Math.sqrt(dot(b.angularVelocity, b.angularVelocity));
-      b.quiet = speed < 0.04 && b.allowSleep ? b.quiet + this.fixedDelta : 0;
+      b.quiet =
+        b.allowSleep &&
+        Math.sqrt(dot(b.linearVelocity, b.linearVelocity)) + b.reach * Math.sqrt(dot(b.angularVelocity, b.angularVelocity)) < 0.04
+          ? b.quiet + this.fixedDelta
+          : 0;
     }
 
     for (const p of this._constraints) {

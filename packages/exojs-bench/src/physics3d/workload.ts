@@ -8,6 +8,7 @@ const counts = {
   dense: 125,
   mixed: 125,
   sleep10000: 9999,
+  awake200: 9999,
   queries: 0,
   churn: 100,
   platform: 25,
@@ -15,7 +16,8 @@ const counts = {
 } as const;
 
 export const prepare = async (create: Factory, scenario: Scenario, profile: boolean) => {
-  const gravity = ['stack', 'dense', 'mixed', 'platform', 'sleep10000'].includes(scenario);
+  const sleepingWorld = scenario === 'sleep10000' || scenario === 'awake200';
+  const gravity = sleepingWorld || ['stack', 'dense', 'mixed', 'platform'].includes(scenario);
   const start = performance.now();
   const sim = await create(gravity ? -9.81 : 0, profile);
   const initMs = performance.now() - start;
@@ -32,7 +34,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
   }
 
   const bodies: Body[] = [];
-  const sleepingWorld = scenario === 'sleep10000';
+  const neverSleeps = scenario === 'awake200' ? 200 : 1;
   const regularSide = pile || platform ? 5 : 32;
   const singleLayerSide = sleepingWorld ? 100 : regularSide;
   const side = stack ? 1 : singleLayerSide;
@@ -47,7 +49,9 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     const primitive = gravity ? 'box' : 'ball';
     const shape = scenario === 'mixed' ? (['ball', 'box', 'capsule'] as const)[i % 3]! : primitive;
 
-    return sim.add('dynamic', shape, x, y, z, gravity ? 0 : 0.3, sleepingWorld && i < count - 1);
+    const allowSleep = scenario === 'awake200' ? (i + Math.floor(i / side) * 17) % 50 !== 0 : sleepingWorld && i < count - 1;
+
+    return sim.add('dynamic', shape, x, y, z, gravity ? 0 : 0.3, allowSleep);
   };
 
   for (let i = 0; i < count; i++) {
@@ -103,13 +107,14 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       stackError = 0,
       drift = 0,
       freeError = 0,
-      meanY = 0;
+      meanY = 0,
+      maxSpeed = 0;
 
     for (let i = 0; i < count; i++) {
-      const { x, y, z, extent, sleeping: asleep } = bodies[i]!.read();
+      const { x, y, z, extent, speed, sleeping: asleep } = bodies[i]!.read();
 
-      if (!Number.isFinite(x + y + z + extent)) {
-        throw new Error('Non-finite pose');
+      if (!Number.isFinite(x + y + z + extent + speed)) {
+        throw new Error('Non-finite body state');
       }
 
       if (asleep) {
@@ -117,6 +122,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       }
 
       meanY += y / count;
+      maxSpeed = Math.max(maxSpeed, speed);
 
       if (gravity) {
         penetration = Math.max(penetration, extent - y);
@@ -151,9 +157,9 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       stackError < 0.2 &&
       drift < 1 &&
       freeError < 0.02 &&
-      (sleepingWorld ? sleeping === count - 1 : sleeping === 0);
+      (sleepingWorld ? sleeping === count - neverSleeps : sleeping === 0);
 
-    return { accepted, syncError, rayError, penetration, stackError, drift, freeError, meanY, sleeping, tick };
+    return { accepted, syncError, rayError, penetration, stackError, drift, freeError, meanY, maxSpeed, sleeping, tick };
   };
 
   return {
@@ -162,6 +168,15 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     warmup(steps: number) {
       for (let i = 0; i < steps; i++) {
         update();
+      }
+    },
+    sampleAllocations(steps: number) {
+      for (let i = 0; i < steps; i++) {
+        if (platform || scenario === 'churn' || scenario === 'queries' || scenario === 'sync') {
+          update();
+        } else {
+          sim.step();
+        }
       }
     },
     measure(samples: number, batch: number) {

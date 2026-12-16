@@ -6,6 +6,7 @@ export const scenarios = [
   'dense',
   'mixed',
   'sleep10000',
+  'awake200',
   'queries',
   'churn',
   'platform',
@@ -15,8 +16,8 @@ export type Scenario = (typeof scenarios)[number];
 export type Kind = 'dynamic' | 'kinematic' | 'static';
 export type Shape = 'ball' | 'box' | 'capsule' | 'floor';
 export interface Body {
-  /** World center, vertical half extent and sleeping state. Read outside timing. */
-  read(): { x: number; y: number; z: number; extent: number; sleeping: boolean };
+  /** World center, vertical half extent, linear speed and sleeping state. Read outside timing. */
+  read(): { x: number; y: number; z: number; extent: number; speed: number; sleeping: boolean };
   target(x: number): void;
   remove(): void;
 }

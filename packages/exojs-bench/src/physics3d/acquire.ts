@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { SourceMap } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
@@ -34,14 +35,15 @@ const select = <T extends string>(options: readonly T[], value?: string) => {
   return result;
 };
 
-const bundle = async (engine: Engine, source: boolean, sync: boolean) => {
+const bundle = async (engine: Engine, source: boolean, sync: boolean, allocationSites: boolean) => {
   const adapter = sync ? 'sync' : engine;
 
-  const compile = async (contents: string) => {
+  const compile = async (contents: string, sourcemap = false) => {
     const result = await build({
       stdin: { contents, resolveDir: import.meta.dirname, loader: 'ts' },
       bundle: true,
       write: false,
+      ...(sourcemap ? { outfile: 'trial.js', sourcemap: 'external' as const } : {}),
       minify: true,
       platform: 'browser',
       format: 'esm',
@@ -63,16 +65,21 @@ const bundle = async (engine: Engine, source: boolean, sync: boolean) => {
         : {}),
     });
 
-    return result.outputFiles[0]!.contents;
+    return result.outputFiles;
   };
 
-  const content = await compile(
+  const output = await compile(
     `import {create} from './${adapter}';import { prepare } from './workload';globalThis.startPhysics=(scenario,profile)=>prepare(create,scenario,profile);`,
+    allocationSites,
   );
-  const fixture = await compile(`export {create} from './${adapter}';`);
+  const map = output.find(file => file.path.endsWith('.js.map'));
+  const content = output.find(file => file !== map)!.contents;
+  const fixtureOutput = await compile(`export {create} from './${adapter}';`);
+  const fixture = fixtureOutput[0]!.contents;
 
   return {
     content: Buffer.from(content),
+    sourceMap: map && new SourceMap(JSON.parse(map.text)),
     identity: {
       sha256: sha256(content),
       fixtureSha256: sha256(fixture),
@@ -83,7 +90,7 @@ const bundle = async (engine: Engine, source: boolean, sync: boolean) => {
 };
 
 /** Separate probe without the sample array or per-step profile snapshots. */
-const allocationProbe = async (cdp: CDPSession, run: () => Promise<void>, steps: number) => {
+const allocationProbe = async (cdp: CDPSession, run: () => Promise<void>, steps: number, sourceMap: SourceMap | undefined) => {
   const collections: Array<{ name: string; durationMs: number }> = [];
   const complete = new Promise<void>(resolveTrace => {
     cdp.once('Tracing.tracingComplete', () => resolveTrace());
@@ -118,7 +125,13 @@ const allocationProbe = async (cdp: CDPSession, run: () => Promise<void>, steps:
   const bytes = new Map<string, number>();
 
   const collect = (node: typeof profile.head): void => {
-    const key = node.callFrame.functionName || '(anonymous)';
+    const frame = node.callFrame;
+    const entry = frame.url.endsWith('/trial.js') ? sourceMap?.findEntry(frame.lineNumber, frame.columnNumber) : undefined;
+    const name = frame.functionName || '(anonymous)';
+    const key =
+      entry && 'originalSource' in entry && 'originalLine' in entry && typeof entry.originalLine === 'number'
+        ? `${name} (${entry.originalSource}:${entry.originalLine + 1})`
+        : name;
     bytes.set(key, (bytes.get(key) ?? 0) + node.selfSize / steps);
 
     for (const child of node.children ?? []) {
@@ -138,7 +151,14 @@ const allocationProbe = async (cdp: CDPSession, run: () => Promise<void>, steps:
   };
 };
 
-const observe = async (browser: Browser, content: Buffer, scenario: Scenario, samples: number, profile: boolean) => {
+const observe = async (
+  browser: Browser,
+  built: Awaited<ReturnType<typeof bundle>>,
+  scenario: Scenario,
+  samples: number,
+  profile: boolean,
+  allocations: boolean,
+) => {
   const page = await browser.newPage();
 
   try {
@@ -147,11 +167,26 @@ const observe = async (browser: Browser, content: Buffer, scenario: Scenario, sa
       route.fulfill({
         headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' },
         contentType: route.request().url().endsWith('.js') ? 'application/javascript' : 'text/html',
-        body: route.request().url().endsWith('.js') ? content : '<!doctype html><title>Physics 3D</title>',
+        body: route.request().url().endsWith('.js') ? built.content : '<!doctype html><title>Physics 3D</title>',
       }),
     );
     await page.goto('https://bench.invalid/');
     const empty = await cdp.send('Runtime.getHeapUsage');
+
+    let moduleLoadMs: number | undefined;
+
+    if (allocations) {
+      moduleLoadMs = await page.evaluate(async () => {
+        const url = '/trial.js';
+        const start = performance.now();
+        await import(url);
+
+        return performance.now() - start;
+      });
+      await cdp.send('HeapProfiler.collectGarbage');
+    }
+
+    const moduleHeap = allocations ? await cdp.send('Runtime.getHeapUsage') : null;
     const cold = await page.evaluate(
       async config => {
         if (!crossOriginIsolated) {
@@ -169,12 +204,12 @@ const observe = async (browser: Browser, content: Buffer, scenario: Scenario, sa
       },
       { scenario, profile },
     );
-    const warmup = scenario === 'sleep10000' ? 135 : 60;
+    const warmup = scenario === 'sleep10000' || scenario === 'awake200' ? 135 : 60;
     await page.evaluate(n => globalThis.physicsTrial.warmup(n), warmup);
     const before = await page.evaluate(() => globalThis.physicsTrial.inspect());
     const batch = scenario === 'sleep10000' && !profile ? 16 : 1;
 
-    if (profile) {
+    if (profile || allocations) {
       await cdp.send('HeapProfiler.collectGarbage');
     }
 
@@ -184,18 +219,33 @@ const observe = async (browser: Browser, content: Buffer, scenario: Scenario, sa
 
     const after = await page.evaluate(() => globalThis.physicsTrial.inspect());
     const settling = await page.evaluate(() => globalThis.physicsTrial.settling());
-    const allocation = profile
-      ? await allocationProbe(cdp, () => page.evaluate(n => globalThis.physicsTrial.warmup(n), samples), samples)
-      : null;
-    await page.evaluate(() => globalThis.physicsTrial.destroy());
+    const allocation =
+      profile || allocations
+        ? await allocationProbe(
+            cdp,
+            () => page.evaluate(n => globalThis.physicsTrial.sampleAllocations(n), samples),
+            samples,
+            built.sourceMap,
+          )
+        : null;
+    await page.evaluate(() => {
+      globalThis.physicsTrial.destroy();
+      Reflect.deleteProperty(globalThis, 'physicsTrial');
+    });
+
+    if (allocations) {
+      await cdp.send('HeapProfiler.collectGarbage');
+    }
 
     return {
-      cold,
+      cold: { ...cold, moduleLoadMs: moduleLoadMs ?? cold.moduleLoadMs },
       warmup,
       batch,
       empty,
+      moduleHeap,
       heap,
       afterHeap,
+      teardownHeap: allocations ? await cdp.send('Runtime.getHeapUsage') : null,
       allocation,
       before,
       after,
@@ -225,6 +275,7 @@ export const runPhysics3D = async (args: readonly string[]) => {
       chromium: { type: 'string' },
       'dry-run': { type: 'boolean' },
       profile: { type: 'boolean' },
+      allocations: { type: 'boolean' },
       list: { type: 'boolean' },
     },
   });
@@ -270,6 +321,7 @@ export const runPhysics3D = async (args: readonly string[]) => {
         JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { devDependencies: Record<string, string> }
       ).devDependencies;
       const profile = values.profile ?? false;
+      const allocations = values.allocations ?? false;
       const packages = { jolt: 'jolt-physics', crashcat: 'crashcat', rapier: '@dimforge/rapier3d-compat', exojs: '@codexo/exojs' };
       const installed = readLibraryProvenance(selected.map(key => packages[key]));
 
@@ -285,6 +337,7 @@ export const runPhysics3D = async (args: readonly string[]) => {
         samples,
         runtime: values.runtime,
         profile,
+        allocations,
         source: readSourceStamp(),
         host: hostStamp(),
         browser: browser.version(),
@@ -298,10 +351,10 @@ export const runPhysics3D = async (args: readonly string[]) => {
 
       for (const cell of plan) {
         const key = cell.scenario === 'sync' ? 'sync' : cell.engine;
-        const built = cache.get(key) ?? (await bundle(cell.engine, source, key === 'sync'));
+        const built = cache.get(key) ?? (await bundle(cell.engine, source, key === 'sync', profile || allocations));
         cache.set(key, built);
         const name = `${cell.scenario}-${cell.engine}-${cell.run}`;
-        const result = await observe(browser, built.content, cell.scenario, samples, profile);
+        const result = await observe(browser, built, cell.scenario, samples, profile, allocations);
         writeJson(join(out, `${name}.json`), { ...cell, ...built.identity, ...result });
 
         if (!result.accepted) {

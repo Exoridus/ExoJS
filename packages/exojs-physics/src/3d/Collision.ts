@@ -63,7 +63,14 @@ export class Collision extends Manifold {
       r = a.radius + b.radius;
     const x = a.colliderPosition,
       y = b.colliderPosition;
-    closest(x, u, a.half, y, v, b.half, p, q);
+
+    if (a.half || b.half) {
+      closest(x, u, a.half, y, v, b.half, p, q);
+    } else {
+      p.copy(x);
+      q.copy(y);
+    }
+
     const distance = Math.sqrt(squared(p, q));
 
     if (distance > 1e-12) {
@@ -124,6 +131,7 @@ export class Collision extends Manifold {
       t = this._cuts,
       h = b.half;
     let count = 2;
+    let pointDistance = 0;
     t[0] = -h;
     t[1] = h;
 
@@ -131,11 +139,13 @@ export class Collision extends Manifold {
       const axis = a.axes[i]!,
         e = a.extent[i]!;
       const p = dot(d, axis),
-        s = dot(b.axes[1], axis);
+        s = h ? dot(b.axes[1], axis) : 0;
       x[i] = p;
       v[i] = s;
 
-      if (s !== 0 && h) {
+      if (!h) {
+        pointDistance += Math.max(0, Math.abs(p) - e) ** 2;
+      } else if (s !== 0) {
         for (let j = -1; j <= 1; j += 2) {
           const cut = (e * j - p) / s;
 
@@ -155,7 +165,11 @@ export class Collision extends Manifold {
       }
     }
 
-    this._closestPiece(a, b, count);
+    if (h) {
+      this._closestPiece(a, b, count);
+    } else {
+      this._shaftContact(a, b, pointDistance, 0, 0);
+    }
   }
 
   private _closestPiece(a: Hull, b: Hull, count: number): void {

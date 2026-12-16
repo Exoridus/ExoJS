@@ -73,13 +73,15 @@ export const create: Factory = async gravity => {
       return {
         read() {
           const p = body.GetPosition(),
-            q = body.GetRotation();
+            q = body.GetRotation(),
+            velocity = body.GetLinearVelocity();
 
           return {
             x: p.GetX(),
             y: p.GetY(),
             z: p.GetZ(),
             extent: extent(shape, q.GetX(), q.GetY(), q.GetZ(), q.GetW()),
+            speed: Math.hypot(velocity.GetX(), velocity.GetY(), velocity.GetZ()),
             sleeping: !body.IsActive(),
           };
         },

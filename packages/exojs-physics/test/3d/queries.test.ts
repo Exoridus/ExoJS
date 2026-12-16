@@ -1,6 +1,8 @@
 import { type PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
+import { Body } from '../../src/3d/Body';
+import { Tree } from '../../src/3d/Tree';
 import { box, capsule, sphere, turnZ, v } from './fixtures';
 
 type Vector = ReturnType<typeof v>;
@@ -80,6 +82,37 @@ const firstHit = (dist: (t: number) => number, maxDistance: number) => {
 const ids = (bodies: readonly PhysicsBody3D[]) => bodies.map(b => b.id).sort((a, b) => a - b);
 
 describe('3D queries', () => {
+  it('keeps neighbor traversal in tree order through contained moves and proxy reuse', () => {
+    const tree = new Tree();
+    const random = fixture(491);
+    const bodies = Array.from({ length: 128 }, (_, i) => {
+      const body = new Body(null, i + 1, { shape: box(), position: random.point(6) });
+      body.index = i;
+      tree.move(body);
+
+      return body;
+    });
+    const neighbors: number[] = [];
+    const all: number[] = [];
+
+    for (let i = 0; i < 3; i++) {
+      for (const body of bodies) {
+        const expected = all.slice(0, tree.query(body.bounds, all)).filter(index => index !== body.index);
+        expect(neighbors.slice(0, tree.queryNeighbors(body, neighbors))).toEqual(expected);
+
+        if (body.index % 3 === i) {
+          tree.remove(body);
+          body.position.copy(random.point(7));
+        } else {
+          body.position.add({ x: 0.02, y: 0, z: 0 });
+        }
+
+        body.refresh();
+        tree.move(body);
+      }
+    }
+  });
+
   it('matches brute force for randomized oblique rays and sphere overlaps of rotated solids', () => {
     const world = new PhysicsWorld3D();
     const random = fixture(659);

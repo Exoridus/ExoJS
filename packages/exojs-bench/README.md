@@ -40,6 +40,7 @@ After `pnpm build` and `pnpm exec playwright install chromium`, run the dedicate
 pnpm bench --domain=physics3d --dry-run
 pnpm bench --domain=physics3d --samples=240 --runs=3
 pnpm bench --domain=physics3d --engine=exojs --profile
+pnpm bench --domain=physics3d --engine=exojs --allocations --scenario=active1000,dense,sleep10000,awake200
 pnpm bench --domain=physics3d --runtime=source --scenario=stack,active1000
 ```
 
@@ -47,11 +48,14 @@ Each cell uses a fresh page with one minified browser ESM bundle. Engines rotate
 
 All arms advance 1/60 s per public step, use the engines' own default solvers, 1 kg dynamics, unit-height primitives, friction 0.5, zero restitution, zero damping and discrete contacts. Free flight uses 0.3 m/s, gravity off and sleep off. Contact cases use -9.81 m/s². Warmup is 60 steps, or 135 for natural sleep. Quality checks run outside timing except the ray distance reduction. A failed check rejects the cell and fails the command after saving results. Compare matching accepted cells only and inspect observed drift, penetration and settling alongside costs. The checks bound gross physical errors. They cannot establish identical trajectories, solver accuracy or contact topology.
 
+Run `--allocations` separately from `--profile` to sample with phase clocks off. The probe steps the simulation directly except where query, churn, platform or synchronization work defines the workload. It records GC events and post-GC JS heap at module load, after warmup and after teardown. The world delta includes benchmark body handles. Use the ordinary timing run for latency comparisons.
+
 | Scenario                               | Timed unit and controls                                                                                                                                                                                                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sparse100`, `active500`, `active1000` | One step of separated moving spheres. The first includes 500 static boxes. Peak position error under 2 cm.                                                                                                                                                                            |
 | `stack`, `dense`, `mixed`              | Ten boxes, a 5 × 5 × 5 box pile, or the same layout with spheres, boxes and capsules. Floor penetration under 5 cm, stack drift under 20 cm, dense mean height within 20 cm of 2.5 m. After timing, box centers must move less than 10 cm over another second. Mixed bodies may roll. |
 | `sleep10000`                           | One floor, 9,998 sleeping boxes, one awake. Each ordinary sample averages 16 steps to reduce clock quantization.                                                                                                                                                                      |
+| `awake200`                             | One floor, 9,799 sleeping boxes and 200 awake boxes spread across the same grid.                                                                                                                                                                                                      |
 | `queries`                              | 128 downward closest rays against 4,096 static boxes. Maximum distance error under 1 mm.                                                                                                                                                                                              |
 | `churn`                                | Replace ten of 100 spheres each step.                                                                                                                                                                                                                                                 |
 | `platform`                             | One sinusoidal kinematic floor with 25 boxes. Relative displacement under 1 m.                                                                                                                                                                                                        |
