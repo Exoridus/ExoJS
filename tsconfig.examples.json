@@ -104,6 +104,7 @@
       "@examples/graphics-lab": ["./examples/shared/graphics-lab.ts"],
       "@examples/vfx-scene": ["./examples/shared/vfx-scene.ts"],
       "@examples/spatial-showcase": ["./examples/shared/spatial-showcase.ts"],
+      "@examples/ragdoll": ["./examples/shared/ragdoll.ts"],
       "@examples/wayfarer-animation": ["./examples/shared/wayfarer-animation.ts"],
       "@examples/advanced-lighting": ["./examples/shared/advanced-lighting.ts"],
       "@examples/radiance-showcase": ["./examples/shared/radiance-showcase.ts"],
