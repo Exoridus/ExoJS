@@ -2,11 +2,6 @@
  * The release projection: what the cut to a version writes into the package
  * manifests, computed before anything is written.
  *
- * `release:cut` applies exactly this projection, `release:preflight` qualifies
- * it in a disposable worktree, and `release:plan` reports it. Sharing one
- * implementation is what lets the cut refuse a projection the preflight did not
- * qualify: both hash the same manifests ({@link ReleaseProjection.fingerprint}).
- *
  * `projectRelease` is pure over the manifest facts; `readProjectionInput` and
  * `applyProjection` are the only parts that touch the file system or Git.
  */

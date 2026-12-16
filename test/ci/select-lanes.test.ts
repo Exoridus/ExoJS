@@ -497,7 +497,7 @@ describe('CI lane selection - prose outside the documentation folders', () => {
   });
 
   it('the code beside that prose keeps every lane it had', () => {
-    expect(decide('scripts/release/cut.ts').lanes.releaseDryRun).toBe(true);
+    expect(decide('scripts/release/run.ts').lanes.releaseDryRun).toBe(true);
     expect(decide('test/perf/rendering/cull-margin-correctness.test.ts').lanes.unit).toBe(true);
     expect(decide('packages/exojs-bench/src/rendering/adapters/exojs.ts').lanes.benchStructural).toBe(true);
     expect(decide('packages/create-exo-app/templates/top-down/src/main.ts').lanes.createExoAppVerify).toBe(true);

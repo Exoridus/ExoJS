@@ -4,7 +4,7 @@
  * which runtime modules the Core build compiles into its own tarball.
  *
  * Every release script derives its package list from here - `manifest.ts`
- * (PUBLISH_ORDER), `prepare.ts` (officialPackages), `cut.ts` (bump targets),
+ * (PUBLISH_ORDER), `prepare.ts` (officialPackages), `projection.ts` (candidate versions),
  * `run.ts` (build set), `external-consumers.ts` (offline smoke set),
  * `scripts/build.ts` (the runtime modules built into Core), and the `verify-*`
  * gates. Adding the N-th package is a single entry in one of these arrays
@@ -12,10 +12,6 @@
  *
  * NOT derivable from here (different runtimes - kept in sync manually, guarded
  * by `verify:release-matrix` where possible):
- *   - `.github/workflows/release.yml` build steps (YAML, enumerated
- *     `--filter`s, asserted by `verify:release-matrix`). The root
- *     `build:packages` / `typecheck:packages` scripts select by workspace
- *     directory instead and need no edit.
  *   - `site/scripts/sync-exo-vendor.ts` vendor tree - a smaller, site-owned
  *     set (the offline examples site only embeds packages it uses).
  */

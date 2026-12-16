@@ -23,17 +23,7 @@ This direct command is a diagnostic runner. Use the supervised `pnpm lanes` work
 
 ## Pre-push scope
 
-The hook runs affected static gates and calls `pnpm lanes --run --tests-only --pre-push` for its verified range. On an existing source scope eligible for graph selection, this keeps dependency-selected units and applicable allocation/physics checks locally, then defers browser, structural benchmark and smoke lanes to mandatory CI for the pushed commit. Each deferred lane and its reason are printed, including in silent mode, and recorded in the lane summary. A successful local result does not certify the deferred lanes.
-
-Inspect that decision without running commands:
-
-```sh
-pnpm lanes --pre-push --tests-only --base origin/next
-```
-
-Global configuration, unknown or deleted inputs, an unresolved base, and `--all` retain the existing broad local lanes. Content and tooling scopes retain their existing focused policy. Without `--pre-push`, manual lane runs keep their browser, benchmark and smoke commands. `--quick` and `--only` remain separate diagnostic modes and cannot combine with `--pre-push`.
-
-The hook still verifies dist content stamps before gates that consume built output. Retained unit tests can also inspect dist, including production-stripping tests, so deferring browser lanes does not automatically remove a required build. API documentation is generated from source entry points, but site checks consume built package types. There is no reuse of an earlier test result or unchecked build artifact. Required CI, final full qualification, review and merge authorization remain unchanged.
+Use [Validation](VALIDATION.md) for local and CI entry points. The push hook uses the inexpensive static checks, while hosted PR lanes use the dependency graph.
 
 ## Range and dependency safety
 

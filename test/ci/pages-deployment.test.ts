@@ -31,7 +31,7 @@ const ci = readWorkflow('ci.yml');
 const release = readWorkflow('release.yml');
 const deployPages = readWorkflow('deploy-pages.yml');
 
-const CANDIDATE_UPLOAD = 'site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}';
+const CANDIDATE_UPLOAD = '${{ steps.candidate.outputs.name }}';
 
 /** Everything between `<job>:` and the next top-level job key. */
 const jobBlock = (workflow: string, job: string) => {
@@ -64,6 +64,7 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads the built tree as a channel candidate, kept 90 days for a push', () => {
     expect(site).toContain('actions/upload-artifact@v7');
     expect(site).toContain(`name: ${CANDIDATE_UPLOAD}`);
+    expect(site).toContain('then prefix=ci-site');
     expect(site).toContain('path: site/dist/');
     expect(site).toContain("retention-days: ${{ github.event_name == 'push' && 90 || 1 }}");
     expect(site).toContain(`candidate: ${CANDIDATE_UPLOAD}`);
@@ -77,7 +78,7 @@ describe('site candidate production (ci.yml)', () => {
     const gateIndex = site.indexOf('pnpm gates site');
     const buildIndex = site.indexOf('pnpm site:build');
     const verifyIndex = site.indexOf('node scripts/pages/channel-artifact.ts verify --dir site/dist');
-    const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: site-');
+    const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: ${{ steps.candidate.outputs.name }}');
     expect(gateIndex).toBeGreaterThan(-1);
     expect(buildIndex).toBeGreaterThan(gateIndex);
     expect(verifyIndex).toBeGreaterThan(buildIndex);
@@ -93,7 +94,9 @@ describe('site candidate production (ci.yml)', () => {
     expect(smoke.match(/actions\/download-artifact@/g)).toHaveLength(1);
     expect(smoke).toContain('name: ${{ needs.site.outputs.candidate }}');
     expect(smoke).toContain('path: site/dist');
-    expect(runScripts(smoke)).toEqual(['${{ matrix.run }}']);
+    const scripts = runScripts(smoke);
+    expect(scripts[0]).toBe('${{ matrix.run }}');
+    expect(scripts[1]).toContain('cmp "$out/still/poster.png" "$out/clip/poster.png"');
     expect(smoke).toMatch(/^ {6}- run: \$\{\{ matrix\.run \}\}\n\n/m);
     expect(smoke).not.toContain('continue-on-error:');
 
@@ -131,7 +134,7 @@ describe('the required smoke verdict', () => {
 
   const verdictResult = (smoke: string | undefined, required = true) => {
     const needs: Record<string, { result: string }> = Object.fromEntries(
-      ['plan', 'gates', 'test', 'skip-budget', 'build', 'verify', 'site'].map(job => [job, { result: 'success' }]),
+      ['plan', 'gates', 'test', 'skip-budget', 'build', 'import-map', 'verify', 'site'].map(job => [job, { result: 'success' }]),
     );
 
     if (smoke !== undefined) {
@@ -171,10 +174,10 @@ describe('the required smoke verdict', () => {
 
 describe('site candidate production at a release (release.yml)', () => {
   it('builds Stable and uploads it under the tagged commit for the publisher', () => {
-    const prepare = jobBlock(release, 'prepare');
+    const prepare = jobBlock(release, 'site');
     expect(prepare).toContain('EXOJS_SITE_CHANNEL: stable');
-    expect(prepare).toContain('node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$RELEASE_SHA"');
-    expect(prepare).toContain('name: site-stable-${{ needs.trust.outputs.sha }}-${{ github.run_attempt }}');
+    expect(prepare).toContain('node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"');
+    expect(prepare).toContain('name: site-stable-${{ github.sha }}-${{ github.run_attempt }}');
     expect(prepare).toContain('path: site/dist/');
     expect(prepare).toContain('retention-days: 90');
   });

@@ -228,7 +228,7 @@ node --import tsx scripts/qualification/vfx-performance.ts \
   --output .workspace/vfx-qualification/software-distortion-counts
 ```
 
-To retain a completed software result in the repository, copy its raw JSON into `scripts/qualification/results/vfx/` with an accurate source/head and backend description. Keep visual captures untracked under the repository's visual-review workflow. The runner itself never publishes or uploads results.
+Keep raw measurements and visual captures in CI artifacts or attach them to the qualification PR with their source revision and backend. Keep local evidence untracked.
 
 ## Metrics and their limits
 

@@ -1,8 +1,7 @@
 name: CI
 
 # One workflow, five stages. Which lanes run is decided once, in `plan`, from
-# the lane table in scripts/ci/lanes.ts - the same table the pre-push hook
-# runs locally. A lane is added there, never here.
+# the lane table in scripts/ci/lanes.ts.
 #
 #   plan ─┬─► gates (matrix)
 #         ├─► test (matrix) ──┬─► skip-budget
@@ -39,7 +38,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CI: true
@@ -49,6 +48,10 @@ env:
 
 jobs:
   plan:
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -119,11 +122,21 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - id: promotion
+        if: github.event_name == 'push' && github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git fetch --no-tags --depth=32 origin refs/heads/next; then
+            node scripts/ci/trust.ts --find-next || echo '::warning::Could not confirm prior qualification; using the regular plan.'
+          fi
+
       - id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
           CHANGED_FILES_FILE: ${{ runner.temp }}/changed-files
           REF_NAME: ${{ github.ref_name }}
+          REUSED_QUALIFICATION: ${{ steps.promotion.outputs.reused }}
           FULL_QUALIFICATION: ${{ inputs.full_qualification || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
           AFFECTED_SHADOW: ${{ contains(github.event.pull_request.labels.*.name, 'ci:affected-shadow') || contains(github.event.pull_request.labels.*.name, 'ci:affected-probe') }}
         run: node scripts/ci/lanes.ts >> "$GITHUB_OUTPUT"
@@ -369,17 +382,17 @@ jobs:
           merge-multiple: true
       - run: node scripts/check-skipped-tests.ts
 
-  # Built once; everything downstream consumes the artifact.
+  # Package, browser import-map, site, and release consumers use these outputs.
   build:
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
-          browser: chromium
+          tooling: 'false'
 
       - name: Build core
         env:
@@ -410,9 +423,6 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-      - name: Verify the built ESM tree through a browser import map
-        run: pnpm test:esm-importmap
-
       - name: Record exact build identity and output hashes
         run: node scripts/ci/build-artifact.ts create
 
@@ -425,8 +435,20 @@ jobs:
             dist/
             packages/*/dist/
             packages/exojs-assets/media/
-          retention-days: 1
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
           if-no-files-found: error
+
+  import-map:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          dist: 'true'
+      - run: pnpm test:esm-importmap
 
   verify:
     name: verify (${{ matrix.id }})
@@ -471,7 +493,7 @@ jobs:
     outputs:
       # A re-run of failed jobs keeps this job's earlier attempt, so the smoke
       # and the publisher find the candidate by this name, not by recomputing it.
-      candidate: site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}
+      candidate: ${{ steps.candidate.outputs.name }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
@@ -514,12 +536,17 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
 
-      # Deploy Pages ships exactly this artifact; it builds nothing itself. A
-      # push to main or next is a publishable channel candidate and is kept for
-      # 90 days, so the publisher never depends on a short-lived download.
+      # Stable builds here qualify the change. Publishing Stable requires Release.
+      - id: candidate
+        env:
+          CHANNEL: ${{ steps.channel.outputs.channel }}
+        run: |
+          prefix=site
+          if [ "$CHANNEL" = stable ]; then prefix=ci-site; fi
+          printf 'name=%s-%s-%s-%s\n' "$prefix" "$CHANNEL" "$GITHUB_SHA" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}
+          name: ${{ steps.candidate.outputs.name }}
           path: site/dist/
           retention-days: ${{ github.event_name == 'push' && 90 || 1 }}
           if-no-files-found: error
@@ -557,6 +584,15 @@ jobs:
       # within a runner stays unchanged; independent rows share only the candidate.
       - run: ${{ matrix.run }}
 
+      - name: Verify fixed-frame capture and encode a sample preview
+        if: matrix.id == 'playground-shell'
+        run: |
+          out="$GITHUB_WORKSPACE/.workspace/reports/playground-e2e/capture"
+          pnpm examples:capture sprites-textures/sprite-basics --resolution 320x180 --warmup 6 --frame 12 --out "$out/still"
+          pnpm examples:capture sprites-textures/sprite-basics --resolution 320x180 --warmup 6 --frame 12 --frames 45 --video --out "$out/clip"
+          cmp "$out/still/poster.png" "$out/clip/poster.png"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate "$out/clip/preview.webm"
+
       - name: Keep the example smoke report
         if: ${{ matrix.suite == 'examples' && !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -583,7 +619,7 @@ jobs:
   # did not succeed - a skipped one included.
   verdict:
     if: always()
-    needs: [plan, gates, test, skip-budget, build, verify, site, smoke]
+    needs: [plan, gates, test, skip-budget, build, import-map, verify, site, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -595,3 +631,12 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           PLAN: ${{ toJSON(needs.plan.outputs) }}
         run: node scripts/ci/verdict.ts
+      - if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.fullQualification == 'true'
+        run: printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/full-qualification"
+      - if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.fullQualification == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: full-qualification
+          path: ${{ runner.temp }}/full-qualification
+          retention-days: 90
+          if-no-files-found: error

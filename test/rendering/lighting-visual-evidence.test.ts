@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserCommandContext } from 'vitest/node';
 
 import { type LightingVisualFrame, type LightingVisualPayload, writeLightingVisualEvidence } from './browser/lightingVisualCommand.ts';
+import { lightingMotionFrames } from './browser/lightingVisualFrames.ts';
 
 const { command } = vi.hoisted(() => ({ command: vi.fn() }));
 vi.mock('node:child_process', () => ({ execFileSync: command }));
@@ -62,13 +63,15 @@ const framePng = (variant: number, tag: string, range = 180, warmPixels = 0): st
 };
 
 const payload = (
-  options: { sameStills?: boolean; sameMotion?: boolean; range?: number; warmPixels?: number; vfx?: boolean } = {},
+  options: { sameStills?: boolean; sameMotion?: boolean; range?: number; warmPixels?: number; vfx?: boolean; fullMotion?: boolean } = {},
 ): LightingVisualPayload => {
   const png = (variant: number, tag: string): string => framePng(variant, tag, options.range, options.warmPixels);
+  const fullMotion = options.fullMotion ?? true;
+  const motionFrames = lightingMotionFrames(fullMotion);
   const frames: LightingVisualFrame[] = [
     { phase: 'direct', simulationFrame: 16, motionIndex: null, event: 'still', png: png(1, 'direct') },
     { phase: 'indirect', simulationFrame: 16, motionIndex: null, event: 'still', png: png(options.sameStills ? 1 : 2, 'indirect') },
-    ...Array.from({ length: 24 }, (_, index): LightingVisualFrame => ({
+    ...motionFrames.map((index): LightingVisualFrame => ({
       phase: 'motion',
       simulationFrame: 17 + index,
       motionIndex: index,
@@ -89,11 +92,19 @@ const payload = (
     phaseTimings: [
       { comparison: 'direct', phase: 'warmup-and-still', renderedFrames: 17, durationMs: 1, budgetMs: 120000, outcome: 'completed' },
       { comparison: 'indirect', phase: 'warmup-and-still', renderedFrames: 17, durationMs: 1, budgetMs: 120000, outcome: 'completed' },
-      { comparison: 'indirect', phase: 'motion', renderedFrames: 24, durationMs: 1, budgetMs: 120000, outcome: 'completed' },
+      {
+        comparison: 'indirect',
+        phase: 'motion',
+        renderedFrames: motionFrames.length,
+        durationMs: 1,
+        budgetMs: 120000,
+        outcome: 'completed',
+      },
     ],
     observations: [],
     errors: [],
     completed: true,
+    fullMotion,
   };
 };
 
@@ -163,6 +174,18 @@ describe('native lighting visual evidence', () => {
       ).size,
     ).toBe(1);
     expect(existsSync(join(directory(), 'frame-023.png'))).toBe(true);
+    expect(encoderCalls()).toHaveLength(0);
+  });
+
+  it('validates the camera and lighting samples without running FFmpeg by default', () => {
+    const input = payload({ fullMotion: false });
+    expect(writeLightingVisualEvidence(context, input).clip).toBeNull();
+    expect(manifest().outcome).toBe('captured');
+    expect(
+      readdirSync(directory())
+        .filter(file => file.startsWith('frame-'))
+        .sort(),
+    ).toEqual(['000', '011', '012', '015', '016', '018', '019', '023'].map(index => `frame-${index}.png`));
     expect(encoderCalls()).toHaveLength(0);
   });
 

@@ -183,6 +183,7 @@ const sharedViteOptions = {
     // Visual-review captures of the lightmap reference scenes are opt-in, so a
     // normal or CI run records nothing; see CONTRIBUTING, "Visual evidence".
     __EXOJS_CAPTURE_LIGHTMAP_REFERENCES__: JSON.stringify(process.env['EXOJS_CAPTURE_LIGHTMAP_REFERENCES'] === '1'),
+    __EXOJS_LIGHTING_FULL_MOTION__: JSON.stringify(process.env['EXOJS_LIGHTING_FULL_MOTION'] === '1'),
   },
 };
 
@@ -802,7 +803,7 @@ export default defineConfig({
         },
       },
 
-      // The software-adapter Radiance recording has its own supervisor and browser lifetime.
+      // The software-adapter Radiance check has its own supervisor and browser lifetime.
       {
         test: {
           name: 'browser-webgpu-radiance-visual',
