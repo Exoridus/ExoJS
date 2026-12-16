@@ -828,9 +828,10 @@ export class PhysicsWorld3D {
       return;
     }
 
+    const before = this._pairs.length;
     const p = this._link(a, b, x, y);
 
-    if (!p.sensor && (a.slot >= 0 || b.slot >= 0)) {
+    if (!p.sensor && (a.slot >= 0 || b.slot >= 0 || this._pairs.length !== before)) {
       this._capture(p);
     }
   }

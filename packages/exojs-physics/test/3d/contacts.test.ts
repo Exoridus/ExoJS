@@ -127,6 +127,26 @@ describe('3D contact generation and resolution', () => {
     expect(shot.angularVelocity.z).toBeLessThan(0);
   });
 
+  it('wakes a sleeping dynamic body when a newly created static obstacle overlaps it', () => {
+    const world = new PhysicsWorld3D();
+    floor(world);
+    const sleeper = world.createBody({ shape: box(), position: v(0, 0.5) });
+    const bystander = world.createBody({ shape: box(), position: v(5, 0.5) });
+    step(world, 120);
+    expect(sleeper.sleeping).toBe(true);
+    expect(bystander.sleeping).toBe(true);
+
+    const events: string[] = [];
+    world.onEvent(e => events.push(e.type));
+    world.createBody({ type: 'static', shape: box(), position: v(0.25, 0.5) });
+    world.step();
+    expect(events).toEqual(['collisionenter']);
+    expect(sleeper.sleeping).toBe(false);
+    expect(bystander.sleeping).toBe(true);
+    step(world, 30);
+    expect(sleeper.position.x).toBeLessThan(-0.4);
+  });
+
   it.each([25, 28])('respects the static friction limit on a %i degree incline', degrees => {
     const angle = (Math.PI * degrees) / 180;
     const c = Math.cos(angle);
