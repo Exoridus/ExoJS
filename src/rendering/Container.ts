@@ -1237,6 +1237,8 @@ export class Container extends RenderNode {
   /** Part of the renderer SDK contract for extension renderers. */
   protected override _collectContent(builder: RenderPlanBuilder): void {
     if (this._childList.length === 0) {
+      this._retainedPlan?.invalidate();
+
       return;
     }
 
@@ -1279,7 +1281,13 @@ export class Container extends RenderNode {
       return;
     }
 
-    this._collectAndCaptureChildren(builder, viewUpdateId);
+    try {
+      this._collectAndCaptureChildren(builder, viewUpdateId);
+    } catch (error) {
+      this._retainedPlan?.invalidate();
+
+      throw error;
+    }
   }
 
   /**

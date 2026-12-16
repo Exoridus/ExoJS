@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, type LoaderScope, Scene, type Seconds, Text } from '@codexo/exojs';
 import { AssetPack } from '@codexo/exojs/exopack';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
 const width = 1280;
@@ -79,7 +79,7 @@ const kib = (bytes: number): string => `${(bytes / 1024).toFixed(1)} KiB`;
 class NativeExoPackScene extends Scene {
   // The checked-in filename contains the complete content hash. This explicitly
   // immutable URL remains safe on servers that emit weak development ETags.
-  public readonly pack = new AssetPack(assets.exopackContent.source, { source: { immutable: true } });
+  public readonly pack = new AssetPack(assets.packs.exopackContent.source, { source: { immutable: true } });
   public readonly regions: Record<Region, RegionClaim | null> = { Amber: null, Azure: null };
   public panel!: ReturnType<typeof demoPanel<typeof controls>>;
   public mounted = false;

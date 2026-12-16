@@ -8,9 +8,9 @@
  *             ESM bundles (exo.esm.js, exo.debug.esm.js)
  *   examples/ src/** (TS), js/** (transpiled), examples.json
  *   site/     the built static site (itself servable; references ./vendor + ./examples).
- *             The examples load their media through @codexo/exojs-demo-assets,
- *             which the site serves with its standard media under
- *             vendor/exojs-demo-assets/; the authoring media under
+ *             The examples load their media through @codexo/exojs-assets,
+ *             which the site serves with its catalog media under
+ *             vendor/exojs-assets/; the authoring media under
  *             examples/assets/ are not shipped.
  *   README.md CHANGELOG.md LICENSE release-manifest.json checksums.sha256
  *
@@ -53,7 +53,7 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; test: (text: string) => boolean
   { label: 'workspace: specifier', test: t => t.includes('workspace:') },
   { label: '@assets alias', test: t => /['"`]@assets['"`/]/.test(t) },
   { label: '@/ alias import', test: t => /(from|import)\s*\(?\s*['"`]@\//.test(t) },
-  { label: '@codexo/exojs-assets reference', test: t => t.includes('@codexo/exojs-assets') },
+  { label: 'obsolete asset package reference', test: t => t.includes('@codexo/exojs-demo-assets') },
 ];
 
 const walk = (dir: string): string[] => {
@@ -97,6 +97,8 @@ export interface ForbiddenHit {
 export const scanForbiddenContent = (treeDir: string): ForbiddenHit[] => {
   const hits: ForbiddenHit[] = [];
   const scanRoots = [join(treeDir, 'vendor'), join(treeDir, 'examples')];
+  const assetLibrary = join(treeDir, 'site/vendor/exojs-assets');
+  const hasAssetLibrary = ['esm/index.js', 'manifest.json'].every(path => existsSync(join(assetLibrary, path)));
 
   for (const root of scanRoots) {
     for (const file of walk(root)) {
@@ -113,6 +115,10 @@ export const scanForbiddenContent = (treeDir: string): ForbiddenHit[] => {
       }
 
       const text = readFileSync(file, 'utf8');
+
+      if (text.includes('@codexo/exojs-assets') && (!rel.startsWith('examples/') || !hasAssetLibrary)) {
+        hits.push({ file: rel, pattern: 'unresolved asset library reference' });
+      }
 
       for (const { label, test } of FORBIDDEN_PATTERNS) {
         if (test(text)) {
@@ -188,7 +194,7 @@ const assembleExamples = (rootDir: string, examplesOut: string): void => {
   for (const file of walk(examplesSrc)) {
     const rel = relative(examplesSrc, file).split('\\').join('/');
 
-    // assets/ is the authoring source of the demo-assets package, not shipped
+    // assets/ is the authoring source of the asset library, not shipped
     // media; shared/ ships with the site's examples snapshot.
     if (rel.startsWith('assets/') || rel.startsWith('shared/')) {
       continue;

@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -26,6 +26,43 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "attributes",
+          "signature": "attributes?: readonly SpatialShaderAttribute[]",
+          "signatureTokens": [
+            {
+              "text": "attributes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialShaderAttribute",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional attributes with constant defaults, preserving ordinary primitive geometry."
+        },
         {
           "name": "castShadow",
           "signature": "castShadow?: boolean",

@@ -1,0 +1,155 @@
+{
+  "title": "SpatialPreparationMetrics",
+  "description": "Work performed by the latest shared preparation call. Retained no-op calls report zero.",
+  "symbol": "SpatialPreparationMetrics",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Work performed by the latest shared preparation call. Retained no-op calls report zero."
+      ],
+      "importLine": "import { SpatialPreparationMetrics } from '@codexo/exojs/spatial'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "groupsSynced",
+          "signature": "groupsSynced: number",
+          "signatureTokens": [
+            {
+              "text": "groupsSynced",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "membershipChanges",
+          "signature": "membershipChanges: number",
+          "signatureTokens": [
+            {
+              "text": "membershipChanges",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "meshesReconciled",
+          "signature": "meshesReconciled: number",
+          "signatureTokens": [
+            {
+              "text": "meshesReconciled",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "nodesVisited",
+          "signature": "nodesVisited: number",
+          "signatureTokens": [
+            {
+              "text": "nodesVisited",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "worldMatricesUpdated",
+          "signature": "worldMatricesUpdated: number",
+          "signatureTokens": [
+            {
+              "text": "worldMatricesUpdated",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/scene/SpatialPreparation.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/scene/SpatialPreparation.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/scene/SpatialPreparation.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/scene/SpatialPreparation.ts"
+}

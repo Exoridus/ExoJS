@@ -139,6 +139,7 @@ export type { KeyValueStore } from '#assets/storage/KeyValueStore';
 export { MemoryStore } from '#assets/storage/MemoryStore';
 export type { WebStorageStoreOptions } from '#assets/storage/WebStorageStore';
 export { WebStorageStore } from '#assets/storage/WebStorageStore';
+export type { BinaryAssetOptions } from '#assets/types/data';
 export {
   BinaryAssetType,
   binaryType,

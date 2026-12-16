@@ -7,11 +7,13 @@ import { playwright } from '@vitest/browser-playwright';
 import { webdriverio } from '@vitest/browser-webdriverio';
 import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 
+import { assetLibrary } from './packages/exojs-assets/src/vite.ts';
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS, FIREFOX_WEBGL2_PREFS } from './scripts/ci/browser-profiles.ts';
 import { fileProgressReporterPlugin } from './scripts/ci/file-progress-reporter.ts';
 import { emitAllocationRecord, startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
 import { prepareGuideMedia } from './test/rendering/browser/guideMediaCommand.ts';
 import { startGuideMotion, stopGuideMotion } from './test/rendering/browser/guideMotionCommands.ts';
+import { writeLightingGpuProbeEvidence, writeLightingVisualEvidence } from './test/rendering/browser/lightingVisualCommand.ts';
 import { resetParityEvidence, writeParityEvidence } from './test/rendering/parity/evidenceSink.ts';
 
 // Note: Vite alias matching uses longest-first order. Subpath aliases must come
@@ -21,6 +23,7 @@ import { resetParityEvidence, writeParityEvidence } from './test/rendering/parit
 // package's own package.json#imports map via the source conditions (see
 // @codexo/exojs-config/vitest `srcConditions`).
 const aliasConfig = [
+  { find: '@examples/runtime', replacement: fileURLToPath(new URL('./examples/shared/runtime.ts', import.meta.url)) },
   { find: '@codexo/exojs/extensions', replacement: fileURLToPath(new URL('./src/extensions/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/renderer-sdk', replacement: fileURLToPath(new URL('./src/renderer-sdk.ts', import.meta.url)) },
   { find: '@codexo/exojs/formats', replacement: fileURLToPath(new URL('./src/formats.ts', import.meta.url)) },
@@ -29,19 +32,21 @@ const aliasConfig = [
   { find: '@codexo/exojs/jsx-runtime', replacement: fileURLToPath(new URL('./src/jsx/runtime.ts', import.meta.url)) },
   { find: '@codexo/exojs/jsx-dev-runtime', replacement: fileURLToPath(new URL('./src/jsx/devRuntime.ts', import.meta.url)) },
   { find: '@codexo/exojs/jsx', replacement: fileURLToPath(new URL('./src/jsx/index.ts', import.meta.url)) },
-  // The demo-assets package is data plus factories; alias it to source like the
-  // other content packages. The subpath must come before the root alias.
   {
-    find: '@codexo/exojs-demo-assets/extended',
-    replacement: fileURLToPath(new URL('./packages/exojs-demo-assets/src/extended.ts', import.meta.url)),
+    find: /^@codexo\/exojs-assets$/,
+    replacement: fileURLToPath(new URL('./packages/exojs-assets/src/index.ts', import.meta.url)),
   },
   {
-    find: '@codexo/exojs-demo-assets',
-    replacement: fileURLToPath(new URL('./packages/exojs-demo-assets/src/index.ts', import.meta.url)),
+    find: /^@codexo\/exojs-assets\/([a-z]+)$/,
+    replacement: `${fileURLToPath(new URL('./packages/exojs-assets/src/generated/', import.meta.url))}$1.ts`,
   },
   // The runtime-module subpaths map to the module sources; the build compiles
   // the same sources into `dist/esm/<subpath>/`, which this lane never builds.
   { find: '@codexo/exojs/particles', replacement: fileURLToPath(new URL('./packages/exojs-particles/src/index.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs/audio-fx/formats',
+    replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/formats.ts', import.meta.url)),
+  },
   { find: '@codexo/exojs/audio-fx', replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/index.ts', import.meta.url)) },
   {
     find: '@codexo/exojs/tilemap-physics',
@@ -55,6 +60,24 @@ const aliasConfig = [
   {
     find: '@codexo/exojs/vfx/lighting',
     replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/lighting/index.ts', import.meta.url)),
+  },
+  { find: '@codexo/exojs/spatial/gpu', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gpu.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs/spatial/gltf/formats',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gltf/formats.ts', import.meta.url)),
+  },
+  {
+    find: '@codexo/exojs/spatial/gltf',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gltf/index.ts', import.meta.url)),
+  },
+  { find: '@codexo/exojs/spatial/pbr', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/pbr/index.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs/spatial/animation',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/animation/index.ts', import.meta.url)),
+  },
+  {
+    find: '@codexo/exojs/spatial/lighting',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/lighting/index.ts', import.meta.url)),
   },
   { find: '@codexo/exojs/spatial', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
@@ -165,6 +188,7 @@ const sharedViteOptions = {
     // Visual-review captures of the lightmap reference scenes are opt-in, so a
     // normal or CI run records nothing; see CONTRIBUTING, "Visual evidence".
     __EXOJS_CAPTURE_LIGHTMAP_REFERENCES__: JSON.stringify(process.env['EXOJS_CAPTURE_LIGHTMAP_REFERENCES'] === '1'),
+    __EXOJS_LIGHTING_FULL_MOTION__: JSON.stringify(process.env['EXOJS_LIGHTING_FULL_MOTION'] === '1'),
   },
 };
 
@@ -211,13 +235,17 @@ const firefoxWebglWorkloads = [
   'test/rendering/browser/webgl2-lightmap.test.ts',
   'test/rendering/browser/webgl2-vfx-fields.test.ts',
   'test/rendering/browser/webgl2-ktx2-basis.test.ts',
+  'test/rendering/browser/webgl2-lighting-showcases.test.ts',
 ];
 
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
+const webglLightingVisualTests = ['test/rendering/browser/webgl2-lighting-showcases.test.ts'];
+const webgpuLightingVisualTests = ['test/rendering/browser/webgpu-lighting-showcases.test.ts'];
+const webgpuRadianceVisualTests = ['test/rendering/browser/webgpu-radiance-rooms-visual.test.ts'];
 const webgpuCoreTests = [
   'test/rendering/browser/webgpu-*.test.ts',
   'test/rendering/parity/**/*.test.ts',
-  'packages/exojs-spatial/test/browser/webgpu-*.test.ts',
+  'packages/exojs-spatial/test/**/browser/webgpu-*.test.ts',
 ];
 const webgpuCoreExclude = [...configDefaults.exclude, ...webgpuMediaTests];
 
@@ -228,6 +256,10 @@ const releaseDistTests = [
   'test/release/unified-vfx-asset-types.test.ts',
   'test/release/native-vfx-transition-types.test.ts',
   'test/release/spatial-installed-package.test.ts',
+  'test/release/musical-installed-package.test.ts',
+  'test/release/spatial-content-installed-package.test.ts',
+  'test/release/spatial-lighting-installed-package.test.ts',
+  'test/release/spatial-vfx-package.test.ts',
   'test/release/legacy-shims-tarball.test.ts',
 ];
 
@@ -275,7 +307,7 @@ const renderingBrowserSetupFiles = browserSetupFiles;
 
 // The parity runner executes in the browser and cannot write files, so it hands
 // its evidence rows to these node-side commands.
-const parityCommands = { writeParityEvidence, resetParityEvidence };
+const parityCommands = { writeParityEvidence, resetParityEvidence, writeLightingVisualEvidence, writeLightingGpuProbeEvidence };
 
 // The WebGPU allocation cell runs in the page; V8's allocation sampler is
 // reachable only over CDP, which lives on the node side. See the command module.
@@ -404,8 +436,8 @@ export default defineConfig({
         include: releaseDistTests,
       }),
       createJsdomTestProject({
-        name: 'exojs-demo-assets',
-        include: ['packages/exojs-demo-assets/test/**/*.test.ts'],
+        name: 'exojs-assets',
+        include: ['packages/exojs-assets/test/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-particles',
@@ -470,7 +502,7 @@ export default defineConfig({
       createJsdomTestProject({
         name: 'exojs-spatial',
         include: ['packages/exojs-spatial/test/**/*.test.ts'],
-        exclude: ['packages/exojs-spatial/test/browser/**'],
+        exclude: ['packages/exojs-spatial/test/**/browser/**'],
       }),
       createJsdomTestProject({
         name: 'exojs-vfx',
@@ -612,11 +644,13 @@ export default defineConfig({
 
       // ── browser-webgl-chromium - WebGL2 via Chromium headless ────────────
       {
+        plugins: [assetLibrary()],
         test: {
           name: 'browser-webgl-chromium',
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
-          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/browser/webgl2-*.test.ts'],
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
+          exclude: [...configDefaults.exclude, ...webglLightingVisualTests],
           // `--use-angle=swiftshader` renders on the CPU, so several Chromium
           // instances racing for the same cores contend rather than gain
           // anything: 78 files at default (parallel) concurrency measured no
@@ -630,7 +664,29 @@ export default defineConfig({
           browser: {
             ...browserDefaults,
             enabled: true,
-            commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion },
+            commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion, writeLightingVisualEvidence, writeLightingGpuProbeEvidence },
+            headless: webgl2Headless,
+            provider: playwright({
+              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
+            }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+
+      // Recording every native frame has a separate required deadline. Runtime,
+      // shader and timer contracts remain in the Chromium Core project.
+      {
+        test: {
+          name: 'browser-webgl-lighting-visual',
+          globals: true,
+          setupFiles: renderingBrowserSetupFiles,
+          include: webglLightingVisualTests,
+          fileParallelism: false,
+          browser: {
+            ...browserDefaults,
+            enabled: true,
+            commands: { writeLightingVisualEvidence },
             headless: webgl2Headless,
             provider: playwright({
               launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
@@ -668,11 +724,12 @@ export default defineConfig({
       ...[
         {
           name: 'browser-webgl-firefox',
-          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/browser/webgl2-*.test.ts'],
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
           exclude: [...configDefaults.exclude, ...firefoxWebglWorkloads],
         },
         { name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads },
       ].map(project => ({
+        plugins: [assetLibrary()],
         test: {
           ...project,
           globals: true,
@@ -688,7 +745,7 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             headless: !firefoxCiHeaded,
-            commands: { prepareGuideMedia },
+            commands: { prepareGuideMedia, writeLightingVisualEvidence, writeLightingGpuProbeEvidence },
             provider: playwright({
               launchOptions: {
                 firefoxUserPrefs: { ...FIREFOX_WEBGL2_PREFS },
@@ -715,8 +772,51 @@ export default defineConfig({
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
           include: webgpuCoreTests,
-          exclude: webgpuCoreExclude,
+          exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests, ...webgpuRadianceVisualTests],
           ...browserWorkers('EXOJS_CHROMIUM_WEBGPU_WORKERS', 4),
+          browser: {
+            ...browserDefaults,
+            enabled: true,
+            commands: parityCommands,
+            headless: !webgpuCiHeaded,
+            provider: playwright({
+              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+            }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+
+      // Full native recordings have their own required row. Runtime contracts,
+      // shader compilation and GPU timestamp transport stay in Core.
+      {
+        test: {
+          name: 'browser-webgpu-lighting-visual',
+          globals: true,
+          setupFiles: renderingBrowserSetupFiles,
+          include: webgpuLightingVisualTests,
+          fileParallelism: false,
+          browser: {
+            ...browserDefaults,
+            enabled: true,
+            commands: parityCommands,
+            headless: !webgpuCiHeaded,
+            provider: playwright({
+              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
+            }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+
+      // The software-adapter Radiance check has its own supervisor and browser lifetime.
+      {
+        test: {
+          name: 'browser-webgpu-radiance-visual',
+          globals: true,
+          setupFiles: renderingBrowserSetupFiles,
+          include: webgpuRadianceVisualTests,
+          fileParallelism: false,
           browser: {
             ...browserDefaults,
             enabled: true,

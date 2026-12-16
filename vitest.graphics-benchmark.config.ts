@@ -1,12 +1,13 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from './scripts/ci/browser-profiles.ts';
 import { emitGraphicsRecord, getGraphicsBenchmarkOptions, readGraphicsHeapUsage } from './test/perf/graphics/benchmarkCommands.ts';
+import { graphicsBrowserArguments, parseGraphicsBrowserProfile } from './test/perf/graphics/browserProfile.ts';
 import { startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
 import base from './vitest.config.ts';
 
 const executablePath = process.env['EXOJS_GRAPHICS_BROWSER_EXECUTABLE'];
+const browserProfile = parseGraphicsBrowserProfile(process.env['EXOJS_GRAPHICS_BROWSER_PROFILE']);
 const commands = { emitGraphicsRecord, getGraphicsBenchmarkOptions, readGraphicsHeapUsage, startHeapSampling, stopHeapSampling };
 
 /** Explicit performance projects; ordinary browser regression lanes never run these cells. */
@@ -37,7 +38,7 @@ export default defineConfig({
             launchOptions: {
               channel: 'chromium',
               ...(executablePath === undefined ? {} : { executablePath }),
-              args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
+              args: [...graphicsBrowserArguments(backend, browserProfile)],
             },
           }),
           instances: [{ browser: 'chromium' }],

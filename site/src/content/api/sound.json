@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 27,
+  "memberCount": 28,
   "counts": {
     "constructors": 2,
     "methods": 9,
-    "properties": 16,
+    "properties": 17,
     "events": 0
   },
   "sections": [
@@ -1168,6 +1168,35 @@
           "params": [],
           "returnType": null,
           "description": "true exactly when state is 'ready'."
+        },
+        {
+          "name": "sourceSampleRate",
+          "signature": "sourceSampleRate: null | number",
+          "signatureTokens": [
+            {
+              "text": "sourceSampleRate",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Original recording rate for frame-based sample metadata; independent of a resampled AudioBuffer. Null while absent or unknown."
         },
         {
           "name": "state",

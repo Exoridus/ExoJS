@@ -36,6 +36,23 @@ export class MutableRenderPlan implements RenderPlan {
   }
 
   /**
+   * Clear external references held by pooled pass records without dropping the
+   * pass objects or backing array (called when a builder returns to the pool).
+   */
+  public releaseReferences(): void {
+    this.nodeCount = 0;
+
+    for (let index = 0; index < this.passes.length; index++) {
+      const pass = this.passes[index]!;
+
+      pass.target = null;
+      pass.view = undefined as unknown as View;
+      pass.clearColor = null;
+      pass.root = undefined as unknown as GroupScope;
+    }
+  }
+
+  /**
    * Publish this build's one pass, or no pass at all when `view` is `null`
    * (a collect that produced no entries). The pass record is reused across
    * frames; consumers read `passes` right after the build that filled it and

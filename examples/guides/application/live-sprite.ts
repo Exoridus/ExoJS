@@ -1,9 +1,9 @@
 import { Application, Scene, Sprite } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { ship } from '@codexo/exojs-assets/textures';
 
 class MainScene extends Scene {
   public override init(): void {
-    this.addChild(new Sprite(demoAssets.ship.source).setPosition(32, 32));
+    this.addChild(new Sprite(ship.source).setPosition(32, 32));
   }
 }
 

@@ -76,13 +76,13 @@ const bytes = await encodeAssetPack(
 const hash = createHash('sha256').update(bytes).digest('hex');
 const path = `packs/content.${hash}.exopack`;
 const destination = resolve(root, 'examples/assets', path);
-const catalogPath = resolve(root, 'packages/exojs-demo-assets/catalog.json');
+const catalogPath = resolve(root, 'packages/exojs-assets/catalog.json');
 const catalogText = await readFile(catalogPath, 'utf8');
 const catalog = JSON.parse(catalogText) as {
   entries: Array<{ key: string; path: string; type: string; category: string; provenance: string }>;
 };
 const existing = catalog.entries.find(entry => entry.key === 'exopackContent');
-const entry = { key: 'exopackContent', type: 'binary', path, category: 'technical', provenance: 'exojs' };
+const entry = { key: 'exopackContent', type: 'binary', path, category: 'packs', provenance: 'exojs' };
 const matchesEntry = existing !== undefined && Object.entries(entry).every(([key, value]) => existing[key as keyof typeof entry] === value);
 const entryText = JSON.stringify(entry, null, 2)
   .split('\n')
@@ -132,7 +132,7 @@ const equal = previous !== undefined && previous.length === bytes.length && prev
 if (check) {
   if (!equal || !matchesEntry || nextCatalog !== catalogText) {
     throw new Error(
-      'Native ExoPack example is stale. Run node --import tsx scripts/generate-exopack-example.ts and pnpm --filter @codexo/exojs-demo-assets generate.',
+      'Native ExoPack example is stale. Run node --import tsx scripts/generate-exopack-example.ts and pnpm --filter @codexo/exojs-assets generate.',
     );
   }
 } else {

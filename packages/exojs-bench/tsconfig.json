@@ -5,10 +5,18 @@
   "compilerOptions": {
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "customConditions": ["@codexo/exojs-source", "@codexo/exojs-particles-source"],
+    "customConditions": [
+      "@codexo/exojs-source",
+      "@codexo/exojs-particles-source",
+      "@codexo/exojs-spatial-source",
+      "@codexo/exojs-vfx-source"
+    ],
     "types": ["vitest/globals", "node", "@webgpu/types"],
     "paths": {
       "#*": ["../../src/*"],
+      "@codexo/exojs/vfx": ["../exojs-vfx/src/index.ts"],
+      "@codexo/exojs/spatial": ["../exojs-spatial/src/index.ts"],
+      "@codexo/exojs/spatial/gpu": ["../exojs-spatial/src/gpu.ts"],
       "@codexo/exojs/lighting": ["../exojs-lighting/src/index.ts"],
       "@codexo/exojs/particles": ["../exojs-particles/src/index.ts"],
       "@codexo/exojs/physics": ["../exojs-physics/src/index.ts"],

@@ -1,8 +1,8 @@
 import { Application, Color, FixedResolutionCanvasSizing, Keyboard, ScaleModes, Scene, Sprite, Text, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
-const source = assets.pixelGrid128.source;
+const source = assets.textures.pixelGrid128.source;
 
 const report = (scene: Scene): string => {
   const row = scene.app.loader.inspect().find(asset => asset.aliases.includes(source));

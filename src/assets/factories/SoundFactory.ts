@@ -1,6 +1,7 @@
 import { AssetDecodeError } from '#assets/AssetDecodeError';
 import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
 import { decodeAudioData } from '#audio/audioContext';
+import { encodedSampleRate } from '#audio/encodedSampleRate';
 import { type AudioSpriteClip, Sound } from '#audio/Sound';
 import type { PlaybackOptions } from '#core/types';
 
@@ -57,6 +58,7 @@ export class SoundFactory implements AssetFactory<ArrayBuffer, Sound, SoundAsset
 
     try {
       return new Sound(audioBuffer, {
+        sourceSampleRate: encodedSampleRate(source),
         ...options.playbackOptions,
         ...(options.poolSize !== undefined && { poolSize: options.poolSize }),
         ...(sprites !== undefined && { sprites }),

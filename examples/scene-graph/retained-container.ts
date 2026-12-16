@@ -13,7 +13,7 @@ import {
   Spritesheet,
   View,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, startExample, toggle, type ToggleSpec } from '@examples/runtime';
 
 // The same authored terrain can use ordinary or retained grouping. Camera
@@ -47,7 +47,10 @@ class RetainedContainerScene extends Scene {
   private panel!: DemoPanel<{ retained: ToggleSpec; sparse: ToggleSpec; effects: ToggleSpec; pan: ToggleSpec; moving: ToggleSpec }>;
 
   override async load(): Promise<void> {
-    this.sheet = new Spritesheet(await this.loader.load(assets.platformerTilesImage), await this.loader.load(assets.platformerTilesAtlas));
+    this.sheet = new Spritesheet(
+      await this.loader.load(assets.textures.platformerTilesImage),
+      await this.loader.load(assets.atlases.platformerTiles),
+    );
   }
 
   override init(): void {

@@ -59,12 +59,13 @@ import {
   mediumGatherShaders,
 } from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
-import { particleGlShaderSources } from '../particleShaderSources';
+import { particleGlShaderSources, spatialParticleGlShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
+import { spatialContentShaderSources, spatialDeformationShaderSources } from '../spatialContentShaderSources';
+import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
 
-// Core shaders plus the extension packages' own - the particle stage ships
-// from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
-// only GLSL outside core uncompiled here.
+// Core shaders plus extension-owned stages and chunks. A glob over `src/`
+// alone would miss particles, lighting, spatial materials and other modules.
 //
 // The filter and custom-material shaders live outside `webgl2/shaders/` and are
 // pulled in explicitly. Their browser specs render them, so the authored form
@@ -104,6 +105,7 @@ const analyticProgramPairs = [
   ...gpuGraphicsStrokeShaderSources,
   ...densityMediumShaderSources,
   ...particleTransitionShaderSources,
+  ...spatialParticleGlShaderSources,
 ].map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]);
 const analyticStageNames = new Set(analyticProgramPairs.flat());
 const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [string, string] => [
@@ -113,7 +115,21 @@ const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [s
 const spatialProgramPairs: ReadonlyArray<readonly [string, string]> = [
   ['spatial.vert', 'spatial.frag'],
   ['wboitComposite.vert', 'wboitComposite.frag'],
+  // The raw PBR fragment discovered by the glob has the native PBR vertex contract.
+  ['spatial-pbr.vert', 'pbr.frag'],
+  ...spatialContentShaderSources.map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]),
+  ['spatial.vert', 'captureSurface.frag'],
+  ['default-vertex.vert', 'rayMarch.frag'],
+  ['default-vertex.vert', 'visibilityBitmask.frag'],
+  ['compose.vert', 'compose.frag'],
 ];
+
+// These files have neither a directive nor an entry point. Compile their actual
+// production composition, and link both the ordinary and PBR deformation variants.
+const composedSpatialChunks: ReadonlyMap<string, string> = new Map([
+  ['deformationDeclarations.vert', spatialDeformationShaderSources.vertex],
+  ['deformationVertex.vert', spatialDeformationShaderSources.vertex],
+]);
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -164,6 +180,7 @@ const composedCascade = transportCascadeShader(cascadeUniforms);
 const composedGather = transportGatherShader(gatherUniforms);
 const composedNormalGather = transportGatherShader(gatherUniforms, true);
 const composedFragments: ReadonlyMap<string, string> = new Map([
+  ...Object.entries(spatialLightingShaderSources).map(([name, { glsl }]): [string, string] => [`${name}.frag`, glsl.fragment]),
   [
     'cascade-transport.frag',
     withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformSchema!)),
@@ -244,7 +261,7 @@ const composeRuntimeSource = (name: string, source: string): string => {
     return composeParticleGlSource([], source);
   }
 
-  const composedChunk = composedFragments.get(name);
+  const composedChunk = composedFragments.get(name) ?? composedSpatialChunks.get(name);
 
   if (composedChunk !== undefined) {
     return composedChunk;
@@ -329,6 +346,8 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
       ...gpuGraphicsStrokeShaderSources,
       ...densityMediumShaderSources,
       ...particleTransitionShaderSources,
+      ...spatialContentShaderSources,
+      ...spatialParticleGlShaderSources,
     ].flatMap(({ name, glsl }): ShaderEntry[] => [
       {
         name: `${name}.vert`,
@@ -501,15 +520,26 @@ describe('WebGL2 GLSL shader sources', () => {
     }
   });
 
-  test('every shader file is accounted for (paired, or standalone with a reason)', () => {
+  test('every shader file is accounted for (paired, composed, or standalone with a reason)', () => {
     // Guards against re-introducing an orphan .vert/.frag that the glob would
     // otherwise compile while no renderer ever uses it. A stage with no
     // engine-owned counterpart has to say so rather than simply not appear.
     for (const { name } of shaders) {
       expect(
-        referencedShaderFiles.has(name) || standaloneStages.has(name) || composedFragments.has(name),
+        referencedShaderFiles.has(name) || standaloneStages.has(name) || composedFragments.has(name) || composedSpatialChunks.has(name),
         `${name} is neither in a program pair nor declared standalone — wire it up, declare it, or delete it`,
       ).toBe(true);
+    }
+  });
+
+  test('every deformation chunk reaches its production composition', () => {
+    for (const [name, composition] of composedSpatialChunks) {
+      const chunk = shaders.find(shader => shader.name === name);
+
+      expect(chunk, `${name} is declared composed but no longer exists`).toBeDefined();
+      expect(stripShaderSource(composition), `${name} is absent from createDeformationShaderSources output`).toContain(
+        stripShaderSource(chunk!.source),
+      );
     }
   });
 
@@ -536,7 +566,11 @@ describe('WebGL2 GLSL shader sources', () => {
   // `shader-strip.test.ts` for the property that makes that safe); this is the
   // half that puts the stripped text in front of a real driver.
   test.each(shaders)('compiles $name (stripped)', ({ name, source, stage }) => {
-    const { shader, log } = compileShader(gl, stage, composeRuntimeSource(name, stripShaderSource(source)));
+    // Strip the completed composition too: chunk inventories resolve through
+    // production builders, whose other imported chunks must also reach the
+    // driver in the stripped form shipped by a consumer build.
+    const runtimeSource = stripShaderSource(composeRuntimeSource(name, stripShaderSource(source)));
+    const { shader, log } = compileShader(gl, stage, runtimeSource);
 
     try {
       expect(

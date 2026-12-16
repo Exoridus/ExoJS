@@ -275,7 +275,12 @@ export class RenderPlanBuilder {
   // build() + _resetRuntimeState(); the backing objects survive and are mutated
   // in place, so a steady-state static scene allocates zero plan objects.
   private readonly _commandPool: DrawCommand[] = [];
+  private _commandPoolBase = 0;
   private _commandPoolCursor = 0;
+  private _commandPoolRetainedEnd = 0;
+  private _groupPoolRetained = 0;
+  private _barrierScopePoolRetained = 0;
+  private _effectDescriptorPoolRetained = 0;
   private readonly _drawEntryPool: DrawScopeEntry[] = [];
   private _drawEntryPoolCursor = 0;
   private readonly _groupEntryPool: GroupScopeEntry[] = [];
@@ -410,6 +415,8 @@ export class RenderPlanBuilder {
     // frame-global slot as the node index keeps each frame's commands distinct
     // and alive until flush; the cursor resets naturally when frameBase returns
     // to 0 at the next frame's resetStats().
+    this._commandPoolRetainedEnd = Math.max(this._commandPoolRetainedEnd, this._commandPoolCursor);
+    this._commandPoolBase = frameBase;
     this._commandPoolCursor = frameBase;
 
     const rootScope = this._acquireGroupScope(false);
@@ -425,6 +432,8 @@ export class RenderPlanBuilder {
     } finally {
       this._popScope();
     }
+
+    this._releaseUnusedPoolReferences(frameBase);
 
     this._plan.setSinglePass(rootScope.entries.length > 0 ? this._viewUnobserved() : null, rootScope);
 
@@ -2113,6 +2122,9 @@ export class RenderPlanBuilder {
   private _rewindPools(): void {
     this._drainScopeStack();
     this._hasPending = false;
+    this._groupPoolRetained = Math.max(this._groupPoolRetained, this._groupPoolCursor);
+    this._barrierScopePoolRetained = Math.max(this._barrierScopePoolRetained, this._barrierScopePoolCursor);
+    this._effectDescriptorPoolRetained = Math.max(this._effectDescriptorPoolRetained, this._effectDescriptorPoolCursor);
     this._groupPoolCursor = 0;
     this._drawEntryPoolCursor = 0;
     this._groupEntryPoolCursor = 0;
@@ -2121,9 +2133,127 @@ export class RenderPlanBuilder {
     this._effectDescriptorPoolCursor = 0;
   }
 
+  /**
+   * Release strong references in pooled records that this build did not reuse,
+   * keeping the record objects for later frames. Steady-state builds of the
+   * same or larger size do zero iterations; after a shrink, the cleared tail is
+   * never revisited.
+   */
+  private _releaseUnusedPoolReferences(frameBase: number): void {
+    if (frameBase === 0) {
+      for (let index = this._commandPoolCursor; index < this._commandPoolRetainedEnd; index++) {
+        const command = this._commandPool[index];
+
+        if (command !== undefined) {
+          command.drawable = undefined as unknown as Drawable;
+        }
+      }
+
+      this._commandPoolRetainedEnd = this._commandPoolCursor;
+    } else if (this._commandPoolCursor > this._commandPoolRetainedEnd) {
+      this._commandPoolRetainedEnd = this._commandPoolCursor;
+    }
+
+    for (let index = this._groupPoolCursor; index < this._groupPoolRetained; index++) {
+      const scope = this._groupPool[index]!;
+
+      scope.transformNode = null;
+      scope.retainedInstructions = null;
+      scope.retainedRecordTarget = null;
+      scope.persistentDraw = null;
+    }
+
+    this._groupPoolRetained = this._groupPoolCursor;
+
+    for (let index = this._barrierScopePoolCursor; index < this._barrierScopePoolRetained; index++) {
+      const scope = this._barrierScopePool[index]!;
+
+      scope.node = undefined as unknown as RenderNode;
+      scope.childPlan = null;
+      scope.cacheReplay = null;
+    }
+
+    this._barrierScopePoolRetained = this._barrierScopePoolCursor;
+
+    for (let index = this._effectDescriptorPoolCursor; index < this._effectDescriptorPoolRetained; index++) {
+      const descriptor = this._effectDescriptorPool[index]!;
+
+      descriptor.filters = emptyFilters;
+      descriptor.clipShape = null;
+      descriptor.maskSource = null;
+    }
+
+    this._effectDescriptorPoolRetained = this._effectDescriptorPoolCursor;
+  }
+
+  /**
+   * Clear external references held by the last built plan once playback has
+   * finished (called by {@link playRenderTree} before returning the builder to
+   * the pool). Preserves `command.nodeIndex`, `groupIndex`, and `material` so
+   * deferred mesh batches can flush after playback, while preventing the static
+   * builder pool from pinning destroyed scenes or backends.
+   * @internal
+   */
+  public _releasePlanReferences(): void {
+    const commandEnd = Math.max(this._commandPoolRetainedEnd, this._commandPoolCursor);
+
+    for (let index = this._commandPoolBase; index < commandEnd; index++) {
+      const command = this._commandPool[index];
+
+      if (command !== undefined) {
+        command.drawable = undefined as unknown as Drawable;
+      }
+    }
+
+    this._commandPoolBase = 0;
+    this._commandPoolCursor = 0;
+    this._commandPoolRetainedEnd = 0;
+
+    const groupEnd = Math.max(this._groupPoolRetained, this._groupPoolCursor);
+
+    for (let index = 0; index < groupEnd; index++) {
+      const scope = this._groupPool[index]!;
+
+      scope.transformNode = null;
+      scope.retainedInstructions = null;
+      scope.retainedRecordTarget = null;
+      scope.persistentDraw = null;
+    }
+
+    this._groupPoolRetained = 0;
+
+    const barrierEnd = Math.max(this._barrierScopePoolRetained, this._barrierScopePoolCursor);
+
+    for (let index = 0; index < barrierEnd; index++) {
+      const scope = this._barrierScopePool[index]!;
+
+      scope.node = undefined as unknown as RenderNode;
+      scope.childPlan = null;
+      scope.cacheReplay = null;
+    }
+
+    this._barrierScopePoolRetained = 0;
+
+    const effectEnd = Math.max(this._effectDescriptorPoolRetained, this._effectDescriptorPoolCursor);
+
+    for (let index = 0; index < effectEnd; index++) {
+      const descriptor = this._effectDescriptorPool[index]!;
+
+      descriptor.filters = emptyFilters;
+      descriptor.clipShape = null;
+      descriptor.maskSource = null;
+    }
+
+    this._effectDescriptorPoolRetained = 0;
+    this._plan.releaseReferences();
+  }
+
   private _resetRuntimeState(): void {
     this._rewindPools();
+    this._commandPoolRetainedEnd = Math.max(this._commandPoolRetainedEnd, this._commandPoolCursor);
+    this._commandPoolBase = 0;
     this._commandPoolCursor = 0;
+    this.backend = undefined as unknown as RenderBackend;
     this._view = null;
     this._resolutionStack.length = 0;
     this._opaqueDestinationStack.length = 0;

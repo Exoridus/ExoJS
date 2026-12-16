@@ -1,6 +1,6 @@
 /**
  * Real native example through the unmodified Playground preview document.
- * Requires pnpm build, pnpm --filter @codexo/exojs-demo-assets build and
+ * Requires pnpm build, pnpm --filter @codexo/exojs-assets build and
  * node --import tsx scripts/generate-examples.ts. Then run:
  * node --import tsx scripts/qualification/exopack-playground.ts
  * Optional: --browser-executable /path/to/chromium --output /path/to/evidence
@@ -36,8 +36,8 @@ assert(output.startsWith(resolve('.workspace') + sep), 'Keep browser evidence in
 mkdirSync(output, { recursive: true });
 const mappings = [
   ['/vendor/exojs/esm/', resolve('dist/esm')],
-  ['/vendor/exojs-demo-assets/esm/', resolve('packages/exojs-demo-assets/dist')],
-  ['/vendor/exojs-demo-assets/media/', resolve('packages/exojs-demo-assets/media')],
+  ['/vendor/exojs-assets/esm/', resolve('packages/exojs-assets/dist')],
+  ['/vendor/exojs-assets/media/', resolve('packages/exojs-assets/media')],
   ['/examples/', resolve('examples')],
   ['/', resolve('site/public')],
 ] as const;
@@ -56,7 +56,7 @@ const observations: unknown[] = [];
 const required = [
   'dist/esm/index.js',
   'dist/esm/exopack.js',
-  'packages/exojs-demo-assets/dist/index.js',
+  'packages/exojs-assets/dist/index.js',
   'examples/shared/runtime.js',
   'examples/application-scenes/native-exopack.js',
 ];

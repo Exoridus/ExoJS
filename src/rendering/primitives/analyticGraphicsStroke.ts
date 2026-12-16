@@ -89,13 +89,20 @@ const acquireMaterial = (round: boolean): SharedMaterial => {
 };
 
 const releaseMaterial = (shared: SharedMaterial): void => {
+  if (shared.references <= 0) {
+    return;
+  }
+
   shared.references--;
 
   if (shared.references !== 0) {
     return;
   }
 
-  sharedMaterials[shared.family] = null;
+  if (sharedMaterials[shared.family] === shared) {
+    sharedMaterials[shared.family] = null;
+  }
+
   analyticMaterials.delete(shared.material);
 
   if (shared.batchMaterial !== null) {

@@ -25,9 +25,14 @@ import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
 import { Container } from '#rendering/Container';
 import { Graphics } from '#rendering/primitives/Graphics';
+import { RetainedContainer } from '#rendering/RetainedContainer';
+import { Sprite } from '#rendering/sprite/Sprite';
+import { Texture } from '#rendering/texture/Texture';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
+import { readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
+import { expectPixelNear } from './_pixels';
 
 const canvasSize = 64;
 
@@ -74,6 +79,55 @@ const createBackend = async (): Promise<WebGpuBackend> => {
 };
 
 describe('WebGPU device lifecycle', () => {
+  test('a retained group can change devices while the old pass still uses its buffers', async () => {
+    const first = await createBackend();
+    const second = await createBackend();
+    const firstRoot = new Container();
+    const secondRoot = new Container();
+    const group = new RetainedContainer();
+    const sprite = new Sprite(Texture.white);
+    sprite.setPosition(8, 8);
+    sprite.width = sprite.height = 32;
+    group.addChild(sprite);
+    firstRoot.addChild(group);
+
+    try {
+      for (let frame = 0; frame < 3; frame++) {
+        first.resetStats().clear(Color.black);
+        firstRoot.render(first);
+        first.flush();
+      }
+
+      first.device.pushErrorScope('validation');
+      first.resetStats().clear(Color.black);
+      firstRoot.render(first);
+      expect(first.passCoordinator.hasActivePass).toBe(true);
+      const liveBytes = first.stats.gpuMemoryBytes;
+
+      secondRoot.addChild(group);
+      second.device.pushErrorScope('validation');
+
+      for (let frame = 0; frame < 3; frame++) {
+        second.resetStats().clear(Color.black);
+        secondRoot.render(second);
+        second.flush();
+      }
+
+      expect(await second.device.popErrorScope()).toBeNull();
+      expect(first.stats.gpuMemoryBytes).toBe(liveBytes);
+      first.flush();
+      expect(await first.device.popErrorScope()).toBeNull();
+      expect(first.stats.gpuMemoryBytes).toBeLessThan(liveBytes);
+      expectPixelNear(readWebGpuPixels(first, canvasSize)(24, 24), [255, 255, 255, 255]);
+      expectPixelNear(readWebGpuPixels(second, canvasSize)(24, 24), [255, 255, 255, 255]);
+    } finally {
+      firstRoot.destroy();
+      secondRoot.destroy();
+      first.destroy();
+      second.destroy();
+    }
+  });
+
   test('destroy() releases the device without relying on garbage collection', { timeout: 300_000 }, async () => {
     const scene = buildScene();
     // Holding these is the point of the test - see the file header.

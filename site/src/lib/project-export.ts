@@ -1,13 +1,18 @@
+import { contentAttribution, selectContent } from '../../../packages/exojs-assets/src/content';
+import { loadContentManifest } from './asset-intelligence';
 import { exportProjectArchive, getProjectPackageDependencies } from './project-archive';
+import { referencedCatalogPaths } from './project-catalog-assets';
+import { projectTextFiles } from './project-files';
 import type { PlaygroundProject } from './project-types';
 import { siteBuild } from './site-build-info';
 import { buildPublicUrl } from './url-builder';
 
 export const downloadProject = async (project: PlaygroundProject, recoveryOnly = false): Promise<void> => {
   const packageArchives: Record<string, Blob> = {};
+  const assetMedia: Record<string, Uint8Array> = {};
   const dependencies = getProjectPackageDependencies(project);
   const bundled = dependencies.filter(
-    name => project.engine.versionId === 'current' || name === '@codexo/exojs-demo-assets' || name === '@codexo/exojs-build',
+    name => project.engine.versionId === 'current' || name === '@codexo/exojs-assets' || name === '@codexo/exojs-build',
   );
 
   if (bundled.length && !recoveryOnly) {
@@ -71,7 +76,39 @@ export const downloadProject = async (project: PlaygroundProject, recoveryOnly =
     }
   }
 
-  const blob = await exportProjectArchive(project, { packageArchives, recoveryOnly });
+  if (!recoveryOnly && bundled.includes('@codexo/exojs-assets')) {
+    const manifest = await loadContentManifest();
+    const paths = await referencedCatalogPaths(projectTextFiles(project), manifest);
+    const files = selectContent(manifest, paths);
+
+    for (let start = 0; start < files.length; start += 8) {
+      await Promise.all(
+        files.slice(start, start + 8).map(async file => {
+          const response = await fetch(buildPublicUrl(`vendor/exojs-assets/media/${file.path}`));
+
+          if (!response.ok) {
+            throw new Error(`Could not download ${file.path} (${response.status}).`);
+          }
+
+          const bytes = await response.arrayBuffer();
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+          const sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+
+          if (bytes.byteLength !== file.bytes || sha256 !== file.sha256) {
+            throw new Error(`The content of ${file.path} does not match this site's manifest.`);
+          }
+
+          assetMedia[file.path] = new Uint8Array(bytes);
+        }),
+      );
+    }
+
+    if (files.length) {
+      assetMedia['ATTRIBUTION.txt'] = new TextEncoder().encode(contentAttribution(manifest, files));
+    }
+  }
+
+  const blob = await exportProjectArchive(project, { packageArchives, assetMedia, recoveryOnly });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

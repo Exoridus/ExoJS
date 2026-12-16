@@ -1,6 +1,9 @@
 import captureSource from '../../src/worklets/pcm-capture.worklet.ts?worklet';
+import traceSource from '../fixtures/pcm-capture-trace.worklet.ts?worklet';
+import probeSource from '../fixtures/pcm-clock-probe.worklet.ts?worklet';
 
 interface Packet {
+  type: 'data';
   slot: number;
   ticket: number;
   data: Float32Array<ArrayBuffer>;
@@ -9,6 +12,8 @@ interface Packet {
   droppedFrames: number;
   discontinuity: boolean;
   epoch: number;
+  testClockProbe?: boolean;
+  testClockDiagnostics?: unknown[];
 }
 
 interface Processor {
@@ -16,15 +21,22 @@ interface Processor {
   process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean;
 }
 
-const sandbox = (channels = 2, blockFrames = 4, poolSize = 2) => {
+const sandbox = (channels = 2, blockFrames = 4, poolSize = 2, probe: boolean | 'trace' = false) => {
   const packets: Packet[] = [];
+  const diagnostics: unknown[] = [];
   let ProcessorClass!: new (opts: unknown) => Processor;
   vi.stubGlobal(
     'AudioWorkletProcessor',
     class {
       public port = {
         onmessage: null,
-        postMessage: (packet: Packet, transfer: ArrayBuffer[]) => packets.push(structuredClone(packet, { transfer })),
+        postMessage: (packet: Packet | { type: 'test-clock' | 'test-ready' }, transfer: ArrayBuffer[] = []) => {
+          if (packet.type === 'data') {
+            packets.push(structuredClone(packet, { transfer }));
+          } else {
+            diagnostics.push(structuredClone(packet));
+          }
+        },
       };
     },
   );
@@ -32,12 +44,16 @@ const sandbox = (channels = 2, blockFrames = 4, poolSize = 2) => {
     ProcessorClass = ctor;
   });
   vi.stubGlobal('sampleRate', 48000);
-  eval(captureSource);
+  eval(probe ? `${probe === 'trace' ? traceSource : probeSource}\n${captureSource}` : captureSource);
   const processor = new ProcessorClass({ processorOptions: { channels, blockFrames, poolSize } });
   const send = (data: unknown): void => processor.port.onmessage?.({ data });
 
   const render = (frame: number, inputs: Float32Array[]): boolean => {
     vi.stubGlobal('currentFrame', frame);
+
+    if (probe) {
+      vi.stubGlobal('currentTime', frame / 48000);
+    }
 
     return processor.process([inputs], []);
   };
@@ -47,7 +63,7 @@ const sandbox = (channels = 2, blockFrames = 4, poolSize = 2) => {
       structuredClone({ type: 'recycle', slot: packet.slot, ticket: packet.ticket, data: packet.data }, { transfer: [packet.data.buffer] }),
     );
 
-  return { send, render, packets, recycle };
+  return { send, render, packets, recycle, diagnostics };
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -101,6 +117,85 @@ describe('PCM capture processor', () => {
     s.recycle(s.packets[1]);
     s.render(12, input);
     expect(s.packets[2]).toMatchObject({ epoch: 2, droppedFrames: 4, startFrame: 12 });
+  });
+
+  it('keeps the diagnostic observer independent of the capture processor state', () => {
+    const s = sandbox(1, 512, 8, true);
+    const quantum = [new Float32Array(128).fill(0.125)];
+    s.render(0, quantum);
+    expect(s.diagnostics).toEqual([{ type: 'test-ready' }]);
+    s.send({ type: 'state', epoch: 1, active: true });
+
+    for (let frame = 128; frame < 640; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets).toHaveLength(1);
+    expect(s.packets[0]).toMatchObject({ startFrame: 128, epoch: 1, sequence: 0, droppedFrames: 0 });
+    expect(s.packets[0]!.data.every(value => value === 0.125)).toBe(true);
+    expect(s.diagnostics).toHaveLength(1);
+    s.render(512, quantum);
+    s.render(768, quantum);
+    expect(s.diagnostics).toMatchObject([
+      { type: 'test-ready' },
+      { type: 'test-clock', currentFrame: 512, expectedFrame: 640, frames: 128 },
+      { type: 'test-clock', currentFrame: 768, expectedFrame: 640, frames: 128 },
+    ]);
+  });
+
+  it('reports native clock and pool evidence on the original failing packet without changing its PCM', () => {
+    const s = sandbox(1, 512, 8, 'trace');
+    const quantum = [new Float32Array(128).fill(0.125)];
+    s.send({ type: 'state', epoch: 7, active: true });
+
+    for (let frame = 0; frame < 512; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets[0]).toMatchObject({ startFrame: 0, epoch: 7, sequence: 0, droppedFrames: 0, testClockProbe: true });
+    expect(s.packets[0]!.data.every(value => value === 0.125)).toBe(true);
+    s.render(384, quantum);
+
+    for (let frame = 640; frame < 1152; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets).toHaveLength(2);
+    expect(s.packets[1]).toMatchObject({
+      startFrame: 640,
+      epoch: 7,
+      sequence: 1,
+      droppedFrames: 256,
+      discontinuity: true,
+      testClockProbe: true,
+      testClockDiagnostics: [
+        { kind: 'clock', currentFrame: 384, expectedFrame: 512, inputFrames: 128, freeBlocks: 7, filledFrames: 0 },
+        { kind: 'clock', currentFrame: 640, expectedFrame: 512, inputFrames: 128, freeBlocks: 6, filledFrames: 128 },
+      ],
+    });
+    expect(s.packets[1]!.data.every(value => value === 0.125)).toBe(true);
+  });
+
+  it('fails closed when the native clock repeats a quantum and then jumps forward', () => {
+    const s = sandbox(1, 512, 8);
+    s.send({ type: 'state', epoch: 1, active: true });
+    const quantum = [new Float32Array(128)];
+
+    for (let frame = 0; frame < 512; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    // A stale timestamp repeats the last quantum; the next native timestamp
+    // exposes the jump. Discard ambiguous PCM, never infer a replacement clock.
+    s.render(384, quantum);
+
+    for (let frame = 640; frame < 1152; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets).toHaveLength(2);
+    expect(s.packets[0]).toMatchObject({ startFrame: 0, sequence: 0, droppedFrames: 0 });
+    expect(s.packets[1]).toMatchObject({ startFrame: 640, sequence: 1, droppedFrames: 256, discontinuity: true });
   });
 
   it('discards partial blocks across missing input, render gaps and control epochs', () => {

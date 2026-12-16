@@ -13,7 +13,7 @@ import {
   VectorAction,
 } from '@codexo/exojs';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class SpriteMovementScene extends Scene {
   private readonly controls = new ActionMap({
@@ -23,7 +23,7 @@ class SpriteMovementScene extends Scene {
   private movement!: KinematicMovementComponent;
 
   override async load(): Promise<void> {
-    this.texture = await this.loader.load(assets.physicsWoodBall);
+    this.texture = await this.loader.load(assets.textures.physicsWoodBall);
   }
 
   override init(): void {

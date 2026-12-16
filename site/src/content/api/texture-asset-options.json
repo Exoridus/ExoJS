@@ -6,11 +6,11 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 2,
+  "memberCount": 3,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 2,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "colorSpaceConversion",
+          "signature": "colorSpaceConversion?: \"none\"",
+          "signatureTokens": [
+            {
+              "text": "colorSpaceConversion",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"none\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Ignore embedded PNG/JPEG color profiles while retaining the texture's declared color interpretation. Requires ImageBitmap support and a static image. Useful for formats such as glTF whose material, rather than the image profile, defines the transfer function. Source bytes and their cache remain shared."
+        },
         {
           "name": "mimeType",
           "signature": "mimeType?: string",

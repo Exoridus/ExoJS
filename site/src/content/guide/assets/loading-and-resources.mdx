@@ -189,10 +189,10 @@ The complete source exports `startGroupedLoading()`. Supply `public/assets/ui/lo
 
 ## Demo media for prototypes
 
-The playground examples load their textures, sounds, maps and videos from the optional `@codexo/exojs-demo-assets` package. Its catalog is a frozen object of ordinary descriptors, so the same calls apply: `this.loader.get(assets.ship)` claims a texture placeholder, and `await this.loader.load(assets.videoHighRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
+The playground examples load their textures, sounds, maps and videos from the workspace `@codexo/exojs-assets` library. Its catalog contains ordinary descriptors, so the same calls apply: `this.loader.get(assets.textures.ship)` claims a texture placeholder, and `await this.loader.load(assets.videos.highRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
 
 ```ts
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 ```
 
 It is meant for prototypes and learning. A bundler that follows its `new URL(..., import.meta.url)` descriptors copies the whole standard set into a production build, and formats that reference sibling files (Tiled maps, LDtk projects, bitmap fonts) need the package's copy command; its README describes both.

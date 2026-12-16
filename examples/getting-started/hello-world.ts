@@ -9,7 +9,7 @@ import {
   type Sprite,
   Spritesheet,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 // #region guide:first-scene
@@ -18,9 +18,9 @@ class HelloWorldScene extends Scene {
   private playing = true;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerTilesImage);
-    const data = await this.loader.load(assets.platformerTilesAtlas);
-    this.sprite = new Spritesheet(this.loader.get(assets.platformerTilesImage), data).getFrameSprite('key_yellow');
+    await this.loader.load(assets.textures.platformerTilesImage);
+    const data = await this.loader.load(assets.atlases.platformerTiles);
+    this.sprite = new Spritesheet(this.loader.get(assets.textures.platformerTilesImage), data).getFrameSprite('key_yellow');
   }
 
   override init(): void {

@@ -155,7 +155,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "How the pair was obtained. 'output-timestamp' comes from AudioContext.getOutputTimestamp() and names the sample the device is actually playing. 'estimated' pairs currentTime with performance.now() read back to back, which is what the environment allows when getOutputTimestamp() is missing or has not produced a usable pair yet; it leads the true output by roughly the output latency."
+          "description": "How the pair was obtained. 'output-timestamp' comes from AudioContext.getOutputTimestamp() and names the sample the device is presenting according to the browser's output estimate. 'estimated' pairs currentTime with performance.now() read back to back, which is what the environment allows when getOutputTimestamp() is missing or has not produced a usable pair yet; it leads the true output by roughly the output latency."
         }
       ],
       "paragraphs": [],

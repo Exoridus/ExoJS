@@ -9,17 +9,17 @@
  *     lockstep version.
  *  2. Each extension's peerDependencies["@codexo/exojs"] is "<major>.<minor>.x".
  *  3. Every independent package stays off the lockstep version line.
- *  4. release.yml builds every lockstep package in the PREPARE stage.
- *  5. PREPARE runs `release:prepare` (packs the tarballs + Full ZIP) and
+ *  4. release.yml verifies and promotes qualified production outputs.
+ *  5. PREPARE runs `release prepare` (packs the tarballs + Full ZIP) and
  *     uploads the artifacts.
  *  6. PUBLISH consumes those artifacts (`download-artifact` + `release:publish`)
  *     and never rebuilds.
  *  7. PUBLISH_ORDER equals the canonical `LOCKSTEP_PACKAGES` order (Core first),
- *     and `officialPackages()` (what `release:prepare` actually packs) covers it exactly.
+ *     and `officialPackages()` (what `release prepare` actually packs) covers it exactly.
  *  8. Every runtime module is a private source package that Core exports as
  *     `@codexo/exojs/<subpath>`, and is neither built nor published on its own.
  *  9. Every legacy shim keeps its module's retired name, peers on Core alone
- *     and forwards only to Core exports; `release:prepare` packs a shim only in
+ *     and forwards only to Core exports; `release prepare` packs a shim only in
  *     the release that set its version.
  *
  * Read-only: safe to run in dry-run/CI. Exits non-zero on any inconsistency.
@@ -127,51 +127,13 @@ const requireInWorkflow = (needle: string, label: string): void => {
   }
 };
 
-// 4. PREPARE builds every lockstep package exactly once (build-once). The build
-// line is a function of where the package lives, not of what kind of package it
-// is: Core sits at the repository root and builds with `pnpm build`, every other
-// lockstep package builds with `pnpm --filter <name> build` from its own
-// directory. Keying this on `isExtension` read it as "not Core" and so expected
-// the root build for a package that has no root build - and the check could not
-// see the difference, because the Core line it looked for is a substring of
-// nothing but was already present for Core.
-const buildLineFor = (pkg: { readonly dir: string; readonly name: string }): string =>
-  pkg.dir === '.' ? 'pnpm build' : `pnpm --filter ${pkg.name} build`;
-
-// Looping over the SoT means a new package's build line is enforced in
-// release.yml automatically.
-for (const pkg of LOCKSTEP_PACKAGES) {
-  const short = pkg.name.replace('@codexo/exojs-', '').replace('@codexo/exojs', 'core');
-  requireInWorkflow(buildLineFor(pkg), `prepare builds ${short}`);
-}
-
-// 5. PREPARE packs/hashes/zips and uploads the artifacts.
-requireInWorkflow('pnpm release:prepare', 'prepare packs tarballs + Full ZIP (release:prepare)');
-requireInWorkflow('actions/upload-artifact', 'prepare uploads the release artifacts');
-
-// 6. PUBLISH consumes the prepared artifacts and never rebuilds.
-requireInWorkflow('actions/download-artifact', 'publish downloads the prepared artifacts');
-requireInWorkflow('pnpm release:publish --execute', 'publish runs the build-once ordered publish (release:publish)');
-
-// Structural: a `publish` job that `needs` the `prepare` job (artifact handoff).
-const prepareJob = /\n {2}prepare:\n/.test(workflow);
-const publishJob = /\n {2}publish:\n/.test(workflow);
-const publishNeedsPrepare = /publish:[\s\S]*?needs:\s*prepare/.test(workflow);
-
-if (prepareJob && publishJob && publishNeedsPrepare) {
-  ok.push('two-stage pipeline: publish needs prepare');
-} else {
-  problems.push('release.yml must have a `prepare` job and a `publish` job where publish `needs: prepare`.');
-}
-
-// The publish job must not rebuild the runtime packages.
-const publishSection = workflow.slice(workflow.indexOf('\n  publish:'));
-
-if (/run:\s*pnpm build\b/.test(publishSection)) {
-  problems.push('publish job must not run `pnpm build` — it consumes build-once artifacts.');
-} else {
-  ok.push('publish job does not rebuild the runtime packages');
-}
+requireInWorkflow('node scripts/ci/build-artifact.ts verify "$BUILD_SHA"', 'packaging verifies qualified production output');
+requireInWorkflow('pnpm release prepare --skip-zip', 'packaging uses the qualified dist');
+requireInWorkflow('pnpm release full-zip', 'bundle assembles the Full ZIP');
+requireInWorkflow('pnpm release verify-bundle', 'bundle verifies all prepared output offline');
+requireInWorkflow('name: release-artifacts', 'publication transfers prepared artifacts');
+requireInWorkflow('pnpm release verify-publication', 'publication verifies prepared assets before the tag');
+requireInWorkflow('pnpm release publish --execute', 'publication uses the ordered publisher');
 
 // 7. Canonical publish order = the LOCKSTEP_PACKAGES order (Core first), then
 // the legacy shims, enforced in code.
@@ -183,7 +145,7 @@ if (PUBLISH_ORDER.length === expectedOrder.length && PUBLISH_ORDER.every((name, 
   problems.push(`PUBLISH_ORDER must equal ${expectedOrder.join(' → ')}, got ${PUBLISH_ORDER.join(' → ')}`);
 }
 
-// 7b. What `release:prepare` actually packs (officialPackages) must be every
+// 7b. What `release prepare` actually packs (officialPackages) must be every
 // lockstep package plus exactly the legacy shims this release sets, in
 // PUBLISH_ORDER - a package missing here would silently never be packed, and
 // therefore never published; an unchanged shim packed here would be

@@ -120,11 +120,16 @@ const anySignal = (first: AbortSignal, second: AbortSignal): ComposedSignal => {
 const toRequest = (source: string, options: unknown): AssetRequest<unknown> =>
   options === undefined || options === null ? { source } : { source, options };
 
-const codecContext = (asset: CanonicalAsset, signal?: AbortSignal): SourceCodecContext => ({
-  locator: asset.locator,
-  signal,
-  ...(asset.format !== undefined && { format: asset.format }),
-});
+const codecContext = (asset: CanonicalAsset, type: AnyAssetType, signal?: AbortSignal, options = asset.options): SourceCodecContext => {
+  const maxBytes = type.sourceByteLimit?.(toRequest(asset.source, options));
+
+  return {
+    locator: asset.locator,
+    signal,
+    ...(asset.format !== undefined && { format: asset.format }),
+    ...(maxBytes === undefined ? {} : { maxBytes }),
+  };
+};
 
 /**
  * Turns a canonical request into a built resource: URL resolution, acquisition
@@ -463,7 +468,7 @@ export class AssetDecoder {
       throw new Error(`Asset type "${type.id}" declares no source codec, so "${asset.source}" cannot be acquired.`);
     }
 
-    const context = codecContext(asset, signal);
+    const context = codecContext(asset, type, signal);
 
     if (asset.pack !== undefined) {
       const packKey = asset.packKey;
@@ -501,7 +506,7 @@ export class AssetDecoder {
     const stored = await this._acquireStored(asset, type, signal);
     const codec = type.codec as AssetSourceCodec<unknown, unknown>;
 
-    return codec.decode(stored, codecContext(asset, signal));
+    return codec.decode(stored, codecContext(asset, type, signal));
   }
 
   /** A fresh acquisition preserves both logical keys and the previous validated cache records. */
@@ -523,7 +528,7 @@ export class AssetDecoder {
     }
 
     const network = this._network();
-    const context = codecContext(asset, signal);
+    const context = codecContext(asset, type, signal);
 
     const fetch = async (): Promise<unknown> => {
       if (!network.allowsNetwork) {
@@ -778,7 +783,7 @@ export class AssetDecoder {
       throw new Error(`Asset type "${type.id}" cannot be built from container bytes: its source codec reads a response, not bytes.`);
     }
 
-    const context = codecContext(asset);
+    const context = codecContext(asset, type, undefined, options);
     const source = await codec.decode(await codec.fromBytes(bytes, context), context);
 
     // Returns what the store hands back, exactly as the network path does: a

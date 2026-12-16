@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, Sound, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 type FalloffModel = 'linear' | 'inverse' | 'exponential';
@@ -68,7 +68,7 @@ class FalloffCurvesScene extends Scene {
     // Each derived Sound below reads .audioBuffer synchronously, so the
     // shared source must be fully decoded first - await load() instead of
     // the deferred get() (whose placeholder audioBuffer is null until fill).
-    const source = await this.loader.load(assets.soundImpactLight);
+    const source = await this.loader.load(assets.sounds.impactLight);
     this.sounds = this.sources.map(() => new Sound(source.audioBuffer));
 
     this.graphics = new Graphics();

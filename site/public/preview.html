@@ -71,6 +71,12 @@
                         '@codexo/exojs/pathfinding': pathfindingEntry,
                         '@codexo/exojs/spatial': './vendor/exojs/esm/spatial/index.js?no-cache=' + noCache,
                         '@codexo/exojs/exopack': './vendor/exojs/esm/exopack.js?no-cache=' + noCache,
+                        '@codexo/exojs/spatial/gpu': './vendor/exojs/esm/spatial/gpu.js?no-cache=' + noCache,
+                        '@codexo/exojs/spatial/gltf': './vendor/exojs/esm/spatial/gltf/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/spatial/gltf/formats': './vendor/exojs/esm/spatial/gltf/formats.js?no-cache=' + noCache,
+                        '@codexo/exojs/spatial/pbr': './vendor/exojs/esm/spatial/pbr/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/spatial/animation': './vendor/exojs/esm/spatial/animation/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/spatial/lighting': './vendor/exojs/esm/spatial/lighting/index.js?no-cache=' + noCache,
                         '@codexo/exojs/vfx': './vendor/exojs/esm/vfx/index.js?no-cache=' + noCache,
                         '@codexo/exojs/skeleton': './vendor/exojs/esm/skeleton/index.js?no-cache=' + noCache,
                         '@codexo/exojs/skeleton/spine': './vendor/exojs/esm/skeleton/spine.js?no-cache=' + noCache,
@@ -88,15 +94,29 @@
                         '@codexo/exojs-lighting': lightingEntry,
                         '@codexo/exojs-pathfinding': pathfindingEntry,
                         // The asset catalog and shared example modules ship with this deployment.
-                        '@codexo/exojs-demo-assets': './vendor/exojs-demo-assets/esm/index.js?no-cache=' + noCache,
-                        '@codexo/exojs-demo-assets/extended': './vendor/exojs-demo-assets/esm/extended.js?no-cache=' + noCache,
-                        '@codexo/exojs-demo-assets/manifest.json': './vendor/exojs-demo-assets/manifest.json?no-cache=' + noCache,
+                        '@codexo/exojs-assets': './vendor/exojs-assets/esm/index.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/animations': './vendor/exojs-assets/esm/generated/animations.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/atlases': './vendor/exojs-assets/esm/generated/atlases.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/effects': './vendor/exojs-assets/esm/generated/effects.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/fixtures': './vendor/exojs-assets/esm/generated/fixtures.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/fonts': './vendor/exojs-assets/esm/generated/fonts.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/models': './vendor/exojs-assets/esm/generated/models.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/music': './vendor/exojs-assets/esm/generated/music.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/packs': './vendor/exojs-assets/esm/generated/packs.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/sounds': './vendor/exojs-assets/esm/generated/sounds.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/textures': './vendor/exojs-assets/esm/generated/textures.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/tilemaps': './vendor/exojs-assets/esm/generated/tilemaps.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/videos': './vendor/exojs-assets/esm/generated/videos.js?no-cache=' + noCache,
+                        '@codexo/exojs-assets/manifest.json': './vendor/exojs-assets/manifest.json?no-cache=' + noCache,
                         '@examples/runtime': './examples/shared/runtime.js?no-cache=' + noCache,
                         '@examples/graphics-lab': './examples/shared/graphics-lab.js?no-cache=' + noCache,
                         '@examples/terrain-noise': './examples/shared/terrain-noise.js?no-cache=' + noCache,
                         '@examples/gallery-transitions': './examples/shared/gallery-transitions.js?no-cache=' + noCache,
                         '@examples/vfx-scene': './examples/shared/vfx-scene.js?no-cache=' + noCache,
                         '@examples/spatial-showcase': './examples/shared/spatial-showcase.js?no-cache=' + noCache,
+                        '@examples/wayfarer-animation': './examples/shared/wayfarer-animation.js?no-cache=' + noCache,
+                        '@examples/advanced-lighting': './examples/shared/advanced-lighting.js?no-cache=' + noCache,
+                        '@examples/radiance-showcase': './examples/shared/radiance-showcase.js?no-cache=' + noCache,
                         './worker-streamed-terrain.worker.ts?worker': './examples/tilemap/worker-streamed-terrain.worker.js?no-cache=' + noCache,
                     },
                 };
@@ -196,7 +216,7 @@
                         if (!modules || typeof modules !== 'object' || Array.isArray(modules)) throw new Error('Invalid edited helper snapshot.');
 
                         Object.keys(importMap.imports).forEach(function (alias) {
-                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions' && alias !== '@examples/graphics-lab' && alias !== '@examples/vfx-scene' && alias !== '@examples/spatial-showcase') return;
+                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions' && alias !== '@examples/graphics-lab' && alias !== '@examples/vfx-scene' && alias !== '@examples/spatial-showcase' && alias !== '@examples/wayfarer-animation' && alias !== '@examples/advanced-lighting' && alias !== '@examples/radiance-showcase') return;
                             var path = 'shared/' + alias.slice('@examples/'.length) + '.ts';
                             if (!Object.prototype.hasOwnProperty.call(modules, path)) return;
                             if (typeof modules[path] !== 'string') throw new Error('Invalid edited helper source: ' + path);

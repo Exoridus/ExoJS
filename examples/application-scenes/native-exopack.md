@@ -17,7 +17,7 @@ Rebuild from the complete source recipe, then regenerate the demo asset catalog:
 
 ```bash
 node --import tsx scripts/generate-exopack-example.ts
-pnpm --filter @codexo/exojs-demo-assets generate
+pnpm --filter @codexo/exojs-assets generate
 ```
 
 Check reproducibility without changing files:
@@ -29,7 +29,7 @@ node --import tsx scripts/generate-exopack-example.ts --check
 The recipe uses compact, uncompressed 4 KiB blocks and 16-byte alignment. The
 filename contains the SHA-256 of the entire container. Its deployment URL is
 therefore explicitly immutable; range reads do not depend on strong development
-server ETags. The example uses the existing `demoAssets.exopackContent`
+server ETags. The example uses the existing `assets.packs.exopackContent`
 descriptor so that Playground and exported applications resolve the same file.
 
 The maps and relay use the ordinary Loader and its scopes. The independent
@@ -48,7 +48,7 @@ built engine, built demo assets and native canvas buttons:
 
 ```bash
 pnpm build
-pnpm --filter @codexo/exojs-demo-assets build
+pnpm --filter @codexo/exojs-assets build
 node --import tsx scripts/generate-examples.ts
 node --import tsx scripts/qualification/exopack-playground.ts
 ```

@@ -95,7 +95,7 @@ Saved scenes and prefabs write typed references. A texture reference is `{ "$typ
 
 ## A complete preload and scene-switch workflow
 
-This program uses shipped demo media. Install `@codexo/exojs-demo-assets` alongside Core. Preload prepares the level's texture and sound; Enter uses `LoadingSceneTransition` and reuses the prepared scene. The incoming scene starts its sound only after activation and audio unlock, owns the voice, and removes its external unlock callback on teardown. Loading/navigation failures remain visible at the initiating boundary.
+This program uses shipped demo media. Use the workspace `@codexo/exojs-assets` library alongside Core. Preload prepares the level's texture and sound; Enter uses `LoadingSceneTransition` and reuses the prepared scene. The incoming scene starts its sound only after activation and audio unlock, owns the voice, and removes its external unlock callback on teardown. Loading/navigation failures remain visible at the initiating boundary.
 
 <SourceSnippet source="examples/guides/model-b-plus/scene-navigation.ts" region="scene-navigation" language="ts" title="Prepare, activate, unlock, play, and clean up" />
 
@@ -113,6 +113,6 @@ Prefer paths and handles with `assets.load()` for everything you load. Streamed 
 - **Synchronous placeholders.** `scope.get(path)` returns a handle that fills in place.
 - **Cache policy and diagnostics.** `cacheSource()`, `peek()`, `inspect()` and the request log on `app.loader`.
 
-The demo-asset package exposes the same files both ways: `demoAssets.ship` is a descriptor for the loader, and `demoAssets.ship.source` is the path for `new Sprite(...)`.
+The demo-asset package exposes the same files both ways: `assets.textures.ship` is a descriptor for the loader, and `assets.textures.ship.source` is the path for `new Sprite(...)`.
 
 <TryIt examples={['getting-started/lazy-sprite', 'application-scenes/loading-screen', 'tilemap/level-loading-and-ownership']} api={['application', 'sprite', 'texture', 'loading-queue', 'loading-scene-transition']} />

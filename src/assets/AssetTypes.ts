@@ -255,8 +255,14 @@ class DefinedAssetType extends AssetType<unknown, unknown, unknown, unknown> {
       this.persistedOptions = previous.persistedOptions.bind(previous);
     }
 
-    if (previous?.codec === this.codec && previous.unacquiredSource !== undefined) {
-      this.unacquiredSource = previous.unacquiredSource.bind(previous);
+    if (previous?.codec === this.codec) {
+      if (previous.sourceByteLimit !== undefined) {
+        this.sourceByteLimit = previous.sourceByteLimit.bind(previous);
+      }
+
+      if (previous.unacquiredSource !== undefined) {
+        this.unacquiredSource = previous.unacquiredSource.bind(previous);
+      }
     }
   }
 

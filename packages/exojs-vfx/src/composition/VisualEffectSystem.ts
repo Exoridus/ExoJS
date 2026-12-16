@@ -2,6 +2,7 @@ import { type Container, type SceneNode, type Seconds, type SystemContext } from
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { EffectParameterDeclarations } from './EffectDefinition';
+import { EffectScheduler } from './EffectScheduler';
 import type { VisualEffect } from './VisualEffect';
 import { VisualEffectInstance, type VisualEffectPlayOptions } from './VisualEffectInstance';
 
@@ -28,7 +29,7 @@ export interface VisualEffectSystemOptions {
  * tree; the system neither replaces Rendering nor owns borrowed attachments.
  */
 export class VisualEffectSystem {
-  private readonly _instances = new Set<VisualEffectInstance>();
+  private readonly _instances = new EffectScheduler<VisualEffectInstance>();
   private readonly _configuredRoot: Container | undefined;
   private readonly _capacity: number;
   private readonly _resolveObject: ((id: string) => SceneNode | null | undefined) | undefined;
@@ -36,9 +37,6 @@ export class VisualEffectSystem {
   private _root: Container | null;
   private _destroyed = false;
   private _detaching = false;
-  private _updating = false;
-  private readonly _snapshot: VisualEffectInstance[] = [];
-  private readonly _runs: number[] = [];
 
   public constructor(options: VisualEffectSystemOptions = {}) {
     this._configuredRoot = options.root;
@@ -128,49 +126,22 @@ export class VisualEffectSystem {
   }
 
   public update(delta: Seconds): void {
-    if (this._destroyed || this._detaching || this._updating) {
-      return;
-    }
-
-    this._updating = true;
-
-    try {
-      for (const instance of this._instances) {
-        this._snapshot.push(instance);
-        this._runs.push(instance._runId);
-      }
-
-      for (let index = 0; index < this._snapshot.length; index++) {
-        const instance = this._snapshot[index];
-
-        if (instance !== undefined && this._instances.has(instance) && instance._runId === this._runs[index]) {
-          instance.update(delta);
-        }
-      }
-    } finally {
-      this._snapshot.length = 0;
-      this._runs.length = 0;
-      this._updating = false;
+    if (!this._destroyed && !this._detaching) {
+      this._instances.update(delta);
     }
   }
 
   /** {@link VisualEffectInstance.execute} for every active instance. */
   public execute(backend: RenderBackend): void {
-    for (const instance of this._instances) {
-      instance.execute(backend);
-    }
+    this._instances.execute(backend);
   }
 
   public stopAll(): void {
-    for (const instance of [...this._instances]) {
-      instance.stop();
-    }
+    this._instances.stopAll();
   }
 
   public cancelAll(): void {
-    for (const instance of [...this._instances]) {
-      instance.cancel();
-    }
+    this._instances.cancelAll();
   }
 
   public destroy(): void {
@@ -179,23 +150,11 @@ export class VisualEffectSystem {
     }
 
     this._destroyed = true;
-    const errors: unknown[] = [];
 
     try {
-      for (const instance of [...this._instances]) {
-        try {
-          instance.destroy();
-        } catch (error) {
-          errors.push(error);
-        }
-      }
+      this._instances.destroy();
     } finally {
-      this._instances.clear();
       this._root = null;
-    }
-
-    if (errors.length > 0) {
-      throw errors.length === 1 ? errors[0] : new AggregateError(errors, 'Visual effect system teardown failed.');
     }
   }
 

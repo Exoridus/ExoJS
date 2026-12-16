@@ -1,5 +1,7 @@
 import { decodeImageBlob } from '#assets/factories/decodeImageBlob';
+import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
 import { RenderError } from '#rendering/RenderError';
+import { RenderTarget } from '#rendering/RenderTarget';
 import { CompressedTexture } from '#rendering/texture/CompressedTexture';
 import { compressedLevelByteLength, CompressedTextureFormat } from '#rendering/texture/CompressedTextureFormat';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
@@ -137,6 +139,34 @@ describe('color format capabilities', () => {
 
     expect(() => gl.setBlendMode(BlendModes.Normal)).toThrow(/does not support fixed-function blending/);
     expect(() => gpu.setBlendMode(BlendModes.Normal)).toThrow(/float32-blendable/);
+  });
+
+  test('WebGPU validates every offscreen attachment while preserving root and disabled-blend handling', () => {
+    const gpu = webGpuBackend();
+    const root = new RenderTarget(2, 2, true);
+    const plain = new RenderTexture(2, 2, { format: TextureFormat.Rgba8 });
+    const mixed = new MultiRenderTarget(2, 2, { formats: [TextureFormat.Rgba8, TextureFormat.Rgba32F] });
+    const granted = webGpuBackend(['float32-blendable']);
+
+    try {
+      for (const target of [root, plain, mixed, plain, mixed]) {
+        Object.assign(gpu, { _renderTarget: target });
+        expect(() => gpu.setBlendMode(null)).not.toThrow();
+
+        if (target === mixed) {
+          expect(() => gpu.setBlendMode(BlendModes.Normal)).toThrow(/Render target format 'rgba32f'.*float32-blendable/);
+        } else {
+          expect(() => gpu.setBlendMode(BlendModes.Normal)).not.toThrow();
+        }
+      }
+
+      Object.assign(granted, { _renderTarget: mixed });
+      expect(() => granted.setBlendMode(BlendModes.Normal)).not.toThrow();
+    } finally {
+      root.destroy();
+      plain.destroy();
+      mixed.destroy();
+    }
   });
 });
 

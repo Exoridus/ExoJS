@@ -2,9 +2,8 @@
 node_modules
 dist/*
 packages/*/dist
-# Assembled from examples/assets by the demo-assets build and archive scripts.
-packages/exojs-demo-assets/media/
-packages/exojs-demo-assets/archives/
+# Assembled from the canonical examples/assets tree.
+packages/exojs-assets/media/
 # Generated from each example .ts by `pnpm examples:generate`; the .ts is the only source.
 examples/**/*.js
 coverage
@@ -50,6 +49,11 @@ skills-lock.json
 /docs/architecture/*
 !/docs/architecture/native-spatial.md
 !/docs/architecture/exopack-*.md
+!/docs/architecture/spatial-content-contracts.md
+!/docs/architecture/gltf-assets.md
+!/docs/architecture/spatial-pbr.md
+!/docs/architecture/spatial-animation.md
+!/docs/qualification/spatial-content.md
 
 # === Dotfiles: blanket-ignore, then allowlist tracked ones ===
 # Anything starting with `.` is ignored by default. Protects against tool

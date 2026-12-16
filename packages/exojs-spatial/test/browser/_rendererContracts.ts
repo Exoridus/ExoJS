@@ -547,7 +547,8 @@ export const rendererContracts = (name: string, create: (size: number) => Promis
           env.sun.shadowTarget.y = 0;
           renderer.resetFrameMetrics();
           renderer.renderView(view(eye), target, [ground, caster], env);
-          expect(renderer.metrics.shadowDrawCalls).toBe(1);
+          expect(renderer.metrics.shadowDrawCalls).toBe(0);
+          expect(renderer.metrics.shadowCacheHits).toBe(1);
           expect(await pixel(backend, target)).toEqual(shadowed);
         } finally {
           close(renderer, ground, caster, groundGeometry, casterGeometry, groundMaterial, casterMaterial, target, eye);

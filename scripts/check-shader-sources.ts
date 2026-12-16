@@ -51,7 +51,12 @@ const IMPORTER_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.mjs'];
 const GLSL_VERSION_DIRECTIVE = '#version 300 es';
 
 /** Engine-owned `//`-prefixed directives, expanded at shader-build time. */
-const KNOWN_EXO_DIRECTIVES = new Set(['#exo-include']);
+const KNOWN_EXO_DIRECTIVES = new Set([
+  '#exo-include',
+  '#exo-spatial-vertex-declarations',
+  '#exo-spatial-vertex-deformation',
+  '#exo-spatial-fragment-declarations',
+]);
 
 /** What `fillShaderSource` will substitute: `{{NAME}}` with a word-character name. */
 const VALID_PLACEHOLDER = /\{\{\w+\}\}/g;

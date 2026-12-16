@@ -19,6 +19,13 @@ export interface TextureAssetOptions {
   /** MIME type for the intermediate blob. Inferred from the magic bytes when omitted. Ignored for a KTX2 payload. */
   mimeType?: string;
   /**
+   * Ignore embedded PNG/JPEG color profiles while retaining the texture's declared
+   * color interpretation. Requires ImageBitmap support and a static image. Useful
+   * for formats such as glTF whose material, rather than the image profile,
+   * defines the transfer function. Source bytes and their cache remain shared.
+   */
+  colorSpaceConversion?: 'none';
+  /**
    * Sampling and upload state forwarded to the {@link Texture} constructor; any
    * subset. A KTX2 payload keeps the transfer and alpha meaning its descriptor
    * declares: a request that contradicts it is refused, except that a LINEAR
@@ -28,6 +35,12 @@ export interface TextureAssetOptions {
    */
   textureOptions?: Partial<TextureOptions>;
 }
+
+const validateColorSpaceConversion = (value: unknown): void => {
+  if (value !== undefined && value !== 'none') {
+    throw new TypeError("Texture colorSpaceConversion must be 'none' when provided.");
+  }
+};
 
 /**
  * Decodes texture bytes into a GPU-ready {@link Texture}: raster image formats
@@ -86,7 +99,9 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
   };
 
   public async create(source: ArrayBuffer, context: AssetFactoryContext<TextureAssetOptions>): Promise<Texture> {
-    const { mimeType, textureOptions } = context.options ?? {};
+    const { mimeType, textureOptions, colorSpaceConversion } = context.options ?? {};
+
+    validateColorSpaceConversion(colorSpaceConversion);
 
     if (isKtx2(new Uint8Array(source))) {
       return this._createFromKtx2(source, context, textureOptions);
@@ -97,6 +112,10 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
     const animated = animatedImageMime(source);
 
     if (animated !== null) {
+      if (colorSpaceConversion === 'none') {
+        throw new TypeError("Texture colorSpaceConversion: 'none' requires a static raster image.");
+      }
+
       if (textureOptions?.colorSpace === 'none') {
         throw new TypeError('Animated images are colour images; numeric decoding cannot preserve animation.');
       }
@@ -126,7 +145,13 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
 
     const blob = new Blob([source], { type: mimeType ?? determineMimeType(source) });
 
-    const mode = textureOptions?.colorSpace === 'none' ? 'data' : 'color';
+    const numeric = textureOptions?.colorSpace === 'none';
+    const mode = numeric || colorSpaceConversion === 'none' ? 'data' : 'color';
+
+    if (colorSpaceConversion === 'none' && typeof createImageBitmap !== 'function') {
+      throw new TypeError("Texture colorSpaceConversion: 'none' requires createImageBitmap() to preserve the encoded color values.");
+    }
+
     const image = await decodeImageBlob(blob, this._objectUrls, mode);
     const texture = new Texture(null, textureOptions);
 
@@ -134,7 +159,7 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
       this._decoded.add(image);
     }
 
-    texture._setDecodedImageSource(image, mode === 'data' ? 'none' : 'srgb');
+    texture._setDecodedImageSource(image, numeric ? 'none' : 'srgb');
 
     return texture;
   }

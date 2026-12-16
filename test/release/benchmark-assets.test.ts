@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -161,9 +162,8 @@ describe('approved draft-release evidence assets', () => {
     expect(existsSync(downloadDir)).toBe(false);
   });
 });
-import { execFileSync } from 'node:child_process';
 
-describe('final-tag publication identity', () => {
+describe('prepared publication identity', () => {
   const fixture = () => {
     const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
     git('init', '--quiet');
@@ -188,7 +188,7 @@ describe('final-tag publication identity', () => {
     };
     const receipt = {
       engineVersion: '0.22.0',
-      execution: { source: { commit: 'a'.repeat(40) }, runtime: { revision, tree, fingerprintSha256: 'f'.repeat(64) } },
+      execution: { source: { commit: revision }, runtime: { revision, tree, fingerprintSha256: 'f'.repeat(64) } },
     };
     const path = join(dir, 'benchmark.json');
     writeFileSync(path, JSON.stringify(receipt));
@@ -198,33 +198,51 @@ describe('final-tag publication identity', () => {
       validateUnifiedEvidence: () => ({ status: 'qualified' as const, blockers: [] as string[], missingCellIds: [] as string[] }),
     };
 
-    return { git, manifest, validator, options: { rootDir: dir, stagingDir: dir, manifest, path } };
+    const results = join(dir, 'packages/exojs-bench/results');
+    mkdirSync(results, { recursive: true });
+    const resultPath = join(results, 'release.json');
+    writeFileSync(resultPath, '{}');
+    git('add', resultPath);
+    git('-c', 'user.name=t', '-c', 'user.email=t@invalid', 'commit', '--quiet', '-m', 'benchmark update');
+    const releaseRevision = git('rev-parse', 'HEAD');
+    manifest.revision = releaseRevision;
+    manifest.shortRevision = releaseRevision.slice(0, 7);
+
+    return { revision, git, manifest, resultPath, validator, options: { rootDir: dir, stagingDir: dir, manifest, path } };
   };
 
-  it('requires the real final tag as well as a matching evidence revision', async () => {
-    const { options, validator } = fixture();
-    const result = await qualifyPublicationBenchmark(options, validator, () => 'f'.repeat(64));
-    expect(result.status).toBe('blocked');
-    expect(result.blockers).toContain('The final release tag is absent; a package projection is not a tagged executable.');
+  it('qualifies the measured artifact across a result-only commit without publishing a tag', async () => {
+    const { options, validator, revision, git } = fixture();
+    const result = await qualifyPublicationBenchmark(
+      options,
+      validator,
+      root => {
+        expect(readFileSync(join(root, 'dist/esm/index.js'), 'utf8')).toBe('export {};');
+
+        return 'f'.repeat(64);
+      },
+      () => '{}',
+    );
+    expect(git('tag')).toBe('');
+    expect(result).toMatchObject({
+      status: 'qualified',
+      releaseRevision: options.manifest.revision,
+      evidence: { runtimeRevision: revision },
+    });
+    expect(result.manifestSha256).toMatch(/^[a-f0-9]{64}$/);
   });
 
-  it('compares the prepared executable modules and rejects different bytes at the same declared revision', async () => {
-    const { git, options, validator } = fixture();
-    git('tag', 'v0.22.0');
-    const result = await qualifyPublicationBenchmark(options, validator, () => 'b'.repeat(64));
+  it('rejects different executable bytes and a modified canonical result', async () => {
+    const { options, validator, resultPath } = fixture();
+    writeFileSync(resultPath, '{"altered":true}');
+    const result = await qualifyPublicationBenchmark(
+      options,
+      validator,
+      () => 'b'.repeat(64),
+      () => '{}',
+    );
     expect(result.status).toBe('blocked');
     expect(result.blockers.join(' ')).toContain('prepared Core tarball do not match');
-  });
-
-  it('binds qualification to the manifest after the canonical reader and executable comparison pass', async () => {
-    const { git, options, validator } = fixture();
-    git('tag', 'v0.22.0');
-    const result = await qualifyPublicationBenchmark(options, validator, root => {
-      expect(readFileSync(join(root, 'dist/esm/index.js'), 'utf8')).toBe('export {};');
-
-      return 'f'.repeat(64);
-    });
-    expect(result.status).toBe('qualified');
-    expect(result.manifestSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.blockers.join(' ')).toContain('committed benchmark results differ');
   });
 });

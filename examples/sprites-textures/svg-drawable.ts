@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, Sprite, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class SvgDrawableScene extends Scene {
   private texture!: Texture;
@@ -15,7 +15,12 @@ class SvgDrawableScene extends Scene {
     // it would rasterise to a 0x0 image. Request an explicit pixel size -
     // the SVG is vector, so it stays crisp at any rasterised resolution.
     //
-    const mark = (await this.loader.load({ type: 'svg', source: assets.exoWordmark.source, width: 850, height: 324 })) as HTMLImageElement;
+    const mark = (await this.loader.load({
+      type: 'svg',
+      source: assets.textures.exoWordmark.source,
+      width: 850,
+      height: 324,
+    })) as HTMLImageElement;
 
     this.texture = new Texture(mark);
     this.sprite = new Sprite(this.texture);

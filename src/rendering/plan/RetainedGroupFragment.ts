@@ -9,7 +9,7 @@ import { changeBelongsToLiveEntry } from './liveEntryChange';
 import { RenderEntryKind } from './renderCommand';
 import type { ScopeEntry } from './RenderScope';
 import { isRetainedFragmentRecordable, RetainedInstructionSet } from './RetainedInstructionSet';
-import { copyRetainedDrawData, type MutableRetainedDrawData, releasePooledDrawables, RetainedRecordPool } from './RetainedRecordPool';
+import { copyRetainedDrawData, type MutableRetainedDrawData, releaseUnusedPooledDrawables, RetainedRecordPool } from './RetainedRecordPool';
 import { isUnder } from './retainedTransformRowPatch';
 
 /**
@@ -495,6 +495,7 @@ export class RetainedGroupFragment {
     // Not clean while the snapshot is being (re)written: an exception
     // mid-snapshot must not leave a half-updated capture looking valid.
     this._hasCapture = false;
+    this._entryCount = 0;
     this._drawPool.rewind();
     this._groupPool.rewind();
     this._barrierPool.rewind();
@@ -504,7 +505,14 @@ export class RetainedGroupFragment {
     this.markTransformsSeen();
     this.markContentSeen();
 
-    this._entryCount = this._snapshotInto(this._entries, entries, entryCount);
+    try {
+      this._entryCount = this._snapshotInto(this._entries, entries, entryCount);
+      this._releaseUnusedRecords();
+    } catch (error) {
+      this.invalidate();
+
+      throw error;
+    }
 
     this._contentRevision = contentRevision;
     this._structureRevision = structureRevision;
@@ -519,8 +527,12 @@ export class RetainedGroupFragment {
   }
 
   public invalidate(): void {
-    releasePooledDrawables(this._drawPool);
+    this._drawPool.rewind();
+    this._groupPool.rewind();
+    this._barrierPool.rewind();
+    this._releaseUnusedRecords();
     this._hasCapture = false;
+    this._backend = null;
     this._entries.length = 0;
     this._entryCount = 0;
     this._rowMap = null;
@@ -529,6 +541,12 @@ export class RetainedGroupFragment {
     this._thrash.reset();
     this._recordableFor = null;
     this._instructions?.invalidate();
+  }
+
+  private _releaseUnusedRecords(): void {
+    releaseUnusedPooledDrawables(this._drawPool);
+    this._groupPool.releaseUnused(releaseGroupReferences);
+    this._barrierPool.releaseUnused(releaseBarrierReference);
   }
 
   /**
@@ -643,3 +661,13 @@ const createFragmentBarrier = (): RetainedFragmentBarrier => ({
   seq: 0,
   node: undefined as unknown as RenderNode,
 });
+
+const releaseGroupReferences = (record: RetainedFragmentGroup): void => {
+  record.transformNode = null;
+  record.retainedInstructions = null;
+  record.entryCount = 0;
+};
+
+const releaseBarrierReference = (record: RetainedFragmentBarrier): void => {
+  record.node = undefined as unknown as RenderNode;
+};

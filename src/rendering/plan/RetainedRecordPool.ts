@@ -67,6 +67,7 @@ export interface MutableRetainedDrawData {
 export class RetainedRecordPool<T> {
   private readonly _records: T[] = [];
   private _cursor = 0;
+  private _retainedCount = 0;
 
   public constructor(private readonly _create: () => T) {}
 
@@ -87,7 +88,21 @@ export class RetainedRecordPool<T> {
 
   /** Begin a capture: every record the previous one took becomes reusable. */
   public rewind(): void {
+    this._retainedCount = Math.max(this._retainedCount, this._cursor);
     this._cursor = 0;
+  }
+
+  /**
+   * Release references in the previous capture's unused tail, keeping its
+   * reusable records. Same-size recaptures do no per-record cleanup; after a
+   * shrink, later captures do not revisit the already-cleared capacity.
+   */
+  public releaseUnused(release: (record: T) => void): void {
+    for (let index = this._cursor; index < this._retainedCount; index++) {
+      release(this._records[index]!);
+    }
+
+    this._retainedCount = this._cursor;
   }
 
   /** The next record of this capture, constructed only if the pool never grew this far. */
@@ -115,13 +130,22 @@ export class RetainedRecordPool<T> {
  * survive and their `drawable` is rewritten in place on the next capture, so
  * pool reuse is unaffected.
  *
- * Every allocated record is cleared, including records above a shrunk live prefix.
+ * Rewinds the capture and clears every occupied record, including a previous
+ * capture's tail and any partially written replacement.
  * @internal
  */
 export const releasePooledDrawables = <T extends { drawable: Drawable }>(pool: RetainedRecordPool<T>): void => {
-  for (let index = 0; index < pool.capacity; index++) {
-    pool.at(index).drawable = undefined as unknown as Drawable;
-  }
+  pool.rewind();
+  releaseUnusedPooledDrawables(pool);
+};
+
+/** Release only drawables absent from a completed replacement capture. @internal */
+export const releaseUnusedPooledDrawables = <T extends { drawable: Drawable }>(pool: RetainedRecordPool<T>): void => {
+  pool.releaseUnused(releaseDrawable);
+};
+
+const releaseDrawable = (record: { drawable: Drawable }): void => {
+  record.drawable = undefined as unknown as Drawable;
 };
 
 /**

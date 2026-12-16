@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, Text } from '@codexo/exojs';
 import { MapLevelSide, MapWorld, MapWorldRuntime } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
@@ -30,8 +30,8 @@ const world = new MapWorld({
 });
 
 const roomPath: Record<string, string> = {
-  harbor: assets.harborPlazaMap.source,
-  workshop: assets.ownershipWorkshopMap.source,
+  harbor: assets.tilemaps.harborPlazaMap.source,
+  workshop: assets.tilemaps.ownershipWorkshopMap.source,
 };
 
 const waitForTransition = (signal: AbortSignal): Promise<void> =>
@@ -166,7 +166,7 @@ class LevelOwnershipScene extends Scene {
 
   private describeResidency(): string {
     const rows = this.app.loader.inspect();
-    const atlas = rows.find(row => row.aliases.includes(assets.mapPackTilesheet.source));
+    const atlas = rows.find(row => row.aliases.includes(assets.textures.mapPackTilesheet.source));
     this.roomLabel.text = `Current: ${this.activeId ? world.getLevel(this.activeId)?.name : 'none'} | Requested: ${this.pending ? world.getLevel(this.pending.id)?.name : 'none'}`;
     this.panel.actions['Cancel pending']!.enabled = this.pending !== null;
     this.panel.actions['Unload room']!.enabled = this.activeId !== null || this.pending !== null;

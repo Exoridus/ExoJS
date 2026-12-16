@@ -68,10 +68,20 @@ describe('scanForbiddenContent', () => {
     expect(hits.some(h => h.pattern === '@/ alias import')).toBe(true);
   });
 
-  it('flags a reserved @codexo/exojs-assets reference', () => {
-    write('examples/js/x.js', "import a from '@codexo/exojs-assets';\n");
-    const hits = scanForbiddenContent(tree);
-    expect(hits.some(h => h.pattern === '@codexo/exojs-assets reference')).toBe(true);
+  it('requires the site asset library for example imports and keeps it outside engine runtimes', () => {
+    write('examples/js/x.js', "import { ship } from '@codexo/exojs-assets/textures';\n");
+    expect(scanForbiddenContent(tree)).toEqual([{ file: 'examples/js/x.js', pattern: 'unresolved asset library reference' }]);
+
+    write('site/vendor/exojs-assets/esm/index.js', 'export {};\n');
+    write('site/vendor/exojs-assets/manifest.json', '{}');
+    expect(scanForbiddenContent(tree)).toEqual([]);
+
+    write('vendor/exojs/esm/index.js', "import { assets } from '@codexo/exojs-assets';\n");
+    write('examples/src/old.ts', "import { demoAssets } from '@codexo/exojs-demo-assets';\n");
+    expect(scanForbiddenContent(tree)).toEqual([
+      { file: 'vendor/exojs/esm/index.js', pattern: 'unresolved asset library reference' },
+      { file: 'examples/src/old.ts', pattern: 'obsolete asset package reference' },
+    ]);
   });
 
   it('flags a raw .ts runtime entrypoint shipped under vendor/', () => {

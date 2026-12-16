@@ -80,16 +80,47 @@ describe('planner changed-file transport', () => {
 });
 
 describe('lane table', () => {
+  it.each(['examples/shared/advanced-lighting.ts', 'examples/shared/radiance-showcase.ts', 'examples/shared/runtime.ts'])(
+    'requires native lighting captures for a direct example dependency change: %s',
+    file => {
+      const plan = pullRequest([file]);
+      expect(plan.areas.engine).toBe(true);
+      expect(plan.test.find(lane => lane.id === 'lighting-visual')).toMatchObject({
+        browser: 'chromium',
+        junit: true,
+        timeoutMinutes: 20,
+        affectedProjects: ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
+      });
+    },
+  );
+
+  it('keeps ordinary example-only edits outside the native lighting lane', () => {
+    const plan = pullRequest(['examples/basic/hello.ts']);
+    expect(plan.areas.engine).toBe(false);
+    expect(plan.test.some(lane => lane.id === 'lighting-visual')).toBe(false);
+  });
+
   it('fails closed on an empty or unresolved PR file list', () => {
     const plan = pullRequest([]);
     expect(plan.build).toBe(true);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual([
+      'unit',
+      'unit-perf',
+      'webgl',
+      'webgpu',
+      'lighting-visual',
+      'firefox',
+      'firefox-workloads',
+      'audio',
+      'tilemap',
+      'bench',
+    ]);
   });
 
   it('packs the shared artifact in the release lane without another production build', () => {
     const release = pullRequest(['scripts/release/prepare.ts']).verify.find(entry => entry.id === 'release');
     expect(release?.dist).toBe(true);
-    expect(release?.run).toContain('pnpm release:prepare --skip-zip');
+    expect(release?.run).toContain('pnpm release prepare --skip-zip');
     expect(release?.run).not.toContain('--build');
   });
   it('has a unique id per lane', () => {
@@ -97,8 +128,8 @@ describe('lane table', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it('gives every browser lane a JUnit report or a reason not to', () => {
-    for (const lane of LANES.filter(lane => lane.stage === 'test' && lane.id !== 'bench')) {
+  it('gives every browser and unit suite in the skip budget a JUnit report', () => {
+    for (const lane of LANES.filter(lane => lane.stage === 'test' && !['bench', 'unit-perf'].includes(lane.id))) {
       expect(lane.junit, `${lane.id} feeds the skip budget`).toBe(true);
       expect(lane.ciRun, `${lane.id} writes its report on CI`).toContain(`test-results/${lane.id}.junit.xml`);
     }
@@ -314,6 +345,7 @@ describe('affected execution modes in the CI matrix', () => {
   const projects = {
     webgl: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
     webgpu: ['browser-webgpu', 'browser-webgpu-media'],
+    'lighting-visual': ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
     firefox: ['browser-webgl-firefox'],
     'firefox-workloads': ['browser-webgl-firefox-workloads'],
     audio: ['browser-audio-chromium'],
@@ -327,6 +359,7 @@ describe('affected execution modes in the CI matrix', () => {
       'unit',
       'webgl',
       'webgpu',
+      'lighting-visual',
       'firefox',
       'firefox-workloads',
       'audio',
@@ -350,6 +383,7 @@ describe('affected execution modes in the CI matrix', () => {
       'unit',
       'webgl',
       'webgpu',
+      'lighting-visual',
       'firefox',
       'firefox-workloads',
       'audio',
@@ -408,11 +442,18 @@ describe('affected execution modes in the CI matrix', () => {
     ]);
   });
 
-  it('retains unit supervision, allocation and physics checks around the existing test adapter', () => {
-    const command = pullRequest(['src/rendering/sprite/Sprite.ts']).test.find(entry => entry.id === 'unit')!.run;
+  it('retains unit supervision and keeps allocation and physics in their own hosted job', () => {
+    const plan = pullRequest(['src/rendering/sprite/Sprite.ts']);
+    const command = plan.test.find(entry => entry.id === 'unit')!.run;
 
     expect(command).toMatch(/^node --test test\/ci\/validation\.node\.ts test\/ci\/qualify\.node\.ts && EXOJS_REQUIRE_NAGA=1 pnpm test /);
-    expect(command).toMatch(/ && pnpm test:alloc && pnpm test:physics-perf$/);
+    expect(command).not.toContain('pnpm test:alloc');
+    expect(plan.test.find(entry => entry.id === 'unit-perf')).toMatchObject({
+      run: 'pnpm test:alloc && pnpm test:physics-perf',
+      affectedMode: '',
+      coverage: false,
+      junit: false,
+    });
   });
 
   it.each([
@@ -449,7 +490,18 @@ describe('plan for a push to a long-lived branch', () => {
 
   it('runs every stage in full with coverage', () => {
     expect(ids(plan.gates)).toEqual(['typecheck', 'lint', 'sync']);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual([
+      'unit',
+      'unit-perf',
+      'webgl',
+      'webgpu',
+      'lighting-visual',
+      'firefox',
+      'firefox-workloads',
+      'audio',
+      'tilemap',
+      'bench',
+    ]);
     expect(ids(plan.verify)).toEqual(['package', 'create-exo-app']);
     expect(plan).toMatchObject({ build: true, site: true, smoke: true, smokeSample: false, skipBudget: true, coverage: true });
   });
@@ -472,14 +524,25 @@ describe('plan for a push whose before..after diff did not resolve', () => {
   it('validates every area, regardless of branch', () => {
     const plan = planCi({ eventName: 'push', changedFiles: [], refName: 'feature-x' });
     expect(Object.values(plan.areas).every(Boolean)).toBe(true);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual([
+      'unit',
+      'unit-perf',
+      'webgl',
+      'webgpu',
+      'lighting-visual',
+      'firefox',
+      'firefox-workloads',
+      'audio',
+      'tilemap',
+      'bench',
+    ]);
   });
 });
 
 describe('plan for a push with a resolved diff', () => {
   it('narrows to the engine lanes for an engine change, same as a pull request', () => {
     const plan = push(['src/rendering/webgl2/backend.ts']);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'unit-perf', 'webgl', 'webgpu', 'lighting-visual', 'firefox', 'firefox-workloads', 'bench']);
     expect(ids(plan.verify)).toEqual(['package']);
     expect(plan).toMatchObject({ build: true, site: true, smoke: true, smokeSample: false });
   });
@@ -552,14 +615,36 @@ describe('plan for events that always validate everything', () => {
   it('ignores a changed-file list on a manual dispatch', () => {
     const plan = planCi({ eventName: 'workflow_dispatch', changedFiles: ['README.md'], refName: 'next' });
     expect(plan.areas).toEqual(planCi({ eventName: 'workflow_dispatch', changedFiles: [], refName: 'next' }).areas);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual([
+      'unit',
+      'unit-perf',
+      'webgl',
+      'webgpu',
+      'lighting-visual',
+      'firefox',
+      'firefox-workloads',
+      'audio',
+      'tilemap',
+      'bench',
+    ]);
   });
 
   it('qualifies a final PR head in full even when its diff would only need documentation gates', () => {
     const plan = planCi({ eventName: 'pull_request', changedFiles: ['CONTRIBUTING.md'], refName: 'feature', fullQualification: true });
 
     expect(Object.values(plan.areas).every(Boolean)).toBe(true);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual([
+      'unit',
+      'unit-perf',
+      'webgl',
+      'webgpu',
+      'lighting-visual',
+      'firefox',
+      'firefox-workloads',
+      'audio',
+      'tilemap',
+      'bench',
+    ]);
     expect(ids(plan.verify)).toEqual(['package', 'release', 'create-exo-app']);
     expect(plan).toMatchObject({ fullQualification: true, coverage: true, build: true, site: true, smoke: true, smokeSample: false });
     expect(plan.test.find(entry => entry.id === 'unit')?.run).toContain('test:coverage');
@@ -605,7 +690,7 @@ describe('independent smoke inventories', () => {
 describe('plan for a pull request', () => {
   it('runs everything for an engine change, uninstrumented, with a sampled smoke', () => {
     const plan = pullRequest(['src/rendering/webgl2/backend.ts']);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'unit-perf', 'webgl', 'webgpu', 'lighting-visual', 'firefox', 'firefox-workloads', 'bench']);
     expect(ids(plan.verify)).toEqual(['package']);
     expect(plan).toMatchObject({ build: true, site: true, smoke: true, smokeSample: true, skipBudget: true, coverage: false });
     expect(plan.test.find(entry => entry.id === 'unit')?.run).not.toContain('coverage');
@@ -627,7 +712,7 @@ describe('plan for a pull request', () => {
 
   it('runs the unit lane for a README whose examples are typechecked', () => {
     const plan = pullRequest(['README.md']);
-    expect(ids(plan.test)).toEqual(['unit']);
+    expect(ids(plan.test)).toEqual(['unit', 'unit-perf']);
     expect(plan.verify).toEqual([]);
     expect(plan).toMatchObject({ site: false, smoke: false });
   });
@@ -704,4 +789,13 @@ describe('the external tarball consumer', () => {
     expect(consumerRuns(pullRequest([file]))).toEqual([]);
     expect(consumerRuns(push([file]))).toEqual([]);
   });
+});
+
+it('reuses equivalent next qualification on main while validating versioned results', () => {
+  const options = { eventName: 'push', refName: 'main', changedFiles: ['src/core/Application.ts'], reuseNextQualification: true };
+  const promoted = planCi(options);
+  expect(promoted.gates.map(gate => gate.run)).toEqual(['pnpm verify:bench-results']);
+  expect(promoted).toMatchObject({ build: false, site: false, smoke: false, test: [], verify: [] });
+  expect(planCi({ ...options, refName: 'next' }).build).toBe(true);
+  expect(planCi({ ...options, fullQualification: true }).build).toBe(true);
 });
