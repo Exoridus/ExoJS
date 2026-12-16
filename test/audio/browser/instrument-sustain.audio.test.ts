@@ -1,9 +1,11 @@
-import { AudioInstrument, AudioSystem, getAudioContext, Sound, Time } from '@codexo/exojs';
+import { AudioInstrument, AudioSystem, getAudioContext, registerAudioWorkletProcessor, Sound, Time } from '@codexo/exojs';
 import { userEvent } from 'vitest/browser';
 
 import { AudioTimeline } from '../../../packages/exojs-audio-fx/src/AudioTimeline';
 import { PcmCapture, type PcmCaptureBlock } from '../../../packages/exojs-audio-fx/src/PcmCapture';
 import { TempoMap } from '../../../packages/exojs-audio-fx/src/TempoMap';
+import captureSource from '../../../packages/exojs-audio-fx/src/worklets/pcm-capture.worklet.ts?worklet';
+import captureTraceSource from '../../../packages/exojs-audio-fx/test/fixtures/pcm-capture-trace.worklet.ts?worklet';
 import { recordInstrumentEvidence } from './_instrumentFixture';
 
 /** Independent analytic amplitude for a constant sample through a native exponential release. */
@@ -34,6 +36,8 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
   const observed = new Float32Array(prefixFrames + Math.ceil(rate) + releaseFrames);
   const coverage = new Uint8Array(observed.length);
   const trace: Array<Omit<PcmCaptureBlock, 'channels'>> = [];
+  const nativeDiagnostics: unknown[] = [];
+  let clockProbeSeen = false;
   const button = document.createElement('button');
   button.textContent = 'Unlock native pedal qualification';
   document.body.append(button);
@@ -69,6 +73,10 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
   silence.offset.value = 0;
   silence.connect(tap);
   silence.start();
+  // Register the exact production processor with a test-only observation
+  // wrapper, using the normal context/name registration cache. The wrapper
+  // delegates every callback and preserves all capture buffer transfers.
+  const registration = registerAudioWorkletProcessor(context, 'exojs-pcm-capture', `${captureTraceSource}\n${captureSource}`);
   const capture = new PcmCapture({ source: tap, channels: 1, blockFrames: 512, poolSize: 8 });
   const failures: Error[] = [];
   let firstFrame = Infinity;
@@ -101,7 +109,20 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
     }
 
     output.connect(tap);
+    await registration;
     await capture.ready;
+    const node = (capture as unknown as { _node: AudioWorkletNode | null })._node;
+
+    if (!node) {
+      throw new Error('Native capture worklet is unavailable.');
+    }
+
+    node.port.addEventListener('message', (event: MessageEvent<{ testClockProbe?: boolean; testClockDiagnostics?: unknown[] }>) => {
+      if (event.data.testClockProbe === true) {
+        clockProbeSeen = true;
+        nativeDiagnostics.push(...(event.data.testClockDiagnostics ?? []));
+      }
+    });
     capture.start();
     const attackFrame = Math.ceil((context.currentTime + 0.2) * rate) + 17;
     firstFrame = attackFrame - prefixFrames;
@@ -154,6 +175,8 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
         releaseFrames,
         maximumError,
         droppedFrames,
+        clockProbeSeen,
+        nativeDiagnostics,
         coveredFrames: coverage.reduce((count, value) => count + value, 0),
         captureThroughFrame: through,
         waitFailure: waitFailure?.message ?? null,
@@ -167,6 +190,8 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
     }
 
     expect(failures).toEqual([]);
+    expect(clockProbeSeen).toBe(true);
+    expect(nativeDiagnostics).toEqual([]);
     expect(droppedFrames).toBe(0);
     expect(coverage.every(value => value === 1)).toBe(true);
     expect(trace[0]).toMatchObject({ sequence: 0, discontinuity: true });

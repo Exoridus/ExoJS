@@ -1,4 +1,5 @@
 import captureSource from '../../src/worklets/pcm-capture.worklet.ts?worklet';
+import traceSource from '../fixtures/pcm-capture-trace.worklet.ts?worklet';
 import probeSource from '../fixtures/pcm-clock-probe.worklet.ts?worklet';
 
 interface Packet {
@@ -11,6 +12,8 @@ interface Packet {
   droppedFrames: number;
   discontinuity: boolean;
   epoch: number;
+  testClockProbe?: boolean;
+  testClockDiagnostics?: unknown[];
 }
 
 interface Processor {
@@ -18,7 +21,7 @@ interface Processor {
   process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean;
 }
 
-const sandbox = (channels = 2, blockFrames = 4, poolSize = 2, probe = false) => {
+const sandbox = (channels = 2, blockFrames = 4, poolSize = 2, probe: boolean | 'trace' = false) => {
   const packets: Packet[] = [];
   const diagnostics: unknown[] = [];
   let ProcessorClass!: new (opts: unknown) => Processor;
@@ -41,7 +44,7 @@ const sandbox = (channels = 2, blockFrames = 4, poolSize = 2, probe = false) => 
     ProcessorClass = ctor;
   });
   vi.stubGlobal('sampleRate', 48000);
-  eval(probe ? `${probeSource}\n${captureSource}` : captureSource);
+  eval(probe ? `${probe === 'trace' ? traceSource : probeSource}\n${captureSource}` : captureSource);
   const processor = new ProcessorClass({ processorOptions: { channels, blockFrames, poolSize } });
   const send = (data: unknown): void => processor.port.onmessage?.({ data });
 
@@ -138,6 +141,39 @@ describe('PCM capture processor', () => {
       { type: 'test-clock', currentFrame: 512, expectedFrame: 640, frames: 128 },
       { type: 'test-clock', currentFrame: 768, expectedFrame: 640, frames: 128 },
     ]);
+  });
+
+  it('reports native clock and pool evidence on the original failing packet without changing its PCM', () => {
+    const s = sandbox(1, 512, 8, 'trace');
+    const quantum = [new Float32Array(128).fill(0.125)];
+    s.send({ type: 'state', epoch: 7, active: true });
+
+    for (let frame = 0; frame < 512; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets[0]).toMatchObject({ startFrame: 0, epoch: 7, sequence: 0, droppedFrames: 0, testClockProbe: true });
+    expect(s.packets[0]!.data.every(value => value === 0.125)).toBe(true);
+    s.render(384, quantum);
+
+    for (let frame = 640; frame < 1152; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets).toHaveLength(2);
+    expect(s.packets[1]).toMatchObject({
+      startFrame: 640,
+      epoch: 7,
+      sequence: 1,
+      droppedFrames: 256,
+      discontinuity: true,
+      testClockProbe: true,
+      testClockDiagnostics: [
+        { kind: 'clock', currentFrame: 384, expectedFrame: 512, inputFrames: 128, freeBlocks: 7, filledFrames: 0 },
+        { kind: 'clock', currentFrame: 640, expectedFrame: 512, inputFrames: 128, freeBlocks: 6, filledFrames: 128 },
+      ],
+    });
+    expect(s.packets[1]!.data.every(value => value === 0.125)).toBe(true);
   });
 
   it('fails closed when the native clock repeats a quantum and then jumps forward', () => {

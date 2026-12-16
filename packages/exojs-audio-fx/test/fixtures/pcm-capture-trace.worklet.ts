@@ -1,0 +1,106 @@
+interface TraceEvent {
+  kind: 'clock' | 'empty' | 'pool';
+  currentFrame: number;
+  currentTime: number;
+  expectedFrame: number;
+  inputFrames: number;
+  freeBlocks: number;
+  filledFrames: number;
+}
+
+// Test-only read access to the capture processor's existing storage. No
+// timestamps, samples, buffer credits or capture state are modified.
+interface CaptureStorage {
+  _available: number[];
+  _filled: number;
+  _slot: number;
+  _frames: number;
+}
+
+const register = globalThis.registerProcessor;
+
+globalThis.registerProcessor = (name, Processor) => {
+  globalThis.registerProcessor = register;
+  register(
+    name,
+    class extends Processor {
+      #active = false;
+      #expectedFrame = -1;
+      #reported = 0;
+      #sentProbe = false;
+      #pending: TraceEvent[] = [];
+
+      public constructor(options?: unknown) {
+        super(options);
+        const receive = this.port.onmessage;
+        const post = this.port.postMessage.bind(this.port);
+
+        this.port.onmessage = event => {
+          const command = event.data as { type: string; active?: boolean };
+
+          if (command.type === 'state') {
+            this.#active = command.active === true;
+            this.#expectedFrame = -1;
+            this.#sentProbe = false;
+            this.#pending = [];
+          } else if (command.type === 'destroy') {
+            this.#active = false;
+          }
+
+          receive?.call(this.port, event);
+        };
+
+        this.port.postMessage = (message, transfer) => {
+          // Piggyback on the original packet. PcmCapture ignores these extra
+          // test-only fields and continues to recycle the original transfer.
+          if (!this.#sentProbe || this.#pending.length > 0) {
+            post({ ...(message as object), testClockProbe: true, testClockDiagnostics: this.#pending }, transfer);
+            this.#sentProbe = true;
+            this.#pending = [];
+          } else {
+            post(message, transfer);
+          }
+        };
+      }
+
+      public override process(inputs: Float32Array[][], outputs: Float32Array[][], parameters: Record<string, Float32Array>): boolean {
+        if (this.#active) {
+          const inputFrames = inputs[0]?.[0]?.length ?? 0;
+          const storage = this as unknown as CaptureStorage;
+          const freeBlocks = storage._available.length;
+          const filledFrames = storage._filled;
+          const capacity = freeBlocks * storage._frames + (storage._slot < 0 ? 0 : storage._frames - filledFrames);
+          const kind =
+            inputFrames === 0
+              ? 'empty'
+              : this.#expectedFrame >= 0 && currentFrame !== this.#expectedFrame
+                ? 'clock'
+                : inputFrames > capacity
+                  ? 'pool'
+                  : null;
+
+          if (kind !== null && this.#reported < 16) {
+            this.#reported++;
+            this.#pending.push({
+              kind,
+              currentFrame,
+              currentTime,
+              expectedFrame: this.#expectedFrame,
+              inputFrames,
+              freeBlocks,
+              filledFrames,
+            });
+          }
+
+          if (inputFrames > 0) {
+            this.#expectedFrame = currentFrame + inputFrames;
+          }
+        }
+
+        return super.process(inputs, outputs, parameters);
+      }
+    },
+  );
+};
+
+export {};
