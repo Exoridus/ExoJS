@@ -237,16 +237,18 @@ export const runPhysics3D = async (args: readonly string[]) => {
   }
 
   const selected = select(engines, values.engine);
-  const plan = select(scenarios, values.scenario)
-    .flatMap(scenario =>
-      Array.from({ length: runs }, (_, run) =>
-        selected.map((_engine, i) => ({ engine: selected[(run + i) % selected.length]!, scenario, run })),
-      ).flat(),
-    )
-    .filter(cell => cell.scenario !== 'sync' || cell.engine === 'exojs');
+  const plan = select(scenarios, values.scenario).flatMap(scenario => {
+    const supported = selected.filter(
+      engine => (scenario !== 'sync' || engine === 'exojs') && (scenario !== 'heightfield' || engine !== 'crashcat'),
+    );
+
+    return Array.from({ length: runs }, (_, run) =>
+      supported.map((_engine, i) => ({ engine: supported[(run + i) % supported.length]!, scenario, run })),
+    ).flat();
+  });
 
   if (plan.length === 0) {
-    throw new Error('Scene synchronization requires ExoJS.');
+    throw new Error('No supported pairs. Sync requires ExoJS and Crashcat lacks native heightfields.');
   }
 
   if (values['dry-run'] || values.list) {

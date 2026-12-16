@@ -2,9 +2,11 @@ import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 
 import { checkedHull, type ConvexHull3D } from './ConvexHull3D';
 import { dot, Rot, scalar, validate, Vec } from './math';
+import { type Surface, surfaceData, type SurfaceShape3D } from './Surface3D';
 
 /** Positive sphere radius or box half extents. A capsule extends its radius past both ends of a local Y segment. */
-export type Shape3D =
+export type Shape3D = SurfaceShape3D | SolidShape3D;
+export type SolidShape3D =
   | ConvexHull3D
   | { readonly type: 'box'; readonly halfExtents: Vector3Like }
   | { readonly type: 'sphere'; readonly radius: number }
@@ -29,6 +31,11 @@ export const shapeCopy = (shape: Shape3D): Shape3D => {
 
       return Object.freeze({ type: 'box', halfExtents: Object.freeze({ x: size(e.x), y: size(e.y), z: size(e.z) }) });
     }
+    case 'heightfield':
+    case 'mesh':
+      surfaceData(shape);
+
+      return shape;
     case 'convex':
       return checkedHull(shape);
     case 'sphere':
@@ -52,12 +59,14 @@ export class Hull {
   public half = 0;
   public reach = 0;
   public box = false;
+  public surface: Surface | null = null;
   public convex: ConvexHull3D | null = null;
 
   public configure(s: Shape3D): void {
     this.box = s.type === 'box';
     this.convex = s.type === 'convex' ? s : null;
-    this.radius = s.type === 'box' || s.type === 'convex' ? 0 : s.radius;
+    this.surface = s.type === 'mesh' || s.type === 'heightfield' ? surfaceData(s) : null;
+    this.radius = s.type === 'sphere' || s.type === 'capsule' ? s.radius : 0;
     this.half = s.type === 'capsule' ? s.halfHeight : 0;
     const e = this.extent;
 
@@ -84,6 +93,13 @@ export class Hull {
   public update(p: Vector3Like, q: QuaternionLike): void {
     this.colliderPosition.copy(p);
     this.colliderRotation.copy(q);
+
+    if (this.surface) {
+      this.surface.bounds(this);
+
+      return;
+    }
+
     const [x, y, z] = this.axes;
     x.set(1, 0, 0).rotate(x, q);
     y.set(0, 1, 0).rotate(y, q);
@@ -134,6 +150,10 @@ export class Hull {
   }
 
   public read(s: Shape3D, p: Vector3Like, q: QuaternionLike): void {
+    if (s.type === 'mesh' || s.type === 'heightfield') {
+      throw new TypeError('Expected a moving solid shape.');
+    }
+
     this.configure(shapeCopy(s));
     this.update(validate(p), this.colliderRotation.read(q));
   }

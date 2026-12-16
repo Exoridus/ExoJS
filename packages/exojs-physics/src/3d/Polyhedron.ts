@@ -13,6 +13,9 @@ const boxFaces = [
   [4, 5, 7, 6],
 ];
 const boxEdges = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
+const triangleEdges = [0, 1, 1, 2, 2, 0],
+  front = [0, 1, 2],
+  back = [0, 2, 1];
 const shaft = [0, 1];
 const take = (array: Vec[], i: number): Vec => (array[i] ??= new Vec());
 
@@ -75,6 +78,27 @@ export class Polyhedron {
       take(this.vertices, 0).copy(c).add(h.axes[1], -h.half);
       take(this.vertices, 1).copy(c).add(h.axes[1], h.half);
     }
+  }
+
+  public triangle({ a, b, c }: { a: V; b: V; c: V }): void {
+    this.count = 3;
+    this.radius = 0;
+    this.edges = triangleEdges;
+    this.faces.length = 2;
+    this.faces[0] = front;
+    this.faces[1] = back;
+    take(this.vertices, 0).copy(a);
+    take(this.vertices, 1).copy(b);
+    take(this.vertices, 2).copy(c);
+    const x = take(this.normals, 0).sub(b, a),
+      y = take(this.normals, 1).sub(c, a);
+    x.cross(x, y).normalize();
+    y.copy(x).scale(-1);
+    this.center
+      .copy(a)
+      .add(b)
+      .add(c)
+      .scale(1 / 3);
   }
 
   public project(axis: V): void {
@@ -216,7 +240,7 @@ export class PolyContact {
         const v = this._v.sub(b.vertices[b.edges[j + 1]!]!, b.vertices[b.edges[j]!]!);
         const axis = this._axis.cross(u, v);
 
-        if (early && !a.radius && !b.radius && this._rejectEdge(axis, i, j)) {
+        if (early && b.count !== 3 && !a.radius && !b.radius && this._rejectEdge(axis, i, j)) {
           continue;
         }
 
@@ -231,6 +255,12 @@ export class PolyContact {
     if (a.radius || b.radius) {
       this._rounded(a, b);
       this._rounded(b, a);
+    }
+
+    if (this.gap === -Infinity) {
+      this._test(this._axis.set(1, 0, 0));
+      this._test(this._axis.set(0, 1, 0));
+      this._test(this._axis.set(0, 0, 1));
     }
 
     return this.gap;

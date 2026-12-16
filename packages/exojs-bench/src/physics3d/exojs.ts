@@ -1,4 +1,13 @@
-import { type ConvexHull3D, createConvexHull3D, type PhysicsBody3D, PhysicsWorld3D, type Shape3D } from '@codexo/exojs/physics/3d';
+import {
+  type ConvexHull3D,
+  createConvexHull3D,
+  createHeightfield3D,
+  createTriangleMesh3D,
+  type PhysicsBody3D,
+  PhysicsWorld3D,
+  type Shape3D,
+  type ShapeHit3D,
+} from '@codexo/exojs/physics/3d';
 
 import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
 
@@ -64,6 +73,27 @@ export const native =
           remove() {
             body.destroy();
           },
+        };
+      },
+
+      mesh(vertices, indices) {
+        world.createBody({ type: 'static', shape: createTriangleMesh3D({ vertices, indices }) });
+      },
+      heightfield(size, heights) {
+        world.createBody({ type: 'static', shape: createHeightfield3D({ columns: size, rows: size, heights }) });
+      },
+      createSweep() {
+        const probe = { shape: { type: 'sphere' as const, radius: 0.25 }, position: origin },
+          translation = { x: 0, y: -20, z: 0 };
+        let out: ShapeHit3D | undefined;
+
+        return (x, z) => {
+          origin.x = x;
+          origin.z = z;
+          const hit = world.castShape(probe, translation, undefined, out);
+          out ??= hit ?? undefined;
+
+          return hit ? hit.fraction * 20 : -1;
         };
       },
       step() {

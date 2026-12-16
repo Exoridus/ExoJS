@@ -73,6 +73,29 @@ export const create: Factory = async gravity => {
         },
       };
     },
+
+    mesh(vertices, indices) {
+      world.createCollider(R.ColliderDesc.trimesh(vertices, indices));
+    },
+    heightfield(size, heights) {
+      const width = size - 1;
+      // Rapier expects column-major samples centered on the origin.
+      const samples = heights.map((_, i) => heights[(i % size) * size + Math.floor(i / size)]!);
+      world.createCollider(
+        R.ColliderDesc.heightfield(width, width, samples, { x: width, y: 1, z: width }).setTranslation(width / 2, 0, width / 2),
+      );
+    },
+    createSweep() {
+      const ball = new R.Ball(0.25),
+        identity = { x: 0, y: 0, z: 0, w: 1 };
+
+      return (x, z) => {
+        ray.origin.x = x;
+        ray.origin.z = z;
+
+        return world.castShape(ray.origin, identity, ray.dir, ball, 0, 20, true)?.time_of_impact ?? -1;
+      };
+    },
     step() {
       world.step();
     },

@@ -132,3 +132,72 @@ describe('advanced 3D physics admission', () => {
     trial.destroy();
   });
 });
+
+describe('surface and sweep controls', () => {
+  test.each(['mesh', 'heightfield'] as const)('visits every %s cell and rejects one missing hit', async scenario => {
+    let samples: Float32Array;
+    const visited = new Set<number>();
+    let miss = false;
+    const step = vi.fn();
+    const factory: Factory = async () => ({
+      add: vi.fn(),
+      step,
+      destroy: vi.fn(),
+      mesh(vertices, indices) {
+        expect(indices.length).toBe(8192 * 3);
+        expect([...indices.slice(0, 6)]).toEqual([0, 65, 1, 1, 65, 66]);
+        samples = vertices.filter((_, i) => i % 3 === 1);
+      },
+      heightfield(size, heights) {
+        expect(size).toBe(65);
+        samples = heights;
+      },
+      ray(x, z) {
+        const c = Math.floor(x),
+          r = Math.floor(z),
+          i = r * 65 + c;
+        visited.add(r * 64 + c);
+
+        if (miss) {
+          return -1;
+        }
+
+        // Independent bilinear interpolation over the actual float32 samples.
+        const left = (samples[i]! + samples[i + 65]!) / 2;
+        const right = (samples[i + 1]! + samples[i + 66]!) / 2;
+
+        return 10 - ((c + 1 - x) * left + (x - c) * right);
+      },
+    });
+    const trial = await prepare(factory, scenario, false);
+    trial.measure(32, 1);
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(visited.size).toBe(4096);
+    expect(trial.inspect().accepted).toBe(true);
+    miss = true;
+    trial.measure(1, 1);
+    expect(trial.inspect().accepted).toBe(false);
+    trial.destroy();
+  });
+  test('checks swept distances including rounded edges and misses', async () => {
+    let proxy = false;
+    const sweep = vi.fn((x: number) => {
+      const dx = Math.max(0, Math.abs(x - 2 * Math.round(x / 2)) - 0.5);
+
+      if (dx > 0.25) {
+        return -1;
+      }
+
+      return proxy ? 9.25 : 9.5 - Math.sqrt(0.25 ** 2 - dx ** 2);
+    });
+    const factory: Factory = async () => ({ add: vi.fn(), step: vi.fn(), ray: vi.fn(), destroy: vi.fn(), createSweep: () => sweep });
+    const trial = await prepare(factory, 'sweeps', false);
+    trial.measure(1, 1);
+    expect(sweep).toHaveBeenCalledTimes(128);
+    expect(trial.inspect().accepted).toBe(true);
+    proxy = true;
+    trial.measure(1, 1);
+    expect(trial.inspect().accepted).toBe(false);
+    trial.destroy();
+  });
+});

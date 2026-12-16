@@ -80,7 +80,7 @@
         },
         {
           "name": "shape",
-          "signature": "shape: Shape3D",
+          "signature": "shape: SolidShape3D",
           "signatureTokens": [
             {
               "text": "shape",
@@ -91,7 +91,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "Shape3D",
+              "text": "SolidShape3D",
               "kind": "type"
             }
           ],

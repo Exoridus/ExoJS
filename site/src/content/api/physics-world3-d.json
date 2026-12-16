@@ -6,10 +6,10 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 20,
+  "memberCount": 21,
   "counts": {
     "constructors": 1,
-    "methods": 11,
+    "methods": 12,
     "properties": 8,
     "events": 0
   },
@@ -134,6 +134,132 @@
           ],
           "returnType": "number",
           "description": "Advance up to eight fixed steps and discard excess whole-step backlog."
+        },
+        {
+          "name": "castShape",
+          "signature": "castShape(query: ShapeQuery3D, translation: Vector3Like, filter?: QueryFilter3D, out?: ShapeHit3D): ShapeHit3D | null",
+          "signatureTokens": [
+            {
+              "text": "castShape",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "query",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeQuery3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "translation",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "filter",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "QueryFilter3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeHit3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeHit3D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "query",
+              "type": "ShapeQuery3D",
+              "optional": false
+            },
+            {
+              "name": "translation",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "type": "QueryFilter3D",
+              "optional": true
+            },
+            {
+              "name": "out",
+              "type": "ShapeHit3D",
+              "optional": true
+            }
+          ],
+          "returnType": "ShapeHit3D | null",
+          "description": "Sweep a solid along a displacement at fixed orientation. Pass a previous result to reuse storage."
         },
         {
           "name": "createBody",

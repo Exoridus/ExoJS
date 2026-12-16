@@ -57,6 +57,8 @@ export class Pair {
   public count = 0;
   public stamp = 0;
   public index = -1;
+  public patches?: Pair[];
+  public patchCount = 0;
   public readonly sensor;
   private readonly _friction;
   private readonly _restitution;

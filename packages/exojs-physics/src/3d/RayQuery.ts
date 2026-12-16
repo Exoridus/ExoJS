@@ -4,6 +4,7 @@ import type { PhysicsCollider3D } from './Collider3D';
 import type { Aabb3D, Hull } from './geometry';
 import { clamp, dot, scalar, validate, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
+import { SurfaceRay } from './SurfaceContact';
 
 /** Caller-owned world-space point and unit normal. Distance is in meters regardless of input direction length. */
 export interface RayHit3D {
@@ -18,12 +19,14 @@ export class RayQuery {
   public readonly bounds = { min: new Vec(), max: new Vec() };
   public readonly normal = new Vec();
   public readonly direction = new Vec();
+  private _surface?: SurfaceRay;
+  private _max = 0;
   private readonly _origin = new Vec();
   private readonly _p = new Vec();
   private readonly _q = new Vec();
 
   public set(origin: Vector3Like, direction: Vector3Like, max: number): void {
-    scalar(max, 0);
+    this._max = scalar(max, 0);
     validate(origin);
     validate(direction);
     const length = scalar(Math.sqrt(dot(direction, direction)), 1e-15, 2e12);
@@ -109,6 +112,10 @@ export class RayQuery {
       n = this.normal,
       p = this._p.sub(this._origin, b.colliderPosition);
     n.copy(d).scale(-1);
+
+    if (b.surface) {
+      return (this._surface ??= new SurfaceRay()).intersect(b, this._origin, d, this._max, n);
+    }
 
     if (b.convex) {
       return this._convex(b.convex, b);

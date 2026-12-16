@@ -2,8 +2,10 @@ import type { Graphics } from '@codexo/exojs';
 import { Matrix4, type SpatialView, Vector3, type Vector3Like } from '@codexo/exojs/spatial';
 
 import type { PhysicsCollider3D } from './Collider3D';
+import { Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
+import { surfaceData } from './Surface3D';
 
 /**
  * Project solver geometry onto a dedicated Graphics in view texture pixels.
@@ -114,6 +116,22 @@ export class PhysicsDebug3D {
     if (shape.type === 'box') {
       const { x, y, z } = shape.halfExtents;
       this._box(-x, -y, -z, x, y, z);
+
+      return;
+    }
+
+    if (!('radius' in shape)) {
+      const surface = surfaceData(shape),
+        u = new Vec(),
+        v = new Vec();
+
+      for (let i = 0; i < shape.triangleCount; i++) {
+        for (let j = 0; j < 3; j++) {
+          const a = surface.read(i, j, u),
+            b = surface.read(i, (j + 1) % 3, v);
+          this._line(a.x, a.y, a.z, b.x, b.y, b.z);
+        }
+      }
 
       return;
     }

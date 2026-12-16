@@ -62,6 +62,11 @@ export class Child extends Hull implements PhysicsCollider3D {
     super();
     this.shape = shapeCopy(o.shape);
     this.configure(this.shape);
+
+    if (this.surface) {
+      throw new TypeError('Create a dedicated static body for a surface.');
+    }
+
     this.offset = new Vec().copy(validate(o.offset ?? zero));
     this.localRotation = new Rot().read(o.localRotation ?? identity);
     this.layer = bits(o.layer ?? body.layer);
@@ -174,6 +179,10 @@ export class Compound {
 }
 
 export const moments = (s: Shape3D, m: number): Vec => {
+  if (!('radius' in s) && s.type !== 'box' && s.type !== 'convex') {
+    return new Vec();
+  }
+
   if (s.type === 'convex') {
     return new Vec().copy(s.inertia).scale(m);
   }

@@ -1,4 +1,4 @@
-import { type Body, dt, type Factory, footOffset, type Scenario } from './contract';
+import { type Body, dt, type Factory, footOffset, type Scenario, type Simulation } from './contract';
 
 const counts = {
   sparse100: 100,
@@ -11,10 +11,53 @@ const counts = {
   compound: 50,
   sleep10000: 9999,
   queries: 0,
+  mesh: 0,
+  heightfield: 0,
+  sweeps: 0,
   churn: 100,
   platform: 25,
   sync: 500,
 } as const;
+
+const offsets = [0, 0.65, 1];
+const sweepDistances = [9.25, 9.3, -1];
+
+// Each height is a sum of two 1D waves. The four samples of every cell
+// lie on a plane, so both tessellation diagonals give the same ray distance.
+const waveX = (x: number) => 0.5 * Math.cos(0.43 * x);
+const waveZ = (z: number) => 0.3 * Math.sin(0.75 * z);
+
+const surfaceQueries = (sim: Simulation, scenario: 'mesh' | 'heightfield') => {
+  const size = 65;
+  const heights = Float32Array.from({ length: size * size }, (_, i) => waveX(i % size) + waveZ(Math.floor(i / size)));
+
+  if (scenario === 'heightfield') {
+    sim.heightfield!(size, heights);
+  } else {
+    const vertices = new Float32Array(size * size * 3);
+    const indices = new Uint32Array(64 * 64 * 6);
+
+    for (let i = 0; i < size * size; i++) {
+      const x = i % size,
+        z = Math.floor(i / size);
+      vertices.set([x, heights[i]!, z], i * 3);
+
+      if (x < 64 && z < 64) {
+        indices.set([i, i + size, i + 1, i + 1, i + size, i + size + 1], 6 * (z * 64 + x));
+      }
+    }
+
+    sim.mesh!(vertices, indices);
+  }
+
+  return Float64Array.from({ length: 4096 }, (_, key) => {
+    const x = key % 64,
+      z = Math.floor(key / 64),
+      u = key % 2 === 0 ? 0.25 : 0.75;
+
+    return 10 - ((1 - u) * waveX(x) + u * waveX(x + 1)) - (waveZ(z) + waveZ(z + 1)) / 2;
+  });
+};
 
 export const prepare = async (create: Factory, scenario: Scenario, profile: boolean) => {
   const towers = scenario === 'convex' || scenario === 'compound';
@@ -28,12 +71,16 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
   const pile = scenario === 'dense' || scenario === 'mixed';
   const floor = gravity ? sim.add(platform ? 'kinematic' : 'static', 'floor', 0, -0.5, 0, 0, false) : null;
   const extras = { sparse100: 500, queries: 4096 };
-  const statics = scenario === 'sparse100' || scenario === 'queries' ? extras[scenario] : 0;
+  const layout = scenario === 'sweeps' ? 'queries' : scenario;
+  const statics = layout === 'sparse100' || layout === 'queries' ? extras[layout] : 0;
+  const distances = scenario === 'mesh' || scenario === 'heightfield' ? surfaceQueries(sim, scenario) : null;
+  const isQuery = layout === 'queries' || distances !== null;
 
   for (let i = 0; i < statics; i++) {
     sim.add('static', 'box', (i % 64) * 2, 0, Math.floor(i / 64) * 2, 0, false);
   }
 
+  const sweep = scenario === 'sweeps' ? sim.createSweep!() : null;
   const bodies: Body[] = [];
   const sleepingWorld = scenario === 'sleep10000';
   const regularSide = pile || platform || towers ? 5 : 32;
@@ -68,10 +115,22 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
   let syncMs = 0;
 
   const update = () => {
-    if (scenario === 'queries') {
+    if (isQuery) {
       for (let i = 0; i < 128; i++) {
         const key = ((tick * 128 + i) * 37) % 4096;
-        rayError = Math.max(rayError, Math.abs(9.5 - sim.ray((key % 64) * 2, Math.floor(key / 64) * 2)));
+        const x = key % 64,
+          z = Math.floor(key / 64);
+
+        if (distances) {
+          rayError = Math.max(rayError, Math.abs(distances[key]! - sim.ray(x + (key % 2 === 0 ? 0.25 : 0.75), z + 0.5)));
+        } else if (sweep) {
+          // A sphere offset 0.15 m beyond the edge touches at a vertical
+          // clearance sqrt(0.25² - 0.15²) = 0.20 m. Halfway to the next box it misses.
+          const mode = key % 3;
+          rayError = Math.max(rayError, Math.abs(sweepDistances[mode]! - sweep(2 * x + offsets[mode]!, 2 * z)));
+        } else {
+          rayError = Math.max(rayError, Math.abs(9.5 - sim.ray(x * 2, z * 2)));
+        }
       }
     } else {
       if (platform) {
@@ -101,8 +160,8 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     tick++;
   };
 
-  // Force static query indexes to publish, then compare the same 128 rays per sample.
-  if (scenario === 'queries') {
+  // Force static query indexes to publish, then compare the same 128 probes per sample.
+  if (isQuery) {
     sim.step();
   }
 
@@ -174,7 +233,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       syncError < 1e-6 &&
       heightOk &&
       Number.isFinite(rayError) &&
-      rayError < 0.001 &&
+      rayError < (scenario === 'heightfield' ? 0.002 : 0.001) &&
       penetration < 0.05 &&
       geometryError < 0.05 &&
       stackError < (towers ? 0.05 : 0.2) &&
@@ -206,7 +265,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
 
         times[i] = (performance.now() - before) / batch;
 
-        if (profile && sim.phases && scenario !== 'queries') {
+        if (profile && sim.phases && !isQuery) {
           if (scenario === 'sync') {
             (phases['synchronization'] ??= []).push(syncMs);
           }

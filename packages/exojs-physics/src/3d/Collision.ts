@@ -4,6 +4,7 @@ import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { clamp, dot, squared, Vec } from './math';
 import { PolyContact } from './Polyhedron';
+import { SurfaceContacts } from './SurfaceContact';
 
 const polygon = (): Vec[] => Array.from({ length: 10 }, () => new Vec());
 
@@ -36,11 +37,20 @@ export class Collision extends Manifold {
   private readonly _start = new Float64Array(3);
   private readonly _dir = new Float64Array(3);
   private _depth = Infinity;
+  public surface?: SurfaceContacts;
   private _feature = 0;
   private _poly?: PolyContact;
 
   public test(a: Hull, b: Hull): boolean {
     this.count = 0;
+
+    if (a.surface || b.surface) {
+      if (a.surface && b.surface) {
+        return false;
+      }
+
+      return (this.surface ??= new SurfaceContacts()).collide(a, b);
+    }
 
     if (a.convex || b.convex) {
       (this._poly ??= new PolyContact()).collide(a, b, this);

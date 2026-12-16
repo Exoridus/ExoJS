@@ -61,6 +61,10 @@ export const create: Factory = async gravity => {
       }
     }
 
+    return finish(source);
+  };
+
+  const finish = (source: init.ShapeSettings) => {
     const result = source.Create();
 
     if (!result.IsValid()) {
@@ -77,6 +81,16 @@ export const create: Factory = async gravity => {
 
     return solid;
   };
+
+  const attachSurface = (source: init.ShapeSettings) => {
+    const surface = finish(source);
+    const desc = new J.BodyCreationSettings(surface, pos, identity, J.EMotionType_Static, 0);
+    bodies.AddBody(bodies.CreateBody(desc).GetID(), J.EActivation_DontActivate);
+    J.destroy(desc);
+    surface.Release();
+  };
+
+  let releaseSweep: (() => void) | undefined;
 
   return {
     add(type, shape, x, y, z, vx, sleep) {
@@ -138,6 +152,72 @@ export const create: Factory = async gravity => {
         },
       };
     },
+
+    mesh(vertices, indices) {
+      const source = new J.MeshShapeSettings();
+      const vertex = new J.Float3(0, 0, 0),
+        triangle = new J.IndexedTriangle(0, 0, 0, 0);
+
+      for (let i = 0; i < vertices.length; i += 3) {
+        vertex.x = vertices[i]!;
+        vertex.y = vertices[i + 1]!;
+        vertex.z = vertices[i + 2]!;
+        source.mTriangleVertices.push_back(vertex);
+      }
+
+      for (let i = 0; i < indices.length; i += 3) {
+        for (let j = 0; j < 3; j++) {
+          triangle.set_mIdx(j, indices[i + j]!);
+        }
+
+        source.mIndexedTriangles.push_back(triangle);
+      }
+
+      J.destroy(vertex);
+      J.destroy(triangle);
+      attachSurface(source);
+    },
+    heightfield(size, heights) {
+      const source = new J.HeightFieldShapeSettings();
+      source.mSampleCount = size;
+      source.mBitsPerSample = 8;
+
+      for (const height of heights) {
+        source.mHeightSamples.push_back(height);
+      }
+
+      attachSurface(source);
+    },
+    createSweep() {
+      const ball = new J.SphereShape(0.25);
+      ball.AddRef();
+      const options = new J.ShapeCastSettings(),
+        sweep = new J.CastShapeClosestHitCollisionCollector(),
+        scale = new J.Vec3(1, 1, 1),
+        zero = new J.RVec3(0, 0, 0);
+      const transform = J.RMat44.prototype.sIdentity();
+      vector.Set(0, -20, 0);
+
+      releaseSweep = () => {
+        for (const obj of [options, sweep, scale, zero, transform]) {
+          J.destroy(obj);
+        }
+
+        ball.Release();
+      };
+
+      return (x, z) => {
+        pos.Set(x, 10, z);
+        transform.SetTranslation(pos);
+        // Jolt caches the starting bounds in the cast constructor.
+        const probe = new J.RShapeCast(ball, scale, transform, vector);
+        sweep.Reset();
+        query.CastShape(probe, options, zero, sweep, layers, objects, filter, shapes);
+        J.destroy(probe);
+
+        return sweep.HadHit() ? sweep.mHit.mFraction * 20 : -1;
+      };
+    },
     step() {
       if (first) {
         system.OptimizeBroadPhase();
@@ -154,6 +234,7 @@ export const create: Factory = async gravity => {
       return collector.HadHit() ? collector.mHit.mFraction * 20 : -1;
     },
     destroy() {
+      releaseSweep?.();
       hull?.Release();
       compound?.Release();
 

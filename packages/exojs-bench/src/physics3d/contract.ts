@@ -9,6 +9,9 @@ export const scenarios = [
   'compound',
   'sleep10000',
   'queries',
+  'mesh',
+  'heightfield',
+  'sweeps',
   'churn',
   'platform',
   'sync',
@@ -26,6 +29,9 @@ export interface Simulation {
   add(type: Kind, shape: Shape, x: number, y: number, z: number, vx: number, sleep: boolean): Body;
   step(): void;
   ray(x: number, z: number): number;
+  mesh?(vertices: Float32Array, indices: Uint32Array): void;
+  heightfield?(size: number, heights: Float32Array): void;
+  createSweep?(): (x: number, z: number) => number;
   sync?(): void;
   syncError?(): number;
   phases?(): Record<string, number>;

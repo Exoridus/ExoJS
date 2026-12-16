@@ -76,6 +76,23 @@ export const create: Factory = async gravity => {
         },
       };
     },
+
+    mesh(vertices, indices) {
+      const shape = C.triangleMesh.create({ positions: [...vertices], indices: [...indices] });
+      C.rigidBody.create(world, { objectLayer: fixed, motionType: C.MotionType.STATIC, shape, position: [0, 0, 0] });
+    },
+    createSweep() {
+      const ball = C.sphere.create({ radius: 0.25 }),
+        sweep = C.createClosestCastShapeCollector(),
+        options = C.createDefaultCastShapeSettings();
+
+      return (x, z) => {
+        sweep.reset();
+        C.castShape(world, sweep, options, ball, [x, 10, z], [0, 0, 0, 1], [1, 1, 1], [0, -20, 0], queryFilter);
+
+        return sweep.hit.status === C.CastShapeStatus.COLLIDING ? sweep.hit.fraction * 20 : -1;
+      };
+    },
     step() {
       C.updateWorld(world, undefined, dt);
     },

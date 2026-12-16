@@ -3,11 +3,12 @@ import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 import { Body } from './Body';
 import { bits, Child, type PhysicsCollider3D } from './Collider3D';
 import { Collision } from './Collision';
-import { type Aabb3D, Hull, overlaps, type Shape3D } from './geometry';
+import { type Aabb3D, Hull, overlaps, type SolidShape3D } from './geometry';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
 import { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
+import { ShapeCast, type ShapeHit3D } from './ShapeCast';
 import { Tree } from './Tree';
 
 /** SI units. Defaults to 60 Hz with four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold. */
@@ -31,12 +32,15 @@ export interface PhysicsEvent3D {
 }
 /** Include layers intersecting the mask. Sensors are included by default. */
 export interface QueryFilter3D {
+  /** Skip this body and all its children. */ excludeBody?: PhysicsBody3D;
+  /** Only include colliders whose mask accepts this layer. */ layer?: number;
+  /** Ignore separating or tangential touching starts during a cast. */ ignoreSeparating?: boolean;
   mask?: number;
   includeSensors?: boolean;
 }
-/** A primitive in world coordinates. Missing position or rotation means the origin or identity. */
+/** A solid in world coordinates. Missing position or rotation means the origin or identity. */
 export interface ShapeQuery3D {
-  shape: Shape3D;
+  shape: SolidShape3D;
   position?: Vector3Like;
   rotation?: QuaternionLike;
 }
@@ -78,6 +82,7 @@ export class PhysicsWorld3D {
   private readonly _dynamic = new Tree();
   private readonly _fixed = new Tree();
   private readonly _collision = new Collision();
+  private _sweep?: ShapeCast;
   private readonly _probe = new Hull();
   private readonly _ray = new RayQuery();
   private readonly _listeners = new Set<(e: PhysicsEvent3D) => void>();
@@ -167,10 +172,14 @@ export class PhysicsWorld3D {
     this._reading = true;
 
     try {
-      for (const pair of this._pairs) {
-        for (let i = 0; i < pair.count; i++) {
-          const c = pair.points[i]!;
-          visit(pair.a, pair.b, c.p, pair.n, c.depth);
+      for (const base of this._pairs) {
+        for (let j = -1; j < base.patchCount; j++) {
+          const pair = j < 0 ? base : base.patches![j]!;
+
+          for (let i = 0; i < pair.count; i++) {
+            const c = pair.points[i]!;
+            visit(pair.a, pair.b, c.p, pair.n, c.depth);
+          }
         }
       }
     } finally {
@@ -284,6 +293,49 @@ export class PhysicsWorld3D {
     return this._overlap(this._probe.bounds, filter, out, true);
   }
 
+  /** Sweep a solid along a displacement at fixed orientation. Pass a previous result to reuse storage. */
+  public castShape(query: ShapeQuery3D, translation: Vector3Like, filter?: QueryFilter3D, out?: ShapeHit3D): ShapeHit3D | null {
+    this._check();
+    this._probe.read(query.shape, query.position ?? zero, query.rotation ?? identity);
+
+    return this._sweepSolid(this._probe, validate(translation), filter, out);
+  }
+
+  private _sweepSolid(probe: Hull, d: Vector3Like, f?: QueryFilter3D, out?: ShapeHit3D): ShapeHit3D | null {
+    const cast = (this._sweep ??= new ShapeCast());
+    cast.begin(probe, d, out);
+    const size = this._fixed.query(cast.bounds, this._hits, this._dynamic.query(cast.bounds, this._hits));
+    const mask = bits(f?.mask ?? -1);
+
+    if (f?.layer !== undefined) {
+      bits(f.layer);
+    }
+
+    for (let i = 0; i < size; i++) {
+      const b = this._live[this._hits[i]!]!;
+
+      if (f?.excludeBody === b) {
+        continue;
+      }
+
+      const children = b.compound?.children;
+
+      for (let j = -1; j < (children?.length ?? 0); j++) {
+        const c = j < 0 ? b : children![j]!;
+
+        if (this._matches(c, mask, f)) {
+          cast.test(probe, b, c, f?.ignoreSeparating === true);
+        }
+      }
+    }
+
+    return cast.hit;
+  }
+
+  private _matches(c: Body | Child, mask: number, f?: QueryFilter3D): boolean {
+    return !!(mask & c.layer) && (!c.sensor || f?.includeSensors !== false) && (f?.layer === undefined || !!(bits(f.layer) & c.mask));
+  }
+
   /** Caller-owned hit. A solid containing the origin hits at zero with normal opposite the ray. */
   public raycast(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D | null {
     return this._cast(origin, direction, maxDistance, filter, null);
@@ -307,12 +359,16 @@ export class PhysicsWorld3D {
     for (let i = 0; i < size; i++) {
       const b = this._live[this._hits[i]!]!;
 
+      if (f?.excludeBody === b) {
+        continue;
+      }
+
       const children = b.compound?.children;
 
       for (let j = -1; j < (children?.length ?? 0); j++) {
         const c = j < 0 ? b : children![j]!;
 
-        if (!(mask & c.layer) || (f?.includeSensors === false && c.sensor)) {
+        if (!this._matches(c, mask, f)) {
           continue;
         }
 
@@ -354,14 +410,17 @@ export class PhysicsWorld3D {
     for (let i = 0; i < size; i++) {
       const b = this._live[this._hits[i]!]!;
 
+      if (f?.excludeBody === b) {
+        continue;
+      }
+
       const children = b.compound?.children;
 
       for (let j = -1; j < (children?.length ?? 0); j++) {
         const c = j < 0 ? b : children![j]!;
 
         if (
-          mask & c.layer &&
-          (!c.sensor || f?.includeSensors !== false) &&
+          this._matches(c, mask, f) &&
           (exact ? this._collision.test(c, this._probe) : overlaps(bounds, c === b ? b.primaryBounds : c.bounds))
         ) {
           out.push(b);
@@ -477,6 +536,7 @@ export class PhysicsWorld3D {
         for (const p of b.links.values()) {
           const other = p.a === b ? p.b : p.a;
           p.count = 0;
+          p.patchCount = 0;
 
           if (!p.sensor) {
             this._wake(other);
@@ -714,7 +774,20 @@ export class PhysicsWorld3D {
         this._scan(this._active[j]!);
       }
 
-      p.capture(this._collision);
+      if (x.surface || y.surface) {
+        const group = this._collision.surface!;
+        p.capture(group.patches[0]!);
+        p.patchCount = group.count - 1;
+
+        for (let k = 0; k < p.patchCount; k++) {
+          const extra = ((p.patches ??= [])[k] ??= new Pair(a, b, x, y));
+          extra.capture(group.patches[k + 1]!);
+          this._constraints.push(extra);
+        }
+      } else {
+        p.capture(this._collision);
+      }
+
       this._constraints.push(p);
     }
   }

@@ -40,6 +40,11 @@ export class Body extends Hull implements PhysicsBody3D {
 
   public addCollider(options: ColliderOptions3D): Child {
     const owner = this._live();
+
+    if (this.surface) {
+      throw new TypeError('A surface must be the only collider of its body.');
+    }
+
     const child = new Child(this, owner.nextCollider(), options);
     this._edit(new Compound(this, [...(this.compound?.children ?? []), child]));
 
@@ -133,6 +138,11 @@ export class Body extends Hull implements PhysicsBody3D {
 
     this.shape = shapeCopy(o.shape);
     this.configure(this.shape);
+
+    if (this.surface && this.type !== 'static') {
+      throw new TypeError('Mesh and heightfield colliders must be static.');
+    }
+
     const m = scalar(o.mass ?? 1, 1e-9, 1e9);
     this.mass = this.type === 'dynamic' ? m : Infinity;
     this.invMass = 1 / this.mass;
