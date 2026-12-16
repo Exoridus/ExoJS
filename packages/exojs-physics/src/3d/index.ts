@@ -1,3 +1,4 @@
+export { CharacterController3D, type CharacterOptions3D } from './CharacterController3D';
 export type { ColliderOptions3D, PhysicsCollider3D } from './Collider3D';
 export { type ConvexHull3D, createConvexHull3D, type HullFace3D } from './ConvexHull3D';
 export type { Aabb3D, Shape3D, SolidShape3D } from './geometry';

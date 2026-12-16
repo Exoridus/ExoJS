@@ -117,7 +117,7 @@ export class ShapeCast {
         hit.normal.x = -m.normal.x;
         hit.normal.y = -m.normal.y;
         hit.normal.z = -m.normal.z;
-        hit.depth = Math.max(0, -gap);
+        hit.depth = fraction === 0 ? Math.max(0, -gap) : 0;
         const p = m.points[0]!;
         hit.point.x = p.x;
         hit.point.y = p.y;
