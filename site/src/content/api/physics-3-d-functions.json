@@ -6,10 +6,10 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
-    "methods": 4,
+    "methods": 5,
     "properties": 0,
     "events": 0
   },
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs/physics/3d. Import any of them directly, for example `import { cookGeometry3D } from '@codexo/exojs/physics/3d'`."
+        "Free functions and constants exported from @codexo/exojs/physics/3d. Import any of them directly, for example `import { cookConvexGeometry3D } from '@codexo/exojs/physics/3d'`."
       ],
       "importLine": null,
       "sourceLink": null
@@ -29,8 +29,80 @@
       "title": "Functions",
       "members": [
         {
+          "name": "cookConvexGeometry3D",
+          "signature": "cookConvexGeometry3D(geometry: Geometry3D, transform?: Matrix4): ConvexHull3D",
+          "signatureTokens": [
+            {
+              "text": "cookConvexGeometry3D",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "geometry",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Geometry3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "transform",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix4",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ConvexHull3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "geometry",
+              "type": "Geometry3D",
+              "optional": false
+            },
+            {
+              "name": "transform",
+              "type": "Matrix4",
+              "optional": true
+            }
+          ],
+          "returnType": "ConvexHull3D",
+          "description": "Build a solid proxy from referenced rest vertices. Set the collider offset to the returned center."
+        },
+        {
           "name": "cookGeometry3D",
-          "signature": "cookGeometry3D(geometry: Geometry3D): SurfaceShape3D",
+          "signature": "cookGeometry3D(geometry: Geometry3D, options?: GeometryCookOptions3D): SurfaceShape3D",
           "signatureTokens": [
             {
               "text": "cookGeometry3D",
@@ -53,6 +125,26 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GeometryCookOptions3D",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -70,10 +162,15 @@
               "name": "geometry",
               "type": "Geometry3D",
               "optional": false
+            },
+            {
+              "name": "options",
+              "type": "GeometryCookOptions3D",
+              "optional": true
             }
           ],
           "returnType": "SurfaceShape3D",
-          "description": "Copy the local rest geometry of a spatial mesh, including ordinary glTF primitives."
+          "description": "Copy one indexed spatial primitive into a reusable, static two-sided surface."
         },
         {
           "name": "createConvexHull3D",

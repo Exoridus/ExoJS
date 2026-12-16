@@ -1,4 +1,4 @@
-import type { Geometry3D, Vector3Like as V } from '@codexo/exojs/spatial';
+import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
 import type { Aabb3D, Hull } from './geometry';
 import { dot, Rot, scalar, Vec } from './math';
@@ -313,15 +313,6 @@ export const createTriangleMesh3D = (options: TriangleMeshOptions3D): SurfaceSha
   }
 
   return finish('mesh', new Surface(data, ix));
-};
-
-/** Copy the local rest geometry of a spatial mesh, including ordinary glTF primitives. */
-export const cookGeometry3D = (geometry: Geometry3D): SurfaceShape3D => {
-  if (geometry.destroyed) {
-    throw new Error('Geometry was destroyed.');
-  }
-
-  return createTriangleMesh3D({ vertices: geometry.vertices, indices: geometry.indices, stride: geometry.stride / 4 });
 };
 
 /** Build a compact static grid. Each cell splits between its +X and +Z corners. */
