@@ -244,6 +244,19 @@ Hinges and sliders take an axis local to A. A hinge measures twist about that ax
 A cone-twist joint holds the anchors together and allows the axis to tip in any direction by up to `swing` radians (0 to pi). Supply a nonzero `axis` local to A. The joint captures the matching direction in B and zero twist from the initial relative orientation. The example below allows 60 degrees of swing and asymmetric axial twist. Set each anchor in its body's local coordinates so they coincide at creation.
 
 ```ts
+import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+
+const world = new PhysicsWorld3D();
+const torso = world.createBody({
+  type: 'static',
+  shape: { type: 'box', halfExtents: { x: 0.195, y: 0.205, z: 0.115 } },
+});
+const arm = world.createBody({
+  shape: { type: 'capsule', radius: 0.068, halfHeight: 0.117 },
+  position: { x: 0.28, y: -0.005, z: 0 },
+  mass: 2.6,
+});
+
 world.createJoint({
   type: 'cone-twist',
   a: torso,
