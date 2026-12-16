@@ -347,12 +347,23 @@ export const computeTempoCandidates = (
   sampleRate: number,
   options: TempoScoringOptions = {},
 ): TempoCandidateResult[] => {
+  const acfMinLag = acfExtendedMinLag(minLag);
+  const acf = computeAcf(flux, acfMinLag, maxLag);
+
+  return tempoCandidatesFromAcf(acf, acfMinLag, hopSize, sampleRate, options);
+};
+
+/** Shared scoring after a caller computes the ACF, including cooperatively sliced offline correlation. */
+export const tempoCandidatesFromAcf = (
+  acf: Float32Array,
+  acfMinLag: number,
+  hopSize: number,
+  sampleRate: number,
+  options: TempoScoringOptions = {},
+): TempoCandidateResult[] => {
   const minBpm = options.minBpm ?? 50;
   const maxBpm = options.maxBpm ?? 300;
   const topK = options.topK ?? 3;
-
-  const acfMinLag = acfExtendedMinLag(minLag);
-  const acf = computeAcf(flux, acfMinLag, maxLag);
   const peaks = findTempoPeaks(acf, acfMinLag, hopSize, sampleRate, acf.length);
   const loBpm = minBpm * (1 - candidateEdgeTolerance);
   const hiBpm = maxBpm * (1 + candidateEdgeTolerance);

@@ -42,6 +42,10 @@ const aliasConfig = [
   // The runtime-module subpaths map to the module sources; the build compiles
   // the same sources into `dist/esm/<subpath>/`, which this lane never builds.
   { find: '@codexo/exojs/particles', replacement: fileURLToPath(new URL('./packages/exojs-particles/src/index.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs/audio-fx/formats',
+    replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/formats.ts', import.meta.url)),
+  },
   { find: '@codexo/exojs/audio-fx', replacement: fileURLToPath(new URL('./packages/exojs-audio-fx/src/index.ts', import.meta.url)) },
   {
     find: '@codexo/exojs/tilemap-physics',
@@ -251,6 +255,7 @@ const releaseDistTests = [
   'test/release/unified-vfx-asset-types.test.ts',
   'test/release/native-vfx-transition-types.test.ts',
   'test/release/spatial-installed-package.test.ts',
+  'test/release/musical-installed-package.test.ts',
   'test/release/spatial-content-installed-package.test.ts',
   'test/release/spatial-lighting-installed-package.test.ts',
   'test/release/spatial-vfx-package.test.ts',

@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 9,
+  "memberCount": 10,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 9,
+    "properties": 10,
     "events": 0
   },
   "sections": [
@@ -214,6 +214,39 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "sourceSampleRate",
+          "signature": "sourceSampleRate?: null | number",
+          "signatureTokens": [
+            {
+              "text": "sourceSampleRate",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Original encoded PCM sample rate, before decoder resampling; null means unknown. A direct AudioBuffer defaults to its sample rate."
         },
         {
           "name": "sprites",
