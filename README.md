@@ -11,7 +11,7 @@
 [![Coverage on main](https://img.shields.io/codecov/c/github/Exoridus/ExoJS/main?style=for-the-badge&logo=codecov&logoColor=fff&label=Coverage)](https://app.codecov.io/gh/Exoridus/ExoJS/tree/main)
 [![MIT license](https://img.shields.io/github/license/Exoridus/ExoJS?style=for-the-badge&color=44cc11)](https://github.com/Exoridus/ExoJS/blob/main/LICENSE)
 
-**A TypeScript-first 2D runtime for browser games and interactive applications.**
+**A TypeScript-first 2D runtime for browser games and interactive apps.**
 
 **[Try the Playground](https://exoridus.github.io/ExoJS/playground/)** · **[Read the Guide](https://exoridus.github.io/ExoJS/guide/)** · **[Browse the API](https://exoridus.github.io/ExoJS/api/)**
 

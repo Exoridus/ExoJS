@@ -35,6 +35,8 @@
     "2d",
     "browser",
     "canvas",
+    "engine",
+    "game-engine",
     "games",
     "rendering",
     "typescript",
