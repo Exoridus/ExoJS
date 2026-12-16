@@ -103,6 +103,8 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/material-environment.ts',
         'examples/spatial/native-environment.ts',
         'examples/spatial/cargo-shift.ts',
+        'examples/spatial/tide-runner.ts',
+        'examples/spatial/twin-flywheels.ts',
         'examples/spatial/physics-vfx-arena.ts',
         'examples/spatial/retained-archipelago.ts',
         'examples/spatial/gpu-crystal-dunes.ts',

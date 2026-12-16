@@ -254,8 +254,13 @@ An upright capsule follows a kinematic support by its lower cap center. It sweep
 For an ordinary glTF instance, select the rigid collision meshes from `instance.meshes`. A static snapshot can include the hierarchy's scale, shear and placement. Do that once at load time, before releasing the instance. The transformed coordinates are already in world space.
 
 ```ts
-const shape = cookGeometry3D(mesh.geometry, { transform: mesh.getWorldMatrix(), weld: true });
-world.createBody({ type: 'static', shape });
+import { cookGeometry3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import type { Mesh3D } from '@codexo/exojs/spatial';
+
+export function addStaticMesh(world: PhysicsWorld3D, mesh: Mesh3D) {
+  const shape = cookGeometry3D(mesh.geometry, { transform: mesh.getWorldMatrix(), weld: true });
+  return world.createBody({ type: 'static', shape });
+}
 ```
 
 Welding merges exactly equal positions across duplicated rendering vertices. Use it only where these positions represent one surface. For shared local shapes, omit the transform and cache per geometry identity, version and cook options. Reuse the same shape on several bodies. Convert source units to meters before cooking. Use `cookConvexGeometry3D(geometry, transform)` to fit a solid to the referenced vertices and set its offset to the returned center. Avoid applying a baked transform a second time. Collision snapshots never follow skin, morph or vertex animation. No embedded physics extension is required or interpreted.
