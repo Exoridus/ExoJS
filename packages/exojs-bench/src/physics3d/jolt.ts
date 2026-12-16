@@ -1,6 +1,6 @@
 import init from 'jolt-physics/wasm-compat';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
+import { armLength, dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints, upperArm } from './contract';
 
 export const create: Factory = async gravity => {
   const J = await init();
@@ -38,6 +38,7 @@ export const create: Factory = async gravity => {
     shapes = new J.ShapeFilter();
   const query = system.GetNarrowPhaseQuery();
   let first = true;
+  let previousLink: init.Body | undefined;
   let hull: init.Shape | undefined;
   let compound: init.Shape | undefined;
 
@@ -112,7 +113,7 @@ export const create: Factory = async gravity => {
       } else if (shape === 'compound') {
         compound ??= cook(shape);
         geometry = compound;
-      } else if (shape === 'ball') {
+      } else if (shape === 'ball' || shape === 'link') {
         geometry = new J.SphereShape(0.5);
       } else if (shape === 'capsule') {
         geometry = new J.CapsuleShape(0.25, 0.25);
@@ -142,6 +143,19 @@ export const create: Factory = async gravity => {
       const id = body.GetID();
       bodies.AddBody(id, type === 'static' ? J.EActivation_DontActivate : J.EActivation_Activate);
 
+      if (shape === 'link') {
+        if (type === 'dynamic') {
+          const source = new J.PointConstraintSettings();
+          source.mSpace = J.EConstraintSpace_LocalToBodyCOM;
+          source.mPoint1.Set(0, -armLength, 0);
+          source.mPoint2.Set(0, armLength, 0);
+          system.AddConstraint(source.Create(previousLink!, body));
+          J.destroy(source);
+        }
+
+        previousLink = body;
+      }
+
       return {
         read() {
           const p = body.GetPosition(),
@@ -151,6 +165,7 @@ export const create: Factory = async gravity => {
             x: p.GetX(),
             y: p.GetY(),
             z: p.GetZ(),
+            arm: upperArm(shape, q.GetX(), q.GetY(), q.GetZ(), q.GetW()),
             extent: extent(shape, q.GetX(), q.GetY(), q.GetZ(), q.GetW()),
             sleeping: !body.IsActive(),
           };

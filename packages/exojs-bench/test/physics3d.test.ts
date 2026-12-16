@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { extent, type Factory, prismPoints } from '../src/physics3d/contract';
+import { extent, type Factory, prismPoints, upperArm } from '../src/physics3d/contract';
 import { prepare } from '../src/physics3d/workload';
 
 describe('3D physics measurement controls', () => {
@@ -257,5 +257,69 @@ test('CCD controls reject tunneling, speed clamping and movement after a stop', 
   expect(trial.settling()?.final.accepted).toBe(false);
   expect(launches).toBe(64);
   expect(step).toBe(3);
+  trial.destroy();
+});
+
+test('checks every moving chain, rotated anchors and broken links outside timing', async () => {
+  const q = Math.SQRT1_2;
+  expect(upperArm('link', q, 0, 0, q)!.z).toBeCloseTo(0.7);
+  expect(upperArm('link', 0, 0, q, q)!.x).toBeCloseTo(-0.7);
+  let frozen = false,
+    stretch = 0,
+    pins = 0,
+    reads = 0;
+
+  const factory: Factory = async gravity => {
+    expect(gravity).toBe(-9.81);
+
+    return {
+      add(kind, shape, x, y, z, vx, sleep) {
+        expect(shape).toBe('link');
+        expect(sleep).toBe(false);
+
+        if (kind === 'static') {
+          pins++;
+          expect(vx).toBe(0);
+        } else {
+          expect(vx).toBeGreaterThan(0);
+        }
+
+        return {
+          read() {
+            reads++;
+            const angle = frozen && z === 3 ? 0 : 0.12;
+            const d = 10.5 - y;
+            const offset = z === 6 && y === 0 ? stretch : 0;
+
+            return {
+              x: x + d * Math.sin(angle),
+              y: 10.5 - d * Math.cos(angle) + offset,
+              z,
+              arm: { x: -0.7 * Math.sin(angle), y: 0.7 * Math.cos(angle), z: 0 },
+              extent: 0.5,
+              sleeping: false,
+            };
+          },
+          target: vi.fn(),
+          remove: vi.fn(),
+        };
+      },
+      step: vi.fn(),
+      ray: vi.fn(),
+      destroy: vi.fn(),
+    };
+  };
+
+  const trial = await prepare(factory, 'chain', false);
+  trial.measure(60, 1);
+  expect(pins).toBe(8);
+  expect(reads).toBe(0);
+  expect(trial.inspect().accepted).toBe(true);
+  expect(reads).toBe(64);
+  frozen = true;
+  expect(trial.inspect().accepted).toBe(false);
+  frozen = false;
+  stretch = 0.006;
+  expect(trial.inspect().accepted).toBe(false);
   trial.destroy();
 });

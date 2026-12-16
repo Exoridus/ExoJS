@@ -1,6 +1,6 @@
 import * as C from 'crashcat';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
+import { armLength, dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints, upperArm } from './contract';
 
 C.registerAll();
 
@@ -16,6 +16,7 @@ export const create: Factory = async gravity => {
   const collector = C.createClosestCastRayCollector();
   const raySettings = C.createDefaultCastRaySettings();
 
+  let previousLink: C.RigidBody | undefined;
   let hull: C.ConvexHullShape | undefined;
   let compound: C.CompoundShape | undefined;
 
@@ -40,7 +41,7 @@ export const create: Factory = async gravity => {
           })),
         });
         geometry = compound;
-      } else if (shape === 'ball') {
+      } else if (shape === 'ball' || shape === 'link') {
         geometry = C.sphere.create({ radius: 0.5 });
       } else if (shape === 'capsule') {
         geometry = C.capsule.create({ halfHeightOfCylinder: 0.25, radius: 0.25 });
@@ -67,12 +68,33 @@ export const create: Factory = async gravity => {
         C.rigidBody.setLinearVelocity(world, body, [vx, 0, 0]);
       }
 
+      if (shape === 'link') {
+        if (type === 'dynamic') {
+          C.pointConstraint.create(world, {
+            bodyIdA: previousLink!.id,
+            bodyIdB: body.id,
+            space: C.ConstraintSpace.LOCAL,
+            pointA: [0, -armLength, 0],
+            pointB: [0, armLength, 0],
+          });
+        }
+
+        previousLink = body;
+      }
+
       return {
         read() {
           const p = body.position,
             q = body.quaternion;
 
-          return { x: p[0], y: p[1], z: p[2], extent: extent(shape, q[0], q[1], q[2], q[3]), sleeping: body.sleeping };
+          return {
+            x: p[0],
+            y: p[1],
+            z: p[2],
+            arm: upperArm(shape, q[0], q[1], q[2], q[3]),
+            extent: extent(shape, q[0], q[1], q[2], q[3]),
+            sleeping: body.sleeping,
+          };
         },
         launch() {
           C.rigidBody.setPosition(world, body, [x, y, z], true);

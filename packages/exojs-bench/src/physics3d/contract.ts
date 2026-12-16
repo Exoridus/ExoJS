@@ -13,16 +13,17 @@ export const scenarios = [
   'heightfield',
   'sweeps',
   'ccd',
+  'chain',
   'churn',
   'platform',
   'sync',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 export type Kind = 'dynamic' | 'kinematic' | 'static';
-export type Shape = 'ball' | 'box' | 'capsule' | 'floor' | 'convex' | 'compound' | 'shot' | 'slab';
+export type Shape = 'ball' | 'box' | 'capsule' | 'floor' | 'convex' | 'compound' | 'shot' | 'slab' | 'link';
 export interface Body {
   /** World center, vertical half extent and sleeping state. Read outside timing. */
-  read(): { x: number; y: number; z: number; extent: number; sleeping: boolean };
+  read(): { x: number; y: number; z: number; extent: number; sleeping: boolean; arm?: { x: number; y: number; z: number } | undefined };
   launch?(): void;
   target(x: number): void;
   remove(): void;
@@ -41,6 +42,16 @@ export interface Simulation {
 }
 export type Factory = (gravity: number, profile: boolean) => Promise<Simulation>;
 export const launchSpeed = 90;
+export const armLength = 0.7;
+// Rotated local vector (0, armLength, 0), used only during inspection.
+export const upperArm = (shape: Shape, x: number, y: number, z: number, w: number) =>
+  shape === 'link'
+    ? {
+        x: armLength * 2 * (x * y - w * z),
+        y: armLength * (1 - 2 * (x * x + z * z)),
+        z: armLength * 2 * (y * z + w * x),
+      }
+    : undefined;
 export const dt = 1 / 60;
 
 // Regular pentagonal prism, height 1 m and circumradius 0.5 m.
@@ -65,7 +76,7 @@ export const extent = (shape: Shape, x: number, y: number, z: number, w: number)
     return 0.1;
   }
 
-  if (shape === 'ball') {
+  if (shape === 'ball' || shape === 'link') {
     return 0.5;
   }
 

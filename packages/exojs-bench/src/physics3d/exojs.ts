@@ -9,7 +9,7 @@ import {
   type ShapeHit3D,
 } from '@codexo/exojs/physics/3d';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
+import { armLength, dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints, upperArm } from './contract';
 
 export const native =
   (attach?: (body: PhysicsBody3D) => void): Factory =>
@@ -18,6 +18,7 @@ export const native =
     const origin = { x: 0, y: 10, z: 0 },
       dir = { x: 0, y: -1, z: 0 };
 
+    let previousLink: PhysicsBody3D | undefined;
     let hull: ConvexHull3D | undefined;
 
     return {
@@ -36,7 +37,7 @@ export const native =
           geometry = hull;
         } else if (compound) {
           geometry = { type: 'box', halfExtents: { x: footHalfWidth, y: 0.5, z: 0.5 } };
-        } else if (shape === 'ball') {
+        } else if (shape === 'ball' || shape === 'link') {
           geometry = { type: 'sphere', radius: 0.5 };
         } else if (shape === 'capsule') {
           geometry = { type: 'capsule', radius: 0.25, halfHeight: 0.25 };
@@ -65,12 +66,34 @@ export const native =
 
         attach?.(body);
 
+        if (shape === 'link') {
+          if (type === 'dynamic') {
+            world.createJoint({
+              type: 'ball',
+              a: previousLink!,
+              b: body,
+              anchorA: { x: 0, y: -armLength, z: 0 },
+              anchorB: { x: 0, y: armLength, z: 0 },
+              collideConnected: true,
+            });
+          }
+
+          previousLink = body;
+        }
+
         return {
           read() {
             const p = body.position,
               q = body.rotation;
 
-            return { x: p.x, y: p.y, z: p.z, extent: extent(shape, q.x, q.y, q.z, q.w), sleeping: body.sleeping };
+            return {
+              x: p.x,
+              y: p.y,
+              z: p.z,
+              arm: upperArm(shape, q.x, q.y, q.z, q.w),
+              extent: extent(shape, q.x, q.y, q.z, q.w),
+              sleeping: body.sleeping,
+            };
           },
           launch() {
             body.teleport({ x, y, z });

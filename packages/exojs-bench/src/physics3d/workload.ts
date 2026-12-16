@@ -1,4 +1,4 @@
-import { type Body, dt, type Factory, footOffset, launchSpeed, type Scenario, type Simulation } from './contract';
+import { armLength, type Body, dt, type Factory, footOffset, launchSpeed, type Scenario, type Simulation } from './contract';
 
 const counts = {
   sparse100: 100,
@@ -15,6 +15,7 @@ const counts = {
   heightfield: 0,
   sweeps: 0,
   ccd: 32,
+  chain: 64,
   churn: 100,
   platform: 25,
   sync: 500,
@@ -62,8 +63,9 @@ const surfaceQueries = (sim: Simulation, scenario: 'mesh' | 'heightfield') => {
 
 export const prepare = async (create: Factory, scenario: Scenario, profile: boolean) => {
   const ccd = scenario === 'ccd';
+  const chain = scenario === 'chain';
   const towers = scenario === 'convex' || scenario === 'compound';
-  const gravity = towers || ['stack', 'dense', 'mixed', 'platform', 'sleep10000'].includes(scenario);
+  const gravity = chain || towers || ['stack', 'dense', 'mixed', 'platform', 'sleep10000'].includes(scenario);
   const start = performance.now();
   const sim = await create(gravity ? -9.81 : 0, profile);
   const initMs = performance.now() - start;
@@ -71,7 +73,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
   const platform = scenario === 'platform';
   const stack = scenario === 'stack';
   const pile = scenario === 'dense' || scenario === 'mixed';
-  const floor = gravity ? sim.add(platform ? 'kinematic' : 'static', 'floor', 0, -0.5, 0, 0, false) : null;
+  const floor = gravity && !chain ? sim.add(platform ? 'kinematic' : 'static', 'floor', 0, -0.5, 0, 0, false) : null;
   const extras = { sparse100: 500, queries: 4096 };
   const layout = scenario === 'sweeps' ? 'queries' : scenario;
   const statics = layout === 'sparse100' || layout === 'queries' ? extras[layout] : 0;
@@ -100,6 +102,17 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     const x = origin + (i % side) * pitch,
       z = origin + (Math.floor(i / side) % side) * pitch;
     const level = Math.floor(i / (side * side));
+
+    if (chain) {
+      const k = i % 8;
+      const lane = 3 * Math.floor(i / 8);
+
+      if (!k) {
+        sim.add('static', 'link', 0, 16 * armLength, lane, 0, false);
+      }
+
+      return sim.add('dynamic', 'link', 0, (14 - 2 * k) * armLength, lane, (1.5 * (k + 0.5)) / 8, false);
+    }
 
     if (ccd) {
       return sim.add('dynamic', 'shot', x, 0.2, z, 0, false);
@@ -188,10 +201,16 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       drift = 0,
       freeError = 0,
       meanY = 0,
-      geometryError = 0;
+      geometryError = 0,
+      anchorError = 0,
+      excursion = 0,
+      moving = true,
+      px = 0,
+      py = 0,
+      pz = 0;
 
     for (let i = 0; i < count; i++) {
-      const { x, y, z, extent, sleeping: asleep } = bodies[i]!.read();
+      const { x, y, z, extent, arm, sleeping: asleep } = bodies[i]!.read();
 
       if (!Number.isFinite(x + y + z + extent)) {
         throw new Error('Non-finite pose');
@@ -203,7 +222,24 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
 
       meanY += y / count;
 
-      if (gravity) {
+      if (chain) {
+        // Reconstruct both world anchors. The first joint hangs from a fixed pin.
+        if (i % 8 === 0) {
+          px = 0;
+          py = 15 * armLength;
+          pz = 3 * Math.floor(i / 8);
+        }
+
+        anchorError = Math.max(anchorError, Math.hypot(x + arm!.x - px, y + arm!.y - py, z + arm!.z - pz));
+        px = x - arm!.x;
+        py = y - arm!.y;
+        pz = z - arm!.z;
+        excursion = Math.max(excursion, Math.abs(x));
+
+        if (tick === 60 && i % 8 === 7) {
+          moving &&= x > 0.5;
+        }
+      } else if (gravity) {
         penetration = Math.max(penetration, extent - y);
       }
 
@@ -256,6 +292,9 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     const syncError = sim.syncError?.() ?? 0;
     const accepted =
       syncError < 1e-6 &&
+      anchorError < 0.005 &&
+      excursion < 3 &&
+      moving &&
       heightOk &&
       Number.isFinite(rayError) &&
       rayError < (scenario === 'heightfield' ? 0.002 : 0.001) &&
@@ -266,7 +305,21 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       freeError < 0.02 &&
       (sleepingWorld ? sleeping === count - 1 : sleeping === 0);
 
-    return { accepted, syncError, rayError, geometryError, penetration, stackError, drift, freeError, meanY, sleeping, tick };
+    return {
+      accepted,
+      anchorError,
+      excursion,
+      syncError,
+      rayError,
+      geometryError,
+      penetration,
+      stackError,
+      drift,
+      freeError,
+      meanY,
+      sleeping,
+      tick,
+    };
   };
 
   return {

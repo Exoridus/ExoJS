@@ -41,7 +41,7 @@ pnpm bench --domain=physics3d --dry-run
 pnpm bench --domain=physics3d --samples=240 --runs=3
 pnpm bench --domain=physics3d --engine=exojs --profile
 pnpm bench --domain=physics3d --scenario=convex,compound --samples=240 --runs=3
-pnpm bench --domain=physics3d --scenario=mesh,heightfield,sweeps,ccd --samples=240 --runs=3
+pnpm bench --domain=physics3d --scenario=mesh,heightfield,sweeps,ccd,chain --samples=240 --runs=3
 pnpm bench --domain=physics3d --runtime=source --scenario=stack,active1000
 ```
 
@@ -59,6 +59,7 @@ All arms advance 1/60 s per public step, use the engines' own default solvers, 1
 | `mesh`, `heightfield`                  | 128 downward closest rays over a 64 × 64 m surface with 8,192 triangles or 65 × 65 height samples. Maximum distance error under 1 mm for meshes and 2 mm for heightfields.                                                                                                            |
 | `sweeps`                               | 128 closest sphere casts against 4,096 static boxes. Face, edge and miss cases. Maximum distance error under 1 mm.                                                                                                                                                                    |
 | `ccd`                                  | Reset 32 dynamic spheres and step once at 90 m/s toward a 2 cm static slab. Check all 28 impacts and four misses within 1 cm on each axis.                                                                                                                                            |
+| `chain`                                | Eight swinging chains with eight awake spheres and one fixed pin apiece. Each local anchor pair must coincide within 5 mm.                                                                                                                                                            |
 | `churn`                                | Replace ten of 100 spheres each step.                                                                                                                                                                                                                                                 |
 | `platform`                             | One sinusoidal kinematic floor with 25 boxes. Relative displacement under 1 m.                                                                                                                                                                                                        |
 | `sync`                                 | ExoJS only. Step 500 bodies and interpolate to 500 unparented Node3D instances, validating horizontal positions.                                                                                                                                                                      |
@@ -72,6 +73,8 @@ Surface probes visit all 4,096 cells in 32 samples. Each vertex samples 0.5 cos(
 The sphere has radius 0.25 m and travels up to 20 m downward. It first contacts a box after 9.25 m over its center, 9.30 m at 0.15 m beyond an edge and misses midway between boxes. ExoJS reuses its first successful sweep result. Crashcat and Jolt reuse closest-hit collectors. All query cases publish static indexes before timing. The `rayError` field stores maximum absolute distance error in metres, including sphere sweeps. A missed hit or false positive fails the case.
 
 The CCD sample includes teleporting each 0.1 m radius sphere to Y = 0.2 m, resetting its downward velocity and taking one step with gravity off. Free travel is 1.5 m per step, enough to skip the slab in one native substep. At X = 0, 2, …, 54 m, centers must stop at Y = 0.1 m. The remaining lanes clear the X = 55 m edge and verify the full speed. After timing the same coordinate checks run again after two extra steps without resets. `maxTravel` includes only the 28 stopped bodies. ExoJS uses static CCD and Rapier uses hard CCD. Crashcat and Jolt use linear casts with maximum penetration set to 5% of radius. Their default settings allowed 20 mm of penetration in the initial probe.
+
+Each chain hangs vertically under gravity, with sphere centers spaced 1.4 m apart. The 64 ball joints connect local Y offsets of −0.7 m and +0.7 m. All links start with lateral speed proportional to their distance below the fixed anchor, reaching 1.40625 m/s at the eighth link. Every lower tip center must move over 0.5 m in positive X during warmup. Horizontal displacement must remain below 3 m at both inspections. `anchorError` reports the largest gap reconstructed from body poses and local offsets.
 
 Use `--profile` separately. It adds phase timers on ExoJS, disables batching and runs additional post-timing passes for GC tracing and allocation sampling. Net JS heap growth can be negative after collection. Sampling includes collected objects at a 4 KiB interval, can affect optimization and includes harness overhead. Treat small or empty samples as inconclusive. Keep the system idle for local measurements and preserve each repetition separately.
 

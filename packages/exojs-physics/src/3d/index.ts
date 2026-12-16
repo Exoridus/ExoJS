@@ -1,6 +1,7 @@
 export type { ColliderOptions3D, PhysicsCollider3D } from './Collider3D';
 export { type ConvexHull3D, createConvexHull3D, type HullFace3D } from './ConvexHull3D';
 export type { Aabb3D, Shape3D, SolidShape3D } from './geometry';
+export type { JointAnchors3D, JointOptions3D, PhysicsJoint3D } from './Joint3D';
 export { PhysicsBinding3D } from './PhysicsBinding3D';
 export type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
 export * from './PhysicsWorld3D';

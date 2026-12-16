@@ -1,6 +1,6 @@
 import R from '@dimforge/rapier3d-compat';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
+import { armLength, dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints, upperArm } from './contract';
 
 export const create: Factory = async gravity => {
   await R.init();
@@ -8,6 +8,7 @@ export const create: Factory = async gravity => {
   world.timestep = dt;
   const ray = new R.Ray({ x: 0, y: 10, z: 0 }, { x: 0, y: -1, z: 0 });
 
+  let previousLink: R.RigidBody | undefined;
   let hull: R.ColliderDesc | undefined;
 
   return {
@@ -48,7 +49,7 @@ export const create: Factory = async gravity => {
         const left = R.ColliderDesc.cuboid(footHalfWidth, 0.5, 0.5).setTranslation(-footOffset, 0, 0);
         world.createCollider(left.setMass(0.5).setFriction(0.5).setRestitution(0), body);
         collider = R.ColliderDesc.cuboid(footHalfWidth, 0.5, 0.5).setTranslation(footOffset, 0, 0);
-      } else if (shape === 'ball') {
+      } else if (shape === 'ball' || shape === 'link') {
         collider = R.ColliderDesc.ball(0.5);
       } else if (shape === 'capsule') {
         collider = R.ColliderDesc.capsule(0.25, 0.25);
@@ -66,12 +67,28 @@ export const create: Factory = async gravity => {
         body,
       );
 
+      if (shape === 'link') {
+        if (type === 'dynamic') {
+          const joint = R.JointData.spherical({ x: 0, y: -armLength, z: 0 }, { x: 0, y: armLength, z: 0 });
+          world.createImpulseJoint(joint, previousLink!, body, true);
+        }
+
+        previousLink = body;
+      }
+
       return {
         read() {
           const p = body.translation(),
             q = body.rotation();
 
-          return { x: p.x, y: p.y, z: p.z, extent: extent(shape, q.x, q.y, q.z, q.w), sleeping: body.isSleeping() };
+          return {
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            arm: upperArm(shape, q.x, q.y, q.z, q.w),
+            extent: extent(shape, q.x, q.y, q.z, q.w),
+            sleeping: body.isSleeping(),
+          };
         },
         launch() {
           body.setTranslation({ x, y, z }, true);

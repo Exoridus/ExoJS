@@ -2,6 +2,7 @@ import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatia
 
 import { bits, Child, type ColliderOptions3D, Compound, moments, type PhysicsCollider3D, primary } from './Collider3D';
 import { Hull, shapeCopy } from './geometry';
+import type { Joint } from './Joint3D';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
@@ -26,6 +27,7 @@ const mode = (o: BodyOptions3D): 'static' | 'discrete' => {
 };
 
 export class Body extends Hull implements PhysicsBody3D {
+  public joints?: Set<Joint>;
   public readonly shape;
   public readonly type;
   public mass: number;

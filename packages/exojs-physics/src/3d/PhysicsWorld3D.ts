@@ -4,6 +4,7 @@ import { Body } from './Body';
 import { bits, Child, type PhysicsCollider3D } from './Collider3D';
 import { Collision } from './Collision';
 import { type Aabb3D, Hull, overlaps, type SolidShape3D } from './geometry';
+import { Joint, type JointOptions3D, type PhysicsJoint3D } from './Joint3D';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
 import { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
@@ -76,6 +77,7 @@ export class PhysicsWorld3D {
   private readonly _queue: Body[] = [];
   private readonly _hits: number[] = [];
   private readonly _pairs: Pair[] = [];
+  private _jointRows?: Joint[];
   private readonly _constraints: Pair[] = [];
   private _candidates = new Uint32Array(256);
   private _used = 0;
@@ -109,6 +111,10 @@ export class PhysicsWorld3D {
       return --this._childId;
     },
     detach: (child: Child): void => {
+      if (this._continuous?.hit?.collider === child) {
+        delete this._continuous.hit;
+      }
+
       for (const p of child.links.values()) {
         this._unlink(p);
       }
@@ -156,6 +162,48 @@ export class PhysicsWorld3D {
     this._insert(b);
 
     return b;
+  }
+
+  /** Connect two distinct live bodies in this world. At least one must be dynamic. */
+  public createJoint(options: JointOptions3D): PhysicsJoint3D {
+    this._check();
+    const a = options.a as Body,
+      b = options.b as Body;
+
+    if (a === b || this._live[a.index] !== a || this._live[b.index] !== b || (!a.invMass && !b.invMass)) {
+      throw new Error('Invalid joint endpoints.');
+    }
+
+    const joint = new Joint(a, b, options, j => this._disconnect(j));
+    (a.joints ??= new Set()).add(joint);
+    (b.joints ??= new Set()).add(joint);
+    this._jointRows ??= [];
+    this._wake(a);
+    this._wake(b);
+
+    if (!joint.collideConnected) {
+      for (const p of a.links.values()) {
+        if (p.a === b || p.b === b) {
+          this._unlink(p);
+        }
+      }
+    }
+
+    return joint;
+  }
+
+  private _disconnect(j: Joint): void {
+    if (this._reading) {
+      throw new Error('Cannot remove joints while visiting contacts.');
+    }
+
+    j.a.joints!.delete(j);
+    j.b.joints!.delete(j);
+
+    if (!this._destroyed) {
+      this._wake(j.a);
+      this._wake(j.b);
+    }
   }
 
   public onEvent(listener: (event: PhysicsEvent3D) => void): () => void {
@@ -499,6 +547,17 @@ export class PhysicsWorld3D {
     for (let i = 0; i < this._queue.length; i++) {
       const a = this._queue[i]!;
 
+      if (a.joints) {
+        for (const j of a.joints) {
+          const other = j.other(a);
+
+          if (other.sleeping) {
+            this._activate(other);
+            this._queue.push(other);
+          }
+        }
+      }
+
       for (const p of a.links.values()) {
         const other = p.a === a ? p.b : p.a;
 
@@ -521,6 +580,7 @@ export class PhysicsWorld3D {
       b.active = true;
       b.snapshot();
       this._insert(b);
+      this._notifyJoints(b, true);
 
       return;
     }
@@ -534,6 +594,10 @@ export class PhysicsWorld3D {
 
       if (b.type !== 'static') {
         this._activate(b);
+      }
+
+      if (!b.invMass || kind === 'move') {
+        this._notifyJoints(b, kind === 'move');
       }
 
       if (kind === 'move') {
@@ -561,7 +625,29 @@ export class PhysicsWorld3D {
     this._retire(b, kind === 'remove');
   }
 
+  private _notifyJoints(b: Body, reset: boolean): void {
+    if (!b.joints) {
+      return;
+    }
+
+    for (const j of b.joints) {
+      if (reset) {
+        j.reset();
+      }
+
+      this._wake(j.other(b));
+    }
+  }
+
   private _retire(b: Body, remove: boolean): void {
+    if (remove && b.joints) {
+      for (const j of b.joints) {
+        j.destroy();
+      }
+    } else if (b.active) {
+      this._notifyJoints(b, true);
+    }
+
     if (this._continuous?.hit?.body === b) {
       delete this._continuous.hit;
     }
@@ -708,6 +794,14 @@ export class PhysicsWorld3D {
   }
 
   private _eligible(a: Body, b: Body, x: Body | Child, y: Body | Child): boolean {
+    if (a.joints && b.joints) {
+      for (const j of a.joints) {
+        if (!j.collideConnected && j.other(a) === b) {
+          return false;
+        }
+      }
+    }
+
     return !!(x.mask & y.layer && y.mask & x.layer && (a.invMass || b.invMass || x.sensor || y.sensor));
   }
 
@@ -877,6 +971,28 @@ export class PhysicsWorld3D {
     // Stop at the last safe location instead of integrating unchecked.
   }
 
+  private _prepareJoints(joints: Joint[], h: number): void {
+    joints.length = 0;
+
+    for (const b of this._active) {
+      if (!b.joints) {
+        continue;
+      }
+
+      for (const j of b.joints) {
+        if (j.stamp !== this._stamp && j.other(b).active) {
+          j.stamp = this._stamp;
+          j.prepare(h);
+          joints.push(j);
+        }
+      }
+    }
+
+    for (const joint of joints) {
+      joint.warm();
+    }
+  }
+
   private _tick(h: number, last: boolean): void {
     const m = this.metrics;
     let time = this._time();
@@ -927,6 +1043,12 @@ export class PhysicsWorld3D {
     m.integration += this._time() - time;
     time = this._time();
 
+    const joints = this._jointRows;
+
+    if (joints) {
+      this._prepareJoints(joints, h);
+    }
+
     for (const p of contacts) {
       p.prepare(h, this._threshold);
     }
@@ -939,6 +1061,12 @@ export class PhysicsWorld3D {
     time = this._time();
 
     for (let i = 0; i < this.iterations; i++) {
+      if (joints) {
+        for (const joint of joints) {
+          joint.solve();
+        }
+      }
+
       for (const p of contacts) {
         p.solve();
       }
@@ -978,6 +1106,49 @@ export class PhysicsWorld3D {
 
   // Rebuild only awake connectivity. Sleeping components retain their
   // contact graph and pay traversal cost only on an explicit wake.
+  private _union(a: Body, b: Body): void {
+    if (a.invMass && b.invMass) {
+      const x = root(a),
+        y = root(b);
+
+      if (x !== y) {
+        if (x.rank > y.rank) {
+          y.island = x;
+        } else {
+          x.island = y;
+
+          if (x.rank === y.rank) {
+            y.rank++;
+          }
+        }
+      }
+    }
+  }
+
+  private _connectJoints(): void {
+    if (this._jointRows) {
+      for (const j of this._jointRows) {
+        this._union(j.a, j.b);
+
+        if (j.driven || (!j.a.invMass && j.a.moving()) || (!j.b.invMass && j.b.moving())) {
+          j.a.quiet = j.b.quiet = 0;
+        }
+      }
+
+      for (const j of this._jointRows) {
+        if (!j.a.invMass && j.supports(this._gravity, j.b.gravityScale)) {
+          root(j.b).supported = true;
+        }
+
+        if (!j.b.invMass && j.supports(this._gravity, -j.a.gravityScale)) {
+          root(j.a).supported = true;
+        }
+      }
+
+      this._jointRows.length = 0;
+    }
+  }
+
   private _connect(): void {
     for (const b of this._active) {
       b.force.copy(zero);
@@ -987,29 +1158,14 @@ export class PhysicsWorld3D {
       b.ready = true;
       b.supported = false;
       const speed = Math.sqrt(dot(b.linearVelocity, b.linearVelocity)) + b.reach * Math.sqrt(dot(b.angularVelocity, b.angularVelocity));
-      b.quiet = speed < 0.04 && b.allowSleep ? b.quiet + this.fixedDelta : 0;
+      b.quiet = speed < ((b.joints?.size ?? 0) > 0 ? 0.001 : 0.04) && b.allowSleep ? b.quiet + this.fixedDelta : 0;
     }
 
     for (const p of this._constraints) {
       const a = p.a,
         b = p.b;
 
-      if (a.invMass && b.invMass) {
-        const x = root(a),
-          y = root(b);
-
-        if (x !== y) {
-          if (x.rank > y.rank) {
-            y.island = x;
-          } else {
-            x.island = y;
-
-            if (x.rank === y.rank) {
-              y.rank++;
-            }
-          }
-        }
-      }
+      this._union(a, b);
 
       for (let i = 0; i < p.count; i++) {
         if (p.points[i]!.depth > 0.006) {
@@ -1018,6 +1174,8 @@ export class PhysicsWorld3D {
         }
       }
     }
+
+    this._connectJoints();
 
     for (const p of this._constraints) {
       if (!p.a.invMass && p.b.gravityScale * dot(p.n, this._gravity) < 0) {
