@@ -116,7 +116,7 @@ const describe = (checker: ts.TypeChecker, entry: ts.Symbol, symbol: ts.Symbol, 
 
   if (kind === 'type' && ts.isTypeAliasDeclaration(declaration)) {
     const parameters = declaration.typeParameters?.map(parameter => parameter.getText()).join(', ');
-    const signature = `type ${entry.name}${parameters ? `<${parameters}>` : ''} = ${declaration.type.getText()}`.replaceAll('\r\n', '\n');
+    const signature = `type ${entry.name}${parameters ? `<${parameters}>` : ''} = ${declaration.type.getText()}`;
 
     if (portable(signature)) {
       details.signatures = [signature];
@@ -198,9 +198,16 @@ export const readPublicApi = (repo: string) => {
 
     return { name: manifest.name, version: manifest.version, entries, dir: pkg.dir };
   });
+  const host = ts.createCompilerHost(options);
+  const readFile = host.readFile.bind(host);
+
+  // The checker can preserve declaration line endings inside template literal types.
+  host.readFile = file => readFile(file)?.replaceAll('\r\n', '\n');
+
   const program = ts.createProgram(
     packages.flatMap(pkg => pkg.entries.map(entry => entry.file)),
     options,
+    host,
   );
   const checker = program.getTypeChecker();
 
