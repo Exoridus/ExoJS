@@ -245,6 +245,38 @@ describe('extractComposedChannel', () => {
     expect(existsSync(join(stableBack, 'channels.json'))).toBe(false);
     expect(hashTreeFiles(nextBack)).toEqual(hashTreeFiles(nextDir));
   });
+
+  it('recovers Stable from a numbered release snapshot while preserving a signed recovery page', () => {
+    const stableDir = buildChannel('stable', 'a', { ...stableFiles, '404.html': 'signed recovery' });
+    const out = join(work, 'versioned');
+    expect(compose(out, stableDir, null).problems).toEqual([]);
+    mkdirSync(join(out, '_versions'));
+    mkdirSync(join(out, 'v0.22.0'));
+    mkdirSync(join(out, 'v0.23.0-rc.1'));
+    writeFileSync(join(out, '_versions', 'registry.json'), 'registry');
+    writeFileSync(join(out, 'v0.22.0', 'index.html'), 'archive');
+    writeFileSync(join(out, 'v0.23.0-rc.1', 'index.html'), 'prerelease archive');
+
+    const back = join(work, 'stable-back');
+    extractComposedChannel(out, '', back);
+    expect(hashTreeFiles(back)).toEqual(hashTreeFiles(stableDir));
+
+    writeFileSync(join(out, '404.html'), 'altered recovery');
+    expect(() => extractComposedChannel(out, '', join(work, 'rejected'))).toThrow('altered file 404.html');
+
+    const unlisted = join(work, 'unlisted');
+    expect(
+      composeSite({
+        outDir: unlisted,
+        stable: { dir: buildChannel('stable', 'b', stableFiles), source: source('stable', 'b') },
+        next: null,
+      }).problems,
+    ).toEqual([]);
+    writeFileSync(join(unlisted, '404.html'), 'archive recovery');
+    const withoutRecovery = join(work, 'without-recovery');
+    extractComposedChannel(unlisted, '', withoutRecovery);
+    expect(existsSync(join(withoutRecovery, '404.html'))).toBe(false);
+  });
 });
 
 describe('buildChannelsDocument and parseChannelsDocument', () => {
@@ -274,12 +306,19 @@ describe('buildChannelsDocument and parseChannelsDocument', () => {
 });
 
 describe('findCrossChannelReferences (W01)', () => {
-  it('flags a Next page that links deep into Stable, but not the explicit switch to the Stable root', () => {
+  it('allows version navigation to the matching page and flags unrelated links and resources', () => {
     const dir = buildChannel('next', '2', {
       'ok.html': '<a href="/ExoJS/next/en/">x</a><a href="/ExoJS/">Stable</a>',
       'bad.html': '<script src="/ExoJS/_astro/app.js"></script><img src="/ExoJS/brand/x.svg">',
+      'api/sprite/index.html':
+        '<a href="/ExoJS/api/sprite/?retain=1#methods">Stable</a><a href="/ExoJS/api/scene/">Scene</a><link href="/ExoJS/api/sprite/">',
     });
     const hits = findCrossChannelReferences(dir, '/ExoJS/next/', '/ExoJS/');
-    expect(hits.map(hit => hit.file)).toEqual(['bad.html', 'bad.html']);
+    expect(hits).toEqual([
+      { file: 'api/sprite/index.html', url: '/ExoJS/api/scene/' },
+      { file: 'api/sprite/index.html', url: '/ExoJS/api/sprite/' },
+      { file: 'bad.html', url: '/ExoJS/_astro/app.js' },
+      { file: 'bad.html', url: '/ExoJS/brand/x.svg' },
+    ]);
   });
 });

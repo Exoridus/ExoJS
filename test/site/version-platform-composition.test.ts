@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { createSiteBuildManifest, SITE_BUILD_FILE, verifySiteTree } from '../../scripts/pages/site-manifest';
 import { archiveApplication, materializeApplication } from '../../scripts/pages/versioned/application';
 import { projectRenderedGuide } from '../../scripts/pages/versioned/rendered-guide';
+import { publishArchiveRuntime } from '../../scripts/pages/versioned/runtime';
 import { composeArchivePlatform } from '../../scripts/pages/versioned/static-platform';
-import { ContentStore, jsonBytes } from '../../scripts/pages/versioned/store';
+import { ContentStore, digest, jsonBytes } from '../../scripts/pages/versioned/store';
 import { VersionContentClient } from '../../site/src/lib/version-content-client';
 
 const sha = 'a'.repeat(40);
@@ -46,6 +47,119 @@ const build = (path: string, channel: 'stable' | 'next', sourceSha: string): voi
 };
 
 describe('versioned application and source composition', () => {
+  it('shares standalone release media by bytes and retains local sidecars', () => {
+    const work = mkdtempSync(join(tmpdir(), 'version-media-'));
+    const vendor = 'vendor/exojs-demo-assets';
+    const catalog = `${vendor}/esm/standard.generated.js`;
+    const media = `${vendor}/media`;
+    const output = join(work, 'output');
+    const source = `const ship = new URL('../media/ship.png', import.meta.url);
+const spare = new URL('../media/spare.png', import.meta.url);
+const audio = new URL('../media/sprite.ogg', import.meta.url);
+const fontPage = new URL('../media/font.png', import.meta.url);`;
+
+    try {
+      const publish = (name: string, ship: string, library = false) => {
+        const path = join(work, name);
+        const packageName = library ? '@codexo/exojs-assets' : '@codexo/exojs-demo-assets';
+        const vendorRoot = `vendor/${packageName.slice('@codexo/'.length)}`;
+        const modulePath = library ? `${vendorRoot}/esm/assetUrl.js` : catalog;
+        const moduleSource = library
+          ? "export const assetUrl = (path) => new URL(path, new URL(/* @vite-ignore */ '../media/', import.meta.url)).href;"
+          : source;
+        const mediaFiles = {
+          'ship.png': ship,
+          'spare.png': ship,
+          'sprite.ogg': 'sound data',
+          'sprite.json': 'segments',
+          'font.png': 'font page',
+        };
+        write(path, 'preview.html', 'preview');
+        write(path, 'vendor/exojs/esm/index.js', 'engine');
+        write(path, modulePath, moduleSource);
+        write(
+          path,
+          `${vendorRoot}/manifest.json`,
+          JSON.stringify({
+            package: packageName,
+            schemaVersion: library ? 2 : 1,
+            entries: [
+              { path: 'ship.png' },
+              { path: 'spare.png' },
+              { path: 'sprite.ogg', transitive: ['sprite.json'] },
+              { path: 'font.fnt', transitive: ['font.png'] },
+            ],
+            files: Object.entries(mediaFiles).map(([file, bytes]) => ({
+              path: file,
+              role: 'entry',
+              ...(library ? {} : { profile: 'standard' }),
+              bytes: bytes.length,
+              sha256: digest(bytes),
+            })),
+          }),
+        );
+
+        for (const [file, bytes] of Object.entries(mediaFiles)) {
+          write(path, `${vendorRoot}/media/${file}`, bytes);
+        }
+
+        build(path, 'stable', sha);
+        const manifest = JSON.parse(readFileSync(join(path, SITE_BUILD_FILE), 'utf8'));
+
+        return { path, manifest, runtime: publishArchiveRuntime(output, path, manifest)! };
+      };
+
+      const first = publish('first', 'original');
+      const same = publish('same', 'original');
+      const changed = publish('changed', 'redrawn');
+      const categorized = publish('categorized', 'original', true);
+      const firstMedia = `_versions/media/${digest('original')}.png`;
+      const nextMedia = `_versions/media/${digest('redrawn')}.png`;
+      const firstRuntime = join(output, '_versions', 'runtimes', first.runtime.identity);
+      const libraryRoot = join(output, '_versions', 'runtimes', categorized.runtime.identity, 'vendor/exojs-assets');
+
+      expect(same.runtime.identity).toBe(first.runtime.identity);
+      expect(changed.runtime.identity).not.toBe(first.runtime.identity);
+      expect(first.runtime.files).toContainEqual({
+        path: `${media}/ship.png`,
+        size: 8,
+        sha256: digest('original'),
+        sharedPath: firstMedia,
+      });
+      expect(readFileSync(join(output, firstMedia), 'utf8')).toBe('original');
+      expect(readFileSync(join(output, nextMedia), 'utf8')).toBe('redrawn');
+      expect(existsSync(join(firstRuntime, media, 'ship.png'))).toBe(false);
+      expect(readFileSync(join(firstRuntime, media, 'sprite.json'), 'utf8')).toBe('segments');
+      expect(readFileSync(join(firstRuntime, media, 'font.png'), 'utf8')).toBe('font page');
+      const projected = readFileSync(join(firstRuntime, catalog), 'utf8');
+      expect(projected).toContain(`new URL("/ExoJS/${firstMedia}?asset=/ship.png", import.meta.url)`);
+      expect(projected).toContain(`new URL("/ExoJS/${firstMedia}?asset=/spare.png", import.meta.url)`);
+      expect(readFileSync(join(firstRuntime, catalog), 'utf8')).toContain("new URL('../media/sprite.ogg', import.meta.url)");
+      expect(readFileSync(join(first.path, catalog), 'utf8')).toBe(source);
+      const assetUrlModule = readFileSync(join(libraryRoot, 'esm/assetUrl.js'), 'utf8');
+      expect(assetUrlModule).toContain(
+        `[["ship.png","/ExoJS/${firstMedia}?asset=/ship.png"],["spare.png","/ExoJS/${firstMedia}?asset=/spare.png"]]`,
+      );
+      expect(assetUrlModule).toContain("new URL(sharedMedia.get(path) ?? path, new URL(/* @vite-ignore */ '../media/', import.meta.url))");
+      expect(existsSync(join(libraryRoot, 'media/ship.png'))).toBe(false);
+      expect(readFileSync(join(libraryRoot, 'media/font.png'), 'utf8')).toBe('font page');
+
+      write(first.path, `${media}/ship.png`, 'changed!');
+      expect(() => publishArchiveRuntime(output, first.path, first.manifest)).toThrow('changed after verification');
+
+      write(first.path, `${media}/ship.png`, 'original');
+      write(first.path, `${vendor}/manifest.json`, 'null');
+      build(first.path, 'stable', sha);
+      const unusable = JSON.parse(readFileSync(join(first.path, SITE_BUILD_FILE), 'utf8'));
+      const fallback = publishArchiveRuntime(output, first.path, unusable)!;
+      const fallbackRoot = join(output, '_versions', 'runtimes', fallback.identity);
+      expect(readFileSync(join(fallbackRoot, catalog), 'utf8')).toBe(source);
+      expect(readFileSync(join(fallbackRoot, media, 'ship.png'), 'utf8')).toBe('original');
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('round-trips an exact runtime tree without treating independent imports as blobs', () => {
     const work = mkdtempSync(join(tmpdir(), 'version-app-'));
 

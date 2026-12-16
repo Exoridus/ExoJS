@@ -24,6 +24,8 @@ node --import tsx site/scripts/version-platform-e2e.ts OUTPUT EVIDENCE chromium
 
 The release publisher can supply the verified `site-stable-<source-sha>` and Next candidates alongside the independently retained release inventory. Canonical `packages/exojs-bench/results/release.json` belongs to the source revision of its corresponding release. The reader preserves the release's benchmark pages and result files, and media displays require matching capture provenance. The historical Playground runs the verified original JavaScript for a selected example and lets users edit and download its compiled source. Releases without a verified runner expose authoring sources. The SDK package pipeline owns its separate runtime and example artifacts.
 
+The archive projection publishes verified standalone media from the original demo catalog and the categorized asset library once by content digest and extension. The archived asset module points to those ordinary static URLs. Distinct catalog paths keep distinct loader keys even when they share one file. Files whose loaders use relative references, such as bitmap-font pages and external model resources, stay in the release's runner tree. The runtime record identifies the original site artifact and the files served by the resulting runner. The publisher can recover the original Stable and Next trees from a retained versioned deployment using their build manifests.
+
 ## PR preview publication
 
 The preview origin serves `/ExoJS/pr/<number>/` through the read-only Worker in `scripts/pages/versioned/preview-worker.ts`. Use a private, preview-only R2 bucket and a dedicated HTTPS origin. The configuration template binds the bucket as `PREVIEW_BUCKET`. Install the Worker separately before enabling GitHub publication.

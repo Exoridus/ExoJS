@@ -1,5 +1,6 @@
 /** Browser smoke for an explicitly composed dry-run tree. No physical GPU claim. */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
@@ -204,10 +205,23 @@ try {
     assert.equal(response?.status(), 404);
     await page.getByRole('heading', { name: 'Page not found' }).waitFor();
     assert.equal(page.url(), missing);
-    assert.equal(await page.getByLabel('Search', { exact: true }).inputValue(), 'removed');
-    await page.getByLabel('Search', { exact: true }).fill('sprite');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.locator('[data-archive-recovery] li a').first().waitFor();
+    const recovery = page.locator('[data-archive-recovery]');
+
+    if (await recovery.count()) {
+      const search = recovery.getByLabel('Search', { exact: true });
+      assert.equal(await search.inputValue(), 'removed');
+      await search.fill('sprite');
+      await recovery.getByRole('button', { name: 'Search', exact: true }).click();
+      await recovery.locator('li a').first().waitFor();
+    } else {
+      const main = page.locator('main');
+      const search = main.getByRole('combobox', { name: 'Search site' });
+      await search.waitFor();
+      assert.equal(await search.inputValue(), 'removed');
+      await search.fill('sprite');
+      await main.getByRole('listbox').getByRole('option').first().waitFor();
+    }
+
     assert.equal(page.url(), missing);
     const missingNext = `${origin}/ExoJS/next/unknown-page/`;
     assert.equal((await page.goto(missingNext))?.status(), 404);
@@ -228,15 +242,30 @@ try {
     assert.equal(page.url(), missing);
   });
 
+  const sharedTextures = new Set<string>();
+
   for (const version of ['v0.20.0', 'v0.21.0', 'v0.22.0']) {
     await scenario(`${version}-runtime`, async page => {
       await page.goto(`${origin}/ExoJS/${version}/playground/examples/getting-started/hello-world/`);
       const runtime = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/vendor/exojs/esm/index.js'));
+      const texture = page.waitForResponse(response =>
+        /\/ExoJS\/_versions\/media\/[a-f0-9]{64}\.png$/.test(new URL(response.url()).pathname),
+      );
       await page.getByRole('button', { name: 'Run example' }).click();
       await page.frameLocator('iframe').locator('canvas').first().waitFor({ state: 'visible', timeout: 20000 });
       const response = await runtime;
       assert(response.ok());
       assert(response.url().includes('/ExoJS/_versions/runtimes/'));
+      const image = await texture;
+      assert(image.ok());
+      assert(
+        new URL(image.url()).pathname.endsWith(
+          `/${createHash('sha256')
+            .update(await image.body())
+            .digest('hex')}.png`,
+        ),
+      );
+      sharedTextures.add(image.url());
 
       if (version === 'v0.22.0') {
         const editor = page.getByRole('textbox', { name: 'Executable JavaScript' });
@@ -249,6 +278,21 @@ try {
       }
     });
   }
+
+  assert.equal(sharedTextures.size, 1, 'Equivalent release textures must use one content-addressed URL');
+
+  await scenario('v0.22.0-path-dependent-bitmap-font', async page => {
+    await page.setViewportSize({ width: 1440, height: 1250 });
+    await page.goto(`${origin}/ExoJS/v0.22.0/playground/examples/text-fonts/bitmap-text-basic/`);
+    const metadata = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/media/fonts/font-kenney-blocks-fnt.fnt'));
+    const texture = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/media/images/font-kenney-blocks-png.png'));
+    await page.getByRole('button', { name: 'Run example' }).click();
+    const [font, image] = await Promise.all([metadata, texture]);
+    assert(font.ok());
+    assert(image.ok());
+    assert.equal(image.url(), new URL('../images/font-kenney-blocks-png.png', font.url()).href);
+    await page.frameLocator('iframe').locator('canvas').first().waitFor({ state: 'visible', timeout: 20000 });
+  });
 
   await writeFile(
     join(evidence, 'network.json'),
