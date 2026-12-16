@@ -1,12 +1,14 @@
 import R from '@dimforge/rapier3d-compat';
 
-import { dt, extent, type Factory } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
 
 export const create: Factory = async gravity => {
   await R.init();
   const world = new R.World({ x: 0, y: gravity, z: 0 });
   world.timestep = dt;
   const ray = new R.Ray({ x: 0, y: 10, z: 0 }, { x: 0, y: -1, z: 0 });
+
+  let hull: R.ColliderDesc | undefined;
 
   return {
     add(type, shape, x, y, z, vx, sleep) {
@@ -25,7 +27,20 @@ export const create: Factory = async gravity => {
       );
       let collider;
 
-      if (shape === 'ball') {
+      if (shape === 'convex') {
+        const convex = hull ?? R.ColliderDesc.convexHull(new Float32Array(prismPoints().flatMap(v => [v.x, v.y, v.z])));
+
+        if (!convex) {
+          throw new Error('Rapier could not cook the reference prism.');
+        }
+
+        hull = convex;
+        collider = convex;
+      } else if (shape === 'compound') {
+        const left = R.ColliderDesc.cuboid(footHalfWidth, 0.5, 0.5).setTranslation(-footOffset, 0, 0);
+        world.createCollider(left.setMass(0.5).setFriction(0.5).setRestitution(0), body);
+        collider = R.ColliderDesc.cuboid(footHalfWidth, 0.5, 0.5).setTranslation(footOffset, 0, 0);
+      } else if (shape === 'ball') {
         collider = R.ColliderDesc.ball(0.5);
       } else if (shape === 'capsule') {
         collider = R.ColliderDesc.capsule(0.25, 0.25);
@@ -35,7 +50,13 @@ export const create: Factory = async gravity => {
         collider = R.ColliderDesc.cuboid(0.5, 0.5, 0.5);
       }
 
-      world.createCollider(collider.setMass(1).setFriction(0.5).setRestitution(0), body);
+      world.createCollider(
+        collider
+          .setMass(shape === 'compound' ? 0.5 : 1)
+          .setFriction(0.5)
+          .setRestitution(0),
+        body,
+      );
 
       return {
         read() {

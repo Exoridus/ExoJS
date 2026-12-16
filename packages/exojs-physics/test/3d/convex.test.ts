@@ -261,3 +261,25 @@ describe('3D convex narrowphase', () => {
     expect(upper.sleeping && lower.sleeping).toBe(true);
   });
 });
+
+it('preserves a pentagonal support patch with sleeping disabled', () => {
+  const w = new PhysicsWorld3D();
+  floor(w);
+  const shape = createConvexHull3D(
+    [-0.5, 0.5].flatMap(y =>
+      Array.from({ length: 5 }, (_, i) => v(0.5 * Math.cos((2 * i * Math.PI) / 5), y, 0.5 * Math.sin((2 * i * Math.PI) / 5))),
+    ),
+  );
+
+  for (const y of [0.65, 1.75]) {
+    w.createBody({ shape, position: v(0, y), allowSleep: false });
+  }
+
+  step(w, 120);
+  const top = w.bodies[2]!;
+  const x = top.position.x,
+    z = top.position.z;
+  step(w, 1200);
+  expect(Math.hypot(top.position.x - x, top.position.z - z)).toBeLessThan(0.002);
+  expect(top.position.y).toBeCloseTo(1.5, 2);
+});

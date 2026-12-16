@@ -1,6 +1,6 @@
-import { type PhysicsBody3D, PhysicsWorld3D, type Shape3D } from '@codexo/exojs/physics/3d';
+import { type ConvexHull3D, createConvexHull3D, type PhysicsBody3D, PhysicsWorld3D, type Shape3D } from '@codexo/exojs/physics/3d';
 
-import { dt, extent, type Factory } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
 
 export const native =
   (attach?: (body: PhysicsBody3D) => void): Factory =>
@@ -9,12 +9,21 @@ export const native =
     const origin = { x: 0, y: 10, z: 0 },
       dir = { x: 0, y: -1, z: 0 };
 
+    let hull: ConvexHull3D | undefined;
+
     return {
       add(type, shape, x, y, z, vx, sleep) {
         const half = shape === 'floor' ? 80 : 0.5;
         let geometry: Shape3D;
 
-        if (shape === 'ball') {
+        const compound = shape === 'compound';
+
+        if (shape === 'convex') {
+          hull ??= createConvexHull3D(prismPoints());
+          geometry = hull;
+        } else if (compound) {
+          geometry = { type: 'box', halfExtents: { x: footHalfWidth, y: 0.5, z: 0.5 } };
+        } else if (shape === 'ball') {
           geometry = { type: 'sphere', radius: 0.5 };
         } else if (shape === 'capsule') {
           geometry = { type: 'capsule', radius: 0.25, halfHeight: 0.25 };
@@ -25,7 +34,8 @@ export const native =
         const body = world.createBody({
           type,
           position: { x, y, z },
-          mass: 1,
+          mass: compound ? 0.5 : 1,
+          ...(compound ? { offset: { x: -footOffset, y: 0, z: 0 } } : {}),
           linearVelocity: { x: vx, y: 0, z: 0 },
           friction: 0.5,
           restitution: 0,
@@ -34,6 +44,11 @@ export const native =
           allowSleep: sleep,
           shape: geometry,
         });
+
+        if (compound) {
+          body.addCollider({ shape: geometry, mass: 0.5, offset: { x: footOffset, y: 0, z: 0 } });
+        }
+
         attach?.(body);
 
         return {

@@ -317,6 +317,7 @@ export class PolyContact {
   private _reduce(size: number, plane: number, n: V, origin: V, m: Manifold): void {
     // Select the deepest witness, then spread the remaining points across the contact patch.
     for (let k = 0; k < 4; k++) {
+      let priority = -Infinity;
       let best = -Infinity,
         index = -1;
 
@@ -334,7 +335,13 @@ export class PolyContact {
           score = Math.min(score, squared(p, this._in[this._selected[l]!]!));
         }
 
-        if (score > best) {
+        // Order near-ties in a fixed oblique direction. Otherwise the deepest
+        // corner alternates under tiny tilts and invalidates the warm cache.
+        const tie = p.x + 0.5 * p.y + 0.25 * p.z;
+        const tolerance = k ? Math.max(best, 0) * 0.001 : 0.0005;
+
+        if (score > best + tolerance || (score > 0 && Math.abs(score - best) <= tolerance && tie > priority)) {
+          priority = tie;
           index = t;
           best = score;
         }

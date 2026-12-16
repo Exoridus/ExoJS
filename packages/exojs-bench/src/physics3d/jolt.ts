@@ -1,6 +1,6 @@
 import init from 'jolt-physics/wasm-compat';
 
-import { dt, extent, type Factory } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
 
 export const create: Factory = async gravity => {
   const J = await init();
@@ -38,6 +38,45 @@ export const create: Factory = async gravity => {
     shapes = new J.ShapeFilter();
   const query = system.GetNarrowPhaseQuery();
   let first = true;
+  let hull: init.Shape | undefined;
+  let compound: init.Shape | undefined;
+
+  const cook = (shape: 'convex' | 'compound') => {
+    const source = shape === 'convex' ? new J.ConvexHullShapeSettings() : new J.StaticCompoundShapeSettings();
+
+    if (source instanceof J.ConvexHullShapeSettings) {
+      source.mMaxConvexRadius = 0;
+
+      for (const point of prismPoints()) {
+        vector.Set(point.x, point.y, point.z);
+        source.mPoints.push_back(vector);
+      }
+    } else {
+      vector.Set(footHalfWidth, 0.5, 0.5);
+      const foot = new J.BoxShapeSettings(vector, 0);
+
+      for (const offset of [-footOffset, footOffset]) {
+        vector.Set(offset, 0, 0);
+        source.AddShape(vector, identity, foot, 0);
+      }
+    }
+
+    const result = source.Create();
+
+    if (!result.IsValid()) {
+      J.destroy(source);
+
+      throw new Error('Jolt could not cook the reference shape.');
+    }
+
+    // Hold one reference independently of the settings and the bodies sharing it.
+    const solid = result.Get();
+    solid.AddRef();
+    result.Clear();
+    J.destroy(source);
+
+    return solid;
+  };
 
   return {
     add(type, shape, x, y, z, vx, sleep) {
@@ -45,7 +84,13 @@ export const create: Factory = async gravity => {
       vector.Set(half, 0.5, half);
       let geometry;
 
-      if (shape === 'ball') {
+      if (shape === 'convex') {
+        hull ??= cook(shape);
+        geometry = hull;
+      } else if (shape === 'compound') {
+        compound ??= cook(shape);
+        geometry = compound;
+      } else if (shape === 'ball') {
         geometry = new J.SphereShape(0.5);
       } else if (shape === 'capsule') {
         geometry = new J.CapsuleShape(0.25, 0.25);
@@ -109,6 +154,9 @@ export const create: Factory = async gravity => {
       return collector.HadHit() ? collector.mHit.mFraction * 20 : -1;
     },
     destroy() {
+      hull?.Release();
+      compound?.Release();
+
       for (const obj of [cast, collector, layers, objects, filter, shapes, ray, identity, pos, vector, world]) {
         J.destroy(obj);
       }

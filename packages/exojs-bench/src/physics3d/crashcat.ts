@@ -1,6 +1,6 @@
 import * as C from 'crashcat';
 
-import { dt, extent, type Factory } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
 
 C.registerAll();
 
@@ -16,11 +16,26 @@ export const create: Factory = async gravity => {
   const collector = C.createClosestCastRayCollector();
   const raySettings = C.createDefaultCastRaySettings();
 
+  let hull: C.ConvexHullShape | undefined;
+  let compound: C.CompoundShape | undefined;
+
   return {
     add(type, shape, x, y, z, vx, sleep) {
       let geometry;
 
-      if (shape === 'ball') {
+      if (shape === 'convex') {
+        hull ??= C.convexHull.create({ positions: prismPoints().flatMap(v => [v.x, v.y, v.z]), convexRadius: 0 });
+        geometry = hull;
+      } else if (shape === 'compound') {
+        compound ??= C.compound.create({
+          children: [-footOffset, footOffset].map(offset => ({
+            position: [offset, 0, 0],
+            quaternion: [0, 0, 0, 1],
+            shape: C.box.create({ halfExtents: [footHalfWidth, 0.5, 0.5], convexRadius: 0 }),
+          })),
+        });
+        geometry = compound;
+      } else if (shape === 'ball') {
         geometry = C.sphere.create({ radius: 0.5 });
       } else if (shape === 'capsule') {
         geometry = C.capsule.create({ halfHeightOfCylinder: 0.25, radius: 0.25 });

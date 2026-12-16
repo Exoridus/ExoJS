@@ -1,4 +1,4 @@
-import { type Body, dt, type Factory, type Scenario } from './contract';
+import { type Body, dt, type Factory, footOffset, type Scenario } from './contract';
 
 const counts = {
   sparse100: 100,
@@ -7,6 +7,8 @@ const counts = {
   stack: 10,
   dense: 125,
   mixed: 125,
+  convex: 50,
+  compound: 50,
   sleep10000: 9999,
   queries: 0,
   churn: 100,
@@ -15,7 +17,8 @@ const counts = {
 } as const;
 
 export const prepare = async (create: Factory, scenario: Scenario, profile: boolean) => {
-  const gravity = ['stack', 'dense', 'mixed', 'platform', 'sleep10000'].includes(scenario);
+  const towers = scenario === 'convex' || scenario === 'compound';
+  const gravity = towers || ['stack', 'dense', 'mixed', 'platform', 'sleep10000'].includes(scenario);
   const start = performance.now();
   const sim = await create(gravity ? -9.81 : 0, profile);
   const initMs = performance.now() - start;
@@ -33,7 +36,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
 
   const bodies: Body[] = [];
   const sleepingWorld = scenario === 'sleep10000';
-  const regularSide = pile || platform ? 5 : 32;
+  const regularSide = pile || platform || towers ? 5 : 32;
   const singleLayerSide = sleepingWorld ? 100 : regularSide;
   const side = stack ? 1 : singleLayerSide;
   const spacing = pile ? 1.012 : 2;
@@ -43,7 +46,13 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
   const add = (i: number) => {
     const x = origin + (i % side) * pitch,
       z = origin + (Math.floor(i / side) % side) * pitch;
-    const y = gravity ? 0.5 + Math.floor(i / (side * side)) * 1.025 : 3;
+    const level = Math.floor(i / (side * side));
+
+    if (towers) {
+      return sim.add('dynamic', scenario, x, 0.65 + level * 1.1, z, 0, false);
+    }
+
+    const y = gravity ? 0.5 + level * 1.025 : 3;
     const primitive = gravity ? 'box' : 'ball';
     const shape = scenario === 'mixed' ? (['ball', 'box', 'capsule'] as const)[i % 3]! : primitive;
 
@@ -103,7 +112,8 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       stackError = 0,
       drift = 0,
       freeError = 0,
-      meanY = 0;
+      meanY = 0,
+      geometryError = 0;
 
     for (let i = 0; i < count; i++) {
       const { x, y, z, extent, sleeping: asleep } = bodies[i]!.read();
@@ -120,6 +130,24 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
 
       if (gravity) {
         penetration = Math.max(penetration, extent - y);
+      }
+
+      if (towers) {
+        const cx = (i % side) * pitch;
+        const cz = (Math.floor(i / side) % side) * pitch;
+        const level = Math.floor(i / (side * side));
+        stackError = Math.max(stackError, Math.abs(x - cx), Math.abs(z - cz), Math.abs(y - level - 0.5));
+
+        if (level === 1) {
+          // A proxy box would mask the floor through the slot or outside the prism footprint.
+          const off = scenario === 'compound' ? 0 : 0.44;
+          geometryError = Math.max(
+            geometryError,
+            Math.abs(sim.ray(cx - footOffset, cz) - 8),
+            Math.abs(sim.ray(cx + footOffset, cz) - 8),
+            Math.abs(sim.ray(cx + off, cz + off) - 10),
+          );
+        }
       }
 
       if (stack) {
@@ -148,12 +176,13 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       Number.isFinite(rayError) &&
       rayError < 0.001 &&
       penetration < 0.05 &&
-      stackError < 0.2 &&
+      geometryError < 0.05 &&
+      stackError < (towers ? 0.05 : 0.2) &&
       drift < 1 &&
       freeError < 0.02 &&
       (sleepingWorld ? sleeping === count - 1 : sleeping === 0);
 
-    return { accepted, syncError, rayError, penetration, stackError, drift, freeError, meanY, sleeping, tick };
+    return { accepted, syncError, rayError, geometryError, penetration, stackError, drift, freeError, meanY, sleeping, tick };
   };
 
   return {
@@ -192,7 +221,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     },
     inspect,
     settling() {
-      if (!pile && !stack) {
+      if (!pile && !stack && !towers) {
         return null;
       }
 
