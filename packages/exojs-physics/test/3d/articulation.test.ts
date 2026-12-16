@@ -105,6 +105,9 @@ it('recovers from opposition and handles locked and fully open swing', () => {
     b.teleport(v(), { x: Object.is(epsilon, -0) ? -1 : 1, y: 0, z: 0, w: epsilon });
     step(w, 120);
     expect(swingOf(b)).toBeCloseTo(0.6, 4);
+    // Split-impulse recovery settles on the initial side without injecting bounce velocity.
+    expect(b.rotation.x * b.rotation.w).toBeGreaterThan(0);
+    expect(Math.abs(b.angularVelocity.x)).toBeLessThan(1e-9);
     expect(Math.abs(b.rotation.z)).toBeLessThan(1e-7);
   }
 
@@ -310,17 +313,21 @@ it.each([1, -1])('uses pose twist through repeated antipodal chart transitions (
     const t = (sign * 0.55) / 2;
     body.rotation.set(Math.sqrt(1 - 0.136 ** 2), 0, 0.136 * Math.sin(t), 0.136 * Math.cos(t));
     body.setVelocity(v(), v());
+    body.turn.copy(v());
     j.prepare(h);
     j.solve();
     const bisector = new Vec().rotate(axis, body.rotation).add(axis).normalize();
-    const w = body.angularVelocity;
-    expect(sign * (bisector.x * w.x + bisector.y * w.y + bisector.z * w.z)).toBeCloseTo((-0.22 * 0.05 * 0.136) / h, 11);
-    expect(Math.abs(j['_rows'][3]!['_impulse'])).toBeGreaterThan(0);
+    const turn = body.turn;
+    expect(sign * (bisector.x * turn.x + bisector.y * turn.y + bisector.z * turn.z)).toBeCloseTo((-0.22 * 0.05 * 0.136) / h, 11);
+    expect(Math.hypot(body.angularVelocity.x, body.angularVelocity.y, body.angularVelocity.z)).toBe(0);
+    expect(Math.abs(j['_rows'][3]!['_split'])).toBeGreaterThan(0);
+    body.turn.copy(v());
 
     body.rotation.set(pass % 2 ? -1 : 1, 0, 0, 0);
     j.prepare(h);
     expect(j['_count']).toBe(3);
     expect(j['_rows'][3]!['_impulse']).toBe(0);
+    expect(j['_rows'][3]!['_split']).toBe(0);
 
     body.rotation.set(0, 0, 0, 1);
     j.prepare(h);
@@ -400,6 +407,7 @@ it('clears a loaded stop before reentering a legal twist after opposition', () =
 it.each([0, -1, NaN, Infinity])('drops a cached impulse for invalid angular inverse mass %s', invalid => {
   const { w, b, joint } = pair();
   const j = joint as Joint;
+  const body = b as Body;
   const h = w.fixedDelta / w.substeps;
   b.teleport(v(), turnZ(0.8));
   b.setVelocity(v(), v(0, 0, 1));
@@ -408,10 +416,86 @@ it.each([0, -1, NaN, Infinity])('drops a cached impulse for invalid angular inve
 
   const row = j['_rows'][5]!;
   expect(row['_impulse']).toBeLessThan(0);
-  row['_mass'] = invalid;
+  body['_inverseMoments'].set(invalid, invalid, invalid);
+  body['_isotropic'] = false;
   b.setVelocity(v(), v(0, 0, 1));
+  j.prepare(h);
   j.warm();
   j.solve();
   expect(row['_impulse']).toBe(0);
+  expect(row['_split']).toBe(0);
   expect(b.angularVelocity.z).toBe(1);
+});
+
+it('preserves wound one-sided twist across dynamic cone-rim compliance', () => {
+  const w = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
+  const a = w.createBody({ type: 'static', shape: sphere(0.5) });
+  const b = w.createBody({ shape: sphere(0.5), mass: 1, position: v(0, 0, 1) });
+  const c = w.createBody({ shape: sphere(0.5), mass: 20, position: v(0, 0, 2) });
+  const j = w.createJoint({
+    type: 'cone-twist',
+    a,
+    b,
+    anchorA: v(0, 0, 0.5),
+    anchorB: v(0, 0, -0.5),
+    axis,
+    swing: 0.6,
+    max: 0.8,
+  }) as Joint;
+  w.createJoint({ type: 'ball', a: b, b: c, anchorA: v(0, 0, 0.5), anchorB: v(0, 0, -0.5) });
+
+  // Wind B to ~-5 rad so its wrapped pose twist (+1.28) exceeds max=0.8 while lifted twist stays legal.
+  b.setVelocity(v(), v(0, 0, -5));
+  step(w, 60);
+  expect(j['_angle']).toBeLessThan(-4.5);
+
+  b.setVelocity(v(), v());
+  c.setVelocity(v(6, 0, 0), v());
+  let maxSwing = 0;
+
+  for (let i = 0; i < 60; i++) {
+    w.step();
+    maxSwing = Math.max(maxSwing, swingOf(b));
+    expect(j['_angle']).toBeCloseTo(-5, 1);
+  }
+
+  expect(maxSwing).toBeGreaterThan(0.605);
+  expect(Math.abs(b.angularVelocity.z)).toBeLessThan(0.1);
+});
+
+it('recovers violated swing and twist limits on the initial side without injecting kinetic energy', () => {
+  for (const err of [0.02, 0.05, 0.5]) {
+    const { w, b } = pair();
+    b.teleport(v(), { x: Math.sin((0.6 + err) / 2), y: 0, z: 0, w: Math.cos((0.6 + err) / 2) });
+
+    for (let i = 0; i < 120; i++) {
+      w.step();
+      expect(b.rotation.x * b.rotation.w).toBeGreaterThan(0);
+    }
+
+    expect(swingOf(b)).toBeCloseTo(0.6, 5);
+    expect(Math.abs(b.angularVelocity.x)).toBeLessThan(1e-9);
+  }
+
+  for (const err of [0.05, 0.7]) {
+    const { w, b } = pair();
+    b.teleport(v(), turnZ(0.8 + err));
+
+    for (let i = 0; i < 120; i++) {
+      w.step();
+      expect(twistOf(b)).toBeGreaterThan(0.79);
+    }
+
+    expect(twistOf(b)).toBeCloseTo(0.8, 5);
+    expect(Math.abs(b.angularVelocity.z)).toBeLessThan(1e-9);
+  }
+
+  // One-sided stop recovers without leaving a persistent inward spin.
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, max: 0.8, a, b });
+  b.teleport(v(), turnZ(1.5));
+  step(w, 120);
+  expect(twistOf(b)).toBeCloseTo(0.8, 5);
+  expect(Math.abs(b.angularVelocity.z)).toBeLessThan(1e-9);
 });

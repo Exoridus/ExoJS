@@ -14,8 +14,8 @@ class Row {
   public value = -0;
 
   public prepare(a: Body, b: Body, ra: Vec, rb: Vec, n: Vec, ja: Vec, jb: Vec): void {
-    a.inverse(this.ia, ja.cross(ra, n));
-    b.inverse(this.ib, jb.cross(rb, n));
+    a.inverseRow(this.ia, ja.cross(ra, n));
+    b.inverseRow(this.ib, jb.cross(rb, n));
     this.mass = 1 / (a.invMass + b.invMass + this.ia.inverseMass + this.ib.inverseMass);
   }
 

@@ -147,6 +147,7 @@ export class Body extends Hull implements PhysicsBody3D {
   private readonly _scratch = new Vec();
   private readonly _q = new Rot();
   private readonly _inverseMoments = new Vec();
+  private _isotropic = false;
   private readonly _hasOffset;
 
   public constructor(
@@ -239,37 +240,78 @@ export class Body extends Hull implements PhysicsBody3D {
   private _updateInverseMoments(): void {
     if (this.invMass) {
       const i = this.inertia;
-      this._inverseMoments.set(1 / i.x, 1 / i.y, 1 / i.z);
+      const x = 1 / i.x,
+        y = 1 / i.y,
+        z = 1 / i.z;
+      this._inverseMoments.set(x, y, z);
+      this._isotropic = x === y && y === z;
+    } else {
+      this._isotropic = false;
     }
   }
 
-  // Compute (R^T v)^T D (R^T v) before rotation back can cancel small components.
-  // Keep the scalar on the reusable response to avoid boxing it in hot row preparation.
   public inverse(out: Vec, v: V): Vec {
-    const response = out instanceof AngularResponse ? out : null;
-
     if (!this.invMass) {
-      if (response) {
-        response.inverseMass = 0;
-      }
-
       return out.copy(zero);
     }
 
-    const [a, b, c] = this.compound?.axes ?? this.axes;
     const d = this._inverseMoments;
-    const x = dot(a, v),
-      y = dot(b, v),
-      z = dot(c, v);
+
+    if (this._isotropic) {
+      const k = d.x;
+
+      return out.set(v.x * k, v.y * k, v.z * k);
+    }
+
+    const axes = this.compound?.axes ?? this.axes;
+    const a = axes[0],
+      b = axes[1],
+      c = axes[2];
+    const x = a.x * v.x + a.y * v.y + a.z * v.z,
+      y = b.x * v.x + b.y * v.y + b.z * v.z,
+      z = c.x * v.x + c.y * v.y + c.z * v.z;
     const ix = x * d.x,
       iy = y * d.y,
       iz = z * d.z;
 
-    if (response) {
-      response.inverseMass = x * ix + y * iy + z * iz;
+    return out.set(a.x * ix + b.x * iy + c.x * iz, a.y * ix + b.y * iy + c.y * iz, a.z * ix + b.z * iy + c.z * iz);
+  }
+
+  // Compute (R^T v)^T D (R^T v) before rotation back can cancel small components.
+  // Dedicated monomorphic entry point avoids polymorphic dispatch and boxing in hot row preparation.
+  public inverseRow(out: AngularResponse, v: V): void {
+    if (!this.invMass) {
+      out.inverseMass = 0;
+      out.copy(zero);
+
+      return;
     }
 
-    return out.set(a.x * ix + b.x * iy + c.x * iz, a.y * ix + b.y * iy + c.y * iz, a.z * ix + b.z * iy + c.z * iz);
+    const d = this._inverseMoments;
+
+    if (this._isotropic) {
+      const k = d.x;
+      const vx = v.x,
+        vy = v.y,
+        vz = v.z;
+      out.inverseMass = k * (vx * vx + vy * vy + vz * vz);
+      out.set(vx * k, vy * k, vz * k);
+
+      return;
+    }
+
+    const axes = this.compound?.axes ?? this.axes;
+    const a = axes[0],
+      b = axes[1],
+      c = axes[2];
+    const x = a.x * v.x + a.y * v.y + a.z * v.z,
+      y = b.x * v.x + b.y * v.y + b.z * v.z,
+      z = c.x * v.x + c.y * v.y + c.z * v.z;
+    const ix = x * d.x,
+      iy = y * d.y,
+      iz = z * d.z;
+    out.inverseMass = x * ix + y * iy + z * iz;
+    out.set(a.x * ix + b.x * iy + c.x * iz, a.y * ix + b.y * iy + c.y * iz, a.z * ix + b.z * iy + c.z * iz);
   }
 
   public begin(dt: number): void {

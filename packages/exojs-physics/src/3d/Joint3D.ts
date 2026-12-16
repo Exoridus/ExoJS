@@ -59,11 +59,14 @@ class Equation {
   private readonly _ia = new AngularResponse();
   private readonly _ib = new AngularResponse();
   private _mass = 0;
+  private _invMass = 0;
   private _impulse = 0;
+  private _split = 0;
   private _angular = false;
   public low = -Infinity;
   public high = Infinity;
   public target = 0;
+  public bias = 0;
   public gamma = 0;
 
   public prepare(a: Body, b: Body, axis: V, ra: Vec, rb: Vec, angular: boolean, target: number): void {
@@ -82,13 +85,25 @@ class Equation {
       this._jb.cross(rb, axis);
     }
 
-    a.inverse(this._ia, this._ja);
-    b.inverse(this._ib, this._jb);
-    this._mass = (angular ? 0 : a.invMass + b.invMass) + this._ia.inverseMass + this._ib.inverseMass;
+    a.inverseRow(this._ia, this._ja);
+    b.inverseRow(this._ib, this._jb);
+    const mass = (angular ? 0 : a.invMass + b.invMass) + this._ia.inverseMass + this._ib.inverseMass;
+    this._mass = mass;
     this.target = target;
+    this.bias = 0;
+    this._split = 0;
     this.low = -Infinity;
     this.high = Infinity;
     this.gamma = 0;
+
+    const inv = mass > 0 ? 1 / mass : 0;
+
+    if (inv > 0 && Number.isFinite(inv)) {
+      this._invMass = inv;
+    } else {
+      this._invMass = 0;
+      this._impulse = 0;
+    }
   }
 
   // Implicit spring with stiffness m_eff * omega^2 and damping 2*m_eff*zeta*omega.
@@ -96,51 +111,41 @@ class Equation {
     const d = 2 * zeta + omega * h;
     this.gamma = this._mass / (h * omega * d);
     this.target = (-omega * error) / d;
+    const denominator = this._mass + this.gamma;
+    const inv = denominator > 0 ? 1 / denominator : 0;
+
+    if (inv > 0 && Number.isFinite(inv)) {
+      this._invMass = inv;
+    } else {
+      this._invMass = 0;
+      this._impulse = 0;
+    }
   }
 
   public reset(): void {
     this._impulse = 0;
+    this._split = 0;
   }
 
-  public solve(a: Body, b: Body, warm = false): void {
-    const denominator = this._mass + this.gamma;
-
-    if (!(denominator > 0) || !Number.isFinite(denominator)) {
-      this.reset();
-
+  public warm(a: Body, b: Body): void {
+    if (!this._invMass) {
       return;
     }
 
-    let next: number;
+    // Dampen the cached impulse to suppress alternating errors in under-solved chains.
+    const value = Math.min(this.high, Math.max(this.low, this._impulse * 0.8));
 
-    if (warm) {
-      // Dampen the cached impulse to suppress alternating errors in under-solved chains.
-      next = this._impulse * 0.8;
+    if (value === 0 || !Number.isFinite(value)) {
       this._impulse = 0;
-    } else {
-      let speed = dot(this._jb, b.angularVelocity) - dot(this._ja, a.angularVelocity);
 
-      if (!this._angular) {
-        speed += dot(this._axis, b.linearVelocity) - dot(this._axis, a.linearVelocity);
-      }
-
-      next = this._impulse + (this.target - speed - this.gamma * this._impulse) / denominator;
-    }
-
-    const value = Math.min(this.high, Math.max(this.low, next));
-    const delta = value - this._impulse;
-
-    if (delta === 0 || !Number.isFinite(delta)) {
       return;
     }
 
     this._impulse = value;
 
-    // Keep scaled additions in the row. Calls with a scalar argument box
-    // impulses when the outer iteration exhausts the JIT inlining budget.
     if (!this._angular) {
-      const da = delta * a.invMass;
-      const db = delta * b.invMass;
+      const da = value * a.invMass;
+      const db = value * b.invMass;
       a.linearVelocity.x -= this._axis.x * da;
       a.linearVelocity.y -= this._axis.y * da;
       a.linearVelocity.z -= this._axis.z * da;
@@ -149,12 +154,106 @@ class Equation {
       b.linearVelocity.z += this._axis.z * db;
     }
 
-    a.angularVelocity.x -= this._ia.x * delta;
-    a.angularVelocity.y -= this._ia.y * delta;
-    a.angularVelocity.z -= this._ia.z * delta;
-    b.angularVelocity.x += this._ib.x * delta;
-    b.angularVelocity.y += this._ib.y * delta;
-    b.angularVelocity.z += this._ib.z * delta;
+    a.angularVelocity.x -= this._ia.x * value;
+    a.angularVelocity.y -= this._ia.y * value;
+    a.angularVelocity.z -= this._ia.z * value;
+    b.angularVelocity.x += this._ib.x * value;
+    b.angularVelocity.y += this._ib.y * value;
+    b.angularVelocity.z += this._ib.z * value;
+  }
+
+  public solve(a: Body, b: Body): void {
+    const invMass = this._invMass;
+
+    if (!invMass) {
+      return;
+    }
+
+    let speed = dot(this._jb, b.angularVelocity) - dot(this._ja, a.angularVelocity);
+
+    if (!this._angular) {
+      speed += dot(this._axis, b.linearVelocity) - dot(this._axis, a.linearVelocity);
+    }
+
+    const next = this._impulse + (this.target - speed - this.gamma * this._impulse) * invMass;
+    const value = Math.min(this.high, Math.max(this.low, next));
+    const delta = value - this._impulse;
+
+    if (delta !== 0 && Number.isFinite(delta)) {
+      this._impulse = value;
+
+      // Keep scaled additions in the row. Calls with a scalar argument box
+      // impulses when the outer iteration exhausts the JIT inlining budget.
+      if (!this._angular) {
+        const da = delta * a.invMass;
+        const db = delta * b.invMass;
+        a.linearVelocity.x -= this._axis.x * da;
+        a.linearVelocity.y -= this._axis.y * da;
+        a.linearVelocity.z -= this._axis.z * da;
+        b.linearVelocity.x += this._axis.x * db;
+        b.linearVelocity.y += this._axis.y * db;
+        b.linearVelocity.z += this._axis.z * db;
+      }
+
+      a.angularVelocity.x -= this._ia.x * delta;
+      a.angularVelocity.y -= this._ia.y * delta;
+      a.angularVelocity.z -= this._ia.z * delta;
+      b.angularVelocity.x += this._ib.x * delta;
+      b.angularVelocity.y += this._ib.y * delta;
+      b.angularVelocity.z += this._ib.z * delta;
+    }
+
+    // Keep split recovery out of the main velocity body (and without scalar args)
+    // so V8 keeps solve() within its inlining budget without heap-boxing numbers.
+    if (this.bias || this._split) {
+      this._solveSplit(a, b);
+    }
+  }
+
+  public coupleLinearSplit(a: Body, b: Body): void {
+    const invMass = this._invMass;
+
+    if (!invMass) {
+      return;
+    }
+
+    const pseudo = dot(this._axis, b.push) - dot(this._axis, a.push) + dot(this._jb, b.turn) - dot(this._ja, a.turn);
+    const splitDelta = -pseudo * invMass;
+
+    if (splitDelta !== 0 && Number.isFinite(splitDelta)) {
+      const da = splitDelta * a.invMass;
+      const db = splitDelta * b.invMass;
+      a.push.x -= this._axis.x * da;
+      a.push.y -= this._axis.y * da;
+      a.push.z -= this._axis.z * da;
+      b.push.x += this._axis.x * db;
+      b.push.y += this._axis.y * db;
+      b.push.z += this._axis.z * db;
+      a.turn.x -= this._ia.x * splitDelta;
+      a.turn.y -= this._ia.y * splitDelta;
+      a.turn.z -= this._ia.z * splitDelta;
+      b.turn.x += this._ib.x * splitDelta;
+      b.turn.y += this._ib.y * splitDelta;
+      b.turn.z += this._ib.z * splitDelta;
+    }
+  }
+
+  private _solveSplit(a: Body, b: Body): void {
+    const speed = dot(this._jb, b.angularVelocity) - dot(this._ja, a.angularVelocity);
+    const pseudo = dot(this._jb, b.turn) - dot(this._ja, a.turn);
+    const splitNext = this._split + (this.bias - speed - pseudo) * this._invMass;
+    const splitValue = Math.min(this.high, Math.max(this.low, splitNext));
+    const splitDelta = splitValue - this._split;
+
+    if (splitDelta !== 0 && Number.isFinite(splitDelta)) {
+      this._split = splitValue;
+      a.turn.x -= this._ia.x * splitDelta;
+      a.turn.y -= this._ia.y * splitDelta;
+      a.turn.z -= this._ia.z * splitDelta;
+      b.turn.x += this._ib.x * splitDelta;
+      b.turn.y += this._ib.y * splitDelta;
+      b.turn.z += this._ib.z * splitDelta;
+    }
   }
 }
 
@@ -186,6 +285,7 @@ export class Joint implements PhysicsJoint3D {
   private _length = 0;
   private _angle = NaN;
   private _trackingTwist = false;
+  private _hasSplit = false;
   public readonly cone?: { axis: V; anchor: V; reference: Rot; swing: number; min: number; max: number };
   private _omega = 0;
   private _zeta = 0;
@@ -340,6 +440,7 @@ export class Joint implements PhysicsJoint3D {
 
   public prepare(h: number): void {
     this._count = 0;
+    this._hasSplit = false;
     this._anchors();
     const k = -0.22 / h;
 
@@ -447,7 +548,8 @@ export class Joint implements PhysicsJoint3D {
     }
 
     if (this.cone) {
-      this._coneTwist(n, this._error.rotate(n, this._rotation), h, k, true);
+      const other = this._error.rotate(n, this._rotation);
+      this._coneTwist(n, other, h, k, dot(n, other) >= 0);
     } else {
       this._limits(n, angular, value, h, k);
     }
@@ -520,9 +622,16 @@ export class Joint implements PhysicsJoint3D {
       }
 
       const d = Math.atan2(sin, cos) - swing;
-      // Roundoff at the cap boundary must not restart an otherwise continuous lift.
-      track = d <= 16 * Number.EPSILON;
-      this._row(axis, true, d < 0 ? -d / h : clamp(k * d, 10)).high = 0;
+      // Preserve continuous one-sided twist tracking across normal rim compliance,
+      // dropping to pose twist only beyond the midpoint toward opposition.
+      track = d <= 0.5 * (Math.PI - swing);
+      const row = this._row(axis, true, d < 0 ? -d / h : 0);
+      row.high = 0;
+
+      if (d > 0) {
+        row.bias = clamp(k * d, 10);
+        this._hasSplit = true;
+      }
     }
 
     this._coneTwist(n, other, h, k, track);
@@ -549,24 +658,58 @@ export class Joint implements PhysicsJoint3D {
   private _limits(n: V, angular: boolean, value: number, h: number, k: number, scale = 1): void {
     if (Number.isFinite(this._min)) {
       const d = (value - this._min) * scale;
-      this._row(n, angular, d > 0 ? -d / h : clamp(k * d, 10)).low = 0;
+      let target = 0;
+
+      if (d > 0) {
+        target = -d / h;
+      } else if (!angular) {
+        target = clamp(k * d, 10);
+      }
+
+      const row = this._row(n, angular, target);
+      row.low = 0;
+
+      if (angular && d < 0) {
+        row.bias = clamp(k * d, 10);
+        this._hasSplit = true;
+      }
     }
 
     if (Number.isFinite(this._max)) {
       const d = (value - this._max) * scale;
-      this._row(n, angular, d < 0 ? -d / h : clamp(k * d, 10)).high = 0;
+      let target = 0;
+
+      if (d < 0) {
+        target = -d / h;
+      } else if (!angular) {
+        target = clamp(k * d, 10);
+      }
+
+      const row = this._row(n, angular, target);
+      row.high = 0;
+
+      if (angular && d > 0) {
+        row.bias = clamp(k * d, 10);
+        this._hasSplit = true;
+      }
     }
   }
 
   public warm(): void {
     for (let i = 0; i < this._count; i++) {
-      this._rows[i]!.solve(this.a, this.b, true);
+      this._rows[i]!.warm(this.a, this.b);
     }
   }
 
   public solve(): void {
     for (let i = 0; i < this._count; i++) {
       this._rows[i]!.solve(this.a, this.b);
+    }
+
+    if (this._hasSplit && this.type !== 'slider') {
+      this._rows[0]!.coupleLinearSplit(this.a, this.b);
+      this._rows[1]!.coupleLinearSplit(this.a, this.b);
+      this._rows[2]!.coupleLinearSplit(this.a, this.b);
     }
   }
 }
