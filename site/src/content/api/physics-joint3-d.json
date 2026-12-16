@@ -199,7 +199,7 @@
         },
         {
           "name": "type",
-          "signature": "type: \"ball\" | \"distance\" | \"fixed\" | \"hinge\" | \"slider\" | \"spring\"",
+          "signature": "type: \"ball\" | \"cone-twist\" | \"distance\" | \"fixed\" | \"hinge\" | \"slider\" | \"spring\"",
           "signatureTokens": [
             {
               "text": "type",
@@ -211,6 +211,14 @@
             },
             {
               "text": "\"ball\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"cone-twist\"",
               "kind": "keyword"
             },
             {
