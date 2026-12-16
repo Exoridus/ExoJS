@@ -1,6 +1,6 @@
 import init from 'jolt-physics/wasm-compat';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
 
 export const create: Factory = async gravity => {
   const J = await init();
@@ -98,7 +98,15 @@ export const create: Factory = async gravity => {
       vector.Set(half, 0.5, half);
       let geometry;
 
-      if (shape === 'convex') {
+      if (shape === 'shot') {
+        geometry = new J.SphereShape(0.1);
+      } else if (shape === 'slab') {
+        const options = system.GetPhysicsSettings();
+        options.mLinearCastMaxPenetration = 0.05;
+        system.SetPhysicsSettings(options);
+        vector.Set(55, 0.01, 1);
+        geometry = new J.BoxShape(vector, 0);
+      } else if (shape === 'convex') {
         hull ??= cook(shape);
         geometry = hull;
       } else if (shape === 'compound') {
@@ -116,6 +124,11 @@ export const create: Factory = async gravity => {
       const passive = type === 'kinematic' ? J.EMotionType_Kinematic : J.EMotionType_Static;
       const motion = type === 'dynamic' ? J.EMotionType_Dynamic : passive;
       const desc = new J.BodyCreationSettings(geometry, pos, identity, motion, type === 'static' ? 0 : 1);
+
+      if (shape === 'shot') {
+        desc.mMotionQuality = J.EMotionQuality_LinearCast;
+      }
+
       desc.mFriction = 0.5;
       desc.mRestitution = 0;
       desc.mLinearDamping = 0;
@@ -141,6 +154,12 @@ export const create: Factory = async gravity => {
             extent: extent(shape, q.GetX(), q.GetY(), q.GetZ(), q.GetW()),
             sleeping: !body.IsActive(),
           };
+        },
+        launch() {
+          pos.Set(x, y, z);
+          vector.Set(0, -launchSpeed, 0);
+          bodies.SetPositionAndRotation(id, pos, identity, J.EActivation_Activate);
+          bodies.SetLinearVelocity(id, vector);
         },
         target(next) {
           pos.Set(next, y, z);

@@ -12,6 +12,19 @@ export interface Owner {
   change(body: Body, kind: 'wake' | 'move' | 'disable' | 'enable' | 'remove'): void;
 }
 
+const mode = (o: BodyOptions3D): 'static' | 'discrete' => {
+  const value = o.ccd ?? 'discrete';
+
+  if (
+    !['static', 'discrete'].includes(value) ||
+    (value === 'static' && ((o.type ?? 'dynamic') !== 'dynamic' || o.sensor === true || o.shape.type !== 'sphere'))
+  ) {
+    throw new TypeError('Static CCD requires a single dynamic solid sphere.');
+  }
+
+  return value;
+};
+
 export class Body extends Hull implements PhysicsBody3D {
   public readonly shape;
   public readonly type;
@@ -40,6 +53,10 @@ export class Body extends Hull implements PhysicsBody3D {
 
   public addCollider(options: ColliderOptions3D): Child {
     const owner = this._live();
+
+    if (this.ccd === 'static') {
+      throw new TypeError('Continuous spheres must remain single colliders.');
+    }
 
     if (this.surface) {
       throw new TypeError('A surface must be the only collider of its body.');
@@ -87,6 +104,7 @@ export class Body extends Hull implements PhysicsBody3D {
   public readonly mask;
   public readonly sensor;
   public readonly allowSleep;
+  public readonly ccd;
   public readonly gravityScale;
   public readonly linearDamping;
   public readonly angularDamping;
@@ -152,6 +170,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.layer = bits(o.layer ?? 1);
     this.mask = bits(o.mask ?? 0xffffffff);
     this.sensor = o.sensor ?? false;
+    this.ccd = mode(o);
     this.allowSleep = o.allowSleep ?? true;
     this.friction = scalar(o.friction ?? 0.5, 0, 1e4);
     this.restitution = scalar(o.restitution ?? 0, 0, 1);

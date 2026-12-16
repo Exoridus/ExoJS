@@ -83,6 +83,7 @@ export class PhysicsWorld3D {
   private readonly _fixed = new Tree();
   private readonly _collision = new Collision();
   private _sweep?: ShapeCast;
+  private _continuous?: { displacement: Vec; hit?: ShapeHit3D };
   private readonly _probe = new Hull();
   private readonly _ray = new RayQuery();
   private readonly _listeners = new Set<(e: PhysicsEvent3D) => void>();
@@ -272,6 +273,11 @@ export class PhysicsWorld3D {
     this._candidates = new Uint32Array(0);
     this._dynamic.clear();
     this._fixed.clear();
+
+    if (this._continuous) {
+      delete this._continuous.hit;
+    }
+
     this._changed.length = this._hits.length = this._constraints.length = this._queue.length = 0;
   }
 
@@ -329,7 +335,7 @@ export class PhysicsWorld3D {
       }
     }
 
-    return cast.hit;
+    return cast.take();
   }
 
   private _matches(c: Body | Child, mask: number, f?: QueryFilter3D): boolean {
@@ -556,6 +562,10 @@ export class PhysicsWorld3D {
   }
 
   private _retire(b: Body, remove: boolean): void {
+    if (this._continuous?.hit?.body === b) {
+      delete this._continuous.hit;
+    }
+
     if (b.active) {
       if (b.dirty >= 0) {
         const tail = this._changed.pop()!;
@@ -723,6 +733,14 @@ export class PhysicsWorld3D {
       return;
     }
 
+    const p = this._link(a, b, x, y);
+
+    if (!p.sensor && (a.slot >= 0 || b.slot >= 0)) {
+      this._capture(p);
+    }
+  }
+
+  private _link(a: Body, b: Body, x: Body | Child, y: Body | Child): Pair {
     let p: Pair | undefined;
 
     if (x instanceof Child) {
@@ -731,12 +749,6 @@ export class PhysicsWorld3D {
       p = y.links.get(x);
     } else {
       p = a.links.get(b);
-    }
-
-    if (p && a.slot < 0 && b.slot < 0) {
-      p.stamp = this._stamp;
-
-      return;
     }
 
     if (!p) {
@@ -765,31 +777,104 @@ export class PhysicsWorld3D {
 
     p.stamp = this._stamp;
 
-    if (!p.sensor) {
-      const before = this._active.length;
-      this._wake(a);
-      this._wake(b);
+    return p;
+  }
 
-      for (let j = before; j < this._active.length; j++) {
-        this._scan(this._active[j]!);
-      }
+  private _capture(p: Pair): void {
+    const { a, b, x, y } = p;
+    const before = this._active.length;
+    this._wake(a);
+    this._wake(b);
 
-      if (x.surface || y.surface) {
-        const group = this._collision.surface!;
-        p.capture(group.patches[0]!);
-        p.patchCount = group.count - 1;
-
-        for (let k = 0; k < p.patchCount; k++) {
-          const extra = ((p.patches ??= [])[k] ??= new Pair(a, b, x, y));
-          extra.capture(group.patches[k + 1]!);
-          this._constraints.push(extra);
-        }
-      } else {
-        p.capture(this._collision);
-      }
-
-      this._constraints.push(p);
+    for (let j = before; j < this._active.length; j++) {
+      this._scan(this._active[j]!);
     }
+
+    if (x.surface || y.surface) {
+      const group = this._collision.surface!;
+      p.capture(group.patches[0]!);
+      p.patchCount = group.count - 1;
+
+      for (let k = 0; k < p.patchCount; k++) {
+        const extra = ((p.patches ??= [])[k] ??= new Pair(a, b, x, y));
+        extra.capture(group.patches[k + 1]!);
+        this._constraints.push(extra);
+      }
+    } else {
+      p.capture(this._collision);
+    }
+
+    this._constraints.push(p);
+  }
+
+  // Sphere rotation leaves its swept volume unchanged. Solve the contact at
+  // impact with the same restitution threshold and friction disk as resting pairs.
+  private _advanceSphere(b: Body, h: number): void {
+    const cast = (this._sweep ??= new ShapeCast());
+    const scratch = (this._continuous ??= { displacement: new Vec() });
+    let remaining = h;
+
+    for (let i = 0; i < 8 && remaining > 0; i++) {
+      const d = scratch.displacement.copy(b.linearVelocity).add(b.push).scale(remaining);
+
+      if (dot(d, d) < 1e-20) {
+        b.integrate(remaining, false);
+
+        return;
+      }
+
+      cast.begin(b, d, scratch.hit, true);
+      const size = this._fixed.query(cast.bounds, this._hits);
+
+      for (let k = 0; k < size; k++) {
+        const fixed = this._live[this._hits[k]!]!;
+        const children = fixed.compound?.children;
+
+        for (let j = -1; j < (children?.length ?? 0); j++) {
+          const c = j < 0 ? fixed : children![j]!;
+
+          if (!c.sensor && this._eligible(b, fixed, b, c)) {
+            cast.test(b, fixed, c, true);
+          }
+        }
+      }
+
+      const hit = cast.take();
+
+      if (!hit) {
+        b.integrate(remaining, false);
+
+        return;
+      }
+
+      scratch.hit = hit;
+      const dt = remaining * hit.fraction;
+      b.integrate(dt, false);
+      remaining -= dt;
+
+      // Preserve the pair across the exact discrete overlap test. Limit the
+      // inward rounding allowance to a small fraction of the sphere radius.
+      if (hit.depth === 0) {
+        const center = b.centerOfMass;
+        const scale = Math.max(Math.abs(center.x), Math.abs(center.y), Math.abs(center.z));
+        b.position.add(hit.normal, -Math.min(b.radius * 0.003, 1.1e-9 + 4 * Number.EPSILON * scale));
+        b.refresh();
+      }
+
+      const target = hit.body as Body;
+      const c = hit.collider === target.collider ? target : (hit.collider as Child);
+      const p = b.id < target.id ? this._link(b, target, b, c) : this._link(target, b, c, b);
+      const m = this._collision;
+      m.count = 0;
+      m.normal.copy(hit.normal).scale(p.a === b ? -1 : 1);
+      m.point(0).copy(b.centerOfMass).add(hit.normal, -b.radius);
+      p.count = 0;
+      p.capture(m);
+      p.prepare(h, this._threshold);
+      p.solve();
+    }
+    // A pathological sequence of simultaneous impacts consumes the motion budget.
+    // Stop at the last safe location instead of integrating unchecked.
   }
 
   private _tick(h: number, last: boolean): void {
@@ -863,7 +948,12 @@ export class PhysicsWorld3D {
     time = this._time();
 
     for (const b of this._active) {
-      b.integrate(h, last);
+      if (b.ccd === 'static') {
+        this._advanceSphere(b, h);
+      } else {
+        b.integrate(h, last);
+      }
+
       this._dynamic.move(b);
     }
 

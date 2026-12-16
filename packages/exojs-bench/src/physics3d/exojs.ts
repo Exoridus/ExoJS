@@ -9,7 +9,7 @@ import {
   type ShapeHit3D,
 } from '@codexo/exojs/physics/3d';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
 
 export const native =
   (attach?: (body: PhysicsBody3D) => void): Factory =>
@@ -27,7 +27,11 @@ export const native =
 
         const compound = shape === 'compound';
 
-        if (shape === 'convex') {
+        if (shape === 'shot') {
+          geometry = { type: 'sphere', radius: 0.1 };
+        } else if (shape === 'slab') {
+          geometry = { type: 'box', halfExtents: { x: 55, y: 0.01, z: 1 } };
+        } else if (shape === 'convex') {
           hull ??= createConvexHull3D(prismPoints());
           geometry = hull;
         } else if (compound) {
@@ -43,6 +47,7 @@ export const native =
         const body = world.createBody({
           type,
           position: { x, y, z },
+          ccd: shape === 'shot' ? 'static' : 'discrete',
           mass: compound ? 0.5 : 1,
           ...(compound ? { offset: { x: -footOffset, y: 0, z: 0 } } : {}),
           linearVelocity: { x: vx, y: 0, z: 0 },
@@ -66,6 +71,10 @@ export const native =
               q = body.rotation;
 
             return { x: p.x, y: p.y, z: p.z, extent: extent(shape, q.x, q.y, q.z, q.w), sleeping: body.sleeping };
+          },
+          launch() {
+            body.teleport({ x, y, z });
+            body.setVelocity({ x: 0, y: -launchSpeed, z: 0 });
           },
           target(next) {
             body.setTarget({ x: next, y, z });

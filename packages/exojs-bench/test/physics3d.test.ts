@@ -201,3 +201,61 @@ describe('surface and sweep controls', () => {
     trial.destroy();
   });
 });
+
+test('CCD controls reject tunneling, speed clamping and movement after a stop', async () => {
+  let mode = 'exact';
+  let launches = 0;
+  let step = 0;
+
+  const factory: Factory = async gravity => {
+    expect(gravity).toBe(0);
+
+    return {
+      add(kind, shape, x, y, z) {
+        if (kind === 'dynamic') {
+          expect(shape).toBe('shot');
+          expect(y).toBe(0.2);
+        } else {
+          expect(shape).toBe('slab');
+          expect(y).toBe(-0.01);
+        }
+
+        return {
+          launch() {
+            launches++;
+            step = 0;
+          },
+          read() {
+            const hit = x < 55 && mode !== 'tunnel';
+            const speed = mode === 'clamped' ? 80 : 90;
+            const contact = mode === 'drift' && step > 1 ? 0.12 : 0.1;
+
+            return { x, y: hit ? contact : y - (step * speed) / 60, z, extent: 0.1, sleeping: false };
+          },
+          target: vi.fn(),
+          remove: vi.fn(),
+        };
+      },
+      step() {
+        step++;
+      },
+      ray: vi.fn(),
+      destroy: vi.fn(),
+    };
+  };
+
+  const trial = await prepare(factory, 'ccd', false);
+  trial.measure(2, 1);
+  expect(launches).toBe(64);
+  expect(trial.inspect().accepted).toBe(true);
+
+  for (mode of ['tunnel', 'clamped']) {
+    expect(trial.inspect().accepted).toBe(false);
+  }
+
+  mode = 'drift';
+  expect(trial.settling()?.final.accepted).toBe(false);
+  expect(launches).toBe(64);
+  expect(step).toBe(3);
+  trial.destroy();
+});

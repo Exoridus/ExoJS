@@ -1,6 +1,6 @@
 import * as C from 'crashcat';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
 
 C.registerAll();
 
@@ -23,7 +23,12 @@ export const create: Factory = async gravity => {
     add(type, shape, x, y, z, vx, sleep) {
       let geometry;
 
-      if (shape === 'convex') {
+      if (shape === 'shot') {
+        geometry = C.sphere.create({ radius: 0.1 });
+      } else if (shape === 'slab') {
+        world.settings.ccd.linearCastMaxPenetration = 0.05;
+        geometry = C.box.create({ halfExtents: [55, 0.01, 1], convexRadius: 0 });
+      } else if (shape === 'convex') {
         hull ??= C.convexHull.create({ positions: prismPoints().flatMap(v => [v.x, v.y, v.z]), convexRadius: 0 });
         geometry = hull;
       } else if (shape === 'compound') {
@@ -45,6 +50,7 @@ export const create: Factory = async gravity => {
 
       const motion = type === 'dynamic' ? C.MotionType.DYNAMIC : C.MotionType.KINEMATIC;
       const body = C.rigidBody.create(world, {
+        motionQuality: shape === 'shot' ? C.MotionQuality.LINEAR_CAST : C.MotionQuality.DISCRETE,
         motionType: type === 'static' ? C.MotionType.STATIC : motion,
         objectLayer: type === 'static' ? fixed : moving,
         position: [x, y, z],
@@ -67,6 +73,10 @@ export const create: Factory = async gravity => {
             q = body.quaternion;
 
           return { x: p[0], y: p[1], z: p[2], extent: extent(shape, q[0], q[1], q[2], q[3]), sleeping: body.sleeping };
+        },
+        launch() {
+          C.rigidBody.setPosition(world, body, [x, y, z], true);
+          C.rigidBody.setLinearVelocity(world, body, [0, -launchSpeed, 0]);
         },
         target(next) {
           C.rigidBody.moveKinematic(body, [next, y, z], [0, 0, 0, 1], dt);

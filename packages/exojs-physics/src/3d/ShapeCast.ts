@@ -28,10 +28,12 @@ export class ShapeCast {
   private readonly _scan = new SurfaceScan();
   private readonly _delta = new Vec();
   private _best = Infinity;
+  private _continuous = false;
   public hit: ShapeHit3D | null = null;
   private _out: ShapeHit3D | undefined;
 
-  public begin(probe: Hull, d: V, out?: ShapeHit3D): void {
+  public begin(probe: Hull, d: V, out?: ShapeHit3D, continuous = false): void {
+    this._continuous = continuous;
     const { min, max } = probe.bounds;
     this.bounds.min.set(min.x + Math.min(0, d.x), min.y + Math.min(0, d.y), min.z + Math.min(0, d.z));
     this.bounds.max.set(max.x + Math.max(0, d.x), max.y + Math.max(0, d.y), max.z + Math.max(0, d.z));
@@ -39,6 +41,14 @@ export class ShapeCast {
     this.hit = null;
     this._best = Infinity;
     this._out = out;
+  }
+
+  public take(): ShapeHit3D | null {
+    const hit = this.hit;
+    this.hit = null;
+    this._out = undefined;
+
+    return hit;
   }
 
   public test(probe: Hull, b: Body, c: Body | Child, skipLeaving: boolean): void {
@@ -59,6 +69,23 @@ export class ShapeCast {
     }
   }
 
+  private _skip(fraction: number, gap: number, speed: number, mask: number, skipLeaving: boolean): boolean {
+    // A penetrating substep start already has a discrete normal and split correction.
+    if (this._continuous && fraction === 0 && gap < -1e-8) {
+      return true;
+    }
+
+    if (this._continuous && speed * speed <= 1e-14 * dot(this._delta, this._delta)) {
+      return true;
+    }
+
+    if ((skipLeaving && speed <= 1e-10 && (gap >= -1e-7 || this._continuous)) || seam(this._poly, mask)) {
+      return true;
+    }
+
+    return false;
+  }
+
   private _advance(probe: Hull, b: Body, c: Body | Child, mask: number, skipLeaving: boolean): void {
     const poly = this._poly,
       d = this._delta,
@@ -70,8 +97,8 @@ export class ShapeCast {
       const gap = poly.separate();
       const speed = dot(poly.normal, d);
 
-      if (gap <= 1e-9) {
-        if ((skipLeaving && speed <= 1e-10 && gap >= -1e-7) || seam(poly, mask)) {
+      if (gap <= 1e-9 && (!this._continuous || gap <= 1e-15 || speed * speed > 1e-5 * dot(d, d))) {
+        if (this._skip(fraction, gap, speed, mask, skipLeaving)) {
           return;
         }
 

@@ -1,6 +1,6 @@
 import R from '@dimforge/rapier3d-compat';
 
-import { dt, extent, type Factory, footHalfWidth, footOffset, prismPoints } from './contract';
+import { dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints } from './contract';
 
 export const create: Factory = async gravity => {
   await R.init();
@@ -22,12 +22,20 @@ export const create: Factory = async gravity => {
         desc = R.RigidBodyDesc.kinematicPositionBased();
       }
 
+      if (shape === 'shot') {
+        desc.setCcdEnabled(true);
+      }
+
       const body = world.createRigidBody(
         desc.setTranslation(x, y, z).setLinvel(vx, 0, 0).setCanSleep(sleep).setLinearDamping(0).setAngularDamping(0),
       );
       let collider;
 
-      if (shape === 'convex') {
+      if (shape === 'shot') {
+        collider = R.ColliderDesc.ball(0.1);
+      } else if (shape === 'slab') {
+        collider = R.ColliderDesc.cuboid(55, 0.01, 1);
+      } else if (shape === 'convex') {
         const convex = hull ?? R.ColliderDesc.convexHull(new Float32Array(prismPoints().flatMap(v => [v.x, v.y, v.z])));
 
         if (!convex) {
@@ -64,6 +72,10 @@ export const create: Factory = async gravity => {
             q = body.rotation();
 
           return { x: p.x, y: p.y, z: p.z, extent: extent(shape, q.x, q.y, q.z, q.w), sleeping: body.isSleeping() };
+        },
+        launch() {
+          body.setTranslation({ x, y, z }, true);
+          body.setLinvel({ x: 0, y: -launchSpeed, z: 0 }, true);
         },
         target(next) {
           body.setNextKinematicTranslation({ x: next, y, z });

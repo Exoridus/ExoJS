@@ -12,16 +12,18 @@ export const scenarios = [
   'mesh',
   'heightfield',
   'sweeps',
+  'ccd',
   'churn',
   'platform',
   'sync',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 export type Kind = 'dynamic' | 'kinematic' | 'static';
-export type Shape = 'ball' | 'box' | 'capsule' | 'floor' | 'convex' | 'compound';
+export type Shape = 'ball' | 'box' | 'capsule' | 'floor' | 'convex' | 'compound' | 'shot' | 'slab';
 export interface Body {
   /** World center, vertical half extent and sleeping state. Read outside timing. */
   read(): { x: number; y: number; z: number; extent: number; sleeping: boolean };
+  launch?(): void;
   target(x: number): void;
   remove(): void;
 }
@@ -38,6 +40,7 @@ export interface Simulation {
   destroy(): void;
 }
 export type Factory = (gravity: number, profile: boolean) => Promise<Simulation>;
+export const launchSpeed = 90;
 export const dt = 1 / 60;
 
 // Regular pentagonal prism, height 1 m and circumradius 0.5 m.
@@ -56,6 +59,10 @@ export const extent = (shape: Shape, x: number, y: number, z: number, w: number)
 
   if (shape === 'capsule') {
     return 0.25 * (1 + yy);
+  }
+
+  if (shape === 'shot') {
+    return 0.1;
   }
 
   if (shape === 'ball') {

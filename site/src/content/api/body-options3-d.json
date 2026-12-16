@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 18,
+  "memberCount": 19,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 18,
+    "properties": 19,
     "events": 0
   },
   "sections": [
@@ -102,6 +102,39 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "ccd",
+          "signature": "ccd?: \"discrete\" | \"static\"",
+          "signatureTokens": [
+            {
+              "text": "ccd",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"discrete\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"static\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Sweep a single dynamic solid sphere against static geometry during each substep."
         },
         {
           "name": "friction",

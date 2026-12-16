@@ -1,4 +1,4 @@
-import { type Body, dt, type Factory, footOffset, type Scenario, type Simulation } from './contract';
+import { type Body, dt, type Factory, footOffset, launchSpeed, type Scenario, type Simulation } from './contract';
 
 const counts = {
   sparse100: 100,
@@ -14,6 +14,7 @@ const counts = {
   mesh: 0,
   heightfield: 0,
   sweeps: 0,
+  ccd: 32,
   churn: 100,
   platform: 25,
   sync: 500,
@@ -60,6 +61,7 @@ const surfaceQueries = (sim: Simulation, scenario: 'mesh' | 'heightfield') => {
 };
 
 export const prepare = async (create: Factory, scenario: Scenario, profile: boolean) => {
+  const ccd = scenario === 'ccd';
   const towers = scenario === 'convex' || scenario === 'compound';
   const gravity = towers || ['stack', 'dense', 'mixed', 'platform', 'sleep10000'].includes(scenario);
   const start = performance.now();
@@ -80,6 +82,10 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     sim.add('static', 'box', (i % 64) * 2, 0, Math.floor(i / 64) * 2, 0, false);
   }
 
+  if (ccd) {
+    sim.add('static', 'slab', 0, -0.01, 0, 0, false);
+  }
+
   const sweep = scenario === 'sweeps' ? sim.createSweep!() : null;
   const bodies: Body[] = [];
   const sleepingWorld = scenario === 'sleep10000';
@@ -94,6 +100,10 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     const x = origin + (i % side) * pitch,
       z = origin + (Math.floor(i / side) % side) * pitch;
     const level = Math.floor(i / (side * side));
+
+    if (ccd) {
+      return sim.add('dynamic', 'shot', x, 0.2, z, 0, false);
+    }
 
     if (towers) {
       return sim.add('dynamic', scenario, x, 0.65 + level * 1.1, z, 0, false);
@@ -145,6 +155,12 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
         }
       }
 
+      if (ccd) {
+        for (const body of bodies) {
+          body.launch!();
+        }
+      }
+
       sim.step();
 
       if (scenario === 'sync') {
@@ -165,7 +181,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     sim.step();
   }
 
-  const inspect = () => {
+  const inspect = (coast = 0) => {
     let sleeping = 0,
       penetration = 0,
       stackError = 0,
@@ -217,7 +233,16 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
         drift = Math.max(drift, Math.abs(x - (i % side) * pitch - 2 * Math.sin(tick * dt)));
       }
 
-      if (!gravity && scenario !== 'churn') {
+      if (ccd) {
+        // The last four lanes miss the slab. Their free flight verifies the launch speed independently.
+        const hit = i < 28;
+        const height = hit ? 0.1 : 0.2 - (1 + coast) * launchSpeed * dt;
+        geometryError = Math.max(geometryError, Math.abs(y - height), Math.abs(z), Math.abs(2 * i - x));
+
+        if (hit) {
+          penetration = Math.max(penetration, 0.1 - y);
+        }
+      } else if (!gravity && scenario !== 'churn') {
         freeError = Math.max(
           freeError,
           Math.abs(x - (i % side) * pitch - 0.3 * tick * dt),
@@ -235,7 +260,7 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
       Number.isFinite(rayError) &&
       rayError < (scenario === 'heightfield' ? 0.002 : 0.001) &&
       penetration < 0.05 &&
-      geometryError < 0.05 &&
+      geometryError < (ccd ? 0.01 : 0.05) &&
       stackError < (towers ? 0.05 : 0.2) &&
       drift < 1 &&
       freeError < 0.02 &&
@@ -280,25 +305,31 @@ export const prepare = async (create: Factory, scenario: Scenario, profile: bool
     },
     inspect,
     settling() {
-      if (!pile && !stack && !towers) {
+      if (!pile && !stack && !towers && !ccd) {
         return null;
       }
 
       const poses = bodies.map(body => body.read());
 
-      for (let i = 0; i < 60; i++) {
-        update();
+      if (ccd) {
+        sim.step();
+        sim.step();
+        tick += 2;
+      } else {
+        for (let i = 0; i < 60; i++) {
+          update();
+        }
       }
 
       let maxTravel = 0;
 
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < (ccd ? 28 : count); i++) {
         const before = poses[i]!,
           after = bodies[i]!.read();
         maxTravel = Math.max(maxTravel, Math.hypot(after.x - before.x, after.y - before.y, after.z - before.z));
       }
 
-      return { maxTravel, final: inspect() };
+      return { maxTravel, final: inspect(ccd ? 2 : 0) };
     },
     destroy() {
       sim.destroy();

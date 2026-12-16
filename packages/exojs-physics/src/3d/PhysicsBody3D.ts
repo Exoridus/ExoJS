@@ -24,6 +24,8 @@ export interface BodyOptions3D {
   layer?: number;
   mask?: number;
   allowSleep?: boolean;
+  /** Sweep a single dynamic solid sphere against static geometry during each substep. */
+  ccd?: 'discrete' | 'static';
 }
 
 /** A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass. */
@@ -46,6 +48,7 @@ export interface PhysicsBody3D {
   readonly angularVelocity: Vector3Like;
   readonly bounds: Aabb3D;
   readonly active: boolean;
+  readonly ccd: 'discrete' | 'static';
   readonly sleeping: boolean;
   readonly destroyed: boolean;
   readonly sensor: boolean;

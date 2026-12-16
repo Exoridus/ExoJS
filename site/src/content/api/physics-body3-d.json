@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 34,
+  "memberCount": 35,
   "counts": {
     "constructors": 0,
     "methods": 11,
-    "properties": 23,
+    "properties": 24,
     "events": 0
   },
   "sections": [
@@ -700,6 +700,35 @@
             {
               "text": "Aabb3D",
               "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "ccd",
+          "signature": "ccd: \"discrete\" | \"static\"",
+          "signatureTokens": [
+            {
+              "text": "ccd",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"discrete\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"static\"",
+              "kind": "keyword"
             }
           ],
           "params": [],

@@ -1,6 +1,6 @@
 {
   "title": "ShapeQuery3D",
-  "description": "A primitive in world coordinates. Missing position or rotation means the origin or identity.",
+  "description": "A solid in world coordinates. Missing position or rotation means the origin or identity.",
   "symbol": "ShapeQuery3D",
   "kind": "interface",
   "subsystem": "physics",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "A primitive in world coordinates. Missing position or rotation means the origin or identity."
+        "A solid in world coordinates. Missing position or rotation means the origin or identity."
       ],
       "importLine": "import { ShapeQuery3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
