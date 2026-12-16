@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { writeLocaleRedirects } from '../../scripts/pages/legacy-routes.ts';
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import {
   assertSiteBuildIdentity,
@@ -88,6 +89,7 @@ export const finalizeSiteBuild = (dir: string): void => {
     throw new Error(`[site-build] index.html was not rendered for the recorded base ${basePath}`);
   }
 
+  writeLocaleRedirects(dir, basePath);
   const manifest = createSiteBuildManifest(dir, identity as unknown as SiteBuildIdentity);
   writeFileSync(join(dir, SITE_BUILD_FILE), serializeSiteBuildManifest(manifest));
   console.log(

@@ -12,6 +12,7 @@ import {
   serializeChannelsDocument,
 } from './channels-document.ts';
 import { createGitHubClient, type GitHubClient } from './github-api.ts';
+import { isLegacyChannelRedirect } from './legacy-routes.ts';
 import { type ChannelPlan, parseSelection, type Transport } from './select-channels.ts';
 import {
   evaluateSiteSize,
@@ -276,7 +277,9 @@ export const extractComposedChannel = (composedDir: string, path: '' | 'next/', 
   const root = path === '' ? composedDir : join(composedDir, 'next');
   const manifest = readSiteBuildManifest(root);
   const generatedRecovery = !manifest.files.some(file => file.path === '404.html');
-  const allowExtra = (file: string): boolean => isReserved(file) || (generatedRecovery && file === '404.html');
+  const original = new Set(manifest.files.map(file => file.path));
+  const allowExtra = (file: string): boolean =>
+    isReserved(file) || (generatedRecovery && file === '404.html') || isLegacyChannelRedirect(root, file, original, manifest.basePath);
   const problems = verifySiteTree(root, manifest, path === '' ? { allowExtra } : {});
 
   if (problems.length > 0) {

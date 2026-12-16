@@ -24,6 +24,8 @@ node --import tsx site/scripts/version-platform-e2e.ts OUTPUT EVIDENCE chromium
 
 The release publisher can supply the verified `site-stable-<source-sha>` and Next candidates alongside the independently retained release inventory. Canonical `packages/exojs-bench/results/release.json` belongs to the source revision of its corresponding release. The reader preserves the release's benchmark pages and result files, and media displays require matching capture provenance. The historical Playground runs the verified original JavaScript for a selected example and lets users edit and download its compiled source. Releases without a verified runner expose authoring sources. The SDK package pipeline owns its separate runtime and example artifacts.
 
+After maintainers enable `VERSIONED_PAGES_ENABLED=true`, the existing **Deploy Pages** workflow composes the archive from the selected verified channel artifacts and the pinned official Full ZIPs. Its final size report covers the complete upload. The publisher leaves the channels' inventoried bytes intact. Canonical builds redirect old locale bookmarks, and a retained older Stable channel receives canonical links that redirect to its original English pages.
+
 The archive projection publishes verified standalone media from the original demo catalog and the categorized asset library once by content digest and extension. The archived asset module points to those ordinary static URLs. Distinct catalog paths keep distinct loader keys even when they share one file. Files whose loaders use relative references, such as bitmap-font pages and external model resources, stay in the release's runner tree. The runtime record identifies the original site artifact and the files served by the resulting runner. The publisher can recover the original Stable and Next trees from a retained versioned deployment using their build manifests.
 
 ## PR preview publication
@@ -67,6 +69,14 @@ pnpm --filter @codexo/exojs-examples preview
 ## Playground workspace
 
 The Playground index is an example-first gallery. Whole cards open examples directly. Genuine motion captures play on fine-pointer hover or keyboard focus, restore their posters on exit, and respect visibility and reduced motion. Site search includes example metadata and direct links. Categories and capability filters remain in the Gallery. Inside a workspace, a compact category navigation opens other examples. Narrow screens use the collapsible navigation sheet.
+
+CI and the release site job capture the featured recipe against the verified built site using software Chromium and the deterministic frame clock. The completed gallery replaces the previous gallery directory and its files enter the build manifest. To prepare a Pages-only gallery repair for an existing Stable release, make a copy of its verified site artifact and use the exact source checkout recorded in the manifest:
+
+```bash
+node --import tsx site/scripts/capture-gallery.ts --built-site <verified-stable-copy> --source-root <exact-release-checkout> --recipe featured
+```
+
+Qualify the repaired site in the composed Pages tree before requesting publication. The command keeps the original build identity and replaces only the gallery and its hashed inventory.
 
 The Playground uses the Engine, declarations, extensions, support code and examples shipped with its deployment. Stable belongs to its release and Next belongs to its development build. Existing `#/<version>/<example>` links and legacy query parameters remain recognized. A destination that belongs to another build is explained explicitly with a matching release-artifact link; it never acquires a different runtime inside this deployment. Guide launches using `version=current` remain local to their deployed snapshot. A `?project=<id>` link resumes a project in the browser that owns it; use ZIP export to move its source to another browser or computer.
 

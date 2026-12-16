@@ -23,6 +23,7 @@ const mime: Record<string, string> = {
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.webm': 'video/webm',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
 };
@@ -107,6 +108,46 @@ try {
     assert.equal(await page.getByLabel('Language selector').count(), 0);
     await page.setViewportSize({ width: 1440, height: 900 });
   });
+  await scenario('legacy-next-route-redirect', async page => {
+    await page.goto(`${origin}/ExoJS/next/en/api/application/?retain=1#methods`);
+    await page.waitForURL(`${origin}/ExoJS/next/api/application/?retain=1#methods`);
+    await page.locator('#methods').waitFor({ state: 'visible' });
+    assert.equal(await page.getByLabel('Language selector').count(), 0);
+  });
+
+  const galleryCapture = async (target: Page, channel: '' | 'next/'): Promise<void> => {
+    await target.goto(`${origin}/ExoJS/${channel}playground/`);
+    const gallery = target.locator('[data-playground-gallery]');
+    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+    await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption('getting-started');
+    const card = gallery.locator('[data-gallery-example="getting-started/hello-world.js"]');
+    await card.scrollIntoViewIfNeeded();
+    await card.locator('img').evaluate((image: HTMLImageElement) => image.decode());
+    assert.equal(await card.locator('video').count(), 0);
+
+    if (await target.evaluate(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      await card.hover();
+      await target.waitForFunction(() => {
+        const video = document.querySelector<HTMLVideoElement>('[data-gallery-example="getting-started/hello-world.js"] video');
+
+        return video && !video.paused && video.currentTime > 0.1;
+      });
+    }
+  };
+
+  await scenario('next-gallery-desktop', page => galleryCapture(page, 'next/'));
+  await scenario('next-gallery-mobile', async page => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await galleryCapture(page, 'next/');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  if (process.env['EXOJS_VERIFY_STABLE_GALLERY'] === '1') {
+    await scenario('stable-gallery-repair', page => galleryCapture(page, ''));
+  }
+
   await scenario('next-version-notice', async page => {
     await page.goto(`${origin}/ExoJS/next/`);
     const notice = page.locator('.version-notice[data-tone="development"]');

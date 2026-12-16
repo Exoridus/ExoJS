@@ -9,6 +9,7 @@ import { isResourcePath, parseVersionSearchIndex, resolveVersion } from '../../.
 import { archiveVersionNotice } from '../../../site/src/lib/version-notice.ts';
 import { checkTreeSafety } from '../archive-safety.ts';
 import { verifyChannelTree } from '../channel-artifact.ts';
+import { writeLegacyChannelRoutes } from '../legacy-routes.ts';
 import { evaluateSiteSize } from '../site-budget.ts';
 import { hashTreeFiles, readSiteBuildManifest, type SiteBuildManifest, verifySiteTree } from '../site-manifest.ts';
 import { projectRenderedGuide } from './rendered-guide.ts';
@@ -53,10 +54,7 @@ const html = (id: string, route: string, title: string, sha: string, stableId: s
 const STYLE =
   'body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#101114;color:#eee}header{border-bottom:1px solid #444}nav,main{max-width:1000px;margin:auto;padding:16px}nav{display:flex;flex-wrap:wrap;gap:16px}a{color:#7ed9f4}h1,h2{line-height:1.2}pre{max-width:100%;overflow:auto;padding:16px;background:#1e2025;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}input,select,button{font:inherit;margin:4px;padding:8px}article{border-bottom:1px solid #333}li{margin:8px 0}main{overflow-wrap:anywhere}.version-notice{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;padding:12px 16px;border:1px solid #536274;border-inline-start:3px solid #aebacc;background:#202733;border-radius:8px;margin-bottom:24px}.version-notice p{margin:2px 0;color:#d4d7de}.version-notice[data-tone="historical"]{border-color:#a17c35;border-inline-start-color:#f5bc63;background:#29241b}.version-notice[data-tone="development"]{border-color:#33778b;border-inline-start-color:#7ed9f4;background:#192a32}.recovery{max-width:760px;text-align:center;padding-top:48px}.recovery img{object-fit:contain;max-width:100%;margin:auto}.recovery h1{font-size:clamp(32px,5vw,52px)}.recovery nav{justify-content:center}.recovery ul{text-align:left}.recovery section{border:1px solid #444;border-radius:8px;padding:12px}';
 
-/** Dry-run composition. Leave the existing verified Stable/Next bytes untouched.
- * The current privileged composer must not consume this experiment until its
- * retention and deployment policy is explicitly activated by maintainers.
- */
+/** Projects the archive alongside byte-identical verified Stable and Next trees. */
 export const composeArchivePlatform = (
   composed: string,
   archive: string,
@@ -119,7 +117,7 @@ export const composeArchivePlatform = (
   for (const [id, root] of historicalTrees) {
     const entry = resolveVersion(registry, id);
 
-    if (!entry || !id.startsWith('v') || guideTrees.has(id) || !relative(resolve(root), output).startsWith('..')) {
+    if (!entry || !id.startsWith('v') || !relative(resolve(root), output).startsWith('..')) {
       throw new Error('Invalid historical guide artifact identity or output path');
     }
 
@@ -145,6 +143,7 @@ export const composeArchivePlatform = (
   }
 
   cpSync(composed, output, { recursive: true, errorOnExist: true });
+  writeLegacyChannelRoutes(output, stable.files, stable.basePath);
   const store = new ContentStore(join(output, '_versions'));
   const publishedEntries = registry.versions.map(entry => {
     const manifest = sourceStore.loadManifest(entry);
@@ -163,29 +162,25 @@ export const composeArchivePlatform = (
     const tree = guideTrees.get(entry.id);
 
     if (tree) {
-      const mediaPath = 'site/public/playground-media/manifest.json';
-      const mediaRef = manifest.resources.find(file => file.path === mediaPath);
+      const mediaTree = entry.id === stableEntry.id ? { root: composed, manifest: stable } : tree;
+      const mediaPath = 'playground-media/manifest.json';
+      const mediaInventory = new Set(mediaTree.manifest.files.map(file => file.path));
 
-      if (mediaRef) {
-        const media = parseGalleryMediaManifest(JSON.parse(sourceStore.read(mediaRef.sha256, mediaRef.size).toString()));
+      if (entry.id.startsWith('v') && mediaInventory.has(mediaPath)) {
+        const media = parseGalleryMediaManifest(JSON.parse(readFileSync(join(mediaTree.root, mediaPath), 'utf8')));
         const entries =
           media?.entries.filter(row => row.sourceSha === entry.sourceSha && row.packageVersion === entry.packageVersion) ?? [];
-        const mediaFiles = new Set(
-          entries.flatMap(row => (row.video ? [row.poster, row.video] : [row.poster])).map(path => `site/public/${path}`),
-        );
+        const mediaFiles = new Set(entries.flatMap(row => (row.video ? [row.poster, row.video] : [row.poster])));
 
         for (const path of mediaFiles) {
-          const ref = manifest.resources.find(file => file.path === path && file.kind === 'media');
-
-          if (!ref) {
-            throw new Error(`Missing archived capture: ${path}`);
+          if (!mediaInventory.has(path)) {
+            throw new Error(`Missing verified archive capture: ${path}`);
           }
 
-          store.put(sourceStore.read(ref.sha256, ref.size));
-          resources.push(ref);
+          resources.push(store.resource(`site/public/${path}`, 'media', readFileSync(join(mediaTree.root, path))));
         }
 
-        resources.push(store.resource(mediaPath, 'media', jsonBytes({ schemaVersion: 1, entries })));
+        resources.push(store.resource(`site/public/${mediaPath}`, 'media', jsonBytes({ schemaVersion: 1, entries })));
       }
 
       if (entry.id.startsWith('v')) {

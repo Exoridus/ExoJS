@@ -12,6 +12,7 @@ import {
   findCrossChannelReferences,
   parseChannelsDocument,
 } from '../../scripts/pages/compose-site';
+import { writeLegacyChannelRoutes, writeLocaleRedirects } from '../../scripts/pages/legacy-routes';
 import {
   createSiteBuildManifest,
   hashTreeFiles,
@@ -228,6 +229,41 @@ describe('composeSite size budget (W12)', () => {
 });
 
 describe('extractComposedChannel', () => {
+  it('recovers the exact legacy Stable tree with only verified extra canonical redirects', () => {
+    const stableDir = buildChannel('stable', 'a', {
+      ...stableFiles,
+      'en/playground/index.html': 'legacy Playground',
+    });
+    const out = join(work, 'legacy-stable');
+    expect(compose(out, stableDir, null).problems).toEqual([]);
+    writeLegacyChannelRoutes(out, hashTreeFiles(stableDir), '/ExoJS/');
+
+    const route = join(out, 'playground/index.html');
+    expect(readFileSync(route, 'utf8')).toContain('location.replace("/ExoJS/en/playground/"+location.search+location.hash)');
+    const back = join(work, 'legacy-stable-back');
+    extractComposedChannel(out, '', back);
+    expect(hashTreeFiles(back)).toEqual(hashTreeFiles(stableDir));
+
+    writeFileSync(route, '<script>location.replace("https://example.test/")</script>');
+    expect(() => extractComposedChannel(out, '', join(work, 'rejected-redirect'))).toThrow('unexpected file playground/index.html');
+  });
+
+  it('redirects old locale bookmarks to existing canonical pages in the same channel', () => {
+    const root = join(work, 'canonical-next');
+    mkdirSync(join(root, 'playground/examples/showcase/orb-dodge'), { recursive: true });
+    writeFileSync(join(root, 'index.html'), 'home');
+    writeFileSync(join(root, 'playground/examples/showcase/orb-dodge/index.html'), 'example');
+    writeLocaleRedirects(root, '/ExoJS/next/');
+
+    for (const locale of ['en', 'de']) {
+      expect(readFileSync(join(root, locale, 'playground/examples/showcase/orb-dodge/index.html'), 'utf8')).toContain(
+        'location.replace("/ExoJS/next/playground/examples/showcase/orb-dodge/"+location.search+location.hash)',
+      );
+    }
+
+    expect(existsSync(join(root, 'en/playground/examples/showcase/unknown/index.html'))).toBe(false);
+  });
+
   it('recovers each channel from a composed snapshot with its hash intact', () => {
     const stableDir = buildChannel('stable', 'a', stableFiles);
     const nextDir = buildChannel('next', '1', nextFiles);

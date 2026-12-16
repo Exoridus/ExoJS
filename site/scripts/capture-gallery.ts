@@ -48,6 +48,7 @@ const { values } = parseArgs({
   options: {
     'base-url': { type: 'string', default: 'http://127.0.0.1:4321/ExoJS/' },
     'built-site': { type: 'string' },
+    'source-root': { type: 'string' },
     version: { type: 'string', default: 'current' },
     only: { type: 'string' },
     recipe: { type: 'string' },
@@ -130,24 +131,33 @@ if (values['browser-args-file']) {
   extraArgs = [...parsed, ...extraArgs];
 }
 
-const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
-const packageVersion = (JSON.parse(await readFile(join(repoRoot, 'package.json'), 'utf8')) as { version: string }).version;
-const runtimeFingerprint = getGalleryRuntimeFingerprint(repoRoot);
 const builtSite = values['built-site'] ? resolve(values['built-site']) : null;
+const sourceRoot = values['source-root'] ? resolve(values['source-root']) : repoRoot;
+
+if (values['source-root'] && !builtSite) {
+  throw new Error('--source-root requires a verified --built-site.');
+}
+
+const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: sourceRoot, encoding: 'utf8' }).trim();
+const packageVersion = (JSON.parse(await readFile(join(sourceRoot, 'package.json'), 'utf8')) as { version: string }).version;
+const runtimeFingerprint = getGalleryRuntimeFingerprint(sourceRoot);
 const siteManifest = builtSite ? readSiteBuildManifest(builtSite) : null;
 
 if (builtSite && siteManifest) {
   if (values.serve || values['run-before-capture'] || version !== 'current') {
     throw new Error('--built-site captures the current built examples directly.');
   }
+
   const problems = verifySiteTree(builtSite, siteManifest);
+
   if (siteManifest.sourceSha !== sourceSha || siteManifest.packageVersion !== packageVersion || problems.length) {
     throw new Error(`The built site must verify against the current checkout: ${problems.join(', ')}`);
   }
 }
 
 const builtMedia = builtSite && join(builtSite, 'playground-media');
-const output = resolve(values.out ?? builtMedia ?? join(repoRoot, 'site/public/playground-media'));
+const staging = builtMedia && !values.out ? await mkdtemp(join(dirname(builtSite!), '.gallery-')) : null;
+const output = resolve(values.out ?? (staging && join(staging, 'media')) ?? join(repoRoot, 'site/public/playground-media'));
 const evidence = resolve(values['evidence-dir']!);
 await mkdir(output, { recursive: true });
 await mkdir(evidence, { recursive: true });
@@ -159,7 +169,7 @@ if (!manifest) {
   throw new Error('The existing media manifest is invalid. Repair it before capturing more assets.');
 }
 
-const viewport = { width: 1440, height: 1000 };
+const viewport = builtSite ? { width: 640, height: 360 } : { width: 1440, height: 1000 };
 const successes: GalleryMedia[] = [];
 const failures: Array<{ path: string; message: string; pageErrors: string[] }> = [];
 let stopServer: (() => Promise<void>) | undefined;
@@ -198,6 +208,7 @@ const browser = await chromium
 
 const waitForRuntime = async (page: Page): Promise<Frame> => {
   let frame: Frame | null | undefined = page.mainFrame();
+
   if (builtSite) {
     await page.waitForFunction(() => (window as CaptureWindow).captureReady, null, { polling: 50, timeout: timeoutMs });
   } else {
@@ -273,10 +284,12 @@ try {
 
     try {
       const url = new URL(builtSite ? 'preview.html?source-key=exo-capture' : 'playground/', base);
+
       if (!builtSite) {
         url.searchParams.set('version', version);
         url.searchParams.set('example', recipe.path.replace(/\.js$/, ''));
       }
+
       const response = await page.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: timeoutMs });
 
       if (!response?.ok()) {
@@ -311,7 +324,10 @@ try {
         };
       });
 
-      if (!isSameCaptureExample(recipe.path, actual.path) || actual.version !== (version === 'current' ? packageVersion : version)) {
+      if (
+        (!builtSite && !isSameCaptureExample(recipe.path, actual.path)) ||
+        actual.version !== (version === 'current' ? packageVersion : version)
+      ) {
         throw new Error(`The loaded runtime does not match the requested example/version: ${JSON.stringify(actual)}.`);
       }
 
@@ -327,12 +343,15 @@ try {
         }
 
         if (!sourceSha.startsWith(revision)) {
-          const built = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { encoding: 'utf8', cwd: repoRoot }).trim();
-          assertPromotableTree(repoRoot, built, sourceSha, true);
+          const built = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], {
+            encoding: 'utf8',
+            cwd: sourceRoot,
+          }).trim();
+          assertPromotableTree(sourceRoot, built, sourceSha, true);
         }
 
         const sourceResponse = await context.request.get(new URL(`examples/${recipe.path.replace(/\.js$/, '.ts')}`, base).toString());
-        const source = await readFile(join(repoRoot, 'examples', recipe.path.replace(/\.js$/, '.ts')), 'utf8');
+        const source = await readFile(join(sourceRoot, 'examples', recipe.path.replace(/\.js$/, '.ts')), 'utf8');
 
         if (!sourceResponse.ok() || !isSameCaptureSource(source, await sourceResponse.text())) {
           throw new Error('The served example source differs from this checkout. Sync examples and restart the site before capturing.');
@@ -526,10 +545,28 @@ try {
   );
 }
 
-console.log(`[gallery-capture] Published ${successes.length}/${recipes.length} selected previews to ${manifestPath}.`);
+console.log(`[gallery-capture] Captured ${successes.length}/${recipes.length} selected previews.`);
 
 if (failures.length > 0) {
+  if (staging) {
+    await rm(staging, { recursive: true, force: true });
+  }
+
   process.exitCode = 1;
-} else if (builtSite && siteManifest && output === builtMedia) {
-  await writeFile(join(builtSite, SITE_BUILD_FILE), serializeSiteBuildManifest(createSiteBuildManifest(builtSite, siteManifest)));
+} else if (builtSite && siteManifest && builtMedia && staging) {
+  const previous = join(staging, 'previous');
+  await rename(builtMedia, previous);
+
+  try {
+    await rename(output, builtMedia);
+    await writeFile(join(staging, SITE_BUILD_FILE), serializeSiteBuildManifest(createSiteBuildManifest(builtSite, siteManifest)));
+    await rename(join(staging, SITE_BUILD_FILE), join(builtSite, SITE_BUILD_FILE));
+  } catch (error) {
+    await rename(builtMedia, output).catch(() => undefined);
+    await rename(previous, builtMedia);
+
+    throw error;
+  }
+
+  await rm(staging, { recursive: true, force: true });
 }
