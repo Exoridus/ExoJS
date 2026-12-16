@@ -1,5 +1,5 @@
 import { Application, BitmapText, type BmFont, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class BitmapTextBasicScene extends Scene {
   private font!: BmFont;
@@ -11,7 +11,7 @@ class BitmapTextBasicScene extends Scene {
 
   override async load(): Promise<void> {
     const app = this.app;
-    this.font = await this.loader.load(assets.fontKenneyBlocksFnt);
+    this.font = await this.loader.load(assets.fonts.kenneyBlocks);
 
     const font = this.font;
     const { width, height } = app;

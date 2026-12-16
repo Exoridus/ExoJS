@@ -35,9 +35,15 @@ afterEach(() => {
 describe('same-workflow build artifact', () => {
   it('accepts a complete unchanged artifact, including package outputs', () => {
     const root = fixture();
+    const media = 'packages/exojs-assets/media/images/ship.png';
+    mkdirSync(join(root, 'packages/exojs-assets/media/images'), { recursive: true });
+    writeFileSync(join(root, '.git/info/exclude'), '/packages/exojs-assets/media/\n');
+    writeFileSync(join(root, media), 'asset bytes');
     const recorded = createBuildArtifact(root);
     expect(verifyBuildArtifact(root)).toEqual(recorded);
-    expect(recorded.files.map(file => file.path)).toEqual(['dist/esm/index.js', 'packages/tool/dist/index.js']);
+    expect(recorded.files.map(file => file.path)).toEqual(['dist/esm/index.js', media, 'packages/tool/dist/index.js']);
+    writeFileSync(join(root, media), 'changed asset bytes');
+    expect(() => verifyBuildArtifact(root)).toThrow('inventory or SHA-256 differs');
   });
 
   it('promotes only an unchanged production tree and still verifies its bytes', () => {

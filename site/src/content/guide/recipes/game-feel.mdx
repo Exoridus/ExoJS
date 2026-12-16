@@ -13,7 +13,7 @@ Game feel is the layer of feedback that makes actions feel tangible: a flash whe
 
 ## Damage flash
 
-Bind Space to test the same effect that a damage callback would start. In this scene `load()` first awaits the `spaceBossRed` texture from `@codexo/exojs-demo-assets`. The hit flashes the sprite red for a fraction of a second and tweens back to normal. For a single drawable this is a tint, not a filter:
+Bind Space to test the same effect that a damage callback would start. In this scene `load()` first awaits the `spaceBossRed` texture from `@codexo/exojs-assets`. The hit flashes the sprite red for a fraction of a second and tweens back to normal. For a single drawable this is a tint, not a filter:
 
 <Callout type="hint" title="A one-drawable flash needs no filter at all">
 `Drawable.tint` multiplies the drawable's own output in the sprite shader — no render target, no extra pass. Reach for `ColorMatrixFilter` when the flash has to cover a whole subtree as one image, or when it is more than a multiply.

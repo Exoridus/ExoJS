@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, Rectangle, Scene, Sprite, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 
 const controls = { shape: choice('Shape', ['Rectangle', 'Circle', 'Ellipse', 'Polygon']) };
@@ -11,7 +11,7 @@ class MasksScene extends Scene {
   private panel!: ReturnType<typeof demoPanel<typeof controls>>;
 
   override async load(): Promise<void> {
-    const hills = new Texture(assets.backgroundPlatformerHills.source);
+    const hills = new Texture(assets.textures.backgroundPlatformerHills.source);
 
     await this.assets.load(hills);
     this.sprite = new Sprite(hills).setAnchor(0.5);

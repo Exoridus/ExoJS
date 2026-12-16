@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Keyboard, Scene, Sprite } from '@codexo/exojs';
 import { DebugOverlay } from '@codexo/exojs/debug';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 const NAMES = ['red', 'green', 'blue'] as const;
@@ -16,7 +16,7 @@ class PointerAndHittestScene extends Scene {
     this.sprites = [];
 
     for (let i = 0; i < 3; i++) {
-      const sprite = new Sprite(assets.ship.source)
+      const sprite = new Sprite(assets.textures.ship.source)
         .setAnchor(0.5)
         .setScale(2.4)
         .setPosition(width / 2 - 45 + i * 45, height / 2);

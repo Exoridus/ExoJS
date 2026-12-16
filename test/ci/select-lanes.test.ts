@@ -592,7 +592,7 @@ describe('CI lane selection — site data gates the unit lane', () => {
 
   it('runtime package code still runs the example catalog', () => {
     expect(decide('packages/exojs-particles/src/ParticleSystem.ts').lanes.exampleSmoke).toBe(true);
-    expect(decide('packages/exojs-demo-assets/package.json').lanes.exampleSmoke).toBe(true);
+    expect(decide('packages/exojs-assets/package.json').lanes.exampleSmoke).toBe(true);
     expect(decide('packages/exojs-bench/src/rendering/adapters/exojs.ts').lanes.exampleSmoke).toBe(true);
   });
 

@@ -58,6 +58,7 @@ export default defineConfig([
       '**/*.min.*',
       'examples/**/*.js',
       'examples/assets/maps/*.tsx',
+      'packages/exojs-assets/src/generated/**',
       // Generated forwarder packages, pinned to their generator by
       // `legacy-shims:check`; no TypeScript program owns them.
       'packages/legacy/**',
@@ -1189,11 +1190,9 @@ export default defineConfig([
       'scripts/**/*.{ts,mts,cts}',
       'scripts/**/*.mjs',
       'packages/create-exo-app/bin/*.js',
-      // The demo-assets generators and archive/copy tooling are Node scripts
-      // that belong to no package TypeScript program (the package tsconfigs
-      // cover src/** only), so typed rules have nothing to serve for them.
-      'packages/exojs-demo-assets/scripts/*.ts',
-      'packages/exojs-demo-assets/bin/*.js',
+      // Asset generators and Vite hooks are Node tooling.
+      'packages/exojs-assets/scripts/*.ts',
+      'packages/exojs-assets/src/vite.ts',
     ],
   }),
 

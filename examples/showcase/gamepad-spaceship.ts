@@ -36,7 +36,7 @@ import {
   Range,
   ScaleOverLifetime,
 } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 
 interface Bullet {
@@ -109,7 +109,7 @@ class GamepadSpaceshipScene extends Scene {
         layer.drawCircle(random.next(-64, width + 64), random.next(-64, height + 64), index === 0 ? 1 : 2);
       }
     });
-    this.hull = new Sprite(this.loader.get(assets.ship)).setAnchor(0.5).setScale(0.75);
+    this.hull = new Sprite(this.loader.get(assets.textures.ship)).setAnchor(0.5).setScale(0.75);
     this.ship.addChild(this.flame);
     this.ship.addChild(this.hull);
     this.ship.addChild(this.muzzle);
@@ -130,7 +130,7 @@ class GamepadSpaceshipScene extends Scene {
 
     this.fx = new Graphics();
 
-    this.particles = new ParticleSystem(this.loader.get(assets.particleSpark), { capacity: 4000 });
+    this.particles = new ParticleSystem(this.loader.get(assets.textures.particleSpark), { capacity: 4000 });
     this.particles.setBlendMode(BlendModes.Additive);
     this.systems.add(this.particles);
     this.burst = new BurstSpawn({

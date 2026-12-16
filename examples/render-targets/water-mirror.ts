@@ -21,7 +21,7 @@ import {
   TextureFormat,
   WrapModes,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const MAP_SIZE = 256;
@@ -76,7 +76,7 @@ class WaterMirrorScene extends Scene {
   override init(): void {
     this.target = this.track(new RenderTexture(this.app.width, this.app.height / 2));
     this.map = this.track(createRippleMap());
-    this.source = new Sprite(this.loader.get(assets.ship)).setAnchor(0.5);
+    this.source = new Sprite(this.loader.get(assets.textures.ship)).setAnchor(0.5);
     this.mirror = new Sprite(this.target).setScale(1, -1);
     this.ripple = this.track(new DisplacementFilter({ map: this.map, scale: 6 }));
     const tint = this.track(new ColorMatrixFilter().tint(new Color(130, 195, 235)));

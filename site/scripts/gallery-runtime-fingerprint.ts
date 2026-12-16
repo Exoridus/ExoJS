@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const RUNTIME_PACKAGES = [
   'exojs-aseprite',
   'exojs-audio-fx',
-  'exojs-demo-assets',
+  'exojs-assets',
   'exojs-ldtk',
   'exojs-lighting',
   'exojs-particles',

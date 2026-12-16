@@ -9,10 +9,10 @@ import {
   ShaderFilter,
   Sprite,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, mountControls, toggle } from '@examples/runtime';
 
-const PRIMARY_RAMP = assets.primaryRamp;
+const PRIMARY_RAMP = assets.textures.primaryRamp;
 
 const glsl = `#version 300 es
 precision mediump float; uniform sampler2D uTexture; in vec2 vUv; out vec4 fragColor;

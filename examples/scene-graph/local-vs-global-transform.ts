@@ -1,5 +1,5 @@
 import { Application, Color, Container, FixedResolutionCanvasSizing, Scene, type Seconds, Sprite, Text, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class LocalVsGlobalTransformScene extends Scene {
   private parent!: Container;
@@ -11,7 +11,7 @@ class LocalVsGlobalTransformScene extends Scene {
   override init(): void {
     const app = this.app;
     const { width, height } = app;
-    const texture = new Texture(assets.ship.source);
+    const texture = new Texture(assets.textures.ship.source);
 
     this.parent = new Container().setPosition(width / 4, height / 2);
     this.localSprite = new Sprite(texture)

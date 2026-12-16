@@ -11,7 +11,7 @@ import {
   View,
   type Voice,
 } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 // #region guide:cinematic-scene
 const TITLE = 'VOID EMPEROR';
@@ -30,8 +30,8 @@ class CinematicScene extends Scene {
 
   override async load(): Promise<void> {
     [this.bossTexture, this.trackStream] = await Promise.all([
-      this.loader.load(demoAssets.spaceBossRed),
-      this.loader.load(demoAssets.musicLoopA),
+      this.loader.load(assets.textures.spaceBossRed),
+      this.loader.load(assets.music.loopA),
     ]);
   }
 

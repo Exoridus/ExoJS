@@ -21,7 +21,7 @@ import {
   type Tween,
   VectorAction,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const CANVAS_WIDTH = 1280;
@@ -72,8 +72,8 @@ class PlayScene extends Scene {
   private timeText!: Text;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerCharactersImage);
-    this.sheetData = await this.loader.load(assets.platformerCharactersAtlas);
+    await this.loader.load(assets.textures.platformerCharactersImage);
+    this.sheetData = await this.loader.load(assets.atlases.platformerCharacters);
   }
 
   private togglePause(): void {
@@ -115,7 +115,7 @@ class PlayScene extends Scene {
 
     this.world = new Container();
 
-    this.player = new Spritesheet(this.loader.get(assets.platformerCharactersImage), this.sheetData).getFrameSprite(
+    this.player = new Spritesheet(this.loader.get(assets.textures.platformerCharactersImage), this.sheetData).getFrameSprite(
       'character_green_front',
     );
     this.player.setAnchor(0.5).setScale(0.38);

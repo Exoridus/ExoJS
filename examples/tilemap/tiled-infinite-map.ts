@@ -15,7 +15,7 @@ import {
   View,
 } from '@codexo/exojs';
 import { ChunkStreamer, type TileLayer, TileMapNode } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { TiledMap } from '@codexo/exojs-tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
@@ -69,7 +69,7 @@ class TiledInfiniteMapScene extends Scene {
   private legend!: Container;
 
   override async load(): Promise<void> {
-    const source = await this.loader.load({ type: TiledMap, source: assets.driftFieldsMap.source });
+    const source = await this.loader.load({ type: TiledMap, source: assets.tilemaps.driftFieldsMap.source });
 
     if (this.lifecycleSignal.aborted) {
       return;

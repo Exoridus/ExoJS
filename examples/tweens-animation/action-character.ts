@@ -32,7 +32,7 @@ import {
   PhysicsWorld,
 } from '@codexo/exojs/physics';
 import { Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
 // One state machine, two looks. The same parameters, transitions and gameplay
@@ -515,8 +515,8 @@ class ActionCharacterScene extends Scene {
 
   override async load(): Promise<void> {
     const [texture, data] = await Promise.all([
-      this.loader.load(assets.platformerCharactersImage),
-      this.loader.load(assets.platformerCharactersAtlas),
+      this.loader.load(assets.textures.platformerCharactersImage),
+      this.loader.load(assets.atlases.platformerCharacters),
     ]);
 
     this.sheet = new Spritesheet(texture, data);

@@ -752,28 +752,28 @@ interface CatalogEntry {
 }
 
 const readCatalog = (): CatalogEntry[] => {
-  const catalog = JSON.parse(readFileSync(resolve(repoRoot, 'packages', 'exojs-demo-assets', 'manifest.json'), 'utf8')) as {
-    entries: Array<CatalogEntry & { profile: string }>;
+  const catalog = JSON.parse(readFileSync(resolve(repoRoot, 'packages', 'exojs-assets', 'manifest.json'), 'utf8')) as {
+    entries: CatalogEntry[];
   };
 
-  return catalog.entries.filter(entry => entry.profile === 'standard');
+  return catalog.entries;
 };
 
 /** One asset of every preview kind, by the id the browser lists it under. */
 const REPRESENTATIVES = [
-  'ship',
-  'iconPlay',
+  'textures.ship',
+  'textures.iconPlay',
   'platformerCharacters',
   'keyboardMouseInputPrompts',
-  'harborPlazaMap',
-  'isometricLandscape',
-  'harborWorldProject',
-  'soundUiClick',
-  'uiSoundSprite',
-  'musicLofiRhodes',
-  'videoHighFps',
-  'fontKenneyFuture',
-  'fontKenneyBlocksFnt',
+  'tilemaps.harborPlazaMap',
+  'tilemaps.isometricLandscape',
+  'tilemaps.harborWorldProject',
+  'sounds.uiClick',
+  'sounds.uiSoundSprite',
+  'music.lofiRhodes',
+  'videos.highFps',
+  'fonts.kenneyFuture',
+  'fonts.kenneyBlocks',
 ];
 
 const openAssetBrowser = async (browser: Browser, origin: string, base: string): Promise<Session> => {
@@ -801,7 +801,7 @@ const openAssetBrowser = async (browser: Browser, origin: string, base: string):
       ),
     });
   });
-  await page.goto(`${origin}${base}/en/tools/asset-browser/?asset=ship`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${origin}${base}/en/tools/asset-browser/?asset=textures.ship`, { waitUntil: 'domcontentloaded' });
   const frame = await assetFrame(page);
 
   await frame.waitForFunction('globalThis.__assetBrowserApp?.state === "running" && globalThis.__assetBrowserScene.preview');
@@ -967,7 +967,9 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     );
     const total = tabs.reduce((sum, tab) => sum + Number(tab.split(' ').pop()), 0);
     const atlases = catalog.filter(
-      entry => entry.key.endsWith('Atlas') && catalog.some(other => other.key === entry.key.replace(/Atlas$/, 'Image')),
+      entry =>
+        (entry.category === 'atlases' && catalog.some(other => other.category === 'textures' && other.key === `${entry.key}Image`)) ||
+        (entry.category === 'animations' && entry.key === 'cinderAtlas'),
     ).length;
 
     assert(
@@ -1009,7 +1011,8 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
 
       const code = await frame.locator('section[aria-label="Code"] pre').innerText();
 
-      assert(code.includes(`assets.${id}`), `the snippet does not reference assets.${id}: ${code.slice(0, 200)}`);
+      const expected = id.includes('.') ? id : `textures.${id}Image`;
+      assert(code.includes(`assets.${expected}`), `the snippet does not reference assets.${expected}: ${code.slice(0, 200)}`);
       snippets.push(`// ${id}\n${code}`);
       await frame.getByRole('button', { name: 'Close', exact: true }).click();
 
@@ -1064,7 +1067,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   });
 
   await check('asset browser: texture filtering and zoom reach the snippet', async () => {
-    await selectAsset(frame, 'ship');
+    await selectAsset(frame, 'textures.ship');
     await waitFor(
       () => inspectorHeading(frame),
       text => text === 'Ship',
@@ -1163,13 +1166,13 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     try {
       const before = session.console.length;
 
-      await selectAsset(frame, 'videoHighRes');
+      await selectAsset(frame, 'videos.highRes');
       await waitFor(
         () => Promise.resolve(requested),
         value => value,
         'the held high-res video request',
       );
-      await selectAsset(frame, 'ship');
+      await selectAsset(frame, 'textures.ship');
       await waitFor(
         () => inspectorHeading(frame),
         text => text === 'Ship',
@@ -1194,14 +1197,14 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
       await selectAsset(frame, id, { trusted: false });
     }
 
-    await selectAsset(frame, 'ship');
+    await selectAsset(frame, 'textures.ship');
     await waitFor(
       () => inspectorHeading(frame),
       text => text === 'Ship',
       'the final selection',
     );
     await page.waitForTimeout(1500);
-    await selectAsset(frame, 'iconPlay');
+    await selectAsset(frame, 'textures.iconPlay');
     await waitFor(
       async () => (await residentRows(frame)).join(','),
       rows => rows.includes('play.svg'),
@@ -1219,7 +1222,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   });
 
   await check('asset browser: a double press of Play starts one voice and Stop stays harmless', async () => {
-    await selectAsset(frame, 'musicLofiRhodes');
+    await selectAsset(frame, 'music.lofiRhodes');
     await waitFor(
       () => inspectorHeading(frame),
       text => text === 'Lofi rhodes',
@@ -1243,7 +1246,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     const played = session.console.slice(before).filter(message => message.text.startsWith('Playing'));
 
     assert(played.length === 1, `${played.length} voices started`);
-    await selectAsset(frame, 'ship');
+    await selectAsset(frame, 'textures.ship');
   });
 
   await check('asset browser: leaving the tool while a load is in flight raises nothing', async () => {
@@ -1258,7 +1261,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     });
 
     try {
-      await selectAsset(frame, 'videoHighFps');
+      await selectAsset(frame, 'videos.highFps');
       await waitFor(
         () => Promise.resolve(requested),
         value => value,
@@ -1301,7 +1304,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     const lockedFrame = await assetFrame(locked.page);
     const clickPlay = `[...document.querySelectorAll('[aria-label="Preview controls"] button')].find(button => button.textContent === 'Play').click()`;
 
-    await selectAsset(lockedFrame, 'soundUiClick', { trusted: false });
+    await selectAsset(lockedFrame, 'sounds.uiClick', { trusted: false });
     await lockedFrame.getByRole('button', { name: 'Play', exact: true }).waitFor();
     await lockedFrame.evaluate(clickPlay);
     await waitFor(
@@ -1309,7 +1312,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
       text => text.includes('Waiting for the browser to allow audio'),
       'the locked state',
     );
-    await selectAsset(lockedFrame, 'ship', { trusted: false });
+    await selectAsset(lockedFrame, 'textures.ship', { trusted: false });
     await waitFor(
       () => inspectorHeading(lockedFrame),
       text => text === 'Ship',
@@ -1325,7 +1328,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     assert(!locked.console.some(message => message.text.startsWith('Playing')), 'a cancelled start played after the unlock');
 
     // The same path without the switch does start once audio is allowed.
-    await selectAsset(lockedFrame, 'soundUiClick', { trusted: false });
+    await selectAsset(lockedFrame, 'sounds.uiClick', { trusted: false });
     await lockedFrame.getByRole('button', { name: 'Play', exact: true }).waitFor();
     await lockedFrame.evaluate(clickPlay);
     await waitFor(
@@ -3506,7 +3509,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     watchPage(page);
     let broken = true;
-    await page.route('**/vendor/exojs-demo-assets/esm/index.d.ts', async route => {
+    await page.route('**/vendor/exojs-assets/esm/index.d.ts', async route => {
       if (broken) {
         await route.abort('failed');
       } else {

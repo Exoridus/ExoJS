@@ -12,7 +12,7 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 class LowBandCameraShakeScene extends Scene {
@@ -31,10 +31,10 @@ class LowBandCameraShakeScene extends Scene {
     // Music is a non-leaf resource kind (no seamless placeholder), so it
     // is loaded directly through `{ type: 'music', source }` and awaited rather
     // than fetched synchronously via `get()`.
-    this.music = await this.loader.load(assets.musicGlitchMachine);
+    this.music = await this.loader.load(assets.music.glitchMachine);
     this.analyser = new AudioAnalyser({ fftSize: 1024, source: app.audio.music });
     this.view = new View(width / 2, height / 2, width, height);
-    this.sprite = new Sprite(this.loader.get(assets.ship))
+    this.sprite = new Sprite(this.loader.get(assets.textures.ship))
       .setAnchor(0.5)
       .setScale(3)
       .setPosition(width / 2, height / 2);

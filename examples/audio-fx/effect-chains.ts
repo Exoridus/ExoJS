@@ -14,7 +14,7 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser, BitCrusherEffect, ChorusEffect, DistortionEffect, PingPongDelayEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 interface Chain {
@@ -84,8 +84,8 @@ class EffectChainsScene extends Scene {
   private panel!: DemoPanel<{ chain: ChoiceSpec<string>; bypass: ToggleSpec }>;
 
   override async load(): Promise<void> {
-    this.music = await this.loader.load({ type: 'music', source: assets.voiceCongratulations.source });
-    this.impact = this.loader.get(assets.soundImpactLight);
+    this.music = await this.loader.load({ type: 'music', source: assets.sounds.voiceCongratulations.source });
+    this.impact = this.loader.get(assets.sounds.impactLight);
   }
 
   override init(): void {

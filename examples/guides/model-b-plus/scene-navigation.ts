@@ -13,7 +13,7 @@ import {
   Stack,
   Texture,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class MenuScene extends Scene {
   private busy = false;
@@ -64,8 +64,8 @@ class MenuScene extends Scene {
 }
 
 class LevelScene extends Scene {
-  private readonly hero = new Texture(assets.spaceShipBlue.source);
-  private readonly chime = new Sound(assets.soundUiConfirm.source);
+  private readonly hero = new Texture(assets.textures.spaceShipBlue.source);
+  private readonly chime = new Sound(assets.sounds.uiConfirm.source);
   private readonly playEntrySound = (): void => {
     if (!this.lifecycleSignal.aborted) {
       this.audio.play(this.chime, { when: SceneAvailability.Active });

@@ -12,6 +12,7 @@ const job = (name: string): string => workflow.split(`\n  ${name}:\n`)[1]!.split
 describe('CI artifact and environment contract', () => {
   it('creates an identity manifest before uploading dist and verifies it immediately after download', () => {
     expect(job('build').indexOf('build-artifact.ts create')).toBeLessThan(job('build').indexOf('name: dist'));
+    expect(job('build')).toContain('packages/exojs-assets/media/');
     expect(setup.indexOf('build-artifact.ts verify')).toBeGreaterThan(setup.indexOf('actions/download-artifact@'));
     expect(setup).toContain("if: inputs.dist == 'true'");
   });

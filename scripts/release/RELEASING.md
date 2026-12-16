@@ -26,5 +26,5 @@ Configure the GitHub `release` environment for the `main` branch with a required
 In each affected package's npm settings, add a GitHub Actions Trusted Publisher for owner `Exoridus`, repository `ExoJS`, workflow filename `release.yml` and environment `release`. Allow direct `npm publish`. This workflow requires no `npm dist-tag` permission. From an authenticated npm session, use `npm trust list <name>` to verify each relationship. Initial registration for a new npm name is a separate maintainer operation. See the [npm trusted publishing fields](https://docs.npmjs.com/trusted-publishers/).
 
 - Lockstep release: `@codexo/exojs`, `@codexo/exojs-tiled`, `@codexo/exojs-aseprite`, `@codexo/exojs-ldtk`, `@codexo/exojs-react`, `create-exo-app`.
-- Independent releases via `independent_package`: `@codexo/exojs-build`, `@codexo/exojs-cli`, `@codexo/eslint-plugin-exojs`, `@codexo/exojs-demo-assets`.
+- Independent releases via `independent_package`: `@codexo/exojs-build`, `@codexo/exojs-cli`, `@codexo/eslint-plugin-exojs`.
 - Legacy forwarding packages require the same settings only when preparing a release on their supported version line. The package names and roles live in [lockstep-packages.ts](lockstep-packages.ts).

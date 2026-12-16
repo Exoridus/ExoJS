@@ -16,7 +16,7 @@ import {
   Text,
   VectorAction,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, insetAtlasFrame, startExample, toggle } from '@examples/runtime';
 
 const factors = [0.3, 0.6, 1];
@@ -59,13 +59,16 @@ class ParallaxStarfieldScene extends Scene {
 
   override async load(): Promise<void> {
     const backgrounds = new Spritesheet(
-      await this.loader.load(assets.platformerBackgroundsImage),
-      await this.loader.load(assets.platformerBackgroundsAtlas),
+      await this.loader.load(assets.textures.platformerBackgroundsImage),
+      await this.loader.load(assets.atlases.platformerBackgrounds),
     );
-    const tiles = new Spritesheet(await this.loader.load(assets.platformerTilesImage), await this.loader.load(assets.platformerTilesAtlas));
+    const tiles = new Spritesheet(
+      await this.loader.load(assets.textures.platformerTilesImage),
+      await this.loader.load(assets.atlases.platformerTiles),
+    );
     const characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      await this.loader.load(assets.platformerCharactersAtlas),
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      await this.loader.load(assets.atlases.platformerCharacters),
     );
     this.sheets.push(backgrounds, tiles, characters);
   }

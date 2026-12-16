@@ -56,8 +56,8 @@ const roots = (root: string): string[] => {
     }
   }
 
-  if (existsSync(join(root, 'packages/exojs-demo-assets/media'))) {
-    result.push('packages/exojs-demo-assets/media');
+  if (existsSync(join(root, 'packages/exojs-assets/media'))) {
+    result.push('packages/exojs-assets/media');
   }
 
   return result.sort();

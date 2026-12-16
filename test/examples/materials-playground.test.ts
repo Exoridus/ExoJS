@@ -32,7 +32,7 @@ it('compares real bounce and sliding behavior, then resets every body without re
         return node;
       }
     },
-    assets: { physicsWoodBall: {}, physicsMetalBall: {}, physicsStoneBall: {} },
+    assets: { textures: { physicsWoodBall: {}, physicsMetalBall: {}, physicsStoneBall: {} } },
     demoPanel: (options: { actions: { 'Drop again': () => void } }) => {
       reset = options.actions['Drop again'];
 

@@ -11,7 +11,7 @@ import {
   Time,
 } from '@codexo/exojs';
 import { DebugOverlay } from '@codexo/exojs/debug';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 // The HUD counts every frame longer than this budget, paints those rows red,
 // and plots the budget as the guide line halfway up the sparkline.
@@ -19,7 +19,7 @@ const budgets = [Time.seconds(1 / 60), Time.seconds(1 / 30), Time.seconds(1 / 14
 
 class PerformanceOverlayScene extends Scene {
   private sprites!: Array<{ sprite: Sprite; vx: number; vy: number }>;
-  private readonly ship = new Texture(assets.ship.source);
+  private readonly ship = new Texture(assets.textures.ship.source);
   private budgetIndex = 0;
 
   override init(): void {

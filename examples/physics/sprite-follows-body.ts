@@ -17,7 +17,7 @@ import {
 } from '@codexo/exojs';
 import { PhysicsDebugDraw } from '@codexo/exojs/debug';
 import { BoxShape, MouseJoint, type PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
 class SpriteFollowsBodyScene extends Scene {
@@ -43,10 +43,10 @@ class SpriteFollowsBodyScene extends Scene {
   private showColliders = false;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerCharactersImage);
-    await this.loader.load(assets.platformerTilesImage);
-    this.characters = (await this.loader.load(assets.platformerCharactersAtlas)) as SpritesheetData;
-    this.tiles = (await this.loader.load(assets.platformerTilesAtlas)) as SpritesheetData;
+    await this.loader.load(assets.textures.platformerCharactersImage);
+    await this.loader.load(assets.textures.platformerTilesImage);
+    this.characters = (await this.loader.load(assets.atlases.platformerCharacters)) as SpritesheetData;
+    this.tiles = (await this.loader.load(assets.atlases.platformerTiles)) as SpritesheetData;
   }
 
   override init(): void {
@@ -59,8 +59,8 @@ class SpriteFollowsBodyScene extends Scene {
       }),
       { order: SystemOrder.Physics },
     );
-    const tiles = new Spritesheet(this.loader.get(assets.platformerTilesImage), this.tiles);
-    const characters = new Spritesheet(this.loader.get(assets.platformerCharactersImage), this.characters);
+    const tiles = new Spritesheet(this.loader.get(assets.textures.platformerTilesImage), this.tiles);
+    const characters = new Spritesheet(this.loader.get(assets.textures.platformerCharactersImage), this.characters);
     this.sheets.push(tiles, characters);
 
     for (let x = 112; x <= 1200; x += 64) {
