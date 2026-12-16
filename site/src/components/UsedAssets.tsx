@@ -130,7 +130,7 @@ const AssetPreview = ({ asset }: { asset: UsedAsset }): JSX.Element => {
 };
 
 export const UsedAssets = ({ sources }: { sources: readonly string[] | null }): JSX.Element | null => {
-  const [entries, setEntries] = useState<Array<{ key: string; path: string }>>([]);
+  const [entries, setEntries] = useState<Array<{ key: string; category: string; path: string }>>([]);
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const hasSources = Boolean(sources?.length);
@@ -140,13 +140,13 @@ export const UsedAssets = ({ sources }: { sources: readonly string[] | null }): 
     }
 
     const request = new AbortController();
-    void fetch(buildPublicUrl('vendor/exojs-demo-assets/manifest.json'), { signal: request.signal })
+    void fetch(buildPublicUrl('vendor/exojs-assets/manifest.json'), { signal: request.signal })
       .then(async response => {
         if (!response.ok) {
           return;
         }
 
-        const manifest = (await response.json()) as { entries?: Array<{ key: string; path: string }> };
+        const manifest = (await response.json()) as { entries?: Array<{ key: string; category: string; path: string }> };
 
         if (!request.signal.aborted && Array.isArray(manifest.entries)) {
           setEntries(manifest.entries);

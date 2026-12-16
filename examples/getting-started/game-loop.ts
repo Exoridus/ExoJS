@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, type Seconds, Sprite } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class GameLoopScene extends Scene {
   private sprite!: Sprite;
@@ -8,7 +8,7 @@ class GameLoopScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.sprite = new Sprite(this.loader.get(assets.ship));
+    this.sprite = new Sprite(this.loader.get(assets.textures.ship));
     this.sprite.setAnchor(0.5);
     this.sprite.setPosition(width / 2, height / 2);
   }

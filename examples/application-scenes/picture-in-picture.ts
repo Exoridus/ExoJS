@@ -9,7 +9,7 @@ import {
   Sprite,
   View,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class PictureInPictureScene extends Scene {
   private mainView!: View;
@@ -22,7 +22,7 @@ class PictureInPictureScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.sprite = this.track(new Sprite(this.loader.get(assets.ship)));
+    this.sprite = this.track(new Sprite(this.loader.get(assets.textures.ship)));
 
     this.mainView = this.track(new View(0, 0, width, height));
     this.pipView = this.track(new View(0, 0, width * 0.3, height * 0.3)).setViewport(0.68, 0.04, 0.28, 0.28);

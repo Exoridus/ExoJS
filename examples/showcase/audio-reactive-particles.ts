@@ -14,7 +14,7 @@ import {
 } from '@codexo/exojs';
 import { AudioAnalyser, BeatDetector } from '@codexo/exojs/audio-fx';
 import { AlphaFadeOverLifetime, ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 
 const colors = [new Color(255, 120, 140), new Color(120, 220, 255), new Color(130, 255, 170), new Color(255, 220, 120)];
@@ -39,7 +39,7 @@ class AudioReactiveParticlesScene extends Scene {
 
   override async load(): Promise<void> {
     // Music has no placeholder: finish loading before creating scene resources.
-    this.music = await this.loader.load(assets.musicActionSynthRock);
+    this.music = await this.loader.load(assets.music.actionSynthRock);
   }
 
   override init(): void {
@@ -50,7 +50,7 @@ class AudioReactiveParticlesScene extends Scene {
     this.root.addChild(this.idle, this.meters, ...this.labels, this.prompt);
     this.analyser = this.track(new AudioAnalyser({ fftSize: 1024 }));
     this.detector = this.track(new BeatDetector());
-    this.ps = new ParticleSystem(this.loader.get(assets.particleLight), { capacity: 2000 });
+    this.ps = new ParticleSystem(this.loader.get(assets.textures.particleLight), { capacity: 2000 });
     this.ps.blendMode = BlendModes.Additive;
     this.spawn = new RateSpawn({
       rate: this.rate,

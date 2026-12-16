@@ -12,7 +12,7 @@ import {
   WrapModes,
 } from '@codexo/exojs';
 import { AlphaOccluder, type Lighting, LightmapLighting, LineLight, PointLight, SpotLight, SunLight } from '@codexo/exojs/lighting';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, slider, type SliderSpec, toggle, type ToggleSpec } from '@examples/runtime';
 
 // Four light shapes share a scene with selectable Kenney masks and generated cookies.
@@ -116,9 +116,21 @@ class LightCookiesScene extends Scene {
 
     this.world = this.track(new Container());
     this.masks = {
-      window: this.loader.get({ type: 'texture', source: assets.lightCookieWindow.source, textureOptions: { colorSpace: 'none' } }),
-      foliage: this.loader.get({ type: 'texture', source: assets.lightCookieFoliage.source, textureOptions: { colorSpace: 'none' } }),
-      caustics: this.loader.get({ type: 'texture', source: assets.lightCookieCaustics.source, textureOptions: { colorSpace: 'none' } }),
+      window: this.loader.get({
+        type: 'texture',
+        source: assets.textures.lightCookieWindow.source,
+        textureOptions: { colorSpace: 'none' },
+      }),
+      foliage: this.loader.get({
+        type: 'texture',
+        source: assets.textures.lightCookieFoliage.source,
+        textureOptions: { colorSpace: 'none' },
+      }),
+      caustics: this.loader.get({
+        type: 'texture',
+        source: assets.textures.lightCookieCaustics.source,
+        textureOptions: { colorSpace: 'none' },
+      }),
     };
     this.lighting = new LightmapLighting(this.app, { ambient: new Color(16, 18, 28), lightResolution: 1, scene: this });
     this.systems.add(this.lighting);

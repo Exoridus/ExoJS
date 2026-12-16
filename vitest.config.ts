@@ -7,6 +7,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { webdriverio } from '@vitest/browser-webdriverio';
 import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 
+import { assetLibrary } from './packages/exojs-assets/src/vite.ts';
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS, FIREFOX_WEBGL2_PREFS } from './scripts/ci/browser-profiles.ts';
 import { fileProgressReporterPlugin } from './scripts/ci/file-progress-reporter.ts';
 import { emitAllocationRecord, startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
@@ -30,15 +31,13 @@ const aliasConfig = [
   { find: '@codexo/exojs/jsx-runtime', replacement: fileURLToPath(new URL('./src/jsx/runtime.ts', import.meta.url)) },
   { find: '@codexo/exojs/jsx-dev-runtime', replacement: fileURLToPath(new URL('./src/jsx/devRuntime.ts', import.meta.url)) },
   { find: '@codexo/exojs/jsx', replacement: fileURLToPath(new URL('./src/jsx/index.ts', import.meta.url)) },
-  // The demo-assets package is data plus factories; alias it to source like the
-  // other content packages. The subpath must come before the root alias.
   {
-    find: '@codexo/exojs-demo-assets/extended',
-    replacement: fileURLToPath(new URL('./packages/exojs-demo-assets/src/extended.ts', import.meta.url)),
+    find: /^@codexo\/exojs-assets$/,
+    replacement: fileURLToPath(new URL('./packages/exojs-assets/src/index.ts', import.meta.url)),
   },
   {
-    find: '@codexo/exojs-demo-assets',
-    replacement: fileURLToPath(new URL('./packages/exojs-demo-assets/src/index.ts', import.meta.url)),
+    find: /^@codexo\/exojs-assets\/([a-z]+)$/,
+    replacement: `${fileURLToPath(new URL('./packages/exojs-assets/src/generated/', import.meta.url))}$1.ts`,
   },
   // The runtime-module subpaths map to the module sources; the build compiles
   // the same sources into `dist/esm/<subpath>/`, which this lane never builds.
@@ -184,6 +183,7 @@ const sharedViteOptions = {
     // Visual-review captures of the lightmap reference scenes are opt-in, so a
     // normal or CI run records nothing; see CONTRIBUTING, "Visual evidence".
     __EXOJS_CAPTURE_LIGHTMAP_REFERENCES__: JSON.stringify(process.env['EXOJS_CAPTURE_LIGHTMAP_REFERENCES'] === '1'),
+    __EXOJS_LIGHTING_FULL_MOTION__: JSON.stringify(process.env['EXOJS_LIGHTING_FULL_MOTION'] === '1'),
   },
 };
 
@@ -430,8 +430,8 @@ export default defineConfig({
         include: releaseDistTests,
       }),
       createJsdomTestProject({
-        name: 'exojs-demo-assets',
-        include: ['packages/exojs-demo-assets/test/**/*.test.ts'],
+        name: 'exojs-assets',
+        include: ['packages/exojs-assets/test/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-particles',
@@ -638,6 +638,7 @@ export default defineConfig({
 
       // ── browser-webgl-chromium - WebGL2 via Chromium headless ────────────
       {
+        plugins: [assetLibrary()],
         test: {
           name: 'browser-webgl-chromium',
           globals: true,
@@ -722,6 +723,7 @@ export default defineConfig({
         },
         { name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads },
       ].map(project => ({
+        plugins: [assetLibrary()],
         test: {
           ...project,
           globals: true,
@@ -801,7 +803,7 @@ export default defineConfig({
         },
       },
 
-      // The software-adapter Radiance recording has its own supervisor and browser lifetime.
+      // The software-adapter Radiance check has its own supervisor and browser lifetime.
       {
         test: {
           name: 'browser-webgpu-radiance-visual',

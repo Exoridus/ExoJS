@@ -921,7 +921,7 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
   }
 };
 
-/** Reuse the exact Core tarball already qualified by release:prepare. */
+/** Reuse the exact Core tarball already qualified by release prepare. */
 export const preparedCoreTarball = (rootDir: string, manifestPath: string): string => {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
   const version = (JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8')) as { version: string }).version;
@@ -929,7 +929,7 @@ export const preparedCoreTarball = (rootDir: string, manifestPath: string): stri
   const drift = verifyManifestArtifacts(manifest, file => join(dirname(manifestPath), file));
 
   if (manifest.version !== version || manifest.revision !== revision || drift.length > 0) {
-    throw new Error('Prepared consumer artifacts do not match this checkout, version, or recorded hashes. Run release:prepare first.');
+    throw new Error('Prepared consumer artifacts do not match this checkout, version, or recorded hashes. Run release prepare first.');
   }
 
   return join(dirname(manifestPath), manifest.packages.find(pkg => pkg.name === '@codexo/exojs')!.file);

@@ -1,13 +1,16 @@
 // #region guide:font-types
 import { Application, BitmapText, type BmFont, Color, Scene, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class FontTypesScene extends Scene {
   private face!: FontFace;
   private bitmap!: BmFont;
 
   override async load(): Promise<void> {
-    [this.face, this.bitmap] = await Promise.all([this.loader.load(assets.fontKenneyFuture), this.loader.load(assets.fontKenneyBlocksFnt)]);
+    [this.face, this.bitmap] = await Promise.all([
+      this.loader.load(assets.fonts.kenneyFuture),
+      this.loader.load(assets.fonts.kenneyBlocks),
+    ]);
   }
 
   override init(): void {

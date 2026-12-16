@@ -1,12 +1,12 @@
 // #region guide:sprite-animation
 import { AnimatedSprite, Application, Color, Keyboard, Rectangle, Scene, SceneAvailability, Sprite, Text, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class SpriteAnimationScene extends Scene {
   override init(): void {
-    const still = new Sprite(assets.spaceShipBlue.source).setAnchor(0.5).setPosition(250, 220);
+    const still = new Sprite(assets.textures.spaceShipBlue.source).setAnchor(0.5).setPosition(250, 220);
     const frames = [new Rectangle(258, 258, 128, 128), new Rectangle(387, 258, 128, 128)];
-    const animated = new AnimatedSprite(new Texture(assets.platformerCharactersImage.source), {
+    const animated = new AnimatedSprite(new Texture(assets.textures.platformerCharactersImage.source), {
       walk: { frames, fps: 8 },
     })
       .setAnchor(0.5)

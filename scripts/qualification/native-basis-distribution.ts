@@ -276,7 +276,7 @@ try {
     }
   }
 
-  for (const name of ['@codexo/exojs-build', '@codexo/exojs-demo-assets']) {
+  for (const name of ['@codexo/exojs-build', '@codexo/exojs-assets']) {
     checked({ command: 'pnpm', args: ['--filter', name, 'build'], cwd: repository });
   }
 

@@ -13,7 +13,7 @@ import {
   TextureRegion,
 } from '@codexo/exojs';
 import { refreshCell, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet, WangSet } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle, trackPressButtons } from '@examples/runtime';
 
 const TILE = 64;
@@ -67,7 +67,10 @@ class AutoTiledRoomScene extends Scene {
   private selected = { x: 0, y: 0 };
 
   override async load(): Promise<void> {
-    this.sheet = new Spritesheet(await this.loader.load(assets.platformerTilesImage), await this.loader.load(assets.platformerTilesAtlas));
+    this.sheet = new Spritesheet(
+      await this.loader.load(assets.textures.platformerTilesImage),
+      await this.loader.load(assets.atlases.platformerTiles),
+    );
     this.tileset = new TileSet({
       name: 'stone-room',
       tileWidth: TILE,

@@ -14,7 +14,7 @@ const sourceExamplesDir = path.resolve(repositoryRoot, 'examples');
 
 const targetExamplesDir = path.resolve(projectRoot, 'public', 'examples');
 // Earlier syncs served the whole examples/assets tree here. The examples now
-// load their media through @codexo/exojs-demo-assets (vendor/exojs-demo-assets),
+// load their media through @codexo/exojs-assets (vendor/exojs-assets),
 // so a stale copy is removed rather than shipped.
 const staleAssetsDir = path.resolve(projectRoot, 'public', 'assets');
 
@@ -32,7 +32,7 @@ const resetDir = (dirPath: string): void => {
 /**
  * The guide sources under `examples/guides/` are read at build time by
  * `SourceSnippet`, straight from the repository, and the media under
- * `examples/assets/` are the authoring source of the demo-assets package.
+ * `examples/assets/` are the authoring source of the asset library.
  * Nothing loads either over HTTP, so both are left out of the served snapshot.
  */
 const copyExamples = (sourceDir: string, targetDir: string): void => {

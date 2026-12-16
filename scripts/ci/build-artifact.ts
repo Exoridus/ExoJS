@@ -4,7 +4,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Same-workflow build transfer, not a cross-revision build cache. */
+/** Production outputs and the checkout and toolchain that built them. */
 export interface BuildArtifact {
   schemaVersion: 1;
   revision: string;
@@ -56,8 +56,8 @@ const roots = (root: string): string[] => {
     }
   }
 
-  if (existsSync(join(root, 'packages/exojs-demo-assets/media'))) {
-    result.push('packages/exojs-demo-assets/media');
+  if (existsSync(join(root, 'packages/exojs-assets/media'))) {
+    result.push('packages/exojs-assets/media');
   }
 
   return result.sort();
@@ -105,15 +105,41 @@ export const createBuildArtifact = (root: string): BuildArtifact => {
   return artifact;
 };
 
-/** Reject stale, partial, substituted or differently built outputs before a consumer runs. */
-export const verifyBuildArtifact = (root: string): BuildArtifact => {
+const RELEASE_RESULT = 'packages/exojs-bench/results/release.json';
+
+/** A different release revision may carry reviewed measurement data or share the identical tree. */
+export const assertPromotableTree = (root: string, from: string, to: string, allowDocumentation = false): void => {
+  if (!/^[a-f0-9]{40}$/.test(from) || !/^[a-f0-9]{40}$/.test(to)) {
+    throw new Error('Artifact promotion requires exact Git commits.');
+  }
+
+  const paths = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', from, to], { cwd: root, encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean);
+  const productionChanges = paths.filter(path => path !== RELEASE_RESULT && !(allowDocumentation && /\.mdx?$/.test(path)));
+
+  if (productionChanges.length > 0) {
+    throw new Error(`Production inputs changed since qualification: ${productionChanges.slice(0, 10).join(', ')}`);
+  }
+};
+
+/** Reject stale, partial or substituted outputs before a consumer runs. */
+export const verifyBuildArtifact = (root: string, from?: string): BuildArtifact => {
   const value = JSON.parse(readFileSync(join(root, BUILD_ARTIFACT_PATH), 'utf8')) as BuildArtifact;
 
   if (value.schemaVersion !== 1 || !Array.isArray(value.roots) || !Array.isArray(value.files)) {
     throw new Error('Unsupported or malformed build artifact manifest.');
   }
 
-  for (const [key, expected] of Object.entries(identity(root))) {
+  const expectedIdentity = identity(root);
+
+  if (from !== undefined) {
+    assertPromotableTree(root, from, expectedIdentity.revision, true);
+    expectedIdentity.revision = from;
+    expectedIdentity.tree = git(root, 'rev-parse', `${from}^{tree}`);
+  }
+
+  for (const [key, expected] of Object.entries(expectedIdentity)) {
     if (value[key as keyof BuildArtifact] !== expected) {
       throw new Error(`Build artifact ${key} differs from this checkout/environment. Rebuild; do not reuse this artifact.`);
     }
@@ -139,11 +165,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const command = process.argv[2];
 
-    if (!['create', 'verify'].includes(command) || process.argv.length !== 3) {
-      throw new Error('Usage: node scripts/ci/build-artifact.ts <create|verify>');
+    if (!['create', 'verify'].includes(command) || (process.argv.length !== 3 && !(command === 'verify' && process.argv.length === 4))) {
+      throw new Error('Usage: node scripts/ci/build-artifact.ts <create|verify [qualified-sha]>');
     }
 
-    const result = command === 'create' ? createBuildArtifact(resolve('.')) : verifyBuildArtifact(resolve('.'));
+    const result = command === 'create' ? createBuildArtifact(resolve('.')) : verifyBuildArtifact(resolve('.'), process.argv[3]);
     console.log(
       `Build artifact ${command}: ${result.revision}, ${result.files.length} files, ${result.files.reduce((sum, file) => sum + file.bytes, 0)} bytes.`,
     );

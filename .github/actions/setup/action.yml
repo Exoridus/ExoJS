@@ -14,6 +14,9 @@ inputs:
   dist:
     description: Download the dist artifact the build job uploaded
     default: 'false'
+  tooling:
+    description: Build workspace tooling when the job does not build or consume dist
+    default: 'true'
 
 runs:
   using: composite
@@ -28,16 +31,23 @@ runs:
     - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
       with:
         node-version-file: .nvmrc
-        check-latest: true
         cache: pnpm
         cache-dependency-path: pnpm-lock.yaml
 
     - shell: bash
-      run: pnpm bootstrap
+      run: bash scripts/ci/retry-setup.sh pnpm install --frozen-lockfile --ignore-scripts
 
-    - if: inputs.apt != ''
+    - if: inputs.tooling == 'true' && inputs.dist != 'true'
       shell: bash
-      run: sudo apt-get update && sudo apt-get install -y ${{ inputs.apt }}
+      run: pnpm build:tooling
+
+    - if: runner.os == 'Linux' && (inputs.apt != '' || inputs.browser != '')
+      shell: bash
+      env:
+        APT_PACKAGES: ${{ inputs.apt }}
+        BROWSER: ${{ inputs.browser }}
+        EXOJS_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+      run: bash scripts/ci/install-ubuntu-deps.sh "$APT_PACKAGES" "$BROWSER"
 
     - if: inputs.browser != ''
       id: playwright-version
@@ -55,7 +65,9 @@ runs:
 
     - if: inputs.browser != ''
       shell: bash
-      run: pnpm exec playwright install --with-deps ${{ inputs.browser }}
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: bash scripts/ci/retry-setup.sh pnpm exec playwright install "$BROWSER"
 
     - if: inputs.naga == 'true'
       id: naga-cache

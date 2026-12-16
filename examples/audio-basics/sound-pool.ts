@@ -10,7 +10,7 @@ import {
   type Sound,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 const POOL_SIZE = 12;
 const FIRE_INTERVAL = 0.04;
@@ -43,7 +43,7 @@ class SoundPoolScene extends Scene {
 
     // impactHeavy is long enough (~0.5 s) that rapid fire actually overlaps -
     // a short click ends before the next shot and the pool never fills.
-    this.sound = this.loader.get(assets.soundImpactHeavy);
+    this.sound = this.loader.get(assets.sounds.impactHeavy);
     this.sound.poolSize = POOL_SIZE;
 
     this.graphics = new Graphics();

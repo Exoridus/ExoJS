@@ -68,7 +68,7 @@ describe.runIf(
   );
 
   test('loads an independently authored Khronos asset through installed ESM and preserves shared ownership', () => {
-    const fixture = new URL('../../packages/exojs-spatial/test/gltf/fixtures/Triangle/', import.meta.url);
+    const fixture = new URL('../../examples/assets/models/', import.meta.url);
     const json = JSON.parse(readFileSync(new URL('Triangle.gltf', fixture), 'utf8')) as { buffers: Array<{ uri: string }> };
     const bytes = readFileSync(new URL(json.buffers[0]!.uri, fixture));
     const runtime = `

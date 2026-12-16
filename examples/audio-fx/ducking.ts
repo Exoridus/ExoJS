@@ -12,7 +12,7 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser, DuckingEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 
 const VOICE_VOLUME = 0.4;
@@ -39,12 +39,12 @@ class DuckingScene extends Scene {
   private voiceRms = 0;
 
   override async load(): Promise<void> {
-    this.music = await this.loader.load(assets.musicCalmPiano);
+    this.music = await this.loader.load(assets.music.calmPiano);
   }
 
   override init(): void {
     const audio = this.app.audio;
-    this.speech = this.loader.get(assets.voiceMissionComplete);
+    this.speech = this.loader.get(assets.sounds.voiceMissionComplete);
     this.voiceBus = new AudioBus('speech-sidechain', { parent: audio.master });
     this.musicBus = new AudioBus('ducked-music', { parent: audio.music });
     audio.registerBus(this.voiceBus).registerBus(this.musicBus);

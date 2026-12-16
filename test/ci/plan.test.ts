@@ -120,7 +120,7 @@ describe('lane table', () => {
   it('packs the shared artifact in the release lane without another production build', () => {
     const release = pullRequest(['scripts/release/prepare.ts']).verify.find(entry => entry.id === 'release');
     expect(release?.dist).toBe(true);
-    expect(release?.run).toContain('pnpm release:prepare --skip-zip');
+    expect(release?.run).toContain('pnpm release prepare --skip-zip');
     expect(release?.run).not.toContain('--build');
   });
   it('has a unique id per lane', () => {
@@ -789,4 +789,13 @@ describe('the external tarball consumer', () => {
     expect(consumerRuns(pullRequest([file]))).toEqual([]);
     expect(consumerRuns(push([file]))).toEqual([]);
   });
+});
+
+it('reuses equivalent next qualification on main while validating versioned results', () => {
+  const options = { eventName: 'push', refName: 'main', changedFiles: ['src/core/Application.ts'], reuseNextQualification: true };
+  const promoted = planCi(options);
+  expect(promoted.gates.map(gate => gate.run)).toEqual(['pnpm verify:bench-results']);
+  expect(promoted).toMatchObject({ build: false, site: false, smoke: false, test: [], verify: [] });
+  expect(planCi({ ...options, refName: 'next' }).build).toBe(true);
+  expect(planCi({ ...options, fullQualification: true }).build).toBe(true);
 });

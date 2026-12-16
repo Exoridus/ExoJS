@@ -8,7 +8,7 @@ ExoJS is a TypeScript-first, pnpm-workspace monorepo. Core (`@codexo/exojs`) liv
 
 ## Changelog: written by the release cut, not by pull requests
 
-`CHANGELOG.md` is not edited in a pull request. Its `## [Unreleased]` section is assembled at the release cut from the squash commits since the last tag: the Conventional Commits type files the entry (`feat` under Added, `fix` and `perf` under Fixed, `refactor` and any `!` under Changed, `docs` under Documentation; `ci`, `build`, `test`, `chore` and `style` stay out), a `!` marks it breaking, and the subject becomes the line, linked to its pull request. The description is not copied in: the changelog is the quick read, the pull request is where the detail lives.
+`CHANGELOG.md` is edited only for release preparation. Its `## [Unreleased]` section is assembled when preparing a release from the squash commits since the last tag: the Conventional Commits type files the entry (`feat` under Added, `fix` and `perf` under Fixed, `refactor` and any `!` under Changed, `docs` under Documentation; `ci`, `build`, `test`, `chore` and `style` stay out), a `!` marks it breaking, and the subject becomes the line, linked to its pull request. The description is not copied in: the changelog is the quick read, the pull request is where the detail lives.
 
 ## Commit subjects, pull request descriptions, and prose
 
@@ -18,7 +18,7 @@ The pull request description is where the detail goes - what changed, why, what 
 
 Prose - pull request descriptions, guides, `docs/`, READMEs, commit bodies where there is one - is written in long lines. Break a line where a paragraph ends or where a break carries meaning, never at a column. A wall of text wrapped at seventy characters reads as a wall of text everywhere it is rendered, and a diff over it shows every reflowed line as a change. Code comments follow the formatter; this rule is about text people read.
 
-Two pull requests that both edited the top of the same section conflicted on every second merge; the `lint:changelog` gate now fails a branch that touches the file. `pnpm release:changelog` previews what the cut would add.
+Two pull requests that both edited the top of the same section conflicted on every second merge; the `lint:changelog` gate reserves those edits for release commits. `pnpm release:changelog` previews the generated entries.
 
 ## One-time clone setup
 
@@ -45,11 +45,9 @@ Optional, but useful in a repo with many short-lived branches — prune remote-t
 git config fetch.prune true
 ```
 
-## Reviewed CI-first batch pushes
+## Validation
 
-The regular pre-push hook runs affected static gates, dependency-selected units and applicable allocation/physics checks. For a resolved source scope, its explicit `--pre-push` mode reports browser, benchmark and smoke lanes deferred to mandatory CI for the pushed commit. Unknown, global, deleted or unresolved inputs retain the broad local contract. A fresh dist remains required when retained gates or units consume it. Manual `pnpm lanes --run` keeps its existing browser and smoke behavior; inspect the hook's selection with `pnpm lanes --pre-push --tests-only --base origin/next`. See [Dependency-aware test selection](scripts/ci/AFFECTED_TESTS.md) for the scope and fallback rules.
-
-For a batch that has been explicitly authorized by the orchestrator and already passed targeted prevalidation, a single CI-first push may omit the local pre-push re-run. This is not permission to skip tests: verify the remote branch and PR head SHA, wait for the complete required GitHub CI and successful `verdict` for that exact head, and require independent review and merge authorization. See [Reviewed CI-first batch pushes](scripts/ci/VALIDATION.md#reviewed-ci-first-batch-pushes) for the complete contract. Never disable Husky globally.
+Use targeted checks locally and the hosted verdict before merging. See [Validation](scripts/ci/VALIDATION.md) for lane selection, browser captures and retries. The [release procedure](scripts/release/RELEASING.md) covers release qualification and publication.
 
 ## Shader tooling
 
@@ -152,15 +150,15 @@ Guide pages (`*.mdx`) are formatted by hand to preserve their JSX and the aligne
 
 ## Examples and assets
 
-Examples load their media through the optional content package `@codexo/exojs-demo-assets`, imported like any other dependency:
+Examples load their media through the workspace content package `@codexo/exojs-assets`, imported like any other dependency:
 
 ```ts
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
-const ship = this.loader.get(assets.ship);
+const ship = this.loader.get(assets.textures.ship);
 ```
 
-Each property is a passive descriptor; reading it fetches nothing, and the scene's loader claims and loads it. There is no injected global, so an example copied out of the Playground runs anywhere the package is installed. The media under `examples/assets/` are the authoring source of that package: `packages/exojs-demo-assets/catalog.json` lists what ships, and its generator derives the typed catalog, the manifest, the notices and the packed `media/` tree. The site serves the package beside the engine (`vendor/exojs-demo-assets/`), not the `examples/assets/` tree. `pnpm examples:generate` regenerates the `.js` sources.
+Each property is a passive descriptor; reading it fetches nothing, and the scene's loader claims and loads it. There is no injected global, and a Playground project export includes the descriptors and selected media it needs. The media under `examples/assets/` are the authoring source of that package: `packages/exojs-assets/catalog.json` lists what ships, and its generator derives the typed catalog, the manifest, the notices and the served `media/` tree. The site serves the package beside the engine (`vendor/exojs-assets/`), not the `examples/assets/` tree. `pnpm examples:generate` regenerates the `.js` sources.
 
 JSON asset data under `examples/assets/` is committed compact, including Tiled maps/tilesets/templates (`.tmj`, `.tsj`, `.tj`, `.world`) and LDtk documents (`.ldtk`, `.ldtkl`). Run `pnpm assets:compact` after exporting or editing these files. `pnpm assets:compact:check` enforces this in the sync gates. Oxfmt ignores the asset directory; do not pretty-print large tile arrays. The example catalog `examples/examples.json` remains ordinary repository metadata.
 

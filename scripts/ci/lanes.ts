@@ -403,11 +403,8 @@ export const LANES: readonly Lane[] = [
     id: 'release',
     stage: 'verify',
     when: 'releaseDryRun',
-    // Packs the build job's dist rather than building it a second time; the
-    // Release workflow and `release:preflight` still run the release build
-    // itself. The projection check reports what the next patch and minor cut
-    // would write and require.
-    run: 'pnpm release:prepare --skip-zip && pnpm release:plan --check',
+    // Verify the exact tarballs from the qualified production tree.
+    run: 'pnpm release prepare --skip-zip',
     dist: true,
     pullRequestOnly: true,
     minimumOutput: 'normal',
@@ -503,6 +500,7 @@ export interface PlanInput {
   fullQualification?: boolean;
   /** Shadow/probe labels request full execution with scenario audits. */
   affectedShadow?: boolean;
+  reuseNextQualification?: boolean;
 }
 
 const COVERAGE_BRANCHES = new Set(['main', 'next']);
@@ -534,11 +532,46 @@ export const selectLanes = (effective: EffectiveLanes, isPullRequest: boolean): 
  * else - an unresolved push diff, `merge_group`, a tag/release or a manual
  * dispatch - validates every area, fail closed.
  */
-export const planCi = ({ eventName, changedFiles, refName, fullQualification = false, affectedShadow = false }: PlanInput): CiPlan => {
+export const planCi = ({
+  eventName,
+  changedFiles,
+  refName,
+  fullQualification = false,
+  affectedShadow = false,
+  reuseNextQualification = false,
+}: PlanInput): CiPlan => {
   const isPullRequest = eventName === 'pull_request';
   const isSelectivePush = eventName === 'push' && changedFiles.length > 0;
   const areas =
     !fullQualification && ((isPullRequest && changedFiles.length > 0) || isSelectivePush) ? selectAreas(changedFiles) : ALL_AREAS;
+
+  if (reuseNextQualification && eventName === 'push' && refName === 'main' && !fullQualification) {
+    return {
+      areas,
+      gates: [
+        {
+          ...toEntry(
+            LANES.find(lane => lane.id === 'lint')!,
+            false,
+            '',
+          ),
+          id: 'release-data',
+          run: 'pnpm verify:bench-results',
+        },
+      ],
+      test: [],
+      verify: [],
+      build: false,
+      site: false,
+      smoke: false,
+      smokeSample: false,
+      smokeMatrix: [],
+      skipBudget: false,
+      coverage: false,
+      fullQualification: false,
+    };
+  }
+
   const effective = effectiveLanes(areas);
   const coverage = fullQualification || (eventName === 'push' && COVERAGE_BRANCHES.has(refName));
   const affectedMode = isPullRequest && !fullQualification && !coverage ? (affectedShadow ? 'shadow' : 'enforce') : '';
@@ -613,6 +646,7 @@ const main = (): void => {
     refName: process.env['REF_NAME'] ?? '',
     fullQualification: process.env['FULL_QUALIFICATION'] === 'true',
     affectedShadow: process.env['AFFECTED_SHADOW'] === 'true',
+    reuseNextQualification: /^[1-9][0-9]*$/.test(process.env['REUSED_QUALIFICATION'] ?? ''),
   });
 
   const { areas, gates, test, verify, smokeMatrix, ...flags } = plan;
@@ -637,6 +671,7 @@ const main = (): void => {
         '## Validation plan',
         '',
         `Source: \`${process.env['GITHUB_SHA'] ?? 'local'}\`. ${plan.fullQualification ? 'Full qualification explicitly requested.' : 'Conservative changed-input selection; unknown inputs retain full coverage.'}`,
+        ...(process.env['REUSED_QUALIFICATION'] ? [`- Reused qualified next workflow run ${process.env['REUSED_QUALIFICATION']}.`] : []),
         ...reasons.slice(0, 20).map(reason => `- ${escape(reason!)}`),
         '',
         '| Lane | Decision | Selection rule | Local reproduction |',

@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Sprite } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class SpriteBasicsScene extends Scene {
   private ship!: Sprite;
@@ -11,7 +11,7 @@ class SpriteBasicsScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.ship = new Sprite(assets.ship.source);
+    this.ship = new Sprite(assets.textures.ship.source);
     this.ship.setPosition((width / 2) | 0, (height / 2) | 0);
     this.ship.setAnchor(0.5);
     this.ship.setScale(3);

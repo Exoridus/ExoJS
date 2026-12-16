@@ -12,7 +12,7 @@ import {
   Text,
 } from '@codexo/exojs';
 import { ConvolutionEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, type PressButtonTracker, trackPressButtons } from '@examples/runtime';
 
 // Every impulse response in the AK-SROOMS set, shortest tail first. The
@@ -20,36 +20,36 @@ import { choice, type ChoiceSpec, type DemoPanel, demoPanel, type PressButtonTra
 // colours the sound, ~30-150 ms reads as a cupboard or a shaft, and past
 // ~250 ms you start hearing a room you could walk around in.
 const ROOMS = [
-  { file: 'AK-SROOMS_014', ir: assets.impulseRoom014, ms: 1 },
-  { file: 'AK-SROOMS_013', ir: assets.impulseRoom013, ms: 2 },
-  { file: 'AK-SROOMS_023', ir: assets.impulseRoom023, ms: 3 },
-  { file: 'AK-SROOMS_012', ir: assets.impulseRoom012, ms: 6 },
-  { file: 'AK-SROOMS_011', ir: assets.impulseRoom011, ms: 11 },
-  { file: 'AK-SROOMS_022', ir: assets.impulseRoom022, ms: 15 },
-  { file: 'AK-SROOMS_002', ir: assets.impulseRoom002, ms: 20 },
-  { file: 'AK-SROOMS_003', ir: assets.impulseRoom003, ms: 20 },
-  { file: 'AK-SROOMS_010', ir: assets.impulseRoom010, ms: 28 },
-  { file: 'AK-SROOMS_021', ir: assets.impulseRoom021, ms: 33 },
-  { file: 'AK-SROOMS_009', ir: assets.impulseRoom009, ms: 48 },
-  { file: 'AK-SROOMS_019', ir: assets.impulseRoom019, ms: 51 },
-  { file: 'AK-SROOMS_020', ir: assets.impulseRoom020, ms: 95 },
-  { file: 'AK-SROOMS_006', ir: assets.impulseRoom006, ms: 133 },
-  { file: 'AK-SROOMS_018', ir: assets.impulseRoom018, ms: 156 },
-  { file: 'AK-SROOMS_015', ir: assets.impulseRoom015, ms: 235 },
-  { file: 'AK-SROOMS_001', ir: assets.impulseRoom001, ms: 236 },
-  { file: 'AK-SROOMS_024', ir: assets.impulseRoom024, ms: 226 },
-  { file: 'AK-SROOMS_026', ir: assets.impulseRoom026, ms: 226 },
-  { file: 'AK-SROOMS_027', ir: assets.impulseRoom027, ms: 226 },
-  { file: 'AK-SROOMS_025', ir: assets.impulseRoom025, ms: 229 },
-  { file: 'AK-SROOMS_030', ir: assets.impulseRoom030, ms: 267 },
-  { file: 'AK-SROOMS_004', ir: assets.impulseRoom004, ms: 307 },
-  { file: 'AK-SROOMS_005', ir: assets.impulseRoom005, ms: 307 },
-  { file: 'AK-SROOMS_029', ir: assets.impulseRoom029, ms: 308 },
-  { file: 'AK-SROOMS_007', ir: assets.impulseRoom007, ms: 350 },
-  { file: 'AK-SROOMS_008', ir: assets.impulseRoom008, ms: 350 },
-  { file: 'AK-SROOMS_028', ir: assets.impulseRoom028, ms: 353 },
-  { file: 'AK-SROOMS_017', ir: assets.impulseRoom017, ms: 550 },
-  { file: 'AK-SROOMS_016', ir: assets.impulseRoom016, ms: 593 },
+  { file: 'AK-SROOMS_014', ir: assets.sounds.impulseRoom014, ms: 1 },
+  { file: 'AK-SROOMS_013', ir: assets.sounds.impulseRoom013, ms: 2 },
+  { file: 'AK-SROOMS_023', ir: assets.sounds.impulseRoom023, ms: 3 },
+  { file: 'AK-SROOMS_012', ir: assets.sounds.impulseRoom012, ms: 6 },
+  { file: 'AK-SROOMS_011', ir: assets.sounds.impulseRoom011, ms: 11 },
+  { file: 'AK-SROOMS_022', ir: assets.sounds.impulseRoom022, ms: 15 },
+  { file: 'AK-SROOMS_002', ir: assets.sounds.impulseRoom002, ms: 20 },
+  { file: 'AK-SROOMS_003', ir: assets.sounds.impulseRoom003, ms: 20 },
+  { file: 'AK-SROOMS_010', ir: assets.sounds.impulseRoom010, ms: 28 },
+  { file: 'AK-SROOMS_021', ir: assets.sounds.impulseRoom021, ms: 33 },
+  { file: 'AK-SROOMS_009', ir: assets.sounds.impulseRoom009, ms: 48 },
+  { file: 'AK-SROOMS_019', ir: assets.sounds.impulseRoom019, ms: 51 },
+  { file: 'AK-SROOMS_020', ir: assets.sounds.impulseRoom020, ms: 95 },
+  { file: 'AK-SROOMS_006', ir: assets.sounds.impulseRoom006, ms: 133 },
+  { file: 'AK-SROOMS_018', ir: assets.sounds.impulseRoom018, ms: 156 },
+  { file: 'AK-SROOMS_015', ir: assets.sounds.impulseRoom015, ms: 235 },
+  { file: 'AK-SROOMS_001', ir: assets.sounds.impulseRoom001, ms: 236 },
+  { file: 'AK-SROOMS_024', ir: assets.sounds.impulseRoom024, ms: 226 },
+  { file: 'AK-SROOMS_026', ir: assets.sounds.impulseRoom026, ms: 226 },
+  { file: 'AK-SROOMS_027', ir: assets.sounds.impulseRoom027, ms: 226 },
+  { file: 'AK-SROOMS_025', ir: assets.sounds.impulseRoom025, ms: 229 },
+  { file: 'AK-SROOMS_030', ir: assets.sounds.impulseRoom030, ms: 267 },
+  { file: 'AK-SROOMS_004', ir: assets.sounds.impulseRoom004, ms: 307 },
+  { file: 'AK-SROOMS_005', ir: assets.sounds.impulseRoom005, ms: 307 },
+  { file: 'AK-SROOMS_029', ir: assets.sounds.impulseRoom029, ms: 308 },
+  { file: 'AK-SROOMS_007', ir: assets.sounds.impulseRoom007, ms: 350 },
+  { file: 'AK-SROOMS_008', ir: assets.sounds.impulseRoom008, ms: 350 },
+  { file: 'AK-SROOMS_028', ir: assets.sounds.impulseRoom028, ms: 353 },
+  { file: 'AK-SROOMS_017', ir: assets.sounds.impulseRoom017, ms: 550 },
+  { file: 'AK-SROOMS_016', ir: assets.sounds.impulseRoom016, ms: 593 },
 ] as const;
 
 const ROOM_LABELS = ROOMS.map(room => `${room.ms} ms (IR ${room.file.slice(-3)})`);
@@ -83,10 +83,10 @@ const character = (ms: number): string => {
 // stereo position matches where it visually sits - the same left/right
 // spread the ear hears back through the room.
 const MATERIALS = [
-  { sound: assets.soundImpactBellHeavy, label: 'Bell', color: new Color(210, 180, 100) },
-  { sound: assets.soundImpactWoodHeavy, label: 'Wood', color: new Color(160, 120, 80) },
-  { sound: assets.soundImpactGlassHeavy, label: 'Glass', color: new Color(130, 210, 230) },
-  { sound: assets.soundImpactMetalHeavy, label: 'Metal', color: new Color(160, 180, 200) },
+  { sound: assets.sounds.impactBellHeavy, label: 'Bell', color: new Color(210, 180, 100) },
+  { sound: assets.sounds.impactWoodHeavy, label: 'Wood', color: new Color(160, 120, 80) },
+  { sound: assets.sounds.impactGlassHeavy, label: 'Glass', color: new Color(130, 210, 230) },
+  { sound: assets.sounds.impactMetalHeavy, label: 'Metal', color: new Color(160, 180, 200) },
 ] as const;
 
 const REF_DISTANCE = 60;

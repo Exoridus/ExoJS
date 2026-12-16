@@ -185,7 +185,7 @@ for (const example of examples) {
       '@codexo/exojs/spatial/animation': join(spatial, `animation/index${extension}`),
       '@codexo/exojs/spatial/lighting': join(spatial, `lighting/index${extension}`),
       '@codexo/exojs/vfx': join(root, values.source ? 'packages/exojs-vfx/src/index.ts' : 'dist/esm/vfx/index.js'),
-      '@codexo/exojs-demo-assets': join(root, 'packages/exojs-demo-assets/src/index.ts'),
+      '@codexo/exojs-assets': join(root, 'packages/exojs-assets/src/index.ts'),
       '@examples/runtime': join(root, 'examples/shared/runtime.ts'),
       '@examples/spatial-showcase': join(root, 'examples/shared/spatial-showcase.ts'),
       '@examples/wayfarer-animation': join(root, 'examples/shared/wayfarer-animation.ts'),

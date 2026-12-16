@@ -15,7 +15,7 @@ A cinematic (or cutscene) is a choreographed sequence where the camera moves, di
 
 A cinematic is a scene. Tweens drive its camera pan, title reveal, character entrance, and music fade. Create them through `this.tweens` and play music through `this.audio` so they stop when the scene ends. Keep references to the sequence's own tweens so skip can stop them without interrupting animation elsewhere in the application. `CinematicScene` below implements the visuals; `CutsceneFlowScene` extends it with skip input and a return to gameplay.
 
-Install `@codexo/exojs-demo-assets` for the boss texture and music track used by `load()`. Each tween starts at its own time offset. The boss, camera and music can therefore animate together:
+Use the workspace `@codexo/exojs-assets` library for the boss texture and music track used by `load()`. Each tween starts at its own time offset. The boss, camera and music can therefore animate together:
 
 <SourceSnippet
   source="examples/guides/cinematics/cinematic-scene.ts"

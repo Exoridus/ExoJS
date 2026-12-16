@@ -1,12 +1,12 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, Sprite, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class ResizeScene extends Scene {
   private sprite!: Sprite;
   private info!: Text;
 
   override init(): void {
-    this.sprite = new Sprite(assets.ship.source);
+    this.sprite = new Sprite(assets.textures.ship.source);
     this.sprite.setAnchor(0.5);
 
     this.info = new Text('', { fillColor: Color.white, fontSize: 16 });

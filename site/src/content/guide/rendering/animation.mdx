@@ -22,7 +22,7 @@ The still sprite uses `Sprite(path)`; the animated sprite uses `AnimatedSprite(n
 
 <SourceSnippet source="examples/guides/animation/sprite-animation.ts" region="sprite-animation" language="ts" title="Lazy textures, named clips, mounted canvas, and explicit pause policy" />
 
-Install `@codexo/exojs-demo-assets` alongside Core to run this program. Click or tab to the canvas, then press P to pause and resume. `this.animations.add(..., { when: SceneAvailability.Active })` makes playback follow gameplay pause. The pause toggle uses `Always` so the same binding can resume the scene. All nodes and registrations end with the scene. Use [the character recipe](/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) when clips follow simulated movement.
+Use the workspace `@codexo/exojs-assets` library alongside Core to run this program. Click or tab to the canvas, then press P to pause and resume. `this.animations.add(..., { when: SceneAvailability.Active })` makes playback follow gameplay pause. The pause toggle uses `Always` so the same binding can resume the scene. All nodes and registrations end with the scene. Use [the character recipe](/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) when clips follow simulated movement.
 
 ## Tweens
 

@@ -10,7 +10,7 @@ import {
   Texture,
   View,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 const glsl = `#version 300 es
 precision mediump float;
@@ -60,7 +60,7 @@ class InfiniteGridScene extends Scene {
   private move = { x: 0, y: 0, zoom: 0 };
   private sprite!: Sprite;
   private filter!: ShaderFilter;
-  private readonly grid = new Texture(assets.uvGrid256.source);
+  private readonly grid = new Texture(assets.textures.uvGrid256.source);
 
   override async load(): Promise<void> {
     await this.assets.load(this.grid);

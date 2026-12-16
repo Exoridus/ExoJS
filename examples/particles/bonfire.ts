@@ -24,7 +24,7 @@ import {
   Turbulence,
   VectorRange,
 } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 
 class BonfireScene extends Scene {
@@ -48,9 +48,9 @@ class BonfireScene extends Scene {
   override init(): void {
     const app = this.app;
     const { width, height } = app;
-    const flame = this.loader.get(assets.particleFlame);
-    const smoke = this.loader.get(assets.particleSmoke);
-    const star = this.loader.get(assets.particleStar);
+    const flame = this.loader.get(assets.textures.particleFlame);
+    const smoke = this.loader.get(assets.textures.particleSmoke);
+    const star = this.loader.get(assets.textures.particleStar);
 
     this.fireX = width / 2;
     this.fireY = height * 0.74;
@@ -58,7 +58,7 @@ class BonfireScene extends Scene {
 
     // Firelight on the ground: the soft light texture squashed into an
     // ellipse, so it has no hard edge.
-    this.glow = new Sprite(this.loader.get(assets.particleLight))
+    this.glow = new Sprite(this.loader.get(assets.textures.particleLight))
       .setAnchor(0.5)
       .setBlendMode(BlendModes.Additive)
       .setPosition(this.fireX, this.fireY + 30);

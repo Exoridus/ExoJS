@@ -18,7 +18,7 @@ import { NavigationAgentComponent, type NavigationStatus, TileNavigationSpace, W
 import { CircleShape, KinematicMovementComponent, type PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
 import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapView, TileSet } from '@codexo/exojs/tilemap';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 // Navigation, movement and collision over one tile map, with no package
@@ -141,7 +141,7 @@ class TilemapNavigationScene extends Scene {
   private hud!: ReturnType<typeof mountControls>;
 
   override async load(): Promise<void> {
-    const texture = await this.loader.load(assets.mapPackTilesheet);
+    const texture = await this.loader.load(assets.textures.mapPackTilesheet);
     const tileset = new TileSet({
       name: 'map',
       texture: new TextureRegion(texture, { x: 0, y: 0, width: texture.width, height: texture.height }),

@@ -10,7 +10,7 @@ import {
   Text,
 } from '@codexo/exojs';
 import { BeatDetector } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 class TempoTrackingScene extends Scene {
@@ -33,7 +33,7 @@ class TempoTrackingScene extends Scene {
     const marginX = width * 0.08;
 
     // Music has no seamless adapter - await it explicitly.
-    const track = await this.loader.load(assets.musicDrumLoop);
+    const track = await this.loader.load(assets.music.drumLoop);
     this.music = track;
 
     this.detector = new BeatDetector();

@@ -1,12 +1,12 @@
 import { Scene, Sprite, type Texture } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 // #region guide:hero-scene
 class HeroScene extends Scene {
   private texture!: Texture;
 
   override async load(): Promise<void> {
-    this.texture = await this.assets.load(demoAssets.spaceShipBlue);
+    this.texture = await this.assets.load(assets.textures.spaceShipBlue);
   }
 
   override init(): void {

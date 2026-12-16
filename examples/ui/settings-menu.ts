@@ -17,7 +17,7 @@ import {
   Stack,
   Toggle,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls, siteUITheme, startExample } from '@examples/runtime';
 
 type Theme = 'lime' | 'cyan' | 'violet';
@@ -66,13 +66,13 @@ class SettingsMenuScene extends Scene {
   private damageButton!: Button;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerCharactersImage);
-    this.sheetData = await this.loader.load(assets.platformerCharactersAtlas);
+    await this.loader.load(assets.textures.platformerCharactersImage);
+    this.sheetData = await this.loader.load(assets.atlases.platformerCharacters);
   }
 
   override init(): void {
     this.ui.theme = siteUITheme();
-    this.preview = new Spritesheet(this.loader.get(assets.platformerCharactersImage), this.sheetData).getFrameSprite(
+    this.preview = new Spritesheet(this.loader.get(assets.textures.platformerCharactersImage), this.sheetData).getFrameSprite(
       'character_purple_front',
     );
     this.preview.setAnchor(0.5);

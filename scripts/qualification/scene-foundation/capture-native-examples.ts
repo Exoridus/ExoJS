@@ -466,7 +466,7 @@ try {
           if (
             url.origin !== new URL(base).origin ||
             !url.pathname.startsWith('/ExoJS/next/') ||
-            !/^(?:vendor\/(?:exojs\/esm|exojs-demo-assets)\/|examples\/)/.test(resource)
+            !/^(?:vendor\/(?:exojs\/esm|exojs-assets)\/|examples\/)/.test(resource)
           ) {
             return;
           }
@@ -496,7 +496,7 @@ try {
           await bounded(capture(page, result, caseDirectory), 120000, `${example}/${backend}`);
           await Promise.all(resourceJobs);
           assert(
-            result.resources.some(resource => resource.path.startsWith('vendor/exojs-demo-assets/media/')),
+            result.resources.some(resource => resource.path.startsWith('vendor/exojs-assets/media/')),
             'No native demo asset was observed.',
           );
           assert.equal(result.errors.length, 0, `Native capture errors: ${JSON.stringify(result.errors)}`);

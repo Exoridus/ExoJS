@@ -8,7 +8,7 @@ Use Blender 4.3.2 with its bundled Khronos glTF Blender I/O v4.3.47 exporter. Fr
 
 ```sh
 blender --background --factory-startup --python scripts/spatial-content/generate_character.py
-pnpm --filter @codexo/exojs-demo-assets generate --media
+pnpm --filter @codexo/exojs-assets generate --media
 ```
 
 The first command replaces `examples/assets/models/wayfarer.glb`. The second refreshes the typed demo catalog, hash manifest, notices and copied media. The exported asset is MIT-licensed; its full license and provenance are in `examples/assets/licenses/wayfarer-character.txt`.

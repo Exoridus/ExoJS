@@ -51,16 +51,16 @@
  * not fail the run.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { type Browser, type BrowserContext, chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
+import { serveBuiltSite } from './serve-built-site.ts';
 import { selectSmokeShard } from './smoke-shard.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -159,32 +159,6 @@ const HELD_INPUT: Readonly<Record<string, (frame: Frame) => Promise<number>>> = 
     ]),
 };
 
-const MIME: Record<string, string> = {
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.html': 'text/html; charset=utf-8',
-  '.json': 'application/json',
-  '.map': 'application/json',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.wasm': 'application/wasm',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.txt': 'text/plain',
-  '.xml': 'application/xml',
-  '.csv': 'text/csv',
-};
-
 // Mirrors EditorPreview._isRecoverablePreviewError: backend-unsupported
 // failures are environment limits, not example bugs - they are skipped.
 const RECOVERABLE = [
@@ -265,92 +239,6 @@ const summariseBlank = (diagnostics: BlankDiagnostics): string => {
     `context lost ${lost}x / restored ${restored}x${frame.contextLost === null ? '' : frame.contextLost ? ' (lost at capture)' : ' (live at capture)'}, ` +
     `${diagnostics.requests.length} failed request(s), ${diagnostics.console.length} console warning(s)/error(s)`
   );
-};
-
-interface ServedFile {
-  body: Buffer;
-  type: string;
-}
-
-const startServer = (root: string): Promise<{ port: number; server: Server }> => {
-  // Every playground page pulls the editor shell, Monaco and the vendored
-  // engine typings - upwards of a thousand files - and the run asks for the same
-  // ones again for each example. `dist` cannot change while the run is in
-  // flight, so each file is read once and answered from memory afterwards, and
-  // never with a blocking read: one thread serves every concurrent page, and a
-  // synchronous read stalls all of them for the duration of the slowest one.
-  const files = new Map<string, Promise<ServedFile | null>>();
-
-  const load = async (urlPath: string): Promise<ServedFile | null> => {
-    let filePath = resolve(join(root, urlPath));
-    const stats = await stat(filePath).catch(() => null);
-
-    if (stats?.isDirectory()) {
-      filePath = join(filePath, 'index.html');
-    }
-
-    const body = await readFile(filePath).catch(() => null);
-
-    return body && { body, type: MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream' };
-  };
-
-  const server = createServer((req, res) => {
-    let urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
-
-    // The site is built with a configured `base`, so every URL the emitted
-    // HTML references carries that prefix while `dist` itself is flat.
-    if (urlPath !== SITE_BASE && !urlPath.startsWith(`${SITE_BASE}/`)) {
-      res.writeHead(404);
-      res.end('Outside the site base');
-
-      return;
-    }
-
-    urlPath = urlPath.slice(SITE_BASE.length) || '/';
-
-    if (!resolve(join(root, urlPath)).startsWith(root)) {
-      res.writeHead(403);
-      res.end('Forbidden');
-
-      return;
-    }
-
-    let pending = files.get(urlPath);
-
-    if (!pending) {
-      pending = load(urlPath);
-      files.set(urlPath, pending);
-    }
-
-    pending
-      .then(file => {
-        if (!file) {
-          res.writeHead(404);
-          res.end('Not found');
-
-          return;
-        }
-
-        // Cacheable on purpose, matching what a static host serves: a browser
-        // cache is part of what the shell has to survive, and serving
-        // `no-store` here would hide any regression that only shows up once
-        // responses can be cached.
-        res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=0, must-revalidate' });
-        res.end(file.body);
-      })
-      .catch((error: unknown) => {
-        res.writeHead(500);
-        res.end(error instanceof Error ? error.message : String(error));
-      });
-  });
-
-  return new Promise(resolvePromise => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      const port = typeof address === 'object' && address ? address.port : 0;
-      resolvePromise({ port, server });
-    });
-  });
 };
 
 // Runs in every frame before any page script. Overriding the prototype rather
@@ -1234,7 +1122,7 @@ const main = async (): Promise<void> => {
     .filter(value => Number.isFinite(value) && value > 0)
     .sort((a, b) => a - b);
 
-  const { port, server } = await startServer(distDir);
+  const { port, server } = await serveBuiltSite(distDir, SITE_BASE);
   const baseUrl = `http://127.0.0.1:${port}`;
 
   const launchBrowser = (): Promise<Browser> => {

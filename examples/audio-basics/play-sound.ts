@@ -12,13 +12,13 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const PADS = [
-  { name: 'Coin', asset: assets.soundCoin, key: Keyboard.One },
-  { name: 'Jump', asset: assets.soundJump, key: Keyboard.Two },
-  { name: 'Bell', asset: assets.soundImpactBellHeavy, key: Keyboard.Three },
+  { name: 'Coin', asset: assets.sounds.coin, key: Keyboard.One },
+  { name: 'Jump', asset: assets.sounds.jump, key: Keyboard.Two },
+  { name: 'Bell', asset: assets.sounds.impactBellHeavy, key: Keyboard.Three },
 ];
 
 class PlaySoundScene extends Scene {

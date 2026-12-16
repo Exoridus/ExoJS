@@ -9,7 +9,7 @@ import {
   Sprite,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 const RAMP_SIZE = 256;
 const LUT_SIZE = 17;
@@ -79,7 +79,10 @@ class ColorTransformsScene extends Scene {
   private readonly owned: Array<{ destroy(): void }> = [];
 
   override async load(): Promise<void> {
-    const [ramp, art] = await Promise.all([this.loader.load(assets.primaryRamp), this.loader.load(assets.backgroundForest)]);
+    const [ramp, art] = await Promise.all([
+      this.loader.load(assets.textures.primaryRamp),
+      this.loader.load(assets.textures.backgroundForest),
+    ]);
     const { width, height } = this.app;
 
     // Grading is display-referred: the matrices and both lookups run on encoded

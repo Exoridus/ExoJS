@@ -21,7 +21,7 @@ A dialog system shows text one character at a time, accompanied by a subtle soun
   title="examples/guides/ui-patterns/dialog.ts"
 />
 
-The example loads both the speaker image and click sound from `@codexo/exojs-demo-assets` before constructing the dialog. At 35 ms per character, a slow frame may reveal several letters at once. Updating the text and playing at most one click for that frame avoids a burst of overlapping sounds.
+The example loads both the speaker image and click sound from `@codexo/exojs-assets` before constructing the dialog. At 35 ms per character, a slow frame may reveal several letters at once. Updating the text and playing at most one click for that frame avoids a burst of overlapping sounds.
 
 A click advances to the next line or skips the current reveal to show the full line immediately:
 

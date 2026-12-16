@@ -1,5 +1,5 @@
 import { type Application, Color, Signal, Sound, Text, Texture, Time } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 import type { SceneScope } from '#core/scene/SceneScope';
 
@@ -14,11 +14,11 @@ test('dialog tap completes the visible line immediately and detaches when the sc
   const scope = {
     loader: {
       load: async (descriptor: unknown) => {
-        if (descriptor === demoAssets.spaceBossRed) {
+        if (descriptor === assets.textures.spaceBossRed) {
           return texture;
         }
 
-        if (descriptor === demoAssets.soundUiClick) {
+        if (descriptor === assets.sounds.uiClick) {
           return beep;
         }
 

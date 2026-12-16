@@ -17,7 +17,7 @@ import {
   View,
 } from '@codexo/exojs';
 import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls, startExample } from '@examples/runtime';
 
 class ScreenShakeOnExplosionScene extends Scene {
@@ -38,9 +38,9 @@ class ScreenShakeOnExplosionScene extends Scene {
 
   override async load(): Promise<void> {
     const [texture, data] = await Promise.all([
-      this.loader.load(assets.platformerTilesImage),
-      this.loader.load(assets.platformerTilesAtlas),
-      this.loader.load(assets.particleSpark),
+      this.loader.load(assets.textures.platformerTilesImage),
+      this.loader.load(assets.atlases.platformerTiles),
+      this.loader.load(assets.textures.particleSpark),
     ]);
     const sheet = new Spritesheet(texture, data);
 
@@ -63,7 +63,7 @@ class ScreenShakeOnExplosionScene extends Scene {
 
   override init(): void {
     this.view = this.track(new View(this.app.width / 2, this.app.height / 2, this.app.width, this.app.height));
-    this.ps = new ParticleSystem(this.loader.get(assets.particleSpark), { capacity: 256 });
+    this.ps = new ParticleSystem(this.loader.get(assets.textures.particleSpark), { capacity: 256 });
     this.systems.add(this.ps);
     this.burst = new BurstSpawn({
       schedule: [],

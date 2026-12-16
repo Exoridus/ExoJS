@@ -11,7 +11,7 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser, DelayEffect, ReverbEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
 const PRESETS = {
@@ -45,7 +45,7 @@ class ReverbAndDelayScene extends Scene {
   private rms = 0;
 
   override init(): void {
-    this.sounds = [this.loader.get(assets.soundImpactWood), this.loader.get(assets.voiceMissionComplete)];
+    this.sounds = [this.loader.get(assets.sounds.impactWood), this.loader.get(assets.sounds.voiceMissionComplete)];
     this.bus = new AudioBus('effect-comparison', { parent: this.app.audio.sound });
     this.app.audio.registerBus(this.bus);
     this.reverb = new ReverbEffect({ durationSeconds: 0.2, wet: 0 });

@@ -20,6 +20,7 @@ const REQUIRED_WHEN: Record<string, string | true> = {
   test: 'hasTest',
   'skip-budget': 'skipBudget',
   build: 'build',
+  'import-map': 'build',
   verify: 'hasVerify',
   site: 'site',
   smoke: 'smoke',

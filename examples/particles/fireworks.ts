@@ -30,7 +30,7 @@ import {
   Turbulence,
   VectorRange,
 } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 const random = new Random(2026);
 const autoLaunchInterval = Time.seconds(1.6);
@@ -88,8 +88,8 @@ class FireworksScene extends Scene {
   override init(): void {
     const app = this.app;
     const { width, height } = app;
-    const star = this.loader.get(assets.particleStar);
-    const light = this.loader.get(assets.particleLight);
+    const star = this.loader.get(assets.textures.particleStar);
+    const light = this.loader.get(assets.textures.particleLight);
 
     this.canvasSize = new Size(width, height);
     this.rocketTexture = star;

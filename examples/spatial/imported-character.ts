@@ -22,7 +22,7 @@ import {
 import { createSpatialAnimationController, SpatialAnimationClip } from '@codexo/exojs/spatial/animation';
 import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/spatial/gltf';
 import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 import { wayfarerUpperBody } from '@examples/wayfarer-animation';
@@ -90,7 +90,7 @@ class WayfarerWorkshopScene extends SpatialShowcaseScene {
   private readonly company = new Label('', { fontSize: 12, fillColor: new Color(0xc8d7cb) });
 
   public override async load(): Promise<void> {
-    this.model = await this.loader.load({ type: GltfAssetType, source: demoAssets.spatialWayfarer.source });
+    this.model = await this.loader.load({ type: GltfAssetType, source: assets.models.wayfarer.source });
   }
 
   protected override buildWorld(): void {

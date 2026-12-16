@@ -1,6 +1,6 @@
 import { Application, Color, Container, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, Text } from '@codexo/exojs';
 import { TileMapNode } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { getLdtkIntGridValueAt, LdtkMap } from '@codexo/exojs-ldtk';
 import { choice, demoPanel, toggle } from '@examples/runtime';
 
@@ -20,7 +20,7 @@ import { choice, demoPanel, toggle } from '@examples/runtime';
 //     `TileMapObject` shape a Tiled object layer produces, with entity
 //     fields (`Int`, `String`, ...) carried as `properties`.
 //
-// harbor-world.ldtk (`assets.harborWorldProject`) defines two levels sharing
+// harbor-world.ldtk (`assets.tilemaps.harborWorldProject`) defines two levels sharing
 // one tileset: "Level_Harbor" and "Level_Lighthouse", each with a Ground
 // tile layer, a Walls IntGrid layer (Wall / Water), and an Entities layer.
 
@@ -40,7 +40,7 @@ class LdtkWorldImportScene extends Scene {
   override async load(): Promise<void> {
     // The LDtk adapter resolves tileset paths with `new URL(relPath, source)`,
     // so the world needs an absolute source; the demo catalog's URLs are.
-    this.world = await this.loader.load({ type: LdtkMap, source: assets.harborWorldProject.source });
+    this.world = await this.loader.load({ type: LdtkMap, source: assets.tilemaps.harborWorldProject.source });
 
     this.panel = demoPanel({
       scene: this,
