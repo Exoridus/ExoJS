@@ -184,7 +184,12 @@ it('limits computed keys to their category and ignores loader properties with th
 it.each([
   'import { fixtures } from "@codexo/exojs-assets/fixtures";',
   'const { fixtures } = await import("@codexo/exojs-assets/fixtures");',
+  'const { fixtures } = await import(`@codexo/exojs-assets/fixtures`);',
 ])('selects only fixture media and its dependencies for %s', async source => {
+  const project = fixture();
+  project.files['src/value.ts'] = { kind: 'text', content: source };
+  expect(getProjectPackageDependencies(project)).toContain('@codexo/exojs-assets');
+
   const manifest = JSON.parse(
     readFileSync(new URL('../../packages/exojs-assets/manifest.json', import.meta.url), 'utf8'),
   ) as ContentManifest;

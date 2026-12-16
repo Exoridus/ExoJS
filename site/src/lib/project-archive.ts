@@ -154,8 +154,8 @@ export const getProjectPackageDependencies = (project: PlaygroundProject): strin
   const packages = new Set(['@codexo/exojs']);
 
   for (const { source } of projectTextFiles(project)) {
-    for (const match of source.matchAll(/['"](@codexo\/exojs(?:-[a-z0-9-]+)?)(?:\/[^'"\s]*)?['"]/g)) {
-      packages.add(match[1]);
+    for (const [, , name] of source.matchAll(/(['"`])(@codexo\/exojs(?:-[a-z0-9-]+)?)(?:\/[^'"`\s]*)?\1/g)) {
+      packages.add(name);
     }
 
     if (/['"][^'"\n]+(?:\?(?:worker|worklet)|\.(?:wgsl|glsl|vert|frag))['"]/.test(source)) {
