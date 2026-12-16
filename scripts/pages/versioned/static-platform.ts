@@ -99,16 +99,18 @@ export const composeArchivePlatform = (
 
   if (
     !stableEntry ||
-    stableEntry.sourceSha !== stable.sourceSha ||
     stableEntry.packageVersion !== stable.packageVersion ||
+    (stableEntry.sourceSha !== stable.sourceSha && !historicalTrees.has(stableEntry.id)) ||
     (nextEntry && (!next || nextEntry.sourceSha !== next.sourceSha || nextEntry.packageVersion !== next.packageVersion))
   ) {
     throw new Error('Archive aliases do not match qualified channel identities');
   }
 
-  const guideTrees = new Map<string, { root: string; manifest: SiteBuildManifest }>([
-    [stableEntry.id, { root: composed, manifest: stable }],
-  ]);
+  const guideTrees = new Map<string, { root: string; manifest: SiteBuildManifest }>();
+
+  if (stableEntry.sourceSha === stable.sourceSha) {
+    guideTrees.set(stableEntry.id, { root: composed, manifest: stable });
+  }
 
   if (nextEntry && next) {
     guideTrees.set(nextEntry.id, { root: nextDir, manifest: next });
@@ -162,7 +164,7 @@ export const composeArchivePlatform = (
     const tree = guideTrees.get(entry.id);
 
     if (tree) {
-      const mediaTree = entry.id === stableEntry.id ? { root: composed, manifest: stable } : tree;
+      const mediaTree = entry.id === stableEntry.id && entry.sourceSha === stable.sourceSha ? { root: composed, manifest: stable } : tree;
       const mediaPath = 'playground-media/manifest.json';
       const mediaInventory = new Set(mediaTree.manifest.files.map(file => file.path));
 

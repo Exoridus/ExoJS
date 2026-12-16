@@ -222,7 +222,16 @@ const fontPage = new URL('../media/font.png', import.meta.url);`;
       expect(archive).toContain('Read-only source archive');
       const mismatch = join(work, 'mismatch');
       build(mismatch, 'stable', nextSha);
+      build(join(mismatch, 'next'), 'next', nextSha);
       expect(() => composeArchivePlatform(mismatch, store.root, join(work, 'rejected'))).toThrow('qualified channel identities');
+
+      const historical = join(work, 'historical');
+      build(historical, 'stable', sha);
+      const refreshed = join(work, 'refreshed');
+      composeArchivePlatform(mismatch, store.root, refreshed, new Map([[release.id, historical]]));
+      expect(JSON.parse(readFileSync(join(refreshed, SITE_BUILD_FILE), 'utf8')).sourceSha).toBe(nextSha);
+      const refreshedStore = new ContentStore(join(refreshed, '_versions'));
+      expect(refreshedStore.readRegistry().versions.find(version => version.id === release.id)?.sourceSha).toBe(sha);
       expect(readFileSync(join(output, '_versions/version-content-client.js'), 'utf8')).toContain('./version-content.js');
       expect(() => composeArchivePlatform(composed, store.root, output)).toThrow('empty');
     } finally {
