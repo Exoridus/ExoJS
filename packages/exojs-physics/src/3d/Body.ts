@@ -85,6 +85,7 @@ export class Body extends Hull implements PhysicsBody3D {
   private readonly _q = new Rot();
   private readonly _diagonal = new Vec();
   private readonly _off = new Vec();
+  private readonly _hasOffset;
 
   public constructor(
     private _owner: Owner | null,
@@ -113,11 +114,12 @@ export class Body extends Hull implements PhysicsBody3D {
     this.gravityScale = scalar(o.gravityScale ?? 1, -1e6, 1e6);
     this.linearDamping = scalar(o.linearDamping ?? 0, 0);
     this.angularDamping = scalar(o.angularDamping ?? 0, 0);
+    this.offset.copy(validate(o.offset ?? zero));
+    this._hasOffset = !!(this.offset.x || this.offset.y || this.offset.z);
     this._initialize(o);
   }
 
   private _initialize(o: BodyOptions3D): void {
-    this.offset.copy(validate(o.offset ?? zero));
     this.localRotation.read(o.localRotation ?? identity);
     this.position.copy(validate(o.position ?? zero));
     this.rotation.read(o.rotation ?? identity);
@@ -142,7 +144,8 @@ export class Body extends Hull implements PhysicsBody3D {
   }
 
   public refresh(): void {
-    this.update(this._scratch.rotate(this.offset, this.rotation).add(this.position), this._q.mul(this.rotation, this.localRotation));
+    const position = this._hasOffset ? this._scratch.rotate(this.offset, this.rotation).add(this.position) : this.position;
+    this.update(position, this._q.mul(this.rotation, this.localRotation));
 
     if (!this.invMass) {
       return;
@@ -220,7 +223,13 @@ export class Body extends Hull implements PhysicsBody3D {
       // Translation leaves both the world inverse inertia and support axes unchanged.
       const d = this._scratch.copy(this.linearVelocity).add(this.push).scale(h);
       this.position.add(d);
-      this.colliderPosition.rotate(this.offset, this.rotation).add(this.position);
+
+      if (this._hasOffset) {
+        this.colliderPosition.rotate(this.offset, this.rotation).add(this.position);
+      } else {
+        this.colliderPosition.copy(this.position);
+      }
+
       this.updateBounds();
       this.push.copy(zero);
 

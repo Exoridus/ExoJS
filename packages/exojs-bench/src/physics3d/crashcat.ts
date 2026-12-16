@@ -49,9 +49,17 @@ export const create: Factory = async gravity => {
       return {
         read() {
           const p = body.position,
-            q = body.quaternion;
+            q = body.quaternion,
+            velocity = body.motionProperties.linearVelocity;
 
-          return { x: p[0], y: p[1], z: p[2], extent: extent(shape, q[0], q[1], q[2], q[3]), sleeping: body.sleeping };
+          return {
+            x: p[0],
+            y: p[1],
+            z: p[2],
+            extent: extent(shape, q[0], q[1], q[2], q[3]),
+            speed: Math.hypot(velocity[0], velocity[1], velocity[2]),
+            sleeping: body.sleeping,
+          };
         },
         target(next) {
           C.rigidBody.moveKinematic(body, [next, y, z], [0, 0, 0, 1], dt);
