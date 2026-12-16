@@ -1,0 +1,333 @@
+{
+  "title": "PhysicsDebug3D",
+  "description": "Project solver geometry onto a dedicated Graphics in view texture pixels. The caller owns all three inputs. Attach the overlay above the view with the same presentation transform. Draw at the latest fixed pose (binding alpha 1). Lines are frustum-clipped but deliberately visible through other objects.",
+  "symbol": "PhysicsDebug3D",
+  "kind": "class",
+  "subsystem": "physics",
+  "importPath": "@codexo/exojs/physics/3d/debug",
+  "tier": "stable",
+  "memberCount": 9,
+  "counts": {
+    "constructors": 1,
+    "methods": 1,
+    "properties": 7,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Project solver geometry onto a dedicated Graphics in view texture pixels. The caller owns all three inputs. Attach the overlay above the view with the same presentation transform. Draw at the latest fixed pose (binding alpha 1). Lines are frustum-clipped but deliberately visible through other objects."
+      ],
+      "importLine": "import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(world: PhysicsWorld3D, view: SpatialView, graphics: Graphics): PhysicsDebug3D",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "world",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsWorld3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "view",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialView",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "graphics",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Graphics",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsDebug3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "world",
+              "type": "PhysicsWorld3D",
+              "optional": false
+            },
+            {
+              "name": "view",
+              "type": "SpatialView",
+              "optional": false
+            },
+            {
+              "name": "graphics",
+              "type": "Graphics",
+              "optional": false
+            }
+          ],
+          "returnType": "PhysicsDebug3D",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "draw",
+          "signature": "draw(): void",
+          "signatureTokens": [
+            {
+              "text": "draw",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Clear and redraw. Clear the graphics once to switch the overlay off."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "drawAabb",
+          "signature": "drawAabb: boolean",
+          "signatureTokens": [
+            {
+              "text": "drawAabb",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "drawContacts",
+          "signature": "drawContacts: boolean",
+          "signatureTokens": [
+            {
+              "text": "drawContacts",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "drawNormals",
+          "signature": "drawNormals: boolean",
+          "signatureTokens": [
+            {
+              "text": "drawNormals",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "drawShapes",
+          "signature": "drawShapes: boolean",
+          "signatureTokens": [
+            {
+              "text": "drawShapes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "graphics",
+          "signature": "graphics: Graphics",
+          "signatureTokens": [
+            {
+              "text": "graphics",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Graphics",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "view",
+          "signature": "view: SpatialView",
+          "signatureTokens": [
+            {
+              "text": "view",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialView",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "world",
+          "signature": "world: PhysicsWorld3D",
+          "signatureTokens": [
+            {
+              "text": "world",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsWorld3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-physics/src/3d/PhysicsDebug3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsDebug3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-physics/src/3d/PhysicsDebug3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsDebug3D.ts"
+}

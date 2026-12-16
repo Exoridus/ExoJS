@@ -180,3 +180,31 @@ For tilemap collision, use [`@codexo/exojs/tilemap-physics`](https://github.com/
 ## License
 
 MIT © Codexo
+
+## Native 3D rigid bodies
+
+Import `PhysicsWorld3D` and `PhysicsBinding3D` from `@codexo/exojs/physics/3d`. The simulation runs synchronously in one JavaScript realm and needs no renderer, engine singleton or binary initialization. The optional projected overlay lives at `@codexo/exojs/physics/3d/debug`. The 2D entry has no dependency on either entry.
+
+### Ownership and time
+
+A world owns its bodies. One body owns exactly one immutable primitive with the same identity and lifetime. A handle is an object reference. Numeric IDs increase within a world, never recycle, and stop at the safe integer limit. Array and tree slots can be reused. Keep references across structural changes, never array indices. Destroy is idempotent. Removal invalidates mutations and releases the world reference. Deactivation suspends simulation and removes query visibility while retaining the pose and velocities. A reactivated body starts a new contact lifetime.
+
+Use exactly one clock. Add the world as a system to the scene or application to use its fixed updates with the same timestep in seconds. Registry removal detaches without destroying the world. Registry teardown destroys registered worlds. Alternatively call `step()` once per fixed tick or `advance(seconds)` once per variable frame. The accumulator processes at most eight ticks and discards excess whole steps. Pause by withholding ticks, then resume with the new frame delta. Use the host interpolation fraction for a hosted world and `world.alpha` with the accumulator.
+
+A binding borrows a body and a unit-scale spatial node. Dynamic poses flow to the scene through `sync(alpha)`. Explicit `teleport` resets both interpolation endpoints and preserves velocity. Use `syncToPhysics()` for author-controlled kinematic targets and static relocation. A target moves the center of mass linearly and follows the shortest rotation over the next fixed step. A velocity-driven kinematic keeps moving until given a new velocity or target. The parent chain must be rigid with unit scale. A bound node must have zero origin. Size meshes in geometry or child transforms. Detaching or reparenting a node leaves the simulation intact. Release the binding before destroying either participant.
+
+### Contacts and queries
+
+Lengths use meters, mass uses kilograms, and angles use radians. The body pose describes its frame. The collider offset and rotation are local to it. Linear velocities, applied forces and impulses refer to the center of mass at the primitive center. Optional application points use world coordinates. Force and torque accumulators last one fixed tick. Solid pairs require a dynamic participant. Sensors also detect kinematics. Two static bodies are never paired. Both layer masks must match.
+
+A collision pass runs at the start of every substep. Pair transitions are queued in detection order, with the smaller ID first. A pair can enter and leave during one tick. Sleeping preserves contacts and triggers. The final sleeping pose is checked once more on the next tick. Listeners run synchronously after the fixed tick. The batch is historical. Mutations from listeners immediately affect queries and queue any removal exits for the next dispatch. Avoid recursively stepping the world. Destroying the world cancels pending delivery. Contact visitors borrow the last solver witnesses and must not mutate the simulation.
+
+Queries see current active poses, including sleepers. AABB queries return tight world-bound overlaps. Shape queries refine these against the primitive. Both can overwrite a caller array. Ray distances are measured along a normalized direction. Starting inside a solid gives a zero-distance hit with the opposite direction as normal. Multi-hit results are ordered by distance then ID. Hits own their point and normal and borrow the body.
+
+### Numerical envelope
+
+Separate height-balanced AABB trees index static and movable shapes. Loose leaf bounds amortize reinsertion. Every candidate passes a tight test. Sphere and capsule contacts use center segments. Segment-to-box distance minimizes each piece of the squared distance between slab crossings. Oriented boxes use the 15 separating axes, face clipping and edge witnesses. Manifolds keep up to four contacts, matching nearby witnesses between substeps when the normal stays coherent.
+
+The solver uses substepped sequential impulses with warm starting and a separate bounded pseudo-velocity solve for penetration. Friction uses the geometric mean coefficient and projects accumulated tangential impulses onto a Coulomb disk for sticking and sliding. Restitution uses the larger coefficient above the impact threshold at any substep. Semi-implicit Euler advances the center. A normalized exponential quaternion update advances orientation. Principal inertia is transformed into world space. Gyroscopic precession is omitted. Active connectivity is rebuilt by union-find each tick. Wake propagation follows persistent solid edges and never crosses a shared static floor or trigger.
+
+This is discrete simulation. Thin or fast objects can tunnel. Increase the substep rate and keep displacement small relative to the smallest feature. The default 1 mm penetration allowance and 3 m/s correction target suit meter-scale gameplay. Very small features, extreme mass ratios and deep initial overlap can require rescaling, more iterations or better initial placement. World-state arithmetic uses JavaScript doubles. Scene presentation and the graphics backend may have less precision. Deterministic replay assumes the same build, JavaScript engine, ordered creation, mutations and fixed ticks. Cross-engine bit identity, asynchronous query snapshots, shape sweeps, compound shapes, joints and mesh colliders are outside this contract.

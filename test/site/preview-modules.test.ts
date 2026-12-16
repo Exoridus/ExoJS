@@ -91,13 +91,21 @@ it('resolves Crystal Dunes imports through the deployed public entries', () => {
   }
 });
 
-it('resolves optional spatial imports through the same Core package tree as their declared exports', () => {
+it('resolves optional spatial and 3D physics imports through the same Core package tree as their declared exports', () => {
   const { imports } = loadPreview('{}');
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { exports: Record<string, { import: string }> };
 
   expect(imports['@codexo/exojs']).toBe('./vendor/exojs/esm/index.js?no-cache=1');
 
-  for (const subpath of ['spatial/gltf', 'spatial/gltf/formats', 'spatial/pbr', 'spatial/animation', 'spatial/lighting']) {
+  for (const subpath of [
+    'spatial/gltf',
+    'spatial/gltf/formats',
+    'spatial/pbr',
+    'spatial/animation',
+    'spatial/lighting',
+    'physics/3d',
+    'physics/3d/debug',
+  ]) {
     const entry = pkg.exports[`./${subpath}`];
     expect(entry).toBeDefined();
     expect(imports[`@codexo/exojs/${subpath}`]).toBe(`${entry!.import.replace('./dist/', './vendor/exojs/')}?no-cache=1`);
