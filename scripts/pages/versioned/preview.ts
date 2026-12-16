@@ -52,7 +52,7 @@ export const previewBase = (pr: number, sha: string): string => {
     throw new Error('Invalid preview identity');
   }
 
-  return `/ExoJS/pr/${pr}/${sha}/`;
+  return `/ExoJS/pr/${pr}/`;
 };
 
 export const previewArtifactName = (request: PreviewRequest, attempt: number): string =>

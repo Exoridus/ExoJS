@@ -135,7 +135,7 @@ const open = async (page: Page, slug: string, width: number, height: number) => 
   });
   await page.addInitScript('globalThis.__name = (target) => target;');
 
-  await page.goto(`${values.host}/en/playground/?version=current&example=${slug}`);
+  await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 30000 });
   const frame = (await (await page.locator('iframe[src*="preview.html"]').elementHandle())!.contentFrame())!;
   await frame.waitForFunction(() => Boolean(window.__b3?.app.scenes.currentScene), undefined, { timeout: 30000 });

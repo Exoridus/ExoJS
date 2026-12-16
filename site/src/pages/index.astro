@@ -1,25 +1,5 @@
 ---
-import ChannelHead from '../components/ChannelHead.astro';
-
-const baseUrl = import.meta.env.BASE_URL;
+import HomePage from '../components/pages/HomePage.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <ChannelHead />
-    <title>ExoJS</title>
-    <script is:inline define:vars={{ baseUrl }}>
-      (() => {
-        const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-        window.location.replace(`${normalizedBase}en/${location.search}${location.hash}`);
-      })();
-    </script>
-    <noscript>
-      <meta http-equiv="refresh" content={`0;url=${baseUrl}en/`} />
-    </noscript>
-  </head>
-  <body></body>
-</html>
+<HomePage />

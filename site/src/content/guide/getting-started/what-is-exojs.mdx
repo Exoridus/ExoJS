@@ -9,11 +9,11 @@ import NextStep from '../../../components/NextStep.astro';
 
 ExoJS is a TypeScript-first 2D runtime for browser games and interactive applications. It provides rendering, scenes, input, audio, UI, and asset loading. Physics, tilemaps, particles, lighting, and pathfinding are optional Core subpath imports, such as `@codexo/exojs/physics`; format adapters and React integration are separately installed packages.
 
-Use it for a canvas-based game, visualization, tool, or interactive surface. It is code-first, not a visual game editor. A mostly DOM-based application can keep its existing UI framework and let ExoJS own only the canvas. The [React integration](/ExoJS/en/guide/integrations/react/) provides that boundary for React applications.
+Use it for a canvas-based game, visualization, tool, or interactive surface. It is code-first, not a visual game editor. A mostly DOM-based application can keep its existing UI framework and let ExoJS own only the canvas. The [React integration](/ExoJS/guide/integrations/react/) provides that boundary for React applications.
 
 ## The model in one minute
 
-An [`Application`](/ExoJS/en/api/application/) owns the canvas, rendering backend, frame loop, and application-level services. A [`Scene`](/ExoJS/en/api/scene/) organizes one screen or activity: it loads resources, sets up objects, updates state, and chooses what to draw.
+An [`Application`](/ExoJS/api/application/) owns the canvas, rendering backend, frame loop, and application-level services. A [`Scene`](/ExoJS/api/scene/) organizes one screen or activity: it loads resources, sets up objects, updates state, and chooses what to draw.
 
 The scene's `root` is a hierarchy of drawable objects. Adding a child makes it part of the default scene draw; override `draw(context)` when you need to choose views, subtrees, or render targets. The separate `scene.ui` layer is a screen-fixed overlay and is rendered automatically. Scene-scoped services follow the scene's lifetime; application-scoped services can be shared across scenes.
 
@@ -27,26 +27,26 @@ Those boundaries are useful when embedding a canvas in a web application: the br
 
 ## Distribution and maturity
 
-ExoJS ships ESM and TypeScript declarations; since v0.20 there are no prebuilt IIFE global bundles. A page loads the runtime as a module script - either bundled, or directly from `dist/esm` with an import map. The [Setup guide](/ExoJS/en/guide/getting-started/setup/) starts with ESM and a bundler; the [v0.20 migration guide](/ExoJS/en/guide/getting-started/migration-v020/) covers the script-tag and import changes.
+ExoJS ships ESM and TypeScript declarations; since v0.20 there are no prebuilt IIFE global bundles. A page loads the runtime as a module script - either bundled, or directly from `dist/esm` with an import map. The [Setup guide](/ExoJS/guide/getting-started/setup/) starts with ESM and a bundler; the [v0.20 migration guide](/ExoJS/guide/getting-started/migration-v020/) covers the script-tag and import changes.
 
 The project is pre-1.0. Pin exact package versions and read release notes before upgrading. Match documentation to your installed release: the `next` branch can describe features not yet published on npm.
 
 ## Browser capabilities
 
-Automatic backend selection tries WebGPU and falls back to WebGL2. A shared scene API does not make every device or optional feature equivalent: custom shader paths, GPU-compute particles, audio, gamepads, and worker features have their own requirements. Consult [Backend selection](/ExoJS/en/guide/debugging/backend-comparison/) and test the devices you intend to support rather than assuming that a browser name guarantees a capability.
+Automatic backend selection tries WebGPU and falls back to WebGL2. A shared scene API does not make every device or optional feature equivalent: custom shader paths, GPU-compute particles, audio, gamepads, and worker features have their own requirements. Consult [Backend selection](/ExoJS/guide/debugging/backend-comparison/) and test the devices you intend to support rather than assuming that a browser name guarantees a capability.
 
 ## Find the right surface
 
 | You need to… | Start here |
 | --- | --- |
 | Learn a mental model or complete a task | This Guide |
-| Run and change a focused demonstration | [Playground](/ExoJS/en/playground/) |
-| Check exact parameters, units, defaults, or ownership | [API reference](/ExoJS/en/api/) |
+| Run and change a focused demonstration | [Playground](/ExoJS/playground/) |
+| Check exact parameters, units, defaults, or ownership | [API reference](/ExoJS/api/) |
 | Install an optional package and understand its constraints | Its package README |
-| Understand a measured comparison | [Benchmarks](/ExoJS/en/benchmarks/) |
+| Understand a measured comparison | [Benchmarks](/ExoJS/benchmarks/) |
 
-Read Getting Started and the scene lifecycle first. After that, choose a [learning path](/ExoJS/en/guide/#path) for your goal: adopting ExoJS, building UI, making a 2D game, or extending rendering. Tutorials build a result in order, concepts explain decisions, and recipes solve a particular task. Advanced reference chapters are available when a contract matters to your project.
+Read Getting Started and the scene lifecycle first. After that, choose a [learning path](/ExoJS/guide/#path) for your goal: adopting ExoJS, building UI, making a 2D game, or extending rendering. Tutorials build a result in order, concepts explain decisions, and recipes solve a particular task. Advanced reference chapters are available when a contract matters to your project.
 
-<NextStep href="/ExoJS/en/guide/getting-started/setup/" label="Create a project">
+<NextStep href="/ExoJS/guide/getting-started/setup/" label="Create a project">
 Run a typed starter and locate the files you will edit.
 </NextStep>

@@ -8,7 +8,6 @@ import react from '@astrojs/react';
 import codecovAstroPlugin from '@codecov/astro-plugin';
 import { defineConfig } from 'astro/config';
 
-import { generateEnglishCompatibilityAliases } from '../scripts/pages/locale-aliases';
 import { isGeneratedAstroDirective } from './scripts/astro-warning-policy';
 import { getGalleryRuntimeFingerprint } from './scripts/gallery-runtime-fingerprint';
 import { installSiteBaseLinks } from './scripts/site-base-links';
@@ -46,7 +45,6 @@ export default defineConfig({
         'astro:config:setup': ({ config }) => installSiteBaseLinks(config.markdown.processor, siteBuild.basePath),
         'astro:build:done': ({ dir }) => {
           const output = fileURLToPath(dir);
-          generateEnglishCompatibilityAliases(output, siteBuild.basePath);
           writeProvisionalSiteBuild(output, siteBuild);
         },
       },
@@ -56,15 +54,7 @@ export default defineConfig({
   output: 'static',
   base: siteBuild.basePath,
   redirects: {
-    '/en/playground/tools': `${siteBuild.basePath}en/playground/`,
-  },
-  i18n: {
-    locales: ['en'],
-    defaultLocale: 'en',
-    routing: {
-      prefixDefaultLocale: true,
-      redirectToDefaultLocale: false,
-    },
+    '/playground/tools': `${siteBuild.basePath}playground/`,
   },
   markdown: {
     syntaxHighlight: 'shiki',

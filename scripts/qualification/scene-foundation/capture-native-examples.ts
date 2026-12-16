@@ -157,7 +157,7 @@ let server: ReturnType<typeof spawn> | undefined;
 let serverError: Error | undefined;
 
 const capture = async (page: Page, result: CaptureResult, directory: string): Promise<void> => {
-  await page.goto(`${base}/en/playground/?version=current&example=${encodeURIComponent(result.example)}`, {
+  await page.goto(`${base}/playground/?version=current&example=${encodeURIComponent(result.example)}`, {
     waitUntil: 'domcontentloaded',
     timeout: 60000,
   });

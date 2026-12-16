@@ -26,6 +26,5 @@ export const getStaticPaths: GetStaticPaths = async () => {
   }));
 };
 
-/** The same English API index is shared by both locale routes within this build. */
 export const GET: APIRoute<{ items: Item[] }> = ({ props }) =>
   new Response(JSON.stringify(props.items), { headers: { 'Content-Type': 'application/json' } });

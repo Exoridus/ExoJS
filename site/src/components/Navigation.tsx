@@ -16,7 +16,6 @@ import { useCaptureIntent } from './useCaptureIntent';
 import { useCaptureMedia } from './useCaptureMedia';
 
 export interface NavigationProps {
-  locale?: 'en' | 'de';
   baseUrl?: string;
   focusSearchRequest?: number;
   headerAction?: ReactNode;
@@ -84,7 +83,6 @@ const NavigationPreview = ({
 };
 
 export const Navigation = ({
-  locale = 'en',
   baseUrl = import.meta.env.BASE_URL,
   focusSearchRequest = 0,
   headerAction,
@@ -208,7 +206,7 @@ export const Navigation = ({
                   return (
                     <NavigationLink
                       key={example.path}
-                      href={buildGalleryExampleHref(example.path, selectedVersion?.id ?? CURRENT_VERSION_ID, locale, baseUrl)}
+                      href={buildGalleryExampleHref(example.path, selectedVersion?.id ?? CURRENT_VERSION_ID, baseUrl)}
                       path={standaloneTool ? '' : example.path}
                       title={example.title}
                       description={example.description}

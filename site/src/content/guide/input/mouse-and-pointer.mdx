@@ -9,7 +9,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Mouse and pointer
 
-ExoJS unifies mouse, touch, and pen input under a single pointer system built on the browser's Pointer Events API. Every pointer is represented by a [`Pointer`](/ExoJS/en/api/pointer/) instance with a canvas-local design-space position, button state, pressure, tilt, and a slot index. The [`InputSystem`](/ExoJS/en/api/input-system/) tracks up to 16 simultaneous pointers — enough for ten-finger multitouch, plus a mouse, plus a pen — with no additional configuration.
+ExoJS unifies mouse, touch, and pen input under a single pointer system built on the browser's Pointer Events API. Every pointer is represented by a [`Pointer`](/ExoJS/api/pointer/) instance with a canvas-local design-space position, button state, pressure, tilt, and a slot index. The [`InputSystem`](/ExoJS/api/input-system/) tracks up to 16 simultaneous pointers — enough for ten-finger multitouch, plus a mouse, plus a pen — with no additional configuration.
 
 ## Pointer signals
 
@@ -63,7 +63,7 @@ The pointer's `position` is in canvas-local design space — `(0, 0)` is the top
 
 The signal-style API (`app.input.onPointerMove`) is typically more ergonomic for pointer input than the binding API, since pointer data includes position, pressure, and tilt — not just an active/inactive boolean.
 
-When a tool needs source timing, [`app.input.onCapture`](/ExoJS/en/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) observes each accepted atomic pointer-channel change at receipt, before frame delivery. Mouse, touch and pen all report `device: 'pointer'`. Each record keeps its own channel values, source/receipt times and native batch sequence; later movement or pointer retirement does not change it. The regular pointer callbacks retain their frame timing, and capture observations do not perform hit testing or gesture recognition a second time.
+When a tool needs source timing, [`app.input.onCapture`](/ExoJS/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) observes each accepted atomic pointer-channel change at receipt, before frame delivery. Mouse, touch and pen all report `device: 'pointer'`. Each record keeps its own channel values, source/receipt times and native batch sequence; later movement or pointer retirement does not change it. The regular pointer callbacks retain their frame timing, and capture observations do not perform hit testing or gesture recognition a second time.
 
 ## Multi-touch
 
@@ -225,4 +225,4 @@ Track contact identities, pinch and clockwise gesture rotation, then cancel an a
 
 ## Where to go next
 
-Continue with [Gamepad](/ExoJS/en/guide/input/gamepad/), which covers the four-slot gamepad system — button and axis listeners, vibration, slot strategies, and per-pad connection lifecycle.
+Continue with [Gamepad](/ExoJS/guide/input/gamepad/), which covers the four-slot gamepad system — button and axis listeners, vibration, slot strategies, and per-pad connection lifecycle.

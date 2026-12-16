@@ -9,9 +9,9 @@ describe('shared subsystem API navigation', () => {
       { id: 'application', title: 'Application' },
       { id: 'sprite', title: 'Sprite' },
     ];
-    appendApiNavigation(list, parseApiNavigation(entries)!, '/ExoJS/next/de/api/', 'sprite');
+    appendApiNavigation(list, parseApiNavigation(entries)!, '/ExoJS/next/api/', 'sprite');
     const links = [...list.querySelectorAll('a')];
-    expect(links.map(link => link.getAttribute('href'))).toEqual(['/ExoJS/next/de/api/application/', '/ExoJS/next/de/api/sprite/']);
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/ExoJS/next/api/application/', '/ExoJS/next/api/sprite/']);
     expect(links[1]?.getAttribute('aria-current')).toBe('page');
     expect(links[0]?.dataset.active).toBe('false');
   });
@@ -25,7 +25,7 @@ describe('shared subsystem API navigation', () => {
       ]),
     ).toBeNull();
     const list = document.createElement('ul');
-    appendApiNavigation(list, [{ id: 'sprite', title: '<img src=x onerror=alert(1)>' }], '/ExoJS/en/api/', 'sprite');
+    appendApiNavigation(list, [{ id: 'sprite', title: '<img src=x onerror=alert(1)>' }], '/ExoJS/api/', 'sprite');
     expect(list.querySelector('img')).toBeNull();
     expect(list.textContent).toContain('<img src=x');
   });

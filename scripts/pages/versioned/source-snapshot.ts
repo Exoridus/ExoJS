@@ -12,7 +12,7 @@ import {
   type VersionEntry,
   type VersionSearchRecord,
 } from '../../../site/src/lib/version-content.ts';
-import { ContentStore, jsonBytes } from './store.ts';
+import { ContentStore, digest, jsonBytes } from './store.ts';
 
 const walk = (root: string): string[] => {
   if (!existsSync(root)) {
@@ -65,6 +65,10 @@ export const classifySource = (path: string): ResourceKind => {
     return 'catalog';
   }
 
+  if (path.startsWith('packages/exojs-bench/results/')) {
+    return 'benchmark';
+  }
+
   if (path.startsWith('examples/assets/') || path.startsWith('site/public/brand/')) {
     return 'asset';
   }
@@ -79,11 +83,23 @@ export const classifySource = (path: string): ResourceKind => {
 /** Migrate an exact Git object, never the dirty working tree or a moving raw GitHub URL.
  * Generated API JSON and guides must exist at the selected revision. No historical runtime is inferred.
  */
-export const snapshotSource = (store: ContentStore, repoRoot: string, ref: string, kind: 'release' | 'next'): VersionEntry => {
+export const snapshotSource = (
+  store: ContentStore,
+  repoRoot: string,
+  ref: string,
+  kind: 'release' | 'next',
+  artifactSourceSha?: string,
+): VersionEntry => {
   const git = (args: string[]): Buffer => execFileSync('git', args, { cwd: repoRoot, maxBuffer: 512 * 1024 * 1024 });
-  const sha = git(['rev-parse', '--verify', `${ref}^{commit}`])
+
+  if (artifactSourceSha !== undefined && (kind !== 'release' || !/^[a-f0-9]{40}$/.test(artifactSourceSha))) {
+    throw new Error('Artifact source must identify an exact release build commit');
+  }
+
+  const tagSha = git(['rev-parse', '--verify', `${ref}^{commit}`])
     .toString()
     .trim();
+  const sha = artifactSourceSha ?? tagSha;
 
   if (!/^[a-f0-9]{40}$/.test(sha)) {
     throw new Error('Invalid source revision');
@@ -96,7 +112,7 @@ export const snapshotSource = (store: ContentStore, repoRoot: string, ref: strin
     (ref !== `v${version}` ||
       git(['rev-parse', '--verify', `refs/tags/${ref}^{commit}`])
         .toString()
-        .trim() !== sha)
+        .trim() !== tagSha)
   ) {
     throw new Error('Release must identify its exact local tag and package version');
   }
@@ -104,7 +120,14 @@ export const snapshotSource = (store: ContentStore, repoRoot: string, ref: strin
   const temporary = mkdtempSync(join(tmpdir(), 'exo-version-source-'));
 
   try {
-    const paths = ['examples', 'site/src/content/api', 'site/src/content/guide', 'site/public/brand', 'site/public/playground-media'];
+    const paths = [
+      'examples',
+      'site/src/content/api',
+      'site/src/content/guide',
+      'site/public/brand',
+      'site/public/playground-media',
+      'packages/exojs-bench/results',
+    ];
     // Avoid executing anything from a historical checkout; archive only named trees.
     const exists = paths.filter(path => git(['ls-tree', '--name-only', sha, path]).toString().trim() !== '');
     const archive = join(temporary, 'source.tar');
@@ -198,25 +221,27 @@ export const snapshotSource = (store: ContentStore, repoRoot: string, ref: strin
     }
 
     const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as Record<string, ExampleRecord[]>;
-    const seen = new Set<string>();
+    const revisions: Record<string, { source: string; metadata: string }> = {};
 
-    for (const entries of Object.values(catalog)) {
+    for (const [category, entries] of Object.entries(catalog)) {
       for (const example of entries) {
         if (!isResourcePath(example.path) || !example.title || !example.path.endsWith('.js')) {
           throw new Error('Invalid historical example catalog');
         }
 
-        if (seen.has(example.path)) {
+        if (Object.hasOwn(revisions, example.path)) {
           continue;
         }
 
-        seen.add(example.path);
         const source = `examples/${example.language === 'typescript' ? example.path.replace(/\.js$/, '.ts') : example.path}`;
 
-        if (!resources.has(source)) {
+        const sourceRef = resources.get(source);
+
+        if (!sourceRef) {
           throw new Error(`Missing catalog example source: ${source}`);
         }
 
+        revisions[example.path] = { source: sourceRef.sha256, metadata: digest(jsonBytes({ category, ...example })) };
         search.push({
           id: `example/${example.path}`,
           kind: 'example',
@@ -228,6 +253,12 @@ export const snapshotSource = (store: ContentStore, repoRoot: string, ref: strin
     }
 
     put('indexes/api.json', 'catalog', jsonBytes(apiIndex.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))));
+    put('indexes/example-revisions.json', 'catalog', jsonBytes(revisions));
+
+    if (kind === 'release') {
+      put('release.json', 'catalog', jsonBytes({ tag: ref, tagSha, sourceSha: sha, packageVersion: version }));
+    }
+
     put('indexes/snippets.json', 'catalog', jsonBytes(snippets));
     put('indexes/search.json', 'search', jsonBytes(search.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))));
 
@@ -244,14 +275,42 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [output, stable, next, ...history] = process.argv.slice(2);
 
   if (!output || !stable || !next) {
-    throw new Error('Usage: node scripts/pages/versioned/source-snapshot.ts STORE STABLE_TAG NEXT_COMMIT [HISTORICAL_TAG...]');
+    throw new Error(
+      'Usage: node scripts/pages/versioned/source-snapshot.ts STORE STABLE_TAG[=ARTIFACT_SHA] NEXT_COMMIT [HISTORICAL_TAG...]',
+    );
   }
 
   const store = new ContentStore(output);
-  const versions = [...new Set([stable, ...history])].map(tag => snapshotSource(store, resolve('.'), tag, 'release'));
+  const releases = new Map(
+    (existsSync(join(output, 'registry.json')) ? store.readRegistry().versions : [])
+      .filter(entry => entry.id.startsWith('v'))
+      .map(entry => [entry.id, entry]),
+  );
+
+  for (const spec of new Set([stable, ...history])) {
+    const [tag, source, unexpected] = spec.split('=');
+
+    if (unexpected !== undefined) {
+      throw new Error(`Invalid release source: ${spec}`);
+    }
+
+    const previous = releases.get(tag);
+
+    if (previous) {
+      if (source !== undefined && source !== previous.sourceSha) {
+        throw new Error(`Conflicting source revision for ${tag}`);
+      }
+
+      continue;
+    }
+
+    releases.set(tag, snapshotSource(store, resolve('.'), tag, 'release', source));
+  }
+
+  const versions = [...releases.values()];
   const development = snapshotSource(store, resolve('.'), next, 'next');
   versions.push(development);
-  store.publish({ schemaVersion: 1, stable, next: development.id, versions });
+  store.publish({ schemaVersion: 1, stable: stable.split('=')[0], next: development.id, versions });
   const manifests = versions.map(entry => store.loadManifest(entry));
   const refs = manifests.flatMap(manifest => manifest.resources);
   const unique = new Map(refs.map(ref => [ref.sha256, ref.size]));

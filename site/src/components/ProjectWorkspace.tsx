@@ -151,8 +151,7 @@ const LoadedWorkspace = ({
   const [exporting, setExporting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const workspaceActiveRef = useRef(true);
-  const locale = typeof document !== 'undefined' && document.documentElement.lang === 'de' ? 'de' : 'en';
-  const galleryUrl = buildPublicUrl(`${locale}/playground/`);
+  const galleryUrl = buildPublicUrl(`playground/`);
   useEffect(() => {
     workspaceActiveRef.current = true;
 

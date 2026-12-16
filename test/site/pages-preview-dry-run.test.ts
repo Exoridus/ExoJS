@@ -85,7 +85,7 @@ describe('manual preview qualification', () => {
     await expect(verifyPreviewRun(api, request, 1, { ...artifact, expired: true }, now, trusted)).rejects.toThrow('expired');
   });
 
-  it('accepts only the commit-specific dry run base in CI; existing publisher still sees localTest', () => {
+  it('requires a frozen source SHA and stable PR path for a preview build in CI', () => {
     const basePath = previewBase(42, sha);
     const env = {
       CI: 'true',
@@ -96,7 +96,8 @@ describe('manual preview qualification', () => {
       EXOJS_SITE_SOURCE_SHA: sha,
     };
     expect(resolveSiteChannel(env)).toEqual({ channel: 'next', basePath, localTest: true });
-    expect(() => resolveSiteChannel({ ...env, EXOJS_SITE_SOURCE_SHA: 'b'.repeat(40) })).toThrow('refused on CI');
+    expect(() => resolveSiteChannel({ ...env, EXOJS_SITE_SOURCE_SHA: 'not-a-commit' })).toThrow('refused on CI');
+    expect(() => resolveSiteChannel({ ...env, EXOJS_SITE_BASE: `/ExoJS/pr/42/${sha}/` })).toThrow('refused on CI');
   });
 
   it('verifies exact bytes and rejects mismatched heads, stale requests and tampering', () => {

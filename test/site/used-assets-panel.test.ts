@@ -45,7 +45,7 @@ it('waits for loaded assets before using the parent URL configuration', async ()
       'https://example.test/ExoJS/vendor/exojs-demo-assets/media/images/ship.png',
     );
     const link = host.querySelector('a');
-    expect(link?.href).toBe('https://example.test/ExoJS/en/tools/asset-browser/?asset=ship');
+    expect(link?.href).toBe('https://example.test/ExoJS/tools/asset-browser/?asset=ship');
     expect(link?.target).toBe('_blank');
     expect(fetch).toHaveBeenCalledOnce();
   } finally {

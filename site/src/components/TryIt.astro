@@ -32,7 +32,6 @@ interface Props {
 
 const { examples = [], api = [], title = 'Try it' } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const locale = Astro.currentLocale === 'de' ? 'de' : 'en';
 
 const exampleLinks = examples.map(ref => {
   const slash = ref.indexOf('/');
@@ -48,8 +47,8 @@ const exampleLinks = examples.map(ref => {
     label: entry.title,
     href:
       ref === 'debug-layer/asset-browser'
-        ? `${base}${locale}/tools/asset-browser/`
-        : `${base}${locale}/playground/?version=current&example=${category}/${slug}`,
+        ? `${base}tools/asset-browser/`
+        : `${base}playground/?version=current&example=${category}/${slug}`,
   };
 });
 
@@ -67,7 +66,7 @@ if (api.length > 0) {
       throw new Error(`[TryIt] Unknown API page "${slug}" — no matching page under src/content/api`);
     }
 
-    return { label: entry.data.symbol || entry.data.title, href: toApiHref(base, slug, locale) };
+    return { label: entry.data.symbol || entry.data.title, href: toApiHref(base, slug) };
   });
 }
 ---

@@ -108,7 +108,6 @@ export const WorkspaceTools = ({
   const assetCount = localAssets.length + (assetSources?.length ?? 0);
   // Keep a chosen asset tab available when its last runtime asset is released.
   const tabs: readonly ToolTab[] = assetCount > 0 || activeChoice === 'Assets' ? ['Console', 'Assets'] : ['Console'];
-  const locale = typeof document !== 'undefined' && document.documentElement.lang === 'de' ? 'de' : 'en';
 
   const requestOpen = (next: boolean): void => {
     if (controlledOpen === undefined) {
@@ -248,7 +247,7 @@ export const WorkspaceTools = ({
                 )}
                 <UsedAssets sources={assetSources} />
                 {assetCount === 0 && <p className={css(styles, 'empty')}>This project has no local assets or active asset references.</p>}
-                <a href={buildPublicUrl(`${locale}/tools/asset-browser/`)} target="_blank" rel="noopener noreferrer">
+                <a href={buildPublicUrl(`tools/asset-browser/`)} target="_blank" rel="noopener noreferrer">
                   Browse the demo asset catalog
                 </a>
               </div>

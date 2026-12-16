@@ -9,7 +9,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Beat detection
 
-The [`BeatDetector`](/ExoJS/en/api/beat-detector/) analyses an audio signal in real time using a self-contained `AudioWorkletProcessor`. It detects tempo, beat positions, and bar/downbeat structure, then reports results back to the main thread as both discrete events (`onBeat`, `onDownbeat`, `onBarStart`, `onTempoChange`) and per-frame polling getters. You use the events for one-shot triggers and the getters for continuous animation — both are covered in detail in [Audio-reactive visualization](/ExoJS/en/guide/audio/audio-reactive-visualization/).
+The [`BeatDetector`](/ExoJS/api/beat-detector/) analyses an audio signal in real time using a self-contained `AudioWorkletProcessor`. It detects tempo, beat positions, and bar/downbeat structure, then reports results back to the main thread as both discrete events (`onBeat`, `onDownbeat`, `onBarStart`, `onTempoChange`) and per-frame polling getters. You use the events for one-shot triggers and the getters for continuous animation — both are covered in detail in [Audio-reactive visualization](/ExoJS/guide/audio/audio-reactive-visualization/).
 
 This chapter covers what the detector does and the events it fires. The next chapter covers what you do with that information.
 
@@ -208,7 +208,7 @@ The origin is `manual`, so this does not claim an acoustic downbeat. Integers fr
 
 `BeatDetector` uses an `AudioWorkletProcessor` that runs entirely in the Web Audio rendering thread. It applies a Hann window, runs a radix-2 FFT, computes mel-band energies, detects onsets via spectral flux, builds a tempogram with autocorrelation, and tracks beat phase with a bounded phase-locked loop (PLL). All of this is internal — the public API is the events and getters listed above.
 
-Beat/state messages are posted from the worklet and handled asynchronously on the main thread. They are not locked to your scene's `update` timing, and worklet timing can be finer than `requestAnimationFrame`. For frame-stable visual animation, prefer polling getters in `update` (see [Audio-reactive visualization](/ExoJS/en/guide/audio/audio-reactive-visualization/)).
+Beat/state messages are posted from the worklet and handled asynchronously on the main thread. They are not locked to your scene's `update` timing, and worklet timing can be finer than `requestAnimationFrame`. For frame-stable visual animation, prefer polling getters in `update` (see [Audio-reactive visualization](/ExoJS/guide/audio/audio-reactive-visualization/)).
 
 ## Configuring the detector
 
@@ -263,4 +263,4 @@ The beat and tempo example also demonstrates the `tempo`, `confidence`, and `ons
 
 ## Where to go next
 
-Continue with [Audio-reactive visualization](/ExoJS/en/guide/audio/audio-reactive-visualization/), which covers how to bridge the detector's output into the render pipeline — polling getters for continuous animation, spectrum data from `AudioAnalyser`, spectrograms with `DataTexture`, and building full audio-reactive scenes.
+Continue with [Audio-reactive visualization](/ExoJS/guide/audio/audio-reactive-visualization/), which covers how to bridge the detector's output into the render pipeline — polling getters for continuous animation, spectrum data from `AudioAnalyser`, spectrograms with `DataTexture`, and building full audio-reactive scenes.

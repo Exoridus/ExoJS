@@ -8,13 +8,13 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Authoring extensions
 
-Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/particles` and `@codexo/exojs/tilemap` subpaths and the separately published `@codexo/exojs-tiled` adapter use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/en/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
+Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/particles` and `@codexo/exojs/tilemap` subpaths and the separately published `@codexo/exojs-tiled` adapter use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
 
 An extension adds capabilities to the application that selects it. The descriptor groups the contributions without holding the mutable resources they need.
 
 ## Extension anatomy
 
-An [`Extension`](/ExoJS/en/api/extension/) is a plain, immutable descriptor. It holds **no** `Application`, backend, GPU, or loader instances - only *bindings* that describe how to build those things later. The registry reads it exactly once, at `Application` construction, and never touches it on a hot path.
+An [`Extension`](/ExoJS/api/extension/) is a plain, immutable descriptor. It holds **no** `Application`, backend, GPU, or loader instances - only *bindings* that describe how to build those things later. The registry reads it exactly once, at `Application` construction, and never touches it on a hot path.
 
 ```ts
 import type { Extension } from '@codexo/exojs/extensions';
@@ -33,9 +33,9 @@ const myExtension: Extension = {
 
 Every field except `id` is optional, so the smallest possible extension is just an id. The three binding arrays are the interesting part:
 
-- **`renderers`** - a [`RendererBinding`](/ExoJS/en/api/extension/) maps one or more `Drawable` constructors to a renderer factory. This is the typesafe custom-renderer path (below).
+- **`renderers`** - a [`RendererBinding`](/ExoJS/api/extension/) maps one or more `Drawable` constructors to a renderer factory. This is the typesafe custom-renderer path (below).
 - **`assets`** - an `AssetType` carries a stable id, the file suffixes it claims, how its data is read, and the factory that builds its resource. This is how `@codexo/exojs-tiled` teaches the `Loader` about `.tmj` files. Importing the package installs nothing; listing the type here does.
-- **`serializers`** - a `SerializerBinding` maps a custom `SceneNode` type to a `NodeSerializer`, so your node type survives [`Scene.serialize`/`deserialize`](/ExoJS/en/guide/runtime/serialization-and-prefabs/).
+- **`serializers`** - a `SerializerBinding` maps a custom `SceneNode` type to a `NodeSerializer`, so your node type survives [`Scene.serialize`/`deserialize`](/ExoJS/guide/runtime/serialization-and-prefabs/).
 
 Each backend constructs its renderer instances from the renderer bindings. A fallback backend runs those factories again. Each application constructs its own asset factories on its loader. A serializer binding supplies a stateless serializer object directly. See [Lifetime](#lifetime-install-and-dispose) for work outside those contributions.
 
@@ -123,13 +123,13 @@ A `RendererBinding` pairs drawable constructors with a factory. `defineRendererB
 
 Add the resulting binding to your extension's `renderers` array. Returning `undefined` from the factory skips the binding on that backend. Use that only when the application can avoid drawing this type there or supplies another supported path.
 
-A renderer implements the [`Renderer`](/ExoJS/en/guide/debugging/custom-renderers/) contract - `connect(backend)`, `disconnect()`, `render(drawable)`, `flush()`, and optionally `destroy()` - mapping to GPU resource acquisition, release, per-drawable recording, batch submission, and final teardown (called once on registry destruction, after `disconnect()`).
+A renderer implements the [`Renderer`](/ExoJS/guide/debugging/custom-renderers/) contract - `connect(backend)`, `disconnect()`, `render(drawable)`, `flush()`, and optionally `destroy()` - mapping to GPU resource acquisition, release, per-drawable recording, batch submission, and final teardown (called once on registry destruction, after `disconnect()`).
 
 <Callout type="warning" title="Extend the abstract SDK renderers, not the concrete ones">
 Build your renderer by subclassing the abstract base renderers from `@codexo/exojs/renderer-sdk` (`AbstractWebGpuRenderer`, `AbstractWebGl2Renderer` / `AbstractWebGl2BatchedRenderer`) - exactly how the particles and tilemap packages build theirs. The engine's *concrete* renderers (e.g. `WebGl2SpriteRenderer`) are internal, coupled to private data paths, and not part of the SDK surface; subclassing them will break.
 </Callout>
 
-A serializer binding is `{ typeName, target, serializer }`. Its `typeName` is persisted in serialized scenes, `target` identifies the node constructor, and `serializer` is the stateless read/write implementation. Use a stable type name and keep it compatible with saved data. [Serialization and prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/)
+A serializer binding is `{ typeName, target, serializer }`. Its `typeName` is persisted in serialized scenes, `target` identifies the node constructor, and `serializer` is the stateless read/write implementation. Use a stable type name and keep it compatible with saved data. [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/)
 
 ## Custom asset replacement
 
@@ -199,6 +199,6 @@ The `AssetType` subclass above is the descriptor API for an extension's `assets`
 
 ## Where to go next
 
-- **Custom renderers:** [the previous chapter](/ExoJS/en/guide/debugging/custom-renderers/) covers the renderer contract and the abstract SDK base classes your `RendererBinding` builds on.
-- **Reference extensions:** read the [Particles](/ExoJS/en/guide/effects/particles/) and [Tiled](/ExoJS/en/guide/assets/tiled-maps/) chapters and their package sources for a renderer-contributing and an asset-contributing extension respectively.
-- **Serialization:** [Serialization & prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/) shows the serializer side of the binding model.
+- **Custom renderers:** [the previous chapter](/ExoJS/guide/debugging/custom-renderers/) covers the renderer contract and the abstract SDK base classes your `RendererBinding` builds on.
+- **Reference extensions:** read the [Particles](/ExoJS/guide/effects/particles/) and [Tiled](/ExoJS/guide/assets/tiled-maps/) chapters and their package sources for a renderer-contributing and an asset-contributing extension respectively.
+- **Serialization:** [Serialization & prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/) shows the serializer side of the binding model.

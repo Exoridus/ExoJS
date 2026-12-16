@@ -9,7 +9,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Sprites
 
-A [`Sprite`](/ExoJS/en/api/sprite/) is the primary drawable for textured quads — rectangles that display an image, a sub-region of an image, or a rendered-to-texture surface. Most visible content in a 2D scene passes through sprites.
+A [`Sprite`](/ExoJS/api/sprite/) is the primary drawable for textured quads — rectangles that display an image, a sub-region of an image, or a rendered-to-texture surface. Most visible content in a 2D scene passes through sprites.
 
 ## From texture to screen
 
@@ -65,7 +65,7 @@ hero.tint = new Color(255, 128, 128, 1); // reddish tint
 hero.tint = new Color(128, 128, 255, 0.8); // blue tint, 80% opacity
 ```
 
-A tint is an authored sRGB `Color` like any other: it is converted to linear light once and multiplied with the texture sample there, and its alpha scales coverage. The [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/) chapter covers the full colour contract.
+A tint is an authored sRGB `Color` like any other: it is converted to linear light once and multiplied with the texture sample there, and its alpha scales coverage. The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter covers the full colour contract.
 
 ## Texture frames
 
@@ -135,7 +135,7 @@ The artistic modes apply their named function to clamped straight RGB, so they d
 
 ## Spritesheets
 
-A [`Spritesheet`](/ExoJS/en/api/spritesheet/) slices a single texture atlas into named frames and optional animation sequences. It accepts a JSON descriptor in the Aseprite / TexturePacker format:
+A [`Spritesheet`](/ExoJS/api/spritesheet/) slices a single texture atlas into named frames and optional animation sequences. It accepts a JSON descriptor in the Aseprite / TexturePacker format:
 
 ```ts
 import { Container, Spritesheet, Texture } from '@codexo/exojs';
@@ -162,7 +162,7 @@ if (sprite) sceneRoot.addChild(sprite);
 const frame = sheet.frames.get('walk_01');
 ```
 
-The `animations` map feeds into `AnimatedSprite.fromSpritesheet()`, covered in the [Animation](/ExoJS/en/guide/rendering/animation/) chapter.
+The `animations` map feeds into `AnimatedSprite.fromSpritesheet()`, covered in the [Animation](/ExoJS/guide/rendering/animation/) chapter.
 
 ## Non-image textures
 
@@ -231,7 +231,7 @@ export { minimap };
 
 A texture owns its source only when created with `ownsSource: true` (`VideoTexture` always owns its `VideoFrameSource`, never the element). Destroying the texture frees its GPU memory and stops further uploads. Animated GIF, APNG and animated WebP are not decoded into frame sources yet; a custom `FrameSource` can feed any frames you decode yourself.
 
-The source decides how the samples are read. Image, canvas, SVG and video sources are sRGB colour: a video frame is SDR content, and the engine has no HDR video path. A `DataTexture` is numeric and is never colour-converted, so a lookup table, mask or normal map belongs there or in a `Texture` declared `colorSpace: 'none'`. A `RenderTexture` is colour or data according to its `format`; see [Render targets](/ExoJS/en/guide/rendering/render-targets/).
+The source decides how the samples are read. Image, canvas, SVG and video sources are sRGB colour: a video frame is SDR content, and the engine has no HDR video path. A `DataTexture` is numeric and is never colour-converted, so a lookup table, mask or normal map belongs there or in a `Texture` declared `colorSpace: 'none'`. A `RenderTexture` is colour or data according to its `format`; see [Render targets](/ExoJS/guide/rendering/render-targets/).
 
 ## Sprite transforms in the graph
 
@@ -258,4 +258,4 @@ Playing named spritesheet clips with `AnimatedSprite`.
 
 ## Where to go next
 
-Continue with [Text](/ExoJS/en/guide/rendering/text/), which covers GPU-accelerated text rendering — font loading, styling, layout, and using text nodes in the scene graph.
+Continue with [Text](/ExoJS/guide/rendering/text/), which covers GPU-accelerated text rendering — font loading, styling, layout, and using text nodes in the scene graph.

@@ -17,7 +17,7 @@ Sources are panned with the Web Audio `equalpower` model — right for a top-dow
 
 ## The listener
 
-The [`AudioListener`](/ExoJS/en/api/audio-listener/) lives at `app.audio.listener` — one per `Application`, not one per process. Set its position directly or point it at a target that updates every frame:
+The [`AudioListener`](/ExoJS/api/audio-listener/) lives at `app.audio.listener` — one per `Application`, not one per process. Set its position directly or point it at a target that updates every frame:
 
 ```ts
 import { type Application, SceneNode } from '@codexo/exojs';
@@ -152,7 +152,7 @@ voice.panningModel = null;
 
 ## Directional emitters (cone)
 
-A spatial voice can face a direction and attenuate sound outside a cone in front of it — useful for directional sources like a turret's alarm, a megaphone, or a flashlight-mounted speaker. `orientation` is in degrees and follows the same convention as [`SceneNode.rotation`](/ExoJS/en/api/scene-node/): `0°` is local +X ("east"), and positive values rotate counter-clockwise on screen, so a cone set to a node's `rotation` points where the node's local +X points.
+A spatial voice can face a direction and attenuate sound outside a cone in front of it — useful for directional sources like a turret's alarm, a megaphone, or a flashlight-mounted speaker. `orientation` is in degrees and follows the same convention as [`SceneNode.rotation`](/ExoJS/api/scene-node/): `0°` is local +X ("east"), and positive values rotate counter-clockwise on screen, so a cone set to a node's `rotation` points where the node's local +X points.
 
 `orientation` alone has no audible effect — a source is omnidirectional until you narrow `coneInnerAngle`/`coneOuterAngle` below the default `360°`. Inside `coneInnerAngle` the source plays at full volume; between `coneInnerAngle` and `coneOuterAngle` it fades toward `coneOuterGain`; beyond `coneOuterAngle` it plays at `coneOuterGain`.
 
@@ -375,8 +375,8 @@ The same example lets you switch distance models without restarting its voice.
 
 ## Node-owned emitters
 
-Attach an `AudioEmitterComponent` to a node when its sounds should end with that component. It follows the node through the existing world-transform update, supports overlapping plays and snapshots source, emitter or per-call effects for each request. Disabling, removing, moving out of the scene or destroying the component cancels its pending and active voices. For a sound that should outlive the node, use scene audio with an explicit position. See [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) for the executable emitter example and lifecycle details.
+Attach an `AudioEmitterComponent` to a node when its sounds should end with that component. It follows the node through the existing world-transform update, supports overlapping plays and snapshots source, emitter or per-call effects for each request. Disabling, removing, moving out of the scene or destroying the component cancels its pending and active voices. For a sound that should outlive the node, use scene audio with an explicit position. See [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) for the executable emitter example and lifecycle details.
 
 ## Where to go next
 
-Continue with [Audio effects](/ExoJS/en/guide/audio/audio-effects/), which covers the audio filter system — how to shape sound with compressors, EQs, reverb, delay, and worklet-based effects like pitch shifting and ducking.
+Continue with [Audio effects](/ExoJS/guide/audio/audio-effects/), which covers the audio filter system — how to shape sound with compressors, EQs, reverb, delay, and worklet-based effects like pitch shifting and ducking.

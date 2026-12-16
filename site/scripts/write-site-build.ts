@@ -84,7 +84,7 @@ export const finalizeSiteBuild = (dir: string): void => {
   const { basePath } = identity as unknown as SiteBuildIdentity;
   const entry = readFileSync(join(dir, 'index.html'), 'utf8');
 
-  if (!entry.includes(`const baseUrl = ${JSON.stringify(basePath)}`)) {
+  if (!entry.includes(`<meta name="exojs-site-base" content="${basePath}">`)) {
     throw new Error(`[site-build] index.html was not rendered for the recorded base ${basePath}`);
   }
 

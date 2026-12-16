@@ -99,6 +99,6 @@ const server = createServer((request, response) => {
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`ExoJS site: http://127.0.0.1:${PORT}${BASE}/`);
-  console.log(`Playground: http://127.0.0.1:${PORT}${BASE}/en/playground/`);
+  console.log(`Playground: http://127.0.0.1:${PORT}${BASE}/playground/`);
   console.log('Press Ctrl+C to stop.');
 });

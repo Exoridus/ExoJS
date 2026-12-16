@@ -64,7 +64,11 @@ await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
 const address = server.address();
 assert(address && typeof address !== 'string');
 const origin = `http://127.0.0.1:${address.port}`;
-const browser = await (browserName === 'firefox' ? firefox : chromium).launch({ executablePath, headless: true });
+const browser = await (browserName === 'firefox' ? firefox : chromium).launch({
+  executablePath,
+  headless: true,
+  args: browserName === 'chromium' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-webgpu'] : [],
+});
 const reports: Array<{ scenario: string; requests: number; responseBytes: number }> = [];
 
 try {
@@ -92,36 +96,32 @@ try {
     await page.screenshot({ path: join(evidence, `${name}.png`) });
   };
 
-  await scenario('english-default-no-language-selector', async page => {
-    await page.goto(`${origin}/ExoJS/next/`);
-    await page.evaluate(() => localStorage.setItem('exo-language', 'de'));
+  await scenario('canonical-next-routes', async page => {
     await page.goto(`${origin}/ExoJS/next/?retain=1#test`);
-    await page.waitForURL('**/ExoJS/next/en/?retain=1#test');
+    assert(page.url().endsWith('/ExoJS/next/?retain=1#test'));
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     assert.equal(await page.getByLabel('Language selector').count(), 0);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: /menu/i }).first().click();
     assert.equal(await page.getByLabel('Language selector').count(), 0);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${origin}/ExoJS/next/de/api/application/?retain=1#methods`);
-    await page.waitForURL('**/ExoJS/next/en/api/application/?retain=1#methods');
-    assert.equal(await page.getByLabel('Language selector').count(), 0);
   });
   await scenario('next-version-notice', async page => {
-    await page.goto(`${origin}/ExoJS/next/en/`);
+    await page.goto(`${origin}/ExoJS/next/`);
     const notice = page.locator('.version-notice[data-tone="development"]');
     await notice.waitFor();
-    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/en/');
+    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/');
     assert((await notice.textContent())?.includes('Development preview'));
   });
   await scenario('historic-version-notice', async page => {
-    await page.goto(`${origin}/ExoJS/v0.20.0/en/`);
+    await page.goto(`${origin}/ExoJS/v0.20.0/`);
     const notice = page.locator('.version-notice[data-tone="historical"]');
     await notice.waitFor();
-    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/en/');
+    assert.equal(await notice.getByRole('link', { name: 'Open stable' }).getAttribute('href'), '/ExoJS/');
     assert((await notice.textContent())?.includes('v0.20.0'));
   });
   await scenario('next-api-desktop', async page => {
-    await page.goto(`${origin}/ExoJS/next/en/api/application/#methods`);
+    await page.goto(`${origin}/ExoJS/next/api/application/#methods`);
     await page.locator('[data-api-navigation-list] a').filter({ hasText: 'Application' }).first().waitFor();
     await page.waitForFunction(() => document.querySelectorAll('[data-api-navigation-list] a').length > 2);
     assert(await page.locator('#methods').isVisible());
@@ -134,17 +134,30 @@ try {
     await page.locator('#methods').waitFor({ state: 'visible' });
     assert(page.url().endsWith('#methods'));
   });
-  await scenario('historic-api-mobile', async page => {
-    await page.goto(`${origin}/ExoJS/v0.20.0/de/api/application/#methods`);
-    await page.getByText('Read-only source archive', { exact: false }).waitFor();
+
+  await scenario('version-picker-deep-link', async page => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${origin}/ExoJS/next/api/application/?retain=1#methods`);
+    const picker = page.locator('.version-picker').first();
+    await picker.locator('summary').click();
+    await picker.getByRole('link', { name: /v0\.20\.0/ }).click();
     await page.locator('#methods').waitFor({ state: 'visible' });
-    assert(page.url().includes('/v0.20.0/en/'));
+    assert(page.url().endsWith('/ExoJS/v0.20.0/api/application/?retain=1#methods'));
+    await page.locator('[data-archive-versions] summary').click();
+    await page.locator('[data-archive-versions]').getByRole('link', { name: 'Next', exact: true }).click();
+    assert(page.url().endsWith('/ExoJS/next/api/application/?retain=1#methods'));
+  });
+  await scenario('historic-api-mobile', async page => {
+    await page.goto(`${origin}/ExoJS/v0.20.0/api/application/#methods`);
+    await page.getByText('Release content and Playground runtime', { exact: false }).waitFor();
+    await page.locator('#methods').waitFor({ state: 'visible' });
+    assert(page.url().includes('/v0.20.0/'));
     assert(page.url().endsWith('#methods'));
     await page.reload();
     await page.locator('#methods').waitFor({ state: 'visible' });
   });
   await scenario('historic-search', async page => {
-    await page.goto(`${origin}/ExoJS/v0.21.0/en/`);
+    await page.goto(`${origin}/ExoJS/v0.22.0/`);
     await page.getByLabel('Search this release').fill('sprite');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('status').filter({ hasText: 'matching revisions' }).waitFor();
@@ -154,10 +167,10 @@ try {
     await page.getByRole('status').filter({ hasText: 'matching revisions' }).waitFor();
     await page.locator('main ul li a').first().click();
     await page.goBack();
-    assert(page.url().includes('/v0.21.0/en/'));
+    assert(page.url().includes('/v0.22.0/'));
   });
   await scenario('historic-rendered-guide', async page => {
-    await page.goto(`${origin}/ExoJS/v0.20.0/en/guide/getting-started/what-is-exojs/#the-model-in-one-minute`);
+    await page.goto(`${origin}/ExoJS/v0.20.0/guide/getting-started/what-is-exojs/#the-model-in-one-minute`);
     await page.getByText('Guide rendered from the exact verified website artifact.', { exact: false }).waitFor();
     await page.locator('#the-model-in-one-minute').waitFor({ state: 'visible' });
     assert((await page.locator('main a[href^="/ExoJS/v0.20.0/"]').count()) > 0);
@@ -166,7 +179,7 @@ try {
   });
   await scenario('next-global-search-version-scope', async page => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${origin}/ExoJS/next/en/api/application/`);
+    await page.goto(`${origin}/ExoJS/next/api/application/`);
     await page
       .getByRole('button', { name: /Search/ })
       .first()
@@ -177,16 +190,16 @@ try {
     await dialog.getByRole('combobox', { name: 'Search site' }).fill('sprite');
     await dialog.getByRole('listbox').getByRole('option').first().waitFor();
     await scope.selectOption('stable');
-    await dialog.locator('a[href^="/ExoJS/v0.21.0/"]').first().waitFor();
+    await dialog.locator('a[href^="/ExoJS/v0.22.0/"]').first().waitFor();
     await scope.selectOption('all');
-    await dialog.locator('a[href*="/ExoJS/next-"]').first().waitFor();
+    await dialog.locator('a[href*="/ExoJS/next/"]').first().waitFor();
     await scope.selectOption('stable');
-    await dialog.locator('a[href^="/ExoJS/v0.21.0/"]').first().waitFor();
+    await dialog.locator('a[href^="/ExoJS/v0.22.0/"]').first().waitFor();
     await dialog.getByRole('combobox', { name: 'Search site' }).press('Enter');
-    await page.waitForURL('**/ExoJS/v0.21.0/**');
+    await page.waitForURL('**/ExoJS/v0.22.0/**');
   });
   await scenario('unknown-content-404', async page => {
-    const missing = `${origin}/ExoJS/v99.99.99/en/api/removed/`;
+    const missing = `${origin}/ExoJS/v99.99.99/api/removed/`;
     const response = await page.goto(missing);
     assert.equal(response?.status(), 404);
     await page.getByRole('heading', { name: 'Page not found' }).waitFor();
@@ -196,12 +209,12 @@ try {
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.locator('[data-archive-recovery] li a').first().waitFor();
     assert.equal(page.url(), missing);
-    const missingGerman = `${origin}/ExoJS/next/de/unknown-page/`;
-    assert.equal((await page.goto(missingGerman))?.status(), 404);
-    assert.equal(page.url(), missingGerman);
+    const missingNext = `${origin}/ExoJS/next/unknown-page/`;
+    assert.equal((await page.goto(missingNext))?.status(), 404);
+    assert.equal(page.url(), missingNext);
   });
   await scenario('next-branded-404', async page => {
-    const missing = `${origin}/ExoJS/next/en/api/spatial-sprite/invalid/`;
+    const missing = `${origin}/ExoJS/next/api/spatial-sprite/invalid/`;
     await page.route(missing, async route => {
       await route.fulfill({ status: 404, contentType: 'text/html', body: await readFile(join(root, 'next/404.html')) });
     });
@@ -214,12 +227,29 @@ try {
     await page.locator('main').getByRole('listbox').getByRole('option').first().waitFor();
     assert.equal(page.url(), missing);
   });
-  await scenario('latest-alias', async page => {
-    await page.goto(`${origin}/ExoJS/latest/en/api/application/?test=1#methods`);
-    await page.waitForURL('**/ExoJS/en/api/application/?test=1#methods');
-    assert(page.url().includes('?test=1#methods'));
-    assert.equal(await page.locator('.version-notice').count(), 0);
-  });
+
+  for (const version of ['v0.20.0', 'v0.21.0', 'v0.22.0']) {
+    await scenario(`${version}-runtime`, async page => {
+      await page.goto(`${origin}/ExoJS/${version}/playground/examples/getting-started/hello-world/`);
+      const runtime = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/vendor/exojs/esm/index.js'));
+      await page.getByRole('button', { name: 'Run example' }).click();
+      await page.frameLocator('iframe').locator('canvas').first().waitFor({ state: 'visible', timeout: 20000 });
+      const response = await runtime;
+      assert(response.ok());
+      assert(response.url().includes('/ExoJS/_versions/runtimes/'));
+
+      if (version === 'v0.22.0') {
+        const editor = page.getByRole('textbox', { name: 'Executable JavaScript' });
+        await editor.fill(`${await editor.inputValue()}\ndocument.documentElement.dataset.edited = 'yes';`);
+        await page.getByRole('button', { name: 'Run example' }).click();
+        await page.frameLocator('iframe').locator('html[data-edited=yes]').waitFor();
+        const result = page.waitForEvent('download');
+        await page.getByRole('link', { name: 'Download original JavaScript' }).click();
+        assert.equal((await result).suggestedFilename(), 'hello-world.js');
+      }
+    });
+  }
+
   await writeFile(
     join(evidence, 'network.json'),
     JSON.stringify(

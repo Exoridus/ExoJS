@@ -2,7 +2,6 @@
 import Layout from '../../layouts/Layout.astro';
 
 interface Props {
-  locale: 'en' | 'de';
   /** Key `preview.html` resolves to the tool's example module. */
   tool: 'asset-browser' | 'widget-lab';
   title: string;
@@ -12,14 +11,14 @@ interface Props {
   /** Page query parameters handed on to the tool. */
   forward?: readonly string[];
 }
-const { locale, tool, title, description, source, forward = [] } = Astro.props;
+const { tool, title, description, source, forward = [] } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
 <Layout title={`${title} - ExoJS`} description={description}>
   <section class="tool" aria-label={title}>
     <nav aria-label="Playground tools">
-      <a href={`${base + locale}/playground/`}>Playground</a>
+      <a href={`${base}playground/`}>Playground</a>
       <strong>{title}</strong>
       <a href={`${base}examples/${source}`} target="_blank" rel="noopener noreferrer">
         Tool source

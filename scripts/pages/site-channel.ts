@@ -100,7 +100,7 @@ export const resolveSiteChannel = (env: Env): SiteChannelConfig => {
     );
   }
 
-  // A manual preview dry-run has a frozen PR and commit-specific base. It
+  // A preview build has a frozen source SHA and a stable PR base. It
   // remains marked localTest, so the existing privileged publisher refuses it.
   const preview = env['EXOJS_SITE_PREVIEW_PR'];
   const sha = env['EXOJS_SITE_SOURCE_SHA'];
@@ -110,7 +110,7 @@ export const resolveSiteChannel = (env: Env): SiteChannelConfig => {
     /^[1-9]\d*$/.test(preview) &&
     sha !== undefined &&
     /^[a-f0-9]{40}$/.test(sha) &&
-    rawBase === `/ExoJS/pr/${preview}/${sha}/`;
+    rawBase === `/ExoJS/pr/${preview}/`;
 
   if ((env['GITHUB_ACTIONS'] === 'true' || env['CI'] === 'true') && !previewBuild) {
     throw new Error('EXOJS_SITE_LOCAL_TEST is refused on CI: a CI site build must target a published base.');

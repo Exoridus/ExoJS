@@ -8,11 +8,11 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Joints, sleeping & CCD
 
-This chapter builds on [Physics basics](/ExoJS/en/guide/physics/physics-basics/) — a [`PhysicsWorld`](/ExoJS/en/api/physics-world/) registered as a scene system, which the application's fixed step drives, with static and dynamic bodies. Here we connect those bodies with **joints**, let bodies at rest **sleep**, and stop fast bodies from **tunnelling** with continuous collision.
+This chapter builds on [Physics basics](/ExoJS/guide/physics/physics-basics/) — a [`PhysicsWorld`](/ExoJS/api/physics-world/) registered as a scene system, which the application's fixed step drives, with static and dynamic bodies. Here we connect those bodies with **joints**, let bodies at rest **sleep**, and stop fast bodies from **tunnelling** with continuous collision.
 
 ## Joints
 
-A [`Joint`](/ExoJS/en/api/joint/) is a constraint between two bodies, solved alongside contacts in the sub-step loop. The pattern is always the same: construct the joint, then register it with `world.addJoint(...)`. Remove it with `world.removeJoint(joint)`, which wakes both bodies so they respond to the lost constraint.
+A [`Joint`](/ExoJS/api/joint/) is a constraint between two bodies, solved alongside contacts in the sub-step loop. The pattern is always the same: construct the joint, then register it with `world.addJoint(...)`. Remove it with `world.removeJoint(joint)`, which wakes both bodies so they respond to the lost constraint.
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/joint-lifecycle.ts"
@@ -27,7 +27,7 @@ Many joints take a `hertz` (and `dampingRatio`) pair: leaving `hertz` at `0` mak
 
 ### Distance joints
 
-A [`DistanceJoint`](/ExoJS/en/api/distance-joint/) holds two anchor points a fixed `length` apart — a rigid rod by default, or a spring with `hertz > 0`:
+A [`DistanceJoint`](/ExoJS/api/distance-joint/) holds two anchor points a fixed `length` apart — a rigid rod by default, or a spring with `hertz > 0`:
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/distance-joint.ts"
@@ -47,7 +47,7 @@ Specifying `minLength` and/or `maxLength` turns it into a **rope/limit**: the bo
 
 ### Revolute joints
 
-A [`RevoluteJoint`](/ExoJS/en/api/revolute-joint/) pins a shared `anchor` point on two bodies — a hinge they rotate freely about. Enable a **motor** to drive the relative angular velocity, or a **limit** to clamp the swing:
+A [`RevoluteJoint`](/ExoJS/api/revolute-joint/) pins a shared `anchor` point on two bodies — a hinge they rotate freely about. Enable a **motor** to drive the relative angular velocity, or a **limit** to clamp the swing:
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/revolute-joint.ts"
@@ -58,7 +58,7 @@ A [`RevoluteJoint`](/ExoJS/en/api/revolute-joint/) pins a shared `anchor` point 
 
 ### Weld joints
 
-A [`WeldJoint`](/ExoJS/en/api/weld-joint/) rigidly locks the relative position **and** orientation of two bodies, so they move as one rigid body. Both locks default to rigid; set `linearHertz` / `angularHertz` for a springy weld:
+A [`WeldJoint`](/ExoJS/api/weld-joint/) rigidly locks the relative position **and** orientation of two bodies, so they move as one rigid body. Both locks default to rigid; set `linearHertz` / `angularHertz` for a springy weld:
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/weld-joint.ts"
@@ -69,7 +69,7 @@ A [`WeldJoint`](/ExoJS/en/api/weld-joint/) rigidly locks the relative position *
 
 ### Prismatic joints
 
-A [`PrismaticJoint`](/ExoJS/en/api/prismatic-joint/) constrains a body to **slide along one axis** relative to another — perpendicular translation and rotation are locked. It takes an `axis` (normalised internally) and supports a linear motor (`maxMotorForce`) and translation limits:
+A [`PrismaticJoint`](/ExoJS/api/prismatic-joint/) constrains a body to **slide along one axis** relative to another — perpendicular translation and rotation are locked. It takes an `axis` (normalised internally) and supports a linear motor (`maxMotorForce`) and translation limits:
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/prismatic-joint.ts"
@@ -80,7 +80,7 @@ A [`PrismaticJoint`](/ExoJS/en/api/prismatic-joint/) constrains a body to **slid
 
 ### Wheel joints
 
-A [`WheelJoint`](/ExoJS/en/api/wheel-joint/) is the vehicle primitive: the wheel is free to **spin**, sprung along a **suspension axis** (a soft spring via `hertz` / `dampingRatio`), and locked **laterally**. A rotation motor drives it:
+A [`WheelJoint`](/ExoJS/api/wheel-joint/) is the vehicle primitive: the wheel is free to **spin**, sprung along a **suspension axis** (a soft spring via `hertz` / `dampingRatio`), and locked **laterally**. A rotation motor drives it:
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/wheel-joint.ts"
@@ -91,7 +91,7 @@ A [`WheelJoint`](/ExoJS/en/api/wheel-joint/) is the vehicle primitive: the wheel
 
 ### Mouse joints
 
-A [`MouseJoint`](/ExoJS/en/api/mouse-joint/) softly pulls a single body's grab point toward a movable `target` — the cursor-drag primitive. It is a single-body constraint; reassign `target` each frame to drag, and bound the pull with `maxForce` (so heavy bodies lag):
+A [`MouseJoint`](/ExoJS/api/mouse-joint/) softly pulls a single body's grab point toward a movable `target` — the cursor-drag primitive. It is a single-body constraint; reassign `target` each frame to drag, and bound the pull with `maxForce` (so heavy bodies lag):
 
 <SourceSnippet
   source="examples/guides/joints-and-dynamics/mouse-joint.ts"
@@ -245,5 +245,5 @@ A heavy body resting on a light one degrades gradually. What decides whether it 
 
 ## Where to go next
 
-- **API reference:** [`DistanceJoint`](/ExoJS/en/api/distance-joint/), [`RevoluteJoint`](/ExoJS/en/api/revolute-joint/), [`WeldJoint`](/ExoJS/en/api/weld-joint/), [`PrismaticJoint`](/ExoJS/en/api/prismatic-joint/), [`WheelJoint`](/ExoJS/en/api/wheel-joint/), [`MouseJoint`](/ExoJS/en/api/mouse-joint/) and [`PhysicsWorld`](/ExoJS/en/api/physics-world/).
-- **Start here:** [Physics basics](/ExoJS/en/guide/physics/physics-basics/) covers worlds, bodies, colliders, stepping and sprite binding.
+- **API reference:** [`DistanceJoint`](/ExoJS/api/distance-joint/), [`RevoluteJoint`](/ExoJS/api/revolute-joint/), [`WeldJoint`](/ExoJS/api/weld-joint/), [`PrismaticJoint`](/ExoJS/api/prismatic-joint/), [`WheelJoint`](/ExoJS/api/wheel-joint/), [`MouseJoint`](/ExoJS/api/mouse-joint/) and [`PhysicsWorld`](/ExoJS/api/physics-world/).
+- **Start here:** [Physics basics](/ExoJS/guide/physics/physics-basics/) covers worlds, bodies, colliders, stepping and sprite binding.

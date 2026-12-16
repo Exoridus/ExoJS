@@ -80,7 +80,7 @@ Bound secondary emissions so one burst cannot recursively create an unbounded ef
 
 ## Colour
 
-Particle colours are authored sRGB `Color` values. Keyframes in `ColorGradient` and the colour modules interpolate the authored components, so the CPU and both GPU paths agree numerically, and each particle's colour is converted to linear light and premultiplied once, in the render vertex stage. The particle texture is ordinary colour, and a system without a texture draws solid quads from a white colour default. Additive blending sums linear light, so overlapping particles accumulate in the same domain the rest of the scene is lit in; the sum is only carried above display white when the application uses an HDR working format. See [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/).
+Particle colours are authored sRGB `Color` values. Keyframes in `ColorGradient` and the colour modules interpolate the authored components, so the CPU and both GPU paths agree numerically, and each particle's colour is converted to linear light and premultiplied once, in the render vertex stage. The particle texture is ordinary colour, and a system without a texture draws solid quads from a white colour default. Additive blending sums linear light, so overlapping particles accumulate in the same domain the rest of the scene is lit in; the sum is only carried above display white when the application uses an HDR working format. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
 
 ## Own textures and systems separately
 
@@ -98,6 +98,6 @@ Set Rate / s to zero without pausing the example. The main flame thins and disap
 
 <ExamplePreview chapter="particles" slug="gpu-particles" />
 
-The GPU demonstration reports the selected simulation backend and frame interval. Its chosen particle budgets are illustrative, not benchmark results. See [Performance](/ExoJS/en/guide/debugging/performance/) for controlled comparisons and the [`ParticleSystem` reference](/ExoJS/en/api/particle-system/) for exact module and lifetime contracts.
+The GPU demonstration reports the selected simulation backend and frame interval. Its chosen particle budgets are illustrative, not benchmark results. See [Performance](/ExoJS/guide/debugging/performance/) for controlled comparisons and the [`ParticleSystem` reference](/ExoJS/api/particle-system/) for exact module and lifetime contracts.
 
 <ExamplePreview chapter="particles" slug="custom-wgsl-module" />

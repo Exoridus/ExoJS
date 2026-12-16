@@ -9,9 +9,9 @@ import Callout from '../../../components/Callout.astro';
 
 # Audio effects
 
-Sources, voices and buses can carry ordered effects. Use `sound.effects` for reusable playback defaults, `play(sound, { effects })` for one playback, and `voice.effects` for the effective runtime instances. Each playback gets independent effect state. The [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) guide explains selection, emitters, prepared playback and ownership.
+Sources, voices and buses can carry ordered effects. Use `sound.effects` for reusable playback defaults, `play(sound, { effects })` for one playback, and `voice.effects` for the effective runtime instances. Each playback gets independent effect state. The [Audio composition and recording](/ExoJS/guide/audio/audio-composition/) guide explains selection, emitters, prepared playback and ownership.
 
-Every bus in ExoJS carries a filter chain — an ordered list of [`AudioEffect`](/ExoJS/en/api/audio-effect/) instances that process audio in series. Filters are applied at the bus level, which means adding a filter to `app.audio.music` affects every voice routing through the music bus. You can also create custom buses for isolated effect chains.
+Every bus in ExoJS carries a filter chain — an ordered list of [`AudioEffect`](/ExoJS/api/audio-effect/) instances that process audio in series. Filters are applied at the bus level, which means adding a filter to `app.audio.music` affects every voice routing through the music bus. You can also create custom buses for isolated effect chains.
 
 ## The filter chain
 
@@ -161,7 +161,7 @@ const hp = new HighpassFilter({ frequency: 200, resonance: 1 });
 const chorus = new ChorusEffect({ rateHz: 1.5, depthMs: 5, wet: 0.5 });
 ```
 
-All parameters on these effects are live get/set. The [`EqualizerEffect` API reference](/ExoJS/en/api/equalizer-effect/) documents individual band frequencies; the [`ChorusEffect`](/ExoJS/en/api/chorus-effect/) and [`LowpassFilter`](/ExoJS/en/api/lowpass-filter/) references cover constructor options in detail.
+All parameters on these effects are live get/set. The [`EqualizerEffect` API reference](/ExoJS/api/equalizer-effect/) documents individual band frequencies; the [`ChorusEffect`](/ExoJS/api/chorus-effect/) and [`LowpassFilter`](/ExoJS/api/lowpass-filter/) references cover constructor options in detail.
 
 ## Distortion and modulation effects
 
@@ -373,4 +373,4 @@ The whole routing as a graph: a music and an effects lane, each with its own bus
 
 ## Where to go next
 
-Continue with [Beat detection](/ExoJS/en/guide/audio/beat-detection/), which covers tempo tracking and beat analysis — how to sync game logic to the rhythm of your music.
+Continue with [Beat detection](/ExoJS/guide/audio/beat-detection/), which covers tempo tracking and beat analysis — how to sync game logic to the rhythm of your music.

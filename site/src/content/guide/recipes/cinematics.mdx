@@ -39,7 +39,7 @@ The sequence above runs as follows:
 | 3.5s | The flow scene starts closing the shutter bars. |
 | 4.1s | The bars are closed; the return to gameplay begins. |
 
-Each tween operates independently — they don't need to know about each other. The `delay()` method offsets the start time. The `.onUpdate()` callback on the title tween drives the character reveal, mirroring the typewriter pattern from [UI patterns](/ExoJS/en/guide/recipes/ui-patterns/).
+Each tween operates independently — they don't need to know about each other. The `delay()` method offsets the start time. The `.onUpdate()` callback on the title tween drives the character reveal, mirroring the typewriter pattern from [UI patterns](/ExoJS/guide/recipes/ui-patterns/).
 
 ## Gating input
 
@@ -120,7 +120,7 @@ When beats depend on each other - wait for a sound, then for the player, then ha
 - Calling another generator with `yield* step(context)` nests it in the same flow.
 - `yield* context.waitFor(tween.start())` waits for that particular run, including its repeats. If the sequence stops waiting, the run keeps going. Pass `{ cancelOnExit: true }` when the sequence owns the action and should stop it as part of cleanup. Use `tween.play()` to start the tween and retain the tween itself, as the first example does with its list of tweens to stop.
 
-A `Completion<T>` describes one execution. Its `outcome` is undefined while running, then stays completed with a value, cancelled, or failed with an error. `TweenRun`, `CameraTransition` and `AnimationPlayback` implement this contract. Starting the same tween again cancels its previous run; cancelling that old handle cannot stop the replacement. In a generator, `waitFor` returns the completed value and throws on failure or cancellation, so a later beat only runs if its prerequisite completed. The [camera rig reveal](/ExoJS/en/guide/recipes/camera-follow-and-parallax/#compose-a-camera-rig) uses the same wait to hand control back after a shot.
+A `Completion<T>` describes one execution. Its `outcome` is undefined while running, then stays completed with a value, cancelled, or failed with an error. `TweenRun`, `CameraTransition` and `AnimationPlayback` implement this contract. Starting the same tween again cancels its previous run; cancelling that old handle cannot stop the replacement. In a generator, `waitFor` returns the completed value and throws on failure or cancellation, so a later beat only runs if its prerequisite completed. The [camera rig reveal](/ExoJS/guide/recipes/camera-follow-and-parallax/#compose-a-camera-rig) uses the same wait to hand control back after a shot.
 
 `sequencer.play(...)` returns a handle. `handle.cancel()` is the skip: every branch stops at once, entered `finally` blocks run synchronously, innermost first, and waits marked `cancelOnExit` cancel their owned runs, including the pan tween in this example. Cancellation is cooperative - it closes the generator where it waits - so a promise the sequence handed to other code keeps running; pass `context.signal` to APIs that accept an `AbortSignal`. Ending the scene cancels its sequences the same way, and each `play` is an independent run, so replaying is playing again. `await handle.done` resolves with how the run ended - completed, cancelled or failed - without changing when anything runs.
 
@@ -146,4 +146,4 @@ An in-game boss introduction written as one sequence: it takes over input and ca
 
 ## Where to go next
 
-Continue with [Gameplay collision](/ExoJS/en/guide/recipes/gameplay-collision/), which covers the shape primitives, SAT-based overlap response, and quadtree broad-phase that gameplay is built on — the last building block before the capstone game. To experiment with any pattern from the Guide, open the [Playground](/ExoJS/en/playground/) and edit the examples directly.
+Continue with [Gameplay collision](/ExoJS/guide/recipes/gameplay-collision/), which covers the shape primitives, SAT-based overlap response, and quadtree broad-phase that gameplay is built on — the last building block before the capstone game. To experiment with any pattern from the Guide, open the [Playground](/ExoJS/playground/) and edit the examples directly.

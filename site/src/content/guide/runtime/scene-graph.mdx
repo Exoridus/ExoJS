@@ -13,7 +13,7 @@ A scene's drawables form a tree: every renderable node has zero or one parent an
 
 ## Containers and nodes
 
-[`Node2D`](/ExoJS/en/api/container/) supplies ordinary 2D structural parenting. It is the exact same class as `Container`, so existing names, `instanceof` checks and serialized container types remain valid. [`Drawable`](/ExoJS/en/api/drawable/) inherits that structure and adds its own geometry: sprites, text and meshes can directly own children. [`RenderNode`](/ExoJS/en/api/render-node/) remains the advanced base for native rendering, effects and interaction.
+[`Node2D`](/ExoJS/api/container/) supplies ordinary 2D structural parenting. It is the exact same class as `Container`, so existing names, `instanceof` checks and serialized container types remain valid. [`Drawable`](/ExoJS/api/drawable/) inherits that structure and adds its own geometry: sprites, text and meshes can directly own children. [`RenderNode`](/ExoJS/api/render-node/) remains the advanced base for native rendering, effects and interaction.
 
 A character can own its equipment directly:
 
@@ -159,7 +159,7 @@ const player = level.find(Sprite, { name: 'player' });   // Sprite | null
 const sleepers = level.findAll(Sprite, { name: 'enemy', where: sprite => !isAwake(sprite) });
 ```
 
-Both walk the subtree depth-first in child-list order, visiting a node before its children, and never match the container they are called on. A subclass counts as its base class, names match exactly and need not be unique, and the first match in walk order wins. There is no index behind them: `find` stops at its first match and `findAll` visits the whole subtree. Resolve stable references during setup instead of searching a large tree every frame. For per-frame work over many entities, use a [component query](/ExoJS/en/guide/runtime/components/) instead — it is index-driven.
+Both walk the subtree depth-first in child-list order, visiting a node before its children, and never match the container they are called on. A subclass counts as its base class, names match exactly and need not be unique, and the first match in walk order wins. There is no index behind them: `find` stops at its first match and `findAll` visits the whole subtree. Resolve stable references during setup instead of searching a large tree every frame. For per-frame work over many entities, use a [component query](/ExoJS/guide/runtime/components/) instead — it is index-driven.
 
 ## Why this stays composable
 
@@ -234,4 +234,4 @@ A `Rectangle` mask animates across a sprite to reveal it progressively.
 
 ## Where to go next
 
-Continue with [Coordinates and views](/ExoJS/en/guide/runtime/coordinates-and-views/), which covers world and screen coordinates, `Camera2D`, independent Views, and canvas sizing.
+Continue with [Coordinates and views](/ExoJS/guide/runtime/coordinates-and-views/), which covers world and screen coordinates, `Camera2D`, independent Views, and canvas sizing.

@@ -13,9 +13,9 @@
 
 **A TypeScript-first 2D runtime for browser games and interactive applications.**
 
-**[Try the Playground](https://exoridus.github.io/ExoJS/en/playground/)** · **[Read the Guide](https://exoridus.github.io/ExoJS/en/guide/)** · **[Browse the API](https://exoridus.github.io/ExoJS/en/api/)**
+**[Try the Playground](https://exoridus.github.io/ExoJS/playground/)** · **[Read the Guide](https://exoridus.github.io/ExoJS/guide/)** · **[Browse the API](https://exoridus.github.io/ExoJS/api/)**
 
-[Benchmarks](https://exoridus.github.io/ExoJS/en/benchmarks/) · [Release notes](https://github.com/Exoridus/ExoJS/releases) · [Download the Full ZIP](https://github.com/Exoridus/ExoJS/releases/latest/download/exojs-full.zip)
+[Benchmarks](https://exoridus.github.io/ExoJS/benchmarks/) · [Release notes](https://github.com/Exoridus/ExoJS/releases) · [Download the Full ZIP](https://github.com/Exoridus/ExoJS/releases/latest/download/exojs-full.zip)
 
 </div>
 
@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-The starter is a Vite + TypeScript project with a visible, animated scene. Choose `minimal`, `game-starter`, `platformer`, `top-down`, `ui-app`, or `audio-reactive`. The [Setup guide](https://exoridus.github.io/ExoJS/en/guide/getting-started/setup/) explains the templates, project layout, and installation into an existing application.
+The starter is a Vite + TypeScript project with a visible, animated scene. Choose `minimal`, `game-starter`, `platformer`, `top-down`, `ui-app`, or `audio-reactive`. The [Setup guide](https://exoridus.github.io/ExoJS/guide/getting-started/setup/) explains the templates, project layout, and installation into an existing application.
 
 A scene contains ordinary TypeScript state and renders whatever is attached to its root; override `draw` when it should render something else. This example needs no external assets:
 
@@ -65,7 +65,7 @@ const app = new Application({
 await app.start(MainScene);
 ```
 
-Follow [Your first scene](https://exoridus.github.io/ExoJS/en/guide/getting-started/your-first-scene/) for the walkthrough. Use the [Playground](https://exoridus.github.io/ExoJS/en/playground/) to experiment and the [API reference](https://exoridus.github.io/ExoJS/en/api/) to check exact contracts.
+Follow [Your first scene](https://exoridus.github.io/ExoJS/guide/getting-started/your-first-scene/) for the walkthrough. Use the [Playground](https://exoridus.github.io/ExoJS/playground/) to experiment and the [API reference](https://exoridus.github.io/ExoJS/api/) to check exact contracts.
 
 ## Why ExoJS
 
@@ -88,7 +88,7 @@ Core owns the application, scenes, scene graph, rendering, input, UI, asset load
 
 | Package                                                                          | Purpose                                                              | Documentation                                                                                  |
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`@codexo/exojs`](https://www.npmjs.com/package/@codexo/exojs)                   | Core runtime: scenes, rendering, input, UI, assets, and audio        | [Guide](https://exoridus.github.io/ExoJS/en/guide/)                                            |
+| [`@codexo/exojs`](https://www.npmjs.com/package/@codexo/exojs)                   | Core runtime: scenes, rendering, input, UI, assets, and audio        | [Guide](https://exoridus.github.io/ExoJS/guide/)                                               |
 | `@codexo/exojs/physics`                                                          | 2D rigid bodies, colliders, joints, and queries                      | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/README.md)         |
 | `@codexo/exojs/particles`                                                        | Particle emitters, CPU simulation, and eligible WebGPU compute paths | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/README.md)       |
 | `@codexo/exojs/tilemap`                                                          | Format-neutral tilemaps, chunk rendering, and world loading          | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tilemap/README.md)         |
@@ -111,7 +111,7 @@ Core owns the application, scenes, scene graph, rendering, input, UI, asset load
 | [`@codexo/exojs-build`](https://www.npmjs.com/package/@codexo/exojs-build)                 | Vite/Rollup transforms for shaders, workers, and AudioWorklets | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-build/README.md)         |
 | [`@codexo/eslint-plugin-exojs`](https://www.npmjs.com/package/@codexo/eslint-plugin-exojs) | Lifecycle and engine-specific correctness checks               | [README](https://github.com/Exoridus/ExoJS/blob/main/packages/eslint-plugin-exojs/README.md) |
 
-The runtime subpaths need only the Core installation. `@codexo/exojs/debug` provides diagnostics, `/renderer-sdk` serves renderer authors, and `/extensions` is types-only. The old `@codexo/exojs-<module>` names remain compatibility shims on the 0.20 line; new code should use the subpaths. See the [migration guide](https://exoridus.github.io/ExoJS/en/guide/getting-started/migration-v020/) for imports and dependency changes. Integration package links open npm. In a checkout of `next`, read the matching local README for unreleased changes. Physics and pathfinding are constructed directly; renderer and asset extensions use explicit application descriptors.
+The runtime subpaths need only the Core installation. `@codexo/exojs/debug` provides diagnostics, `/renderer-sdk` serves renderer authors, and `/extensions` is types-only. The old `@codexo/exojs-<module>` names remain compatibility shims on the 0.20 line; new code should use the subpaths. See the [migration guide](https://exoridus.github.io/ExoJS/guide/getting-started/migration-v020/) for imports and dependency changes. Integration package links open npm. In a checkout of `next`, read the matching local README for unreleased changes. Physics and pathfinding are constructed directly; renderer and asset extensions use explicit application descriptors.
 
 ## Installation and distribution
 
@@ -121,13 +121,13 @@ For a bundler-based application:
 npm install --save-exact @codexo/exojs
 ```
 
-The package provides ESM and TypeScript declarations. TypeScript projects resolve the declarations with `"moduleResolution": "bundler"` or `node16`/`nodenext`; no consumer `paths` mapping or `skipLibCheck` is needed. Since v0.20 the distribution is ESM-only; the prebuilt IIFE script-tag bundles of earlier lines (`exo.iife.js`, `exo.full.iife.js`) are gone. A script-tag consumer uses a module script with an import map against `dist/esm`; see the [v0.20 migration guide](https://exoridus.github.io/ExoJS/en/guide/getting-started/migration-v020/).
+The package provides ESM and TypeScript declarations. TypeScript projects resolve the declarations with `"moduleResolution": "bundler"` or `node16`/`nodenext`; no consumer `paths` mapping or `skipLibCheck` is needed. Since v0.20 the distribution is ESM-only; the prebuilt IIFE script-tag bundles of earlier lines (`exo.iife.js`, `exo.full.iife.js`) are gone. A script-tag consumer uses a module script with an import map against `dist/esm`; see the [v0.20 migration guide](https://exoridus.github.io/ExoJS/guide/getting-started/migration-v020/).
 
-The [Full Release ZIP](https://github.com/Exoridus/ExoJS/releases/latest/download/exojs-full.zip) includes a built runtime, examples, and documentation. See [Deployment](https://exoridus.github.io/ExoJS/en/guide/shipping/deployment/) for static hosting and module-script setup.
+The [Full Release ZIP](https://github.com/Exoridus/ExoJS/releases/latest/download/exojs-full.zip) includes a built runtime, examples, and documentation. See [Deployment](https://exoridus.github.io/ExoJS/guide/shipping/deployment/) for static hosting and module-script setup.
 
 ## Performance evidence
 
-The [benchmark pages](https://exoridus.github.io/ExoJS/en/benchmarks/) show measured scenarios and their limitations. The [versioned profiles](https://github.com/Exoridus/ExoJS/tree/main/packages/exojs-bench/results) preserve provenance, and the [harness documentation](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-bench/docs/harness.md) explains reproduction. Structural counters and browser timings answer different questions; neither produces an overall engine winner.
+The [benchmark pages](https://exoridus.github.io/ExoJS/benchmarks/) show measured scenarios and their limitations. The [versioned profiles](https://github.com/Exoridus/ExoJS/tree/main/packages/exojs-bench/results) preserve provenance, and the [harness documentation](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-bench/docs/harness.md) explains reproduction. Structural counters and browser timings answer different questions; neither produces an overall engine winner.
 
 ## Contributing
 

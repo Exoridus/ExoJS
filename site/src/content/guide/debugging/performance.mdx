@@ -14,7 +14,7 @@ A slow frame may come from simulation, input handling, asset decoding, layout, r
 
 Run the production build on a representative target. Record the browser, device, backend, canvas resolution, pixel ratio, and workload. Warm up the scene before comparing steady-state measurements, and measure loading separately when startup is the concern.
 
-The [debug overlay](/ExoJS/en/guide/debugging/debugging-and-inspection/) is useful for finding a suspect subsystem. Its frame time and draw count are not a hardware GPU timer. Disable or destroy diagnostic tools before taking the final comparison, because their subscriptions, data collection, text, and drawing are additional work.
+The [debug overlay](/ExoJS/guide/debugging/debugging-and-inspection/) is useful for finding a suspect subsystem. Its frame time and draw count are not a hardware GPU timer. Disable or destroy diagnostic tools before taking the final comparison, because their subscriptions, data collection, text, and drawing are additional work.
 
 Change one variable at a time and repeat the same interaction. Keep a change when it improves the measured problem without breaking behavior or making a different target worse. Use a browser profile to locate expensive JavaScript or long tasks; use backend-specific GPU instrumentation for GPU questions.
 
@@ -28,13 +28,13 @@ Change one variable at a time and repeat the same interaction. Keep a change whe
 | Periodic long frames | Allocation bursts, decoding, synchronous work, shader compilation, or garbage collection. |
 | Memory grows across repeated scene changes | Ownership, unreleased scopes, external listeners, pools, or caches that never become bounded. |
 
-CPU submission time, GPU timer queries, queue-completion wall time, and presentation frame time are different instruments. Do not subtract or rank them as though they measured the same interval. The [benchmark pages](/ExoJS/en/benchmarks/) preserve the repository's methodology and result provenance rather than copying volatile numbers into this Guide.
+CPU submission time, GPU timer queries, queue-completion wall time, and presentation frame time are different instruments. Do not subtract or rank them as though they measured the same interval. The [benchmark pages](/ExoJS/benchmarks/) preserve the repository's methodology and result provenance rather than copying volatile numbers into this Guide.
 
 ## Keep draw work compatible
 
 Both backends batch compatible sprites, including multiple textures within the batch's capacity. An atlas can reduce texture changes, but one atlas is not a guarantee of one draw. Material changes, blending, clips, masks, targets, view changes, ordering, and buffer capacity can introduce boundaries.
 
-Group compatible work when that preserves the intended image. Do not reorder transparent content simply to improve a draw counter. For a large, stable subtree, [Retained containers](/ExoJS/en/guide/rendering/retained-containers/) may avoid rebuilding work; texture caching solves a different problem by caching pixels.
+Group compatible work when that preserves the intended image. Do not reorder transparent content simply to improve a draw counter. For a large, stable subtree, [Retained containers](/ExoJS/guide/rendering/retained-containers/) may avoid rebuilding work; texture caching solves a different problem by caching pixels.
 
 ## Budget pixels as well as objects
 
@@ -42,7 +42,7 @@ A filter is a logical operation, not necessarily one hardware pass. Blur, bloom,
 
 Start by removing work whose result is not used. Reduce an effect's working resolution where the image permits it. Cache truly stable output when that avoids repeated work, remembering that content changes invalidate the cache. Avoid keeping a large offscreen target merely because it was convenient during prototyping.
 
-Changing DPR changes backing-store area quadratically. To diagnose pixel work, run the same scene with `canvas.pixelRatio: 1` and `canvas.pixelRatio: 2` while holding its logical dimensions and workload constant. The second run shades up to four times the area for full-surface effects. A large GPU-time change points toward pixel work or bandwidth. Stable GPU time alongside rising JavaScript time points toward a different bottleneck. Use [Resize, DPR and the canvas](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/) to check which dimensions the selected sizing policy controls.
+Changing DPR changes backing-store area quadratically. To diagnose pixel work, run the same scene with `canvas.pixelRatio: 1` and `canvas.pixelRatio: 2` while holding its logical dimensions and workload constant. The second run shades up to four times the area for full-surface effects. A large GPU-time change points toward pixel work or bandwidth. Stable GPU time alongside rising JavaScript time points toward a different bottleneck. Use [Resize, DPR and the canvas](/ExoJS/guide/getting-started/resize-dpr-and-canvas/) to check which dimensions the selected sizing policy controls.
 
 ## Bound simulation and allocation
 

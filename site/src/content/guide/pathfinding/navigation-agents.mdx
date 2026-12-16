@@ -10,11 +10,11 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 A path is a list of points. Getting an actor along it — progressing from waypoint to waypoint, slowing down onto the destination, sliding along walls, noticing that the route went stale — is the part every game used to write itself. Three pieces cover it, each usable on its own:
 
-- [`KinematicMovementComponent`](/ExoJS/en/api/kinematic-movement-component/) in `@codexo/exojs/physics` performs motion: it moves a kinematic body in the direction it is told, stops at colliders and slides along them.
-- [`NavigationAgentComponent`](/ExoJS/en/api/navigation-agent-component/) in `@codexo/exojs/pathfinding` decides motion: it plans routes through any navigation space and tells a movement where to go next.
-- [`TileNavigationSpace`](/ExoJS/en/api/tile-navigation-space/) in `@codexo/exojs/pathfinding` turns a tile layer into a navigation space that keeps up with edits.
+- [`KinematicMovementComponent`](/ExoJS/api/kinematic-movement-component/) in `@codexo/exojs/physics` performs motion: it moves a kinematic body in the direction it is told, stops at colliders and slides along them.
+- [`NavigationAgentComponent`](/ExoJS/api/navigation-agent-component/) in `@codexo/exojs/pathfinding` decides motion: it plans routes through any navigation space and tells a movement where to go next.
+- [`TileNavigationSpace`](/ExoJS/api/tile-navigation-space/) in `@codexo/exojs/pathfinding` turns a tile layer into a navigation space that keeps up with edits.
 
-None of them imports another. The agent talks to its movement through the [`NavigationMovement`](/ExoJS/en/api/navigation-movement/) contract, and the tile space reads the layer through a structural [`TileNavigationSource`](/ExoJS/en/api/tile-navigation-source/), so a `TileLayer` fits without the pathfinding package depending on the tilemap package.
+None of them imports another. The agent talks to its movement through the [`NavigationMovement`](/ExoJS/api/navigation-movement/) contract, and the tile space reads the layer through a structural [`TileNavigationSource`](/ExoJS/api/tile-navigation-source/), so a `TileLayer` fits without the pathfinding package depending on the tilemap package.
 
 ## Movement that respects walls
 
@@ -27,12 +27,12 @@ A kinematic body ignores contacts — it goes wherever its velocity takes it, th
   title="examples/guides/pathfinding/navigation-agents.ts"
 />
 
-`move` takes a direction whose length scales `maxSpeed`, so analog input below full deflection moves slower. When the world steps, the movement casts the body's shapes along the requested motion with [`PhysicsWorld.shapeCast`](/ExoJS/en/api/physics-world/), stops just short of the first obstacle, slides the rest of the way along it, and sets the body's velocity to the result. The world then integrates that velocity as usual — the body is never teleported, and interpolation and contacts see continuous motion.
+`move` takes a direction whose length scales `maxSpeed`, so analog input below full deflection moves slower. When the world steps, the movement casts the body's shapes along the requested motion with [`PhysicsWorld.shapeCast`](/ExoJS/api/physics-world/), stops just short of the first obstacle, slides the rest of the way along it, and sets the body's velocity to the result. The world then integrates that velocity as usual — the body is never teleported, and interpolation and contacts see continuous motion.
 
 A command lasts exactly one world step. Stop issuing it and the body stops; there is no velocity to clear when the controlling code is disabled. `blocked` and `contactNormal` report what stopped the last step.
 
 <Callout type="info" title="What it deliberately does not do">
-The movement is translation only and makes no platformer decisions: no stepping over ledges, no slope limits, no grounded state, no gravity. Dynamic bodies in the way block it rather than being pushed. Surface movement is [`CharacterMovementComponent`](/ExoJS/en/guide/physics/character-movement/), which composes over this movement and, while enabled, is the only thing that commands it — an agent cannot steer the same movement then.
+The movement is translation only and makes no platformer decisions: no stepping over ledges, no slope limits, no grounded state, no gravity. Dynamic bodies in the way block it rather than being pushed. Surface movement is [`CharacterMovementComponent`](/ExoJS/guide/physics/character-movement/), which composes over this movement and, while enabled, is the only thing that commands it — an agent cannot steer the same movement then.
 </Callout>
 
 ## Navigating a tile map
@@ -77,7 +77,7 @@ The agent reads its own position, its target and its destination in navigation c
 
 ## Sharing a query allowance across a scene
 
-Per-agent staggering spreads automatic replans across fixed steps. A [`NavigationScheduler`](/ExoJS/en/api/navigation-scheduler/) caps the combined number of queries. Register it in `scene.systems` and the scene's agents discover it automatically. Explicit `moveTo`, `follow` and `repath` requests, moving targets, navigation edits, partial routes and stalled movement all use its queue.
+Per-agent staggering spreads automatic replans across fixed steps. A [`NavigationScheduler`](/ExoJS/api/navigation-scheduler/) caps the combined number of queries. Register it in `scene.systems` and the scene's agents discover it automatically. Explicit `moveTo`, `follow` and `repath` requests, moving targets, navigation edits, partial routes and stalled movement all use its queue.
 
 <SourceSnippet
   source="examples/guides/pathfinding/navigation-agents.ts"
@@ -114,7 +114,7 @@ Pass an explicit `scheduler` when the scene has several, or `scheduler: null` to
 
 ## Your own movement, your own space
 
-Nothing about the agent requires physics or a tile map. Anything with `maxSpeed`, `move` and `stop` is a movement, and any [`NavigationSpace`](/ExoJS/en/api/navigation-space/) is a space. `move` receives a unit direction and the distance still to cover; honouring that cap is what stops an actor on its destination even when one request ends up driving several steps, as a manually stepped physics world does:
+Nothing about the agent requires physics or a tile map. Anything with `maxSpeed`, `move` and `stop` is a movement, and any [`NavigationSpace`](/ExoJS/api/navigation-space/) is a space. `move` receives a unit direction and the distance still to cover; honouring that cap is what stops an actor on its destination even when one request ends up driving several steps, as a manually stepped physics world does:
 
 <SourceSnippet
   source="examples/guides/pathfinding/navigation-agents.ts"
@@ -123,4 +123,4 @@ Nothing about the agent requires physics or a tile map. Anything with `maxSpeed`
   title="examples/guides/pathfinding/navigation-agents.ts"
 />
 
-The [Tilemap Navigation](/ExoJS/en/playground/?version=current&example=pathfinding/tilemap-navigation) example puts all of it together - a player on kinematic movement, hunters that follow it around walls you can open and close, and a patrol on a waypoint graph. [Kinematic Movement](/ExoJS/en/playground/?version=current&example=physics/kinematic-movement) shows the movement alone.
+The [Tilemap Navigation](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation) example puts all of it together - a player on kinematic movement, hunters that follow it around walls you can open and close, and a patrol on a waypoint graph. [Kinematic Movement](/ExoJS/playground/?version=current&example=physics/kinematic-movement) shows the movement alone.

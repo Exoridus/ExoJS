@@ -9,7 +9,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 Start with the smallest failing scene and one question. Is the object outside the view? Does the pointer reach the intended node? Did loading finish? Is a filter attached twice? The optional `@codexo/exojs/debug` entry point provides overlays for inspecting a running application without moving debugging logic into the scene.
 
-For an empty canvas or failed startup, begin with [Troubleshooting](/ExoJS/en/guide/shipping/troubleshooting/). The overlay itself needs a usable application and is not a replacement for handling initialization errors.
+For an empty canvas or failed startup, begin with [Troubleshooting](/ExoJS/guide/shipping/troubleshooting/). The overlay itself needs a usable application and is not a replacement for handling initialization errors.
 
 ## Attach an owned overlay
 
@@ -48,7 +48,7 @@ Enable `debug.layers.assetCache.visible` or press F7 to inspect the application'
 
 If memory grows after repeatedly entering a scene, inspect the same asset before opening that scene, while it is active, and after a replacement transition finishes. A scene claim should disappear with its owner. A surviving application or child-scope claim explains continuing residency and identifies which owner to inspect next.
 
-The [Asset Browser](/ExoJS/en/tools/asset-browser/) is a media catalog and preview tool, while the AssetCacheLayer describes this application's live residency. Estimated payload bytes are not measured GPU memory. Performance counters and available GPU timing answer different questions; the render-pass inspector describes structure, not hardware time per pass.
+The [Asset Browser](/ExoJS/tools/asset-browser/) is a media catalog and preview tool, while the AssetCacheLayer describes this application's live residency. Estimated payload bytes are not measured GPU memory. Performance counters and available GPU timing answer different questions; the render-pass inspector describes structure, not hardware time per pass.
 
 ## Visibility and input
 
@@ -95,4 +95,4 @@ In the playground, the Output panel under the preview shows what the running exa
 
 Once the failure is understood, capture the smallest useful contract: a resource releases when its scope ends, a scene navigation rejects cleanly, an interaction scope traps focus, or a render tree contains the intended filter. A structural assertion catches structural drift; a visual or GPU claim still needs the corresponding rendering evidence.
 
-Use [Performance](/ExoJS/en/guide/debugging/performance/) for measurement and [Backend selection](/ExoJS/en/guide/debugging/backend-comparison/) for capability and parity questions. Keep the test tied to the behavior rather than to the prose that happened to describe it.
+Use [Performance](/ExoJS/guide/debugging/performance/) for measurement and [Backend selection](/ExoJS/guide/debugging/backend-comparison/) for capability and parity questions. Keep the test tied to the behavior rather than to the prose that happened to describe it.

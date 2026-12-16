@@ -65,7 +65,7 @@ describe('versioned application and source composition', () => {
     }
   });
 
-  it('adds explicit archive routes and latest aliases without changing either qualified app', () => {
+  it('adds language-neutral archive routes without changing either qualified app', () => {
     const work = mkdtempSync(join(tmpdir(), 'version-compose-'));
 
     try {
@@ -98,19 +98,14 @@ describe('versioned application and source composition', () => {
       expect(projection.renderedGuides).toBe(2);
       const readerStore = new ContentStore(join(output, '_versions'));
       const releaseEntry = readerStore.readRegistry().versions.find(version => version.id === release.id)!;
-      const guide = readerStore.loadManifest(releaseEntry).resources.find(ref => ref.path === 'rendered-guides/en/start.json')!;
+      const guide = readerStore.loadManifest(releaseEntry).resources.find(ref => ref.path === 'rendered-guides/start.json')!;
       expect(readerStore.read(guide.sha256).toString()).toContain('stable start');
       expect(readerStore.loadManifest(releaseEntry).resources.some(ref => ref.path === 'provenance/rendered-guides.json')).toBe(true);
       expect(readFileSync(join(output, 'en/api/sprite/index.html'), 'utf8')).toBe('fixture sprite stable');
       expect(readFileSync(join(output, 'next/en/api/sprite/index.html'), 'utf8')).toBe('fixture sprite next');
-      expect(readFileSync(join(output, 'latest/en/api/sprite/index.html'), 'utf8')).toContain('location.search+location.hash');
-      const alias = readFileSync(join(output, 'v0.21.0/de/api/sprite/index.html'), 'utf8');
-      expect(alias).toContain('/ExoJS/v0.21.0/en/api/sprite/');
-      expect(alias).toContain('location.search+(location.hash||');
-      const archive = readFileSync(join(output, 'v0.21.0/en/api/sprite/index.html'), 'utf8');
+      const archive = readFileSync(join(output, 'v0.21.0/api/sprite/index.html'), 'utf8');
       expect(archive).toContain('data-version="v0.21.0"');
-      expect(archive).toContain('not a qualified historical runtime');
-      expect(readFileSync(join(output, next.id, 'en/api/sprite/index.html'), 'utf8')).toContain(`data-version="${next.id}"`);
+      expect(archive).toContain('Read-only source archive');
       const mismatch = join(work, 'mismatch');
       build(mismatch, 'stable', nextSha);
       expect(() => composeArchivePlatform(mismatch, store.root, join(work, 'rejected'))).toThrow('qualified channel identities');
@@ -133,6 +128,27 @@ describe('versioned application and source composition', () => {
     expect(serialized).toContain('Example screenshot');
     expect(serialized).not.toMatch(/onclick|bad\(\)|iframe|script|some\.png/);
     expect(() => projectRenderedGuide('<article>Wrong article</article>')).toThrow('Unsupported');
+  });
+
+  it('keeps projected guide prose identical when a tracked snippet changes', () => {
+    const base = `<article class="chapter-prose"><h2>Example</h2><figure class="source-snippet">
+      <a href="https://github.com/Exoridus/ExoJS/blob/${sha}/examples/example.ts">Full source</a>
+      <pre><code>setup()</code></pre></figure></article>`;
+    const older: string[] = [];
+    const newer: string[] = [];
+    const original = projectRenderedGuide(base, undefined, code => {
+      older.push(code);
+
+      return 'rendered-snippets/guide/start/1.txt';
+    });
+    const update = projectRenderedGuide(base.replace(sha, nextSha).replace('setup()', 'setup(2)'), undefined, code => {
+      newer.push(code);
+
+      return 'rendered-snippets/guide/start/1.txt';
+    });
+    expect(update).toEqual(original);
+    expect(older).toEqual(['setup()']);
+    expect(newer).toEqual(['setup(2)']);
   });
 
   it('searches published exact revisions, never presents unpublished PRs or stale Next snapshots', async () => {
@@ -205,7 +221,7 @@ describe('versioned application and source composition', () => {
       };
 
       const browser = new VersionContentClient('/test/', request);
-      expect(await browser.json(await browser.resolve('latest'), 'api.json')).toEqual({ title: 'Original' });
+      expect(await browser.json(await browser.resolve('stable'), 'api.json')).toEqual({ title: 'Original' });
       await expect(browser.resolve('v0.22.0')).rejects.toThrow('not available');
       await expect(browser.text(entry, 'unknown')).rejects.toThrow('not available');
       corrupt = true;

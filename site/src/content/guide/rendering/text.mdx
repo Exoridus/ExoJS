@@ -9,9 +9,9 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Text
 
-[`Text`](/ExoJS/en/api/text/) renders GPU-accelerated text strings as nodes in the scene graph. Each `Text` instance rasterizes its glyphs into a shared glyph atlas and hands the resulting quads to the text renderer, which merges every quad that shares a shader type and an atlas page into one draw call — across text nodes, not just within a single one.
+[`Text`](/ExoJS/api/text/) renders GPU-accelerated text strings as nodes in the scene graph. Each `Text` instance rasterizes its glyphs into a shared glyph atlas and hands the resulting quads to the text renderer, which merges every quad that shares a shader type and an atlas page into one draw call — across text nodes, not just within a single one.
 
-`Text` is a [`Drawable`](/ExoJS/en/api/drawable/) (via [`AbstractText`](/ExoJS/en/api/abstract-text/)), not a [`Container`](/ExoJS/en/api/container/): it carries the full transform, tint, blend mode, pixel-snap, filter, and mask surface of any other drawable, but it holds no children of its own. Nest it inside a `Container` when you need to group it with other nodes.
+`Text` is a [`Drawable`](/ExoJS/api/drawable/) (via [`AbstractText`](/ExoJS/api/abstract-text/)), not a [`Container`](/ExoJS/api/container/): it carries the full transform, tint, blend mode, pixel-snap, filter, and mask surface of any other drawable, but it holds no children of its own. Nest it inside a `Container` when you need to group it with other nodes.
 
 ## Choose a font path
 
@@ -46,7 +46,7 @@ const label = new Text('Hello', {
 });
 ```
 
-The second argument is a [`TextOptions`](/ExoJS/en/api/text-options/) object — a flat merge of [`TextStyleOptions`](/ExoJS/en/api/text-style-options/) (visual appearance) and [`LayoutOptions`](/ExoJS/en/api/layout-options/) (flow and overflow). All properties are optional and have defaults. The live [`TextStyle`](/ExoJS/en/api/text-style/) is stored as `text.style`; mutating its fields is cheap and is applied automatically before the next render pass — no manual rebuild call is needed:
+The second argument is a [`TextOptions`](/ExoJS/api/text-options/) object — a flat merge of [`TextStyleOptions`](/ExoJS/api/text-style-options/) (visual appearance) and [`LayoutOptions`](/ExoJS/api/layout-options/) (flow and overflow). All properties are optional and have defaults. The live [`TextStyle`](/ExoJS/api/text-style/) is stored as `text.style`; mutating its fields is cheap and is applied automatically before the next render pass — no manual rebuild call is needed:
 
 ```ts
 import { Color, Text } from '@codexo/exojs';
@@ -83,11 +83,11 @@ You can also hand the loaded face to the node directly through the `font` style 
 
 `font` takes precedence over `fontFamily` when both are set. Direct face loading inside Text can fall back while pending and does not provide the same caller-facing load/error queue as the loader. Await loader loading when a failed font must prevent activation or layout must use final metrics.
 
-Text colours (`fillColor`, outline and shadow colours) are authored sRGB `Color` values, converted to linear light once like every other authored colour. Glyph coverage held in a signed-distance-field atlas is numeric data, not colour, and is never decoded; only colour glyphs rasterized through a canvas are colour. See [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/).
+Text colours (`fillColor`, outline and shadow colours) are authored sRGB `Color` values, converted to linear light once like every other authored colour. Glyph coverage held in a signed-distance-field atlas is numeric data, not colour, and is never decoded; only colour glyphs rasterized through a canvas are colour. See [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/).
 
 ### Offline bitmap and distance fonts
 
-[`BitmapText`](/ExoJS/en/api/bitmap-text/) uses a loaded [`BmFont`](/ExoJS/en/api/bm-font/). The `bmFont` asset type accepts AngelCode BMFont text and the BMFont JSON shape emitted by [msdf-bmfont-xml](https://github.com/soimy/msdf-bmfont-xml). Request JSON explicitly as `bmFont`; ordinary `.json` assets keep their usual meaning.
+[`BitmapText`](/ExoJS/api/bitmap-text/) uses a loaded [`BmFont`](/ExoJS/api/bm-font/). The `bmFont` asset type accepts AngelCode BMFont text and the BMFont JSON shape emitted by [msdf-bmfont-xml](https://github.com/soimy/msdf-bmfont-xml). Request JSON explicitly as `bmFont`; ordinary `.json` assets keep their usual meaning.
 
 ```ts
 import { BitmapText, type Loader } from '@codexo/exojs';
@@ -99,7 +99,7 @@ const label = new BitmapText('Score: 0', font, { msdf: true });
 
 The supported `distanceField` extension contains `fieldType` (`sdf`, `msdf` or `mtsdf`) and an optional `distanceRange`. It uses the symmetric `msdf-bmfont-xml` convention: the range is the **full span in atlas texels**, with zero distance encoded as 0.5. Range 4 represents approximately -2 through +2 texels; it is not a four-pixel outer radius. A missing range is retained as `null`. The equivalent text tag `distanceField fieldType=msdf distanceRange=4` is also supported, but it is not part of standard BMFont and some text exporters omit it.
 
-For missing or asymmetric encoding metadata, supply an explicit [`BmFontAssetOptions`](/ExoJS/en/api/bm-font-asset-options/) declaration. This replaces the descriptor's distance metadata for that request. For example, an increasing encoding covering -6 through +2 atlas texels has span 8 and zero at 0.75:
+For missing or asymmetric encoding metadata, supply an explicit [`BmFontAssetOptions`](/ExoJS/api/bm-font-asset-options/) declaration. This replaces the descriptor's distance metadata for that request. For example, an increasing encoding covering -6 through +2 atlas texels has span 8 and zero at 0.75:
 
 ```ts
 import { type Loader } from '@codexo/exojs';
@@ -132,7 +132,7 @@ Use the RGB-MSDF loading example above only with compatible atlas data. Import t
 
 ## Style properties
 
-The visual appearance comes from [`TextStyleOptions`](/ExoJS/en/api/text-style-options/). All properties are optional:
+The visual appearance comes from [`TextStyleOptions`](/ExoJS/api/text-style-options/). All properties are optional:
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -145,7 +145,7 @@ The visual appearance comes from [`TextStyleOptions`](/ExoJS/en/api/text-style-o
 | `fillColor` | `Color` | `Color.white` | Glyph fill colour |
 | `outlineColor` | `Color` | `Color.black` | Outline colour |
 | `outlineWidth` | `number` | `0` | Outline extent outside the glyph edge in logical pixels; `0` disables the outline |
-| `align` | [`TextAlignment`](/ExoJS/en/api/text-alignment/) — `'left' \| 'center' \| 'right' \| 'justify'` | `'left'` | Horizontal alignment |
+| `align` | [`TextAlignment`](/ExoJS/api/text-alignment/) — `'left' \| 'center' \| 'right' \| 'justify'` | `'left'` | Horizontal alignment |
 | `textTransform` | `'none' \| 'uppercase' \| 'lowercase' \| 'capitalize'` | `'none'` | Case mapping applied before layout; the node's `text` is untouched |
 | `lineHeight` | `number` | `1.2` | Line-height multiplier on `fontSize` |
 | `leading` | `number` | `0` | Extra pixel gap between lines |
@@ -249,7 +249,7 @@ Their position and thickness come from the font's own metrics rather than from a
 
 A rule samples an opaque block in the glyph atlas, so by default it takes exactly the fill the glyphs take — including a gradient. `decorationColor` replaces that for the rules only.
 
-A [`BitmapText`](/ExoJS/en/api/bitmap-text/) draws from an offline atlas that has no opaque block reserved in it, so it renders no rules.
+A [`BitmapText`](/ExoJS/api/bitmap-text/) draws from an offline atlas that has no opaque block reserved in it, so it renders no rules.
 
 ### Style and caps variants
 
@@ -264,9 +264,9 @@ const aside = new Text('a passing thought', { fontSize: 16, fontStyle: 'oblique'
 
 Both are part of a glyph atlas's identity, so a small-cap `a` and an ordinary `a` never share a cache entry, and `'oblique'` gets its own atlas rather than borrowing the italic one. That costs a second set of pages for a node that mixes variants — worth knowing before styling every label differently.
 
-A [`BitmapText`](/ExoJS/en/api/bitmap-text/) draws from an atlas somebody else baked, which contains exactly the glyphs it contains. Neither property has anything to act on there.
+A [`BitmapText`](/ExoJS/api/bitmap-text/) draws from an atlas somebody else baked, which contains exactly the glyphs it contains. Neither property has anything to act on there.
 
-Text flow and overflow come from [`LayoutOptions`](/ExoJS/en/api/layout-options/), merged into the same options object:
+Text flow and overflow come from [`LayoutOptions`](/ExoJS/api/layout-options/), merged into the same options object:
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -426,7 +426,7 @@ The shared-glyph path is unchanged. A HUD counter going from `1234` to `1235` st
 Browser-shaped text has a different cost model on purpose. Its unit is a line, so a line whose text changes is rasterized again, and the raster belongs to the node rather than to the shared atlas — which is why it is worth forcing `shaping: 'simple'` for content you know is simple, and worth not putting contextual text in a per-frame readout.
 
 <Callout type="info">
-A browser-shaped line is one glyph as far as layout is concerned. `align: 'justify'` therefore cannot stretch it, `letterSpacing` is applied inside the shaping rather than between placements, and caret geometry resolves to line granularity. The editing widgets ([`TextInput`](/ExoJS/en/api/text-input/), [`TextArea`](/ExoJS/en/api/text-area/)) pin `shaping: 'simple'` for that reason.
+A browser-shaped line is one glyph as far as layout is concerned. `align: 'justify'` therefore cannot stretch it, `letterSpacing` is applied inside the shaping rather than between placements, and caret geometry resolves to line granularity. The editing widgets ([`TextInput`](/ExoJS/api/text-input/), [`TextArea`](/ExoJS/api/text-area/)) pin `shaping: 'simple'` for that reason.
 </Callout>
 
 ### Limits worth knowing
@@ -435,7 +435,7 @@ A browser-shaped line is one glyph as far as layout is concerned. `align: 'justi
 - ExoJS does not implement the Unicode bidirectional algorithm itself. It supplies the base direction and lets the browser resolve the line, which is enough to render mixed text correctly but not to own a logical-to-visual mapping — so caret navigation, selection and hit testing inside contextual text are not supported yet.
 - Word segmentation is not full Unicode line breaking. Hyphenation points and the finer break rules of some scripts are not modelled.
 - Font fallback for a character the chosen family lacks is the browser's, not the engine's. There is no engine-owned fallback ordering.
-- [`BitmapText`](/ExoJS/en/api/bitmap-text/) is unaffected: a prebuilt font holds pre-generated glyphs and usually no contextual data, so it stays on the per-glyph path.
+- [`BitmapText`](/ExoJS/api/bitmap-text/) is unaffected: a prebuilt font holds pre-generated glyphs and usually no contextual data, so it stays on the per-glyph path.
 
 ## Alignment
 
@@ -475,7 +475,7 @@ The node's local bounds track the laid-out text, so an anchored label re-derives
 
 A laid-out string has **two honest sizes**, and picking the wrong one is the usual source of a panel that fits badly:
 
-- `text.textBounds` is the **advance** — where the cursor ends up. This is the layout measure: how much room the string takes up in the flow, and where a caret or a following element belongs. It is a [`TextSize`](/ExoJS/en/api/text-size/) (`{ width, height }`).
+- `text.textBounds` is the **advance** — where the cursor ends up. This is the layout measure: how much room the string takes up in the flow, and where a caret or a following element belongs. It is a [`TextSize`](/ExoJS/api/text-size/) (`{ width, height }`).
 - `text.getLocalBounds()` is the **ink** — the rectangle the glyph quads actually cover. It includes the SDF padding, and therefore the reach of any outline or shadow. In SDF mode it starts at a slightly negative `x`/`y` and is a little larger than the advance on both axes. This is what culling, hit-testing and the gradient ramp use.
 
 Use the advance to size a panel around a label or to position something next to it:
@@ -504,9 +504,9 @@ const { height } = BitmapText.measure('Continue', font, { scale: 2 });
 
 ## HiDPI: glyph raster density
 
-Glyphs are rasterized onto a real pixel grid, so on a high-density display they need more of them. A text node therefore rasterizes at the `pixelRatio` of the [`Application`](/ExoJS/en/api/application/) that draws it — set `canvas.pixelRatio: 2` and its glyphs are rendered from a 2x font onto a 2x atlas tile (small text gets more, see below). You do not have to do anything for that; it is the default, and it is deterministic: nothing in the text stack consults `window.devicePixelRatio`, so an application pinned at 2 renders text at 2 on a device that reports 3.
+Glyphs are rasterized onto a real pixel grid, so on a high-density display they need more of them. A text node therefore rasterizes at the `pixelRatio` of the [`Application`](/ExoJS/api/application/) that draws it — set `canvas.pixelRatio: 2` and its glyphs are rendered from a 2x font onto a 2x atlas tile (small text gets more, see below). You do not have to do anything for that; it is the default, and it is deterministic: nothing in the text stack consults `window.devicePixelRatio`, so an application pinned at 2 renders text at 2 on a device that reports 3.
 
-When a [sizing policy](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/#sizing-policies) renders more or fewer pixels than the logical view, such as `ResponsiveCanvasSizing` in a window larger than the base view or `CappedResolutionCanvasSizing` on a small screen, the raster density follows the pixels the canvas actually renders per logical unit. It is rounded up to the next quarter, so resizing the window does not create a new atlas for every size it passes through. The same applies to a canvas shown smaller or larger through CSS scaling, which those two policies compensate for; see [Displayed size and sharpness](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/#displayed-size-and-sharpness).
+When a [sizing policy](/ExoJS/guide/getting-started/resize-dpr-and-canvas/#sizing-policies) renders more or fewer pixels than the logical view, such as `ResponsiveCanvasSizing` in a window larger than the base view or `CappedResolutionCanvasSizing` on a small screen, the raster density follows the pixels the canvas actually renders per logical unit. It is rounded up to the next quarter, so resizing the window does not create a new atlas for every size it passes through. The same applies to a canvas shown smaller or larger through CSS scaling, which those two policies compensate for; see [Displayed size and sharpness](/ExoJS/guide/getting-started/resize-dpr-and-canvas/#displayed-size-and-sharpness).
 
 Small text gets twice that. When a glyph's em would cover fewer than 16 device pixels, such as a 12px label at ratio 1 or a 10px label at ratio 1.5, the node rasterizes at twice the surface ratio; colour glyphs keep the surface ratio. A distance field built from fewer texels rounds thin strokes into blobs and makes letter spacing look uneven. Measured against native canvas text at ratio 1, doubling removed the emboldening of 10 to 14px text, while 16px and larger text showed no gain and stays at the surface ratio. The cost is atlas memory for those sizes: an ASCII stress set of 95 glyphs at ten sizes from 9 to 24px in three weights grew from three to six 1024x1024 pages at ratio 1, and was unchanged at ratio 2. An explicit `pixelRatio` is never doubled.
 
@@ -565,4 +565,4 @@ The compact Text Layout and Bitmap Text examples focus on one comparison at a ti
 
 ## Where to go next
 
-Continue with [Animation](/ExoJS/en/guide/rendering/animation/), which covers frame-based sprite animation, tweens for interpolated motion, and how to combine manual frame-loop updates with automated tween-driven timing.
+Continue with [Animation](/ExoJS/guide/rendering/animation/), which covers frame-based sprite animation, tweens for interpolated motion, and how to combine manual frame-loop updates with automated tween-driven timing.

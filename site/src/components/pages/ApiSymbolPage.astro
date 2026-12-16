@@ -10,10 +10,8 @@ import type { SignatureLink } from '../ApiSignature.astro';
 import ApiSignature from '../ApiSignature.astro';
 import ApiSubsystemSidebar from '../ApiSubsystemSidebar.astro';
 import DocsSidebar from '../DocsSidebar.astro';
-import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
 
 interface Props {
-  locale: 'en' | 'de';
   symbol: string;
 }
 
@@ -25,7 +23,7 @@ interface ApiMobileTab {
   count: number | null;
 }
 
-const { locale, symbol } = Astro.props;
+const { symbol } = Astro.props;
 const apiEntries = await getCollection('api');
 const entry = apiEntries.find((item: ApiEntry) => item.id === symbol);
 
@@ -45,7 +43,7 @@ const typeLinks = new Map<string, SignatureLink>(
     .filter((item: ApiEntry) => item.id !== entry.id)
     .map((item: ApiEntry) => [
       item.data.symbol,
-      { href: toApiHref(import.meta.env.BASE_URL, item.id, locale), summary: compactDescription(item.data.description ?? '', 160) },
+      { href: toApiHref(import.meta.env.BASE_URL, item.id), summary: compactDescription(item.data.description ?? '', 160) },
     ]),
 );
 
@@ -91,14 +89,14 @@ const sidebarGroups = [
   {
     title: 'API',
     items: [
-      { href: `${import.meta.env.BASE_URL}${locale}/api/`, label: 'Overview' },
-      { href: `${import.meta.env.BASE_URL}${locale}/api/all/`, label: 'All symbols A-Z' },
+      { href: `${import.meta.env.BASE_URL}api/`, label: 'Overview' },
+      { href: `${import.meta.env.BASE_URL}api/all/`, label: 'All symbols A-Z' },
     ],
   },
   {
     title: 'Subsystems',
     items: API_SUBSYSTEM_ORDER.map(subsystem => ({
-      href: `${import.meta.env.BASE_URL}${locale}/api/#subsystem-${subsystem}`,
+      href: `${import.meta.env.BASE_URL}api/#subsystem-${subsystem}`,
       label: API_SUBSYSTEM_META[subsystem].label,
     })),
   },
@@ -109,7 +107,6 @@ const sidebarGroups = [
   <DocsSidebar slot="sidebar" groups={sidebarGroups}>
     <ApiSubsystemSidebar
       base={import.meta.env.BASE_URL}
-      locale={locale}
       subsystem={currentSubsystem}
       title={API_SUBSYSTEM_META[currentSubsystem].label}
       symbol={entry.id}
@@ -131,16 +128,16 @@ const sidebarGroups = [
       <h6>Tools</h6>
       <ul>
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/api/`}>API index</a>
+          <a href={`${import.meta.env.BASE_URL}api/`}>API index</a>
         </li>
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/api/all/`}>All symbols A-Z</a>
+          <a href={`${import.meta.env.BASE_URL}api/all/`}>All symbols A-Z</a>
         </li>
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/guide/`}>Read Guide</a>
+          <a href={`${import.meta.env.BASE_URL}guide/`}>Read Guide</a>
         </li>
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/playground/`}>Try Playground</a>
+          <a href={`${import.meta.env.BASE_URL}playground/`}>Try Playground</a>
         </li>
         {entry.data.sourceUrl && (
           <li>
@@ -155,12 +152,7 @@ const sidebarGroups = [
 
   {/* en-only index feed; the explicit meta title makes results read
         "Application" instead of the page's generic "API reference" h1. */}
-  <div
-    class="prose api-prose"
-    data-pagefind-body={locale === 'en' ? true : undefined}
-    data-pagefind-meta={locale === 'en' ? `title:${entry.data.title}` : undefined}
-  >
-    {locale === 'de' && <EnglishFallbackNotice />}
+  <div class="prose api-prose" data-pagefind-body data-pagefind-meta={`title:${entry.data.title}`}>
     <div class="api-head">
       <div>
         <h1>API reference</h1>

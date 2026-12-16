@@ -26,6 +26,11 @@ export interface CatalogEntry {
   capabilities?: Array<Capability>;
   tags?: Array<string>;
   featured?: boolean;
+  showcase?: {
+    order: number;
+    motif: 'particles' | 'chroma' | 'fft' | 'frames' | 'easing' | 'camera' | 'lights';
+    hero?: boolean;
+  };
   level?: ExampleLevel;
 }
 

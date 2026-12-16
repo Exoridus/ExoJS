@@ -9,7 +9,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Application
 
-The [`Application`](/ExoJS/en/api/application/) is the runtime host. An instance owns its canvas, render backend, asset loader, input system, scene director, tween system, and frame loop. Most games use one application; independent canvases can use separate applications with separate teardown. Everything else in your project plugs into it.
+The [`Application`](/ExoJS/api/application/) is the runtime host. An instance owns its canvas, render backend, asset loader, input system, scene director, tween system, and frame loop. Most games use one application; independent canvases can use separate applications with separate teardown. Everything else in your project plugs into it.
 
 ## Construction
 
@@ -47,7 +47,7 @@ Options are organised into groups:
 - `autoClear` — whether that per-frame clear happens at all. `true` by default; `false` hands the frame to a pipeline that preserves or clears it itself.
 - `backend` — `{ type: 'auto' }` (default), or pin to `'webgl2'` / `'webgpu'`.
 
-`clearColor` is not just a construction-time default — `app.clearColor` returns the render backend's live [`Color`](/ExoJS/en/api/color/) instance, so it stays readable and writable for the whole life of the application. Assigning a new `Color` copies its channels into the backend (effective from the next frame), which makes it a convenient way to react to game state without touching draw code:
+`clearColor` is not just a construction-time default — `app.clearColor` returns the render backend's live [`Color`](/ExoJS/api/color/) instance, so it stays readable and writable for the whole life of the application. Assigning a new `Color` copies its channels into the backend (effective from the next frame), which makes it a convenient way to react to game state without touching draw code:
 
 ```ts
 import { Application, Color } from '@codexo/exojs';
@@ -151,7 +151,7 @@ const app = new Application({
 ```
 
 - `width` / `height` are the **logical canvas dimensions** in CSS pixels — also exposed as `app.width` / `app.height`.
-- Without a sizing policy, the backing buffer is `width × pixelRatio` by `height × pixelRatio`; `app.pixelRatio` holds the resolved ratio. A [sizing policy](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/#sizing-policies) can render more or fewer pixels than that, and the frame is rasterized at whatever the backing store ends up with.
+- Without a sizing policy, the backing buffer is `width × pixelRatio` by `height × pixelRatio`; `app.pixelRatio` holds the resolved ratio. A [sizing policy](/ExoJS/guide/getting-started/resize-dpr-and-canvas/#sizing-policies) can render more or fewer pixels than that, and the frame is rasterized at whatever the backing store ends up with.
 - `canvas.style.width / height` is always set to the logical dimensions.
 - `app.resize(w, h)` takes logical dimensions and re-applies the stored pixel ratio.
 
@@ -204,13 +204,13 @@ Once an application exists, its subsystems are accessible as properties:
 
 - `app.canvas` — the render surface, an `HTMLCanvasElement` or an `OffscreenCanvas`.
 - `app.element` — the same surface as a document canvas, or `null` when there is none.
-- `app.loader` — the [`Loader`](/ExoJS/en/api/loader/) used by every scene to register and resolve assets.
+- `app.loader` — the [`Loader`](/ExoJS/api/loader/) used by every scene to register and resolve assets.
 - `app.input` — the `InputSystem` for keyboard, pointer, and gamepad routing.
-- `app.scenes` — the [`SceneDirector`](/ExoJS/en/api/scene-director/) that holds the single active scene; switch scenes via `change` (with an optional transition).
-- `app.audio` — the [`AudioSystem`](/ExoJS/en/api/audio-system/) for playback, busses, and the spatial listener.
-- `app.systems` — the [`SystemRegistry`](/ExoJS/en/api/system-registry/) for app-scoped `System` instances.
+- `app.scenes` — the [`SceneDirector`](/ExoJS/api/scene-director/) that holds the single active scene; switch scenes via `change` (with an optional transition).
+- `app.audio` — the [`AudioSystem`](/ExoJS/api/audio-system/) for playback, busses, and the spatial listener.
+- `app.systems` — the [`SystemRegistry`](/ExoJS/api/system-registry/) for app-scoped `System` instances.
 - `app.tweens` — the global `TweenSystem`.
-- `app.coroutines` — the [`CoroutineSystem`](/ExoJS/en/api/coroutine-system/) that spreads heavy work over frames.
+- `app.coroutines` — the [`CoroutineSystem`](/ExoJS/api/coroutine-system/) that spreads heavy work over frames.
 
 In a scene, prefer its scoped services such as `this.inputs`, `this.tweens`, `this.audio`, and `this.assets`. They follow the scene lifetime and availability policy. Reach for `this.app` services when the work intentionally survives a scene change, such as shared background music or a persistent diagnostic overlay.
 
@@ -335,4 +335,4 @@ Same shape, with the canvas auto-resizing to the window and rendering at the dev
 
 ## Where to go next
 
-Scenes are where actual game logic lives. Continue with [Scenes & lifecycle](/ExoJS/en/guide/runtime/scenes-and-lifecycle/), which covers what a scene is, how it differs from the application, and the order its hooks run in.
+Scenes are where actual game logic lives. Continue with [Scenes & lifecycle](/ExoJS/guide/runtime/scenes-and-lifecycle/), which covers what a scene is, how it differs from the application, and the order its hooks run in.

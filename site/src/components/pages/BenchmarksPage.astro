@@ -44,14 +44,8 @@ import {
   profilesByBrowser,
 } from '../../lib/bench-profiles';
 import BenchResultCard from '../BenchResultCard.astro';
-import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
 import UnifiedBenchmarks from '../UnifiedBenchmarks.astro';
 
-interface Props {
-  locale: 'en' | 'de';
-}
-
-const { locale } = Astro.props;
 const base = import.meta.env.BASE_URL;
 
 /**
@@ -83,9 +77,7 @@ const leading = browsers[0];
   description="Measured comparisons between ExoJS and other 2D rendering and physics libraries."
   variant="wide"
 >
-  <div class="prose bench-prose" data-pagefind-body={locale === 'en' ? true : undefined}>
-    {locale === 'de' && <EnglishFallbackNotice />}
-
+  <div class="prose bench-prose" data-pagefind-body>
     <header class="bench-head">
       <h1>Benchmarks</h1>
       <p class="lede">Rendering and physics, compared.</p>
@@ -150,7 +142,7 @@ const leading = browsers[0];
                 {/* Stated once, here, rather than again inside the opening sentence: it is a fact about the run, not about the result. */}
                 <span>median of {profile.runs} pooled runs</span>
                 {entry.others.length > 0 && (
-                  <a href={`${base}${locale}/benchmarks/full/`}>
+                  <a href={`${base}benchmarks/full/`}>
                     {entry.others.length} further {entry.others.length === 1 ? 'machine' : 'machines'} in this browser
                   </a>
                 )}
@@ -265,7 +257,7 @@ const leading = browsers[0];
           A library appears in a scenario where its own API covers it and its arm does the same work as the others. One that sits a scenario
           out, or that would render something else in it, is left out of that card rather than compared on unequal terms. The full report
           retains the measured rows and explains exclusions; headline cards select declared comparable rows.{' '}
-          <a href={`${base}${locale}/benchmarks/full/`}>All measurements</a> lists every arm and every load.
+          <a href={`${base}benchmarks/full/`}>All measurements</a> lists every arm and every load.
         </p>
       </>
     )}

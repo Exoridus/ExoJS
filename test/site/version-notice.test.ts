@@ -24,16 +24,16 @@ describe('version notices', () => {
     const next = { ...stable, channel: 'next' as const, basePath: '/ExoJS/next/' };
     const preview = { ...next, basePath: '/ExoJS/pr/1312/' };
     expect(channelVersionLabel(next)).toBe('Next');
-    expect(channelVersionNotice(next)).toMatchObject({ tone: 'development', stableHref: '/ExoJS/en/' });
-    expect(channelVersionLabel(preview)).toBe('PR preview');
-    expect(channelVersionNotice(preview)?.title).toBe('PR preview');
+    expect(channelVersionNotice(next)).toMatchObject({ tone: 'development', stableHref: '/ExoJS/' });
+    expect(channelVersionLabel(preview)).toBe('PR #1312 preview');
+    expect(channelVersionNotice(preview)?.title).toBe('PR #1312 preview');
   });
 
   it('never calls the current stable source archive a legacy release', () => {
     expect(archiveVersionNotice('v0.21.0', 'v0.21.0', stable.sourceSha).tone).toBe('archive');
     expect(archiveVersionNotice('v0.20.0', 'v0.21.0', stable.sourceSha)).toMatchObject({
       tone: 'historical',
-      stableHref: '/ExoJS/en/',
+      stableHref: '/ExoJS/',
     });
     expect(archiveVersionNotice('next-abc', 'v0.21.0', stable.sourceSha).tone).toBe('development');
   });

@@ -2,7 +2,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, us
 
 import { searchExamples } from '../lib/example-search';
 import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
-import { type VersionSearchScope } from '../lib/version-content';
+import { versionRouteBase, type VersionSearchScope } from '../lib/version-content';
 import { versionContent } from '../lib/version-content-client';
 import styles from './GlobalSearch.module.scss';
 import { css, useClientValue } from './react-utils';
@@ -40,7 +40,7 @@ const loadPagefind = (baseUrl: string): Promise<PagefindModule | null> => {
 };
 
 // Pagefind resolves result URLs against its own bundle location, so they
-// usually already carry the site base path (`/ExoJS/en/guide/...`). Only
+// usually already carry the site base path (`/ExoJS/guide/...`). Only
 // prefix when it is genuinely missing.
 const toHref = (baseUrl: string, url: string): string => {
   if (url.startsWith(baseUrl)) {
@@ -98,7 +98,6 @@ const NO_RESULT: SearchResult = { query: '', scope: 'selected', hits: NO_HITS, s
 
 const useGlobalSearch = (
   baseUrl: string,
-  locale: 'en' | 'de',
   initialQuery = '',
 ): {
   query: string;
@@ -133,7 +132,7 @@ const useGlobalSearch = (
                 .searchArchives(null, trimmed, scope)
                 .then(rows =>
                   rows.map(row => ({
-                    href: `/ExoJS/${row.versions[0]}/${locale}/${row.route}`,
+                    href: versionRouteBase(row.versions[0]) + row.route,
                     title: row.title,
                     excerpt: row.text.slice(0, 220),
                     group: `${row.kind} · ${row.versions.map(version => (version.startsWith('next-') ? `Next ${version.slice(5, 13)}` : version)).join(', ')} · archive`,
@@ -142,7 +141,7 @@ const useGlobalSearch = (
                 .catch(() => null);
         const [pagefind, examples, archived] = await Promise.all([
           scope === 'stable' ? null : loadPagefind(baseUrl),
-          scope === 'stable' ? null : searchExamples(baseUrl, locale, trimmed),
+          scope === 'stable' ? null : searchExamples(baseUrl, trimmed),
           archive,
         ]);
 
@@ -194,7 +193,7 @@ const useGlobalSearch = (
       window.clearTimeout(timer);
       requestIdRef.current += 1;
     };
-  }, [trimmed, baseUrl, locale, scope]);
+  }, [trimmed, baseUrl, scope]);
 
   // Everything the UI needs falls out of comparing the live query to the one
   // the last settled result was computed for - no state writes in the effect.
@@ -269,11 +268,10 @@ export interface GlobalSearchPanelProps {
   baseUrl: string;
   onNavigate?: () => void;
   initialQuery?: string;
-  locale?: 'en' | 'de';
 }
 
-export const GlobalSearchPanel = ({ baseUrl, locale = 'en', initialQuery = '', onNavigate }: GlobalSearchPanelProps): JSX.Element => {
-  const { query, setQuery, scope, setScope, hits, status } = useGlobalSearch(baseUrl, locale, initialQuery);
+export const GlobalSearchPanel = ({ baseUrl, initialQuery = '', onNavigate }: GlobalSearchPanelProps): JSX.Element => {
+  const { query, setQuery, scope, setScope, hits, status } = useGlobalSearch(baseUrl, initialQuery);
   const resultsId = useId();
   const [activeIndex, setActiveIndex] = useState(0);
   const [indexedHits, setIndexedHits] = useState(hits);
@@ -389,12 +387,11 @@ export const GlobalSearchPanel = ({ baseUrl, locale = 'en', initialQuery = '', o
 
 export interface GlobalSearchProps {
   baseUrl: string;
-  locale?: 'en' | 'de';
 }
 
 const getIsMac = (): boolean => /Mac|iP(ad|hone|od)/.test(window.navigator.platform);
 
-export const GlobalSearch = ({ baseUrl, locale = 'en' }: GlobalSearchProps): JSX.Element => {
+export const GlobalSearch = ({ baseUrl }: GlobalSearchProps): JSX.Element => {
   const [open, setOpen] = useState(false);
   // The platform never changes after load - a read, not state.
   const isMac = useClientValue(getIsMac, false);
@@ -472,7 +469,7 @@ export const GlobalSearch = ({ baseUrl, locale = 'en' }: GlobalSearchProps): JSX
           }
         }}
       >
-        {open && <GlobalSearchPanel baseUrl={baseUrl} locale={locale} onNavigate={() => setOpen(false)} />}
+        {open && <GlobalSearchPanel baseUrl={baseUrl} onNavigate={() => setOpen(false)} />}
         <div className={css(styles, 'footer')}>
           <span>
             <kbd>↑</kbd>

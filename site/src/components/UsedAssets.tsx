@@ -38,7 +38,6 @@ const AssetPreview = ({ asset }: { asset: UsedAsset }): JSX.Element => {
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const kind = assetKind(asset.source);
-  const locale = document.documentElement.lang === 'de' ? 'de' : 'en';
 
   useEffect(() => {
     const request = new AbortController();
@@ -86,7 +85,7 @@ const AssetPreview = ({ asset }: { asset: UsedAsset }): JSX.Element => {
       <div className={css(styles, 'preview-header')}>
         <strong>{asset.path}</strong>
         <a
-          href={asset.key ? buildPublicUrl(`${locale}/tools/asset-browser/`, { asset: asset.key }) : asset.source}
+          href={asset.key ? buildPublicUrl(`tools/asset-browser/`, { asset: asset.key }) : asset.source}
           target="_blank"
           rel="noopener noreferrer"
         >

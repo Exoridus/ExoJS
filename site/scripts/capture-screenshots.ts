@@ -32,17 +32,17 @@ interface CaptureFailure {
 }
 
 const DEFAULT_ROUTES = [
-  '/en/',
-  '/en/guide/',
-  '/en/guide/introduction/what-is-exojs/',
-  '/en/guide/introduction/setup/',
-  '/en/guide/introduction/your-first-scene/',
-  '/en/api/',
-  '/en/api/all/',
-  '/en/api/application/',
-  '/en/api/scene/',
-  '/en/api/sprite/',
-  '/en/playground/',
+  '/',
+  '/guide/',
+  '/guide/introduction/what-is-exojs/',
+  '/guide/introduction/setup/',
+  '/guide/introduction/your-first-scene/',
+  '/api/',
+  '/api/all/',
+  '/api/application/',
+  '/api/scene/',
+  '/api/sprite/',
+  '/playground/',
 ];
 
 const DEFAULT_THEMES: Theme[] = ['dark', 'light'];

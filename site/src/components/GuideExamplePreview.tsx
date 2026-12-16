@@ -10,6 +10,7 @@ import { css } from './react-utils';
 const EMPTY_CAPABILITIES: Capability[] = [];
 
 export interface GuideExamplePreviewProps {
+  baseUrl: string;
   capabilities?: Capability[] | string;
   chapter: string;
   slug: string;
@@ -18,6 +19,7 @@ export interface GuideExamplePreviewProps {
 }
 
 export const GuideExamplePreview = ({
+  baseUrl,
   capabilities = EMPTY_CAPABILITIES,
   chapter,
   slug,
@@ -27,8 +29,8 @@ export const GuideExamplePreview = ({
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
-    configureUrlsFromLocation();
-  }, []);
+    configureUrlsFromLocation(baseUrl);
+  }, [baseUrl]);
 
   const parsedCapabilities = useMemo(() => parseCapabilities(capabilities), [capabilities]);
   const exampleMeta: Example = useMemo(

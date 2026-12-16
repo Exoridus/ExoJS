@@ -13,23 +13,30 @@ export interface VersionNotice {
   readonly stableHref: string;
 }
 
-const stableHref = '/ExoJS/en/';
+const stableHref = '/ExoJS/';
+export const STABLE_SITE = 'https://exoridus.github.io/ExoJS/';
+
+export const previewNumber = (basePath: string): string | undefined => /^\/ExoJS\/pr\/([1-9]\d*)\/$/.exec(basePath)?.[1];
 
 export const channelVersionLabel = (build: VersionBuildIdentity): string => {
-  if (build.basePath.startsWith('/ExoJS/pr/')) {
-    return 'PR preview';
+  const pr = previewNumber(build.basePath);
+
+  if (pr) {
+    return `PR #${pr} preview`;
   }
 
   return build.channel === 'next' ? 'Next' : `Stable · v${build.packageVersion}`;
 };
 
 export const channelVersionNotice = (build: VersionBuildIdentity): VersionNotice | null => {
-  if (build.basePath.startsWith('/ExoJS/pr/')) {
+  const pr = previewNumber(build.basePath);
+
+  if (pr) {
     return {
       tone: 'development',
-      title: 'PR preview',
-      message: `Unreleased changes · commit ${build.sourceSha.slice(0, 12)}. Not a stable release.`,
-      stableHref,
+      title: `PR #${pr} preview`,
+      message: `Package v${build.packageVersion}`,
+      stableHref: STABLE_SITE,
     };
   }
 
@@ -45,8 +52,8 @@ export const channelVersionNotice = (build: VersionBuildIdentity): VersionNotice
   return null;
 };
 
-export const archiveVersionNotice = (id: string, stableId: string, sha: string): VersionNotice => {
-  const message = `Read-only source archive · commit ${sha.slice(0, 12)}. This is not a qualified historical runtime.`;
+export const archiveVersionNotice = (id: string, stableId: string, sha: string, runtime = false): VersionNotice => {
+  const message = `${runtime ? 'Release content and Playground runtime' : 'Read-only source archive'} · commit ${sha.slice(0, 12)}.`;
 
   if (id.startsWith('next-')) {
     return { tone: 'development', title: 'Next · Development snapshot', message, stableHref };

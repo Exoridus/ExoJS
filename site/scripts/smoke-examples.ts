@@ -2,7 +2,7 @@
  * Runtime smoke test for the playground example catalog.
  *
  * For every entry in `examples/examples.json` this drives the real playground
- * route (`/en/playground/?example=...`) and checks that the example boots
+ * route (`/playground/?example=...`) and checks that the example boots
  * without an uncaught error in EITHER realm - the playground shell or the
  * preview iframe - and actually paints something to its canvas.
  *
@@ -929,7 +929,7 @@ const runExample = async (
     // the editor shell, the TypeScript transpile that feeds the iframe, the
     // capability gate and the iframe embedding - everything a visitor hits.
     const slug = entry.path.replace(/\.js$/, '');
-    const url = `${baseUrl}${SITE_BASE}/en/playground/?example=${encodeURIComponent(slug)}&no-cache=${index}`;
+    const url = `${baseUrl}${SITE_BASE}/playground/?example=${encodeURIComponent(slug)}&no-cache=${index}`;
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
 
     const previewFrame = await waitForPreviewCanvas(page, timeoutMs);

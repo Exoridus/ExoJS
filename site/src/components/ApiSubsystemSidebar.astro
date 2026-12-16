@@ -3,15 +3,14 @@ import { toApiHref } from '../lib/api-reference';
 
 interface Props {
   base: string;
-  locale: 'en' | 'de';
   subsystem: string;
   title: string;
   symbol: string;
   symbolTitle: string;
 }
 
-const { base, locale, subsystem, title, symbol, symbolTitle } = Astro.props;
-const fallback = `${base + locale}/api/all/?subsystem=${encodeURIComponent(subsystem)}`;
+const { base, subsystem, title, symbol, symbolTitle } = Astro.props;
+const fallback = `${base}api/all/?subsystem=${encodeURIComponent(subsystem)}`;
 ---
 
 <section
@@ -19,7 +18,7 @@ const fallback = `${base + locale}/api/all/?subsystem=${encodeURIComponent(subsy
   data-open="true"
   data-api-navigation
   data-navigation-src={`${base}api-navigation/${subsystem}.json`}
-  data-navigation-base={`${base + locale}/api/`}
+  data-navigation-base={`${base}api/`}
   data-navigation-active={symbol}
 >
   <h6>
@@ -27,7 +26,7 @@ const fallback = `${base + locale}/api/all/?subsystem=${encodeURIComponent(subsy
   </h6>
   <ul data-api-navigation-list>
     <li>
-      <a href={toApiHref(base, symbol, locale)} class="side-link" data-active="true" aria-current="page">
+      <a href={toApiHref(base, symbol)} class="side-link" data-active="true" aria-current="page">
         <span>{symbolTitle}</span>
       </a>
     </li>

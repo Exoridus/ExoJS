@@ -5,9 +5,13 @@ import { ARCHIVE_GUIDE_TAGS, type ArchiveGuideNode } from '../../../site/src/lib
 const OMIT = new Set(['script', 'style', 'template', 'svg', 'iframe', 'object', 'embed', 'button', 'input', 'select', 'textarea']);
 
 /** Project trusted, verified rendered guide HTML to inert structured content. No historical JS, CSS, or HTML runs. */
-export const projectRenderedGuide = (html: string): ArchiveGuideNode[] => {
+export const projectRenderedGuide = (
+  html: string,
+  selector = 'article.chapter-prose',
+  storeSnippet?: (code: string) => string,
+): ArchiveGuideNode[] => {
   // Fragment parsing is inert and shares jsdom's parser document, avoiding a Window and CSS/layout state per guide.
-  const article = JSDOM.fragment(html).querySelector('article.chapter-prose');
+  const article = JSDOM.fragment(html).querySelector(selector);
 
   if (!article) {
     throw new Error('Unsupported rendered guide article');
@@ -35,6 +39,10 @@ export const projectRenderedGuide = (html: string): ArchiveGuideNode[] => {
 
     // Shiki token spans are decorative; retain the exact visible code, including newline characters.
     if (tag === 'pre') {
+      if (storeSnippet && element.closest('figure.source-snippet')) {
+        return [{ tag: 'pre', attrs: { snippet: storeSnippet((node.textContent ?? '').trimEnd()) }, children: [] }];
+      }
+
       return [{ tag: 'pre', children: [{ tag: 'code', children: [node.textContent ?? ''] }] }];
     }
 
@@ -50,7 +58,10 @@ export const projectRenderedGuide = (html: string): ArchiveGuideNode[] => {
       const value = element.getAttribute(key);
 
       if (value) {
-        (result.attrs ??= {})[key] = value;
+        (result.attrs ??= {})[key] =
+          key === 'href' && element.closest('figure.source-snippet')
+            ? value.replace(/^https:\/\/github\.com\/Exoridus\/ExoJS\/blob\/[a-f0-9]{40}\//, 'exo-source:')
+            : value;
       }
     }
 

@@ -5,12 +5,12 @@ import { resolveExampleAlias } from './example-aliases';
 import { PLAYGROUND_CATEGORY_BY_SLUG, type PlaygroundCategory } from './playground-categories';
 import type { Example } from './types';
 
-export const buildPlaygroundLaunchHref = (path: string, locale: 'en' | 'de', base: string): string => {
+export const buildPlaygroundLaunchHref = (path: string, base: string): string => {
   const canonical = resolveExampleAlias(path);
 
   return canonical === 'debug-layer/asset-browser.js'
-    ? `${base + locale}/tools/asset-browser/`
-    : `${base + locale}/playground/?version=current&example=${canonical.replace(/\.js$/, '')}`;
+    ? `${base}tools/asset-browser/`
+    : `${base}playground/?version=current&example=${canonical.replace(/\.js$/, '')}`;
 };
 
 export interface PlaygroundNavCategory {

@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ContentStore, jsonBytes } from '../../scripts/pages/versioned/store';
-import { englishCompatibilityHref } from '../../site/src/lib/site-locales';
 import { extractSnippetRegionFromText } from '../../site/src/lib/source-snippets';
 import {
   archiveGuideHref,
@@ -43,7 +42,7 @@ describe('versioned content storage', () => {
     const a = store.manifest(release, [original, shared]);
     const b = store.manifest(next, [renamed, update]);
     store.publish({ schemaVersion: 1, stable: a.id, next: b.id, versions: [b, a] });
-    expect(resolveVersion(store.readRegistry(), 'latest')).toEqual(a);
+    expect(resolveVersion(store.readRegistry(), 'stable')).toEqual(a);
     expect(resolveVersion(store.readRegistry(), 'next')).toEqual(b);
     expect(resolveVersion(store.readRegistry(), 'v0.19.0')).toBeNull();
     expect(resolveVersionResource(store.loadManifest(b), original.path)).toBeNull();
@@ -95,27 +94,19 @@ describe('versioned content storage', () => {
     expect(() => extractSnippetRegionFromText('no region', 'example.ts', 'setup')).toThrow('not found');
   });
 
-  it('preserves explicit version navigation, locale, query and anchors without inventing an application', () => {
+  it('preserves explicit version navigation, query and anchors without inventing an application', () => {
     const entry = { ...release, applicationBase: '/ExoJS/v0.21.0/', manifest: 'a'.repeat(64) };
-    expect(versionNavigationHref(entry, '/ExoJS/next/', '/ExoJS/next/de/api/sprite/', '?a=1', '#methods')).toBe(
-      '/ExoJS/v0.21.0/de/api/sprite/?a=1#methods',
+    expect(versionNavigationHref(entry, '/ExoJS/next/', '/ExoJS/next/api/sprite/', '?a=1', '#methods')).toBe(
+      '/ExoJS/v0.21.0/api/sprite/?a=1#methods',
     );
     expect(versionNavigationHref({ ...entry, applicationBase: null }, '/ExoJS/', '/ExoJS/en/')).toBeNull();
     expect(versionNavigationHref(entry, '/ExoJS/', '/elsewhere/')).toBeNull();
   });
 
-  it('preserves the application base and deep route for German compatibility paths', () => {
-    expect(englishCompatibilityHref('/ExoJS/', '/ExoJS/de/')).toBe('/ExoJS/en/');
-    expect(englishCompatibilityHref('/ExoJS/next/', '/ExoJS/next/de/api/application/')).toBe('/ExoJS/next/en/api/application/');
-    expect(englishCompatibilityHref('/ExoJS/next/', '/ExoJS/next/de/guide/start')).toBe('/ExoJS/next/en/guide/start/');
-    expect(englishCompatibilityHref('/ExoJS/v0.21.0/', '/ExoJS/v0.21.0/de/playground/')).toBe('/ExoJS/v0.21.0/en/playground/');
-    expect(() => englishCompatibilityHref('/ExoJS/next/', '/ExoJS/de/api/application/')).toThrow();
-  });
-
   it('retains explicit release identity in rendered guide navigation and denies active or current-version-only content', () => {
-    const href = (value: string) => archiveGuideHref(value, release.id, 'en', 'guide/start/');
-    expect(href('/ExoJS/de/api/sprite/#methods')).toBe('/ExoJS/v0.21.0/de/api/sprite/#methods');
-    expect(href('/ExoJS/next/en/playground/#/current/2d/sprite')).toBe('/ExoJS/v0.21.0/en/playground/?example=2d%2Fsprite.js');
+    const href = (value: string) => archiveGuideHref(value, release.id, 'guide/start/');
+    expect(href('/ExoJS/de/api/sprite/#methods')).toBe('/ExoJS/v0.21.0/api/sprite/#methods');
+    expect(href('/ExoJS/next/en/playground/#/current/2d/sprite')).toBe('/ExoJS/v0.21.0/playground/?example=2d%2Fsprite.js');
     expect(href('#setup')).toBe('#setup');
     expect(href('javascript:alert(1)')).toBeNull();
     expect(href('/ExoJS/en/tools/asset-browser/')).toBeNull();

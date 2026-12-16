@@ -4,14 +4,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { parseGalleryMediaManifest } from '../../../site/src/lib/gallery-media.ts';
 import { isResourcePath, parseVersionSearchIndex, resolveVersion } from '../../../site/src/lib/version-content.ts';
 import { archiveVersionNotice } from '../../../site/src/lib/version-notice.ts';
 import { checkTreeSafety } from '../archive-safety.ts';
 import { verifyChannelTree } from '../channel-artifact.ts';
-import { localeAliasHtml } from '../locale-aliases.ts';
 import { evaluateSiteSize } from '../site-budget.ts';
 import { hashTreeFiles, readSiteBuildManifest, type SiteBuildManifest, verifySiteTree } from '../site-manifest.ts';
 import { projectRenderedGuide } from './rendered-guide.ts';
+import { publishArchiveRuntime } from './runtime.ts';
 import { ContentStore, jsonBytes } from './store.ts';
 
 const escape = (text: string): string =>
@@ -27,23 +28,21 @@ const write = (root: string, path: string, content: string): void => {
   writeFileSync(file, content, { flag: 'wx' });
 };
 
-const html = (id: string, locale: string, route: string, title: string, sha: string, stableId: string): string => {
-  const base = `/ExoJS/${id}/${locale}/`;
-  const notice = archiveVersionNotice(id, stableId, sha);
+const html = (id: string, route: string, title: string, sha: string, stableId: string, runtime: boolean, summary?: string): string => {
+  const base = `/ExoJS/${id}/`;
+  const notice = archiveVersionNotice(id, stableId, sha, runtime);
 
   return (
-    `<!doctype html><html lang="${
-      locale
-    }"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<meta name="robots" content="noindex"><title>${escape(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<title>${escape(
       `${title} - ExoJS ${id}`,
-    )}</title><link rel="stylesheet" href="/ExoJS/_versions/reader.css"></head>` +
+    )}</title><meta name="description" content="${escape(summary ?? `${title} for ExoJS ${id}`)}"><link rel="stylesheet" href="/ExoJS/_versions/reader.css"></head>` +
     `<body><header><nav aria-label="Release navigation"><a href="${base}">ExoJS ${id}</a><a href="${base}guide/">Guides</a>` +
-    `<a href="${base}api/">API</a><a href="${base}playground/">Examples</a><a href="/ExoJS/en/">Latest stable</a></nav></header>` +
+    `<a href="${base}api/">API</a><a href="${base}playground/">Examples</a><a href="${base}benchmarks/">Benchmarks</a><details data-archive-versions><summary>Version · ${id}</summary></details></nav></header>` +
     `<main><aside class="version-notice" data-tone="${notice.tone}" role="note" aria-label="Version status"><div><strong>${escape(notice.title)}</strong><p>${escape(notice.message)}</p></div><a href="${notice.stableHref}">Open stable</a></aside>` +
     `<div data-version-reader data-version="${escape(id)}" data-route="${escape(route)}"><h1>${escape(
       title,
-    )}</h1><p role="status">Loading exact version data…</p>` +
+    )}</h1>${summary ? `<p>${escape(summary)}</p>` : ''}<p role="status">Loading version content…</p>` +
     `<noscript>Archived data requires JavaScript. <a href="https://github.com/Exoridus/ExoJS/tree/${
       sha
     }">Browse the original source.</a></noscript></div>` +
@@ -154,8 +153,7 @@ export const composeArchivePlatform = (
       throw new Error('Expected a complete source-only migration snapshot');
     }
 
-    // A reader intentionally does not distribute large authoring media or executable
-    // modules. The complete source store remains available for offline recovery.
+    // The verified runtime carries its own relative asset tree. Authoring-only assets stay in the source store.
     const resources = manifest.resources.filter(ref => !['asset', 'media', 'application'].includes(ref.kind));
 
     for (const ref of resources) {
@@ -165,6 +163,39 @@ export const composeArchivePlatform = (
     const tree = guideTrees.get(entry.id);
 
     if (tree) {
+      const mediaPath = 'site/public/playground-media/manifest.json';
+      const mediaRef = manifest.resources.find(file => file.path === mediaPath);
+
+      if (mediaRef) {
+        const media = parseGalleryMediaManifest(JSON.parse(sourceStore.read(mediaRef.sha256, mediaRef.size).toString()));
+        const entries =
+          media?.entries.filter(row => row.sourceSha === entry.sourceSha && row.packageVersion === entry.packageVersion) ?? [];
+        const mediaFiles = new Set(
+          entries.flatMap(row => (row.video ? [row.poster, row.video] : [row.poster])).map(path => `site/public/${path}`),
+        );
+
+        for (const path of mediaFiles) {
+          const ref = manifest.resources.find(file => file.path === path && file.kind === 'media');
+
+          if (!ref) {
+            throw new Error(`Missing archived capture: ${path}`);
+          }
+
+          store.put(sourceStore.read(ref.sha256, ref.size));
+          resources.push(ref);
+        }
+
+        resources.push(store.resource(mediaPath, 'media', jsonBytes({ schemaVersion: 1, entries })));
+      }
+
+      if (entry.id.startsWith('v')) {
+        const runtime = publishArchiveRuntime(output, tree.root, tree.manifest);
+
+        if (runtime) {
+          resources.push(store.resource('runtime.json', 'catalog', jsonBytes(runtime)));
+        }
+      }
+
       const indexRef = resources.find(ref => ref.path === 'indexes/search.json');
 
       if (!indexRef) {
@@ -175,20 +206,37 @@ export const composeArchivePlatform = (
       const files = new Map(tree.manifest.files.map(file => [file.path, file]));
       const provenance: Array<{ resource: string; file: string; sha256: string }> = [];
 
-      for (const guide of indexed.filter(row => row.kind === 'guide')) {
-        for (const locale of ['en']) {
-          const file = `${locale}/${guide.route}index.html`;
-          const original = files.get(file);
+      for (const route of ['benchmarks', 'benchmarks/full']) {
+        const path = `${route}/index.html`;
+        const original = files.get(path) ?? files.get(`en/${path}`);
 
-          if (!original) {
-            throw new Error(`Guide not found in matching artifact: ${entry.id}/${file}`);
-          }
-
-          const resource = `rendered-guides/${locale}/${guide.id.slice('guide/'.length)}.json`;
-          resources.push(store.resource(resource, 'guide', jsonBytes(projectRenderedGuide(readFileSync(join(tree.root, file), 'utf8')))));
-          provenance.push({ resource, file, sha256: original.sha256 });
-          renderedGuides++;
+        if (original) {
+          const rendered = projectRenderedGuide(readFileSync(join(tree.root, original.path), 'utf8'), '.bench-prose');
+          const resource = `rendered-${route}.json`;
+          resources.push(store.resource(resource, 'benchmark', jsonBytes(rendered)));
+          provenance.push({ resource, file: original.path, sha256: original.sha256 });
         }
+      }
+
+      for (const guide of indexed.filter(row => row.kind === 'guide')) {
+        const canonical = `${guide.route}index.html`;
+        const original = files.get(canonical) ?? files.get(`en/${canonical}`);
+
+        if (!original) {
+          throw new Error(`Guide not found in matching artifact: ${entry.id}/${canonical}`);
+        }
+
+        const resource = `rendered-guides/${guide.id.slice('guide/'.length)}.json`;
+        let snippet = 0;
+        const rendered = projectRenderedGuide(readFileSync(join(tree.root, original.path), 'utf8'), undefined, code => {
+          const path = `rendered-snippets/${guide.id}/${++snippet}.txt`;
+          resources.push(store.resource(path, 'snippet', Buffer.from(code)));
+
+          return path;
+        });
+        resources.push(store.resource(resource, 'guide', jsonBytes(rendered)));
+        provenance.push({ resource, file: original.path, sha256: original.sha256 });
+        renderedGuides++;
       }
 
       resources.push(
@@ -213,7 +261,7 @@ export const composeArchivePlatform = (
   store.publish({ ...registry, versions: publishedEntries });
 
   // Transpile only trusted reader modules, not versioned content or application code.
-  for (const name of ['version-content', 'version-content-client', 'api-navigation', 'not-found', 'version-reader']) {
+  for (const name of ['version-content', 'version-content-client', 'api-navigation', 'gallery-media', 'not-found', 'version-reader']) {
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../site/src/lib', `${name}.ts`), 'utf8');
     const transpiled = ts.transpileModule(source, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
@@ -221,14 +269,20 @@ export const composeArchivePlatform = (
     write(
       output,
       `_versions/${name}.js`,
-      transpiled.replace(/from '(\.\/(?:version-content(?:-client)?|api-navigation|not-found))'/g, "from '$1.js'"),
+      transpiled.replace(/from '(\.\/(?:version-content(?:-client)?|api-navigation|gallery-media|not-found))'/g, "from '$1.js'"),
     );
   }
 
-  write(output, '_versions/reader.css', STYLE);
+  write(
+    output,
+    '_versions/reader.css',
+    `${
+      STYLE
+    }textarea,iframe{display:block;box-sizing:border-box;width:100%;margin-block:12px;border:1px solid #536274;border-radius:6px}textarea{padding:10px;font:14px/1.5 monospace}iframe{height:min(60vh,480px)}iframe[hidden]{display:none}img,video{max-width:100%;height:auto}`,
+  );
   let pages = 0;
 
-  for (const entry of publishedEntries.filter(version => version.id.startsWith('v') || version.id === registry.next)) {
+  for (const entry of publishedEntries.filter(version => version.id.startsWith('v'))) {
     const manifest = store.loadManifest(entry);
     const ref = manifest.resources.find(item => item.path === 'indexes/search.json');
 
@@ -237,53 +291,44 @@ export const composeArchivePlatform = (
     }
 
     const index = parseVersionSearchIndex(JSON.parse(store.read(ref.sha256, ref.size).toString()));
+    const runtime = manifest.resources.some(file => file.path === 'runtime.json');
     const routes = new Map<string, string>([
       ['', 'Release content'],
       ['api/', 'API reference'],
       ['api/all/', 'All symbols'],
       ['guide/', 'Guides'],
       ['playground/', 'Examples'],
+      ['benchmarks/', 'Benchmarks'],
+      ['benchmarks/full/', 'Full benchmark results'],
     ]);
 
     for (const item of index) {
       if ((item.kind === 'api' || item.kind === 'guide') && /^[-\w/]+\/$/.test(item.route) && isResourcePath(item.route.slice(0, -1))) {
         routes.set(item.route, item.title);
+      } else if (item.kind === 'example') {
+        const path = item.id.slice('example/'.length, -'.js'.length);
+
+        if (/^[-\w/]+$/.test(path) && isResourcePath(path)) {
+          routes.set(`playground/examples/${path}/`, item.title);
+        }
       }
     }
 
-    write(output, `${entry.id}/index.html`, html(entry.id, 'en', '', 'Release content', entry.sourceSha, stableEntry.id));
-
-    for (const locale of ['en', 'de']) {
-      for (const [route, title] of routes) {
-        write(
-          output,
-          `${entry.id}/${locale}/${route}index.html`,
-          locale === 'de'
-            ? localeAliasHtml(`/ExoJS/${entry.id}/en/${route}`)
-            : html(entry.id, locale, route, title, entry.sourceSha, stableEntry.id),
-        );
-        pages++;
-      }
+    for (const [route, title] of routes) {
+      const summary = index
+        .find(item => item.route === route)
+        ?.text.replace(/\s+/g, ' ')
+        .slice(0, 220);
+      write(output, `${entry.id}/${route}index.html`, html(entry.id, route, title, entry.sourceSha, stableEntry.id, runtime, summary));
+      pages++;
     }
-  }
-
-  // Each known stable HTML path has an explicit latest alias, preserving query and hash.
-  for (const file of stable.files.filter(item => item.path.endsWith('index.html'))) {
-    const destination = `/ExoJS/${file.path.slice(0, -'index.html'.length)}`;
-    const page = `<!doctype html><meta charset="utf-8"><title>Latest ExoJS</title><link rel="canonical" href="${escape(
-      destination,
-    )}"><a href="${escape(destination)}">Open latest stable</a><script>location.replace(${JSON.stringify(destination).replaceAll(
-      '<',
-      '\\u003c',
-    )}+location.search+location.hash)</script>`;
-    write(output, `latest/${file.path}`, page);
   }
 
   if (!existsSync(join(output, '404.html'))) {
     write(
       output,
       '404.html',
-      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | ExoJS</title><link rel="stylesheet" href="/ExoJS/_versions/reader.css"></head><body><main class="recovery"><img src="/ExoJS/brand/companion/debug.webp" alt="ExoJS companion searching with a magnifying glass" width="188" height="170"><h1>Page not found</h1><p>The requested page, engine version or preview is not published. No other version has been selected.</p><section data-archive-recovery><p>Search available release and Next archives.</p><form><label for="recovery-query">Search</label><input id="recovery-query" type="search" placeholder="Guide, API, Example"><select aria-label="Search version scope"><option value="all">All available archives</option><option value="stable">Latest stable archive</option></select><button type="submit">Search</button></form><p role="status"></p><ul></ul></section><nav aria-label="Recovery links"><a href="/ExoJS/en/">Home (latest stable)</a><a href="/ExoJS/en/guide/">Guides</a><a href="/ExoJS/next/en/">Next</a></nav></main><script type="module" src="/ExoJS/_versions/version-reader.js"></script></body></html>',
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | ExoJS</title><link rel="stylesheet" href="/ExoJS/_versions/reader.css"></head><body><main class="recovery"><img src="/ExoJS/brand/companion/debug.webp" alt="ExoJS companion searching with a magnifying glass" width="188" height="170"><h1>Page not found</h1><p>The requested page, engine version or preview is not published. No other version has been selected.</p><section data-archive-recovery><p>Search available release and Next archives.</p><form><label for="recovery-query">Search</label><input id="recovery-query" type="search" placeholder="Guide, API, Example"><select aria-label="Search version scope"><option value="all">All available archives</option><option value="stable">Latest stable archive</option></select><button type="submit">Search</button></form><p role="status"></p><ul></ul></section><nav aria-label="Recovery links"><a href="/ExoJS/">Home (latest stable)</a><a href="/ExoJS/guide/">Guides</a><a href="/ExoJS/next/">Next</a></nav></main><script type="module" src="/ExoJS/_versions/version-reader.js"></script></body></html>',
     );
   }
 

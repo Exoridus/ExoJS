@@ -1,6 +1,6 @@
 /** Portable content contract. Executable applications keep their own origin and base. */
 export const VERSION_CONTENT_ROOT = '/ExoJS/_versions/';
-export type ResourceKind = 'api' | 'guide' | 'snippet' | 'example' | 'asset' | 'media' | 'catalog' | 'search' | 'application';
+export type ResourceKind = 'api' | 'guide' | 'snippet' | 'example' | 'asset' | 'media' | 'catalog' | 'search' | 'application' | 'benchmark';
 
 export interface ResourceRef {
   path: string;
@@ -35,7 +35,18 @@ export const SHA256 = /^[a-f0-9]{64}$/;
 const SHA = /^[a-f0-9]{40}$/;
 const VERSION = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
 const ID = /^(?:v\d+\.\d+\.\d+(?:-[\w.-]+)?|next-[a-f0-9]{40}|pr-[1-9]\d*-[a-f0-9]{40})$/;
-const KINDS: ReadonlySet<string> = new Set(['api', 'guide', 'snippet', 'example', 'asset', 'media', 'catalog', 'search', 'application']);
+const KINDS: ReadonlySet<string> = new Set([
+  'api',
+  'guide',
+  'snippet',
+  'example',
+  'asset',
+  'media',
+  'catalog',
+  'search',
+  'application',
+  'benchmark',
+]);
 // Reject drive/stream separators, backslashes, controls and ambiguous segments.
 // eslint-disable-next-line no-control-regex
 const BAD_PATH = /[\u0000-\u001F\u007F\\:]/;
@@ -70,7 +81,7 @@ const identity = (value: Record<string, unknown>): boolean => {
 
   return (
     applicationBase === null ||
-    (id.startsWith('next-') ? applicationBase === '/ExoJS/next/' : applicationBase === `/ExoJS/pr/${id.split('-')[1]}/${sourceSha}/`)
+    (id.startsWith('next-') ? applicationBase === '/ExoJS/next/' : applicationBase === `/ExoJS/pr/${id.split('-')[1]}/`)
   );
 };
 
@@ -147,7 +158,7 @@ export const parseVersionRegistry = (value: unknown): VersionRegistry => {
 export const resolveVersion = (registry: VersionRegistry, requested: string): VersionEntry | null => {
   let id: string | null = requested;
 
-  if (requested === 'latest' || requested === 'stable') {
+  if (requested === 'stable') {
     id = registry.stable;
   } else if (requested === 'next') {
     id = registry.next;
@@ -181,11 +192,27 @@ export const versionNavigationHref = (
 
   const suffix = pathname.slice(currentBase.length);
 
-  if (suffix && !/^(?:en|de)(?:\/|$)/.test(suffix)) {
+  if (suffix && !isResourcePath(suffix.replace(/\/$/, ''))) {
     return null;
   }
 
   return entry.applicationBase + suffix + search + hash;
+};
+
+export const versionRouteBase = (id: string): string => {
+  if (!isVersionId(id)) {
+    throw new Error('Invalid version route');
+  }
+
+  if (id.startsWith('next-')) {
+    return '/ExoJS/next/';
+  }
+
+  if (id.startsWith('pr-')) {
+    return `/ExoJS/pr/${id.split('-')[1]}/`;
+  }
+
+  return `/ExoJS/${id}/`;
 };
 
 export type SearchKind = 'api' | 'guide' | 'example' | 'tool' | 'blog';
@@ -369,7 +396,7 @@ export const ARCHIVE_GUIDE_TAGS: ReadonlySet<string> = new Set([
 export type ArchiveGuideNode = string | { tag: string; attrs?: Record<string, string>; children: ArchiveGuideNode[] };
 
 /** Rewrite original channel links to the exact reader identity, never the current engine. */
-export const archiveGuideHref = (href: string, version: string, locale: 'en' | 'de', route: string): string | null => {
+export const archiveGuideHref = (href: string, version: string, route: string): string | null => {
   if (!isVersionId(version)) {
     return null;
   }
@@ -382,7 +409,7 @@ export const archiveGuideHref = (href: string, version: string, locale: 'en' | '
   let url: URL;
 
   try {
-    url = new URL(href, `${origin}/ExoJS/${locale}/${route}`);
+    url = new URL(href, `${origin}/ExoJS/${route}`);
   } catch {
     return null;
   }
@@ -395,14 +422,15 @@ export const archiveGuideHref = (href: string, version: string, locale: 'en' | '
     return url.href;
   }
 
-  const match = /^\/ExoJS\/(?:next\/)?(en|de)\/(.*)$/.exec(url.pathname);
+  // Verified older guide artifacts still contain their original locale prefixes.
+  const match = /^\/ExoJS\/(?:next\/)?(?:(?:en|de)\/)?(.*)$/.exec(url.pathname);
 
   if (!match) {
     return null;
   }
 
-  const [, language, suffix] = match;
-  const base = `/ExoJS/${version}/${language}/`;
+  const [, suffix] = match;
+  const base = `/ExoJS/${version}/`;
 
   if (suffix === 'playground/' && url.hash.startsWith('#/current/')) {
     const example = url.hash.slice('#/current/'.length);
@@ -410,7 +438,7 @@ export const archiveGuideHref = (href: string, version: string, locale: 'en' | '
     return isResourcePath(example) ? `${base}playground/?example=${encodeURIComponent(`${example}.js`)}` : null;
   }
 
-  if (suffix === '' || /^(guide|api)\/(?:[-\w/]*\/)?$/.test(suffix) || suffix === 'playground/') {
+  if (suffix === '' || /^(guide|api|benchmarks)\/(?:[-\w/]*\/)?$/.test(suffix) || suffix === 'playground/') {
     return `${base}${suffix}${url.search}${url.hash}`;
   }
 
