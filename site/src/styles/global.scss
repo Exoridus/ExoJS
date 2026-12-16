@@ -485,6 +485,8 @@ h4 :where(code) {
 // stylelint-enable selector-max-id
 
 .app-shell {
+  --site-context-height: 0px;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;

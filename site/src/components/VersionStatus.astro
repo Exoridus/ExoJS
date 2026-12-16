@@ -27,6 +27,20 @@ const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceS
 )}
 
 <script>
+  const notice = document.querySelector<HTMLElement>('.version-notice');
+  const shell = notice?.closest<HTMLElement>('.app-shell');
+
+  if (notice && shell) {
+    const updateHeight = (): void => {
+      const { marginBlockStart, marginBlockEnd } = getComputedStyle(notice);
+      const height = notice.getBoundingClientRect().height + parseFloat(marginBlockStart) + parseFloat(marginBlockEnd);
+      shell.style.setProperty('--site-context-height', `${height}px`);
+    };
+
+    updateHeight();
+    new ResizeObserver(updateHeight).observe(notice, { box: 'border-box' });
+  }
+
   const labels = new Map([
     ['current', 'Up to date'],
     ['pending', 'Update pending'],
