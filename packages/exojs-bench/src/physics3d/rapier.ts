@@ -40,9 +40,17 @@ export const create: Factory = async gravity => {
       return {
         read() {
           const p = body.translation(),
-            q = body.rotation();
+            q = body.rotation(),
+            velocity = body.linvel();
 
-          return { x: p.x, y: p.y, z: p.z, extent: extent(shape, q.x, q.y, q.z, q.w), sleeping: body.isSleeping() };
+          return {
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            extent: extent(shape, q.x, q.y, q.z, q.w),
+            speed: Math.hypot(velocity.x, velocity.y, velocity.z),
+            sleeping: body.isSleeping(),
+          };
         },
         target(next) {
           body.setNextKinematicTranslation({ x: next, y, z });

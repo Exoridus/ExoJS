@@ -4,6 +4,21 @@ import { extent, type Factory } from '../src/physics3d/contract';
 import { prepare } from '../src/physics3d/workload';
 
 describe('3D physics measurement controls', () => {
+  test('keeps 200 bodies awake across the 10,000-body sleeping diagnostic', async () => {
+    const add = vi.fn<Awaited<ReturnType<Factory>>['add']>((_kind, _shape, x, y, z, _vx, sleeping) => ({
+      read: () => ({ x, y, z, extent: 0.5, speed: 0, sleeping }),
+      target: vi.fn(),
+      remove: vi.fn(),
+    }));
+    const trial = await prepare(async () => ({ add, step: vi.fn(), ray: () => -1, destroy: vi.fn() }), 'awake200', false);
+    expect(add).toHaveBeenCalledTimes(10_000);
+    expect(trial.inspect()).toMatchObject({ accepted: true, sleeping: 9799 });
+    const awake = add.mock.calls.filter(([kind, , , , , , sleeping]) => kind === 'dynamic' && !sleeping);
+    expect(new Set(awake.map(([, , x]) => x)).size).toBe(100);
+    expect(new Set(awake.map(([, , , , z]) => z)).size).toBe(100);
+    trial.destroy();
+  });
+
   test('projects support radii onto the vertical axis after rotation', () => {
     const half = Math.PI / 8;
     expect(extent('box', Math.sin(half), 0, 0, Math.cos(half))).toBeCloseTo(Math.SQRT1_2, 10);
@@ -36,7 +51,7 @@ describe('3D physics measurement controls', () => {
   test('rejects a fast no-op simulation and a collapsed stack', async () => {
     const factory: Factory = async () => ({
       add: (_kind, _shape, x, y, z) => ({
-        read: () => ({ x, y: Math.min(y, 3), z, extent: 0.5, sleeping: false }),
+        read: () => ({ x, y: Math.min(y, 3), z, extent: 0.5, speed: 0, sleeping: false }),
         target: vi.fn(),
         remove: vi.fn(),
       }),

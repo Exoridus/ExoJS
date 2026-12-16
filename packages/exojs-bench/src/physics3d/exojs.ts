@@ -39,9 +39,17 @@ export const native =
         return {
           read() {
             const p = body.position,
-              q = body.rotation;
+              q = body.rotation,
+              velocity = body.linearVelocity;
 
-            return { x: p.x, y: p.y, z: p.z, extent: extent(shape, q.x, q.y, q.z, q.w), sleeping: body.sleeping };
+            return {
+              x: p.x,
+              y: p.y,
+              z: p.z,
+              extent: extent(shape, q.x, q.y, q.z, q.w),
+              speed: Math.hypot(velocity.x, velocity.y, velocity.z),
+              sleeping: body.sleeping,
+            };
           },
           target(next) {
             body.setTarget({ x: next, y, z });
