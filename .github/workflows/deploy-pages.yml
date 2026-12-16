@@ -61,31 +61,17 @@ jobs:
       # All publisher code comes from the default branch. Versioned Pages
       # also needs repository history to read the exact release sources.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: vars.VERSIONED_PAGES_ENABLED != 'true'
         with:
           persist-credentials: false
+          fetch-depth: ${{ vars.VERSIONED_PAGES_ENABLED == 'true' && '0' || '1' }}
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.nvmrc
-            /scripts/pages/
-
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: vars.VERSIONED_PAGES_ENABLED == 'true'
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: ${{ vars.VERSIONED_PAGES_ENABLED != 'true' && fromJSON('"/.nvmrc\n/scripts/pages/"') || '' }}
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: vars.VERSIONED_PAGES_ENABLED != 'true'
         with:
           node-version-file: .nvmrc
-
-      - uses: ./.github/actions/setup
-        if: vars.VERSIONED_PAGES_ENABLED == 'true'
-        with:
-          tooling: 'false'
+          package-manager-cache: false
 
       - name: Select both channels
         id: select
@@ -105,10 +91,19 @@ jobs:
           --out "$RUNNER_TEMP/site"
           --channels-out "$RUNNER_TEMP/channels-record"
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'
+        with:
+          run_install: false
+
+      - name: Install the archive reader dependencies
+        if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'
+        run: pnpm --filter @codexo/exojs install --frozen-lockfile --ignore-scripts
+
       - name: Compose the verified versioned site
         if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'
         run: >-
-          pnpm exec tsx scripts/pages/versioned/compose-deployment.ts
+          node scripts/pages/versioned/compose-deployment.ts
           "$RUNNER_TEMP/site" "$RUNNER_TEMP/versioned-site" "$RUNNER_TEMP/versioned-inputs"
           "$RUNNER_TEMP/channels-record/versioned-size.json"
 
