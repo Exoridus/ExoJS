@@ -33,6 +33,11 @@ const snapshot = (geometry: Geometry3D, options: GeometryCookOptions3D): { verti
 
   for (let i = 0; i < source.length; i++) {
     const j = source[i]!;
+
+    if (j >= remap.length) {
+      throw new RangeError('Geometry index exceeds the snapshot vertex count.');
+    }
+
     let index = remap[j]!;
 
     if (!index) {

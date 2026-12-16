@@ -75,3 +75,19 @@ it('checks winding across material or UV seams when exact welding is enabled', (
   expect(() => cookGeometry3D(g, { weld: true })).toThrow();
   g.destroy();
 });
+
+it('rejects stale out-of-range indices in borrowed spatial buffers before reading coordinates', () => {
+  const vertices = new Float32Array(48);
+  [
+    [10, 10, 10],
+    [11, 10, 10],
+    [10, 11, 10],
+    [10, 10, 11],
+  ].forEach((p, i) => vertices.set(p, i * 12));
+  const indices = new Uint16Array([0, 2, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3]);
+  const geometry = new Geometry3D(vertices, indices);
+  indices[0] = 99;
+  expect(() => cookConvexGeometry3D(geometry)).toThrow(RangeError);
+  expect(() => cookGeometry3D(geometry, { weld: true })).toThrow(RangeError);
+  geometry.destroy();
+});
