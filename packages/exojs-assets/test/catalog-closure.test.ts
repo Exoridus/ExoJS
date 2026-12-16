@@ -121,7 +121,7 @@ describe('blocked sources: unrecorded-provenance files stay unpublished', () => 
 describe('sound sprite sidecars: the format the sound loader reads', () => {
   const sidecars = catalog.entries.flatMap(entry =>
     Object.entries(entry.options ?? {}).flatMap(([option, value]) =>
-      option === 'sprites' && typeof value === 'object' ? [[entry.key, value.$path] as const] : [],
+      option === 'sprites' && typeof value === 'object' && '$path' in value ? [[entry.key, value.$path] as const] : [],
     ),
   );
 

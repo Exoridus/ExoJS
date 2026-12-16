@@ -69,6 +69,7 @@
       "@codexo/exojs/jsx-dev-runtime": ["./src/jsx/devRuntime.ts"],
       "@codexo/exojs-assets": ["./packages/exojs-assets/src/index.ts"],
       "@codexo/exojs-assets/*": ["./packages/exojs-assets/src/generated/*.ts"],
+      "@codexo/exojs-assets/vite": ["./packages/exojs-assets/src/vite.ts"],
       "@codexo/exojs/particles": ["./packages/exojs-particles/src/index.ts"],
       "@codexo/exojs-tiled": ["./packages/exojs-tiled/src/index.ts"],
       "@codexo/exojs-tiled/xml": ["./packages/exojs-tiled/src/xml.ts"],

@@ -27,7 +27,7 @@ const createScene = () => {
     .replace(/^import[\s\S]*?from '[^']+';\s*/gm, '')
     .split('const app = new Application(')[0]!;
   const code = ts.transpileModule(`${source}\nSpriteFollowsBodyScene;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  const assets = { platformerCharactersImage: 'characters', platformerTilesImage: 'tiles' };
+  const assets = { textures: { platformerCharactersImage: 'characters', platformerTilesImage: 'tiles' } };
   const SceneClass = runInNewContext(code, {
     ...core,
     ...physics,

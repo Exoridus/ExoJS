@@ -3,11 +3,16 @@
 This private workspace package supplies official examples, guides, Playground projects, and loader tests. Importing the library creates passive descriptors. The ExoJS loader acquires and owns the resources you ask it to load.
 
 ```ts
+import { Scene } from '@codexo/exojs';
 import { assets } from '@codexo/exojs-assets';
 import { ship } from '@codexo/exojs-assets/textures';
 
-const sprite = this.loader.get(ship);
-const music = await this.loader.load(assets.music.atmosphericSynth);
+export class AssetScene extends Scene {
+  override async load(): Promise<void> {
+    this.loader.get(ship);
+    await this.loader.load(assets.music.atmosphericSynth);
+  }
+}
 ```
 
 Textures, sounds, music, fonts, models, animations, tilemaps, atlases, effects, and videos have named category imports. The package is bundled with relevant Playground exports. The export also contains the exact required content bytes and attribution.

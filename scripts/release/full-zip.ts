@@ -53,7 +53,7 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; test: (text: string) => boolean
   { label: 'workspace: specifier', test: t => t.includes('workspace:') },
   { label: '@assets alias', test: t => /['"`]@assets['"`/]/.test(t) },
   { label: '@/ alias import', test: t => /(from|import)\s*\(?\s*['"`]@\//.test(t) },
-  { label: '@codexo/exojs-assets reference', test: t => t.includes('@codexo/exojs-assets') },
+  { label: 'obsolete asset package reference', test: t => t.includes('@codexo/exojs-demo-assets') },
 ];
 
 const walk = (dir: string): string[] => {
@@ -97,6 +97,8 @@ export interface ForbiddenHit {
 export const scanForbiddenContent = (treeDir: string): ForbiddenHit[] => {
   const hits: ForbiddenHit[] = [];
   const scanRoots = [join(treeDir, 'vendor'), join(treeDir, 'examples')];
+  const assetLibrary = join(treeDir, 'site/vendor/exojs-assets');
+  const hasAssetLibrary = ['esm/index.js', 'manifest.json'].every(path => existsSync(join(assetLibrary, path)));
 
   for (const root of scanRoots) {
     for (const file of walk(root)) {
@@ -113,6 +115,10 @@ export const scanForbiddenContent = (treeDir: string): ForbiddenHit[] => {
       }
 
       const text = readFileSync(file, 'utf8');
+
+      if (text.includes('@codexo/exojs-assets') && (!rel.startsWith('examples/') || !hasAssetLibrary)) {
+        hits.push({ file: rel, pattern: 'unresolved asset library reference' });
+      }
 
       for (const { label, test } of FORBIDDEN_PATTERNS) {
         if (test(text)) {

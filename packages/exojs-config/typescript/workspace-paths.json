@@ -13,6 +13,7 @@
       "@codexo/exojs/jsx-dev-runtime": ["../../../src/jsx/devRuntime.ts"],
       "@codexo/exojs-assets": ["../../exojs-assets/src/index.ts"],
       "@codexo/exojs-assets/*": ["../../exojs-assets/src/generated/*.ts"],
+      "@codexo/exojs-assets/vite": ["../../exojs-assets/src/vite.ts"],
       "@codexo/exojs/tilemap": ["../../exojs-tilemap/src/index.ts"],
       "@codexo/exojs/particles": ["../../exojs-particles/src/index.ts"],
       "@codexo/exojs/audio-fx": ["../../exojs-audio-fx/src/index.ts"],

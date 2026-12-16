@@ -7,6 +7,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { webdriverio } from '@vitest/browser-webdriverio';
 import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 
+import { assetLibrary } from './packages/exojs-assets/src/vite.ts';
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS, FIREFOX_WEBGL2_PREFS } from './scripts/ci/browser-profiles.ts';
 import { fileProgressReporterPlugin } from './scripts/ci/file-progress-reporter.ts';
 import { emitAllocationRecord, startHeapSampling, stopHeapSampling } from './test/perf/webgpu/heapSamplingCommands.ts';
@@ -36,7 +37,7 @@ const aliasConfig = [
   },
   {
     find: /^@codexo\/exojs-assets\/([a-z]+)$/,
-    replacement: fileURLToPath(new URL('./packages/exojs-assets/src/generated/', import.meta.url)) + '$1.ts',
+    replacement: `${fileURLToPath(new URL('./packages/exojs-assets/src/generated/', import.meta.url))}$1.ts`,
   },
   // The runtime-module subpaths map to the module sources; the build compiles
   // the same sources into `dist/esm/<subpath>/`, which this lane never builds.
@@ -636,6 +637,7 @@ export default defineConfig({
 
       // ── browser-webgl-chromium - WebGL2 via Chromium headless ────────────
       {
+        plugins: [assetLibrary()],
         test: {
           name: 'browser-webgl-chromium',
           globals: true,
@@ -720,6 +722,7 @@ export default defineConfig({
         },
         { name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads },
       ].map(project => ({
+        plugins: [assetLibrary()],
         test: {
           ...project,
           globals: true,
