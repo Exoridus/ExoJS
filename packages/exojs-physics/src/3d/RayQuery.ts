@@ -64,11 +64,54 @@ export class RayQuery {
     return low <= high;
   }
 
+  private _convex(shape: NonNullable<Body['convex']>, b: Body): number {
+    const d = this.direction,
+      n = this.normal,
+      p = this._p;
+    let enter = 0,
+      exit = Infinity;
+
+    for (const face of shape.faces) {
+      const axis = this._q.rotate(face.normal, b.colliderRotation);
+      const delta = dot(face.normal, shape.vertices[face.indices[0]!]!) - dot(axis, p);
+      const v = dot(axis, d);
+
+      if (v === 0) {
+        if (delta < 0) {
+          return Infinity;
+        }
+
+        continue;
+      }
+
+      const t = delta / v;
+
+      if (v < 0) {
+        if (t > enter) {
+          enter = t;
+          n.copy(axis);
+        }
+      } else {
+        exit = Math.min(exit, t);
+      }
+
+      if (exit < enter) {
+        return Infinity;
+      }
+    }
+
+    return enter;
+  }
+
   public intersect(b: Body): number {
     const d = this.direction,
       n = this.normal,
       p = this._p.sub(this._origin, b.colliderPosition);
     n.copy(d).scale(-1);
+
+    if (b.convex) {
+      return this._convex(b.convex, b);
+    }
 
     if (b.box) {
       let enter = 0,
@@ -106,6 +149,13 @@ export class RayQuery {
       return enter;
     }
 
+    return this._round(b);
+  }
+
+  private _round(b: Body): number {
+    const d = this.direction,
+      p = this._p,
+      n = this.normal;
     const axis = b.axes[1],
       h = b.half,
       r2 = b.radius * b.radius;

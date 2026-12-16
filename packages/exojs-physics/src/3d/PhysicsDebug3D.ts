@@ -98,6 +98,16 @@ export class PhysicsDebug3D {
     this._model.compose(body.colliderPosition, body.colliderRotation, this._unit);
     const shape = body.shape;
 
+    if (shape.type === 'convex') {
+      for (let i = 0; i < shape.edges.length; i += 2) {
+        this._a.copy(shape.vertices[shape.edges[i]!]!);
+        this._b.copy(shape.vertices[shape.edges[i + 1]!]!);
+        this._segment();
+      }
+
+      return;
+    }
+
     if (shape.type === 'box') {
       const { x, y, z } = shape.halfExtents;
       this._box(-x, -y, -z, x, y, z);

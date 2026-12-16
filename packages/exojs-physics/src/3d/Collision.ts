@@ -3,6 +3,7 @@ import type { Vector3Like as V } from '@codexo/exojs/spatial';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { clamp, dot, squared, Vec } from './math';
+import { PolyContact } from './Polyhedron';
 
 const polygon = (): Vec[] => Array.from({ length: 10 }, () => new Vec());
 
@@ -36,11 +37,14 @@ export class Collision extends Manifold {
   private readonly _dir = new Float64Array(3);
   private _depth = Infinity;
   private _feature = 0;
+  private _poly?: PolyContact;
 
   public test(a: Hull, b: Hull): boolean {
     this.count = 0;
 
-    if (a.box && b.box) {
+    if (a.convex || b.convex) {
+      (this._poly ??= new PolyContact()).collide(a, b, this);
+    } else if (a.box && b.box) {
       this._boxes(a, b);
     } else if (a.box) {
       this._boxRound(a, b);

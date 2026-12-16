@@ -20,6 +20,10 @@ export const bits = (n: number): number => {
 const moments = (o: BodyOptions3D, m: number): Vec => {
   const s = o.shape;
 
+  if (s.type === 'convex') {
+    return new Vec().copy(s.inertia).scale(m);
+  }
+
   if (s.type === 'box') {
     const { x, y, z } = s.halfExtents;
 
@@ -148,8 +152,16 @@ export class Body extends Hull implements PhysicsBody3D {
       return;
     }
 
-    const [a, b, c] = this.axes,
-      i = this.inertia,
+    const [a, b, c] = this.axes;
+
+    if (this.convex) {
+      const rot = this._q.mul(this.colliderRotation, this.convex.principalRotation);
+      a.set(1, 0, 0).rotate(a, rot);
+      b.set(0, 1, 0).rotate(b, rot);
+      c.set(0, 0, 1).rotate(c, rot);
+    }
+
+    const i = this.inertia,
       x = 1 / i.x,
       y = 1 / i.y,
       z = 1 / i.z;
