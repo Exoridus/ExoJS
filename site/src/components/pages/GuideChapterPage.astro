@@ -6,17 +6,15 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 import { toApiHref } from '../../lib/api-reference';
 import { getAdjacentChapters, GUIDE_CHAPTER_BY_PATH, GUIDE_PARTS } from '../../lib/guide-structure';
 import DocsSidebar from '../DocsSidebar.astro';
-import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
 import GuideMeta from '../GuideMeta.astro';
 import GuidePager from '../GuidePager.astro';
 
 interface Props {
-  locale: 'en' | 'de';
   partSlug: string;
   chapterSlug: string;
 }
 
-const { locale, partSlug, chapterSlug } = Astro.props;
+const { partSlug, chapterSlug } = Astro.props;
 const chapterPath = `${partSlug}/${chapterSlug}`;
 const chapterMeta = GUIDE_CHAPTER_BY_PATH.get(chapterPath);
 
@@ -35,7 +33,7 @@ if (!entry) {
 }
 
 const titleByPath = (path: string): string => entryByPath.get(path)?.data.title ?? path;
-const guideHref = (path: string): string => `${import.meta.env.BASE_URL}${locale}/guide/${path}/`;
+const guideHref = (path: string): string => `${import.meta.env.BASE_URL}guide/${path}/`;
 
 // Reading-time estimate from the prose: strip code fences and component tags so
 // the number reflects what a reader actually reads, then 200 words/minute.
@@ -84,15 +82,13 @@ const relatedApi = chapterMeta.apiLinks.map(slug => {
     throw new Error(`Unknown API page "${slug}" referenced by guide chapter ${chapterPath}`);
   }
 
-  return { label: apiEntry.data.symbol || apiEntry.data.title, href: toApiHref(import.meta.env.BASE_URL, slug, locale) };
+  return { label: apiEntry.data.symbol || apiEntry.data.title, href: toApiHref(import.meta.env.BASE_URL, slug) };
 });
 
 const getFirstChapterHref = (part: (typeof GUIDE_PARTS)[number]) => {
   const firstChapter = part.chapters[0];
 
-  return firstChapter
-    ? `${import.meta.env.BASE_URL}${locale}/guide/${firstChapter.path}/`
-    : `${import.meta.env.BASE_URL}${locale}/guide/${part.slug}/`;
+  return firstChapter ? `${import.meta.env.BASE_URL}guide/${firstChapter.path}/` : `${import.meta.env.BASE_URL}guide/${part.slug}/`;
 };
 
 const sidebarParts = GUIDE_PARTS.map(part => ({
@@ -101,11 +97,11 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
   // number into the .num chip, matching the guide index's part headings.
   title: `${String(part.part).padStart(2, '0')} ${part.title}`,
   href: getFirstChapterHref(part),
-  baseHref: `${import.meta.env.BASE_URL}${locale}/guide/${part.slug}/`,
+  baseHref: `${import.meta.env.BASE_URL}guide/${part.slug}/`,
   chapters: part.chapters.map(chapter => ({
     slug: chapter.slug,
     title: titleByPath(chapter.path),
-    href: `${import.meta.env.BASE_URL}${locale}/guide/${chapter.path}/`,
+    href: `${import.meta.env.BASE_URL}guide/${chapter.path}/`,
   })),
 }));
 ---
@@ -130,11 +126,11 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       <ul>
         {primaryExample && (
           <li>
-            <a href={`${import.meta.env.BASE_URL}${locale}/playground/?version=current&example=${primaryExample}`}>↗ Playground</a>
+            <a href={`${import.meta.env.BASE_URL}playground/?version=current&example=${primaryExample}`}>↗ Playground</a>
           </li>
         )}
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/api/`}>↗ API reference</a>
+          <a href={`${import.meta.env.BASE_URL}api/`}>↗ API reference</a>
         </li>
       </ul>
     </div>
@@ -142,14 +138,13 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
   {/* Only the en tree feeds the Pagefind index — de routes render the same
         English content behind a fallback notice and would only duplicate it. */}
-  <article class="prose chapter-prose" data-pagefind-body={locale === 'en' ? true : undefined}>
-    {locale === 'de' && <EnglishFallbackNotice />}
+  <article class="prose chapter-prose" data-pagefind-body>
     <div class="crumbs">
-      <a href={`${import.meta.env.BASE_URL}${locale}/guide/`}>Guide</a>
+      <a href={`${import.meta.env.BASE_URL}guide/`}>Guide</a>
       <span class="sep" aria-hidden="true">
         /
       </span>
-      <a href={`${import.meta.env.BASE_URL}${locale}/guide/${chapterMeta.partSlug}/`}>{partTitle}</a>
+      <a href={`${import.meta.env.BASE_URL}guide/${chapterMeta.partSlug}/`}>{partTitle}</a>
       <span class="sep" aria-hidden="true">
         /
       </span>

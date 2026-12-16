@@ -7,7 +7,7 @@
  *
  * Scope: internal `/api/...` and `/guide/...` links only, plus `TryIt`
  * api/examples props. External URLs are never fetched. Links are normalized for
- * the optional `/ExoJS/` base, an optional `en`/`de` locale segment, trailing
+ * the optional `/ExoJS/` base, trailing
  * slashes, hash fragments, and query strings before resolution.
  */
 
@@ -24,11 +24,11 @@ const ROOT = process.cwd();
 const GUIDE_DIR = join(ROOT, 'site', 'src', 'content', 'guide');
 const API_DIR = join(ROOT, 'site', 'src', 'content', 'api');
 
-// Non-symbol API routes that exist as pages (en/api/index.astro, en/api/all.astro)
+// Non-symbol API routes that exist as pages (api/index.astro, api/all.astro)
 // rather than as a generated api/<slug>.json entry.
 const API_INDEX_SLUGS = new Set(['', 'all']);
 
-// Part slugs back the /guide/<part>/ index route (en/guide/[part]/index.astro).
+// Part slugs back the /guide/<part>/ index route (guide/[part]/index.astro).
 const PART_SLUGS = new Set(GUIDE_PARTS.map(part => part.slug));
 
 // API pages that were removed/renamed and must never reappear as a guide link.
@@ -99,11 +99,8 @@ const normalizeInternal = (href: string): string | null => {
     return null;
   } // relative link — none exist in the guides
 
-  // Strip leading slashes, an optional locale segment, and the trailing slash.
-  const path = h
-    .replace(/^\/+/, '')
-    .replace(/^(en|de)\//, '')
-    .replace(/\/+$/, '');
+  // Strip leading slashes, the trailing slash.
+  const path = h.replace(/^\/+/, '').replace(/\/+$/, '');
 
   return path;
 };
@@ -210,7 +207,7 @@ describe('guide prose links', () => {
       for (const match of body.matchAll(MD_LINK_RE)) {
         const raw = match[1];
 
-        if (!/^\/(?:ExoJS\/)?(?:en\/|de\/)?playground\//.test(raw)) {
+        if (!/^\/(?:ExoJS\/)?playground\//.test(raw)) {
           continue;
         }
 

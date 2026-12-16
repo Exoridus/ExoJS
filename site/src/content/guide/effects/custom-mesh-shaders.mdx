@@ -9,9 +9,9 @@ import Callout from '../../../components/Callout.astro';
 
 # Custom mesh shaders
 
-A [`Mesh`](/ExoJS/en/api/mesh/) normally renders with the engine's built-in batch shader — textured or untextured, vertex-colored or uniform-tinted, lit with the mesh's own tint and blend mode. That covers most use cases. When you need something the default shader does not do — procedural displacement, custom lighting, multi-texture mixing, a Shadertoy-style effect mapped onto geometry — you attach a custom [`MeshMaterial`](/ExoJS/en/api/mesh-material/).
+A [`Mesh`](/ExoJS/api/mesh/) normally renders with the engine's built-in batch shader — textured or untextured, vertex-colored or uniform-tinted, lit with the mesh's own tint and blend mode. That covers most use cases. When you need something the default shader does not do — procedural displacement, custom lighting, multi-texture mixing, a Shadertoy-style effect mapped onto geometry — you attach a custom [`MeshMaterial`](/ExoJS/api/mesh-material/).
 
-A custom look is two objects. A [`Shader`](/ExoJS/en/api/shader/) holds the immutable shader text — one program for WebGL2 (GLSL), one for WebGPU (WGSL). A `MeshMaterial` wraps that `Shader` together with a map of uniform values, extra textures, and a blend mode. One `Shader` can back many materials, and one `MeshMaterial` can be shared across multiple meshes; the renderer caches the compiled program/pipeline per shader source and reuses it for every material that references it.
+A custom look is two objects. A [`Shader`](/ExoJS/api/shader/) holds the immutable shader text — one program for WebGL2 (GLSL), one for WebGPU (WGSL). A `MeshMaterial` wraps that `Shader` together with a map of uniform values, extra textures, and a blend mode. One `Shader` can back many materials, and one `MeshMaterial` can be shared across multiple meshes; the renderer caches the compiled program/pipeline per shader source and reuses it for every material that references it.
 
 <Callout type="warning" title="Ship both GLSL and WGSL, or the skipped backend throws">
 Shaders compile lazily on first draw, and if the active backend has no source for its language the renderer throws — it does not fall back to the default shader. A mesh that works in WebGL2 hard-fails on WebGPU unless you supply both `glsl` and `wgsl`.
@@ -19,7 +19,7 @@ Shaders compile lazily on first draw, and if the active backend has no source fo
 
 ## When to use a mesh material vs. a filter
 
-A custom [`ShaderFilter`](/ExoJS/en/api/shader-filter/) applies a post-processing effect to a drawable's final rendered output — it works in screen space on the full viewport or on the drawable's rendered texture. A `MeshMaterial` replaces the drawable's vertex and fragment stages entirely. The distinction matters:
+A custom [`ShaderFilter`](/ExoJS/api/shader-filter/) applies a post-processing effect to a drawable's final rendered output — it works in screen space on the full viewport or on the drawable's rendered texture. A `MeshMaterial` replaces the drawable's vertex and fragment stages entirely. The distinction matters:
 
 - Use a filter when the effect is screen-space — blur, color grade, CRT scanlines, vignette.
 - Use a `MeshMaterial` when the effect is geometry-space — vertex displacement, per-vertex animation, custom UV mapping, or when the fragment shader needs to compute its own world position from interpolated attributes.
@@ -207,4 +207,4 @@ Reflection reads WGSL group-2 binding names, not fields nested inside a uniform 
 
 ## Where to go next
 
-For screen-space shader effects — blur, color grade, CRT scanlines, vignette — the complementary approach is [Filters](/ExoJS/en/guide/effects/filters/), which covers `ShaderFilter` as a post-processing pass. To build the multi-pass render chain those filters fit into, see [Post-processing](/ExoJS/en/guide/effects/post-processing/).
+For screen-space shader effects — blur, color grade, CRT scanlines, vignette — the complementary approach is [Filters](/ExoJS/guide/effects/filters/), which covers `ShaderFilter` as a post-processing pass. To build the multi-pass render chain those filters fit into, see [Post-processing](/ExoJS/guide/effects/post-processing/).

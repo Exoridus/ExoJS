@@ -55,7 +55,6 @@ interface RecordEntry {
   coverage: 'http' | 'site-ui' | 'functional';
   status: 'PASS' | 'FAIL';
   size?: string;
-  locale?: string;
   checks?: string[];
   evidence?: unknown;
   error?: string;
@@ -67,7 +66,6 @@ const sizes = [
   [1280, 720],
   [512, 288],
 ] as const;
-const locales = ['en', 'de'] as const;
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const sourcePath = (source: string) => source.replace(/^examples\//, '').replace(/\.ts$/, '.js');
 const slug = (path: string) => path.replace(/\.js$/, '');
@@ -102,14 +100,13 @@ for (const SceneType of [BootScene, PlayScene]) {
   return source.replace(declaration, `${declaration} backend: { type: '${backend}' },`).replace(startup, match => `${probe}\n${match}`);
 };
 
-const validateDetail = (html: string, path: string, locale: string): void => {
-  assert(html.includes(`lang="${locale}"`), `detail locale: ${locale}/${path}`);
+const validateDetail = (html: string, path: string): void => {
+  assert(html.includes(`lang="en"`), `English document: ${path}`);
   assert(
     [...html.matchAll(/<code\b[^>]*>([^<]*)<\/code>/g)].some(match => match[1] === path),
     `detail source: ${path}`,
   );
-  const destination =
-    path === 'debug-layer/asset-browser.js' ? `/${locale}/tools/asset-browser/` : `?version=current&example=${slug(path)}`;
+  const destination = path === 'debug-layer/asset-browser.js' ? `/tools/asset-browser/` : `?version=current&example=${slug(path)}`;
   assert(html.replaceAll('&amp;', '&').includes(destination), `current-version detail link: ${path}`);
 };
 
@@ -140,11 +137,11 @@ if (values['self-check']) {
   assert.throws(() => instrument('await app.start(BootScene);', 'bitmap-layout', 'webgl2'));
   assert.throws(() => instrument(`${sample}\nawait app.start(BootScene);`, 'bitmap-layout', 'webgl2'));
   const detail =
-    '<html lang="de"><code>guide-fixtures/bitmap-layout.js</code><a href="?version=current&amp;example=guide-fixtures/bitmap-layout">Open</a>';
-  validateDetail(detail, 'guide-fixtures/bitmap-layout.js', 'de');
-  validateDetail(detail.replace('<code>', '<code data-astro-cid-test>'), 'guide-fixtures/bitmap-layout.js', 'de');
-  assert.throws(() => validateDetail(detail.replace('version=current', 'version=0.19.1'), 'guide-fixtures/bitmap-layout.js', 'de'));
-  assert.throws(() => validateDetail(detail, 'guide-fixtures/text-styles.js', 'de'));
+    '<html lang="en"><code>guide-fixtures/bitmap-layout.js</code><a href="?version=current&amp;example=guide-fixtures/bitmap-layout">Open</a>';
+  validateDetail(detail, 'guide-fixtures/bitmap-layout.js');
+  validateDetail(detail.replace('<code>', '<code data-astro-cid-test>'), 'guide-fixtures/bitmap-layout.js');
+  assert.throws(() => validateDetail(detail.replace('version=current', 'version=0.19.1'), 'guide-fixtures/bitmap-layout.js'));
+  assert.throws(() => validateDetail(detail, 'guide-fixtures/text-styles.js'));
   console.log('PASS: source interception and detail-route guards reject malformed inputs');
 } else {
   assert(['chromium', 'firefox'].includes(values.browser!));
@@ -240,17 +237,16 @@ if (values['self-check']) {
 
   const checkHttp = async (): Promise<void> => {
     const jobs = [
-      ...runnable.flatMap(path =>
-        [path, path.replace(/\.js$/, '.ts')].map(source => async () => {
-          const text = await fetchText(`${host}/examples/${source}`);
-          assert(text.trim().length > 0 && !/^\s*<!doctype/i.test(text), `expected source, not an HTML fallback: ${source}`);
-        }),
-      ),
-      ...locales.flatMap(locale =>
-        [...catalogPaths, ...Object.keys(EXAMPLE_ALIASES)].map(path => async () => {
+      ...runnable.flatMap(
+        path =>
+          [path, path.replace(/\.js$/, '.ts')].map(source => async () => {
+            const text = await fetchText(`${host}/examples/${source}`);
+            assert(text.trim().length > 0 && !/^\s*<!doctype/i.test(text), `expected source, not an HTML fallback: ${source}`);
+          }),
+        ...[...catalogPaths, ...Object.keys(EXAMPLE_ALIASES)].map(path => async () => {
           const canonical = resolveExampleAlias(path);
           assert(runnable.includes(canonical), `alias target has executable metadata: ${path}`);
-          validateDetail(await fetchText(`${host}/${locale}/playground/examples/${slug(path)}/`), canonical, locale);
+          validateDetail(await fetchText(`${host}/playground/examples/${slug(path)}/`), canonical);
         }),
       ),
       ...['index.js', 'core/Application.js', 'input/InputSystem.js', 'input/FocusController.js'].map(path => async () => {
@@ -273,12 +269,11 @@ if (values['self-check']) {
     assert.deepEqual(failures, [], 'HTTP preservation failures');
   };
 
-  const checkCurriculum = async (page: Page, locale: string): Promise<unknown> => {
-    const playground = `${host}/${locale}/playground/`;
+  const checkCurriculum = async (page: Page): Promise<unknown> => {
+    const playground = `${host}/playground/`;
     await page.goto(`${playground}curriculum/`, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.locator('html').getAttribute('lang'), locale);
-    assert.equal(await page.locator('.english-fallback-notice').count(), locale === 'de' ? 1 : 0);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     const cards = await page.locator('.curation-index .entries > li').evaluateAll(elements =>
       elements.map(element => ({
         number: Number(element.getAttribute('data-curated-number')),
@@ -351,7 +346,7 @@ if (values['self-check']) {
       const response = await route.fetch();
       await route.fulfill({ response, body: instrument(await response.text(), fixture, values.backend!) });
     });
-    await page.goto(`${host}/en/playground/?version=current&example=guide-fixtures/${fixture}`);
+    await page.goto(`${host}/playground/?version=current&example=guide-fixtures/${fixture}`);
     const iframe = page.locator('iframe[src*="preview.html"]');
     await iframe.waitFor({ timeout: 30_000 });
     const frame = await (await iframe.elementHandle())!.contentFrame();
@@ -523,7 +518,7 @@ if (values['self-check']) {
           coverage: 'http',
           status: 'PASS',
           checks: [
-            `${runnable.length} TS + ${runnable.length} JS source responses; ${catalogPaths.length} catalog + ${Object.keys(EXAMPLE_ALIASES).length} alias detail pages in each locale resolve to a current-version launch link`,
+            `${runnable.length} TS + ${runnable.length} JS source responses; ${catalogPaths.length} catalog + ${Object.keys(EXAMPLE_ALIASES).length} alias detail pages resolve to a current-version launch link`,
             'HTTP availability and resolution only; original applications were not instantiated',
           ],
         });
@@ -532,25 +527,23 @@ if (values['self-check']) {
       }
     }
 
-    for (const locale of values.only && values.only !== 'ui' ? [] : locales) {
-      for (const [width, height] of sizes) {
-        const page = await context.newPage();
-        await page.setViewportSize({ width, height });
-        const name = `${locale}-curriculum-${width}`;
-        const errors: string[] = [];
-        page.on('pageerror', error => errors.push(error.message));
+    for (const [width, height] of values.only && values.only !== 'ui' ? [] : sizes) {
+      const page = await context.newPage();
+      await page.setViewportSize({ width, height });
+      const name = `curriculum-${width}`;
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
 
-        try {
-          const evidence = await checkCurriculum(page, locale);
-          assert.deepEqual(errors, []);
-          await capture(page, name);
-          record({ name, coverage: 'site-ui', status: 'PASS', locale, size: `${width}x${height}`, evidence });
-        } catch (error) {
-          await capture(page, `${name}-failure`).catch(captureError => console.error(`Failure capture: ${String(captureError)}`));
-          record({ name, coverage: 'site-ui', status: 'FAIL', locale, size: `${width}x${height}`, error: String(error), console: errors });
-        } finally {
-          await page.close();
-        }
+      try {
+        const evidence = await checkCurriculum(page);
+        assert.deepEqual(errors, []);
+        await capture(page, name);
+        record({ name, coverage: 'site-ui', status: 'PASS', size: `${width}x${height}`, evidence });
+      } catch (error) {
+        await capture(page, `${name}-failure`).catch(captureError => console.error(`Failure capture: ${String(captureError)}`));
+        record({ name, coverage: 'site-ui', status: 'FAIL', size: `${width}x${height}`, error: String(error), console: errors });
+      } finally {
+        await page.close();
       }
     }
 
@@ -619,7 +612,7 @@ if (values['self-check']) {
     );
   }
 
-  const curriculumChecks = locales.length * sizes.length;
+  const curriculumChecks = sizes.length;
   const expected =
     values.only === 'http'
       ? 1

@@ -331,7 +331,7 @@ export const buildAiResources = (dist: string, identity: SiteBuildIdentity): Map
     [
       '# ExoJS',
       '',
-      `> TypeScript-first browser runtime for games and interactive applications. ${displayVersion}.`,
+      `> TypeScript-first browser runtime for games and interactive apps. ${displayVersion}.`,
       '',
       'Check the installed package version before using this documentation. A Next snapshot also requires a matching revision.',
       '',

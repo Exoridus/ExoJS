@@ -38,7 +38,7 @@ Use `pulse`, `barPulse`, or a subdivision phase for continuous motion. Use beat 
 
 Beat messages are asynchronous worklet-to-main-thread notifications. They preserve a different boundary from polling, but do not promise zero latency, hard real-time delivery, or a perfect beat grid. A detector's estimate is suitable for reactive presentation; rhythm-game scoring needs an explicit authoritative timing and calibration design, not an arbitrary confidence threshold.
 
-Tempo confidence and phase confidence answer different questions. A stable estimated BPM can coexist with uncertain beat placement. Use that distinction to soften or disable a visual response while tracking is uncertain. See [Beat detection](/ExoJS/en/guide/audio/beat-detection/) for the detector's acquisition and event lifecycle.
+Tempo confidence and phase confidence answer different questions. A stable estimated BPM can coexist with uncertain beat placement. Use that distinction to soften or disable a visual response while tracking is uncertain. See [Beat detection](/ExoJS/guide/audio/beat-detection/) for the detector's acquisition and event lifecycle.
 
 ## Upload a bounded spectrum history
 
@@ -70,7 +70,7 @@ The analyser reflects an audio analysis window, not a buffer synchronized exactl
 
 ## Put the scene together
 
-Keep playback ownership, analysis ownership, and rendering ownership explicit. Start from [Audio basics](/ExoJS/en/guide/audio/audio-basics/), add one analyser, then map one bounded visual property. Add beat-driven bursts only after the continuous response and its timing are understood.
+Keep playback ownership, analysis ownership, and rendering ownership explicit. Start from [Audio basics](/ExoJS/guide/audio/audio-basics/), add one analyser, then map one bounded visual property. Add beat-driven bursts only after the continuous response and its timing are understood.
 
 <ExamplePreview chapter="showcase" slug="audio-visualisation" />
 
@@ -80,4 +80,4 @@ Play the Sine sweep and follow the narrow peak as the frequency rises and falls.
 
 <ExamplePreview chapter="showcase" slug="audio-reactive-particles" />
 
-The examples demonstrate display and effect mappings. They are not calibrated loudness meters, authoritative rhythm timelines, or equal-work CPU/GPU benchmarks. Continue with [Particles](/ExoJS/en/guide/effects/particles/) or [Filters](/ExoJS/en/guide/effects/filters/) for the visual mechanism rather than duplicating its setup inside every audio recipe.
+The examples demonstrate display and effect mappings. They are not calibrated loudness meters, authoritative rhythm timelines, or equal-work CPU/GPU benchmarks. Continue with [Particles](/ExoJS/guide/effects/particles/) or [Filters](/ExoJS/guide/effects/filters/) for the visual mechanism rather than duplicating its setup inside every audio recipe.

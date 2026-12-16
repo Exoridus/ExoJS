@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { createSiteBuildManifest, SITE_BUILD_FILE } from '../../scripts/pages/site-manifest';
 import { CORE_BUNDLE_FILES, scanForbiddenContent, vendorDirFor, writeSiteServer } from '../../scripts/release/full-zip';
 import { LOCKSTEP_PACKAGES } from '../../scripts/release/lockstep-packages';
 
@@ -98,7 +99,21 @@ describe('scanForbiddenContent', () => {
 
 describe('writeSiteServer', () => {
   const buildSite = (base: string): void => {
-    write('index.html', `<script>const baseUrl = "${base}";</script>`);
+    write('index.html', '<!doctype html><title>ExoJS</title>');
+    write(
+      SITE_BUILD_FILE,
+      JSON.stringify(
+        createSiteBuildManifest(tree, {
+          channel: 'stable',
+          basePath: base,
+          sourceSha: 'a'.repeat(40),
+          packageVersion: '0.22.0',
+          assetProfile: 'standard',
+          createdAt: '2026-12-16T00:00:00.000Z',
+          localTest: base !== '/ExoJS/',
+        }),
+      ),
+    );
   };
 
   it('ships JavaScript, not the TypeScript template it is written in', () => {

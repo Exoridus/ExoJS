@@ -4,11 +4,11 @@ import { buildExampleHref, readUrlState } from '../../site/src/lib/url-state';
 
 describe('site playground URL state', () => {
   beforeEach(() => {
-    window.history.replaceState(null, '', '/en/playground/');
+    window.history.replaceState(null, '', '/playground/');
   });
 
   it('parses chapter/slug query examples and restores the .js suffix', () => {
-    window.history.replaceState(null, '', '/en/playground/?version=current&example=debug-layer/performance-overlay');
+    window.history.replaceState(null, '', '/playground/?version=current&example=debug-layer/performance-overlay');
 
     expect(readUrlState()).toEqual({
       version: 'current',
@@ -17,7 +17,7 @@ describe('site playground URL state', () => {
   });
 
   it('parses encoded chapter/slug query examples', () => {
-    window.history.replaceState(null, '', '/en/playground/?example=render-targets%2Fpost-processing-chain');
+    window.history.replaceState(null, '', '/playground/?example=render-targets%2Fpost-processing-chain');
 
     expect(readUrlState()).toEqual({
       version: null,

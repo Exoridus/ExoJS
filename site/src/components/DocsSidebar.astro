@@ -65,6 +65,7 @@ const parseIndexedLabel = (value: string) => {
         </ul>
       </section>
     ))}
+  <slot />
   {isGuideSidebar &&
     parts.map(part => {
       const partLabel = parseIndexedLabel(part.title);

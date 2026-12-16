@@ -64,7 +64,7 @@ const readRecents = (): GalleryRecentExample[] => {
   }
 };
 
-export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale?: 'en' | 'de' }): JSX.Element => {
+export const Playground = ({ baseUrl }: { baseUrl: string }): JSX.Element => {
   const [route, setRoute] = useState<Route>({ kind: 'gallery', version: 'current' });
   const [examples, setExamples] = useState<readonly Example[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -188,15 +188,15 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
 
   const gallery = useCallback((): void => {
     const version = 'current';
-    const url = new URL(`${baseUrl}${locale}/playground/`, window.location.origin);
+    const url = new URL(`${baseUrl}playground/`, window.location.origin);
     url.hash = `/${version}`;
     window.history.pushState(null, '', url);
     setRoute({ kind: 'gallery', version });
     void reloadProjects();
-  }, [baseUrl, locale, reloadProjects]);
+  }, [baseUrl, reloadProjects]);
 
   const openProject = (id: string, run = false): void => {
-    const url = new URL(`${baseUrl}${locale}/playground/`, window.location.origin);
+    const url = new URL(`${baseUrl}playground/`, window.location.origin);
     url.searchParams.set('project', id);
     window.history.pushState(null, '', url);
     setRoute({ kind: 'project', version: route.version, projectId: id, run });
@@ -288,7 +288,6 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
         <>
           <PlaygroundGallery
             baseUrl={baseUrl}
-            locale={locale}
             examples={examples}
             selectedVersion={null}
             loaded={loaded}
@@ -334,7 +333,6 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
       {route.kind === 'example' && (
         <ExampleBrowser
           baseUrl={baseUrl}
-          locale={locale}
           onBackToGallery={gallery}
           externalNotice={notice}
           onImportProject={() => inputRef.current?.click()}
@@ -345,7 +343,6 @@ export const Playground = ({ baseUrl, locale = 'en' }: { baseUrl: string; locale
       {route.kind === 'project' && (
         <ExampleBrowser
           baseUrl={baseUrl}
-          locale={locale}
           projectId={route.projectId}
           runOnMount={route.run}
           onBackToGallery={gallery}

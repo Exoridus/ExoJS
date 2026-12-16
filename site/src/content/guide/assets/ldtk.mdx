@@ -8,7 +8,7 @@ import Callout from '../../../components/Callout.astro';
 
 # LDtk levels
 
-[LDtk](https://ldtk.io/) is a modern, open-source level editor. The official `@codexo/exojs-ldtk` package loads an LDtk project (`.ldtk`) through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the JSON, loading every referenced tileset image, and converting **each LDtk level** into a runtime [`TileMap`](/ExoJS/en/api/tile-map/) you can drop straight into the scene graph.
+[LDtk](https://ldtk.io/) is a modern, open-source level editor. The official `@codexo/exojs-ldtk` package loads an LDtk project (`.ldtk`) through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, loading every referenced tileset image, and converting **each LDtk level** into a runtime [`TileMap`](/ExoJS/api/tile-map/) you can drop straight into the scene graph.
 
 > **Note:** `LdtkMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
 > ```sh
@@ -23,7 +23,7 @@ Save a project to `public/levels/world.ldtk` with a level named `Level_Harbor` a
 
 <SourceSnippet source="examples/guides/ldtk/level-scene.ts" region="level-scene" language="ts" title="Load and display one LDtk level" />
 
-Replace the identifier with another exported level to change the scene. A missing identifier fails startup explicitly instead of leaving a blank canvas. Entity layers provide spawn data; they do not draw game characters automatically. For large worlds, use the on-demand `LdtkProject` path described in [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/).
+Replace the identifier with another exported level to change the scene. A missing identifier fails startup explicitly instead of leaving a blank canvas. Entity layers provide spawn data; they do not draw game characters automatically. For large worlds, use the on-demand `LdtkProject` path described in [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/).
 
 ## Loading a world
 
@@ -50,7 +50,7 @@ With "Save levels to separate files" enabled, each level lives in a sibling `<id
 </Callout>
 
 <Callout type="info" title="LdtkMap loads the whole project at once">
-Every level — and every external `.ldtkl` file — is fetched and converted up front. That is the right trade for a game whose levels all fit in memory. To load levels individually instead, each with its own asset scope, use the `LdtkProject` type: see [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/).
+Every level — and every external `.ldtkl` file — is fetched and converted up front. That is the right trade for a game whose levels all fit in memory. To load levels individually instead, each with its own asset scope, use the `LdtkProject` type: see [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/).
 </Callout>
 
 ## Migrating from extension registration
@@ -122,7 +122,7 @@ for (const level of world.levels) {
 }
 ```
 
-`TileMapNode` handles per-chunk culling and renders the level's layers in document order. For interleaving actors between tile layers, use `TileMap.createView()` to obtain independently placeable layer nodes — see the [`TileMapView`](/ExoJS/en/api/tile-map-view/) API.
+`TileMapNode` handles per-chunk culling and renders the level's layers in document order. For interleaving actors between tile layers, use `TileMap.createView()` to obtain independently placeable layer nodes — see the [`TileMapView`](/ExoJS/api/tile-map-view/) API.
 
 ## Entity field values
 
@@ -203,11 +203,11 @@ Without an `options.tilesets` map, tile layers are created with correct dimensio
 
 Load the map through `this.assets` or a child loader scope so its claim has an explicit lifetime. Its dependency scope keeps tileset textures alive while the map needs them; compatible requests can share those resources with other owners. Release your scope or claim at teardown instead of manually destroying a shared loader-owned map. The loader disposes the map and its dependencies when their final claims end.
 
-For a map you constructed and own yourself, `LdtkMap.destroy()` destroys its runtime `TileMap`s, not borrowed textures or scene nodes. Destroy its views separately. See [Loading and resource lifetimes](/ExoJS/en/guide/assets/loading-and-resources/) for the distinction between a resident resource and cached source bytes.
+For a map you constructed and own yourself, `LdtkMap.destroy()` destroys its runtime `TileMap`s, not borrowed textures or scene nodes. Destroy its views separately. See [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) for the distinction between a resident resource and cached source bytes.
 
 ## Where to look next
 
 - **Package README:** [`@codexo/exojs-ldtk`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/README.md) — install, entry points, and the supported-feature matrix.
-- **API reference:** [`LdtkMap`](/ExoJS/en/api/ldtk-map/) documents `levels`, `getLevelByName`, and `data`; [`TileMap`](/ExoJS/en/api/tile-map/) and [`TileMapNode`](/ExoJS/en/api/tile-map-node/) document the runtime tilemap and its renderer.
-- **Streaming and spawning:** [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/) covers per-level loading with `LdtkProject`, the world/neighbour model, and turning authored objects into game objects.
-- **Loading model:** [Loading & resources](/ExoJS/en/guide/assets/loading-and-resources/) covers the asset pipeline the loader plugs into.
+- **API reference:** [`LdtkMap`](/ExoJS/api/ldtk-map/) documents `levels`, `getLevelByName`, and `data`; [`TileMap`](/ExoJS/api/tile-map/) and [`TileMapNode`](/ExoJS/api/tile-map-node/) document the runtime tilemap and its renderer.
+- **Streaming and spawning:** [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) covers per-level loading with `LdtkProject`, the world/neighbour model, and turning authored objects into game objects.
+- **Loading model:** [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) covers the asset pipeline the loader plugs into.

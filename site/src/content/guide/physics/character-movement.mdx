@@ -9,7 +9,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Character movement
 
-A platformer character is a kinematic body that should behave as if it had weight: it stands on the ground, walks up gentle slopes and over small steps, falls when there is nothing below it, and rides whatever it stands on. [`CharacterMovementComponent`](/ExoJS/en/api/character-movement-component/) in `@codexo/exojs/physics` provides that physical behaviour. What the character is _allowed_ to do — when it may jump, how often, whether it can drop through a platform — stays in your game code.
+A platformer character is a kinematic body that should behave as if it had weight: it stands on the ground, walks up gentle slopes and over small steps, falls when there is nothing below it, and rides whatever it stands on. [`CharacterMovementComponent`](/ExoJS/api/character-movement-component/) in `@codexo/exojs/physics` provides that physical behaviour. What the character is _allowed_ to do — when it may jump, how often, whether it can drop through a platform — stays in your game code.
 
 ## Idle, walk, and jump in one scene
 
@@ -34,8 +34,8 @@ A character is built from three components on the same node, each with one job:
   title="examples/guides/character-movement/character-movement.ts"
 />
 
-- [`PhysicsBodyComponent`](/ExoJS/en/api/physics-body-component/) owns the body: its position, its colliders and its place in the world. It is the only transform authority.
-- [`KinematicMovementComponent`](/ExoJS/en/api/kinematic-movement-component/) is the motor. It casts the body along a requested motion, stops at obstacles, slides along them and hands the result to the world as velocity. It knows nothing about ground or gravity and works as well for a top-down hero, a ship or a navigation agent.
+- [`PhysicsBodyComponent`](/ExoJS/api/physics-body-component/) owns the body: its position, its colliders and its place in the world. It is the only transform authority.
+- [`KinematicMovementComponent`](/ExoJS/api/kinematic-movement-component/) is the motor. It casts the body along a requested motion, stops at obstacles, slides along them and hands the result to the world as velocity. It knows nothing about ground or gravity and works as well for a top-down hero, a ship or a navigation agent.
 - `CharacterMovementComponent` decides each step's motion relative to an `up` direction — walking along the ground, falling, stepping, snapping, riding — and executes it through the motor. It never writes the body's transform itself.
 
 While the character is enabled it is the motor's only source of commands: `movement.move()` throws, so two pieces of code can never steer one body against each other. Disable the character and the motor accepts direct commands again. The order you add the components in does not matter.
@@ -51,7 +51,7 @@ While the character is enabled it is the motor's only source of commands: `movem
   title="examples/guides/character-movement/character-movement.ts"
 />
 
-Read presses from fixed-step code through an action's `tick` view, as `jump.tick.pressed` does here. It hands each press to exactly one fixed step: a frame that runs no step keeps the press for the next one, a frame that runs several delivers it to the first, and a press a pause interrupted never fires after resume. The frame API, `jump.pressed`, is `true` in every fixed step of the frame it happened in, or in none — see [Fixed steps and the tick view](/ExoJS/en/guide/input/keyboard-and-actions/#fixed-steps-and-the-tick-view).
+Read presses from fixed-step code through an action's `tick` view, as `jump.tick.pressed` does here. It hands each press to exactly one fixed step: a frame that runs no step keeps the press for the next one, a frame that runs several delivers it to the first, and a press a pause interrupted never fires after resume. The frame API, `jump.pressed`, is `true` in every fixed step of the frame it happened in, or in none — see [Fixed steps and the tick view](/ExoJS/guide/input/keyboard-and-actions/#fixed-steps-and-the-tick-view).
 
 Walking speed and airborne velocity are separate. A launch is not capped by `maxSpeed`, and walking input keeps steering sideways in the air. Gravity integrates once per fixed step, so a world advanced by a manual `PhysicsWorld.step` call that runs several fixed steps falls exactly as far as one stepped by the scene; a launch applies once, to the first of them.
 
@@ -71,7 +71,7 @@ Sensors never support a character, and neither does anything its collision filte
 
 ## One-way platforms
 
-An open [`ChainShape`](/ExoJS/en/api/chain-shape/) collides only from the side its normal points to, which is exactly a one-way platform: the character jumps through it from below and lands on it from above. Dropping through it is a game decision, made with the collision filter:
+An open [`ChainShape`](/ExoJS/api/chain-shape/) collides only from the side its normal points to, which is exactly a one-way platform: the character jumps through it from below and lands on it from above. Dropping through it is a game decision, made with the collision filter:
 
 <SourceSnippet
   source="examples/guides/character-movement/character-movement.ts"

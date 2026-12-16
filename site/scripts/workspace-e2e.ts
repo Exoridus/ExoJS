@@ -153,7 +153,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
 
   try {
     const initial = performance.now();
-    await page.goto(new URL('en/playground/', baseUrl).href, { waitUntil: 'networkidle' });
+    await page.goto(new URL('playground/', baseUrl).href, { waitUntil: 'networkidle' });
     await page.locator('[data-gallery-example]').first().waitFor({ timeout: 60_000 });
     report.metrics.galleryReadyMs = performance.now() - initial;
     assert.equal(await page.locator('iframe').count(), 0, 'The gallery must not instantiate example runtimes.');

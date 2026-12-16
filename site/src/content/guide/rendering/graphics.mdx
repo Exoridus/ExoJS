@@ -9,7 +9,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Graphics
 
-[`Graphics`](/ExoJS/en/api/graphics/) is a `Container` that builds vector shapes and filled meshes procedurally at runtime. Each call to `drawCircle`, `drawRectangle`, `drawLine`, or any of the path commands appends a new colored [`Mesh`](/ExoJS/en/api/mesh/) child. The Graphics group inherits transforms, filters and masks from `Container`; its Mesh children carry their own tint and blend mode.
+[`Graphics`](/ExoJS/api/graphics/) is a `Container` that builds vector shapes and filled meshes procedurally at runtime. Each call to `drawCircle`, `drawRectangle`, `drawLine`, or any of the path commands appends a new colored [`Mesh`](/ExoJS/api/mesh/) child. The Graphics group inherits transforms, filters and masks from `Container`; its Mesh children carry their own tint and blend mode.
 
 Use `Graphics` when you need shapes that are defined in code rather than loaded from an image — UI frames, debug overlays, particle decals, health bars, level-editor annotations, or any geometry you assemble from primitives.
 
@@ -203,7 +203,7 @@ Each of these emits a `drawPath` call behind the scenes. The `currentPoint` prop
 
 ## Reusable paths
 
-The pen commands above draw as you call them: each segment becomes its own mesh, which is why a pen-drawn outline cannot be filled and why its segments overlap at the corners instead of joining. [`GraphicsPath`](/ExoJS/en/api/graphics-path/) is the other half of the story — a path you assemble first and draw afterwards, as one shape:
+The pen commands above draw as you call them: each segment becomes its own mesh, which is why a pen-drawn outline cannot be filled and why its segments overlap at the corners instead of joining. [`GraphicsPath`](/ExoJS/api/graphics-path/) is the other half of the story — a path you assemble first and draw afterwards, as one shape:
 
 ```ts
 import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
@@ -269,7 +269,7 @@ Because `Graphics` extends `Container`, it inherits position, rotation, scale, a
 
 ## Graphics vs. Mesh
 
-`Graphics` is a convenience builder on top of [`Mesh`](/ExoJS/en/api/mesh/). If you need direct control over vertex indices, UVs, per-vertex colors, textures, or custom shaders, construct a `Mesh` directly. `Graphics` is the right choice when the geometry is simple enough to describe with shape primitives and you want the immediate-mode API.
+`Graphics` is a convenience builder on top of [`Mesh`](/ExoJS/api/mesh/). If you need direct control over vertex indices, UVs, per-vertex colors, textures, or custom shaders, construct a `Mesh` directly. `Graphics` is the right choice when the geometry is simple enough to describe with shape primitives and you want the immediate-mode API.
 
 ## Automatic rendering and quality
 
@@ -291,7 +291,7 @@ Drawings with active `cutShape` cuts retain their authored Boolean geometry acro
 | The entire canvas looks blurry | Check canvas sizing, display pixel ratio, and CSS scaling. |
 | Pixel art has unwanted interpolation | Keep the intended texture sampler and pixel snapping policy. |
 
-Application multisampling is requested through the existing `rendering.webglAttributes.antialias` setting on supported working targets. Its default remains unchanged. See [Render targets](/ExoJS/en/guide/rendering/render-targets/) for offscreen sample counts and format capabilities. Analytic fill coverage does not require a multisampled target.
+Application multisampling is requested through the existing `rendering.webglAttributes.antialias` setting on supported working targets. Its default remains unchanged. See [Render targets](/ExoJS/guide/rendering/render-targets/) for offscreen sample counts and format capabilities. Analytic fill coverage does not require a multisampled target.
 
 ## Performance
 
@@ -330,4 +330,4 @@ Animated vertex deformation on a `Mesh` — the lower-level primitive `Graphics`
 
 ## Where to go next
 
-Continue with [Sprites](/ExoJS/en/guide/rendering/sprites/), which covers the primary textured drawable — loading images, positioning, sizing, and the relationship between textures and sprites.
+Continue with [Sprites](/ExoJS/guide/rendering/sprites/), which covers the primary textured drawable — loading images, positioning, sizing, and the relationship between textures and sprites.

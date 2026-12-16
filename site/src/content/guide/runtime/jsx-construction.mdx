@@ -35,14 +35,14 @@ Each tag maps to one constructor call:
 - **Node properties.** `name`, `x`, `y`, `rotation`, `scale`, `origin`, `shearX`, `shearY`, `modulate`, `alpha`, `groupOpacity`, `visible`, `zIndex`, `interactive`, `draggable`, `cursor`, `focusable`, `tabIndex`, `hitArea`, `filters`, `mask` and `cullable` are assigned through the node's own setters after construction. Drawables also accept `tint`, `blendMode` and `anchor`. `scale`, `origin` and `anchor` take one number for both axes or an `{ x, y }` pair. The deprecated `skewX` and `skewY` props remain aliases with the same degree-angle semantics.
 - **Signal handlers.** An `on*` prop adds the function to the signal of that name, so `onClick` goes to `button.onClick` and `onPointerDown` to `node.onPointerDown`. The handler is typed with that signal's arguments.
 - **Children.** Children are added with `addChild` in the order written. Ordinary drawables inherit the structural `Node2D` contract, so a `<Sprite>` can directly own another sprite, text or mesh. A specialized node can restrict its children: `Graphics` accepts only meshes and rejects other types when the element is built. Runtime construction also validates native 2D identity; JavaScript and custom adapters cannot silently admit a spatial hierarchy.
-- **`components`.** An optional list of [components](/ExoJS/en/guide/runtime/components/) attached with `addComponent`. See [Components](#components) below.
+- **`components`.** An optional list of [components](/ExoJS/guide/runtime/components/) attached with `addComponent`. See [Components](#components) below.
 - **`ref`.** An optional callback that receives the finished instance, with its concrete type. Use it for calls that are not properties, such as `anchorIn` above.
 
 Destroying the menu destroys its buttons, exactly as with `new`.
 
 ## Snapshots and live bindings
 
-A bindable prop accepts a plain snapshot, a synchronous reader, or an explicit [observable handle](/ExoJS/en/guide/runtime/observable-values/). JSX builds the widget once. Later updates change the existing native properties; there is no virtual DOM and no general widget-tree rerun.
+A bindable prop accepts a plain snapshot, a synchronous reader, or an explicit [observable handle](/ExoJS/guide/runtime/observable-values/). JSX builds the widget once. Later updates change the existing native properties; there is no virtual DOM and no general widget-tree rerun.
 
 <SourceSnippet source="examples/guides/reactive-ui/binding-forms.tsx" region="binding-forms" language="tsx" title="Snapshots, tracked readers, and explicit memos" />
 
@@ -145,7 +145,7 @@ The transaction only knows what JSX attached. A node you attach yourself with `a
 
 ## Serialization
 
-JSX builds the same nodes as `new`, so `Prefab.from` and the scene serializers capture a JSX tree exactly like an imperative one. As always, they capture structure and data, not behaviour: signal handlers and `ref` callbacks are code, and are not serialized. Re-attach behaviour after `instantiate`, as with any prefab. See [Serialization & prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/).
+JSX builds the same nodes as `new`, so `Prefab.from` and the scene serializers capture a JSX tree exactly like an imperative one. As always, they capture structure and data, not behaviour: signal handlers and `ref` callbacks are code, and are not serialized. Re-attach behaviour after `instantiate`, as with any prefab. See [Serialization & prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/).
 
 ## Manual scene UI passes
 
@@ -179,9 +179,9 @@ Both use TSX syntax, but the result and lifetime are different:
 | Update the existing node through Engine setters or observable props. | Update React state or props to render again. |
 | Destroy nodes through their Engine owner. | Let React unmount the host and dispose its application. |
 
-An ExoJS element function is a node factory, not a React component: it cannot use React hooks. Choose the JSX compiler source for each authored file deliberately, through separate TypeScript projects or a file-level `@jsxImportSource` pragma. One file cannot switch runtimes automatically by tag name. The [React integration](/ExoJS/en/guide/integrations/react/) provides the canvas host; it does not turn native nodes into DOM elements.
+An ExoJS element function is a node factory, not a React component: it cannot use React hooks. Choose the JSX compiler source for each authored file deliberately, through separate TypeScript projects or a file-level `@jsxImportSource` pragma. One file cannot switch runtimes automatically by tag name. The [React integration](/ExoJS/guide/integrations/react/) provides the canvas host; it does not turn native nodes into DOM elements.
 
 ## Where to go next
 
-- [UI & widgets](/ExoJS/en/guide/runtime/ui-and-widgets/) covers layout, focus and themes for the widgets used above.
-- [Scene graph](/ExoJS/en/guide/runtime/scene-graph/) explains the hierarchy JSX builds into.
+- [UI & widgets](/ExoJS/guide/runtime/ui-and-widgets/) covers layout, focus and themes for the widgets used above.
+- [Scene graph](/ExoJS/guide/runtime/scene-graph/) explains the hierarchy JSX builds into.

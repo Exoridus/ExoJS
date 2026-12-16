@@ -40,7 +40,7 @@ To isolate an asset from a drawing problem, temporarily add an unfiltered `Graph
 
 Inspect the installed dependency tree and use the public package entry points. A package's README states its peers; importing a second Core copy or mismatched runtime packages can break identity-based registration.
 
-Scene-bound services are unavailable in constructors and field initializers. Move `this.app`, `this.loader`, or `this.inputs` access into the appropriate attached lifecycle hook. Await asynchronous prerequisites in `load`; keep `init`, update hooks, and `destroy` synchronous. See [Scenes and lifecycle](/ExoJS/en/guide/runtime/scenes-and-lifecycle/).
+Scene-bound services are unavailable in constructors and field initializers. Move `this.app`, `this.loader`, or `this.inputs` access into the appropriate attached lifecycle hook. Await asynchronous prerequisites in `load`; keep `init`, update hooks, and `destroy` synchronous. See [Scenes and lifecycle](/ExoJS/guide/runtime/scenes-and-lifecycle/).
 
 If a method from the Guide is missing, check the installed version first. In an npm project, `npm ls @codexo/exojs` shows which version each package resolves. Compare that release's API reference and notes with the code sample's version.
 
@@ -52,13 +52,13 @@ Files in a Vite project's `public/` directory are served without the `public/` p
 
 `get()` can return before a resource is ready. Await required resources with `load`, or observe the placeholder's readiness and failure. A loader completion signal means the batch settled, not that every item succeeded. A destroyed scene scope no longer keeps its resources resident.
 
-Use a local HTTP server, not `file://`. For deployment under a subdirectory, follow [Deployment](/ExoJS/en/guide/shipping/deployment/) rather than assuming that Vite rewrites arbitrary strings passed to the loader.
+Use a local HTTP server, not `file://`. For deployment under a subdirectory, follow [Deployment](/ExoJS/guide/shipping/deployment/) rather than assuming that Vite rewrites arbitrary strings passed to the loader.
 
 ## Audio does not start
 
 Start or unlock audio from an actual click, tap, or supported keyboard gesture. A loaded audio asset is not a playing voice, and a playing voice may still be routed through a muted bus. Inspect both playback and the browser audio context state.
 
-Use the current `AudioSystem` or scene-audio playback API from [Audio basics](/ExoJS/en/guide/audio/audio-basics/). Do not assume a `Sound` asset has a playback method merely because another library used that shape. Repeatedly constructing a sound or retrying playback every frame does not replace a user-gesture boundary.
+Use the current `AudioSystem` or scene-audio playback API from [Audio basics](/ExoJS/guide/audio/audio-basics/). Do not assume a `Sound` asset has a playback method merely because another library used that shape. Repeatedly constructing a sound or retrying playback every frame does not replace a user-gesture boundary.
 
 For a cross-origin stream, verify the server's CORS behavior as well as audibility: analysis and effects may need access that an ordinary media element's playback does not prove.
 
@@ -72,7 +72,7 @@ Give the canvas focus and inspect whether another element, modal interaction sco
 
 Use action signals for transitions and read held values during the frame loop. A one-time read in `init` cannot track later movement. For a gamepad, press a button to make it visible to the browser, then check connection state and the selected slot. A slot is not a persistent physical-controller identity.
 
-If a canvas stops responding after a dialog closes, test both keyboard and pointer input. Click the canvas to check keyboard focus. If the pointer still misses the target, use the hit-test and pointer-stack overlays to inspect capture and modal filtering. [Debugging and inspection](/ExoJS/en/guide/debugging/debugging-and-inspection/)
+If a canvas stops responding after a dialog closes, test both keyboard and pointer input. Click the canvas to check keyboard focus. If the pointer still misses the target, use the hit-test and pointer-stack overlays to inspect capture and modal filtering. [Debugging and inspection](/ExoJS/guide/debugging/debugging-and-inspection/)
 
 <ExamplePreview chapter="input" slug="action-mapping" />
 
@@ -80,13 +80,13 @@ If a canvas stops responding after a dialog closes, test both keyboard and point
 
 Load the intended font before depending on its metrics. A fallback font can change line breaks and measured bounds. Use the current `TextStyle` properties, including `fillColor`, and distinguish layout bounds from visible ink bounds when aligning text.
 
-Check the canvas sizing policy and pixel ratio. CSS size, logical game coordinates, and backing-store pixels are different quantities. Do not compensate for a DPR issue by multiplying every world position. See [Text](/ExoJS/en/guide/rendering/text/) and [Resize, DPR and the canvas](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/).
+Check the canvas sizing policy and pixel ratio. CSS size, logical game coordinates, and backing-store pixels are different quantities. Do not compensate for a DPR issue by multiplying every world position. See [Text](/ExoJS/guide/rendering/text/) and [Resize, DPR and the canvas](/ExoJS/guide/getting-started/resize-dpr-and-canvas/).
 
 ## Backend or performance problems
 
-WebGPU availability depends on the actual browser, device, driver, context, and engine selection policy. Falling back to WebGL2 is not itself a failure. Inspect the selected backend after startup and consult [Backend selection](/ExoJS/en/guide/debugging/backend-comparison/) for measured parity and feature boundaries.
+WebGPU availability depends on the actual browser, device, driver, context, and engine selection policy. Falling back to WebGL2 is not itself a failure. Inspect the selected backend after startup and consult [Backend selection](/ExoJS/guide/debugging/backend-comparison/) for measured parity and feature boundaries.
 
-For slow output, separate simulation, submission, pixel work, and memory. A filter is not necessarily one GPU pass, and hiding a node does not automatically stop its game logic. [Debugging and inspection](/ExoJS/en/guide/debugging/debugging-and-inspection/) helps locate the problem; [Performance](/ExoJS/en/guide/debugging/performance/) explains how to measure it.
+For slow output, separate simulation, submission, pixel work, and memory. A filter is not necessarily one GPU pass, and hiding a node does not automatically stop its game logic. [Debugging and inspection](/ExoJS/guide/debugging/debugging-and-inspection/) helps locate the problem; [Performance](/ExoJS/guide/debugging/performance/) explains how to measure it.
 
 ## Report a reproducible issue
 

@@ -82,7 +82,7 @@ export const filterGalleryExamples = (
     : result;
 };
 
-export const buildGalleryExampleHref = (path: string, version: string, locale: 'en' | 'de', base: string): string =>
+export const buildGalleryExampleHref = (path: string, version: string, base: string): string =>
   version === 'current' && path === 'debug-layer/asset-browser.js'
-    ? `${base}${locale}/tools/asset-browser/`
-    : `${base}${locale}/playground/${buildExampleHref(path, version)}`;
+    ? `${base}tools/asset-browser/`
+    : `${base}playground/${buildExampleHref(path, version)}`;
