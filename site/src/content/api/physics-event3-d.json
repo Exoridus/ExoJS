@@ -1,0 +1,137 @@
+{
+  "title": "PhysicsEvent3D",
+  "description": "An ordered transition from the collision pass. The lower body ID is always first. An exit can reference a removed body.",
+  "symbol": "PhysicsEvent3D",
+  "kind": "interface",
+  "subsystem": "physics",
+  "importPath": "@codexo/exojs/physics/3d",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "An ordered transition from the collision pass. The lower body ID is always first. An exit can reference a removed body."
+      ],
+      "importLine": "import { PhysicsEvent3D } from '@codexo/exojs/physics/3d'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "a",
+          "signature": "a: PhysicsBody3D",
+          "signatureTokens": [
+            {
+              "text": "a",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBody3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "b",
+          "signature": "b: PhysicsBody3D",
+          "signatureTokens": [
+            {
+              "text": "b",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBody3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "type",
+          "signature": "type: \"collisionenter\" | \"collisionexit\" | \"triggerenter\" | \"triggerexit\"",
+          "signatureTokens": [
+            {
+              "text": "type",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"collisionenter\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"collisionexit\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"triggerenter\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"triggerexit\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-physics/src/3d/PhysicsWorld3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsWorld3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-physics/src/3d/PhysicsWorld3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsWorld3D.ts"
+}

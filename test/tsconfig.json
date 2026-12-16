@@ -83,6 +83,8 @@
       "@codexo/exojs-tiled": ["../packages/exojs-tiled/src/index.ts"],
       "@codexo/exojs-tiled/xml": ["../packages/exojs-tiled/src/xml.ts"],
       "@codexo/exojs-tiled/formats": ["../packages/exojs-tiled/src/formats.ts"],
+      "@codexo/exojs/physics/3d/debug": ["../packages/exojs-physics/src/3d/debug.ts"],
+      "@codexo/exojs/physics/3d": ["../packages/exojs-physics/src/3d/index.ts"],
       "@codexo/exojs/physics": ["../packages/exojs-physics/src/index.ts"],
       "@codexo/exojs/audio-fx": ["../packages/exojs-audio-fx/src/index.ts"],
       "@codexo/exojs-aseprite": ["../packages/exojs-aseprite/src/index.ts"],

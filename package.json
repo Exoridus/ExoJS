@@ -105,6 +105,16 @@
       "import": "./dist/esm/physics/index.js",
       "default": "./dist/esm/physics/index.js"
     },
+    "./physics/3d": {
+      "types": "./dist/esm/physics/3d/index.d.ts",
+      "import": "./dist/esm/physics/3d/index.js",
+      "default": "./dist/esm/physics/3d/index.js"
+    },
+    "./physics/3d/debug": {
+      "types": "./dist/esm/physics/3d/debug.d.ts",
+      "import": "./dist/esm/physics/3d/debug.js",
+      "default": "./dist/esm/physics/3d/debug.js"
+    },
     "./tilemap-physics": {
       "types": "./dist/esm/tilemap-physics/index.d.ts",
       "import": "./dist/esm/tilemap-physics/index.js",

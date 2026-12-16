@@ -1,0 +1,781 @@
+import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
+
+import { bits, Body } from './Body';
+import { Collision } from './Collision';
+import { type Aabb3D, Hull, type Shape3D } from './geometry';
+import { dot, identity, scalar, validate, Vec, zero } from './math';
+import { Pair } from './Pair';
+import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
+import { type RayHit3D, RayQuery } from './RayQuery';
+import { Tree } from './Tree';
+
+/** SI units. Defaults to 60 Hz with four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold. */
+export interface WorldOptions3D {
+  gravity?: Vector3Like;
+  fixedDelta?: number;
+  substeps?: number;
+  iterations?: number;
+  sleepTime?: number;
+  restitutionThreshold?: number;
+  /** Collect CPU timings per fixed step in milliseconds. */
+  profile?: boolean;
+}
+/** An ordered transition from the collision pass. The lower body ID is always first. An exit can reference a removed body. */
+export interface PhysicsEvent3D {
+  readonly type: 'collisionenter' | 'collisionexit' | 'triggerenter' | 'triggerexit';
+  readonly a: PhysicsBody3D;
+  readonly b: PhysicsBody3D;
+}
+/** Include layers intersecting the mask. Sensors are included by default. */
+export interface QueryFilter3D {
+  mask?: number;
+  includeSensors?: boolean;
+}
+/** A primitive in world coordinates. Missing position or rotation means the origin or identity. */
+export interface ShapeQuery3D {
+  shape: Shape3D;
+  position?: Vector3Like;
+  rotation?: QuaternionLike;
+}
+
+const count = (n: number): number => {
+  if (!Number.isInteger(n)) {
+    throw new RangeError('Expected an integer.');
+  }
+
+  return scalar(n, 1, 128);
+};
+
+const root = (b: Body): Body => {
+  while (b.island !== b) {
+    b.island = b.island.island;
+    b = b.island;
+  }
+
+  return b;
+};
+
+/** Synchronous, isolated rigid-body world. One unit is one meter. May be registered directly as a fixed-update system. */
+export class PhysicsWorld3D {
+  public readonly fixedDelta;
+  public readonly substeps;
+  public readonly iterations;
+  public readonly metrics = { broadphase: 0, narrowphase: 0, preparation: 0, solver: 0, integration: 0, islands: 0 };
+  private readonly _gravity = new Vec();
+  private readonly _live: Body[] = [];
+  private readonly _settled: Body[] = [];
+  private readonly _active: Body[] = [];
+  private readonly _changed: Body[] = [];
+  private readonly _queue: Body[] = [];
+  private readonly _hits: number[] = [];
+  private readonly _pairs: Pair[] = [];
+  private readonly _constraints: Pair[] = [];
+  private _candidates = new Uint32Array(256);
+  private _used = 0;
+  private readonly _dynamic = new Tree();
+  private readonly _fixed = new Tree();
+  private readonly _collision = new Collision();
+  private readonly _probe = new Hull();
+  private readonly _ray = new RayQuery();
+  private readonly _listeners = new Set<(e: PhysicsEvent3D) => void>();
+  private readonly _events: PhysicsEvent3D[] = [];
+  private readonly _sleepTime;
+  private readonly _threshold;
+  private readonly _profile;
+  private _id = 0;
+  private _stamp = 0;
+  private _destroyed = false;
+  private _busy = false;
+  private _reading = false;
+  private _accumulator = 0;
+  private readonly _owner = { change: (b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'remove') => this._change(b, kind) };
+
+  public constructor(options: WorldOptions3D = {}) {
+    this.fixedDelta = scalar(options.fixedDelta ?? 1 / 60, 1e-6, 1);
+    this.substeps = count(options.substeps ?? 4);
+    this.iterations = count(options.iterations ?? 5);
+    this._gravity.copy(validate(options.gravity ?? { x: 0, y: -9.81, z: 0 }));
+    this._sleepTime = scalar(options.sleepTime ?? 0.5, 0);
+    this._threshold = scalar(options.restitutionThreshold ?? 1, 0);
+    this._profile = options.profile ?? false;
+  }
+
+  public get bodies(): readonly PhysicsBody3D[] {
+    return this._live;
+  }
+
+  public get activeCount(): number {
+    return this._active.length;
+  }
+
+  public get destroyed(): boolean {
+    return this._destroyed;
+  }
+
+  public get alpha(): number {
+    return this._accumulator / this.fixedDelta;
+  }
+
+  public createBody(options: BodyOptions3D): PhysicsBody3D {
+    this._check();
+
+    if (this._id >= Number.MAX_SAFE_INTEGER) {
+      throw new RangeError('Physics identity space exhausted.');
+    }
+
+    const b = new Body(this._owner, this._id + 1, options);
+    this._id++;
+    b.index = this._live.length;
+    this._live.push(b);
+    this._insert(b);
+
+    return b;
+  }
+
+  public onEvent(listener: (event: PhysicsEvent3D) => void): () => void {
+    this._check();
+    this._listeners.add(listener);
+
+    return () => {
+      this._listeners.delete(listener);
+    };
+  }
+
+  /** Visit borrowed contacts from the last collision pass. Mutations are disallowed during traversal. */
+  public forEachContact(visit: (a: PhysicsBody3D, b: PhysicsBody3D, point: Vector3Like, normal: Vector3Like, depth: number) => void): void {
+    this._check();
+    this._reading = true;
+
+    try {
+      for (const pair of this._pairs) {
+        for (let i = 0; i < pair.count; i++) {
+          const c = pair.points[i]!;
+          visit(pair.a, pair.b, c.p, pair.n, c.depth);
+        }
+      }
+    } finally {
+      this._reading = false;
+    }
+  }
+
+  public fixedUpdate(dt: number): void {
+    if (Math.abs(scalar(dt) - this.fixedDelta) > this.fixedDelta * 1e-9) {
+      throw new RangeError('Host and physics timestep differ.');
+    }
+
+    this.step();
+  }
+
+  /** Advance up to eight fixed steps and discard excess whole-step backlog. */
+  public advance(seconds: number): number {
+    this._check();
+
+    if (this._busy) {
+      throw new Error('Recursive physics step.');
+    }
+
+    const total = this._accumulator + scalar(seconds, 0);
+    const whole = Math.floor(total / this.fixedDelta);
+    this._accumulator = whole > 8 ? total % this.fixedDelta : Math.max(0, total - whole * this.fixedDelta);
+    let steps = 0;
+
+    while (steps < Math.min(8, whole) && !this.destroyed) {
+      this.step();
+      steps++;
+    }
+
+    return steps;
+  }
+
+  public step(): void {
+    this._check();
+
+    if (this._busy) {
+      throw new Error('Recursive physics step.');
+    }
+
+    this._busy = true;
+
+    try {
+      const m = this.metrics;
+      m.broadphase = m.narrowphase = m.preparation = m.integration = m.islands = m.solver = 0;
+
+      for (const b of this._settled) {
+        b.snapshot();
+      }
+
+      this._settled.length = 0;
+
+      for (const b of this._active) {
+        b.begin(this.fixedDelta);
+      }
+
+      const h = this.fixedDelta / this.substeps;
+
+      for (let i = 0; i < this.substeps; i++) {
+        this._tick(h, i === this.substeps - 1);
+      }
+
+      const start = this._time();
+      this._sleep();
+      m.islands = this._time() - start;
+      this._dispatch();
+    } finally {
+      this._busy = false;
+    }
+  }
+
+  public destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this._check();
+    this._destroyed = true;
+    this._listeners.clear();
+    this._events.length = 0;
+
+    while (this._live.length > 0) {
+      this._live[this._live.length - 1]!.destroy();
+    }
+
+    this._settled.length = 0;
+    this._candidates = new Uint32Array(0);
+    this._dynamic.clear();
+    this._fixed.clear();
+    this._changed.length = this._hits.length = this._constraints.length = this._queue.length = 0;
+  }
+
+  /** Overwrites the caller's array with exact AABB overlaps, in tree traversal order. */
+  public overlapAabb(bounds: Aabb3D, filter?: QueryFilter3D, out: PhysicsBody3D[] = []): PhysicsBody3D[] {
+    const a = validate(bounds.min),
+      b = validate(bounds.max);
+
+    if (a.x > b.x || a.y > b.y || a.z > b.z) {
+      throw new RangeError('Inverted bounds.');
+    }
+
+    return this._overlap(bounds, filter, out, false);
+  }
+
+  public overlapShape(query: ShapeQuery3D, filter?: QueryFilter3D, out: PhysicsBody3D[] = []): PhysicsBody3D[] {
+    this._probe.read(query.shape, query.position ?? zero, query.rotation ?? identity);
+
+    return this._overlap(this._probe.bounds, filter, out, true);
+  }
+
+  /** Caller-owned hit. A solid containing the origin hits at zero with normal opposite the ray. */
+  public raycast(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D | null {
+    return this._cast(origin, direction, maxDistance, filter, null);
+  }
+
+  public raycastAll(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D[] {
+    const hits: RayHit3D[] = [];
+    this._cast(origin, direction, maxDistance, filter, hits);
+
+    return hits.sort((a, b) => a.distance - b.distance || a.body.id - b.body.id);
+  }
+
+  private _cast(p: Vector3Like, d: Vector3Like, max: number, f: QueryFilter3D | undefined, out: RayHit3D[] | null): RayHit3D | null {
+    this._check();
+    const ray = this._ray,
+      mask = bits(f?.mask ?? -1);
+    ray.set(p, d, max);
+    const size = this._fixed.query(ray.bounds, this._hits, this._dynamic.query(ray.bounds, this._hits, 0, ray), ray);
+    let result: RayHit3D | null = null;
+
+    for (let i = 0; i < size; i++) {
+      const b = this._live[this._hits[i]!]!;
+
+      if (!(mask & b.layer) || (f?.includeSensors === false && b.sensor)) {
+        continue;
+      }
+
+      const distance = ray.intersect(b);
+
+      if (distance > max) {
+        continue;
+      }
+
+      if (!out && result && distance === max && result.body.id < b.id) {
+        continue;
+      }
+
+      result = { body: b, distance, point: new Vec().copy(p).add(ray.direction, distance), normal: new Vec().copy(ray.normal) };
+
+      if (out) {
+        out.push(result);
+      } else {
+        max = distance;
+      }
+    }
+
+    return result;
+  }
+
+  private _overlap(bounds: Aabb3D, f: QueryFilter3D | undefined, out: PhysicsBody3D[], exact: boolean): PhysicsBody3D[] {
+    this._check();
+    const mask = bits(f?.mask ?? -1);
+    out.length = 0;
+    const size = this._fixed.query(bounds, this._hits, this._dynamic.query(bounds, this._hits));
+
+    for (let i = 0; i < size; i++) {
+      const b = this._live[this._hits[i]!]!;
+
+      if (mask & b.layer && (!b.sensor || f?.includeSensors !== false) && (!exact || this._collision.test(b, this._probe))) {
+        out.push(b);
+      }
+    }
+
+    return out;
+  }
+
+  private _check(): void {
+    if (this._destroyed || this._reading) {
+      throw new Error('Physics world is destroyed or visiting contacts.');
+    }
+  }
+
+  private _time(): number {
+    return this._profile ? performance.now() : 0;
+  }
+
+  private _tree(b: Body): Tree {
+    return b.type === 'static' ? this._fixed : this._dynamic;
+  }
+
+  private _insert(b: Body): void {
+    this._tree(b).move(b);
+
+    if (b.invMass || b.moving() || b.targetPending) {
+      this._activate(b);
+    } else if (b.dirty < 0) {
+      b.dirty = this._changed.length;
+      this._changed.push(b);
+    }
+  }
+
+  private _activate(b: Body): void {
+    if (b.slot < 0) {
+      b.slot = this._active.length;
+      this._active.push(b);
+    }
+
+    b.sleeping = false;
+    b.quiet = 0;
+  }
+
+  private _drop(b: Body): void {
+    if (b.slot < 0) {
+      return;
+    }
+
+    const tail = this._active.pop()!;
+
+    if (tail !== b) {
+      tail.slot = b.slot;
+      this._active[b.slot] = tail;
+    }
+
+    b.slot = -1;
+  }
+
+  private _wake(b: Body): void {
+    if (!b.active || !b.sleeping) {
+      return;
+    }
+
+    this._activate(b);
+    this._queue.push(b);
+
+    for (let i = 0; i < this._queue.length; i++) {
+      const a = this._queue[i]!;
+
+      for (const [other, p] of a.links) {
+        if (other.sleeping && !p.sensor) {
+          this._activate(other);
+          this._queue.push(other);
+        }
+      }
+    }
+
+    this._queue.length = 0;
+  }
+
+  private _change(b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'remove'): void {
+    if (this._reading) {
+      throw new Error('Cannot mutate while visiting contacts.');
+    }
+
+    if (kind === 'enable') {
+      b.active = true;
+      b.snapshot();
+      this._insert(b);
+
+      return;
+    }
+
+    if (kind === 'wake' || kind === 'move') {
+      if (!b.active) {
+        return;
+      }
+
+      this._wake(b);
+
+      if (b.type !== 'static') {
+        this._activate(b);
+      }
+
+      if (kind === 'move') {
+        this._tree(b).move(b);
+
+        for (const [other, p] of b.links) {
+          p.count = 0;
+
+          if (!p.sensor) {
+            this._wake(other);
+          }
+        }
+
+        if (b.dirty < 0) {
+          b.dirty = this._changed.length;
+          this._changed.push(b);
+        }
+      }
+
+      return;
+    }
+
+    if (b.active) {
+      if (b.dirty >= 0) {
+        const tail = this._changed.pop()!;
+
+        if (tail !== b) {
+          tail.dirty = b.dirty;
+          this._changed[b.dirty] = tail;
+        }
+
+        b.dirty = -1;
+      }
+
+      this._drop(b);
+      b.island = b;
+      b.sleeping = false;
+      this._tree(b).remove(b);
+
+      for (const [other, p] of b.links) {
+        if (!p.sensor && !this._destroyed) {
+          this._wake(other);
+        }
+
+        this._unlink(p);
+      }
+
+      b.active = false;
+      b.sleeping = false;
+      b.force.copy(zero);
+      b.torque.copy(zero);
+    }
+
+    if (kind === 'remove') {
+      const tail = this._live.pop()!;
+
+      if (tail !== b) {
+        tail.index = b.index;
+        this._live[b.index] = tail;
+      }
+
+      b.destroyed = true;
+      b.index = -1;
+    }
+  }
+
+  private _emit(p: Pair, enter: boolean): void {
+    if (this._listeners.size > 0) {
+      const contact = enter ? 'collisionenter' : 'collisionexit';
+      const trigger = enter ? 'triggerenter' : 'triggerexit';
+      this._events.push({
+        a: p.a,
+        b: p.b,
+        type: p.sensor ? trigger : contact,
+      });
+    }
+  }
+
+  private _unlink(p: Pair): void {
+    p.a.links.delete(p.b);
+    p.b.links.delete(p.a);
+    const tail = this._pairs.pop()!;
+
+    if (tail !== p) {
+      tail.index = p.index;
+      this._pairs[p.index] = tail;
+    }
+
+    this._emit(p, false);
+  }
+
+  private _dispatch(): void {
+    if (this._events.length === 0) {
+      return;
+    }
+
+    const events = this._events.splice(0),
+      listeners = [...this._listeners];
+
+    for (const event of events) {
+      for (const listener of listeners) {
+        if (this._listeners.has(listener)) {
+          listener(event);
+        }
+      }
+    }
+  }
+
+  private _scan(a: Body): void {
+    if (a.stamp === this._stamp || !a.active) {
+      return;
+    }
+
+    a.stamp = this._stamp;
+    const hits = this._hits;
+    let size = this._dynamic.query(a.bounds, hits);
+
+    if (a.type !== 'static') {
+      size = this._fixed.query(a.bounds, hits, size);
+    }
+
+    for (let i = 0; i < size; i++) {
+      const b = this._live[hits[i]!]!;
+
+      if (b.stamp === this._stamp || !(a.layer & b.mask) || !(b.layer & a.mask) || (!a.invMass && !b.invMass && !a.sensor && !b.sensor)) {
+        continue;
+      }
+
+      if (this._used === this._candidates.length) {
+        const next = new Uint32Array(this._used * 2);
+        next.set(this._candidates);
+        this._candidates = next;
+      }
+
+      this._candidates[this._used++] = a.id < b.id ? a.index : b.index;
+      this._candidates[this._used++] = a.id < b.id ? b.index : a.index;
+    }
+  }
+
+  private _tick(h: number, last: boolean): void {
+    const m = this.metrics;
+    let time = this._time();
+    this._stamp++;
+
+    for (const b of this._active) {
+      this._scan(b);
+    }
+
+    for (const b of this._changed) {
+      this._scan(b);
+    }
+
+    m.broadphase += this._time() - time;
+    time = this._time();
+    const contacts = this._constraints;
+
+    for (let i = 0; i < this._used; i += 2) {
+      const a = this._live[this._candidates[i]!]!,
+        b = this._live[this._candidates[i + 1]!]!;
+
+      if (!this._collision.test(a, b)) {
+        continue;
+      }
+
+      let p = a.links.get(b);
+
+      if (p && a.slot < 0 && b.slot < 0) {
+        p.stamp = this._stamp;
+        continue;
+      }
+
+      if (!p) {
+        p = new Pair(a, b);
+        p.index = this._pairs.length;
+        this._pairs.push(p);
+        a.links.set(b, p);
+        b.links.set(a, p);
+        this._emit(p, true);
+      }
+
+      p.stamp = this._stamp;
+
+      if (!p.sensor) {
+        const before = this._active.length;
+        this._wake(a);
+        this._wake(b);
+
+        for (let j = before; j < this._active.length; j++) {
+          this._scan(this._active[j]!);
+        }
+
+        p.capture(this._collision);
+        contacts.push(p);
+      }
+    }
+
+    this._used = 0;
+
+    for (const b of this._active) {
+      this._expire(b);
+    }
+
+    for (const b of this._changed) {
+      this._expire(b);
+      b.dirty = -1;
+    }
+
+    this._changed.length = 0;
+    m.narrowphase += this._time() - time;
+    time = this._time();
+
+    for (const b of this._active) {
+      b.accelerate(this._gravity, h);
+    }
+
+    m.integration += this._time() - time;
+    time = this._time();
+
+    for (const p of contacts) {
+      p.prepare(h, this._threshold);
+    }
+
+    for (const p of contacts) {
+      p.warm();
+    }
+
+    m.preparation += this._time() - time;
+    time = this._time();
+
+    for (let i = 0; i < this.iterations; i++) {
+      for (const p of contacts) {
+        p.solve();
+      }
+    }
+
+    m.solver += this._time() - time;
+    time = this._time();
+
+    for (const b of this._active) {
+      b.integrate(h, last);
+      this._dynamic.move(b);
+    }
+
+    m.integration += this._time() - time;
+
+    if (!last) {
+      contacts.length = 0;
+    }
+  }
+
+  private _expire(b: Body): void {
+    if (b.stamp !== this._stamp || b.links.size === 0) {
+      return;
+    }
+
+    for (const p of b.links.values()) {
+      if (p.stamp !== this._stamp) {
+        this._unlink(p);
+      }
+    }
+  }
+
+  // Rebuild only awake connectivity. Sleeping components retain their
+  // contact graph and pay traversal cost only on an explicit wake.
+  private _connect(): void {
+    for (const b of this._active) {
+      b.force.copy(zero);
+      b.torque.copy(zero);
+      b.island = b;
+      b.rank = 0;
+      b.ready = true;
+      b.supported = false;
+      const speed = Math.sqrt(dot(b.linearVelocity, b.linearVelocity)) + b.reach * Math.sqrt(dot(b.angularVelocity, b.angularVelocity));
+      b.quiet = speed < 0.04 && b.allowSleep ? b.quiet + this.fixedDelta : 0;
+    }
+
+    for (const p of this._constraints) {
+      const a = p.a,
+        b = p.b;
+
+      if (a.invMass && b.invMass) {
+        const x = root(a),
+          y = root(b);
+
+        if (x !== y) {
+          if (x.rank > y.rank) {
+            y.island = x;
+          } else {
+            x.island = y;
+
+            if (x.rank === y.rank) {
+              y.rank++;
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < p.count; i++) {
+        if (p.points[i]!.depth > 0.006) {
+          a.quiet = b.quiet = 0;
+          break;
+        }
+      }
+    }
+
+    for (const p of this._constraints) {
+      if (!p.a.invMass && p.b.gravityScale * dot(p.n, this._gravity) < 0) {
+        root(p.b).supported = true;
+      }
+
+      if (!p.b.invMass && p.a.gravityScale * dot(p.n, this._gravity) > 0) {
+        root(p.a).supported = true;
+      }
+    }
+
+    this._constraints.length = 0;
+  }
+
+  private _sleep(): void {
+    this._connect();
+    const gravity = dot(this._gravity, this._gravity) > 0;
+
+    for (const b of this._active) {
+      if (b.quiet === 0 || b.quiet < this._sleepTime || (gravity && b.gravityScale !== 0 && !root(b).supported)) {
+        root(b).ready = false;
+      }
+    }
+
+    for (let i = this._active.length - 1; i >= 0; i--) {
+      const b = this._active[i]!;
+
+      if (!b.invMass) {
+        if (!b.moving()) {
+          this._settled.push(b);
+          this._drop(b);
+          this._insert(b);
+        }
+
+        continue;
+      }
+
+      if (root(b).ready) {
+        b.linearVelocity.copy(zero);
+        b.angularVelocity.copy(zero);
+        this._settled.push(b);
+        // Reconcile the final integrated pose exactly once. Existing
+        // stationary pairs keep their impulses without waking the island.
+        b.dirty = this._changed.length;
+        this._changed.push(b);
+        b.sleeping = true;
+        this._drop(b);
+      }
+    }
+  }
+}

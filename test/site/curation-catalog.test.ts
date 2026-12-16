@@ -102,6 +102,7 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/lantern-relay.ts',
         'examples/spatial/material-environment.ts',
         'examples/spatial/native-environment.ts',
+        'examples/spatial/cargo-shift.ts',
         'examples/spatial/physics-vfx-arena.ts',
         'examples/audio-fx/sample-instruments.ts',
         'examples/audio-fx/musical-timeline-studio.ts',

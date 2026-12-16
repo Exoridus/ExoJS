@@ -1,0 +1,68 @@
+import R from '@dimforge/rapier3d-compat';
+
+import { dt, extent, type Factory } from './contract';
+
+export const create: Factory = async gravity => {
+  await R.init();
+  const world = new R.World({ x: 0, y: gravity, z: 0 });
+  world.timestep = dt;
+  const ray = new R.Ray({ x: 0, y: 10, z: 0 }, { x: 0, y: -1, z: 0 });
+
+  return {
+    add(type, shape, x, y, z, vx, sleep) {
+      let desc;
+
+      if (type === 'dynamic') {
+        desc = R.RigidBodyDesc.dynamic();
+      } else if (type === 'static') {
+        desc = R.RigidBodyDesc.fixed();
+      } else {
+        desc = R.RigidBodyDesc.kinematicPositionBased();
+      }
+
+      const body = world.createRigidBody(
+        desc.setTranslation(x, y, z).setLinvel(vx, 0, 0).setCanSleep(sleep).setLinearDamping(0).setAngularDamping(0),
+      );
+      let collider;
+
+      if (shape === 'ball') {
+        collider = R.ColliderDesc.ball(0.5);
+      } else if (shape === 'capsule') {
+        collider = R.ColliderDesc.capsule(0.25, 0.25);
+      } else if (shape === 'floor') {
+        collider = R.ColliderDesc.cuboid(80, 0.5, 80);
+      } else {
+        collider = R.ColliderDesc.cuboid(0.5, 0.5, 0.5);
+      }
+
+      world.createCollider(collider.setMass(1).setFriction(0.5).setRestitution(0), body);
+
+      return {
+        read() {
+          const p = body.translation(),
+            q = body.rotation();
+
+          return { x: p.x, y: p.y, z: p.z, extent: extent(shape, q.x, q.y, q.z, q.w), sleeping: body.isSleeping() };
+        },
+        target(next) {
+          body.setNextKinematicTranslation({ x: next, y, z });
+        },
+        remove() {
+          world.removeRigidBody(body);
+        },
+      };
+    },
+    step() {
+      world.step();
+    },
+    ray(x, z) {
+      ray.origin.x = x;
+      ray.origin.z = z;
+
+      return world.castRay(ray, 20, true)?.timeOfImpact ?? -1;
+    },
+    destroy() {
+      world.free();
+    },
+  };
+};

@@ -52,6 +52,11 @@ const aliasConfig = [
     replacement: fileURLToPath(new URL('./packages/exojs-tilemap-physics/src/index.ts', import.meta.url)),
   },
   { find: '@codexo/exojs/tilemap', replacement: fileURLToPath(new URL('./packages/exojs-tilemap/src/index.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs/physics/3d/debug',
+    replacement: fileURLToPath(new URL('./packages/exojs-physics/src/3d/debug.ts', import.meta.url)),
+  },
+  { find: '@codexo/exojs/physics/3d', replacement: fileURLToPath(new URL('./packages/exojs-physics/src/3d/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/physics', replacement: fileURLToPath(new URL('./packages/exojs-physics/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/lighting', replacement: fileURLToPath(new URL('./packages/exojs-lighting/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/pathfinding', replacement: fileURLToPath(new URL('./packages/exojs-pathfinding/src/index.ts', import.meta.url)) },
