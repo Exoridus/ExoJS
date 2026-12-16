@@ -13,7 +13,7 @@ import {
   Text,
   type Texture,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 class RenderToTextureScene extends Scene {
@@ -33,7 +33,7 @@ class RenderToTextureScene extends Scene {
   private playing = true;
 
   override async load(): Promise<void> {
-    this.texture = await this.loader.load(assets.platformerTilesImage);
+    this.texture = await this.loader.load(assets.textures.platformerTilesImage);
   }
 
   override init(): void {

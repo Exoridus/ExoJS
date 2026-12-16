@@ -12,7 +12,7 @@ import {
   Sprite,
   TextureFormat,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class TrailFeedbackScene extends Scene {
   // Two render targets, ping-ponged each frame. Reading from and writing to
@@ -38,7 +38,7 @@ class TrailFeedbackScene extends Scene {
     // format: eight bits of linear storage quantize the dark end of the fade coarsely.
     this.rtA = new RenderTexture(width, height, { format: TextureFormat.Rgba8Srgb });
     this.rtB = new RenderTexture(width, height, { format: TextureFormat.Rgba8Srgb });
-    this.bunny = new Sprite(this.loader.get(assets.ship)).setAnchor(0.5);
+    this.bunny = new Sprite(this.loader.get(assets.textures.ship)).setAnchor(0.5);
 
     this.decayA = new Sprite(this.rtA);
     this.decayB = new Sprite(this.rtB);

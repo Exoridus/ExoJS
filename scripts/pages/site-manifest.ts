@@ -16,11 +16,7 @@ export const SITE_BUILD_FILE = 'site-build.json';
 
 export const SITE_BUILD_SCHEMA_VERSION = 1;
 
-/**
- * Which demo media profile the build ships. `standard` is the
- * `@codexo/exojs-demo-assets` standard profile served under
- * `vendor/exojs-demo-assets/media/`; the extended media are not part of a site.
- */
+/** Asset delivery identifier in published site manifests. */
 export const SITE_ASSET_PROFILES = ['standard'] as const;
 
 export type SiteAssetProfile = (typeof SITE_ASSET_PROFILES)[number];

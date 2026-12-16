@@ -9,7 +9,10 @@ import type { GltfDocumentSource } from '#gltf/gltfData';
 export type JsonRecord = Record<string, unknown>;
 
 export const fixtureBytes = (path: string): ArrayBuffer => {
-  const file = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures', path));
+  const [group, filename] = path.split('/');
+  const shared = group === 'Triangle' || group === 'SimpleSkin' || group === 'SimpleMorph';
+  const directory = shared ? '../../../../examples/assets/models' : 'fixtures';
+  const file = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), directory, shared ? filename! : path));
 
   return Uint8Array.from(file).buffer;
 };

@@ -21,7 +21,7 @@ Framework-agnostic ExoJS example sources and shared assets.
 
 ## Complete guide workflows
 
-`guides/` contains authored TypeScript programs embedded by `SourceSnippet` in the Guide. They are typechecked with the examples but are not separate Playground catalog entries and do not generate JavaScript siblings. Programs that import demo media use the public `@codexo/exojs-demo-assets` package alongside Core; no Playground runtime globals are required.
+`guides/` contains authored TypeScript programs embedded by `SourceSnippet` in the Guide. They are typechecked with the examples but are not separate Playground catalog entries and do not generate JavaScript siblings. Programs that import demo media use the workspace’s `@codexo/exojs-assets` library alongside Core; no Playground runtime globals are required.
 
 | Workflow                              | Authored source                                                          |
 | ------------------------------------- | ------------------------------------------------------------------------ |

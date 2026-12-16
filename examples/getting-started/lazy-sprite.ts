@@ -1,11 +1,11 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Sprite, Text, type Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
 // #region guide:lazy-sprite-scene
 class LazySpriteScene extends Scene {
-  private readonly ship = new Sprite(assets.ship.source);
-  private readonly enemy = new Sprite(assets.spaceEnemyRed.source);
+  private readonly ship = new Sprite(assets.textures.ship.source);
+  private readonly enemy = new Sprite(assets.textures.spaceEnemyRed.source);
   private readonly missing = new Sprite('images/does-not-exist.png');
   private readonly status = this.track(new Text('', { fillColor: Color.white, fontSize: 22 }));
 

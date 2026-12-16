@@ -12,7 +12,7 @@ import {
   View,
 } from '@codexo/exojs';
 import { BoxShape, CircleShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel } from '@examples/runtime';
 
 class MaterialsPlaygroundScene extends Scene {
@@ -31,9 +31,9 @@ class MaterialsPlaygroundScene extends Scene {
     this.ground.fillColor = new Color(48, 65, 80);
 
     const materials = [
-      { name: 'Wood', texture: assets.physicsWoodBall, friction: 0.45, restitution: 0.4 },
-      { name: 'Metal', texture: assets.physicsMetalBall, friction: 0.08, restitution: 0.85 },
-      { name: 'Stone', texture: assets.physicsStoneBall, friction: 0.9, restitution: 0.08 },
+      { name: 'Wood', texture: assets.textures.physicsWoodBall, friction: 0.45, restitution: 0.4 },
+      { name: 'Metal', texture: assets.textures.physicsMetalBall, friction: 0.08, restitution: 0.85 },
+      { name: 'Stone', texture: assets.textures.physicsStoneBall, friction: 0.9, restitution: 0.08 },
     ];
 
     materials.forEach((material, index) => {

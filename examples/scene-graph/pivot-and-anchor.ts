@@ -11,7 +11,7 @@ import {
   Text,
   Texture,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const VARIANTS = [
@@ -20,7 +20,7 @@ const VARIANTS = [
   { label: 'Origin (78, -8)', anchor: [0.5, 0.5], origin: [78, -8] },
 ] as const;
 class PivotAndAnchorScene extends Scene {
-  private readonly texture = new Texture(assets.platformerTilesImage.source);
+  private readonly texture = new Texture(assets.textures.platformerTilesImage.source);
   private sprites: Sprite[] = [];
   private labels: Text[] = [];
   private readonly overlay = new Graphics();

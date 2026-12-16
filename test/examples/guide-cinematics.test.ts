@@ -1,5 +1,5 @@
 import { type Application, Color, Music, type RenderingContext, Sprite, Text, Texture, Time, TweenSystem } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 import type { SceneScope } from '#core/scene/SceneScope';
 import { SceneState } from '#core/scene/SceneState';
@@ -26,11 +26,11 @@ test('skipping a cinematic snaps its visible state and stops only its own tweens
     tweens,
     loader: {
       load: async (asset: unknown) => {
-        if (asset === demoAssets.spaceBossRed) {
+        if (asset === assets.textures.spaceBossRed) {
           return texture;
         }
 
-        if (asset === demoAssets.musicLoopA) {
+        if (asset === assets.music.loopA) {
           return music;
         }
 

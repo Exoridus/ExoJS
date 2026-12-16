@@ -11,7 +11,7 @@ import {
   Scene,
   Spritesheet,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 
 class FrameAnimationScene extends Scene {
@@ -23,8 +23,8 @@ class FrameAnimationScene extends Scene {
 
   override async load(): Promise<void> {
     const [texture, data] = await Promise.all([
-      this.loader.load(assets.platformerCharactersImage),
-      this.loader.load(assets.platformerCharactersAtlas),
+      this.loader.load(assets.textures.platformerCharactersImage),
+      this.loader.load(assets.atlases.platformerCharacters),
     ]);
 
     if (this.lifecycleSignal.aborted) {

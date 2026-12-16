@@ -19,7 +19,7 @@ import {
   View,
 } from '@codexo/exojs';
 import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapView, TileSet } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
 // Core @codexo/exojs-tilemap API, with no on-disk map format involved: a
@@ -75,7 +75,7 @@ class TileChunksAndBandsScene extends Scene {
     // Tileset + two layers, built entirely in code
     // Await the atlas load: TileSet needs a TextureRegion with real
     // dimensions, so a not-yet-hydrated `loader.get()` handle is not enough.
-    const tilesTexture = await this.loader.load(assets.mapPackTilesheet);
+    const tilesTexture = await this.loader.load(assets.textures.mapPackTilesheet);
     const tileset = new TileSet({
       name: 'map',
       texture: new TextureRegion(tilesTexture, { x: 0, y: 0, width: tilesTexture.width, height: tilesTexture.height }),
@@ -136,8 +136,8 @@ class TileChunksAndBandsScene extends Scene {
     this.mapView = map.createView({ bands: { ground: ['ground'], canopy: ['canopy'] } });
 
     const characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      (await this.loader.load(assets.platformerCharactersAtlas)) as SpritesheetData,
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      (await this.loader.load(assets.atlases.platformerCharacters)) as SpritesheetData,
     );
 
     this.explorer = characters.getFrameSprite('character_green_front').setAnchor(0.5);

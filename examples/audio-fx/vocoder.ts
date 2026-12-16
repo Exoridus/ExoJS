@@ -12,15 +12,15 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser, VocoderEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel, toggle, type ToggleSpec } from '@examples/runtime';
 
 // A spoken voice as modulator is what makes a vocoder recognisable as the
 // classic "robot voice" effect.
 const PHRASES = [
-  { key: 'congrats', label: 'Congratulations', asset: assets.voiceCongratulations },
-  { key: 'mission', label: 'Mission complete', asset: assets.voiceMissionComplete },
-  { key: 'objective', label: 'Objective achieved', asset: assets.voiceObjectiveAchieved },
+  { key: 'congrats', label: 'Congratulations', asset: assets.sounds.voiceCongratulations },
+  { key: 'mission', label: 'Mission complete', asset: assets.sounds.voiceMissionComplete },
+  { key: 'objective', label: 'Objective achieved', asset: assets.sounds.voiceObjectiveAchieved },
 ];
 
 class VocoderScene extends Scene {

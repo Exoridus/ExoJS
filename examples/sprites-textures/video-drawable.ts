@@ -10,13 +10,13 @@ import {
   Sprite,
   type Video,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 // SDR clips only. Browser external video textures do not establish an HDR pipeline.
 const VIDEOS = [
-  { label: '4K 24 fps (MP4)', asset: assets.videoHighRes, key: Keyboard.One },
-  { label: '1080p 60 fps (WebM)', asset: assets.videoHighFps, key: Keyboard.Two },
+  { label: '4K 24 fps (MP4)', asset: assets.videos.highRes, key: Keyboard.One },
+  { label: '1080p 60 fps (WebM)', asset: assets.videos.highFps, key: Keyboard.Two },
 ];
 const controls = {
   clip: choice(
@@ -39,7 +39,9 @@ class VideoDrawableScene extends Scene {
   private loading = false;
 
   override init(): void {
-    this.overlay = new Sprite(this.loader.get(assets.platformerTilesImage)).setTextureFrame(new Rectangle(650, 325, 64, 64)).setAnchor(0.5);
+    this.overlay = new Sprite(this.loader.get(assets.textures.platformerTilesImage))
+      .setTextureFrame(new Rectangle(650, 325, 64, 64))
+      .setAnchor(0.5);
     this.panel = demoPanel({
       scene: this,
       layout: 'bar',

@@ -419,12 +419,12 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
-          # The demo-assets build copies its standard media into media/, which
+          # The asset library build copies its canonical media into media/, which
           # the package exports and packs; the verify jobs pack from this tree.
           path: |
             dist/
             packages/*/dist/
-            packages/exojs-demo-assets/media/
+            packages/exojs-assets/media/
           retention-days: 1
           if-no-files-found: error
 

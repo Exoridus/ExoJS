@@ -12,7 +12,7 @@ import {
   Sprite,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const controls = {
@@ -29,12 +29,12 @@ class BlurAndShadowScene extends Scene {
   private panel!: ReturnType<typeof demoPanel<typeof controls>>;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.platformerTilesImage);
+    await this.loader.load(assets.textures.platformerTilesImage);
   }
 
   override init(): void {
     this.sprites = [0, 1].map(() =>
-      new Sprite(this.loader.get(assets.platformerTilesImage)).setTextureFrame(new Rectangle(650, 325, 64, 64)).setAnchor(0.5),
+      new Sprite(this.loader.get(assets.textures.platformerTilesImage)).setTextureFrame(new Rectangle(650, 325, 64, 64)).setAnchor(0.5),
     );
     this.labels = ['Reference', 'Filtered'].map(text =>
       new Text(text, { fillColor: Color.white, fontSize: 14, align: 'center' }).setAnchor(0.5),

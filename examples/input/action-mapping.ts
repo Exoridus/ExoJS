@@ -18,7 +18,7 @@ import {
   Text,
   VectorAction,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const STORAGE_KEY = 'exo-example-action-mapping';
@@ -94,16 +94,16 @@ class ActionMappingScene extends Scene {
 
   override async load(): Promise<void> {
     this.characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      await this.loader.load(assets.platformerCharactersAtlas),
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      await this.loader.load(assets.atlases.platformerCharacters),
     );
     this.keyboardPrompts = new Spritesheet(
-      await this.loader.load(assets.keyboardMouseInputPromptsImage),
-      await this.loader.load(assets.keyboardMouseInputPromptsAtlas),
+      await this.loader.load(assets.textures.keyboardMouseInputPromptsImage),
+      await this.loader.load(assets.atlases.keyboardMouseInputPrompts),
     );
     this.padPrompts = new Spritesheet(
-      await this.loader.load(assets.genericInputPromptsImage),
-      await this.loader.load(assets.genericInputPromptsAtlas),
+      await this.loader.load(assets.textures.genericInputPromptsImage),
+      await this.loader.load(assets.atlases.genericInputPrompts),
     );
   }
 

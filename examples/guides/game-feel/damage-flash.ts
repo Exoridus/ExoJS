@@ -1,11 +1,11 @@
 import { Color, Ease, Keyboard, Scene, SceneAvailability, Sprite, type Texture } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class DamageScene extends Scene {
   private texture!: Texture;
 
   override async load(): Promise<void> {
-    this.texture = await this.loader.load(demoAssets.spaceBossRed);
+    this.texture = await this.loader.load(assets.textures.spaceBossRed);
   }
 
   // #region guide:damage-flash

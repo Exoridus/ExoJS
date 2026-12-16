@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
-import { packageRoot, resolveCatalog } from '../../../packages/exojs-demo-assets/scripts/catalog.ts';
-import { copyStandardMedia } from '../../../packages/exojs-demo-assets/scripts/generate.ts';
+import { packageRoot, resolveCatalog } from '../../../packages/exojs-assets/scripts/catalog.ts';
+import { copyMedia } from '../../../packages/exojs-assets/scripts/generate.ts';
 
 // The guide suite requests real package media before importing its modules.
 // Both WebGL projects share the Node process, so the checked copy happens once.
@@ -13,8 +13,8 @@ export const prepareGuideMedia = (): void => {
     return;
   }
 
-  const count = copyStandardMedia(resolveCatalog(), resolve(packageRoot, 'media'));
+  const count = copyMedia(resolveCatalog(), resolve(packageRoot, 'media'));
 
   processState[prepared] = true;
-  console.info(`[guide-media] prepared ${count} hash-checked standard package files`);
+  console.info(`[guide-media] prepared ${count} hash-checked catalog files`);
 };

@@ -1,5 +1,6 @@
 import type * as Monaco from 'monaco-editor';
 
+import type { ContentManifest } from '../../../packages/exojs-assets/src/content';
 import type { PlaygroundProject } from './project-types';
 import { buildPublicUrl } from './url-builder';
 
@@ -10,55 +11,81 @@ export interface AssetSuggestion {
   category: string;
   bytes: number;
   source?: string;
+  title?: string;
+  description?: string;
+  preview?: string;
+  format?: string;
+  credit?: string;
+  properties?: string;
   blob?: Blob;
   local: boolean;
 }
 
-let catalogRequest: Promise<readonly AssetSuggestion[]> | undefined;
+const mediaBase = 'vendor/exojs-assets/media/';
+const safePath = (path: string): boolean =>
+  /^(?:[\w.-]+\/)*[\w.-]+$/.test(path) && !path.split('/').some(part => part === '.' || part === '..');
 
-/** A single small manifest is shared; media is fetched only for an inspected asset. */
-export const loadAssetSuggestions = (): Promise<readonly AssetSuggestion[]> => {
-  catalogRequest ??= fetch(buildPublicUrl('vendor/exojs-demo-assets/manifest.json'))
+let manifestRequest: Promise<ContentManifest> | undefined;
+
+export const loadContentManifest = (): Promise<ContentManifest> => {
+  manifestRequest ??= fetch(buildPublicUrl('vendor/exojs-assets/manifest.json'))
     .then(async response => {
       if (!response.ok) {
-        throw new Error(`The demo asset catalog could not be loaded (${response.status}).`);
+        throw new Error(`The asset catalog could not be loaded (${response.status}).`);
       }
 
-      const value = (await response.json()) as { entries?: unknown[] };
+      const manifest = (await response.json()) as ContentManifest;
 
-      if (!Array.isArray(value.entries) || value.entries.length > 2000) {
-        throw new Error('The demo asset catalog has an unsupported format.');
+      if (
+        manifest.schemaVersion !== 2 ||
+        !Array.isArray(manifest.entries) ||
+        !Array.isArray(manifest.files) ||
+        manifest.entries.length > 2000 ||
+        !manifest.files.every(file => safePath(file.path))
+      ) {
+        throw new Error('The asset catalog has an unsupported format.');
       }
 
-      return value.entries
-        .filter((entry): entry is { key: string; path: string; type: string; category: string; bytes: number; profile: string } => {
-          if (!entry || typeof entry !== 'object') {
-            return false;
-          }
-
-          const item = entry as Record<string, unknown>;
-
-          return (
-            item.profile === 'standard' &&
-            typeof item.key === 'string' &&
-            /^[a-zA-Z_$][\w$]*$/.test(item.key) &&
-            typeof item.path === 'string' &&
-            /^[\w./-]+$/.test(item.path) &&
-            !item.path.split('/').includes('..') &&
-            typeof item.type === 'string' &&
-            typeof item.category === 'string' &&
-            typeof item.bytes === 'number'
-          );
-        })
-        .map(entry => ({ ...entry, local: false, source: buildPublicUrl(`vendor/exojs-demo-assets/media/${entry.path}`) }));
+      return manifest;
     })
     .catch(error => {
-      catalogRequest = undefined;
+      manifestRequest = undefined;
 
       throw error;
     });
 
-  return catalogRequest;
+  return manifestRequest;
+};
+
+/** Media is fetched only when the editor displays an available preview. */
+export const loadAssetSuggestions = async (): Promise<AssetSuggestion[]> => {
+  const { entries, provenance } = await loadContentManifest();
+
+  return entries
+    .filter(entry => safePath(entry.path))
+    .map(entry => {
+      const { media } = entry;
+      const width = media?.width ?? media?.video?.width;
+      const height = media?.height ?? media?.video?.height;
+      const properties = [
+        width && height ? `${width} × ${height}` : undefined,
+        media?.durationSeconds === undefined ? undefined : `${media.durationSeconds.toFixed(2)} s`,
+        media?.video?.codec,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const credit = provenance[entry.provenance];
+      const preview = entry.preview ?? (entry.bytes <= 32_768 && assetMediaKind(entry.path) === 'image' ? entry.path : undefined);
+
+      return {
+        ...entry,
+        source: buildPublicUrl(mediaBase + entry.path),
+        preview: preview && safePath(preview) ? buildPublicUrl(mediaBase + preview) : undefined,
+        properties: properties === '' ? undefined : properties,
+        credit: credit && `${credit.author} · ${credit.license}`,
+        local: false,
+      };
+    });
 };
 
 export const localAssetSuggestions = (project: PlaygroundProject): AssetSuggestion[] =>
@@ -94,16 +121,12 @@ export const assetMediaKind = (path: string): 'image' | 'audio' | 'video' | 'fil
 export const assetCatalogAliases = (source: string): string[] => {
   const aliases = new Set<string>();
 
-  for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]@codexo\/exojs-demo-assets(?:\/standard)?['"]/g)) {
-    const asset = /(?:^|,)\s*demoAssets(?:\s+as\s+([\w$]+))?\s*(?:,|$)/.exec(match[1]);
+  for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]@codexo\/exojs-assets['"]/g)) {
+    const asset = /(?:^|,)\s*assets(?:\s+as\s+([\w$]+))?\s*(?:,|$)/.exec(match[1]);
 
     if (asset) {
-      aliases.add(asset[1] ?? 'demoAssets');
+      aliases.add(asset[1] ?? 'assets');
     }
-  }
-
-  for (const match of source.matchAll(/\b(?:const|let)\s+([\w$]+)\s*=\s*createDemoAssets\s*\(/g)) {
-    aliases.add(match[1]);
   }
 
   return [...aliases];
@@ -192,21 +215,21 @@ export const assetReferenceInsertion = (
   asset: AssetSuggestion,
 ): { start: number; end: number; text: string; importText?: string } => {
   const aliases = assetCatalogAliases(source);
-  let alias = aliases[0] ?? 'demoAssets';
+  let alias = aliases[0] ?? 'assets';
 
   if (!aliases.length) {
     let suffix = 0;
 
     while (new RegExp(`\\b${alias}\\b`).test(source)) {
-      alias = `demoAssetCatalog${suffix++ || ''}`;
+      alias = `assetLibrary${suffix++ || ''}`;
     }
   }
 
   const reference = localAssetReference(asset.path, sourcePath);
-  let text = asset.local ? `new URL(${JSON.stringify(reference)}, import.meta.url).href` : `${alias}.${asset.key}`;
+  let text = asset.local ? `new URL(${JSON.stringify(reference)}, import.meta.url).href` : `${alias}.${asset.category}.${asset.key}`;
   const prefix = source.slice(source.lastIndexOf('\n', start - 1) + 1, start);
   const quoted = assetStringContext(prefix);
-  const typed = /([\w$]+)\.([\w$]*)$/.exec(prefix);
+  const typed = /([\w$]+)\.(?:([\w$]+)\.)?([\w$]*)$/.exec(prefix);
 
   if (quoted && !source.slice(start, end).includes('\n')) {
     const { quote } = quoted;
@@ -227,73 +250,35 @@ export const assetReferenceInsertion = (
       /\.[jt]sx$/.test(sourcePath) && /[\w:-]+\s*=\s*$/.test(before) && before.lastIndexOf('<') > before.lastIndexOf('>');
     start = opening;
     end = source[closing] === quote ? closing + 1 : end;
-    text = asset.local ? JSON.stringify(reference) : `${alias}.${asset.key}`;
+    text = asset.local ? JSON.stringify(reference) : `${alias}.${asset.category}.${asset.key}`;
 
     if (!asset.local && jsxAttribute) {
       text = `{${text}}`;
     }
   } else if (!asset.local && typed && aliases.includes(typed[1])) {
-    start -= typed[2].length;
-    text = asset.key;
+    start -= typed[3].length + (typed[2] ? typed[2].length + 1 : 0);
+    text = `${asset.category}.${asset.key}`;
   }
 
   const importText =
     !asset.local && !aliases.length
-      ? `import { demoAssets${alias === 'demoAssets' ? '' : ` as ${alias}`} } from '@codexo/exojs-demo-assets';\n`
+      ? `import { assets${alias === 'assets' ? '' : ` as ${alias}`} } from '@codexo/exojs-assets';\n`
       : undefined;
 
   return { start, end, text, importText };
 };
 
-const imageMetadata = new Map<string, Promise<string>>();
-let pendingImages = 0;
-
-const imageDimensions = (entry: AssetSuggestion): Promise<string> => {
-  if (!entry.source || assetMediaKind(entry.path) !== 'image' || typeof Image === 'undefined') {
-    return Promise.resolve('');
-  }
-
-  const existing = imageMetadata.get(entry.source);
-
-  if (existing) {
-    return existing;
-  }
-
-  if (pendingImages >= 2) {
-    return Promise.resolve('');
-  }
-
-  while (imageMetadata.size >= 64) {
-    imageMetadata.delete(imageMetadata.keys().next().value!);
-  }
-
-  pendingImages++;
-  const request = new Promise<string>(resolve => {
-    const picture = new Image();
-
-    const finish = (value: string): void => {
-      clearTimeout(deadline);
-      picture.onload = null;
-      picture.onerror = null;
-      pendingImages--;
-      resolve(value);
-    };
-
-    const deadline = setTimeout(() => {
-      picture.removeAttribute('src');
-      finish('');
-    }, 8000);
-    picture.onload = () => finish(`${picture.naturalWidth} × ${picture.naturalHeight}`);
-    picture.onerror = () => finish('');
-    picture.src = entry.source!;
-  });
-  imageMetadata.set(entry.source, request);
-
-  return request;
-};
-
-const documentation = (entry: AssetSuggestion, dimensions = ''): Monaco.IMarkdownString => ({
-  value: `**${entry.key}** · ${entry.type} · ${(entry.bytes / 1024).toFixed(1)} KB${dimensions ? ` · ${dimensions}` : ''}\n\n\`${entry.path}\`${entry.source && assetMediaKind(entry.path) === 'image' ? `\n\n![${entry.key}](${entry.source}|width=180)` : ''}\n\nUse the asset picker for explicit media playback.`,
+const documentation = (entry: AssetSuggestion): Monaco.IMarkdownString => ({
+  value: [
+    `**${entry.title ?? entry.key}**`,
+    [entry.category, entry.format, entry.properties, `${(entry.bytes / 1024).toFixed(1)} KB`].filter(Boolean).join(' · '),
+    entry.description,
+    `\`${entry.path}\``,
+    entry.credit,
+    entry.preview ? `![${entry.title ?? entry.key}](${entry.preview}|width=110)` : undefined,
+  ]
+    .filter(Boolean)
+    .join('\n\n'),
   isTrusted: false,
   supportHtml: false,
 });
@@ -306,48 +291,14 @@ export const installAssetIntelligence = (
   getCatalog: () => readonly AssetSuggestion[],
 ): Monaco.IDisposable => {
   const provider: Monaco.languages.CompletionItemProvider = {
-    triggerCharacters: ['.', '/', '"', "'"],
-    async resolveCompletionItem(item, token) {
-      const label = typeof item.label === 'string' ? item.label : item.label.label;
-      const entry = getCatalog().find(candidate => candidate.key === label);
-
-      if (!entry) {
-        return item;
-      }
-
-      const dimensions = await imageDimensions(entry);
-
-      return token.isCancellationRequested ? item : { ...item, documentation: documentation(entry, dimensions) };
-    },
+    triggerCharacters: ['/', '"', "'"],
     provideCompletionItems(model, position) {
       if (model !== editor.getModel()) {
         return { suggestions: [] };
       }
 
-      const source = model.getValue();
       const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
-      const aliases = assetCatalogAliases(source);
-      const typed = /([\w$]+)\.([\w$]*)$/.exec(before);
       const quoted = assetStringContext(before);
-      const word = model.getWordUntilPosition(position);
-      const range = new api.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
-
-      if (typed && aliases.includes(typed[1])) {
-        const kind = suggestedAssetType(before.slice(0, -typed[0].length));
-
-        return {
-          suggestions: getCatalog()
-            .filter(entry => !kind || assetMediaKind(entry.path) === kind)
-            .map(entry => ({
-              label: entry.key,
-              kind: api.languages.CompletionItemKind.Field,
-              insertText: entry.key,
-              range,
-              detail: `${entry.type} · ${entry.category}`,
-              documentation: documentation(entry),
-            })),
-        };
-      }
 
       if (quoted && /(?:new URL\(|(?:src|source|url)\s*:|\b(?:import|from)\s*)[^\n]*['"][^'"]*$/.test(before)) {
         const project = getProject();
@@ -372,7 +323,7 @@ export const installAssetIntelligence = (
     },
   };
   const hover: Monaco.languages.HoverProvider = {
-    async provideHover(model, position, token) {
+    provideHover(model, position) {
       if (model !== editor.getModel()) {
         return null;
       }
@@ -384,23 +335,18 @@ export const installAssetIntelligence = (
       }
 
       const prefix = model.getLineContent(position.lineNumber).slice(0, word.startColumn - 1);
-      const alias = /([\w$]+)\.$/.exec(prefix)?.[1];
+      const reference = /([\w$]+)\.([\w$]+)\.$/.exec(prefix);
 
-      if (!alias || !assetCatalogAliases(model.getValue()).includes(alias)) {
+      if (!reference || !assetCatalogAliases(model.getValue()).includes(reference[1])) {
         return null;
       }
 
-      const entry = getCatalog().find(item => item.key === word.word);
-      const dimensions = entry ? await imageDimensions(entry) : '';
-
-      if (token.isCancellationRequested) {
-        return null;
-      }
+      const entry = getCatalog().find(item => item.category === reference[2] && item.key === word.word);
 
       return entry
         ? {
             range: new api.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn),
-            contents: [documentation(entry, dimensions)],
+            contents: [documentation(entry)],
           }
         : null;
     },

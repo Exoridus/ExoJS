@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, Scene, Sprite, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 const CLEAR_TINT = new Color(120, 200, 255);
@@ -9,7 +9,7 @@ class RectanglesCollisionScene extends Scene {
   private boxA!: Sprite;
   private boxB!: Sprite;
   private overlap!: Graphics;
-  private readonly ramp = new Texture(assets.hueRamp.source);
+  private readonly ramp = new Texture(assets.textures.hueRamp.source);
   private hud!: ReturnType<typeof mountControls>;
 
   override async load(): Promise<void> {

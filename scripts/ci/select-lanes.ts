@@ -62,7 +62,7 @@ export interface EffectiveLanes {
 
 /** Runtime and tooling packages derive from the same dependency-free matrix as releases. */
 const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...RUNTIME_MODULES, ...INDEPENDENT_PACKAGES]
-  .filter(pkg => pkg.dir !== '.' && pkg.role !== 'content' && pkg.name !== 'create-exo-app')
+  .filter(pkg => pkg.dir !== '.' && pkg.name !== 'create-exo-app')
   .map(pkg => pkg.dir.slice('packages/'.length));
 
 /**
@@ -443,7 +443,7 @@ export const CHECKED_README_PATHS: readonly string[] = [
     'exojs-audio-fx',
     'exojs-pathfinding',
     'exojs-skeleton',
-    'exojs-demo-assets',
+    'exojs-assets',
   ].map(name => `packages/${name}/README.md`),
 ];
 
@@ -616,7 +616,7 @@ export const fullValidationReason = (raw: string): string | undefined => {
 
   const packageName = /^packages\/([^/]+)\//.exec(file)?.[1];
 
-  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-demo-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
+  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
     return `Package is absent from the release/workspace classification: ${packageName}`;
   }
 

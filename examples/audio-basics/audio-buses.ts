@@ -12,13 +12,13 @@ import {
   Text,
   type Voice,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const PADS = [
-  { name: 'Coin', asset: assets.soundCoin, key: Keyboard.One },
-  { name: 'Laser', asset: assets.soundLaser, key: Keyboard.Two },
-  { name: 'Bell', asset: assets.soundImpactBellHeavy, key: Keyboard.Three },
+  { name: 'Coin', asset: assets.sounds.coin, key: Keyboard.One },
+  { name: 'Laser', asset: assets.sounds.laser, key: Keyboard.Two },
+  { name: 'Bell', asset: assets.sounds.impactBellHeavy, key: Keyboard.Three },
 ];
 
 class AudioBusesScene extends Scene {
@@ -45,7 +45,7 @@ class AudioBusesScene extends Scene {
   private last = 'none';
 
   override async load(): Promise<void> {
-    this.music = await this.loader.load(assets.musicLofiRhodes);
+    this.music = await this.loader.load(assets.music.lofiRhodes);
   }
 
   override init(): void {

@@ -95,7 +95,6 @@ describe('assertReadOnly', () => {
     ['npm', ['publish', 'x.tgz', '--dry-run']],
     ['npm', ['view', '@codexo/exojs', 'versions']],
     ['pnpm', ['release:publish']],
-    ['pnpm', ['release:bootstrap', '@codexo/exojs-demo-assets']],
     ['git', ['worktree', 'add', '--detach', '/tmp/x', 'abc']],
     ['git', ['-c', 'user.name=x', '-c', 'user.email=y', 'commit', '--no-verify', '-m', 'projection']],
     ['pnpm', ['--filter', '@codexo/exojs-tiled', 'build']],
@@ -297,11 +296,8 @@ describe('packed manifests', () => {
 
   it('flags an engine peer that excludes the release Core', () => {
     expect(
-      packedManifestIssues(
-        { name: '@codexo/exojs-demo-assets', version: '0.1.0', peerDependencies: { '@codexo/exojs': '0.20.x' } },
-        '0.21.0',
-      ),
-    ).toEqual(['@codexo/exojs-demo-assets: peer @codexo/exojs "0.20.x" excludes the release Core 0.21.0']);
+      packedManifestIssues({ name: '@fixture/content', version: '0.1.0', peerDependencies: { '@codexo/exojs': '0.20.x' } }, '0.21.0'),
+    ).toEqual(['@fixture/content: peer @codexo/exojs "0.20.x" excludes the release Core 0.21.0']);
     expect(
       packedManifestIssues({ name: '@codexo/exojs-tiled', version: '0.21.0', peerDependencies: { '@codexo/exojs': '0.21.x' } }, '0.21.0'),
     ).toEqual([]);

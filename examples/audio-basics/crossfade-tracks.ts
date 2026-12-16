@@ -12,7 +12,7 @@ import {
   Time,
   type Voice,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, type ChoiceSpec, type DemoPanel, demoPanel } from '@examples/runtime';
 
 const PEAK = 0.4;
@@ -57,8 +57,8 @@ class CrossfadeTracksScene extends Scene {
     // track is loaded directly through `{ type: 'music', source }` and awaited. Both
     // tracks loop; the crossfade only swaps which one is audible.
     [this.trackA, this.trackB] = await Promise.all([
-      this.loader.load(assets.musicLofiRhodes),
-      this.loader.load(assets.musicAtmosphericSynth),
+      this.loader.load(assets.music.lofiRhodes),
+      this.loader.load(assets.music.atmosphericSynth),
     ]);
 
     this.graphics = new Graphics();

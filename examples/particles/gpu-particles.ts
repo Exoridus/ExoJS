@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, RenderBackendType, type RenderingContext, Scene, Vector } from '@codexo/exojs';
 import { AlphaFadeOverLifetime, ApplyForce, ConeDirection, Constant, ParticleSystem, Range, RateSpawn } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 
 // Illustrative loads for the two GPU backends; measure on target hardware.
@@ -25,7 +25,7 @@ class GpuParticlesScene extends Scene {
 
     this.capacity = capacity;
     this.spawnRate = new Constant(rate);
-    this.system = new ParticleSystem(this.loader.get(assets.particleLight), { capacity });
+    this.system = new ParticleSystem(this.loader.get(assets.textures.particleLight), { capacity });
     this.systems.add(this.system);
     this.system.setPosition(width / 2, height - 80);
     this.system.addSpawnModule(

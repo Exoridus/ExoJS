@@ -1,5 +1,5 @@
 import { Color, Scene, type Seconds, type Sound, Sprite, Text } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class DialogScene extends Scene {
   private lines: string[] = [];
@@ -13,7 +13,7 @@ class DialogScene extends Scene {
 
   // #region guide:typewriter
   override async load(): Promise<void> {
-    const [texture, beep] = await Promise.all([this.loader.load(demoAssets.spaceBossRed), this.loader.load(demoAssets.soundUiClick)]);
+    const [texture, beep] = await Promise.all([this.loader.load(assets.textures.spaceBossRed), this.loader.load(assets.sounds.uiClick)]);
 
     this.portrait = new Sprite(texture).setAnchor(0.5).setScale(1.7).setPosition(170, 420);
     this.beep = beep;

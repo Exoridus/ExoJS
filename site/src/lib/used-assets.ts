@@ -6,7 +6,7 @@ export interface UsedAsset {
 
 export const findUsedAssets = (
   sources: readonly string[],
-  entries: readonly { key: string; path: string }[],
+  entries: readonly { key: string; category: string; path: string }[],
   base: string,
 ): UsedAsset[] => {
   const assets = new Map<string, UsedAsset>();
@@ -25,14 +25,14 @@ export const findUsedAssets = (
     }
 
     const entry = entries.find(item =>
-      ['vendor/exojs-demo-assets/media/', 'examples/assets/'].some(prefix => {
+      ['vendor/exojs-assets/media/', 'examples/assets/'].some(prefix => {
         const catalogUrl = new URL(prefix + item.path, base);
 
         return url.origin === catalogUrl.origin && url.pathname === catalogUrl.pathname;
       }),
     );
     const path = entry?.path ?? url.pathname.split('/').pop() ?? source;
-    assets.set(url.origin + url.pathname, { path, key: entry?.key, source: url.href });
+    assets.set(url.origin + url.pathname, { path, key: entry && `${entry.category}.${entry.key}`, source: url.href });
   }
 
   return [...assets.values()];

@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 
 import * as Exo from '@codexo/exojs';
 import * as Tilemap from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 
@@ -20,7 +20,9 @@ it('reports the real atlas claim count using the current catalog URL', () => {
   const body = source.slice(0, source.indexOf('const app = new Application(')).replace(/^import[\s\S]*?from '[^']+';\s*/gm, '');
   const compiled = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
   const scene = runInNewContext(`${compiled}\nObject.create(LevelOwnershipScene.prototype)`, { ...Exo, ...Tilemap, assets });
-  Object.defineProperty(scene, 'app', { value: { loader: { inspect: () => [{ aliases: [assets.mapPackTilesheet.source], claims: 2 }] } } });
+  Object.defineProperty(scene, 'app', {
+    value: { loader: { inspect: () => [{ aliases: [assets.textures.mapPackTilesheet.source], claims: 2 }] } },
+  });
   scene.ownership = { text: '' };
   scene.roomLabel = { text: '' };
   scene.runtime = { levels: [{}, {}] };

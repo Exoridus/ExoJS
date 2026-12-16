@@ -10,7 +10,7 @@ import {
   type Seconds,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 
 const controls = { scale: choice('Scale', ['1x', '2x', '3x', '2.5x']) };
@@ -29,7 +29,7 @@ class BitmapTextBasicScene extends Scene {
   private count = -1;
 
   override async load(): Promise<void> {
-    this.font = await this.loader.load(assets.fontKenneyBlocksFnt);
+    this.font = await this.loader.load(assets.fonts.kenneyBlocks);
     this.font.textures.forEach(texture => {
       texture.scaleMode = ScaleModes.Nearest;
     });

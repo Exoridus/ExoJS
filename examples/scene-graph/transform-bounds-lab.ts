@@ -16,7 +16,7 @@ import {
   type Texture,
   Vector,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 
 const colors = {
@@ -128,7 +128,7 @@ class TransformBoundsLab extends Scene {
   private layoutY = 0;
 
   override async load(): Promise<void> {
-    this.texture = await this.loader.load(assets.spaceShipBlue);
+    this.texture = await this.loader.load(assets.textures.spaceShipBlue);
   }
 
   override init(): void {

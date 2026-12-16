@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, Sprite, type Tween } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class InterruptAndReplaceScene extends Scene {
   private sprite!: Sprite;
@@ -9,7 +9,7 @@ class InterruptAndReplaceScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.sprite = new Sprite(assets.ship.source).setAnchor(0.5).setPosition(width / 2, height / 2);
+    this.sprite = new Sprite(assets.textures.ship.source).setAnchor(0.5).setPosition(width / 2, height / 2);
     this.root.addChild(this.sprite);
     app.input.onPointerTap.add(pointer => {
       if (this.moveTween !== null) {

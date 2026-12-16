@@ -14,11 +14,9 @@ import { prepareExampleAssets } from '../../site/src/lib/project-example-assets'
 
 describe('project asset assistance', () => {
   it('recognizes catalog aliases without suggesting keys for unrelated objects', () => {
-    expect(assetCatalogAliases("import { demoAssets as media } from '@codexo/exojs-demo-assets';")).toEqual(['media']);
-    expect(
-      assetCatalogAliases("import { demoAssets } from '@codexo/exojs-demo-assets/standard';\nconst local = createDemoAssets('/assets/');"),
-    ).toEqual(['demoAssets', 'local']);
-    expect(assetCatalogAliases("const assets = {}; import { demoAssets } from 'unrelated';")).toEqual([]);
+    expect(assetCatalogAliases("import { assets as media } from '@codexo/exojs-assets';")).toEqual(['media']);
+    expect(assetCatalogAliases("import { ship } from '@codexo/exojs-assets/textures';")).toEqual([]);
+    expect(assetCatalogAliases("const assets = {}; import { assets } from 'unrelated';")).toEqual([]);
   });
 
   it('offers context-specific media types and leaves uncertain calls unfiltered', () => {
@@ -39,17 +37,24 @@ describe('project asset assistance', () => {
   });
 
   it('replaces a quoted path with a real catalog expression and preserves existing imports', () => {
-    const asset: AssetSuggestion = { key: 'spaceShipBlue', path: 'ship.png', type: 'image', category: 'Sprites', bytes: 100, local: false };
-    const source = "import { demoAssets as media } from '@codexo/exojs-demo-assets';\nconst ship = loader.load('old.png');";
+    const asset: AssetSuggestion = {
+      key: 'spaceShipBlue',
+      path: 'ship.png',
+      type: 'image',
+      category: 'textures',
+      bytes: 100,
+      local: false,
+    };
+    const source = "import { assets as media } from '@codexo/exojs-assets';\nconst ship = loader.load('old.png');";
     const caret = source.indexOf('old.png') + 3;
     const edit = assetReferenceInsertion(source, caret, caret, 'src/main.ts', asset);
     const result = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
-    expect(result).toContain('loader.load(media.spaceShipBlue)');
+    expect(result).toContain('loader.load(media.textures.spaceShipBlue)');
     expect(edit.importText).toBeUndefined();
     const jsx = '<Sprite\n  source="old.png" />';
     const jsxCaret = jsx.indexOf('old.png') + 3;
     const jsxEdit = assetReferenceInsertion(jsx, jsxCaret, jsxCaret, 'src/Scene.tsx', asset);
-    expect(jsx.slice(0, jsxEdit.start) + jsxEdit.text + jsx.slice(jsxEdit.end)).toContain('source={demoAssets.spaceShipBlue}');
+    expect(jsx.slice(0, jsxEdit.start) + jsxEdit.text + jsx.slice(jsxEdit.end)).toContain('source={assets.textures.spaceShipBlue}');
   });
 
   it('escapes apostrophes and avoids conflicting catalog import names', () => {
@@ -65,11 +70,11 @@ describe('project asset assistance', () => {
     const edit = assetReferenceInsertion(source, source.length, source.length, 'src/main.ts', local);
     expect(edit.text).toBe('new URL("/assets/pilot\'s-ship.png", import.meta.url).href');
     expect(escapeAssetPath("/assets/pilot's-ship.png", "'")).toBe("/assets/pilot\\'s-ship.png");
-    const catalog = { ...local, key: 'spaceShipBlue', local: false };
-    const conflict = 'const demoAssets = {};\nconst image = ';
+    const catalog = { ...local, key: 'spaceShipBlue', category: 'textures', local: false };
+    const conflict = 'const assets = {};\nconst image = ';
     const catalogEdit = assetReferenceInsertion(conflict, conflict.length, conflict.length, 'src/main.ts', catalog);
-    expect(catalogEdit.text).toBe('demoAssetCatalog.spaceShipBlue');
-    expect(catalogEdit.importText).toContain('demoAssets as demoAssetCatalog');
+    expect(catalogEdit.text).toBe('assetLibrary.textures.spaceShipBlue');
+    expect(catalogEdit.importText).toContain('assets as assetLibrary');
     const completed = "const image = '/old.png'";
     const afterString = assetReferenceInsertion(completed, completed.length, completed.length, 'src/main.ts', local);
     expect(afterString.start).toBe(completed.length);

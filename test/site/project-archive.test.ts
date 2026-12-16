@@ -1,17 +1,17 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
+import { type ContentManifest, selectContent } from '../../packages/exojs-assets/src/content';
 import {
   exportProjectArchive,
   getProjectPackageDependencies,
   importProjectArchive,
   importProjectFiles,
 } from '../../site/src/lib/project-archive';
-import { downloadProject } from '../../site/src/lib/project-export';
-import { createProject } from '../../site/src/lib/project-files';
-import { configureUrls } from '../../site/src/lib/url-builder';
+import { referencedCatalogPaths } from '../../site/src/lib/project-catalog-assets';
+import { createProject, projectTextFiles } from '../../site/src/lib/project-files';
 
 const fixture = (versionId = '0.20.0') =>
   createProject({
@@ -102,54 +102,83 @@ it('collects module dependencies including runtime subpaths, adapters and inline
   project.files['src/value.ts'] = {
     kind: 'text',
     content:
-      'import { world } from "@codexo/exojs/physics";\nimport { map } from "@codexo/exojs-tiled";\nimport source from "./task.ts?worker";\nexport { demoAssets } from "@codexo/exojs-demo-assets";',
+      'import { world } from "@codexo/exojs/physics";\nimport { map } from "@codexo/exojs-tiled";\nimport source from "./task.ts?worker";\nexport { assets } from "@codexo/exojs-assets";',
   };
   expect(getProjectPackageDependencies(project)).toEqual([
     '@codexo/exojs',
+    '@codexo/exojs-assets',
     '@codexo/exojs-build',
-    '@codexo/exojs-demo-assets',
     '@codexo/exojs-tiled',
   ]);
 });
 
 it('requires independent package provenance instead of assigning the engine version to content and tooling', async () => {
   const project = fixture();
-  project.files['src/value.ts'] = { kind: 'text', content: 'export { demoAssets } from "@codexo/exojs-demo-assets";' };
+  project.files['src/value.ts'] = { kind: 'text', content: 'export { exojs } from "@codexo/exojs-build";' };
   await expect(exportProjectArchive(project)).rejects.toMatchObject({ code: 'archive' });
   const { unzipSync, strFromU8 } = await import('../../site/node_modules/fflate');
-  const archive = await exportProjectArchive(project, { packageVersions: { '@codexo/exojs-demo-assets': '0.1.0' } });
+  const archive = await exportProjectArchive(project, { packageVersions: { '@codexo/exojs-build': '0.1.0' } });
   const files = unzipSync(new Uint8Array(await archive.arrayBuffer()));
   const manifest = JSON.parse(strFromU8(files['package.json']));
   expect(manifest.dependencies['@codexo/exojs']).toBe('0.20.0');
-  expect(manifest.dependencies['@codexo/exojs-demo-assets']).toBe('0.1.0');
+  expect(manifest.devDependencies['@codexo/exojs-build']).toBe('0.1.0');
 });
 
-it.each([
-  ['0.20.0', true],
-  ['0.21.0', true],
-  ['0.19.0', false],
-])('checks the bundled demo assets against a pinned ExoJS %s project', async (version, compatible) => {
-  const project = fixture(version);
-  project.engine.packageVersion = version;
-  project.files['src/value.ts'] = { kind: 'text', content: 'export { demoAssets } from "@codexo/exojs-demo-assets";' };
-  const manifest = JSON.parse(readFileSync(new URL('../../packages/exojs-demo-assets/package.json', import.meta.url), 'utf8'));
-  const path = 'vendor/project-packages/codexo-exojs-demo-assets.tgz';
-  const download = vi
-    .fn<typeof fetch>()
-    .mockResolvedValueOnce(
-      Response.json({ packages: { '@codexo/exojs-demo-assets': { path, engineRange: manifest.peerDependencies['@codexo/exojs'] } } }),
-    )
-    .mockResolvedValueOnce(new Response(null, { status: 404 }));
-  configureUrls({ baseUrl: 'https://example.test/ExoJS/' });
-  vi.stubGlobal('fetch', download);
+it('packages a pinned engine project with only the referenced catalog files and their dependency closure', async () => {
+  const project = fixture('0.23.0');
+  project.engine.packageVersion = '0.23.0';
+  project.files['src/value.ts'] = {
+    kind: 'text',
+    content:
+      'import { assets as media } from "@codexo/exojs-assets"; import { boxTextured } from "@codexo/exojs-assets/models"; console.log(media.tilemaps["tinyDungeonXml"], boxTextured);',
+  };
+  const manifest = JSON.parse(
+    readFileSync(new URL('../../packages/exojs-assets/manifest.json', import.meta.url), 'utf8'),
+  ) as ContentManifest;
+  const paths = await referencedCatalogPaths(projectTextFiles(project), manifest);
+  const selected = selectContent(manifest, paths);
+  const media = Object.fromEntries(
+    selected.map(file => [file.path, readFileSync(new URL(`../../examples/assets/${file.path}`, import.meta.url))]),
+  );
+  const archive = await exportProjectArchive(project, {
+    packageArchives: { '@codexo/exojs-assets': new Blob(['thin package']) },
+    assetMedia: media,
+  });
+  const { unzipSync, strFromU8 } = await import('../../site/node_modules/fflate');
+  const files = unzipSync(new Uint8Array(await archive.arrayBuffer()));
+  expect(
+    Object.keys(files)
+      .filter(path => path.startsWith('vendor/asset-media/'))
+      .sort(),
+  ).toEqual([
+    'vendor/asset-media/images/tiny-dungeon-tiles.png',
+    'vendor/asset-media/licenses/kenney-tiny-dungeon.txt',
+    'vendor/asset-media/licenses/khronos-box-textured.txt',
+    'vendor/asset-media/maps/tiny-dungeon-map.tmx',
+    'vendor/asset-media/maps/tiny-dungeon.tsx',
+    'vendor/asset-media/models/BoxTextured.gltf',
+    'vendor/asset-media/models/BoxTextured0.bin',
+    'vendor/asset-media/models/CesiumLogoFlat.png',
+  ]);
+  expect(strFromU8(files['vite.config.ts'])).toContain("assetLibrary({ mediaRoot: 'vendor/asset-media' })");
+  await expect(importProjectArchive(archive)).resolves.toMatchObject({ files: project.files });
+});
 
-  try {
-    await expect(downloadProject(project)).rejects.toThrow(compatible ? 'Could not download @codexo/exojs-demo-assets' : 'requires ExoJS');
-    expect(download).toHaveBeenCalledTimes(compatible ? 2 : 1);
-  } finally {
-    vi.unstubAllGlobals();
-    configureUrls({ baseUrl: '' });
-  }
+it('limits computed keys to their category and ignores loader properties with the same name', async () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL('../../packages/exojs-assets/manifest.json', import.meta.url), 'utf8'),
+  ) as ContentManifest;
+  const selected = await referencedCatalogPaths(
+    [
+      {
+        path: 'example.ts',
+        source:
+          'import { assets } from "@codexo/exojs-assets"; class Example { run(key: string) { this.assets.load(assets.models[key]); } }',
+      },
+    ],
+    manifest,
+  );
+  expect([...selected]).toEqual(manifest.entries.filter(entry => entry.category === 'models').map(entry => entry.path));
 });
 
 it('rejects traversal and oversized extraction before importing any project', async () => {

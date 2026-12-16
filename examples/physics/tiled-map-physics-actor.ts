@@ -16,7 +16,7 @@ import { PhysicsDebugDraw } from '@codexo/exojs/debug';
 import { BoxShape, type PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
 import type { TileMap } from '@codexo/exojs/tilemap';
 import { buildObjectLayerColliders } from '@codexo/exojs/tilemap-physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
 import { demoPanel, toggle } from '@examples/runtime';
 
@@ -35,9 +35,9 @@ class TiledMapPhysicsActorScene extends Scene {
 
   override async load(): Promise<void> {
     const [map, charactersTexture, spritesheetData] = await Promise.all([
-      this.loader.load({ type: TiledTileMapAssetType, source: assets.physicsRoomMap.source }),
-      this.loader.load(assets.platformerCharactersImage),
-      this.loader.load(assets.platformerCharactersAtlas),
+      this.loader.load({ type: TiledTileMapAssetType, source: assets.tilemaps.physicsRoomMap.source }),
+      this.loader.load(assets.textures.platformerCharactersImage),
+      this.loader.load(assets.atlases.platformerCharacters),
     ]);
     this.map = map;
     this.charactersTexture = charactersTexture;

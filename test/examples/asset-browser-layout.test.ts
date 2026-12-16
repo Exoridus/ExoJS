@@ -27,9 +27,12 @@ it.each([128, 256])('relayouts atlas overlays for %i px frames without restartin
   const texture = new Exo.Texture(image);
   const frame = (x: number, width = 128) => ({ frame: { x, y: 0, w: width, h: 128 } });
   const data = { frames: { first: frame(0), second: frame(128, frameWidth) } };
-  const assets = { image: {}, atlas: {} };
+  const descriptors = new Map([
+    ['image', {}],
+    ['atlas', {}],
+  ]);
   const open = factory('openSpritesheet', 'openMap', {
-    assets,
+    descriptors,
     PREVIEW: area,
     checkerboard: () => new Exo.Graphics(),
     spritesheetSnippet: (_item: unknown, state: unknown) => JSON.stringify(state),
@@ -40,7 +43,7 @@ it.each([128, 256])('relayouts atlas overlays for %i px frames without restartin
   const preview = await open({
     scene: {},
     item: { key: 'image', atlasKey: 'atlas' },
-    scope: { load: (a: object) => Promise.resolve(a === assets.image ? texture : data) },
+    scope: { load: (a: object) => Promise.resolve(a === descriptors.get('image') ? texture : data) },
   });
 
   try {
@@ -85,7 +88,7 @@ it.each([128, 256])('relayouts atlas overlays for %i px frames without restartin
 
 const videoFacts = async (media?: object) => {
   const open = factory('openVideo', 'measureContext', {
-    assets: { video: {} },
+    descriptors: new Map([['video', {}]]),
     formatSeconds: String,
   });
   const preview = await open({
@@ -142,7 +145,7 @@ it('reflows font samples at their new width while preserving the text, size, and
   const area = { x: 272, width: 996, height: 796 };
   const open = factory('openFont', 'openData', {
     PREVIEW: area,
-    assets: { font: { type: 'font' } },
+    descriptors: new Map([['font', { type: 'font' }]]),
     SAMPLE_TEXT: 'The quick brown fox jumps over the lazy dog',
     FONT: 'sans-serif',
     measureWidth: (text: string) => text.length * 20,
@@ -180,8 +183,7 @@ it.each([376, 796])('fits decoded stereo audio at %i px and relayouts without ch
     PREVIEW: area,
     PREVIEW_CENTER: center,
     MONO: 'sans-serif',
-    assets: { sound: { type: 'sound' } },
-    demoAssetCategories: { sound: 'sound' },
+    descriptors: new Map([['sound', { type: 'sound' }]]),
     AudioAnalyser: class {
       getWaveformFloat = () => samples;
 
@@ -261,7 +263,7 @@ it('keeps navigation focus across pending and repeated selections without taking
     MONO: 'sans-serif',
     GROUPS: ['Textures'],
     ITEMS: items,
-    assets: Object.fromEntries(items.map(item => [item.key, { source: item.key }])),
+    descriptors: new Map(items.map(item => [item.key, { source: item.key }])),
     fileName: String,
     chipStyle: () => ({}),
     demoPanel: domDemoPanel,

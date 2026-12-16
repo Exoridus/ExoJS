@@ -1,5 +1,5 @@
 import { Application, Color, Container, FixedResolutionCanvasSizing, Keyboard, Scene, Sprite, Text, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class ZOrderingScene extends Scene {
   private group!: Container;
@@ -9,7 +9,7 @@ class ZOrderingScene extends Scene {
   override init(): void {
     const app = this.app;
     const { width, height } = app;
-    const texture = new Texture(assets.ship.source);
+    const texture = new Texture(assets.textures.ship.source);
 
     this.group = new Container();
     this.label = new Text('Press 1, 2, 3 — front: 3 (blue)', { fillColor: Color.white, fontSize: 18 });

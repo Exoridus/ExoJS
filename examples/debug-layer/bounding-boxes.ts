@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, type Seconds, Sprite } from '@codexo/exojs';
 import { DebugOverlay } from '@codexo/exojs/debug';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class BoundingBoxesScene extends Scene {
   private sprites!: Array<{ sprite: Sprite; speed: number }>;
@@ -14,7 +14,7 @@ class BoundingBoxesScene extends Scene {
     const step = (width - 2 * margin) / (count - 1);
 
     this.sprites = Array.from({ length: count }, (_, i) => {
-      const sprite = new Sprite(assets.ship.source).setAnchor(0.5).setScale(0.8);
+      const sprite = new Sprite(assets.textures.ship.source).setAnchor(0.5).setScale(0.8);
       sprite.setPosition(margin + i * step, height / 2 + Math.sin(i) * 80);
       // The boundingBoxes layer walks the SCENE GRAPH (scene.root), so
       // the sprites must be attached to it - nodes that are only passed

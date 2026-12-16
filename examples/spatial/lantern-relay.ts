@@ -4,7 +4,7 @@ import { GltfAssetType, type GltfInstance, type GltfModel } from '@codexo/exojs/
 import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 import { PbrEnvironment, PbrMaterial3D } from '@codexo/exojs/spatial/pbr';
 import { DistortionSource3D, ParticleSystem3D } from '@codexo/exojs/vfx';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { wayfarer } from '@codexo/exojs-assets/models';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 
@@ -41,7 +41,7 @@ class LanternRelayScene extends SpatialShowcaseScene {
   private readonly light = new PointLight3D({ color: [1, 0.49, 0.17], radius: 5.5, intensity: 3 });
 
   public override async load(): Promise<void> {
-    this.model = await this.loader.load({ type: GltfAssetType, source: demoAssets.spatialWayfarer.source });
+    this.model = await this.loader.load({ type: GltfAssetType, source: wayfarer.source });
   }
 
   protected override buildWorld(): void {

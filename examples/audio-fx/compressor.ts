@@ -10,7 +10,7 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { CompressorEffect } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, toggle } from '@examples/runtime';
 
 class CompressorScene extends Scene {
@@ -22,7 +22,7 @@ class CompressorScene extends Scene {
   private bypass = false;
 
   override async load(): Promise<void> {
-    this.music = await this.loader.load(assets.musicLofiRhodes);
+    this.music = await this.loader.load(assets.music.lofiRhodes);
   }
 
   override init(): void {

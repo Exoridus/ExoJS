@@ -8,9 +8,9 @@
  *             ESM bundles (exo.esm.js, exo.debug.esm.js)
  *   examples/ src/** (TS), js/** (transpiled), examples.json
  *   site/     the built static site (itself servable; references ./vendor + ./examples).
- *             The examples load their media through @codexo/exojs-demo-assets,
- *             which the site serves with its standard media under
- *             vendor/exojs-demo-assets/; the authoring media under
+ *             The examples load their media through @codexo/exojs-assets,
+ *             which the site serves with its catalog media under
+ *             vendor/exojs-assets/; the authoring media under
  *             examples/assets/ are not shipped.
  *   README.md CHANGELOG.md LICENSE release-manifest.json checksums.sha256
  *
@@ -188,7 +188,7 @@ const assembleExamples = (rootDir: string, examplesOut: string): void => {
   for (const file of walk(examplesSrc)) {
     const rel = relative(examplesSrc, file).split('\\').join('/');
 
-    // assets/ is the authoring source of the demo-assets package, not shipped
+    // assets/ is the authoring source of the asset library, not shipped
     // media; shared/ ships with the site's examples snapshot.
     if (rel.startsWith('assets/') || rel.startsWith('shared/')) {
       continue;

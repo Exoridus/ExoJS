@@ -30,7 +30,7 @@ import {
   PhysicsWorld,
   PolygonShape,
 } from '@codexo/exojs/physics';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const ONE_WAY = 0x0002;
@@ -140,12 +140,15 @@ class CharacterMovementScene extends Scene {
 
   override async load(): Promise<void> {
     this.characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      await this.loader.load(assets.platformerCharactersAtlas),
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      await this.loader.load(assets.atlases.platformerCharacters),
     );
-    this.tiles = new Spritesheet(await this.loader.load(assets.platformerTilesImage), await this.loader.load(assets.platformerTilesAtlas));
+    this.tiles = new Spritesheet(
+      await this.loader.load(assets.textures.platformerTilesImage),
+      await this.loader.load(assets.atlases.platformerTiles),
+    );
     this.hero = this.characters.getFrameSprite('character_green_idle').setAnchor(0.5, 0.6).setScale(0.5);
-    this.background = new Sprite(await this.loader.load(assets.backgroundPlatformerHills));
+    this.background = new Sprite(await this.loader.load(assets.textures.backgroundPlatformerHills));
     this.background.width = 1280;
     this.background.height = 720;
   }

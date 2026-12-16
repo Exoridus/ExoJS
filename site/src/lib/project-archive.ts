@@ -43,6 +43,8 @@ interface ProjectArchiveManifest {
 export interface ProjectExportOptions {
   /** Exact-build tarballs, supplied by the site's build manifest for Current projects. */
   packageArchives?: Readonly<Record<string, Blob>>;
+  /** Verified catalog media to place alongside the thin asset package. */
+  assetMedia?: Readonly<Record<string, Uint8Array>>;
   /** Verified release versions for content and tooling packages outside the engine's release line. */
   packageVersions?: Readonly<Record<string, string>>;
   /** Preserve source when exact-build packages are unavailable; this archive makes no runnable claim. */
@@ -203,6 +205,8 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
   }
 
   const usesBuild = Object.hasOwn(dependencies, '@codexo/exojs-build');
+  const usesAssets = Object.hasOwn(dependencies, '@codexo/exojs-assets');
+  const plugins = [...(usesBuild ? ['...exojs()'] : []), ...(usesAssets ? ["assetLibrary({ mediaRoot: 'vendor/asset-media' })"] : [])];
   const workerPaths = projectTextFiles(project)
     .map(file => file.path)
     .filter(path => /\.worker\.(?:ts|js)$/.test(path));
@@ -282,7 +286,7 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
           'check-worker-boundaries.mjs': WORKER_BOUNDARY_CHECK,
         }
       : {}),
-    'vite.config.ts': `import { fileURLToPath } from 'node:url';\nimport { defineConfig } from 'vite';\n${usesBuild ? "import { exojs } from '@codexo/exojs-build';\n" : ''}\nexport default defineConfig({\n  base: './',\n  resolve: { alias: { '@examples': fileURLToPath(new URL('./shared', import.meta.url)) } },\n${usesBuild ? '  plugins: [exojs()],\n' : ''}});\n`,
+    'vite.config.ts': `import { fileURLToPath } from 'node:url';\nimport { defineConfig } from 'vite';\n${usesBuild ? "import { exojs } from '@codexo/exojs-build';\n" : ''}${usesAssets ? "import { assetLibrary } from '@codexo/exojs-assets/vite';\n" : ''}\nexport default defineConfig({\n  base: './',\n  resolve: { alias: { '@examples': fileURLToPath(new URL('./shared', import.meta.url)) } },\n${plugins.length ? `  plugins: [${plugins.join(', ')}],\n` : ''}});\n`,
     'index.html': `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${html(project.name)}</title>\n    <style>*{box-sizing:border-box}body{margin:0;background:#101319;color:#eee;font-family:system-ui;min-height:100vh}canvas{display:block;max-width:100%}</style>\n  </head>\n  <body>\n    <script type="module" src="/${html(encodeURI(project.entryPath))}"></script>\n  </body>\n</html>\n`,
     '.gitignore': 'node_modules/\ndist/\n',
     'PLAYGROUND-README.md': `${heading}Requires Node.js 24 or newer.\n\n\`\`\`sh\nnpm install\nnpm run dev\n\`\`\`\n\nRun \`npm run build\` for a production build and \`npm run preview\` to serve it. The project uses the same Vite and TypeScript setup as create-exo-app. The entry is \`${project.entryPath}\`; files under \`public/\` are served from the application root.\n\n${hasWorkers ? 'Files named *.worker.ts or *.worker.js (lowercase suffix) are checked separately against WebWorker globals through tsconfig.workers.json, including project .d.ts declarations. Main-thread sources keep DOM globals. The build rejects ordinary imports, re-exports, or import type references that pull a Worker file into the main-thread program; use ?worker source-string imports or Worker URLs and keep shared types/helpers in environment-neutral modules. JavaScript checking remains opt-in through // @ts-check in either context.\n\n' : ''}${project.engine.versionId === 'current' ? 'The vendor directory contains the exact ExoJS package builds used by this Playground. Keep these tarballs with the project: the recorded source revision may include APIs that are not yet published to npm.\n\n' : 'Engine packages are pinned to the selected published release. Independent content and build tools use their recorded package versions or bundled tarballs.\n\n'}The exo-playground.json manifest preserves source ownership and editor state for reimport. Generated configuration files are outside that manifest; editing them locally does not alter the Playground source snapshot.\n`,
@@ -371,6 +375,13 @@ export const exportProjectArchive = async (project: PlaygroundProject, options: 
 
         dependencies[name] = packageVersion;
       }
+    }
+  }
+
+  if (!recoveryOnly && Object.hasOwn(dependencies, '@codexo/exojs-assets')) {
+    for (const [path, content] of Object.entries(options.assetMedia ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+      validateProjectPath(path, PROJECT_LIMITS.maxPathLength);
+      add(`vendor/asset-media/${path}`, content);
     }
   }
 

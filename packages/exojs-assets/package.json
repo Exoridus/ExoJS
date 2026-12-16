@@ -1,0 +1,112 @@
+{
+  "name": "@codexo/exojs-assets",
+  "version": "0.1.1",
+  "description": "Typed ExoJS example assets, content metadata and loader fixtures.",
+  "keywords": [
+    "assets",
+    "exojs",
+    "game-assets"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Exoridus/ExoJS.git",
+    "directory": "packages/exojs-assets"
+  },
+  "homepage": "https://github.com/Exoridus/ExoJS",
+  "bugs": {
+    "url": "https://github.com/Exoridus/ExoJS/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./manifest.json": "./manifest.json",
+    "./package.json": "./package.json",
+    "./animations": {
+      "types": "./dist/generated/animations.d.ts",
+      "import": "./dist/generated/animations.js",
+      "default": "./dist/generated/animations.js"
+    },
+    "./atlases": {
+      "types": "./dist/generated/atlases.d.ts",
+      "import": "./dist/generated/atlases.js",
+      "default": "./dist/generated/atlases.js"
+    },
+    "./effects": {
+      "types": "./dist/generated/effects.d.ts",
+      "import": "./dist/generated/effects.js",
+      "default": "./dist/generated/effects.js"
+    },
+    "./fonts": {
+      "types": "./dist/generated/fonts.d.ts",
+      "import": "./dist/generated/fonts.js",
+      "default": "./dist/generated/fonts.js"
+    },
+    "./models": {
+      "types": "./dist/generated/models.d.ts",
+      "import": "./dist/generated/models.js",
+      "default": "./dist/generated/models.js"
+    },
+    "./music": {
+      "types": "./dist/generated/music.d.ts",
+      "import": "./dist/generated/music.js",
+      "default": "./dist/generated/music.js"
+    },
+    "./sounds": {
+      "types": "./dist/generated/sounds.d.ts",
+      "import": "./dist/generated/sounds.js",
+      "default": "./dist/generated/sounds.js"
+    },
+    "./textures": {
+      "types": "./dist/generated/textures.d.ts",
+      "import": "./dist/generated/textures.js",
+      "default": "./dist/generated/textures.js"
+    },
+    "./tilemaps": {
+      "types": "./dist/generated/tilemaps.d.ts",
+      "import": "./dist/generated/tilemaps.js",
+      "default": "./dist/generated/tilemaps.js"
+    },
+    "./videos": {
+      "types": "./dist/generated/videos.d.ts",
+      "import": "./dist/generated/videos.js",
+      "default": "./dist/generated/videos.js"
+    },
+    "./fixtures": {
+      "types": "./dist/generated/fixtures.d.ts",
+      "import": "./dist/generated/fixtures.js",
+      "default": "./dist/generated/fixtures.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js",
+      "default": "./dist/vite.js"
+    }
+  },
+  "files": [
+    "dist/",
+    "manifest.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "generate": "tsx scripts/generate.ts",
+    "build": "node --import tsx scripts/generate.ts --check --media && exo-tsc -p tsconfig.build.json",
+    "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint \"src/**/*.ts\"",
+    "test": "vitest run --root ../.. --project=exojs-assets --project=exojs test/assets/asset-library-loading.test.ts"
+  },
+  "devDependencies": {
+    "@codexo/exojs": "workspace:*",
+    "@codexo/exojs-config": "workspace:*"
+  },
+  "license": "MIT",
+  "private": true
+}

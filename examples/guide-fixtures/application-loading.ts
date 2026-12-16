@@ -10,13 +10,13 @@ import {
   Sprite,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 const GameAssets = Assets.from({
-  ship: assets.ship,
-  grid: assets.uvGrid256,
-  ramp: assets.hueRamp,
-  click: assets.soundUiClick,
+  ship: assets.textures.ship,
+  grid: assets.textures.uvGrid256,
+  ramp: assets.textures.hueRamp,
+  click: assets.sounds.uiClick,
 });
 
 /**

@@ -12,7 +12,7 @@ const packageDirectories = [
   'packages/exojs-tiled',
   'packages/exojs-ldtk',
   'packages/exojs-aseprite',
-  'packages/exojs-demo-assets',
+  'packages/exojs-assets',
   'packages/exojs-build',
 ];
 

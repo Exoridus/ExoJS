@@ -152,15 +152,15 @@ Guide pages (`*.mdx`) are formatted by hand to preserve their JSX and the aligne
 
 ## Examples and assets
 
-Examples load their media through the optional content package `@codexo/exojs-demo-assets`, imported like any other dependency:
+Examples load their media through the workspace content package `@codexo/exojs-assets`, imported like any other dependency:
 
 ```ts
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
-const ship = this.loader.get(assets.ship);
+const ship = this.loader.get(assets.textures.ship);
 ```
 
-Each property is a passive descriptor; reading it fetches nothing, and the scene's loader claims and loads it. There is no injected global, so an example copied out of the Playground runs anywhere the package is installed. The media under `examples/assets/` are the authoring source of that package: `packages/exojs-demo-assets/catalog.json` lists what ships, and its generator derives the typed catalog, the manifest, the notices and the packed `media/` tree. The site serves the package beside the engine (`vendor/exojs-demo-assets/`), not the `examples/assets/` tree. `pnpm examples:generate` regenerates the `.js` sources.
+Each property is a passive descriptor; reading it fetches nothing, and the scene's loader claims and loads it. There is no injected global, and a Playground project export includes the descriptors and selected media it needs. The media under `examples/assets/` are the authoring source of that package: `packages/exojs-assets/catalog.json` lists what ships, and its generator derives the typed catalog, the manifest, the notices and the served `media/` tree. The site serves the package beside the engine (`vendor/exojs-assets/`), not the `examples/assets/` tree. `pnpm examples:generate` regenerates the `.js` sources.
 
 JSON asset data under `examples/assets/` is committed compact, including Tiled maps/tilesets/templates (`.tmj`, `.tsj`, `.tj`, `.world`) and LDtk documents (`.ldtk`, `.ldtkl`). Run `pnpm assets:compact` after exporting or editing these files. `pnpm assets:compact:check` enforces this in the sync gates. Oxfmt ignores the asset directory; do not pretty-print large tile arrays. The example catalog `examples/examples.json` remains ordinary repository metadata.
 
