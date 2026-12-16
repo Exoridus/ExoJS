@@ -1,0 +1,78 @@
+{
+  "exojs-core": {
+    "guides": [
+      "getting-started/setup",
+      "getting-started/your-first-scene",
+      "runtime/application",
+      "runtime/scenes-and-lifecycle",
+      "runtime/ui-and-widgets",
+      "input/keyboard-and-actions"
+    ],
+    "examples": ["getting-started/hello-world", "ui/observable-counter"],
+    "imports": {
+      "@codexo/exojs": ["Application", "Scene", "Observable", "live"]
+    }
+  },
+  "exojs-rendering": {
+    "guides": [
+      "rendering/sprites",
+      "rendering/graphics",
+      "rendering/text",
+      "rendering/render-targets",
+      "rendering/animation",
+      "effects/particles",
+      "effects/lighting",
+      "debugging/performance"
+    ],
+    "examples": ["application-scenes/multi-view-split-screen", "particles/emitter-basics", "lighting/shadow-casters"],
+    "imports": {
+      "@codexo/exojs": ["Sprite", "Graphics", "Container", "RenderTexture"],
+      "@codexo/exojs/particles": ["ParticleSystem"],
+      "@codexo/exojs/lighting": []
+    }
+  },
+  "exojs-spatial": {
+    "guides": ["rendering/native-spatial", "rendering/render-targets", "debugging/backend-comparison"],
+    "examples": ["spatial/native-environment", "spatial/hd2d-adventure", "spatial/imported-character", "spatial/emissive-vfx-lighting"],
+    "imports": {
+      "@codexo/exojs/spatial": ["Node3D", "Camera3D", "Mesh3D", "SpatialView"],
+      "@codexo/exojs/spatial/gltf": [],
+      "@codexo/exojs/spatial/pbr": [],
+      "@codexo/exojs/spatial/animation": [],
+      "@codexo/exojs/spatial/lighting": [],
+      "@codexo/exojs/vfx": []
+    }
+  },
+  "exojs-physics": {
+    "guides": ["physics/physics-basics", "physics/joints-and-dynamics", "physics/character-movement", "recipes/gameplay-collision"],
+    "examples": ["physics/sprite-follows-body", "physics/character-movement"],
+    "imports": {
+      "@codexo/exojs/physics": ["PhysicsWorld", "BoxShape"],
+      "@codexo/exojs/tilemap-physics": []
+    }
+  },
+  "exojs-assets": {
+    "guides": [
+      "assets/loading-and-resources",
+      "assets/typed-asset-contents",
+      "assets/asset-catalogs",
+      "shipping/deployment",
+      "shipping/typed-shaders",
+      "shipping/typed-worklets-and-workers"
+    ],
+    "examples": ["getting-started/lazy-sprite"],
+    "imports": {
+      "@codexo/exojs": ["Sprite", "Texture"],
+      "@codexo/exojs/formats": [],
+      "@codexo/exojs-build": ["exojs"]
+    }
+  },
+  "exojs-audio": {
+    "guides": ["audio/audio-basics", "audio/audio-effects", "audio/spatial-audio", "audio/audio-reactive-visualization"],
+    "examples": ["audio-basics/crossfade-tracks"],
+    "imports": {
+      "@codexo/exojs": ["Sound", "Music", "AudioStream", "Voice"],
+      "@codexo/exojs/audio-fx": []
+    }
+  }
+}

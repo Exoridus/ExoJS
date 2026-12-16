@@ -14,8 +14,12 @@ ExoJS is a TypeScript-first browser runtime. Core lives at the root and optional
 - Use targeted local formatting, lint, typechecks and named tests. The push hook runs static checks. Hosted CI qualifies the proposed change. Use full CI when the change affects shared inputs or when the release warrants it.
 - Reuse authoritative checks while their inputs and artifact hashes hold. Use failed-job reruns on the same workflow run. Explain what changed before repeating an expensive success.
 - Keep correctness assertions and required checks intact. Use deterministic frames for visual assertions where practical. Run physical benchmark acquisitions only with explicit access to the relevant hardware window.
-- Keep PRs in Draft until required review and visual acceptance are complete. Merge only with explicit maintainer approval. Publish through the [Release workflow](scripts/release/RELEASING.md) with its protected approval.
+- Keep PRs in Draft until the required verdict, independent review of the final proposed head and applicable visual acceptance are complete. Merge only with explicit maintainer approval. Publish through the [Release workflow](scripts/release/RELEASING.md) with its protected approval.
 - Put decisions, qualification results and limitations in the PR. Attach screenshots and clips there or use CI artifacts. Keep diagnostics under untracked `.workspace/`. Do not add tracked research, implementation, handoff or status reports.
+
+## Public developer Skills
+
+Public application guidance lives in [the site Skill sources](site/ai/skills/). Use this file for repository engineering guidance. When changing a public API, check which Skills or linked examples describe the affected workflow. The site build validates Skill references against the built declarations and packages the resources with the site snapshot.
 
 ## Worktrees
 
