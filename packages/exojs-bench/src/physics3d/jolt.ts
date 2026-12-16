@@ -1,0 +1,117 @@
+import init from 'jolt-physics/wasm-compat';
+
+import { dt, extent, type Factory } from './contract';
+
+export const create: Factory = async gravity => {
+  const J = await init();
+  const settings = new J.JoltSettings();
+  const pairs = new J.ObjectLayerPairFilterTable(2);
+  pairs.EnableCollision(0, 1);
+  pairs.EnableCollision(1, 1);
+  const broad = new J.BroadPhaseLayerInterfaceTable(2, 2);
+
+  for (let i = 0; i < 2; i++) {
+    const layer = new J.BroadPhaseLayer(i);
+    broad.MapObjectToBroadPhaseLayer(i, layer);
+    J.destroy(layer);
+  }
+
+  settings.mObjectLayerPairFilter = pairs;
+  settings.mBroadPhaseLayerInterface = broad;
+  settings.mObjectVsBroadPhaseLayerFilter = new J.ObjectVsBroadPhaseLayerFilterTable(broad, 2, pairs, 2);
+  // JoltInterface takes ownership of all three filter objects.
+  const world = new J.JoltInterface(settings);
+  J.destroy(settings);
+  const system = world.GetPhysicsSystem(),
+    bodies = system.GetBodyInterface();
+  const vector = new J.Vec3(0, gravity, 0);
+  system.SetGravity(vector);
+  const pos = new J.RVec3(0, 0, 0),
+    identity = new J.Quat(0, 0, 0, 1);
+  vector.Set(0, -20, 0);
+  const ray = new J.RRayCast(pos, vector);
+  const cast = new J.RayCastSettings(),
+    collector = new J.CastRayClosestHitCollisionCollector();
+  const layers = new J.BroadPhaseLayerFilter(),
+    objects = new J.ObjectLayerFilter(),
+    filter = new J.BodyFilter(),
+    shapes = new J.ShapeFilter();
+  const query = system.GetNarrowPhaseQuery();
+  let first = true;
+
+  return {
+    add(type, shape, x, y, z, vx, sleep) {
+      const half = shape === 'floor' ? 80 : 0.5;
+      vector.Set(half, 0.5, half);
+      let geometry;
+
+      if (shape === 'ball') {
+        geometry = new J.SphereShape(0.5);
+      } else if (shape === 'capsule') {
+        geometry = new J.CapsuleShape(0.25, 0.25);
+      } else {
+        geometry = new J.BoxShape(vector, 0);
+      }
+
+      pos.Set(x, y, z);
+      const passive = type === 'kinematic' ? J.EMotionType_Kinematic : J.EMotionType_Static;
+      const motion = type === 'dynamic' ? J.EMotionType_Dynamic : passive;
+      const desc = new J.BodyCreationSettings(geometry, pos, identity, motion, type === 'static' ? 0 : 1);
+      desc.mFriction = 0.5;
+      desc.mRestitution = 0;
+      desc.mLinearDamping = 0;
+      desc.mAngularDamping = 0;
+      desc.mAllowSleeping = sleep;
+      desc.mOverrideMassProperties = J.EOverrideMassProperties_CalculateInertia;
+      desc.mMassPropertiesOverride.mMass = 1;
+      desc.mLinearVelocity.Set(vx, 0, 0);
+      const body = bodies.CreateBody(desc);
+      J.destroy(desc);
+      const id = body.GetID();
+      bodies.AddBody(id, type === 'static' ? J.EActivation_DontActivate : J.EActivation_Activate);
+
+      return {
+        read() {
+          const p = body.GetPosition(),
+            q = body.GetRotation();
+
+          return {
+            x: p.GetX(),
+            y: p.GetY(),
+            z: p.GetZ(),
+            extent: extent(shape, q.GetX(), q.GetY(), q.GetZ(), q.GetW()),
+            sleeping: !body.IsActive(),
+          };
+        },
+        target(next) {
+          pos.Set(next, y, z);
+          bodies.MoveKinematic(id, pos, identity, dt);
+        },
+        remove() {
+          bodies.RemoveBody(id);
+          bodies.DestroyBody(id);
+        },
+      };
+    },
+    step() {
+      if (first) {
+        system.OptimizeBroadPhase();
+        first = false;
+      }
+
+      world.Step(dt, 1);
+    },
+    ray(x, z) {
+      ray.mOrigin.Set(x, 10, z);
+      collector.Reset();
+      query.CastRay(ray, cast, collector, layers, objects, filter, shapes);
+
+      return collector.HadHit() ? collector.mHit.mFraction * 20 : -1;
+    },
+    destroy() {
+      for (const obj of [cast, collector, layers, objects, filter, shapes, ray, identity, pos, vector, world]) {
+        J.destroy(obj);
+      }
+    },
+  };
+};

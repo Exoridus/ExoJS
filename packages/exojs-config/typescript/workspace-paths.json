@@ -16,6 +16,8 @@
       "@codexo/exojs/tilemap": ["../../exojs-tilemap/src/index.ts"],
       "@codexo/exojs/particles": ["../../exojs-particles/src/index.ts"],
       "@codexo/exojs/audio-fx": ["../../exojs-audio-fx/src/index.ts"],
+      "@codexo/exojs/physics/3d/debug": ["../../exojs-physics/src/3d/debug.ts"],
+      "@codexo/exojs/physics/3d": ["../../exojs-physics/src/3d/index.ts"],
       "@codexo/exojs/physics": ["../../exojs-physics/src/index.ts"],
       "@codexo/exojs/tilemap-physics": ["../../exojs-tilemap-physics/src/index.ts"],
       "@codexo/exojs/lighting": ["../../exojs-lighting/src/index.ts"],

@@ -46,6 +46,8 @@ const packageAliases = new Map([
   ['@codexo/exojs', 'src/index.ts'],
   ['@codexo/exojs/tilemap', 'packages/exojs-tilemap/src/index.ts'],
   ['@codexo/exojs-tiled', 'packages/exojs-tiled/src/index.ts'],
+  ['@codexo/exojs/physics/3d/debug', 'packages/exojs-physics/src/3d/debug.ts'],
+  ['@codexo/exojs/physics/3d', 'packages/exojs-physics/src/3d/index.ts'],
   ['@codexo/exojs/physics', 'packages/exojs-physics/src/index.ts'],
   ['@codexo/exojs/particles', 'packages/exojs-particles/src/index.ts'],
   ['@codexo/exojs/audio-fx', 'packages/exojs-audio-fx/src/index.ts'],

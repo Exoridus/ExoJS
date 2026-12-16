@@ -1,0 +1,107 @@
+import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
+
+import { dot, Rot, scalar, validate, Vec } from './math';
+
+/** Positive sphere radius or box half extents. A capsule extends its radius past both ends of a local Y segment. */
+export type Shape3D =
+  | { readonly type: 'box'; readonly halfExtents: Vector3Like }
+  | { readonly type: 'sphere'; readonly radius: number }
+  | {
+      readonly type: 'capsule';
+      readonly radius: number;
+      /** Half the length of the straight section along local Y. */ readonly halfHeight: number;
+    };
+/** Closed world-space bounds, including the minimum and maximum corners. */
+export interface Aabb3D {
+  readonly min: Vector3Like;
+  readonly max: Vector3Like;
+}
+export const overlaps = (a: Aabb3D, b: Aabb3D): boolean =>
+  a.max.x >= b.min.x && a.min.x <= b.max.x && a.max.y >= b.min.y && a.min.y <= b.max.y && a.max.z >= b.min.z && a.min.z <= b.max.z;
+const size = (x: number): number => scalar(x, 1e-6, 1e9);
+
+export const shapeCopy = (shape: Shape3D): Shape3D => {
+  switch (shape.type) {
+    case 'box': {
+      const e = shape.halfExtents;
+
+      return Object.freeze({ type: 'box', halfExtents: Object.freeze({ x: size(e.x), y: size(e.y), z: size(e.z) }) });
+    }
+    case 'sphere':
+      return Object.freeze({ type: 'sphere', radius: size(shape.radius) });
+    case 'capsule':
+      return Object.freeze({ type: 'capsule', radius: size(shape.radius), halfHeight: scalar(shape.halfHeight, 0, 1e9) });
+    default:
+      throw new TypeError('Unknown 3D shape.');
+  }
+};
+
+export class Hull {
+  public readonly colliderPosition = new Vec();
+  public readonly colliderRotation = new Rot();
+  public readonly axes = [new Vec(), new Vec(), new Vec()] as const;
+  public readonly extent = [0, 0, 0];
+  public readonly bounds = { min: new Vec(), max: new Vec() };
+  private readonly _width = new Vec();
+  public radius = 0;
+  public half = 0;
+  public reach = 0;
+  public box = false;
+
+  public configure(s: Shape3D): void {
+    this.box = s.type === 'box';
+    this.radius = s.type === 'box' ? 0 : s.radius;
+    this.half = s.type === 'capsule' ? s.halfHeight : 0;
+    const e = this.extent;
+
+    if (s.type === 'box') {
+      const v = s.halfExtents;
+      e[0] = v.x;
+      e[1] = v.y;
+      e[2] = v.z;
+      this.reach = Math.sqrt(dot(v, v));
+    } else {
+      e[0] = 0;
+      e[1] = this.half;
+      e[2] = 0;
+      this.reach = this.radius + this.half;
+    }
+  }
+
+  public update(p: Vector3Like, q: QuaternionLike): void {
+    this.colliderPosition.copy(p);
+    this.colliderRotation.copy(q);
+    const [x, y, z] = this.axes;
+    x.set(1, 0, 0).rotate(x, q);
+    y.set(0, 1, 0).rotate(y, q);
+    z.set(0, 0, 1).rotate(z, q);
+    const a = this.extent[0]!,
+      b = this.extent[1]!,
+      c = this.extent[2]!,
+      r = this.radius;
+    const dx = Math.abs(x.x) * a + Math.abs(y.x) * b + Math.abs(z.x) * c + r,
+      dy = Math.abs(x.y) * a + Math.abs(y.y) * b + Math.abs(z.y) * c + r,
+      dz = Math.abs(x.z) * a + Math.abs(y.z) * b + Math.abs(z.z) * c + r;
+    this._width.set(dx, dy, dz);
+    this.updateBounds();
+  }
+
+  public updateBounds(): void {
+    this.bounds.min.sub(this.colliderPosition, this._width);
+    this.bounds.max.copy(this.colliderPosition).add(this._width);
+  }
+
+  public project(n: Vector3Like): number {
+    return (
+      Math.abs(dot(n, this.axes[0])) * this.extent[0]! +
+      Math.abs(dot(n, this.axes[1])) * this.extent[1]! +
+      Math.abs(dot(n, this.axes[2])) * this.extent[2]! +
+      this.radius
+    );
+  }
+
+  public read(s: Shape3D, p: Vector3Like, q: QuaternionLike): void {
+    this.configure(shapeCopy(s));
+    this.update(validate(p), this.colliderRotation.read(q));
+  }
+}

@@ -1,0 +1,389 @@
+import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatial';
+
+import { Hull, shapeCopy } from './geometry';
+import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
+import type { Pair } from './Pair';
+import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
+
+export interface Owner {
+  change(body: Body, kind: 'wake' | 'move' | 'disable' | 'enable' | 'remove'): void;
+}
+
+export const bits = (n: number): number => {
+  if (!Number.isInteger(n)) {
+    throw new RangeError('Expected a 32-bit mask.');
+  }
+
+  return scalar(n, -2147483648, 4294967295) >>> 0;
+};
+
+const moments = (o: BodyOptions3D, m: number): Vec => {
+  const s = o.shape;
+
+  if (s.type === 'box') {
+    const { x, y, z } = s.halfExtents;
+
+    return new Vec(y * y + z * z, x * x + z * z, x * x + y * y).scale(m / 3);
+  }
+
+  // Integrate each hemisphere around the cylinder midpoint. Its centroid
+  // lies 3r/8 beyond the end, giving a 2h * 3r/8 cross term.
+  const h = s.type === 'capsule' ? s.halfHeight : 0,
+    r = s.radius;
+  const caps = (m * (2 * r)) / (3 * h + 2 * r),
+    cylinder = m - caps;
+  const side = cylinder * ((h * h) / 3 + (r * r) / 4) + caps * (0.4 * r * r + h * h + 0.75 * h * r);
+
+  return new Vec(side, (0.5 * cylinder + 0.4 * caps) * r * r, side);
+};
+
+export class Body extends Hull implements PhysicsBody3D {
+  public readonly shape;
+  public readonly type;
+  public readonly mass;
+  public readonly inertia;
+  public readonly invMass;
+  public readonly friction;
+  public readonly restitution;
+  public readonly layer;
+  public readonly mask;
+  public readonly sensor;
+  public readonly allowSleep;
+  public readonly gravityScale;
+  public readonly linearDamping;
+  public readonly angularDamping;
+  public readonly position = new Vec();
+  public readonly rotation = new Rot();
+  public readonly previousPosition = new Vec();
+  public readonly previousRotation = new Rot();
+  public readonly linearVelocity = new Vec();
+  public readonly angularVelocity = new Vec();
+  public readonly push = new Vec();
+  public readonly turn = new Vec();
+  public readonly force = new Vec();
+  public readonly torque = new Vec();
+  public readonly links = new Map<Body, Pair>();
+  public readonly offset = new Vec();
+  public readonly localRotation = new Rot();
+  public readonly target = new Vec();
+  public readonly targetRotation = new Rot();
+  public targetPending = false;
+  public active = true;
+  public sleeping = false;
+  public destroyed = false;
+  public quiet = 0;
+  public proxy = -1;
+  public slot = -1;
+  public index = -1;
+  public dirty = -1;
+  public stamp = 0;
+  public island: Body = this;
+  public rank = 0;
+  public ready = false;
+  public supported = false;
+  private readonly _scratch = new Vec();
+  private readonly _q = new Rot();
+  private readonly _diagonal = new Vec();
+  private readonly _off = new Vec();
+
+  public constructor(
+    private _owner: Owner | null,
+    public readonly id: number,
+    o: BodyOptions3D,
+  ) {
+    super();
+    this.type = o.type ?? 'dynamic';
+
+    if (!['dynamic', 'static', 'kinematic'].includes(this.type)) {
+      throw new TypeError('Unknown body type.');
+    }
+
+    this.shape = shapeCopy(o.shape);
+    this.configure(this.shape);
+    const m = scalar(o.mass ?? 1, 1e-9, 1e9);
+    this.mass = this.type === 'dynamic' ? m : Infinity;
+    this.invMass = 1 / this.mass;
+    this.inertia = moments(o, m);
+    this.layer = bits(o.layer ?? 1);
+    this.mask = bits(o.mask ?? 0xffffffff);
+    this.sensor = o.sensor ?? false;
+    this.allowSleep = o.allowSleep ?? true;
+    this.friction = scalar(o.friction ?? 0.5, 0, 1e4);
+    this.restitution = scalar(o.restitution ?? 0, 0, 1);
+    this.gravityScale = scalar(o.gravityScale ?? 1, -1e6, 1e6);
+    this.linearDamping = scalar(o.linearDamping ?? 0, 0);
+    this.angularDamping = scalar(o.angularDamping ?? 0, 0);
+    this._initialize(o);
+  }
+
+  private _initialize(o: BodyOptions3D): void {
+    this.offset.copy(validate(o.offset ?? zero));
+    this.localRotation.read(o.localRotation ?? identity);
+    this.position.copy(validate(o.position ?? zero));
+    this.rotation.read(o.rotation ?? identity);
+    this.linearVelocity.copy(validate(o.linearVelocity ?? zero));
+    this.angularVelocity.copy(validate(o.angularVelocity ?? zero));
+
+    if (this.type === 'static' && this.moving()) {
+      throw new RangeError('Static body cannot move by velocity.');
+    }
+
+    this.snapshot();
+    this.refresh();
+  }
+
+  public moving(): boolean {
+    return dot(this.linearVelocity, this.linearVelocity) + dot(this.angularVelocity, this.angularVelocity) > 0;
+  }
+
+  public snapshot(): void {
+    this.previousPosition.copy(this.position);
+    this.previousRotation.copy(this.rotation);
+  }
+
+  public refresh(): void {
+    this.update(this._scratch.rotate(this.offset, this.rotation).add(this.position), this._q.mul(this.rotation, this.localRotation));
+
+    if (!this.invMass) {
+      return;
+    }
+
+    const [a, b, c] = this.axes,
+      i = this.inertia,
+      x = 1 / i.x,
+      y = 1 / i.y,
+      z = 1 / i.z;
+    this._diagonal.set(
+      a.x * a.x * x + b.x * b.x * y + c.x * c.x * z,
+      a.y * a.y * x + b.y * b.y * y + c.y * c.y * z,
+      a.z * a.z * x + b.z * b.z * y + c.z * c.z * z,
+    );
+    this._off.set(
+      a.x * a.y * x + b.x * b.y * y + c.x * c.y * z,
+      a.x * a.z * x + b.x * b.z * y + c.x * c.z * z,
+      a.y * a.z * x + b.y * b.z * y + c.y * c.z * z,
+    );
+  }
+
+  public inverse(out: Vec, v: V): Vec {
+    const d = this._diagonal,
+      k = this._off;
+
+    return out.set(d.x * v.x + k.x * v.y + k.y * v.z, k.x * v.x + d.y * v.y + k.z * v.z, k.y * v.x + k.z * v.y + d.z * v.z);
+  }
+
+  public begin(dt: number): void {
+    this.snapshot();
+
+    if (!this.targetPending) {
+      return;
+    }
+
+    this.linearVelocity
+      .rotate(this.offset, this.targetRotation)
+      .add(this.target)
+      .add(this.colliderPosition, -1)
+      .scale(1 / dt);
+    const r = this._q.inverse(this.rotation);
+    r.mul(this.targetRotation, r);
+    const l = Math.sqrt(dot(r, r));
+    this.angularVelocity.copy(r).scale(l > 0 ? (2 * Math.atan2(l, Math.abs(r.w)) * (r.w < 0 ? -1 : 1)) / (l * dt) : 0);
+  }
+
+  public accelerate(g: V, h: number): void {
+    if (!this.invMass) {
+      return;
+    }
+
+    this.linearVelocity
+      .add(g, h * this.gravityScale)
+      .add(this.force, h * this.invMass)
+      .scale(1 / (1 + h * this.linearDamping));
+    this.angularVelocity.add(this.inverse(this._scratch, this.torque), h).scale(1 / (1 + h * this.angularDamping));
+  }
+
+  public integrate(h: number, last: boolean): void {
+    if (last && this.targetPending) {
+      this.position.copy(this.target);
+      this.rotation.copy(this.targetRotation);
+      this.targetPending = false;
+      this.linearVelocity.copy(zero);
+      this.angularVelocity.copy(zero);
+    } else if (
+      !this.angularVelocity.x &&
+      !this.angularVelocity.y &&
+      !this.angularVelocity.z &&
+      !this.turn.x &&
+      !this.turn.y &&
+      !this.turn.z
+    ) {
+      // Translation leaves both the world inverse inertia and support axes unchanged.
+      const d = this._scratch.copy(this.linearVelocity).add(this.push).scale(h);
+      this.position.add(d);
+      this.colliderPosition.rotate(this.offset, this.rotation).add(this.position);
+      this.updateBounds();
+      this.push.copy(zero);
+
+      return;
+    } else {
+      this.rotation.integrate(this._scratch.copy(this.angularVelocity).add(this.turn), h);
+      this.position
+        .copy(this.colliderPosition)
+        .add(this.linearVelocity, h)
+        .add(this.push, h)
+        .add(this._scratch.rotate(this.offset, this.rotation), -1);
+    }
+
+    this.push.copy(zero);
+    this.turn.copy(zero);
+    this.refresh();
+  }
+
+  public setVelocity(linear: V, angular: V = this.angularVelocity): void {
+    if (this.type === 'static') {
+      throw new Error('Static body has no velocity.');
+    }
+
+    validate(linear);
+    validate(angular);
+    this.wake();
+    this.targetPending = false;
+    this._scratch.copy(angular);
+    this.linearVelocity.copy(linear);
+    this.angularVelocity.copy(this._scratch);
+  }
+
+  public teleport(p: V, q: Q = this.rotation): void {
+    validate(p);
+    this._q.read(q);
+    const owner = this._live();
+
+    if (this.type === 'static' && this._samePose(p)) {
+      return;
+    }
+
+    owner.change(this, 'wake');
+    this.targetPending = false;
+    this.position.copy(p);
+    this.rotation.copy(this._q);
+    this.snapshot();
+    this.refresh();
+    owner.change(this, 'move');
+  }
+
+  public setTarget(p: V, q: Q = this.rotation): void {
+    if (this.type !== 'kinematic') {
+      throw new Error('Targets require a kinematic body.');
+    }
+
+    validate(p);
+    this._q.read(q);
+    this._live();
+
+    if (!this.targetPending && !this.moving() && this._samePose(p)) {
+      return;
+    }
+
+    this.wake();
+    this.target.copy(p);
+    this.targetRotation.copy(this._q);
+    this.targetPending = true;
+  }
+
+  public applyImpulse(v: V, p?: V): void {
+    this._apply(v, p, true);
+  }
+
+  public applyForce(v: V, p?: V): void {
+    this._apply(v, p, false);
+  }
+
+  public applyAngularImpulse(v: V): void {
+    this._dynamic(v);
+    this.angularVelocity.add(this.inverse(this._scratch, v));
+  }
+
+  public applyTorque(v: V): void {
+    this._dynamic(v);
+    this.torque.add(v);
+  }
+
+  public wake(): void {
+    this._live().change(this, 'wake');
+  }
+
+  public setActive(active: boolean): void {
+    const w = this._live();
+
+    if (this.active !== active) {
+      w.change(this, active ? 'enable' : 'disable');
+    }
+  }
+
+  public destroy(): void {
+    if (this._owner) {
+      this._owner.change(this, 'remove');
+      this._owner = null;
+    }
+  }
+
+  private _samePose(p: V): boolean {
+    const a = this.rotation,
+      b = this._q;
+
+    return (
+      p.x === this.position.x &&
+      p.y === this.position.y &&
+      p.z === this.position.z &&
+      a.x === b.x &&
+      a.y === b.y &&
+      a.z === b.z &&
+      a.w === b.w
+    );
+  }
+
+  private _live(): Owner {
+    if (!this._owner) {
+      throw new Error('Destroyed physics body.');
+    }
+
+    return this._owner;
+  }
+
+  private _dynamic(v: V): void {
+    validate(v);
+
+    if (!this.invMass || !this.active) {
+      throw new Error('Expected an active dynamic body.');
+    }
+
+    this.wake();
+  }
+
+  private _apply(v: V, p: V | undefined, instant: boolean): void {
+    if (p) {
+      validate(p);
+    }
+
+    this._dynamic(v);
+    const t = this._scratch;
+
+    if (p) {
+      t.sub(p, this.colliderPosition).cross(t, v);
+    }
+
+    if (instant) {
+      this.linearVelocity.add(v, this.invMass);
+
+      if (p) {
+        this.angularVelocity.add(this.inverse(t, t));
+      }
+    } else {
+      this.force.add(v);
+
+      if (p) {
+        this.torque.add(t);
+      }
+    }
+  }
+}

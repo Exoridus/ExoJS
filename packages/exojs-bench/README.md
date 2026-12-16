@@ -32,6 +32,33 @@ Selectors combine orthogonally. `--load` accepts `low`, `primary`, `high`, `all`
 
 Use `pnpm bench --domain=spatial --dry-run` to list the bounded competitive matrix. Production acquisition takes a frozen ExoJS checkout and compares its native instancing and ordinary scene workloads with pinned Three.js, Babylon.js and PlayCanvas. See the [native 3D method](docs/spatial-comparison.md) for reproduction, physical admission, metrics and evidence.
 
+## Rigid-body 3D CPU diagnostics
+
+After `pnpm build` and `pnpm exec playwright install chromium`, run the dedicated Chromium matrix through the same command and host lock.
+
+```sh
+pnpm bench --domain=physics3d --dry-run
+pnpm bench --domain=physics3d --samples=240 --runs=3
+pnpm bench --domain=physics3d --engine=exojs --profile
+pnpm bench --domain=physics3d --runtime=source --scenario=stack,active1000
+```
+
+Each cell uses a fresh page with one minified browser ESM bundle. Engines rotate by repetition. The default uses built ExoJS, JavaScript Crashcat and single-thread embedded WASM Rapier 3D and Jolt. Use `--chromium=<executable>` for a specific local browser. Output under `.runs/physics3d-*/` includes the plan, source and executable identities, adapter fixture bytes (raw and gzip-9, including embedded WASM), cold module and world costs, heap snapshots, raw times and nearest-rank percentiles. Module loading includes local interception and compilation. CDP heap sizes do not cover all WASM or process memory. This diagnostic domain has no GPU work, release verdict, automatic ranking or report importer.
+
+All arms advance 1/60 s per public step, use the engines' own default solvers, 1 kg dynamics, unit-height primitives, friction 0.5, zero restitution, zero damping and discrete contacts. Free flight uses 0.3 m/s, gravity off and sleep off. Contact cases use -9.81 m/s². Warmup is 60 steps, or 135 for natural sleep. Quality checks run outside timing except the ray distance reduction. A failed check rejects the cell and fails the command after saving results. Compare matching accepted cells only and inspect observed drift, penetration and settling alongside costs. The checks bound gross physical errors. They cannot establish identical trajectories, solver accuracy or contact topology.
+
+| Scenario                               | Timed unit and controls                                                                                                                                                                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sparse100`, `active500`, `active1000` | One step of separated moving spheres. The first includes 500 static boxes. Peak position error under 2 cm.                                                                                                                                                                            |
+| `stack`, `dense`, `mixed`              | Ten boxes, a 5 × 5 × 5 box pile, or the same layout with spheres, boxes and capsules. Floor penetration under 5 cm, stack drift under 20 cm, dense mean height within 20 cm of 2.5 m. After timing, box centers must move less than 10 cm over another second. Mixed bodies may roll. |
+| `sleep10000`                           | One floor, 9,998 sleeping boxes, one awake. Each ordinary sample averages 16 steps to reduce clock quantization.                                                                                                                                                                      |
+| `queries`                              | 128 downward closest rays against 4,096 static boxes. Maximum distance error under 1 mm.                                                                                                                                                                                              |
+| `churn`                                | Replace ten of 100 spheres each step.                                                                                                                                                                                                                                                 |
+| `platform`                             | One sinusoidal kinematic floor with 25 boxes. Relative displacement under 1 m.                                                                                                                                                                                                        |
+| `sync`                                 | ExoJS only. Step 500 bodies and interpolate to 500 unparented Node3D instances, validating horizontal positions.                                                                                                                                                                      |
+
+Use `--profile` separately. It adds phase timers on ExoJS, disables batching and runs additional post-timing passes for GC tracing and allocation sampling. Net JS heap growth can be negative after collection. Sampling includes collected objects at a 4 KiB interval, can affect optimization and includes harness overhead. Treat small or empty samples as inconclusive. Keep the system idle for local measurements and preserve each repetition separately.
+
 ## Continue and analyze existing evidence
 
 The default output is `packages/exojs-bench/.runs/<timestamp>/`. An explicit `--out` is relative to the package working directory; use an absolute path when invoking from another directory. Existing output directories cannot be overwritten.
