@@ -1,7 +1,10 @@
 import { type PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { expect, it } from 'vitest';
 
-import { box, sphere, step, turnZ, v } from './fixtures';
+import type { Body } from '../../src/3d/Body';
+import type { Joint } from '../../src/3d/Joint3D';
+import { Rot, Vec } from '../../src/3d/math';
+import { box, capsule, sphere, step, turnZ, v } from './fixtures';
 
 const axis = v(0, 0, 1);
 const limits = { type: 'cone-twist', axis, swing: 0.6, min: -0.35, max: 0.8 } as const;
@@ -60,6 +63,21 @@ it('tracks a one-sided stop across multiple quaternion seams without winding the
   step(w, 200);
   expect(Math.abs(b.rotation.z)).toBeCloseTo(Math.sin(0.4), 6);
   expect(b.angularVelocity.z).toBeCloseTo(0, 7);
+});
+
+it('preserves one-sided winding along the cone wall', () => {
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, a, b, max: 0.8 });
+  b.teleport(v(), { x: Math.sin(0.3), y: 0, z: 0, w: Math.cos(0.3) });
+
+  // Spinning about B's axis moves the twist while leaving the swing on the wall.
+  const omega = v(0, 5 * Math.sin(0.6), -5 * Math.cos(0.6));
+  b.setVelocity(v(), omega);
+  step(w, 180);
+  expect(b.angularVelocity.y).toBeCloseTo(omega.y, 9);
+  expect(b.angularVelocity.z).toBeCloseTo(omega.z, 9);
+  expect(swingOf(b)).toBeCloseTo(0.6, 9);
 });
 
 it('rejects invalid axes and angular ranges before connecting endpoints', () => {
@@ -195,4 +213,205 @@ it('recreates stops without stale state after destroying either endpoint', () =>
   }
 
   expect(w.bodies).toHaveLength(0);
+});
+
+it.each([1, -1])('reseeds wide limits when either endpoint teleports (%s)', sign => {
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  w.createJoint({ ...limits, a, b, min: -1.8, max: 1.8 });
+
+  for (const endpoint of [b, a]) {
+    const start = turnZ(1.7 * sign);
+    const end = turnZ(-1.7 * sign);
+    endpoint.teleport(v(), start);
+    w.step();
+    endpoint.teleport(v(), { x: 0, y: 0, z: end.z * sign, w: end.w * sign });
+    w.step();
+    expect(b.angularVelocity.z).toBeCloseTo(0, 9);
+    step(w, 59);
+    expect(Math.atan2(Math.sin(twistOf(b)), Math.cos(twistOf(b)))).toBeCloseTo(endpoint === b ? -1.7 * sign : 0, 9);
+    endpoint.teleport(v(), turnZ(0));
+    w.step();
+  }
+});
+
+it.each([1, -1])('keeps winding across collider edits and reseeds on teleport (%s)', sign => {
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, a, b, ...(sign > 0 ? { max: 0.8 } : { min: -0.8 }) });
+
+  b.setVelocity(v(), v(0, 0, -sign * 6));
+  step(w, 200);
+  const added = b.addCollider({ shape: sphere(0.1) });
+  b.setVelocity(v(), v(0, 0, sign * 5));
+  step(w, 30);
+  expect(b.angularVelocity.z).toBeCloseTo(sign * 5, 9);
+  added.destroy();
+  b.teleport(v(), { x: 0, y: 0, z: 0, w: sign });
+  step(w, 30);
+  expect(Math.atan2(Math.sin(twistOf(b)), Math.cos(twistOf(b)))).toBeCloseTo(sign * 0.8, 8);
+  expect(b.angularVelocity.z).toBeCloseTo(0, 9);
+});
+
+it('reseeds after an inactive endpoint misses several revolutions', () => {
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, a, b, max: 0.8 });
+  b.setVelocity(v(), v(0, 0, -6));
+  step(w, 200);
+  a.setActive(false);
+  step(w, 50);
+  b.setVelocity(v(), v(0, 0, 5));
+  a.setActive(true);
+  step(w, 30);
+  expect(twistOf(b)).toBeCloseTo(0.8, 8);
+  expect(b.angularVelocity.z).toBeCloseTo(0, 9);
+});
+
+it.each([1, -1])('keeps the open-cone stop after a dynamic pass near opposition (%s)', sign => {
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  w.createJoint({ type: 'cone-twist', axis, swing: Math.PI, a, b, ...(sign > 0 ? { max: 0.5 } : { min: -0.5 }) });
+  b.teleport(v(), { x: 0, y: Math.sin(sign * 0.0125), z: 0, w: Math.cos(0.0125) });
+  b.setVelocity(v(), v(30));
+  step(w, 30);
+
+  // The next drive starts on the returning side of the antipodal pass.
+  b.setVelocity(v(), v(0, 0, sign * 5));
+  step(w, 30);
+  const twist = 2 * Math.atan2(b.rotation.z, b.rotation.w);
+  expect(Math.abs(Math.atan2(Math.sin(twist), Math.cos(twist)))).toBeLessThan(0.505);
+});
+
+it.each([1, -1])('uses pose twist through repeated antipodal chart transitions (%s)', sign => {
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  const j = w.createJoint({
+    type: 'cone-twist',
+    axis,
+    swing: Math.PI,
+    a,
+    b,
+    ...(sign > 0 ? { max: 0.5 } : { min: -0.5 }),
+  }) as Joint;
+  const h = w.fixedDelta / w.substeps;
+  const body = b as Body;
+
+  // Prescribe samples directly to isolate coordinate tracking from the integrator.
+  // q.w + i*q.z traces a circle around the singularity at fixed half-angle cosine.
+  for (let pass = 0; pass < 16; pass++) {
+    for (let i = 0; i <= 64; i++) {
+      const t = (sign * (0.28 - (4 * Math.PI * i) / 64)) / 2;
+      body.rotation.set(Math.sqrt(1 - 0.136 ** 2), 0, 0.136 * Math.sin(t), 0.136 * Math.cos(t));
+      j.prepare(h);
+    }
+
+    expect(j['_angle']).toBeCloseTo(sign * 0.28, 12);
+    const t = (sign * 0.55) / 2;
+    body.rotation.set(Math.sqrt(1 - 0.136 ** 2), 0, 0.136 * Math.sin(t), 0.136 * Math.cos(t));
+    body.setVelocity(v(), v());
+    j.prepare(h);
+    j.solve();
+    const bisector = new Vec().rotate(axis, body.rotation).add(axis).normalize();
+    const w = body.angularVelocity;
+    expect(sign * (bisector.x * w.x + bisector.y * w.y + bisector.z * w.z)).toBeCloseTo((-0.22 * 0.05 * 0.136) / h, 11);
+    expect(Math.abs(j['_rows'][3]!['_impulse'])).toBeGreaterThan(0);
+
+    body.rotation.set(pass % 2 ? -1 : 1, 0, 0, 0);
+    j.prepare(h);
+    expect(j['_count']).toBe(3);
+    expect(j['_rows'][3]!['_impulse']).toBe(0);
+
+    body.rotation.set(0, 0, 0, 1);
+    j.prepare(h);
+    expect(j['_angle']).toBe(0);
+  }
+});
+
+it('keeps projected inverse inertia positive in 256 rotated thin-body configurations', () => {
+  const w = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
+
+  for (let i = 0; i < 256; i++) {
+    const shape = i % 2 ? box(1e5, 1e-4, 1e-4) : capsule(1e-6, 1e4);
+    const mass = i % 4 < 2 ? 1 : 1e-9;
+    const q = new Rot().read({ x: Math.cos(i), y: Math.sin(i * 3), z: Math.cos(i * 7), w: Math.sin(i * 11) });
+    const a = w.createBody({ shape, mass: 1e9, type: i % 4 < 2 ? 'static' : 'dynamic', rotation: q }) as Body;
+    const b = w.createBody({ shape, mass, rotation: q }) as Body;
+    const j = w.createJoint({ ...limits, a, b, swing: 0.3 }) as Joint;
+    const pose = new Rot().mul(q, turnZ(-0.6));
+    b.teleport(v(), pose);
+    const moving = i % 8 >= 4;
+    b.setVelocity(moving ? v(0.1, 0.2) : v(), moving ? v(0.1, -0.2, 0.3) : v());
+    j.prepare(w.fixedDelta);
+    expect(j['_count']).toBe(6);
+
+    for (const row of j['_rows'].slice(3)) {
+      let expected = 0;
+
+      for (const body of [a, b]) {
+        if (body.invMass) {
+          const local = new Vec().rotate(row['_axis'], new Rot().inverse(body.colliderRotation));
+          const { x, y, z } = body.inertia;
+          expected += local.x ** 2 / x + local.y ** 2 / y + local.z ** 2 / z;
+        }
+      }
+
+      expect(row['_mass']).toBeGreaterThan(0);
+      // The reference uses quaternion conjugation, versus dot products with cached axes.
+      expect(Math.abs(row['_mass'] / expected - 1)).toBeLessThan(1e-9);
+    }
+
+    w.step();
+    expect(Number.isFinite(Math.hypot(b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z))).toBe(true);
+
+    if (moving) {
+      expect(Math.abs(j['_rows'][0]!['_impulse'])).toBeGreaterThan(0);
+    }
+
+    b.destroy();
+    a.destroy();
+  }
+});
+
+it('clears a loaded stop before reentering a legal twist after opposition', () => {
+  const { w, a, b, joint } = pair();
+  joint.destroy();
+  const j = w.createJoint({ ...limits, a, b, swing: Math.PI, min: -2.5, max: 2.5 }) as Joint;
+  const h = w.fixedDelta / w.substeps;
+  const body = b as Body;
+
+  body.rotation.copy(turnZ(2.5));
+  b.setVelocity(v(), v(0, 0, 4));
+  j.prepare(h);
+  j.solve();
+  expect(j['_rows'][4]!['_impulse']).toBeLessThan(0);
+
+  body.rotation.set(1, 0, 0, 1e-6);
+  j.prepare(h);
+  expect(j['_count']).toBe(3);
+  body.rotation.copy(turnZ(-2.2));
+  b.setVelocity(v(), v());
+  j.prepare(h);
+  j.warm();
+  j.solve();
+  expect(b.angularVelocity.z).toBeCloseTo(0, 12);
+});
+
+it.each([0, -1, NaN, Infinity])('drops a cached impulse for invalid angular inverse mass %s', invalid => {
+  const { w, b, joint } = pair();
+  const j = joint as Joint;
+  const h = w.fixedDelta / w.substeps;
+  b.teleport(v(), turnZ(0.8));
+  b.setVelocity(v(), v(0, 0, 1));
+  j.prepare(h);
+  j.solve();
+
+  const row = j['_rows'][5]!;
+  expect(row['_impulse']).toBeLessThan(0);
+  row['_mass'] = invalid;
+  b.setVelocity(v(), v(0, 0, 1));
+  j.warm();
+  j.solve();
+  expect(row['_impulse']).toBe(0);
+  expect(b.angularVelocity.z).toBe(1);
 });

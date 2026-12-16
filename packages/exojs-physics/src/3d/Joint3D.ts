@@ -1,6 +1,6 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
-import type { Body } from './Body';
+import { AngularResponse, type Body } from './Body';
 import { clamp, dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 
@@ -56,8 +56,8 @@ class Equation {
   private readonly _axis = new Vec();
   private readonly _ja = new Vec();
   private readonly _jb = new Vec();
-  private readonly _ia = new Vec();
-  private readonly _ib = new Vec();
+  private readonly _ia = new AngularResponse();
+  private readonly _ib = new AngularResponse();
   private _mass = 0;
   private _impulse = 0;
   private _angular = false;
@@ -84,7 +84,7 @@ class Equation {
 
     a.inverse(this._ia, this._ja);
     b.inverse(this._ib, this._jb);
-    this._mass = (angular ? 0 : a.invMass + b.invMass) + dot(this._ja, this._ia) + dot(this._jb, this._ib);
+    this._mass = (angular ? 0 : a.invMass + b.invMass) + this._ia.inverseMass + this._ib.inverseMass;
     this.target = target;
     this.low = -Infinity;
     this.high = Infinity;
@@ -103,6 +103,14 @@ class Equation {
   }
 
   public solve(a: Body, b: Body, warm = false): void {
+    const denominator = this._mass + this.gamma;
+
+    if (!(denominator > 0) || !Number.isFinite(denominator)) {
+      this.reset();
+
+      return;
+    }
+
     let next: number;
 
     if (warm) {
@@ -116,13 +124,13 @@ class Equation {
         speed += dot(this._axis, b.linearVelocity) - dot(this._axis, a.linearVelocity);
       }
 
-      next = this._impulse + (this.target - speed - this.gamma * this._impulse) / (this._mass + this.gamma);
+      next = this._impulse + (this.target - speed - this.gamma * this._impulse) / denominator;
     }
 
     const value = Math.min(this.high, Math.max(this.low, next));
     const delta = value - this._impulse;
 
-    if (delta === 0) {
+    if (delta === 0 || !Number.isFinite(delta)) {
       return;
     }
 
@@ -176,7 +184,8 @@ export class Joint implements PhysicsJoint3D {
   private _speed = 0;
   private _force = 0;
   private _length = 0;
-  private _angle = 0;
+  private _angle = NaN;
+  private _trackingTwist = false;
   public readonly cone?: { axis: V; anchor: V; reference: Rot; swing: number; min: number; max: number };
   private _omega = 0;
   private _zeta = 0;
@@ -295,7 +304,12 @@ export class Joint implements PhysicsJoint3D {
     this.driven = speed !== 0 && maxForce !== 0;
   }
 
-  public reset(): void {
+  public reset(discontinuous = false): void {
+    if (discontinuous) {
+      this._angle = NaN;
+      this._trackingTwist = false;
+    }
+
     for (const row of this._rows) {
       row.reset();
     }
@@ -405,7 +419,11 @@ export class Joint implements PhysicsJoint3D {
 
     if (angular) {
       const q = this._rotation;
-      value = this._twist(n);
+
+      if (!this.cone) {
+        value = this._twist(n, true);
+      }
+
       // Swing error remains independent of the allowed twist.
       const other = this._error.rotate(n, q),
         c = clamp(dot(n, other), 1);
@@ -428,16 +446,44 @@ export class Joint implements PhysicsJoint3D {
       motor.high = this._force * h;
     }
 
-    this._limits(n, angular, value, h, k);
+    if (this.cone) {
+      this._coneTwist(n, this._error.rotate(n, this._rotation), h, k, true);
+    } else {
+      this._limits(n, angular, value, h, k);
+    }
   }
 
-  private _twist(n: V): number {
+  private _twist(n: V, track: boolean): number {
     const q = this._rotation;
     const value = 2 * Math.atan2(dot(q, n), q.w);
-    // Follow the nearest continuous turn across quaternion sign changes.
-    this._angle = value + 2 * Math.PI * Math.round((this._angle - value) / (2 * Math.PI));
+    const bounded = this.cone !== undefined && Number.isFinite(this._min) && Number.isFinite(this._max);
+    const lift = track && !bounded;
+    let center = 0;
 
-    return this._angle;
+    if (lift && this._trackingTwist) {
+      center = this._angle;
+    } else if (bounded) {
+      // Put the branch cut midway through the forbidden arc.
+      center = (this._min + this._max) / 2;
+    }
+
+    const angle = value + 2 * Math.PI * Math.round((center - value) / (2 * Math.PI));
+
+    // A branch change invalidates impulses from the previous limit error.
+    if (Math.abs(angle - this._angle) > Math.PI) {
+      this._resetTwistRows();
+    }
+
+    this._trackingTwist = lift;
+    this._angle = angle;
+
+    return angle;
+  }
+
+  private _resetTwistRows(): void {
+    for (let i = this._count; i < this._rows.length; i++) {
+      this._rows[i]!.reset();
+    }
   }
 
   private _cone(h: number, k: number, swing: number): void {
@@ -446,6 +492,8 @@ export class Joint implements PhysicsJoint3D {
     const axis = this._u.cross(n, other);
     const sin = Math.sqrt(dot(axis, axis));
     const cos = clamp(dot(n, other), 1);
+
+    let track = false;
 
     if (swing < Math.PI) {
       if (sin > 1e-10) {
@@ -472,9 +520,15 @@ export class Joint implements PhysicsJoint3D {
       }
 
       const d = Math.atan2(sin, cos) - swing;
+      // Roundoff at the cap boundary must not restart an otherwise continuous lift.
+      track = d <= 16 * Number.EPSILON;
       this._row(axis, true, d < 0 ? -d / h : clamp(k * d, 10)).high = 0;
     }
 
+    this._coneTwist(n, other, h, k, track);
+  }
+
+  private _coneTwist(n: Vec, other: Vec, h: number, k: number, track: boolean): void {
     // The twist gradient is (n + other) / (1 + cos). Normalize the row
     // and scale its target by cos(swing / 2) to keep effective mass bounded.
     const bisector = this._v.copy(n).add(other);
@@ -482,14 +536,14 @@ export class Joint implements PhysicsJoint3D {
 
     if (half < 1e-5) {
       // Twist is undefined at opposition. Never replay a stale stop on exit.
-      for (let i = this._count; i < this._rows.length; i++) {
-        this._rows[i]!.reset();
-      }
+      this._angle = NaN;
+      this._trackingTwist = false;
+      this._resetTwistRows();
 
       return;
     }
 
-    this._limits(bisector.scale(0.5 / half), true, this._twist(n), h, k, half);
+    this._limits(bisector.scale(0.5 / half), true, this._twist(n, track), h, k, half);
   }
 
   private _limits(n: V, angular: boolean, value: number, h: number, k: number, scale = 1): void {

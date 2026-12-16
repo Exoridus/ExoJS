@@ -120,7 +120,7 @@ export class PhysicsWorld3D {
         this._unlink(p);
       }
     },
-    change: (b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'remove') => this._change(b, kind),
+    change: (b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'teleport' | 'remove') => this._change(b, kind),
   };
 
   public constructor(options: WorldOptions3D = {}) {
@@ -572,7 +572,7 @@ export class PhysicsWorld3D {
     this._queue.length = 0;
   }
 
-  private _change(b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'remove'): void {
+  private _change(b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'teleport' | 'remove'): void {
     if (this._reading) {
       throw new Error('Cannot mutate while visiting contacts.');
     }
@@ -581,12 +581,14 @@ export class PhysicsWorld3D {
       b.active = true;
       b.snapshot();
       this._insert(b);
-      this._notifyJoints(b, true);
+      this._notifyJoints(b, true, true);
 
       return;
     }
 
-    if (kind === 'wake' || kind === 'move') {
+    if (kind === 'wake' || kind === 'move' || kind === 'teleport') {
+      const moved = kind !== 'wake';
+
       if (!b.active) {
         return;
       }
@@ -597,11 +599,11 @@ export class PhysicsWorld3D {
         this._activate(b);
       }
 
-      if (!b.invMass || kind === 'move') {
-        this._notifyJoints(b, kind === 'move');
+      if (!b.invMass || moved) {
+        this._notifyJoints(b, moved, kind === 'teleport');
       }
 
-      if (kind === 'move') {
+      if (moved) {
         this._tree(b).move(b);
 
         for (const p of b.links.values()) {
@@ -626,14 +628,14 @@ export class PhysicsWorld3D {
     this._retire(b, kind === 'remove');
   }
 
-  private _notifyJoints(b: Body, reset: boolean): void {
+  private _notifyJoints(b: Body, reset: boolean, discontinuous: boolean): void {
     if (!b.joints) {
       return;
     }
 
     for (const j of b.joints) {
       if (reset) {
-        j.reset();
+        j.reset(discontinuous);
       }
 
       this._wake(j.other(b));
@@ -646,7 +648,7 @@ export class PhysicsWorld3D {
         j.destroy();
       }
     } else if (b.active) {
-      this._notifyJoints(b, true);
+      this._notifyJoints(b, true, true);
     }
 
     if (this._continuous?.hit?.body === b) {

@@ -1,12 +1,12 @@
-import type { Body } from './Body';
+import { AngularResponse, type Body } from './Body';
 import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
 
 /** One row of the contact Jacobian and its inverse-mass weighted transpose. */
 class Row {
-  public readonly ia = new Vec();
-  public readonly ib = new Vec();
+  public readonly ia = new AngularResponse();
+  public readonly ib = new AngularResponse();
   public mass = -0;
   public impulse = -0;
   // Keep the new accumulated impulse on the row. Passing a fourth,
@@ -15,10 +15,8 @@ class Row {
 
   public prepare(a: Body, b: Body, ra: Vec, rb: Vec, n: Vec, ja: Vec, jb: Vec): void {
     a.inverse(this.ia, ja.cross(ra, n));
-    // Both tangent Jacobians share scratch, so consume A before writing B.
-    const angularMassA = dot(ja, this.ia);
     b.inverse(this.ib, jb.cross(rb, n));
-    this.mass = 1 / (a.invMass + b.invMass + angularMassA + dot(jb, this.ib));
+    this.mass = 1 / (a.invMass + b.invMass + this.ia.inverseMass + this.ib.inverseMass);
   }
 
   public apply(a: Body, b: Body, n: Vec): void {

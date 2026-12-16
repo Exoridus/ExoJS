@@ -10,7 +10,7 @@ import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
 export interface Owner {
   nextCollider(): number;
   detach(child: Child): void;
-  change(body: Body, kind: 'wake' | 'move' | 'disable' | 'enable' | 'remove'): void;
+  change(body: Body, kind: 'wake' | 'move' | 'teleport' | 'disable' | 'enable' | 'remove'): void;
 }
 
 const mode = (o: BodyOptions3D): 'static' | 'discrete' => {
@@ -25,6 +25,10 @@ const mode = (o: BodyOptions3D): 'static' | 'discrete' => {
 
   return value;
 };
+
+export class AngularResponse extends Vec {
+  public inverseMass = -0;
+}
 
 export class Body extends Hull implements PhysicsBody3D {
   public joints?: Set<Joint>;
@@ -89,6 +93,7 @@ export class Body extends Hull implements PhysicsBody3D {
       this.mass = parts?.mass ?? this.primaryMass;
       this.invMass = 1 / this.mass;
       this.inertia.copy(parts?.inertia ?? moments(this.shape, this.mass));
+      this._updateInverseMoments();
     }
 
     this.refresh();
@@ -141,8 +146,7 @@ export class Body extends Hull implements PhysicsBody3D {
   public supported = false;
   private readonly _scratch = new Vec();
   private readonly _q = new Rot();
-  private readonly _diagonal = new Vec();
-  private readonly _off = new Vec();
+  private readonly _inverseMoments = new Vec();
   private readonly _hasOffset;
 
   public constructor(
@@ -170,6 +174,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.primaryMass = m;
     this.primaryReach = this.reach;
     this.inertia = moments(this.shape, m);
+    this._updateInverseMoments();
     this.layer = bits(o.layer ?? 1);
     this.mask = bits(o.mask ?? 0xffffffff);
     this.sensor = o.sensor ?? false;
@@ -229,28 +234,42 @@ export class Body extends Hull implements PhysicsBody3D {
       b.set(0, 1, 0).rotate(b, rot);
       c.set(0, 0, 1).rotate(c, rot);
     }
-
-    const i = this.inertia,
-      x = 1 / i.x,
-      y = 1 / i.y,
-      z = 1 / i.z;
-    this._diagonal.set(
-      a.x * a.x * x + b.x * b.x * y + c.x * c.x * z,
-      a.y * a.y * x + b.y * b.y * y + c.y * c.y * z,
-      a.z * a.z * x + b.z * b.z * y + c.z * c.z * z,
-    );
-    this._off.set(
-      a.x * a.y * x + b.x * b.y * y + c.x * c.y * z,
-      a.x * a.z * x + b.x * b.z * y + c.x * c.z * z,
-      a.y * a.z * x + b.y * b.z * y + c.y * c.z * z,
-    );
   }
 
-  public inverse(out: Vec, v: V): Vec {
-    const d = this._diagonal,
-      k = this._off;
+  private _updateInverseMoments(): void {
+    if (this.invMass) {
+      const i = this.inertia;
+      this._inverseMoments.set(1 / i.x, 1 / i.y, 1 / i.z);
+    }
+  }
 
-    return out.set(d.x * v.x + k.x * v.y + k.y * v.z, k.x * v.x + d.y * v.y + k.z * v.z, k.y * v.x + k.z * v.y + d.z * v.z);
+  // Compute (R^T v)^T D (R^T v) before rotation back can cancel small components.
+  // Keep the scalar on the reusable response to avoid boxing it in hot row preparation.
+  public inverse(out: Vec, v: V): Vec {
+    const response = out instanceof AngularResponse ? out : null;
+
+    if (!this.invMass) {
+      if (response) {
+        response.inverseMass = 0;
+      }
+
+      return out.copy(zero);
+    }
+
+    const [a, b, c] = this.compound?.axes ?? this.axes;
+    const d = this._inverseMoments;
+    const x = dot(a, v),
+      y = dot(b, v),
+      z = dot(c, v);
+    const ix = x * d.x,
+      iy = y * d.y,
+      iz = z * d.z;
+
+    if (response) {
+      response.inverseMass = x * ix + y * iy + z * iz;
+    }
+
+    return out.set(a.x * ix + b.x * iy + c.x * iz, a.y * ix + b.y * iy + c.y * iz, a.z * ix + b.z * iy + c.z * iz);
   }
 
   public begin(dt: number): void {
@@ -298,7 +317,7 @@ export class Body extends Hull implements PhysicsBody3D {
       !this.turn.y &&
       !this.turn.z
     ) {
-      // Translation leaves both the world inverse inertia and support axes unchanged.
+      // Translation leaves the world principal and support axes unchanged.
       const d = this._scratch.copy(this.linearVelocity).add(this.push).scale(h);
       this.position.add(d);
 
@@ -358,7 +377,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.rotation.copy(this._q);
     this.snapshot();
     this.refresh();
-    owner.change(this, 'move');
+    owner.change(this, 'teleport');
   }
 
   public setTarget(p: V, q: Q = this.rotation): void {
