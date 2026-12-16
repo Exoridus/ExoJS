@@ -1,19 +1,27 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { build } from 'vite';
 
+import { type ContentManifest, selectContent } from '../src/content';
 import { assetLibrary } from '../src/vite';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const mediaRoot = fileURLToPath(new URL('../../../examples/assets/', import.meta.url));
 const input = '\0catalog-consumer';
+const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8')) as ContentManifest;
+const fixturePaths = manifest.entries.filter(entry => typeof entry.media?.fixture === 'string').map(entry => entry.path);
 
 test.each([
   ["import { assets } from './exojs-assets/src/index.ts'; console.log(assets.textures.ship.source);", ['images/ship.png']],
   [
     "import { tinyDungeonXml } from './exojs-assets/src/generated/tilemaps.ts'; console.log(tinyDungeonXml);",
     ['images/tiny-dungeon-tiles.png', 'licenses/kenney-tiny-dungeon.txt', 'maps/tiny-dungeon-map.tmx', 'maps/tiny-dungeon.tsx'],
+  ],
+  [
+    "const { fixtures } = await import('./exojs-assets/src/generated/fixtures.ts'); console.log(fixtures);",
+    selectContent(manifest, fixturePaths).map(file => file.path),
   ],
 ])('emits only retained paths and their closure in a production build', async (entry, expected) => {
   const built = await build({

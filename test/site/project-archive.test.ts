@@ -181,6 +181,21 @@ it('limits computed keys to their category and ignores loader properties with th
   expect([...selected]).toEqual(manifest.entries.filter(entry => entry.category === 'models').map(entry => entry.path));
 });
 
+it.each([
+  'import { fixtures } from "@codexo/exojs-assets/fixtures";',
+  'const { fixtures } = await import("@codexo/exojs-assets/fixtures");',
+])('selects only fixture media and its dependencies for %s', async source => {
+  const manifest = JSON.parse(
+    readFileSync(new URL('../../packages/exojs-assets/manifest.json', import.meta.url), 'utf8'),
+  ) as ContentManifest;
+  const paths = await referencedCatalogPaths([{ path: 'example.ts', source }], manifest);
+
+  expect([...paths]).toEqual(manifest.entries.filter(entry => typeof entry.media?.fixture === 'string').map(entry => entry.path));
+  expect(selectContent(manifest, paths).map(file => file.path)).toEqual(
+    expect.arrayContaining(['maps/tiny-dungeon-map.tmx', 'maps/tiny-dungeon.tsx', 'images/tiny-dungeon-tiles.png']),
+  );
+});
+
 it('rejects traversal and oversized extraction before importing any project', async () => {
   const { zipSync, strToU8 } = await import('../../site/node_modules/fflate');
   await expect(importProjectArchive(new Blob([zipSync({ '../outside.ts': strToU8('bad') })]))).rejects.toThrow();

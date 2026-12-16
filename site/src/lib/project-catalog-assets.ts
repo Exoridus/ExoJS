@@ -12,7 +12,9 @@ export const referencedCatalogPaths = async (
 
   const add = (category?: string, key?: string): void => {
     for (const entry of manifest.entries) {
-      if ((!category || entry.category === category) && (!key || entry.key === key)) {
+      const matchesCategory = category === 'fixtures' ? typeof entry.media?.fixture === 'string' : !category || entry.category === category;
+
+      if (matchesCategory && (!key || entry.key === key)) {
         paths.add(entry.path);
       }
     }
@@ -38,7 +40,7 @@ export const referencedCatalogPaths = async (
 
           if (category && !manifest.entries.some(entry => entry.category === category)) {
             if (category === 'fixtures') {
-              add();
+              add(category);
             }
 
             return;

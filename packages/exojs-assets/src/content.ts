@@ -15,6 +15,7 @@ export interface ContentEntry extends ContentFile {
   readonly preview?: string;
   readonly transitive?: readonly string[];
   readonly media?: {
+    readonly fixture?: string;
     readonly width?: number;
     readonly height?: number;
     readonly durationSeconds?: number;
