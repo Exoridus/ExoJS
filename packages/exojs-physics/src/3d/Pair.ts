@@ -223,6 +223,16 @@ export class Pair {
         b.push.add(n, b.invMass * delta);
         a.turn.add(r.ia, -delta);
         b.turn.add(r.ib, delta);
+
+        if (delta !== 0) {
+          if (a.invMass) {
+            a.split = true;
+          }
+
+          if (b.invMass) {
+            b.split = true;
+          }
+        }
       }
     }
   }

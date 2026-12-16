@@ -499,3 +499,377 @@ it('recovers violated swing and twist limits on the initial side without injecti
   expect(twistOf(b)).toBeCloseTo(0.8, 5);
   expect(Math.abs(b.angularVelocity.z)).toBeLessThan(1e-9);
 });
+
+const turnX = (radians: number) => ({ x: Math.sin(radians / 2), y: 0, z: 0, w: Math.cos(radians / 2) });
+
+const bodyEnergy = (body: PhysicsBody3D): number => {
+  const b = body as Body;
+
+  if (!b.invMass) {
+    return 0;
+  }
+
+  const lv = b.linearVelocity;
+  const wLocal = new Vec().rotate(b.angularVelocity, new Rot().inverse(b.rotation));
+  const inertia = b.inertia;
+
+  return (
+    0.5 * b.mass * (lv.x * lv.x + lv.y * lv.y + lv.z * lv.z) +
+    0.5 * (inertia.x * wLocal.x * wLocal.x + inertia.y * wLocal.y * wLocal.y + inertia.z * wLocal.z * wLocal.z)
+  );
+};
+
+const anchorSeparation = (
+  a: PhysicsBody3D,
+  anchorA: { x: number; y: number; z: number },
+  b: PhysicsBody3D,
+  anchorB: { x: number; y: number; z: number },
+) => {
+  const pa = new Vec().rotate(anchorA, a.rotation).add(a.position);
+  const pb = new Vec().rotate(anchorB, b.rotation).add(b.position);
+
+  return Math.hypot(pb.x - pa.x, pb.y - pa.y, pb.z - pa.z);
+};
+
+const relativeAngle = (a: PhysicsBody3D, b: PhysicsBody3D, ref: Rot): number => {
+  const q = new Rot().mul(b.rotation, ref);
+  q.mul(q, new Rot().inverse(a.rotation));
+
+  return 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+};
+
+it('couples split-impulse recovery across neighboring rigid bilateral joints in forward and reversed order', () => {
+  const runChain = (
+    neighbor: 'ball' | 'cone-twist' | 'fixed' | 'distance' | 'distance0' | 'slider',
+    iterations: number,
+    reversed: boolean,
+    violation = 0.5,
+  ) => {
+    const w = new PhysicsWorld3D({ gravity: v(), iterations });
+    const a = w.createBody({ type: 'static', shape: sphere(0.3), position: v() });
+    const b = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 1) });
+    const cY = neighbor === 'distance' ? 2.5 : 2;
+    const c = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, cY) });
+    const makePrimary = () =>
+      w.createJoint({
+        type: 'cone-twist',
+        a,
+        b,
+        anchorA: v(0, 0.5),
+        anchorB: v(0, -0.5),
+        axis: v(0, 1),
+        swing: 0.6,
+        min: -0.5,
+        max: 0.5,
+      });
+
+    const makeNeighbor = () => {
+      if (neighbor === 'distance' || neighbor === 'distance0') {
+        return w.createJoint({
+          type: 'distance',
+          a: b,
+          b: c,
+          anchorA: v(0, 0.5),
+          anchorB: v(0, -0.5),
+          length: neighbor === 'distance' ? 0.5 : 0,
+        });
+      }
+
+      if (neighbor === 'slider') {
+        return w.createJoint({
+          type: 'slider',
+          a: b,
+          b: c,
+          anchorA: v(0, 0.5),
+          anchorB: v(0, -0.5),
+          axis: v(0, 1),
+          min: -0.5,
+          max: 0.5,
+        });
+      }
+
+      return w.createJoint({
+        type: neighbor,
+        a: b,
+        b: c,
+        anchorA: v(0, 0.5),
+        anchorB: v(0, -0.5),
+        ...(neighbor === 'cone-twist' ? { axis: v(0, 1), swing: 0.6, min: -0.5, max: 0.5 } : {}),
+      });
+    };
+
+    if (reversed) {
+      makeNeighbor();
+      makePrimary();
+    } else {
+      makePrimary();
+      makeNeighbor();
+    }
+
+    const q = turnX(0.6 + violation);
+    const bPos = new Vec().rotate(v(0, 0.5), q).add(v(0, 0.5));
+    const cPos = new Vec().rotate(v(0, cY - 0.5), q).add(v(0, 0.5));
+    b.teleport(bPos, q);
+    c.teleport(cPos, q);
+
+    let maxErr = 0;
+    let maxAngErr = 0;
+    let peakW = 0;
+    let peakV = 0;
+    let peakKE = 0;
+    const targetDist = neighbor === 'distance' ? 0.5 : 0;
+    const ref = new Rot();
+
+    for (let i = 0; i < 120; i++) {
+      w.step();
+
+      if (neighbor === 'slider') {
+        const pa = new Vec().rotate(v(0, 0.5), b.rotation).add(b.position);
+        const pb = new Vec().rotate(v(0, -0.5), c.rotation).add(c.position);
+        const delta = new Vec().sub(pb, pa);
+        const slideAxis = new Vec().rotate(v(0, 1), b.rotation);
+        const along = delta.x * slideAxis.x + delta.y * slideAxis.y + delta.z * slideAxis.z;
+        const perp = new Vec().copy(delta).add(slideAxis, -along);
+        maxErr = Math.max(maxErr, Math.hypot(perp.x, perp.y, perp.z));
+      } else {
+        maxErr = Math.max(maxErr, Math.abs(anchorSeparation(b, v(0, 0.5), c, v(0, -0.5)) - targetDist));
+      }
+
+      if (neighbor === 'fixed' || neighbor === 'slider') {
+        maxAngErr = Math.max(maxAngErr, relativeAngle(b, c, ref));
+      }
+
+      peakW = Math.max(
+        peakW,
+        Math.hypot(b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z),
+        Math.hypot(c.angularVelocity.x, c.angularVelocity.y, c.angularVelocity.z),
+      );
+      peakV = Math.max(
+        peakV,
+        Math.hypot(b.linearVelocity.x, b.linearVelocity.y, b.linearVelocity.z),
+        Math.hypot(c.linearVelocity.x, c.linearVelocity.y, c.linearVelocity.z),
+      );
+      peakKE = Math.max(peakKE, bodyEnergy(b) + bodyEnergy(c));
+    }
+
+    return { maxErr, maxAngErr, peakW, peakV, peakKE };
+  };
+
+  for (const neighbor of ['ball', 'cone-twist', 'fixed', 'distance', 'distance0', 'slider'] as const) {
+    const low = runChain(neighbor, 5, false);
+    const high = runChain(neighbor, 24, false);
+    expect(low.maxErr).toBeLessThan(0.06);
+    expect(high.maxErr).toBeLessThan(0.045);
+    expect(high.peakKE).toBeLessThan(15);
+    expect(high.peakW).toBeLessThan(6);
+    expect(high.peakV).toBeLessThan(5);
+
+    if (neighbor === 'ball' || neighbor === 'distance' || neighbor === 'distance0') {
+      expect(high.maxErr).toBeLessThan(0.015);
+      expect(high.peakKE).toBeLessThan(0.5);
+    }
+
+    if (neighbor !== 'slider') {
+      expect(high.maxErr).toBeLessThan(low.maxErr);
+      expect(high.peakKE).toBeLessThan(low.peakKE);
+    }
+
+    if (neighbor === 'fixed' || neighbor === 'slider') {
+      expect(high.maxAngErr).toBeLessThan(0.12);
+    }
+  }
+
+  for (const neighbor of ['ball', 'cone-twist', 'fixed'] as const) {
+    const rev5 = runChain(neighbor, 5, true);
+    const rev24 = runChain(neighbor, 24, true);
+    expect(rev5.maxErr).toBeLessThan(0.03);
+    expect(rev24.maxErr).toBeLessThan(0.025);
+    expect(rev24.peakKE).toBeLessThan(2);
+
+    if (neighbor !== 'fixed') {
+      expect(rev24.maxErr).toBeLessThan(rev5.maxErr);
+      expect(rev24.peakKE).toBeLessThan(rev5.peakKE);
+    }
+  }
+
+  // Ordinary gameplay rim overshoot (0.05 rad) stays tightly anchored with negligible velocity injection.
+  const small = runChain('cone-twist', 24, false, 0.05);
+  expect(small.maxErr).toBeLessThan(2e-3);
+  expect(small.peakW).toBeLessThan(0.1);
+  expect(small.peakKE).toBeLessThan(0.01);
+
+  // Multiple simultaneously violated joints in a chain stay coupled and bounded.
+  {
+    const w = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
+    const a = w.createBody({ type: 'static', shape: sphere(0.3) });
+    const b = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 1) });
+    const c = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 2) });
+    w.createJoint({ type: 'cone-twist', a, b, anchorA: v(0, 0.5), anchorB: v(0, -0.5), axis: v(0, 1), swing: 0.6, min: -0.5, max: 0.5 });
+    w.createJoint({
+      type: 'cone-twist',
+      a: b,
+      b: c,
+      anchorA: v(0, 0.5),
+      anchorB: v(0, -0.5),
+      axis: v(0, 1),
+      swing: 0.6,
+      min: -0.5,
+      max: 0.5,
+    });
+    const q1 = turnX(1);
+    const q2 = turnX(2);
+    const bPos = new Vec().rotate(v(0, 0.5), q1).add(v(0, 0.5));
+    const j2Pivot = new Vec().rotate(v(0, 0.5), q1).add(bPos);
+    const cPos = new Vec().rotate(v(0, 0.5), q2).add(j2Pivot);
+    b.teleport(bPos, q1);
+    c.teleport(cPos, q2);
+    let maxAnc = 0;
+    let peakKE = 0;
+
+    for (let i = 0; i < 120; i++) {
+      w.step();
+      maxAnc = Math.max(maxAnc, anchorSeparation(a, v(0, 0.5), b, v(0, -0.5)), anchorSeparation(b, v(0, 0.5), c, v(0, -0.5)));
+      peakKE = Math.max(peakKE, bodyEnergy(b) + bodyEnergy(c));
+    }
+
+    expect(maxAnc).toBeLessThan(0.055);
+    expect(peakKE).toBeLessThan(5);
+  }
+
+  // Compliant spring joints do not register rigid bilateral split coupling.
+  {
+    const w = new PhysicsWorld3D({ gravity: v(), iterations: 12 });
+    const a = w.createBody({ type: 'static', shape: sphere(0.3) });
+    const b = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 1) });
+    const c = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 2) }) as Body;
+    const j1 = w.createJoint({
+      type: 'cone-twist',
+      a,
+      b,
+      anchorA: v(0, 0.5),
+      anchorB: v(0, -0.5),
+      axis: v(0, 1),
+      swing: 0.6,
+      min: -0.5,
+      max: 0.5,
+    }) as Joint;
+    const spring = w.createJoint({ type: 'spring', a: b, b: c, length: 1, frequency: 4, dampingRatio: 0.5 }) as Joint;
+    b.teleport(new Vec().rotate(v(0, 0.5), turnX(1.1)).add(v(0, 0.5)), turnX(1.1));
+    const h = w.fixedDelta / w.substeps;
+    j1.prepare(h);
+    spring.prepare(h);
+    expect(spring['_bilateral']).toBe(0);
+    j1.solve();
+    spring.solve();
+    expect(Math.hypot(c.push.x, c.push.y, c.push.z, c.turn.x, c.turn.y, c.turn.z)).toBe(0);
+  }
+});
+
+it('couples contact-generated split pseudo-motion across attached joints without anchor tearing', () => {
+  const w = new PhysicsWorld3D({ gravity: v(0, -9.81), iterations: 12 });
+  w.createBody({ type: 'static', shape: box(10, 0.5, 10), position: v(0, -0.5) });
+  const lower = w.createBody({ shape: box(0.3, 0.3, 0.3), mass: 1, position: v(0, 0.22) });
+  const upper = w.createBody({ shape: box(0.3, 0.3, 0.3), mass: 1, position: v(0, 0.82) });
+  w.createJoint({ type: 'fixed', a: lower, b: upper, anchorA: v(0, 0.3), anchorB: v(0, -0.3) });
+
+  let maxAnchor = 0;
+  let peakKE = 0;
+
+  for (let i = 0; i < 60; i++) {
+    w.step();
+    maxAnchor = Math.max(maxAnchor, anchorSeparation(lower, v(0, 0.3), upper, v(0, -0.3)));
+    peakKE = Math.max(peakKE, bodyEnergy(lower) + bodyEnergy(upper));
+  }
+
+  expect(maxAnchor).toBeLessThan(1e-3);
+  expect(peakKE).toBeLessThan(0.05);
+  expect(lower.position.y).toBeGreaterThan(0.295);
+
+  // Over-constrained static anchor overlapping a static floor stays finite with zero injected velocity.
+  const w2 = new PhysicsWorld3D({ gravity: v(0, -9.81), iterations: 12 });
+  w2.createBody({ type: 'static', shape: box(10, 0.5, 10), position: v(0, -0.5) });
+  const anchor = w2.createBody({ type: 'static', shape: sphere(0.1), position: v(0, 0.25) });
+  const body = w2.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 0.25) });
+  w2.createJoint({ type: 'cone-twist', a: anchor, b: body, axis: v(0, 1), swing: 0.5, min: -0.5, max: 0.5 });
+  body.teleport(v(0, 0.25), turnX(1));
+  step(w2, 60);
+  expect(Math.hypot(body.linearVelocity.x, body.linearVelocity.y, body.linearVelocity.z)).toBeLessThan(1e-6);
+  expect(Math.hypot(body.angularVelocity.x, body.angularVelocity.y, body.angularVelocity.z)).toBeLessThan(1e-6);
+});
+
+it('couples bilateral angular locks during split recovery on misaligned anisotropic bodies', () => {
+  const q0 = { x: 0, y: Math.sin(Math.PI / 8), z: 0, w: Math.cos(Math.PI / 8) };
+  const localAxisB = new Vec().rotate(axis, new Rot().inverse(q0));
+
+  for (const kind of ['hinge', 'cone0'] as const) {
+    for (const [dynamicA, sign, iterations, substeps, maxTiltLimit, maxKELimit] of [
+      [false, 1, 5, 4, 0.025, 0.3],
+      [false, -1, 5, 4, 0.025, 0.3],
+      [false, 1, 24, 4, 0.04, 1.5],
+      [false, 1, 24, 1, 0.05, 1.5],
+      [true, 1, 5, 4, 0.025, 0.05],
+      [true, 1, 24, 4, 0.005, 0.005],
+    ] as const) {
+      const w = new PhysicsWorld3D({ gravity: v(), iterations, substeps });
+      const a = w.createBody({ type: dynamicA ? 'dynamic' : 'static', shape: box(0.2, 0.2, 0.2), mass: 5 });
+      const b = w.createBody({ shape: box(2, 0.1, 0.1), mass: 1, rotation: q0 });
+
+      if (kind === 'hinge') {
+        w.createJoint({ type: 'hinge', a, b, axis, min: -0.5, max: 0.5 });
+      } else {
+        w.createJoint({ type: 'cone-twist', a, b, axis, swing: 0, min: -0.5, max: 0.5 });
+      }
+
+      const qViol = new Rot().mul(turnZ(sign * 1), q0);
+      b.teleport(v(), qViol);
+
+      let maxTilt = 0;
+      let peakKE = 0;
+
+      for (let i = 0; i < 120; i++) {
+        w.step();
+        const nA = new Vec().rotate(axis, a.rotation);
+        const nB = new Vec().rotate(localAxisB, b.rotation);
+        const tilt = Math.acos(Math.max(-1, Math.min(1, nA.x * nB.x + nA.y * nB.y + nA.z * nB.z)));
+        maxTilt = Math.max(maxTilt, tilt);
+        peakKE = Math.max(peakKE, bodyEnergy(a) + bodyEnergy(b));
+      }
+
+      expect(maxTilt).toBeLessThan(maxTiltLimit);
+      expect(peakKE).toBeLessThan(maxKELimit);
+      expect(Number.isFinite(b.angularVelocity.x + b.angularVelocity.y + b.angularVelocity.z)).toBe(true);
+    }
+  }
+
+  // Anisotropic fixed and slider angular locks stay aligned when a neighbor undergoes split recovery.
+  for (const lockType of ['fixed', 'slider'] as const) {
+    const w = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
+    const a = w.createBody({ type: 'static', shape: box(0.2, 0.2, 0.2), mask: 0 });
+    const b = w.createBody({ shape: sphere(0.3), mass: 1, mask: 0 });
+    const c = w.createBody({ shape: box(2, 0.1, 0.1), mass: 1, rotation: q0, mask: 0 });
+    w.createJoint({ type: 'cone-twist', a, b, axis, swing: 0.6, min: -0.5, max: 0.5 });
+    const ref = new Rot().inverse(c.rotation);
+    ref.mul(ref, b.rotation);
+
+    if (lockType === 'fixed') {
+      w.createJoint({ type: 'fixed', a: b, b: c });
+    } else {
+      w.createJoint({ type: 'slider', a: b, b: c, axis, min: -1, max: 1 });
+    }
+
+    const qViol = turnZ(1);
+    b.teleport(v(), qViol);
+    c.teleport(v(), new Rot().mul(qViol, q0));
+    let maxAngErr = 0;
+    let peakKE = 0;
+
+    for (let i = 0; i < 120; i++) {
+      w.step();
+      maxAngErr = Math.max(maxAngErr, relativeAngle(b, c, ref));
+      peakKE = Math.max(peakKE, bodyEnergy(b) + bodyEnergy(c));
+    }
+
+    expect(maxAngErr).toBeLessThan(0.005);
+    expect(peakKE).toBeLessThan(0.05);
+  }
+});

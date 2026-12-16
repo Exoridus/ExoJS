@@ -144,6 +144,7 @@ export class Body extends Hull implements PhysicsBody3D {
   public rank = 0;
   public ready = false;
   public supported = false;
+  public split = false;
   private readonly _scratch = new Vec();
   private readonly _q = new Rot();
   private readonly _inverseMoments = new Vec();
@@ -372,6 +373,7 @@ export class Body extends Hull implements PhysicsBody3D {
       this.updateBounds();
       this.compound?.update(this);
       this.push.copy(zero);
+      this.split = false;
 
       return;
     } else {
@@ -387,6 +389,7 @@ export class Body extends Hull implements PhysicsBody3D {
 
     this.push.copy(zero);
     this.turn.copy(zero);
+    this.split = false;
     this.refresh();
   }
 

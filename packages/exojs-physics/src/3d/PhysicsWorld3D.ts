@@ -971,8 +971,12 @@ export class PhysicsWorld3D {
       p.prepare(h, this._threshold, this._contactScratch);
       p.solve();
     }
+
     // A pathological sequence of simultaneous impacts consumes the motion budget.
-    // Stop at the last safe location instead of integrating unchecked.
+    // Stop at the last safe location and discard unintegrated pseudo-velocities.
+    b.push.copy(zero);
+    b.turn.copy(zero);
+    b.split = false;
   }
 
   private _prepareJoints(joints: Joint[], h: number): void {
@@ -994,6 +998,32 @@ export class PhysicsWorld3D {
 
     for (const joint of joints) {
       joint.warm();
+    }
+  }
+
+  private _solve(joints: Joint[] | undefined, contacts: Pair[]): void {
+    for (let i = 0; i < this.iterations; i++) {
+      if (joints) {
+        for (let j = 0; j < joints.length; j++) {
+          joints[j]!.solve();
+        }
+      }
+
+      for (let j = 0; j < contacts.length; j++) {
+        contacts[j]!.solve();
+      }
+    }
+
+    // Complete a symmetric backward bilateral split sweep so reversed joint order
+    // and last-iteration contact splits do not leave uncoupled anchors.
+    if (joints) {
+      for (let j = joints.length - 1; j >= 0; j--) {
+        const joint = joints[j]!;
+
+        if (joint.a.split || joint.b.split) {
+          joint.coupleSplit();
+        }
+      }
     }
   }
 
@@ -1064,17 +1094,7 @@ export class PhysicsWorld3D {
     m.preparation += this._time() - time;
     time = this._time();
 
-    for (let i = 0; i < this.iterations; i++) {
-      if (joints) {
-        for (let j = 0; j < joints.length; j++) {
-          joints[j]!.solve();
-        }
-      }
-
-      for (const p of contacts) {
-        p.solve();
-      }
-    }
+    this._solve(joints, contacts);
 
     m.solver += this._time() - time;
     time = this._time();

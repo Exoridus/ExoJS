@@ -51,3 +51,88 @@ it('collides, collapses and reassembles two full mannequins without orphan bodie
 
   world.destroy();
 });
+
+it('preserves full-ragdoll joint anchors during split-impulse limit recovery without excessive kinetic energy', () => {
+  const world = new PhysicsWorld3D({ gravity: { x: 0, y: 0, z: 0 }, iterations: 12 });
+  const doll = createRagdoll(world, 0);
+  const neckPivot = { x: 0, y: 1.565, z: 0 };
+  const angle = 1.2;
+  const s = Math.sin(angle / 2),
+    c = Math.cos(angle / 2);
+  const q = { x: s, y: 0, z: 0, w: c };
+  const dy = 1.565 - 1.69;
+  // Rotate anchorB = (0, dy, 0) by q around X and place head so the neck anchor stays coincident.
+  const rotY = dy * Math.cos(angle);
+  const rotZ = dy * Math.sin(angle);
+  doll.head.teleport({ x: neckPivot.x, y: neckPivot.y - rotY, z: neckPivot.z - rotZ }, q);
+
+  let maxAnchorErr = 0;
+  let peakKE = 0;
+
+  for (let frame = 0; frame < 120; frame++) {
+    world.step();
+
+    // Measure separation across every joint attached to the mannequin.
+    const seen = new Set<unknown>();
+    let ke = 0;
+
+    for (const body of doll.bodies) {
+      const b = body as unknown as {
+        mass: number;
+        inertia: { x: number; y: number; z: number };
+        linearVelocity: { x: number; y: number; z: number };
+        angularVelocity: { x: number; y: number; z: number };
+        joints?: Set<{
+          a: { position: { x: number; y: number; z: number }; rotation: { x: number; y: number; z: number; w: number } };
+          b: { position: { x: number; y: number; z: number }; rotation: { x: number; y: number; z: number; w: number } };
+          _anchorA: { x: number; y: number; z: number };
+          _anchorB: { x: number; y: number; z: number };
+        }>;
+      };
+      const lv = b.linearVelocity,
+        av = b.angularVelocity;
+      ke +=
+        0.5 * b.mass * (lv.x * lv.x + lv.y * lv.y + lv.z * lv.z) +
+        0.5 * (b.inertia.x * av.x * av.x + b.inertia.y * av.y * av.y + b.inertia.z * av.z * av.z);
+
+      if (!b.joints) {
+        continue;
+      }
+
+      for (const j of b.joints) {
+        if (seen.has(j)) {
+          continue;
+        }
+
+        seen.add(j);
+
+        const rot = (p: { x: number; y: number; z: number }, r: { x: number; y: number; z: number; w: number }) => {
+          const tx = 2 * (r.y * p.z - r.z * p.y);
+          const ty = 2 * (r.z * p.x - r.x * p.z);
+          const tz = 2 * (r.x * p.y - r.y * p.x);
+
+          return {
+            x: p.x + r.w * tx + r.y * tz - r.z * ty,
+            y: p.y + r.w * ty + r.z * tx - r.x * tz,
+            z: p.z + r.w * tz + r.x * ty - r.y * tx,
+          };
+        };
+
+        const pa = rot(j._anchorA, j.a.rotation);
+        const pb = rot(j._anchorB, j.b.rotation);
+        const err = Math.hypot(
+          j.b.position.x + pb.x - (j.a.position.x + pa.x),
+          j.b.position.y + pb.y - (j.a.position.y + pa.y),
+          j.b.position.z + pb.z - (j.a.position.z + pa.z),
+        );
+        maxAnchorErr = Math.max(maxAnchorErr, err);
+      }
+    }
+
+    peakKE = Math.max(peakKE, ke);
+  }
+
+  expect(maxAnchorErr).toBeLessThan(0.003);
+  expect(peakKE).toBeLessThan(0.05);
+  world.destroy();
+});
