@@ -115,6 +115,7 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
   },
   {
     importPath: '@codexo/exojs/physics/3d',
+    functionsTitle: 'Physics 3D Functions',
     subsystem: 'physics',
     entryPoint: 'packages/exojs-physics/src/3d/index.ts',
     tsconfig: 'packages/exojs-physics/tsconfig.json',

@@ -1,16 +1,16 @@
 {
   "title": "PhysicsBody3D",
-  "description": "One body owns one collider. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass.",
+  "description": "A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass.",
   "symbol": "PhysicsBody3D",
   "kind": "interface",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 30,
+  "memberCount": 35,
   "counts": {
     "constructors": 0,
-    "methods": 10,
-    "properties": 20,
+    "methods": 11,
+    "properties": 24,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "One body owns one collider. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass."
+        "A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass."
       ],
       "importLine": "import { PhysicsBody3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -28,6 +28,53 @@
       "id": "methods",
       "title": "Methods",
       "members": [
+        {
+          "name": "addCollider",
+          "signature": "addCollider(options: ColliderOptions3D): PhysicsCollider3D",
+          "signatureTokens": [
+            {
+              "text": "addCollider",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColliderOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsCollider3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "ColliderOptions3D",
+              "optional": false
+            }
+          ],
+          "returnType": "PhysicsCollider3D",
+          "description": ""
+        },
         {
           "name": "applyAngularImpulse",
           "signature": "applyAngularImpulse(impulse: Vector3Like): void",
@@ -660,6 +707,77 @@
           "description": ""
         },
         {
+          "name": "ccd",
+          "signature": "ccd: \"discrete\" | \"static\"",
+          "signatureTokens": [
+            {
+              "text": "ccd",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"discrete\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"static\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "centerOfMass",
+          "signature": "centerOfMass: Vector3Like",
+          "signatureTokens": [
+            {
+              "text": "centerOfMass",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Current world center of mass, including all mass-bearing children."
+        },
+        {
+          "name": "collider",
+          "signature": "collider: PhysicsCollider3D",
+          "signatureTokens": [
+            {
+              "text": "collider",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsCollider3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "colliderPosition",
           "signature": "colliderPosition: Vector3Like",
           "signatureTokens": [
@@ -695,6 +813,39 @@
             {
               "text": "QuaternionLike",
               "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "colliders",
+          "signature": "colliders: readonly PhysicsCollider3D[]",
+          "signatureTokens": [
+            {
+              "text": "colliders",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsCollider3D",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
             }
           ],
           "params": [],
@@ -762,7 +913,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Principal moments about the center, in collider axes."
+          "description": "Principal moments about the combined center of mass."
         },
         {
           "name": "layer",

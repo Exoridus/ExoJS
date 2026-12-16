@@ -1,0 +1,334 @@
+{
+  "title": "Physics 3D Functions",
+  "description": "Free functions and constants exported from @codexo/exojs/physics/3d.",
+  "symbol": "Physics 3D Functions",
+  "kind": "namespace",
+  "subsystem": "physics",
+  "importPath": "@codexo/exojs/physics/3d",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 5,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "members": [],
+      "paragraphs": [
+        "Free functions and constants exported from @codexo/exojs/physics/3d. Import any of them directly, for example `import { cookConvexGeometry3D } from '@codexo/exojs/physics/3d'`."
+      ],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "functions",
+      "title": "Functions",
+      "members": [
+        {
+          "name": "cookConvexGeometry3D",
+          "signature": "cookConvexGeometry3D(geometry: Geometry3D, transform?: Matrix4): ConvexHull3D",
+          "signatureTokens": [
+            {
+              "text": "cookConvexGeometry3D",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "geometry",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Geometry3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "transform",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix4",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ConvexHull3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "geometry",
+              "type": "Geometry3D",
+              "optional": false
+            },
+            {
+              "name": "transform",
+              "type": "Matrix4",
+              "optional": true
+            }
+          ],
+          "returnType": "ConvexHull3D",
+          "description": "Build a solid proxy from referenced rest vertices. Set the collider offset to the returned center."
+        },
+        {
+          "name": "cookGeometry3D",
+          "signature": "cookGeometry3D(geometry: Geometry3D, options?: GeometryCookOptions3D): SurfaceShape3D",
+          "signatureTokens": [
+            {
+              "text": "cookGeometry3D",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "geometry",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Geometry3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GeometryCookOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SurfaceShape3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "geometry",
+              "type": "Geometry3D",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "GeometryCookOptions3D",
+              "optional": true
+            }
+          ],
+          "returnType": "SurfaceShape3D",
+          "description": "Copy one indexed spatial primitive into a reusable, static two-sided surface."
+        },
+        {
+          "name": "createConvexHull3D",
+          "signature": "createConvexHull3D(input: readonly Vector3Like[]): ConvexHull3D",
+          "signatureTokens": [
+            {
+              "text": "createConvexHull3D",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "input",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ConvexHull3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "input",
+              "type": "readonly Vector3Like[]",
+              "optional": false
+            }
+          ],
+          "returnType": "ConvexHull3D",
+          "description": "Cook a reusable solid before simulation. Duplicate, interior and coplanar face points are allowed."
+        },
+        {
+          "name": "createHeightfield3D",
+          "signature": "createHeightfield3D(options: HeightfieldOptions3D): SurfaceShape3D",
+          "signatureTokens": [
+            {
+              "text": "createHeightfield3D",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "HeightfieldOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SurfaceShape3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "HeightfieldOptions3D",
+              "optional": false
+            }
+          ],
+          "returnType": "SurfaceShape3D",
+          "description": "Build a compact static grid. Each cell splits between its +X and +Z corners."
+        },
+        {
+          "name": "createTriangleMesh3D",
+          "signature": "createTriangleMesh3D(options: TriangleMeshOptions3D): SurfaceShape3D",
+          "signatureTokens": [
+            {
+              "text": "createTriangleMesh3D",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TriangleMeshOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SurfaceShape3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "TriangleMeshOptions3D",
+              "optional": false
+            }
+          ],
+          "returnType": "SurfaceShape3D",
+          "description": "Snapshot an indexed, consistently wound triangle mesh. Open boundaries are allowed."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    }
+  ]
+}
