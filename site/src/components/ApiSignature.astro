@@ -5,7 +5,7 @@
  * token whose text matches a documented symbol becomes a cross-link with a
  * CSS-only hover preview of that symbol's summary.
  *
- * Self-contained styling on purpose: Astro scopes a parent's `<style>` to the
+ * Self-contained styling on purpose: Astro scopes a parent's `<style is:global>` to the
  * parent's own elements, so the `<code>` this component renders would not pick
  * up the page's `.name code` rules. Everything the code element needs lives
  * here instead.
@@ -47,7 +47,7 @@ const { tokens, links } = Astro.props;
   })}
 </code>
 
-<style>
+<style is:global>
   .api-sig {
     font-family: var(--f-mono);
     font-size: 13.5px;
@@ -59,28 +59,28 @@ const { tokens, links } = Astro.props;
 
   /* Colors come from the central API palette in styles/global.scss
      (--api-token-*); restyle signatures there, not here. */
-  .tok-name {
+  .api-sig .tok-name {
     color: var(--api-token-name);
   }
 
-  .tok-param {
+  .api-sig .tok-param {
     color: var(--api-token-param);
     font-style: italic;
   }
 
-  .tok-keyword {
+  .api-sig .tok-keyword {
     color: var(--api-token-keyword);
   }
 
-  .tok-type {
+  .api-sig .tok-type {
     color: var(--api-token-type);
   }
 
-  .tok-punctuation {
+  .api-sig .tok-punctuation {
     color: var(--api-token-punctuation);
   }
 
-  .tok-link {
+  .api-sig .tok-link {
     position: relative;
     color: var(--api-token-link);
     text-decoration: none;
@@ -88,14 +88,14 @@ const { tokens, links } = Astro.props;
     cursor: pointer;
   }
 
-  .tok-link:hover,
-  .tok-link:focus-visible {
+  .api-sig .tok-link:hover,
+  .api-sig .tok-link:focus-visible {
     border-bottom-style: solid;
     outline: none;
   }
 
   /* CSS-only hover/focus preview of the target symbol's summary. */
-  .tok-preview {
+  .api-sig .tok-preview {
     position: absolute;
     left: 0;
     top: calc(100% + 6px);
@@ -123,8 +123,8 @@ const { tokens, links } = Astro.props;
     pointer-events: none;
   }
 
-  .tok-link:hover .tok-preview,
-  .tok-link:focus-visible .tok-preview {
+  .api-sig .tok-link:hover .tok-preview,
+  .api-sig .tok-link:focus-visible .tok-preview {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
@@ -141,7 +141,7 @@ const { tokens, links } = Astro.props;
 
     /* On narrow screens the row scrolls horizontally; anchor the preview to
          the viewport-left of the token instead of risking overflow clipping. */
-    .tok-preview {
+    .api-sig .tok-preview {
       max-width: min(320px, 78vw);
     }
   }

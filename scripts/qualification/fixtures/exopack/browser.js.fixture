@@ -1,0 +1,160 @@
+import { Application, Color, Scene, Sprite, cacheApiBlockStore } from '@codexo/exojs';
+import { AssetPack } from '@codexo/exojs/exopack';
+import player from './assets/textures/player.png';
+import theme from './assets/audio/theme.ogg';
+import ordinaryJson from './ordinary.json';
+import ordinaryUrl from './assets/textures/player.png?url';
+import ordinaryRaw from './ordinary.txt?raw';
+
+const checks = [];
+const apps = [];
+const packs = [];
+const require = (condition, name, detail) => {
+  if (!condition) throw new Error(`${name}: ${JSON.stringify(detail)}`);
+  checks.push({ name, ok: true, detail });
+};
+const backend = new URLSearchParams(location.search).get('backend') ?? 'webgl2';
+const frames = [];
+const timings = {};
+let phase = 'idle';
+let activeScene;
+class StreamingScene extends Scene {
+  previousFrameTime;
+  init() { activeScene = this; }
+  update(delta) {
+    const now = performance.now();
+    if (phase !== 'idle' && this.previousFrameTime !== undefined) frames.push({ phase, milliseconds: now - this.previousFrameTime, engineDeltaMilliseconds: Number(delta) * 1000 });
+    this.previousFrameTime = now;
+    for (const [index, sprite] of this.root.children.entries()) sprite.rotation += Number(delta) * (index % 2 ? 10 : -10);
+  }
+}
+const createApp = async basePath => {
+  const app = new Application({ backend: { type: backend }, scenes: { StreamingScene },
+    canvas: { width: 640, height: 360, mount: document.body }, loader: { basePath }, clearColor: new Color(18, 24, 35) });
+  apps.push(app);
+  await app.start(StreamingScene);
+  return { app, scene: activeScene, canvas: [...document.querySelectorAll('canvas')].at(-1) };
+};
+const mounted = async (loader, url, options = {}) => {
+  const pack = new AssetPack(url, options);
+  packs.push(pack);
+  await loader.mount(pack);
+  return pack;
+};
+const pauseFrames = count => new Promise(resolve => {
+  let remaining = count;
+  const step = () => --remaining > 0 ? requestAnimationFrame(step) : resolve();
+  requestAnimationFrame(step);
+});
+
+globalThis.exopackResult = { status: 'running' };
+try {
+  require(player.source === 'textures/player.png' && Object.isFrozen(player), 'B: relative texture import is a passive logical descriptor');
+  require(theme.source === 'audio/theme.ogg' && Object.isFrozen(theme), 'B: relative audio import is a passive descriptor');
+  require(ordinaryJson.ordinary === true && typeof ordinaryUrl === 'string' && ordinaryRaw.trim() === 'ordinary raw text', 'B: normal JSON, ?url and ?raw imports retain bundler semantics');
+  require(performance.getEntriesByType('resource').every(entry => !entry.name.includes('/loose/')), 'B: descriptor import starts no loose asset request');
+
+  const info = await fetch('/runtime-info.json').then(response => response.json());
+  const loose = await createApp('/loose/');
+  const looseStarted = performance.now();
+  const texture = await loose.app.loader.load(player);
+  timings.looseTextureAcquisitionAndDecodeMs = performance.now() - looseStarted;
+  require(texture.width === 16 && texture.height === 16, 'A: ordinary loose texture with base path', { width: texture.width, height: texture.height });
+  const logo = new Sprite(texture).setPosition(80, 80).setScale(8);
+  loose.scene.root.addChild(logo);
+  await pauseFrames(3);
+  await loose.app.destroy();
+
+  const production = await createApp('/unavailable-loose/');
+  production.canvas.dataset.exopackRole = 'production';
+  const mountStarted = performance.now();
+  const pack = await mounted(production.app.loader, `/${info.single}`);
+  timings.mountMs = performance.now() - mountStarted;
+  require(pack.stats.fetchedBlocks === 0 && production.app.loader.inspect().length === 0, 'C: mounting validates metadata and creates no resources');
+  const packedStarted = performance.now();
+  const packedTexture = await production.app.loader.load(player);
+  timings.packedTextureAcquisitionAndDecodeMs = performance.now() - packedStarted;
+  const same = await production.app.loader.load('textures/player.png');
+  require(same === packedTexture, 'C: typed descriptor and handwritten path share one resource');
+  const dynamicId = 3;
+  const character = await production.app.loader.load(`characters/${dynamicId}.json`);
+  require(character.health === 80, 'C: dynamically addressed included asset');
+  for (let i = 0; i < 1000; i++) production.scene.root.addChild(new Sprite(packedTexture).setPosition(12 + (i % 40) * 16, 12 + Math.floor(i / 40) * 13).setScale(0.65));
+
+  phase = 'baseline';
+  await pauseFrames(90);
+  phase = 'idle';
+  const streaming = new AssetPack(`/${info.single}`, { cacheBytes: 0, concurrency: 4 });
+  packs.push(streaming);
+  await streaming.open();
+  phase = 'streaming';
+  const started = performance.now();
+  for (let round = 0; round < 4; round++) {
+    await Promise.all(Array.from({ length: 64 }, (_, i) => streaming.read('large.bin', { offset: ((i * 17) % 64) * 65536, length: 65536, priority: i % 4 })));
+  }
+  const streamingMs = performance.now() - started;
+  await pauseFrames(8);
+  phase = 'idle';
+  require(streaming.stats.fetchedBlocks >= 64, 'C: concurrent multiblock streaming while rendering', { streamingMs, stats: streaming.stats });
+
+  const persistent = cacheApiBlockStore('exopack-installed-qualification');
+  const cold = new AssetPack(`/${info.single}`, { store: persistent });
+  packs.push(cold);
+  await cold.read('large.bin', { offset: 32000, length: 100 });
+  await cold.close();
+  const warm = new AssetPack(`/${info.single}`, { store: persistent });
+  packs.push(warm);
+  await warm.read('large.bin', { offset: 32000, length: 100 });
+  require(warm.stats.persistentHits > 0 && warm.stats.fetchedBlocks === 0, 'C: persistent cached blocks are verified and reused', warm.stats);
+
+  const game = await createApp('/absent/');
+  const groupPacks = new Map();
+  for (const group of info.multi) groupPacks.set(group.name, await mounted(game.app.loader, `/${group.url}`));
+  await game.app.loader.cacheSource({ type: 'json', source: 'levels/room.json' }, { dependencies: true });
+  require(game.app.loader.inspect().length === 0 && groupPacks.get('shared').stats.fetchedBlocks > 0, 'D: cross-pack dependency prefetch has no resource ownership');
+  const scope = game.app.loader.createScope({ name: 'chapter' });
+  const room = await scope.load('levels/room.json');
+  game.app.loader.unmount(groupPacks.get('region'));
+  require(await scope.load('levels/room.json') === room && room.name === 'first room', 'D: unmount preserves legitimately owned resources');
+  scope.destroy();
+  require(game.app.loader.inspect().length === 0, 'D: releasing the final scope removes resource residency');
+
+  if (info.cooked !== undefined) {
+    const cooked = await createApp('/missing/');
+    cooked.canvas.dataset.exopackRole = 'cooked';
+    await mounted(cooked.app.loader, `/${info.cooked}`);
+    const cookedStarted = performance.now();
+    const result = await cooked.app.loader.load(player);
+    timings.cookedTextureAcquisitionAndDecodeMs = performance.now() - cookedStarted;
+    require(result.width === 16 && result.height === 16, 'C: logical PNG loads actual cooked KTX2 through native texture decoder', { width: result.width, height: result.height });
+    cooked.scene.root.addChild(new Sprite(result).setPosition(100, 100).setScale(8));
+    await pauseFrames(3);
+  }
+  globalThis.exopackProtected = async (encryption, publicKey) => {
+    const key = await crypto.subtle.importKey('raw', new Uint8Array(encryption), 'AES-GCM', false, ['decrypt']);
+    const trusted = await crypto.subtle.importKey('raw', new Uint8Array(publicKey), 'Ed25519', false, ['verify']);
+    const protectedPack = new AssetPack('/protected.exopack', { requireSignature: true, trustedKeys: new Map([['fixture-signing', trusted]]), keyProvider: async () => key });
+    packs.push(protectedPack);
+    const content = await protectedPack.read('secret.bin');
+    require(content.length === 180000 && content.every(value => value === 57), 'E: browser WebCrypto verifies signed encrypted content');
+    globalThis.exopackResult.checks = checks;
+    document.querySelector('#status').textContent = `${checks.length} checks passed — ${backend}`;
+    return true;
+  };
+  let adapterInfo;
+  if (backend === 'webgpu' && navigator.gpu !== undefined) {
+    const adapter = await navigator.gpu.requestAdapter();
+    adapterInfo = adapter === null ? null : { vendor: adapter.info.vendor, architecture: adapter.info.architecture, device: adapter.info.device, description: adapter.info.description };
+  } else {
+    const probe = document.createElement('canvas').getContext('webgl2');
+    const debugInfo = probe?.getExtension('WEBGL_debug_renderer_info');
+    adapterInfo = debugInfo === null || debugInfo === undefined ? null : { vendor: probe.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL), description: probe.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) };
+    probe?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  globalThis.exopackResult = { status: 'passed', backend, checks, frames, timings, streamingMs, adapterInfo, renderer: production.app.backend?.type ?? backend, userAgent: navigator.userAgent, hardware: false };
+  document.querySelector('#status').textContent = `${checks.length} checks passed — ${backend}`;
+} catch (error) {
+  globalThis.exopackResult = { status: 'failed', checks, error: error.stack ?? String(error) };
+  document.querySelector('#status').textContent = String(error);
+}
+globalThis.exopackCleanup = async () => { await Promise.all(apps.map(app => app.destroy())); await Promise.all(packs.map(pack => pack.close())); await caches.delete('exopack-installed-qualification'); };

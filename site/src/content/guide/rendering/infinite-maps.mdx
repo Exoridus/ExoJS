@@ -9,15 +9,15 @@ import Callout from '../../../components/Callout.astro';
 
 # Infinite maps
 
-Most tilemaps have edges: a fixed `width` and `height`, a grid you can walk to the end of. An **unbounded** map has none. You construct a [`TileLayer`](/ExoJS/en/api/tile-layer/) (and its [`TileMap`](/ExoJS/en/api/tile-map/)) with no `width` or `height`, and chunk storage stops being clamped to a fixed grid — any signed chunk coordinate becomes valid. Chunks exist only where something writes them; the rest of the plane is simply empty until you populate it.
+Most tilemaps have edges: a fixed `width` and `height`, a grid you can walk to the end of. An **unbounded** map has none. You construct a [`TileLayer`](/ExoJS/api/tile-layer/) (and its [`TileMap`](/ExoJS/api/tile-map/)) with no `width` or `height`, and chunk storage stops being clamped to a fixed grid — any signed chunk coordinate becomes valid. Chunks exist only where something writes them; the rest of the plane is simply empty until you populate it.
 
-Everything else is the ordinary tilemap machinery you already know. Rendering, culling, band composition, parallax, and pixel snapping all work exactly as they do on a bounded map — an unbounded layer is not a special renderer, just a layer that never says "no" to a coordinate. What is new is the piece that decides _which_ chunks are worth keeping in memory as the camera moves, and where their tiles come from: a [`ChunkStreamer`](/ExoJS/en/api/chunk-streamer/) driven by a [`ChunkSource`](/ExoJS/en/api/chunk-source/).
+Everything else is the ordinary tilemap machinery you already know. Rendering, culling, band composition, parallax, and pixel snapping all work exactly as they do on a bounded map — an unbounded layer is not a special renderer, just a layer that never says "no" to a coordinate. What is new is the piece that decides _which_ chunks are worth keeping in memory as the camera moves, and where their tiles come from: a [`ChunkStreamer`](/ExoJS/api/chunk-streamer/) driven by a [`ChunkSource`](/ExoJS/api/chunk-source/).
 
 ## Unbounded layers
 
 Omit `width` and `height` together (they are paired — provide both or neither) and the layer is unbounded. Two properties report the difference:
 
-- [`bounded`](/ExoJS/en/api/tile-layer/) is `false`.
+- [`bounded`](/ExoJS/api/tile-layer/) is `false`.
 - `pixelWidth` and `pixelHeight` are `undefined` — **not** `Infinity`. There is no finite extent to report, so there is no number to give.
 
 ```ts
@@ -33,7 +33,7 @@ terrain.pixelWidth; // undefined — never Infinity
 map.pixelHeight;    // undefined
 ```
 
-Because there is no finite extent, there is nothing to clamp a camera to. Do not call `setBounds` on the [`View`](/ExoJS/en/api/view/) that follows your player — an unbounded world has no edges, and clamping to a bound it does not have would just pin the camera at the origin. Let the view follow freely.
+Because there is no finite extent, there is nothing to clamp a camera to. Do not call `setBounds` on the [`View`](/ExoJS/api/view/) that follows your player — an unbounded world has no edges, and clamping to a bound it does not have would just pin the camera at the origin. Let the view follow freely.
 
 ## Streaming chunks with ChunkStreamer
 
@@ -48,7 +48,7 @@ A `ChunkStreamer` watches a `View` and keeps the chunks near it resident: chunks
 
 Chunks within `loadRadius` chunk-units (Chebyshev distance) of the visible range are loaded; own-resident chunks beyond `unloadRadius` are evicted. The `maxChunkLoadsPerFrame` budget spreads the cost of a fast camera across frames rather than loading an unbounded burst in one — with the deliberate exception of the first `update()`, which issues requests for the entire starting region. A synchronous source can fill that region immediately. With a worker source, a chunk appears only after its request completes. The streamer tracks only its _own_ resident set, so several sources can coexist on one layer without fighting over each other's chunks.
 
-It works on bounded layers too. A large finite map that you do not want fully resident benefits from the same eviction; there the wanted range is simply clamped to the layer's [`chunkRange()`](/ExoJS/en/api/tile-layer/) so the streamer never asks for chunks outside the grid.
+It works on bounded layers too. A large finite map that you do not want fully resident benefits from the same eviction; there the wanted range is simply clamped to the layer's [`chunkRange()`](/ExoJS/api/tile-layer/) so the streamer never asks for chunks outside the grid.
 
 <Callout type="pitfall" title="Your sampler must be deterministic">
 Evicted chunks are thrown away and regenerated from the source the next time you revisit them. If the source is not a pure function of tile coordinates (plus a fixed seed), the regenerated chunk differs from the one you saw before — terrain silently rewrites itself behind the player's back as they walk away and come back. Same seed in, same world out: that is the whole contract. No `Math.random()` anywhere on the sampling path.
@@ -56,7 +56,7 @@ Evicted chunks are thrown away and regenerated from the source the next time you
 
 ## Procedural terrain with createSampledChunkSource
 
-[`createSampledChunkSource`](/ExoJS/en/api/tilemap-functions/) turns a per-tile sampling function into a `ChunkSource`. It takes two callbacks, and both are required on purpose — the engine has no opinion on which noise algorithm you use or how your tilesheet's ids map to values:
+[`createSampledChunkSource`](/ExoJS/api/tilemap-functions/) turns a per-tile sampling function into a `ChunkSource`. It takes two callbacks, and both are required on purpose — the engine has no opinion on which noise algorithm you use or how your tilesheet's ids map to values:
 
 - `sample(tx, ty)` returns a scalar for one tile.
 - `mapValueToTile(value, tx, ty)` turns that scalar into a resolved tile (a `tileset` + `localTileId` + transform), or `null` for an empty cell.
@@ -146,7 +146,7 @@ The noise here is illustrative. Swap `sample` for a Simplex generator, a third-p
 
 ## Off the main thread with createWorkerSampledChunkSource
 
-A sampling function that is expensive per tile can stall the main thread while a chunk generates — the frame hitches, the camera stutters. [`createWorkerSampledChunkSource`](/ExoJS/en/api/tilemap-functions/) is the async counterpart that runs the sampler on a Web Worker instead.
+A sampling function that is expensive per tile can stall the main thread while a chunk generates — the frame hitches, the camera stutters. [`createWorkerSampledChunkSource`](/ExoJS/api/tilemap-functions/) is the async counterpart that runs the sampler on a Web Worker instead.
 
 You cannot hand it a live function: functions cannot cross a `postMessage` boundary. Instead you pass `workerSource` — a complete, self-contained worker script as a **string** (a template literal in your own module). It is Blob-URL'd into a real `Worker` at construction, the same technique the audio package uses to spin up AudioWorklet processors from a source string. Because it shares no scope with your module, the worker must carry its own copy of the sampling code. The script implements a small request/response protocol:
 
@@ -213,7 +213,7 @@ The same example lets you switch from synchronous sampling to worker-backed samp
 
 ## Streaming a Tiled infinite map
 
-You do not have to generate terrain procedurally — you can stream a hand-authored infinite map made in Tiled. [`TiledMap.toTileMap()`](/ExoJS/en/api/tiled-map/) accepts `infinite: true` maps: each chunked tile layer converts to an **unbounded** runtime `TileLayer` with no tiles populated eagerly. Its data streams in on demand through a `ChunkSource` that `toTileMap()` builds as a side effect, retrievable with [`getChunkSource(layerId)`](/ExoJS/en/api/tiled-map/). That source re-slices Tiled's on-disk chunks onto the runtime chunk grid lazily, one requested chunk at a time.
+You do not have to generate terrain procedurally — you can stream a hand-authored infinite map made in Tiled. [`TiledMap.toTileMap()`](/ExoJS/api/tiled-map/) accepts `infinite: true` maps: each chunked tile layer converts to an **unbounded** runtime `TileLayer` with no tiles populated eagerly. Its data streams in on demand through a `ChunkSource` that `toTileMap()` builds as a side effect, retrievable with [`getChunkSource(layerId)`](/ExoJS/api/tiled-map/). That source re-slices Tiled's on-disk chunks onto the runtime chunk grid lazily, one requested chunk at a time.
 
 ```ts
 import { View } from '@codexo/exojs';
@@ -246,11 +246,11 @@ From there it is the same `ChunkStreamer` loop as the procedural providers — t
 ## Performance notes
 
 - **Chunk loads are budgeted.** A camera moving faster than `maxChunkLoadsPerFrame` can keep up with will show brief pop-in at the frontier before the band fills. That is the budget doing its job — spreading load cost across frames instead of spiking one. For fast movers, raise `loadRadius` so chunks are requested further ahead of the visible edge, and raise the per-frame budget to fill them faster.
-- **Mind the retained tier.** A streamed layer mutates its structure every time a chunk is adopted or evicted. If it lives inside a `RetainedContainer` shared with unrelated static content, every chunk boundary the camera crosses drops and re-captures the _whole_ group — you pay the retention bookkeeping for content that never changed. Give a streamed layer its own [`RetainedContainer`](/ExoJS/en/guide/rendering/retained-containers/), or none at all. See the [Retained containers](/ExoJS/en/guide/rendering/retained-containers/) chapter for the full rule. A repeating or parallax `ImageLayerNode` re-sizes its wrapped sprite as the camera crosses period boundaries too, content-dirtying an enclosing retained group the same way — give it the same treatment.
+- **Mind the retained tier.** A streamed layer mutates its structure every time a chunk is adopted or evicted. If it lives inside a `RetainedContainer` shared with unrelated static content, every chunk boundary the camera crosses drops and re-captures the _whole_ group — you pay the retention bookkeeping for content that never changed. Give a streamed layer its own [`RetainedContainer`](/ExoJS/guide/rendering/retained-containers/), or none at all. See the [Retained containers](/ExoJS/guide/rendering/retained-containers/) chapter for the full rule. A repeating or parallax `ImageLayerNode` re-sizes its wrapped sprite as the camera crosses period boundaries too, content-dirtying an enclosing retained group the same way — give it the same treatment.
 
 ## Where to go next
 
-- The [Streamed Terrain](/ExoJS/en/playground/?version=current&example=tilemap/worker-streamed-terrain) example explores an endless value-noise world, rerolls the seed, and compares sync and worker providers under a tunable sample cost.
-- The [Tiled Infinite Map Streaming](/ExoJS/en/playground/?version=current&example=tilemap/tiled-infinite-map) example streams a hand-authored Tiled map instead of procedural terrain — a free-flying camera with two independently chunked layers.
-- [Retained containers](/ExoJS/en/guide/rendering/retained-containers/) covers the group-invalidation rule a streamed layer interacts with.
-- [Tiled maps](/ExoJS/en/guide/assets/tiled-maps/) covers loading `.tmj` maps and `toTileMap()` in full.
+- The [Streamed Terrain](/ExoJS/playground/?version=current&example=tilemap/worker-streamed-terrain) example explores an endless value-noise world, rerolls the seed, and compares sync and worker providers under a tunable sample cost.
+- The [Tiled Infinite Map Streaming](/ExoJS/playground/?version=current&example=tilemap/tiled-infinite-map) example streams a hand-authored Tiled map instead of procedural terrain — a free-flying camera with two independently chunked layers.
+- [Retained containers](/ExoJS/guide/rendering/retained-containers/) covers the group-invalidation rule a streamed layer interacts with.
+- [Tiled maps](/ExoJS/guide/assets/tiled-maps/) covers loading `.tmj` maps and `toTileMap()` in full.

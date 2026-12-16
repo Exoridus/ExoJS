@@ -2,8 +2,19 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 35590213,
+  "bytes": 35676445,
   "entries": [
+    {
+      "key": "exopackContent",
+      "type": "binary",
+      "category": "packs",
+      "title": "Exopack Content",
+      "format": "exopack",
+      "path": "packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+      "bytes": 86232,
+      "sha256": "ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7",
+      "provenance": "exojs"
+    },
     {
       "key": "spaceShipBlue",
       "type": "texture",
@@ -4685,6 +4696,13 @@
       "sha256": "ba8a91b478d9821cb904aef2f2ed257385c3b1680e1f14361d46699adc294218",
       "role": "entry",
       "provenance": "exojs-wayfarer"
+    },
+    {
+      "path": "packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+      "bytes": 86232,
+      "sha256": "ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7",
+      "role": "entry",
+      "provenance": "exojs"
     },
     {
       "path": "previews/atmospheric-synth.webp",

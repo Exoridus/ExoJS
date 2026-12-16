@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
   align-items: start;
-  min-height: calc(100dvh - 64px);
+  min-height: calc(100dvh - 64px - var(--site-context-height));
   background: var(--bg-canvas);
 }
 
@@ -13,7 +13,7 @@
 .side-content {
   position: sticky;
   top: 64px;
-  height: calc(100dvh - 64px);
+  height: calc(100dvh - 64px - var(--site-context-height));
   min-width: 0;
   border-right: 1px solid var(--line);
   background: var(--bg-elevated);

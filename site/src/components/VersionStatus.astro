@@ -1,0 +1,117 @@
+---
+import { siteBuild } from '../lib/site-build-info';
+import { channelVersionNotice, previewNumber } from '../lib/version-notice';
+
+const notice = channelVersionNotice(siteBuild);
+const pr = previewNumber(siteBuild.basePath);
+const commitHref = `https://github.com/Exoridus/ExoJS/commit/${siteBuild.sourceSha}`;
+---
+
+{notice && (
+  <aside class="version-notice" data-tone={notice.tone} role="note" aria-label="Version status">
+    <div>
+      <strong>{notice.title}</strong>
+      <span>{notice.message}</span>
+      {pr && (
+        <Fragment>
+          <a href={commitHref} title={siteBuild.sourceSha}>
+            Commit {siteBuild.sourceSha.slice(0, 12)}
+          </a>
+          <a href={`https://github.com/Exoridus/ExoJS/pull/${pr}`}>View PR</a>
+          <span data-preview-status={siteBuild.basePath} data-preview-commit={siteBuild.sourceSha} aria-live="polite"></span>
+        </Fragment>
+      )}
+    </div>
+    <a href={notice.stableHref}>Open stable</a>
+  </aside>
+)}
+
+<script>
+  const notice = document.querySelector<HTMLElement>('.version-notice');
+  const shell = notice?.closest<HTMLElement>('.app-shell');
+
+  if (notice && shell) {
+    const updateHeight = (): void => {
+      const { marginBlockStart, marginBlockEnd } = getComputedStyle(notice);
+      const height = notice.getBoundingClientRect().height + parseFloat(marginBlockStart) + parseFloat(marginBlockEnd);
+      shell.style.setProperty('--site-context-height', `${height}px`);
+    };
+
+    updateHeight();
+    new ResizeObserver(updateHeight).observe(notice, { box: 'border-box' });
+  }
+
+  const labels = new Map([
+    ['current', 'Up to date'],
+    ['pending', 'Update pending'],
+    ['building', 'Building update'],
+    ['failed', 'Update failed'],
+    ['stale', 'Preview is stale'],
+    ['expiring', 'Preview is expiring'],
+  ]);
+  const status = document.querySelector<HTMLElement>('[data-preview-status]');
+
+  if (status) {
+    const refresh = async (): Promise<void> => {
+      try {
+        const response = await fetch(`${status.dataset.previewStatus}status.json`, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error('Preview status unavailable');
+        }
+        const state = await response.json();
+        status.textContent =
+          state.deployedSha === status.dataset.previewCommit
+            ? (labels.get(state.state) ?? 'Preview status unavailable')
+            : 'A different revision is deployed. Reload to view it.';
+      } catch {
+        status.textContent = 'Preview status unavailable';
+      }
+    };
+
+    void refresh();
+    window.addEventListener('focus', refresh);
+  }
+</script>
+
+<style>
+  .version-notice {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 20px;
+    max-width: 1440px;
+    margin: 12px clamp(12px, 3vw, 40px);
+    padding: 10px 16px;
+    border: 1px solid color-mix(in oklab, #0891b2, var(--color-border) 55%);
+    border-inline-start: 3px solid #0891b2;
+    border-radius: var(--r-4);
+    background: color-mix(in oklab, #0891b2 10%, var(--color-panel));
+    color: var(--color-text);
+    font-size: 0.875rem;
+  }
+
+  .version-notice div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+  }
+
+  .version-notice span {
+    color: var(--color-text-muted);
+  }
+
+  .version-notice a {
+    flex-shrink: 0;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
+  @media (width >= 1520px) {
+    .version-notice {
+      margin-inline: auto;
+      width: calc(100% - 80px);
+    }
+  }
+</style>

@@ -10,7 +10,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 ExoJS gives you three layers of animation control, each suited to a different kind of motion:
 
-1. **Manual frame-loop animation** — you write `update(delta)` logic that mutates transforms or values directly. Covered in [Scenes & lifecycle](/ExoJS/en/guide/runtime/scenes-and-lifecycle/).
+1. **Manual frame-loop animation** — you write `update(delta)` logic that mutates transforms or values directly. Covered in [Scenes & lifecycle](/ExoJS/guide/runtime/scenes-and-lifecycle/).
 2. **Tweens** — automated interpolation of numeric properties over time, with easing, delay, repeat, yoyo, chaining, and lifecycle callbacks. Driven by the application's `TweenSystem` (`app.tweens`).
 3. **Animated sprites** — frame-based sprite animation from named clips (`AnimatedSprite`), optionally sourced from a `Spritesheet`.
 
@@ -22,11 +22,11 @@ The still sprite uses `Sprite(path)`; the animated sprite uses `AnimatedSprite(n
 
 <SourceSnippet source="examples/guides/animation/sprite-animation.ts" region="sprite-animation" language="ts" title="Lazy textures, named clips, mounted canvas, and explicit pause policy" />
 
-Use the workspace `@codexo/exojs-assets` library alongside Core to run this program. Click or tab to the canvas, then press P to pause and resume. `this.animations.add(..., { when: SceneAvailability.Active })` makes playback follow gameplay pause. The pause toggle uses `Always` so the same binding can resume the scene. All nodes and registrations end with the scene. Use [the character recipe](/ExoJS/en/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) when clips follow simulated movement.
+Use the workspace `@codexo/exojs-assets` library alongside Core to run this program. Click or tab to the canvas, then press P to pause and resume. `this.animations.add(..., { when: SceneAvailability.Active })` makes playback follow gameplay pause. The pause toggle uses `Always` so the same binding can resume the scene. All nodes and registrations end with the scene. Use [the character recipe](/ExoJS/guide/physics/character-movement/#idle-walk-and-jump-in-one-scene) when clips follow simulated movement.
 
 ## Tweens
 
-A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. For a scene object, use `this.tweens.create(target, { when: SceneAvailability.Active })`. Gameplay pause withholds time, retention freezes the tween and permanent teardown stops it. The default scene policy also runs during gameplay pause, useful for animating the pause menu. Use `app.tweens` for motion with an application-wide lifetime.
+A [`Tween`](/ExoJS/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. For a scene object, use `this.tweens.create(target, { when: SceneAvailability.Active })`. Gameplay pause withholds time, retention freezes the tween and permanent teardown stops it. The default scene policy also runs during gameplay pause, useful for animating the pause menu. Use `app.tweens` for motion with an application-wide lifetime.
 
 <SourceSnippet
   source="examples/guides/animation/tween-scene.ts"
@@ -128,7 +128,7 @@ The fade mutates the alpha component of the existing tint. Its update callback m
 
 ### Sequencing with TweenSequencer
 
-`chain()` links exactly one tween to exactly one successor — fine for a short relay, but it can't express "run these two tweens together, then move on" or "pause for a beat between steps" without extra bookkeeping. [`TweenSequencer`](/ExoJS/en/api/tween-sequencer/) covers those cases. Create one with `app.tweens.createSequencer()` and build it up with `.then()` and `.wait()`:
+`chain()` links exactly one tween to exactly one successor — fine for a short relay, but it can't express "run these two tweens together, then move on" or "pause for a beat between steps" without extra bookkeeping. [`TweenSequencer`](/ExoJS/api/tween-sequencer/) covers those cases. Create one with `app.tweens.createSequencer()` and build it up with `.then()` and `.wait()`:
 
 ```ts
 import { type Application, Ease, Sprite } from '@codexo/exojs';
@@ -167,7 +167,7 @@ The sequencer also has lifecycle controls of its own, independent of any individ
 
 Reach for `.chain()` when you already have two tween references and just need one to follow the other. Reach for `TweenSequencer` when a step in the sequence involves multiple simultaneous tweens, needs a timed gap, or the sequence itself needs repeat/yoyo/callback control.
 
-Stable v0.20 includes `TweenSequencer` for tween-only stages. On the current development version, a generator script can wait for a tween alongside input or dialogue. Pass the run to `yield* context.waitFor(run)` to observe it. If the script owns the motion, use `yield* context.waitFor(tween.start(), { cancelOnExit: true })` so leaving that wait also cancels the unfinished run. A cancelled run raises `SequenceCancelledError` at the wait. Use the same scene availability policy for the tween and the script so they pause together. See [Cinematics](/ExoJS/en/guide/recipes/cinematics/) for a complete sequence.
+Stable v0.20 includes `TweenSequencer` for tween-only stages. On the current development version, a generator script can wait for a tween alongside input or dialogue. Pass the run to `yield* context.waitFor(run)` to observe it. If the script owns the motion, use `yield* context.waitFor(tween.start(), { cancelOnExit: true })` so leaving that wait also cancels the unfinished run. A cancelled run raises `SequenceCancelledError` at the wait. Use the same scene availability policy for the tween and the script so they pause together. See [Cinematics](/ExoJS/guide/recipes/cinematics/) for a complete sequence.
 
 ### Interruption and replacement
 
@@ -186,7 +186,7 @@ Tween interpolation is purely numeric. Attempting to tween a non-number property
 
 ## Animated sprites
 
-[`AnimatedSprite`](/ExoJS/en/api/animated-sprite/) extends `Sprite` with frame-based animation playback from named clips. Each clip is a sequence of texture-frame rectangles with a playback speed and repeat count.
+[`AnimatedSprite`](/ExoJS/api/animated-sprite/) extends `Sprite` with frame-based animation playback from named clips. Each clip is a sequence of texture-frame rectangles with a playback speed and repeat count.
 
 ### Defining clips
 
@@ -247,7 +247,7 @@ player.addClip('hit', {
 });
 ```
 
-Both arrays are usually populated automatically rather than written by hand: the [Aseprite guide](/ExoJS/en/guide/assets/aseprite/) (`@codexo/exojs-aseprite`) fills `frameDurations` from each tag's per-frame export duration and `frameOffsets` from trimmed `spriteSourceSize` data. Set them yourself when building clips directly from a `Spritesheet` or raw `Rectangle`s and you need the same fidelity.
+Both arrays are usually populated automatically rather than written by hand: the [Aseprite guide](/ExoJS/guide/assets/aseprite/) (`@codexo/exojs-aseprite`) fills `frameDurations` from each tag's per-frame export duration and `frameOffsets` from trimmed `spriteSourceSize` data. Set them yourself when building clips directly from a `Spritesheet` or raw `Rectangle`s and you need the same fidelity.
 
 ### Playback control
 
@@ -858,4 +858,4 @@ The same rig and clip with a rigid cutout skin and a weighted mesh skin.
 
 ## Where to go next
 
-Continue with [Render targets](/ExoJS/en/guide/rendering/render-targets/), which covers off-screen rendering — how to draw into a `RenderTexture` and reuse it as a sprite texture for compositing, caching, or post-processing.
+Continue with [Render targets](/ExoJS/guide/rendering/render-targets/), which covers off-screen rendering — how to draw into a `RenderTexture` and reuse it as a sprite texture for compositing, caching, or post-processing.

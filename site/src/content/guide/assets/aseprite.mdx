@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Aseprite sprite sheets
 
-[Aseprite](https://www.aseprite.org/) is a popular pixel-art and animation editor. The official `@codexo/exojs-aseprite` package loads Aseprite's JSON sheet export through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the JSON, resolving and loading the packed image as a `Texture`, and returning an [`AsepriteSheet`](/ExoJS/en/api/aseprite-sheet/) with a frame `Spritesheet` and one playable clip per Aseprite tag.
+[Aseprite](https://www.aseprite.org/) is a popular pixel-art and animation editor. The official `@codexo/exojs-aseprite` package loads Aseprite's JSON sheet export through the normal [`Loader`](/ExoJS/api/loader/) pipeline — fetching the JSON, resolving and loading the packed image as a `Texture`, and returning an [`AsepriteSheet`](/ExoJS/api/aseprite-sheet/) with a frame `Spritesheet` and one playable clip per Aseprite tag.
 
 > **Note:** `AsepriteSheet` ships as an official ExoJS extension package, separate from the core. Install `@codexo/exojs-aseprite` alongside `@codexo/exojs`:
 > ```sh
@@ -21,7 +21,7 @@ Export your sprite from Aseprite as a JSON sheet (**File → Export Sprite Sheet
 
 Import `AsepriteBinaryAssetType` from `@codexo/exojs-aseprite/binary` and call `await loader.load({ type: AsepriteBinaryAssetType, source: 'sprites/hero.aseprite' })`. The same type accepts `.ase`. It reads the authored file, composites its cels into a sheet-owned atlas at runtime and returns an `AsepriteSheet`. Use `sheet.createAnimatedSprite().play('walk')` with a tag authored in the file. Compressed cels require `DecompressionStream`.
 
-Register `asepriteBinaryImport` from `@codexo/exojs-aseprite/formats` for typed imports. The analyzer reads names without inflating cels. For a project with both formats, use `.aseprite.json` for exports or name `AsepriteAssetType` explicitly for a plain `.json` export. The [Playground example](/ExoJS/en/playground/?version=current&example=tilemap/tiled-map-import) pairs both formats with Tiled maps.
+Register `asepriteBinaryImport` from `@codexo/exojs-aseprite/formats` for typed imports. The analyzer reads names without inflating cels. For a project with both formats, use `.aseprite.json` for exports or name `AsepriteAssetType` explicitly for a plain `.json` export. The [Playground example](/ExoJS/playground/?version=current&example=tilemap/tiled-map-import) pairs both formats with Tiled maps.
 
 ## Loading a sheet
 
@@ -54,7 +54,7 @@ Keep `asepriteExtension` only for id-addressed `{ type: 'asepriteSheet' }` loads
 
 ## Playing tag animations
 
-`AsepriteSheet.createAnimatedSprite()` returns an [`AnimatedSprite`](/ExoJS/en/api/animated-sprite/) with every Aseprite tag pre-defined as a named, playable clip. Call `play(tag)` with a tag name to start it:
+`AsepriteSheet.createAnimatedSprite()` returns an [`AnimatedSprite`](/ExoJS/api/animated-sprite/) with every Aseprite tag pre-defined as a named, playable clip. Call `play(tag)` with a tag name to start it:
 
 <SourceSnippet
   source="examples/guides/aseprite/hero-sheet.ts"
@@ -63,7 +63,7 @@ Keep `asepriteExtension` only for id-addressed `{ type: 'asepriteSheet' }` loads
   title="examples/guides/aseprite/hero-sheet.ts"
 />
 
-Like any `AnimatedSprite`, playback advances on its own once the sprite is in the scene tree — the engine's `AnimationSystem` ticks it every frame. See the [Animation](/ExoJS/en/guide/rendering/animation/) guide for the full clip/playback API.
+Like any `AnimatedSprite`, playback advances on its own once the sprite is in the scene tree — the engine's `AnimationSystem` ticks it every frame. See the [Animation](/ExoJS/guide/rendering/animation/) guide for the full clip/playback API.
 
 The parsed clips are also exposed directly on `sheet.clips` — a read-only `Map` keyed by tag name — so you can inspect what was imported or build a sprite by hand:
 
@@ -75,7 +75,7 @@ sheet.clips.keys();        // iterate tag names
 sheet.spritesheet;         // the underlying Spritesheet (frames keyed by index string)
 ```
 
-To make character playback follow gameplay pause, register the playing sprite with `this.animations.add(this.player, { when: SceneAvailability.Active })` and import `SceneAvailability` from Core. A playing sprite attached to the tree otherwise advances through the application animation system, including while its scene is paused. See [Animation](/ExoJS/en/guide/rendering/animation/) for the timing choices.
+To make character playback follow gameplay pause, register the playing sprite with `this.animations.add(this.player, { when: SceneAvailability.Active })` and import `SceneAvailability` from Core. A playing sprite attached to the tree otherwise advances through the application animation system, including while its scene is paused. See [Animation](/ExoJS/guide/rendering/animation/) for the timing choices.
 
 ## Playback direction (reverse & ping-pong tags)
 
@@ -96,7 +96,7 @@ sheet.clips.get('idle').frames.length; // 4 — plays [0, 1, 2, 1], not the 3 de
 
 ## One-shot playback (repeat)
 
-Aseprite frame tags can also carry a `repeat` field — a numeric string (`"1"`, `"2"`, …) set from the Tag Properties panel — specifying how many full cycles the tag plays before stopping. `AsepriteSheet.parse()` maps it directly onto [`AnimatedSpriteClipDefinition.repeat`](/ExoJS/en/api/animated-sprite/):
+Aseprite frame tags can also carry a `repeat` field — a numeric string (`"1"`, `"2"`, …) set from the Tag Properties panel — specifying how many full cycles the tag plays before stopping. `AsepriteSheet.parse()` maps it directly onto [`AnimatedSpriteClipDefinition.repeat`](/ExoJS/api/animated-sprite/):
 
 - No `repeat` on the tag → the clip's `repeat` is `-1` (loop indefinitely) — the same behaviour as before.
 - `repeat: "1"` → the clip plays exactly once; `AnimatedSprite.onComplete` then fires and playback stops on the last frame instead of looping.
@@ -117,7 +117,7 @@ player.onComplete.add(clip => {
 player.play('attack');
 ```
 
-`AnimatedSprite.repeat` can be read back at any time and overridden per-call via `play(name, { repeat })` — see the [`AnimatedSprite`](/ExoJS/en/api/animated-sprite/) API reference for the full playback surface.
+`AnimatedSprite.repeat` can be read back at any time and overridden per-call via `play(name, { repeat })` — see the [`AnimatedSprite`](/ExoJS/api/animated-sprite/) API reference for the full playback surface.
 
 ## Frame timing
 
@@ -143,7 +143,7 @@ When any frame in a tag is trimmed, `AsepriteSheet.parse()` populates `AnimatedS
 
 When the exported frames provide their original canvas size, each imported tag also carries `sourceSize: { width, height }` in local logical pixels. With this metadata an anchor uses the same authored canvas across tags, and the node keeps its scale as frames change. Source sizes and trim offsets are converted together by the already-loaded texture's resolution. Older exports missing the canvas metadata retain their raw trim offsets and inferred-size behavior, including at higher texture resolutions. Raw editor/slice metadata always retains source-pixel units. The importer's texture dependency is ready before clips are built.
 
-Older or hand-authored clips without `sourceSize` keep the inferred-canvas fallback. Different trimmed tags can then infer different extents and shift a normalized anchor. Add the original canvas size to each clip where known. For old data that cannot supply it, use `setAnchor(0)` followed by an explicit pixel `setOrigin(x, y)` for the authored pivot, or export uniformly untrimmed frames. Do not repeatedly infer gameplay collider geometry from the currently visible trimmed frame. The [animation guide](/ExoJS/en/guide/rendering/animation/#per-frame-timing-and-offsets) describes the optional metadata and compatibility fallback.
+Older or hand-authored clips without `sourceSize` keep the inferred-canvas fallback. Different trimmed tags can then infer different extents and shift a normalized anchor. Add the original canvas size to each clip where known. For old data that cannot supply it, use `setAnchor(0)` followed by an explicit pixel `setOrigin(x, y)` for the authored pivot, or export uniformly untrimmed frames. Do not repeatedly infer gameplay collider geometry from the currently visible trimmed frame. The [animation guide](/ExoJS/guide/rendering/animation/#per-frame-timing-and-offsets) describes the optional metadata and compatibility fallback.
 
 ## Slices
 
@@ -185,5 +185,5 @@ The scope that loads an `AsepriteSheet` owns its claim, and a JSON sheet's depen
 ## Where to look next
 
 - **Package README:** [`@codexo/exojs-aseprite`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/README.md) — install, entry points, and the supported-format matrix.
-- **API reference:** [`AsepriteSheet`](/ExoJS/en/api/aseprite-sheet/) documents `clips`, `slices`, `spritesheet`, and `createAnimatedSprite()`; [`AnimatedSprite`](/ExoJS/en/api/animated-sprite/) documents clip definition (`repeat`, `frameDurations`, `frameOffsets`) and playback; [`Loader`](/ExoJS/en/api/loader/) documents `load(...)` and explicit `{ type, source }` descriptors.
-- **Guides:** [Sprites](/ExoJS/en/guide/rendering/sprites/) and [Loading & resources](/ExoJS/en/guide/assets/loading-and-resources/) cover the rendering and asset model the sheet plugs into.
+- **API reference:** [`AsepriteSheet`](/ExoJS/api/aseprite-sheet/) documents `clips`, `slices`, `spritesheet`, and `createAnimatedSprite()`; [`AnimatedSprite`](/ExoJS/api/animated-sprite/) documents clip definition (`repeat`, `frameDurations`, `frameOffsets`) and playback; [`Loader`](/ExoJS/api/loader/) documents `load(...)` and explicit `{ type, source }` descriptors.
+- **Guides:** [Sprites](/ExoJS/guide/rendering/sprites/) and [Loading & resources](/ExoJS/guide/assets/loading-and-resources/) cover the rendering and asset model the sheet plugs into.

@@ -32,7 +32,7 @@ it('renders examples and the standalone tool together, selecting only runnable e
   const examples = getPlaygroundNavigation();
   const preventNavigation = (event: MouseEvent) => event.preventDefault();
   const previousUrl = location.href;
-  history.replaceState({}, '', '/en/playground/?project=local-project');
+  history.replaceState({}, '', '/playground/?project=local-project');
   document.body.append(host);
   document.addEventListener('click', preventNavigation);
 
@@ -52,11 +52,11 @@ it('renders examples and the standalone tool together, selecting only runnable e
     const links = [...host.querySelectorAll<HTMLAnchorElement>('nav a')];
     expect(links).toHaveLength([...examples.values()].flat().length);
     const assetBrowser = links.find(link => link.textContent === 'Asset Browser')!;
-    expect(assetBrowser.pathname).toBe('/en/tools/asset-browser/');
+    expect(assetBrowser.pathname).toBe('/tools/asset-browser/');
     await act(async () => assetBrowser.click());
     expect(select).not.toHaveBeenCalled();
     const hexagonal = links.find(link => link.hash.includes('tilemap/hexagonal-grid'))!;
-    expect(hexagonal.pathname).toBe('/en/playground/');
+    expect(hexagonal.pathname).toBe('/playground/');
     expect(hexagonal.search).toBe('');
     await act(async () => hexagonal.click());
     expect(select).toHaveBeenCalledExactlyOnceWith('tilemap/hexagonal-grid.js');
@@ -132,7 +132,7 @@ it('preserves category collapse when navigation remounts and opens the category 
     loadError: null,
     selectedVersion: { id: 'current', track: 'stable' },
     onSelectExample: vi.fn(),
-    galleryHref: '/ExoJS/en/playground/',
+    galleryHref: '/ExoJS/playground/',
     onOpenGallery: openGallery,
   };
   document.body.append(host);
@@ -156,7 +156,7 @@ it('preserves category collapse when navigation remounts and opens the category 
     await act(async () => root.render(createElement(Navigation, { ...props, activeExample: sibling })));
     expect(host.querySelector('[aria-current="page"]')?.closest('details')?.open).toBe(true);
     const gallery = [...host.querySelectorAll('a')].find(link => link.textContent === 'Gallery')!;
-    expect(gallery.getAttribute('href')).toBe('/ExoJS/en/playground/');
+    expect(gallery.getAttribute('href')).toBe('/ExoJS/playground/');
     await act(async () => gallery.click());
     expect(openGallery).toHaveBeenCalledOnce();
   } finally {

@@ -499,6 +499,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           dist: 'true'
+          browser: chromium
+          apt: ffmpeg
 
       # main builds Stable at /ExoJS/, next builds Next at /ExoJS/next/ (a pull
       # request builds the channel of the branch it targets); any other ref
@@ -518,6 +520,8 @@ jobs:
           EXOJS_SITE_BASE: ${{ steps.channel.outputs.base }}
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         run: pnpm site:build
+
+      - run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe featured
 
       # The tree must match its own site-build.json, carry this commit, channel
       # and base, contain no links or special files and fit the site budget.
@@ -582,7 +586,9 @@ jobs:
 
       # Each row executes its complete assigned inventory. GPU/page concurrency
       # within a runner stays unchanged; independent rows share only the candidate.
-      - run: ${{ matrix.run }}
+      - env:
+          EXOJS_REQUIRE_GALLERY_CAPTURES: '1'
+        run: ${{ matrix.run }}
 
       - name: Verify fixed-frame capture and encode a sample preview
         if: matrix.id == 'playground-shell'

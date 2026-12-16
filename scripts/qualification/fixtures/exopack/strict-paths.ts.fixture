@@ -1,0 +1,35 @@
+import type { Application, LoadingQueue, LoaderScope, Sound, Texture } from '@codexo/exojs';
+import player from './assets/textures/player.png';
+
+declare const app: Application;
+declare const scope: LoaderScope;
+declare const dynamic: string;
+declare const character: `characters/${string}.png`;
+declare const known: 'textures/player.png' | 'audio/theme.ogg';
+declare const mixed: 'textures/player.png' | 'textures/missing.png';
+
+export const texture: LoadingQueue<Texture> = app.loader.load('textures/player.png');
+export const scoped: LoadingQueue<Texture> = scope.load('textures/player.png');
+export const typedImport: LoadingQueue<Texture> = app.loader.load(player);
+export const union: LoadingQueue<Texture | Sound> = app.loader.load(known);
+export const tuple: LoadingQueue<[Texture, Sound]> = app.loader.load(['textures/player.png', 'audio/theme.ogg']);
+export const group: LoadingQueue<{ player: Texture; theme: Sound }> = scope.load({ player: 'textures/player.png', theme: 'audio/theme.ogg' });
+export const explicitlyDynamic: LoadingQueue<Texture> = app.loader.load({ type: 'texture', source: dynamic });
+export const external: LoadingQueue<Texture> = scope.load({ type: 'texture', source: 'https://example.test/texture.png' });
+
+// @ts-expect-error strict catalogs reject a missing literal even when its suffix is registered
+app.loader.load('textures/missing.png');
+// @ts-expect-error the completion overload must not allow broad strings to bypass strict checking
+app.loader.load(dynamic);
+// @ts-expect-error scoped loading preserves the same strict contract
+scope.load(dynamic);
+// @ts-expect-error unknown template literal paths require an explicit descriptor
+app.loader.load(character);
+// @ts-expect-error a union that contains a missing path is rejected
+app.loader.load(mixed);
+// @ts-expect-error a missing path in a tuple is rejected
+app.loader.load(['textures/player.png', 'audio/missing.ogg']);
+// @ts-expect-error a missing path in a named group is rejected
+scope.load({ good: 'textures/player.png', bad: 'audio/missing.ogg' });
+// @ts-expect-error ordinary URL string paths are not part of this strict project's catalog
+app.loader.load('https://example.test/texture.png');

@@ -51,6 +51,8 @@ export interface AssetFactoryContext<Options = undefined> {
    * factory's first argument, and there is no locator to resolve against.
    */
   readonly source: string;
+  /** Actual stored format suffix, without a dot. The logical source remains unchanged by cooking. */
+  readonly format?: string;
   /** The canonical locator the source data was acquired from. */
   readonly locator: AssetLocator;
   /** The identity of the resource being built. */

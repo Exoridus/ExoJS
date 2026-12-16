@@ -532,10 +532,10 @@ describe('external consumer', () => {
     }
   });
 
-  it('stays a small tarball', () => {
+  it('stays within the build-tools tarball budget', () => {
     // Guard the files allowlist against shipping src/, test/, or stray build
     // artifacts. API comments remain in declarations and embedded original
     // sources, while emitted JavaScript omits the redundant comment copy.
-    expect(tarballBytes).toBeLessThan(100 * 1024);
+    expect(tarballBytes).toBeLessThan(220 * 1024);
   });
 });

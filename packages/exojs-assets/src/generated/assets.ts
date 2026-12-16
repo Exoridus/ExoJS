@@ -6,6 +6,7 @@ export * as effects from './effects.js';
 export * as fonts from './fonts.js';
 export * as models from './models.js';
 export * as music from './music.js';
+export * as packs from './packs.js';
 export * as sounds from './sounds.js';
 export * as textures from './textures.js';
 export * as tilemaps from './tilemaps.js';

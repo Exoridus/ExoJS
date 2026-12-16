@@ -6,13 +6,6 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 import { API_SUBSYSTEM_META, API_SUBSYSTEM_ORDER, compactDescription, FEATURED_SYMBOLS, toApiHref } from '../../lib/api-reference';
 import type { ApiCounts } from '../../lib/api-schema';
 import DocsSidebar from '../DocsSidebar.astro';
-import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
-
-interface Props {
-  locale: 'en' | 'de';
-}
-
-const { locale } = Astro.props;
 
 interface ApiListItem {
   entry: CollectionEntry<'api'>;
@@ -27,7 +20,7 @@ const sortedEntries = [...apiEntries].sort((a, b) => a.data.title.localeCompare(
 
 const items: ApiListItem[] = sortedEntries.map(entry => ({
   entry,
-  href: toApiHref(import.meta.env.BASE_URL, entry.id, locale),
+  href: toApiHref(import.meta.env.BASE_URL, entry.id),
   kind: entry.data.kind.toLowerCase(),
   shortDescription: compactDescription(entry.data.description ?? '', 138),
   counts: entry.data.counts,
@@ -64,7 +57,7 @@ const sidebarGroups = [
         label: `${group.label} (${group.entries.length})`,
       })),
       {
-        href: `${import.meta.env.BASE_URL}${locale}/api/all/`,
+        href: `${import.meta.env.BASE_URL}api/all/`,
         label: 'All symbols A-Z',
       },
     ],
@@ -94,20 +87,19 @@ const sidebarGroups = [
       <h6>Tools</h6>
       <ul>
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/api/all/`}>All symbols A-Z</a>
+          <a href={`${import.meta.env.BASE_URL}api/all/`}>All symbols A-Z</a>
         </li>
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/guide/`}>Read Guide</a>
+          <a href={`${import.meta.env.BASE_URL}guide/`}>Read Guide</a>
         </li>
         <li>
-          <a href={`${import.meta.env.BASE_URL}${locale}/playground/`}>Try Playground</a>
+          <a href={`${import.meta.env.BASE_URL}playground/`}>Try Playground</a>
         </li>
       </ul>
     </div>
   </aside>
 
-  <div class="prose api-prose" data-pagefind-body={locale === 'en' ? true : undefined}>
-    {locale === 'de' && <EnglishFallbackNotice />}
+  <div class="prose api-prose" data-pagefind-body>
     <header class="api-head">
       <div>
         <h1>API reference</h1>
@@ -116,7 +108,7 @@ const sidebarGroups = [
           rather than hiding package boundaries.
         </p>
       </div>
-      <form class="api-search" action={`${import.meta.env.BASE_URL}${locale}/api/all/`} method="get" role="search">
+      <form class="api-search" action={`${import.meta.env.BASE_URL}api/all/`} method="get" role="search">
         <span class="api-search__icon" aria-hidden="true">
           /
         </span>
@@ -126,9 +118,8 @@ const sidebarGroups = [
     </header>
 
     <p>
-      Learn the workflow first in the <a href={`${import.meta.env.BASE_URL}${locale}/guide/`}>Guide</a>, then use this reference to check
-      behavior, units, defaults, and lifetime. Renderer SDK contracts are advanced extension interfaces, not prerequisites for an ordinary
-      scene.
+      Learn the workflow first in the <a href={`${import.meta.env.BASE_URL}guide/`}>Guide</a>, then use this reference to check behavior,
+      units, defaults, and lifetime. Renderer SDK contracts are advanced extension interfaces, not prerequisites for an ordinary scene.
     </p>
 
     <div class="api-counts" aria-label="API totals">
@@ -200,7 +191,7 @@ const sidebarGroups = [
                   </li>
                 ))}
               </ul>
-              <a class="view-all" href={`${import.meta.env.BASE_URL}${locale}/api/all/?subsystem=${group.subsystem}`}>
+              <a class="view-all" href={`${import.meta.env.BASE_URL}api/all/?subsystem=${group.subsystem}`}>
                 View all in {group.label}
               </a>
             </article>
@@ -216,7 +207,7 @@ const sidebarGroups = [
         <span>A-Z</span>
       </div>
       <p>Use the full lookup page for alphabetical browsing and filters.</p>
-      <a class="api-all-link__cta" href={`${import.meta.env.BASE_URL}${locale}/api/all/`}>
+      <a class="api-all-link__cta" href={`${import.meta.env.BASE_URL}api/all/`}>
         Open all symbols A-Z
       </a>
     </section>

@@ -11,7 +11,7 @@
     'code divider tools' 34px / minmax(0, var(--split-percent, 52%)) 10px minmax(0, 1fr);
   gap: 8px 0;
   width: 100%;
-  height: max(480px, calc(100dvh - 124px));
+  height: max(480px, calc(100dvh - 124px - var(--site-context-height)));
   min-width: 0;
   color: var(--fg);
 }

@@ -79,7 +79,7 @@ const open = async (page: Page, slug: string, width: number, height: number): Pr
       .replace(/await (?:app\.start|startExample)\(/, match => `window.__b4 = { app };\n${match}`);
     await route.fulfill({ response, body: source });
   });
-  await page.goto(`${values.host}/en/playground/?version=current&example=${slug}`);
+  await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   const frame = await (async () => {
     await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 30_000 });
 

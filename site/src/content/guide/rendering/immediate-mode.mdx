@@ -8,12 +8,12 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Immediate-mode rendering
 
-Most rendering in ExoJS is _retained_: you build a tree of [`SceneNode`](/ExoJS/en/api/scene-node/) objects — sprites, meshes, containers — and the engine walks it every frame, culls it, batches it, and draws it. The tree is the source of truth, and you mutate it between frames.
+Most rendering in ExoJS is _retained_: you build a tree of [`SceneNode`](/ExoJS/api/scene-node/) objects — sprites, meshes, containers — and the engine walks it every frame, culls it, batches it, and draws it. The tree is the source of truth, and you mutate it between frames.
 
-Immediate-mode rendering is the opposite. You hand a [`Geometry`](/ExoJS/en/api/geometry/) and a world [`Matrix`](/ExoJS/en/api/matrix/) straight to the [`RenderingContext`](/ExoJS/en/api/rendering-context/) inside `Scene.draw`, and it draws right then — no node, no parent, no transform composition. Two methods cover it:
+Immediate-mode rendering is the opposite. You hand a [`Geometry`](/ExoJS/api/geometry/) and a world [`Matrix`](/ExoJS/api/matrix/) straight to the [`RenderingContext`](/ExoJS/api/rendering-context/) inside `Scene.draw`, and it draws right then — no node, no parent, no transform composition. Two methods cover it:
 
-- [`drawGeometry`](/ExoJS/en/api/rendering-context/) — draw **one** geometry with a raw transform. One draw call per call.
-- [`drawBatch`](/ExoJS/en/api/rendering-context/) — draw a [`RenderBatch`](/ExoJS/en/api/render-batch/) of **N** instances of one geometry as a **single** instanced draw call.
+- [`drawGeometry`](/ExoJS/api/rendering-context/) — draw **one** geometry with a raw transform. One draw call per call.
+- [`drawBatch`](/ExoJS/api/rendering-context/) — draw a [`RenderBatch`](/ExoJS/api/render-batch/) of **N** instances of one geometry as a **single** instanced draw call.
 
 ## When to use it
 
@@ -99,11 +99,11 @@ A `Uint32Array` is never narrowed back for you, even when its values would fit. 
   title="examples/guides/immediate-mode/draw-calls.ts"
 />
 
-The optional third argument carries a `tint` ([`Color`](/ExoJS/en/api/color/)) multiplied into the vertex colors, a custom `material` (must target `'mesh'`), and a `view` override. Each `drawGeometry` is flushed immediately, so it lands in call order relative to the surrounding `render` and `drawGeometry` calls — a shape drawn later layers on top. Because it flushes per call, `drawGeometry` is best for a handful of shapes; for many like items, batch them.
+The optional third argument carries a `tint` ([`Color`](/ExoJS/api/color/)) multiplied into the vertex colors, a custom `material` (must target `'mesh'`), and a `view` override. Each `drawGeometry` is flushed immediately, so it lands in call order relative to the surrounding `render` and `drawGeometry` calls — a shape drawn later layers on top. Because it flushes per call, `drawGeometry` is best for a handful of shapes; for many like items, batch them.
 
 ## Drawing many: RenderBatch + drawBatch
 
-A [`RenderBatch`](/ExoJS/en/api/render-batch/) is one geometry plus one material drawn once with N per-instance `(transform, tint)` pairs — the instanced form of the immediate path. It collapses thousands of like items into a single draw call.
+A [`RenderBatch`](/ExoJS/api/render-batch/) is one geometry plus one material drawn once with N per-instance `(transform, tint)` pairs — the instanced form of the immediate path. It collapses thousands of like items into a single draw call.
 
 ```ts
 import { Geometry, RenderBatch } from '@codexo/exojs';
@@ -132,7 +132,7 @@ Each frame, rebuild the instances and submit the batch. `clear` resets the insta
 Two things worth knowing:
 
 - An empty batch (`count === 0`) is a no-op.
-- Geometry of any `usage` works. `'static'` is uploaded once and cached by identity, which is what you want for a shape that never changes. `'dynamic'` or `'stream'` geometry is re-packed and re-uploaded whenever you call [`invalidate`](/ExoJS/en/api/geometry/) on it, so a mesh you rewrite per frame reaches the GPU without rebuilding the batch:
+- Geometry of any `usage` works. `'static'` is uploaded once and cached by identity, which is what you want for a shape that never changes. `'dynamic'` or `'stream'` geometry is re-packed and re-uploaded whenever you call [`invalidate`](/ExoJS/api/geometry/) on it, so a mesh you rewrite per frame reaches the GPU without rebuilding the batch:
 
 <SourceSnippet
   source="examples/guides/immediate-mode/dynamic-geometry.ts"
@@ -145,7 +145,7 @@ Call `batch.destroy()` in `Scene.unload`/`destroy` to release the pooled storage
 
 ## Custom materials and per-instance data
 
-By default a batch renders through the default mesh material, so the only thing that varies per instance is the transform and the tint. Pass a [`MeshMaterial`](/ExoJS/en/api/mesh-material/) instead and you drive every instance with your own shader — and you can feed it your own per-instance values.
+By default a batch renders through the default mesh material, so the only thing that varies per instance is the transform and the tint. Pass a [`MeshMaterial`](/ExoJS/api/mesh-material/) instead and you drive every instance with your own shader — and you can feed it your own per-instance values.
 
 Declare those values as `instanceAttributes` when constructing the batch. The engine interleaves them into one buffer and hands each instance its own slice:
 
@@ -171,7 +171,7 @@ A batch reaches each instance's transform and tint through a buffer the engine s
 
 You should not have to know any of that, and it is not stable: the tint has already moved into a separate row once, to keep the transform row inside two texels. A shader that had copied the old access would have broken silently, as wrong colours rather than as a compile error.
 
-So the engine exports the contract instead. Insert [`INSTANCE_TRANSFORM_GLSL`](/ExoJS/en/api/functions/) after your `#version` directive and position through `exoInstanceClipPosition` — it returns **clip space**, snapping included, because snapping is defined in device pixels and needs the projection and viewport together:
+So the engine exports the contract instead. Insert [`INSTANCE_TRANSFORM_GLSL`](/ExoJS/api/functions/) after your `#version` directive and position through `exoInstanceClipPosition` — it returns **clip space**, snapping included, because snapping is defined in device pixels and needs the projection and viewport together:
 
 <SourceSnippet source="examples/guides/immediate-mode/instance-attributes.ts" region="batch-glsl" language="ts" title="Position each instance and pulse its opacity in GLSL" />
 
@@ -181,10 +181,10 @@ A shader that ignores the contract is **rejected** on the first `drawBatch`, nam
 
 ### Targeting WebGPU too
 
-Give the same `Shader` a `wgsl` body built on [`INSTANCE_TRANSFORM_WGSL`](/ExoJS/en/api/functions/), which exposes the same two helpers. Two differences follow from WGSL itself:
+Give the same `Shader` a `wgsl` body built on [`INSTANCE_TRANSFORM_WGSL`](/ExoJS/api/functions/), which exposes the same two helpers. Two differences follow from WGSL itself:
 
 - It has no global vertex inputs, so your entry point declares them in an input struct and passes `nodeIndex` to the helpers explicitly. The GLSL helpers take it as a parameter too, so both shader bodies read alike.
-- It has no name-based vertex binding, so **declaration order fixes the location**: the Nth declared instance attribute is `@location(7 + N)`, starting from [`FIRST_INSTANCE_ATTRIBUTE_LOCATION`](/ExoJS/en/api/functions/). Locations 0–2 carry the geometry and 6 carries the node index.
+- It has no name-based vertex binding, so **declaration order fixes the location**: the Nth declared instance attribute is `@location(7 + N)`, starting from [`FIRST_INSTANCE_ATTRIBUTE_LOCATION`](/ExoJS/api/functions/). Locations 0–2 carry the geometry and 6 carries the node index.
 
 <SourceSnippet source="examples/guides/immediate-mode/instance-attributes.ts" region="batch-wgsl" language="ts" title="Use the same instance layout and colour in WGSL" />
 
@@ -207,4 +207,4 @@ The example draws procedural gears with one `drawGeometry` call each and a field
 
 ## Where to go next
 
-Immediate mode shares the mesh vertex layout with [Custom mesh shaders](/ExoJS/en/guide/effects/custom-mesh-shaders/) — pass a `MeshMaterial` to `drawGeometry`'s options to drive the immediate path with your own GLSL/WGSL. To measure where the scene graph itself becomes the bottleneck before reaching for immediate mode, see the [Performance](/ExoJS/en/guide/debugging/performance/) chapter and its stress examples.
+Immediate mode shares the mesh vertex layout with [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/) — pass a `MeshMaterial` to `drawGeometry`'s options to drive the immediate path with your own GLSL/WGSL. To measure where the scene graph itself becomes the bottleneck before reaching for immediate mode, see the [Performance](/ExoJS/guide/debugging/performance/) chapter and its stress examples.

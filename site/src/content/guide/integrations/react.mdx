@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # React integration
 
-The official `@codexo/exojs-react` package mounts an ExoJS [`Application`](/ExoJS/en/api/application/) in a React tree. React owns the canvas element and DOM overlays. The binding creates and destroys the application, activates engine [`Scene`](/ExoJS/en/api/scene/) classes from React state, and makes the running app available to descendant components.
+The official `@codexo/exojs-react` package mounts an ExoJS [`Application`](/ExoJS/api/application/) in a React tree. React owns the canvas element and DOM overlays. The binding creates and destroys the application, activates engine [`Scene`](/ExoJS/api/scene/) classes from React state, and makes the running app available to descendant components.
 
 Install it beside Core and your React host. The binding's entry point supplies hooks and components. Pass any engine extensions independently through the application's `extensions` option.
 
@@ -16,7 +16,7 @@ Install it beside Core and your React host. The binding's entry point supplies h
 npm install --save-exact @codexo/exojs@0.20 @codexo/exojs-react@0.20 react@19 react-dom@19
 ```
 
-Core and the binding should use compatible minor versions. The binding supports React 18 and 19. Keep your React host's usual JSX configuration, with `jsx: "react-jsx"` and React as the import source. The `next` scaffolds set `jsxImportSource: "@codexo/exojs"` for [native JSX construction](/ExoJS/en/guide/runtime/jsx-construction/), which constructs engine objects once. React JSX produces React elements for reconciliation and hooks. If your engine build includes native JSX and you use both runtimes, put their components in separate files and select the runtime with separate TypeScript configs or a file-level `@jsxImportSource` pragma.
+Core and the binding should use compatible minor versions. The binding supports React 18 and 19. Keep your React host's usual JSX configuration, with `jsx: "react-jsx"` and React as the import source. The `next` scaffolds set `jsxImportSource: "@codexo/exojs"` for [native JSX construction](/ExoJS/guide/runtime/jsx-construction/), which constructs engine objects once. React JSX produces React elements for reconciliation and hooks. If your engine build includes native JSX and you use both runtimes, put their components in separate files and select the runtime with separate TypeScript configs or a file-level `@jsxImportSource` pragma.
 
 One file uses one automatic JSX transform. It does not infer a runtime from whether a tag is a React component or an ExoJS class. A native file may return nodes to a Scene hosted through the existing React integration without adding another bridge.
 
@@ -155,5 +155,5 @@ React owns the screen selection, error message, and DOM. ExoJS owns the live sco
 ## Where to look next
 
 - The package README covers installation, exports, and the reactivity model. [`@codexo/exojs-react`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-react/README.md)
-- The lifecycle guide explains startup, navigation, transitions, and scene hooks. [Scenes & lifecycle](/ExoJS/en/guide/runtime/scenes-and-lifecycle/)
-- The API reference documents the engine objects the bindings wrap. [`Application`](/ExoJS/en/api/application/) and [`Scene`](/ExoJS/en/api/scene/)
+- The lifecycle guide explains startup, navigation, transitions, and scene hooks. [Scenes & lifecycle](/ExoJS/guide/runtime/scenes-and-lifecycle/)
+- The API reference documents the engine objects the bindings wrap. [`Application`](/ExoJS/api/application/) and [`Scene`](/ExoJS/api/scene/)

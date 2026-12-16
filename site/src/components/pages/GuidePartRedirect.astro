@@ -3,11 +3,10 @@ import { GUIDE_PARTS } from '../../lib/guide-structure';
 import GuideChapterRedirect from './GuideChapterRedirect.astro';
 
 interface Props {
-  locale: 'en' | 'de';
   partSlug: string;
 }
 
-const { locale, partSlug } = Astro.props;
+const { partSlug } = Astro.props;
 const part = GUIDE_PARTS.find(entry => entry.slug === partSlug);
 
 if (!part) {
@@ -21,4 +20,4 @@ if (!firstChapter) {
 }
 ---
 
-<GuideChapterRedirect locale={locale} chapterPath={firstChapter.path} />
+<GuideChapterRedirect chapterPath={firstChapter.path} />

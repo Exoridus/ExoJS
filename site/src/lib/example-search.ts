@@ -70,7 +70,7 @@ const parseCatalog = (value: unknown): SearchExample[] | null => {
 };
 
 /** Search the deployed catalog lazily, without starting the Playground or loading its editor/runtime. */
-export const searchExamples = async (baseUrl: string, locale: 'en' | 'de', query: string): Promise<ExampleSearchHit[] | null> => {
+export const searchExamples = async (baseUrl: string, query: string): Promise<ExampleSearchHit[] | null> => {
   let pending = catalogs.get(baseUrl);
 
   if (!pending) {
@@ -101,7 +101,7 @@ export const searchExamples = async (baseUrl: string, locale: 'en' | 'de', query
     .sort((left, right) => rank(right) - rank(left) || left.title.localeCompare(right.title))
     .slice(0, 12)
     .map(example => ({
-      href: buildGalleryExampleHref(example.path, 'current', locale, baseUrl),
+      href: buildGalleryExampleHref(example.path, 'current', baseUrl),
       title: example.title,
       excerpt: example.description,
       group: example.path === 'debug-layer/asset-browser.js' ? 'Tool' : 'Example',

@@ -31,7 +31,7 @@ it.each(['unknown-version', '0.19.0'])('preserves an unavailable historical dest
   const loadExamples = vi.fn();
   const readRoute = runInNewContext(routeCode, {
     URL,
-    window: { location: { href: `https://example.test/en/playground/#/${version}/getting-started/hello-world` } },
+    window: { location: { href: `https://example.test/playground/#/${version}/getting-started/hello-world` } },
     readUrlState: () => ({ version, example: 'getting-started/hello-world' }),
     isDeployedRuntime: (value: string) => value === 'current',
     writeUrlState,
@@ -45,7 +45,7 @@ it.each(['unknown-version', '0.19.0'])('preserves an unavailable historical dest
 it('resumes browser-owned projects without granting execution consent from their URL', () => {
   const readRoute = runInNewContext(routeCode, {
     URL,
-    window: { location: { href: 'https://example.test/en/playground/?project=saved-project&run=true' } },
+    window: { location: { href: 'https://example.test/playground/?project=saved-project&run=true' } },
     readUrlState: () => ({ version: 'current' }),
     isDeployedRuntime: () => true,
   }) as () => object;

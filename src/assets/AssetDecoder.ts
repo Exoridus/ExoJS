@@ -37,6 +37,8 @@ export type ResourceStore = (asset: CanonicalAsset, resource: unknown) => unknow
 /** A fully constructed replacement whose source has not yet been persisted. @internal */
 export interface AssetCandidate {
   readonly resource: unknown;
+  /** The successfully acquired replacement provider, retained for later reloads. */
+  readonly asset?: CanonicalAsset;
   readonly persistSource?: () => Promise<void>;
   readonly discardSource?: () => void;
 }
@@ -121,7 +123,12 @@ const toRequest = (source: string, options: unknown): AssetRequest<unknown> =>
 const codecContext = (asset: CanonicalAsset, type: AnyAssetType, signal?: AbortSignal, options = asset.options): SourceCodecContext => {
   const maxBytes = type.sourceByteLimit?.(toRequest(asset.source, options));
 
-  return { locator: asset.locator, signal, ...(maxBytes === undefined ? {} : { maxBytes }) };
+  return {
+    locator: asset.locator,
+    signal,
+    ...(asset.format !== undefined && { format: asset.format }),
+    ...(maxBytes === undefined ? {} : { maxBytes }),
+  };
 };
 
 /**
@@ -434,6 +441,7 @@ export class AssetDecoder {
       signal,
       // A direct source has no locator for a factory to resolve references against.
       source: Object.hasOwn(asset, 'directSource') ? '' : asset.source,
+      ...(asset.format !== undefined && { format: asset.format }),
       textureFormats: this._loader.variants.profile.textureFormats,
       locator: asset.locator,
       resourceKey: asset.key,
@@ -461,6 +469,25 @@ export class AssetDecoder {
     }
 
     const context = codecContext(asset, type, signal);
+
+    if (asset.pack !== undefined) {
+      const packKey = asset.packKey;
+
+      if (codec.fromBytes === undefined || packKey === undefined) {
+        throw new Error(`Asset type "${type.id}" cannot read packed content: its source codec does not accept bytes.`);
+      }
+
+      const readBytes = codec.fromBytes.bind(codec);
+
+      return asset.pack.read(packKey, signal === undefined ? undefined : { signal }).then(bytes => {
+        signal?.throwIfAborted();
+        // Existing codecs accept ArrayBuffer. Retain the common owned-buffer
+        // path, while a subview must not disclose neighboring packed assets.
+        const buffer = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : new Uint8Array(bytes).buffer;
+
+        return readBytes(buffer, context);
+      });
+    }
 
     return this._acquire(
       asset.source,
@@ -492,6 +519,12 @@ export class AssetDecoder {
 
     if (codec === undefined) {
       throw new Error(`Asset type "${type.id}" declares no source codec, so "${asset.source}" cannot be reloaded.`);
+    }
+
+    if (asset.pack !== undefined) {
+      // The pack validates and caches its immutable blocks. Refresh must never
+      // consult an unrelated loose-file cache or fall back to its URL.
+      return { source: await this._acquireSource(asset, type, signal) };
     }
 
     const network = this._network();
@@ -626,14 +659,19 @@ export class AssetDecoder {
     let discardSource: (() => void) | undefined;
 
     try {
+      if (refresh) {
+        asset = this._loader._reloadRepresentation(asset);
+      }
+
       // Direct object requests are already decoded input. Never fetch, inspect
       // cache policy or ask a URL-based hook to reinterpret their value.
       const direct = Object.hasOwn(asset, 'directSource');
-      const unacquired = direct
-        ? undefined
-        : (type.unacquiredSource?.(toRequest(asset.source, options), asset.locator.slice(4), this._network()) as
-            | { source: unknown }
-            | undefined);
+      const unacquired =
+        direct || asset.pack !== undefined
+          ? undefined
+          : (type.unacquiredSource?.(toRequest(asset.source, options), asset.locator.slice(4), this._network()) as
+              | { source: unknown }
+              | undefined);
       let source: unknown;
       let persistSource: (() => Promise<void>) | undefined;
 
@@ -660,7 +698,12 @@ export class AssetDecoder {
         }
       }
 
-      return { resource, ...(persistSource !== undefined && { persistSource }), ...(discardSource !== undefined && { discardSource }) };
+      return {
+        resource,
+        ...(refresh && { asset }),
+        ...(persistSource !== undefined && { persistSource }),
+        ...(discardSource !== undefined && { discardSource }),
+      };
     } catch (error: unknown) {
       discardSource?.();
 
@@ -692,6 +735,16 @@ export class AssetDecoder {
 
     this._typeRegistry.markUsed(asset.type);
     const { type } = installed;
+
+    if (asset.pack !== undefined) {
+      if (type.codec?.fromBytes === undefined || asset.packKey === undefined) {
+        throw new Error(`Asset type "${type.id}" cannot read packed content: its source codec does not accept bytes.`);
+      }
+
+      await asset.pack.prefetch([asset.packKey], { ...(signal !== undefined && { signal }), priority: -1 });
+
+      return;
+    }
 
     // Deliberately unwrapped. The "Failed to load X from Y" envelope belongs to
     // construction, and nothing is being built here: an acquisition failure is

@@ -58,20 +58,20 @@ jobs:
     outputs:
       deploy: ${{ steps.select.outputs.deploy }}
     steps:
-      # The publisher's own scripts, from the default branch - never from a
-      # candidate. Dependency-free TypeScript that node strips: no install.
+      # All publisher code comes from the default branch. Versioned Pages
+      # also needs repository history to read the exact release sources.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: ${{ vars.VERSIONED_PAGES_ENABLED == 'true' && '0' || '1' }}
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.nvmrc
-            /scripts/pages/
+          sparse-checkout: ${{ vars.VERSIONED_PAGES_ENABLED != 'true' && fromJSON('"/.nvmrc\n/scripts/pages/"') || '' }}
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
 
       - name: Select both channels
         id: select
@@ -91,11 +91,27 @@ jobs:
           --out "$RUNNER_TEMP/site"
           --channels-out "$RUNNER_TEMP/channels-record"
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'
+        with:
+          run_install: false
+
+      - name: Install the archive reader dependencies
+        if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'
+        run: pnpm --filter @codexo/exojs install --frozen-lockfile --ignore-scripts
+
+      - name: Compose the verified versioned site
+        if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'
+        run: >-
+          node scripts/pages/versioned/compose-deployment.ts
+          "$RUNNER_TEMP/site" "$RUNNER_TEMP/versioned-site" "$RUNNER_TEMP/versioned-inputs"
+          "$RUNNER_TEMP/channels-record/versioned-size.json"
+
       - name: Package for Pages
         if: steps.select.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: ${{ runner.temp }}/site
+          path: ${{ vars.VERSIONED_PAGES_ENABLED == 'true' && format('{0}/versioned-site', runner.temp) || format('{0}/site', runner.temp) }}
           retention-days: 90
 
       - name: Keep the size forecast and budget diagnosis
@@ -103,7 +119,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pages-size-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/channels-record/site-size.json
+          path: |
+            ${{ runner.temp }}/channels-record/site-size.json
+            ${{ runner.temp }}/channels-record/versioned-size.json
           retention-days: 14
           if-no-files-found: warn
 

@@ -101,7 +101,7 @@ const open = async (page: Page, slug: string, width: number, height: number): Pr
       .replace(/await (?:app\.start|startExample)\(/, match => `window.__b5 = { app, samples: [] };\n${match}`);
     await route.fulfill({ response, body });
   });
-  await page.goto(`${values.host}/en/playground/?version=current&example=${slug}`);
+  await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 45000 });
 
   {

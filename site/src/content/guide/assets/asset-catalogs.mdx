@@ -9,9 +9,9 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 A catalog names the resources used by a feature without deciding when they are loaded or how long they stay resident. A loader scope supplies that lifetime. This separation lets two levels share a definition without making either level responsible for the other's cleanup.
 
-Read [Loading and resource lifetimes](/ExoJS/en/guide/assets/loading-and-resources/) first. For one asset, an individual descriptor is sufficient; a catalog becomes useful when a feature has several named inputs.
+Read [Loading and resource lifetimes](/ExoJS/guide/assets/loading-and-resources/) first. For one asset, an individual descriptor is sufficient; a catalog becomes useful when a feature has several named inputs.
 
-A catalog suits named, typed groups that several scenes share. For a single texture, sprite or sound, constructing it from a path (`new Sprite('hero.png')`, or `app.assets.load('hero.png')` to preload) is shorter; see [Migrating to path-based assets](/ExoJS/en/guide/assets/migrating-to-model-b-plus/). Both forms share one resident resource per file.
+A catalog suits named, typed groups that several scenes share. For a single texture, sprite or sound, constructing it from a path (`new Sprite('hero.png')`, or `app.assets.load('hero.png')` to preload) is shorter; see [Migrating to path-based assets](/ExoJS/guide/assets/migrating-to-model-b-plus/). Both forms share one resident resource per file.
 
 ## Declare once, acquire through an owner
 
@@ -35,7 +35,7 @@ A failed catalog load rejects its queue. Individual leaves retain their own stat
 
 <SourceSnippet source="examples/guides/loading-and-resources/catalogs.ts" region="catalog-composition" language="ts" title="Share a catalog, then derive a deliberate variant" />
 
-`compose` combines catalogs and preserves their shared leaves. `extend` derives a catalog with explicitly redeclared or additional keys instead of mutating its base. Use descriptive keys and avoid accidental collisions when composing independent features; consult the [`Assets` contract](/ExoJS/en/api/assets/) for collision handling.
+`compose` combines catalogs and preserves their shared leaves. `extend` derives a catalog with explicitly redeclared or additional keys instead of mutating its base. Use descriptive keys and avoid accidental collisions when composing independent features; consult the [`Assets` contract](/ExoJS/api/assets/) for collision handling.
 
 A catalog is not a global asset lifetime. Loading the same composed definition through two scopes creates two owners of the shared payload. Destroying one scope does not invalidate the other owner's claim. Once no owner keeps an asset resident, keeping a catalog object in a module is not a promise that its payload remains ready forever.
 
@@ -51,4 +51,4 @@ Place a small shared catalog beside the code that consumes it, then compose it i
 
 Streamed music, video, browser fonts, and other types without placeholder leaves are normally loaded with explicit awaited descriptors. Do not assume that an arbitrary resource can participate in every catalog or `get()` form just because it has an asset type.
 
-Continue with [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/) for independently unloadable content, or the [`Assets`](/ExoJS/en/api/assets/), [`LoaderScope`](/ExoJS/en/api/loader-scope/), and [`AssetRef`](/ExoJS/en/api/asset-ref/) references for exact contracts.
+Continue with [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) for independently unloadable content, or the [`Assets`](/ExoJS/api/assets/), [`LoaderScope`](/ExoJS/api/loader-scope/), and [`AssetRef`](/ExoJS/api/asset-ref/) references for exact contracts.

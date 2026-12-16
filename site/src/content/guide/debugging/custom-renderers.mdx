@@ -19,7 +19,7 @@ Start by deciding what is missing: geometry, a shader, a post-process, a place i
 | A reusable renderer for a new drawable class | An SDK renderer contributed through a renderer binding. |
 | GPU work none of those paths can express | Backend-specific resources with explicit lifetime and recovery. |
 
-Read [Custom mesh shaders](/ExoJS/en/guide/effects/custom-mesh-shaders/) before implementing a renderer merely to change a material. Read [Post-processing](/ExoJS/en/guide/effects/post-processing/) before managing offscreen targets merely to apply a filter.
+Read [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/) before implementing a renderer merely to change a material. Read [Post-processing](/ExoJS/guide/effects/post-processing/) before managing offscreen targets merely to apply a filter.
 
 ## Insert drawing into a pipeline
 
@@ -45,7 +45,7 @@ Use `@codexo/exojs/renderer-sdk` for the abstract renderer bases and binding hel
 
 A renderer connects to a backend, records compatible drawables, flushes recorded work, and disconnects to release GPU resources. The registry resolves one renderer per drawable constructor and can follow the prototype chain. Contribute a new drawable type or branch inside its renderer; do not assume that registering a second renderer for the same constructor silently replaces the first.
 
-Package a binding in an application-selected extension as described in [Authoring extensions](/ExoJS/en/guide/debugging/authoring-extensions/). Importing the package should not mutate global registration.
+Package a binding in an application-selected extension as described in [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/). Importing the package should not mutate global registration.
 
 ## Own raw resources deliberately
 
@@ -53,10 +53,10 @@ Raw WebGPU or WebGL2 work bypasses some high-level guarantees. A separate comman
 
 Recreate resources after backend loss, invalidate cached handles, and release everything on disconnect. Avoid retaining an application's lazily created pass coordinator across device recovery. Provide a supported alternative or a clear capability requirement when the custom path works on only one backend.
 
-The [custom triangle example](/ExoJS/en/playground/?example=custom-renderers/custom-triangle-renderer&version=current) demonstrates how a WebGPU command draws into the engine's current attachment and waits for the engine's pending work to be submitted in order.
+The [custom triangle example](/ExoJS/playground/?example=custom-renderers/custom-triangle-renderer&version=current) demonstrates how a WebGPU command draws into the engine's current attachment and waits for the engine's pending work to be submitted in order.
 
 ## Validate in a composed scene
 
 A renderer that works alone may fail after another renderer, under a mask, inside a retained group, on the second frame, or after device loss. Test empty flushes, repeated connection and teardown, resource growth, interleaving, and the capabilities it claims to support.
 
-[The renderer SDK contract](/ExoJS/en/guide/debugging/renderer-sdk-contract/) explains retained recording, generation changes, borrowed storage, and pass coordination. Opt into advanced reuse only when the renderer can honor those contracts; a correct conservative path is preferable to replaying stale GPU state.
+[The renderer SDK contract](/ExoJS/guide/debugging/renderer-sdk-contract/) explains retained recording, generation changes, borrowed storage, and pass coordination. Opt into advanced reuse only when the renderer can honor those contracts; a correct conservative path is preferable to replaying stale GPU state.

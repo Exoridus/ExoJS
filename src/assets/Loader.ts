@@ -6,6 +6,7 @@ import { AssetManifest, type AssetManifestOptions, type ManifestPack } from '#as
 import type { ContainerBlockStore } from '#assets/container/containerBlockStore';
 import { verifyPackBytes, verifyPackLength } from '#assets/container/containerIntegrity';
 import { ContainerReader } from '#assets/container/ContainerReader';
+import type { AssetPack } from '#assets/pack/AssetPack';
 import type { Connectivity } from '#core/Connectivity';
 import { Signal } from '#core/Signal';
 import { Texture } from '#rendering/texture/Texture';
@@ -41,10 +42,21 @@ import {
   externalLoad,
   type LoadedAssets,
   loadGroupEntries,
+  type ProjectAssetMap,
+  type ProjectAssetPath,
   type ValidatedAssetLoadInput,
 } from './assetLoadGroup';
 import { type AssetQueueItem, createAssetLoadingQueue } from './assetLoadingQueue';
 import { _readMeta, type CatalogResourceLeaf, type CatalogValueLeaf } from './assetMeta';
+import {
+  type AssetPackMountState,
+  createAssetPackMountState,
+  destroyAssetPackMounts,
+  mountAssetPack,
+  type MountAssetPackOptions,
+  reloadAssetPackRepresentation,
+  unmountAssetPack,
+} from './assetPackMounts';
 import type { AssetRef } from './AssetRef';
 import type { AssetReloadOptions } from './AssetReload';
 import type { AssetReferenceLookup } from './AssetRequestLog';
@@ -56,18 +68,13 @@ import {
   type ClaimParticipation,
 } from './AssetResidency';
 import { type Assets, AssetsImpl, type InferAssetsProperties } from './Assets';
+import { cacheAssetSource, type CacheAssetSourceOptions } from './assetSourceCache';
+import { bareAssetPathOptions, canonicalizeAssetRequest, resolveAssetPath } from './assetSourceRequest';
 import type { AnyAssetType, AssetLeaf } from './AssetType';
 import { AssetTypeRegistry, type InstalledAssetType } from './AssetTypeRegistry';
 import { AssetVariantSet } from './AssetVariantSet';
-import {
-  type AssetLocator,
-  type CanonicalAsset,
-  canonicalizeSource,
-  type ResourceKey,
-  resourceKey,
-  type SourceKey,
-  sourceKey,
-} from './canonicalKey';
+import type { AssetLocator, CanonicalAsset, ResourceKey, SourceKey } from './canonicalKey';
+import { resourceKey, sourceKey } from './canonicalKey';
 import { createLeaf } from './catalogLeaf';
 import { LoadBatch } from './LoadBatch';
 import { LoaderScope, type LoaderScopeOptions } from './LoaderScope';
@@ -86,6 +93,8 @@ export interface AssetIdentity {
   /** The canonical locator both are derived from. */
   readonly locator: AssetLocator;
 }
+
+export type { CacheAssetSourceOptions, MountAssetPackOptions };
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -279,6 +288,7 @@ export class Loader {
   private readonly _directIds = new WeakMap<object, number>();
   private readonly _directSymbolIds = new Map<symbol, number>();
   private _nextDirectId = 0;
+  private _packMounts?: AssetPackMountState;
 
   /**
    * Resolve a bare path once for both `get()` and `load()`: normalize it to the
@@ -290,34 +300,16 @@ export class Loader {
    * returned handle plus {@link onError}; `load()` rejects and also dispatches
    * {@link onError}.
    */
-  private _resolveBarePath(input: string): { type: AssetTypeName; source: string; ctor: AssetConstructor } {
-    // Variant selection runs ahead of the type lookup, so the type follows the
-    // file this device actually gets. A rule may legitimately swap a `.png` for a
-    // `.ktx2`, and inferring the type from the name the caller wrote would then
-    // hand compressed-container bytes to the image decoder.
-    const source = this.variants.resolve(input);
-    const named = source === input ? `"${input}"` : `"${source}" (selected as a variant of "${input}")`;
-    const type = this._typeRegistry._resolveTypeForPath(source);
-
-    if (type === undefined) {
-      throw new Error(
-        `Loader: no installed asset type claims any extension of ${named}. Install a type that does, map the suffix with ` +
-          `loader.registerType(extension, type), or name the type with a descriptor: { type, source: "${source}" }.`,
-      );
-    }
-
-    const ctor = this._typeRegistry.resolveTypeName(type);
-
-    if (ctor === undefined) {
-      throw new Error(`Loader: no asset type "${type}" is installed on this application (inferred from ${named}).`);
-    }
-
-    return { type, source, ctor };
+  private _resolveBarePath(
+    input: string,
+    basePath = this._decoder.basePath,
+  ): { type: AssetTypeName; source: string; ctor: AssetConstructor } {
+    return resolveAssetPath(this._typeRegistry, this.variants, this._packMounts, input, basePath);
   }
 
   /** Options a bare path implies for its type - shared by `load` and `peek` so both key identically. */
-  private _barePathOptions(type: AssetTypeName, source: string): unknown {
-    return type === 'font' ? { family: (source.split('/').pop()?.split(/[?#]/)[0] ?? '').replace(/\.[^.]+$/, '') } : undefined;
+  private _barePathOptions(type: AssetTypeName, source: string, basePath = this._decoder.basePath): unknown {
+    return bareAssetPathOptions(this._packMounts, type, source, basePath);
   }
 
   /**
@@ -331,37 +323,12 @@ export class Loader {
    * @internal
    */
   public _canonicalize(type: AssetConstructor, source: string, options?: unknown, basePath = this._decoder.basePath): CanonicalAsset {
-    // Variant selection happens here, ahead of the locator, so identity is keyed
-    // on the file this device actually fetches. Resolving it any later would let
-    // two devices share one cache entry whose contents depend on which of them
-    // filled it, and would leave a reference the asset itself carries resolving
-    // against a path that was never loaded.
-    const variant = this.variants._resolveCandidate(source);
-    const selected = variant?.source ?? source;
-    const locator = canonicalizeSource(basePath, selected);
-    // The resource discriminator is deliberately absent from the source key: two
-    // resources that differ only in how one download is interpreted must resolve
-    // to one acquisition, or the same bytes would be fetched once per
-    // interpretation. The reverse containment is structural - the resource key is
-    // built ON the source key - so distinct source data can never share a
-    // resident resource even if a type forgets to repeat the distinction.
-    const acquired = sourceKey(locator, this._typeRegistry._sourceDiscriminator(type, selected, options));
+    return canonicalizeAssetRequest(this._typeRegistry, this.variants, this._packMounts, type, source, options, basePath);
+  }
 
-    return {
-      key: resourceKey(
-        this._typeRegistry._typeIdentity(type),
-        acquired,
-        this._typeRegistry._identityDiscriminator(type, selected, options),
-      ),
-      sourceKey: acquired,
-      locator,
-      type,
-      source: selected,
-      basePath,
-      requested: source,
-      ...(variant?.resolution !== undefined && { variantResolution: variant.resolution }),
-      ...(options !== undefined && { options }),
-    };
+  /** Select the current explicitly mounted representation for a resident asset's reload. @internal */
+  public _reloadRepresentation(asset: CanonicalAsset): CanonicalAsset {
+    return reloadAssetPackRepresentation(this._packMounts, asset);
   }
 
   /** The loader-local number identifying a direct source or source-free descriptor by reference. */
@@ -520,6 +487,9 @@ export class Loader {
    * blob here, while a plain `load()` of that same descriptor keeps streaming
    * for as long as the network is available. A type built entirely from other
    * assets has no source of its own to acquire, and rejects saying so.
+   * Mounted packs warm their verified storage blocks without assembling the
+   * complete asset. `dependencies: true` follows embedded dependency metadata
+   * across mounted packs with bounded concurrency, without creating claims.
    *
    * @example
    * ```ts
@@ -529,7 +499,7 @@ export class Loader {
    */
   public cacheSource<const D extends LocatorAssetDescriptor>(
     descriptor: D & ValidatedAssetDescriptor<D>,
-    options?: { readonly signal?: AbortSignal },
+    options?: CacheAssetSourceOptions,
   ): Promise<void> {
     const resolved = this._requireDescriptor(descriptor, 'cacheSource()');
 
@@ -537,10 +507,13 @@ export class Loader {
       throw new TypeError('Loader: cacheSource() acquires a locator, so the descriptor needs a string source.');
     }
 
-    return this._decoder._acquireOnly(
+    return cacheAssetSource(
+      this._decoder,
+      this._typeRegistry,
+      this.variants,
+      this._packMounts,
       this._canonicalize(resolved.installed.token, resolved.source, resolved.options),
-      resolved.options,
-      options?.signal,
+      options,
     );
   }
 
@@ -734,6 +707,42 @@ export class Loader {
     this._typeRegistry.registerType(extension, type);
 
     return this;
+  }
+
+  /**
+   * Open and authenticate a pack, then make its logical assets available to
+   * ordinary `load` and `get` calls. Mounting reads no asset payloads and makes
+   * no ownership claims. Keys resolve against the base path captured by this
+   * call; the pack's own source URL is independent of that base path.
+   *
+   * Duplicate keys reject the complete mount unless `collision: 'replace'` is
+   * explicit. Replacement affects future acquisitions; existing owners keep
+   * their resource until release or explicit reload. Concurrent mounts register
+   * in invocation order, and mounting the same pack twice is idempotent.
+   *
+   * The loader borrows the pack. Unmounting or destroying the loader does not
+   * close it: call `await pack.close()` when every borrower is finished. A
+   * failed packed acquisition never falls back to an unprotected loose URL.
+   */
+  public mount(pack: AssetPack, options: MountAssetPackOptions = {}): Promise<void> {
+    if (this._destroyed) {
+      return Promise.reject(new DOMException('The loader has been destroyed.', 'AbortError'));
+    }
+
+    return mountAssetPack((this._packMounts ??= createAssetPackMountState()), pack, this.basePath, options);
+  }
+
+  /**
+   * Stop resolving new requests through this pack, restoring any earlier
+   * explicitly replaced provider. Already canonicalized acquisitions continue,
+   * and owned resources stay alive through their ordinary scopes. The borrowed
+   * pack remains open for other loaders or direct reads.
+   *
+   * Returns whether a registered or pending mount was removed. Cancelling a
+   * pending mount prevents its later registration and rejects its mount promise.
+   */
+  public unmount(pack: AssetPack): boolean {
+    return unmountAssetPack(this._packMounts, pack);
   }
 
   /**
@@ -989,6 +998,7 @@ export class Loader {
    * ```
    */
   public load<M extends Record<string, CatalogEntry>>(assets: Assets<M>, options?: LoadOptions): LoadingQueue<InferLoadedMap<M>>;
+  public load<const Path extends ProjectAssetPath>(path: Path, options?: LoadOptions): LoadingQueue<ProjectAssetMap[Path]>;
   public load<const Input extends AssetLoadInput>(
     input: Input & ValidatedAssetLoadInput<Input>,
     options?: LoadOptions,
@@ -1149,7 +1159,6 @@ export class Loader {
     }
 
     const assetType = resolved.installed.type;
-    const { options } = resolved;
     const parse = this._descriptorParse(resolved);
 
     if (background) {
@@ -1163,7 +1172,8 @@ export class Loader {
         );
       }
 
-      const leafOptions = parse === undefined ? options : { ...options, parse };
+      const defaults = this._canonicalizeDescriptor(resolved, descriptor, basePath).options;
+      const leafOptions = parse === undefined ? defaults : { ...(defaults as object | undefined), parse };
 
       return {
         alias,
@@ -1180,7 +1190,7 @@ export class Loader {
       key: batchKey,
       src: label,
       canonical,
-      options,
+      options: canonical.options,
       ...(parse !== undefined && { parse }),
     };
   }
@@ -1215,8 +1225,8 @@ export class Loader {
       throw new TypeError(`The asset at "${key}" must be a path, an asset handle or an asset descriptor ({ type, source, ...options }).`);
     }
 
-    const resolved = this._resolveBarePath(entry);
-    const options = this._barePathOptions(resolved.type, resolved.source);
+    const resolved = this._resolveBarePath(entry, basePath);
+    const options = this._barePathOptions(resolved.type, resolved.source, basePath);
 
     if (background) {
       const leaf = this._typeRegistry.leafFor(resolved.type);
@@ -1227,7 +1237,9 @@ export class Loader {
         );
       }
 
-      return { alias, key: batchKey(entry), src: entry, leaf: createLeaf(leaf, resolved.type, entry, options) };
+      const defaults = this._canonicalize(resolved.ctor, entry, options, basePath).options;
+
+      return { alias, key: batchKey(entry), src: entry, leaf: createLeaf(leaf, resolved.type, entry, defaults) };
     }
 
     // Canonicalized from the logical path, not the variant selected for it: the
@@ -1409,11 +1421,12 @@ export class Loader {
       }
 
       const parse = this._descriptorParse(resolved);
+      const defaults = this._canonicalizeDescriptor(resolved, descriptor, claimer._sourceBasePath).options;
       const leaf = createLeaf(
         assetType.leaf as AssetLeaf<unknown>,
         assetType.id,
         resolved.source,
-        parse === undefined ? resolved.options : { ...resolved.options, parse },
+        parse === undefined ? defaults : { ...(defaults as object | undefined), parse },
       );
       this._adopt(leaf, claimer);
 
@@ -1439,7 +1452,7 @@ export class Loader {
     // AssetRef. (This is deliberately NOT routed through `createLeaf` like the
     // descriptor branch above - a bare path is instance-deduped by
     // source, and `createLeaf` mints a fresh leaf per call.)
-    const { type, source: path, ctor } = this._resolveBarePath(input);
+    const { type, source: path, ctor } = this._resolveBarePath(input, claimer._sourceBasePath);
 
     const adapter = this._typeRegistry.getSeamlessAdapter(ctor);
     const canonical = this._canonicalize(ctor, input, options, claimer._sourceBasePath);
@@ -1598,9 +1611,12 @@ export class Loader {
    */
   public _releaseFrom(claimer: LoaderScope, handleOrType: unknown): void {
     if (typeof handleOrType === 'string') {
-      const { type, source: selected, ctor } = this._resolveBarePath(handleOrType);
+      const { type, source: selected, ctor } = this._resolveBarePath(handleOrType, claimer._sourceBasePath);
 
-      this._release(this._canonicalize(ctor, handleOrType, this._barePathOptions(type, selected)).key, claimer);
+      this._release(
+        this._canonicalize(ctor, handleOrType, this._barePathOptions(type, selected, claimer._sourceBasePath), claimer._sourceBasePath).key,
+        claimer,
+      );
 
       return;
     }
@@ -2000,6 +2016,8 @@ export class Loader {
     // this._decoder.destroy()). Pending handles still need their registered adapters
     // while residency settles them, before factory teardown clears the registry.
     const errors: unknown[] = [];
+
+    destroyAssetPackMounts(this._packMounts);
 
     for (const stage of [this._residency, this._liveLoadScope, this._appScope, this._decoder, this._typeRegistry]) {
       try {

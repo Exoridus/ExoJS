@@ -22,6 +22,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import { transpileNative } from '@codexo/exojs-config/typescript/transpile';
 
+import { readSiteBuildManifest } from '../pages/site-manifest.ts';
 import type { CommandRunner } from './command-runner.ts';
 import { isEngineExtension, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import { type ReleaseManifest, renderChecksums, serializeManifest, sha256File } from './manifest.ts';
@@ -139,19 +140,11 @@ export const scanForbiddenContent = (treeDir: string): ForbiddenHit[] => {
  * that prefix while the directory itself is flat - opening the files directly
  * yields a page whose every asset 404s. `file://` is no alternative either: the
  * playground loads ES modules and an import map, which browsers refuse to fetch
- * from that scheme. The base path is read back out of the built entry page so
- * the server always matches the artifact it ships with.
+ * from that scheme. The build manifest records the base for the shipped site.
  */
 export const writeSiteServer = (siteDir: string): void => {
-  const indexHtml = readFileSync(join(siteDir, 'index.html'), 'utf8');
-  const baseMatch = /const baseUrl = "([^"]*)"/.exec(indexHtml);
-
-  if (!baseMatch) {
-    throw new Error('[full-zip] Could not read the site base path from the built index.html.');
-  }
-
   // Stored without the trailing slash so the server can join paths uniformly.
-  const base = baseMatch[1]!.replace(/\/$/, '');
+  const base = readSiteBuildManifest(siteDir).basePath.replace(/\/$/, '');
   const template = readFileSync(resolve(import.meta.dirname, 'site-server-template.ts'), 'utf8');
 
   // Transpiled rather than copied: the template is TypeScript so it is linted

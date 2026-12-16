@@ -26,7 +26,6 @@ export interface GalleryProps {
   selectedVersion: VersionInfo | null;
   loaded: boolean;
   loadError: string | null;
-  locale?: 'en' | 'de';
   baseUrl: string;
   projects?: readonly ProjectSummary[];
   recentExamples?: readonly GalleryRecentExample[];
@@ -70,7 +69,6 @@ export const PlaygroundGallery = ({
   selectedVersion,
   loaded,
   loadError,
-  locale = 'en',
   baseUrl,
   projects = EMPTY_PROJECTS,
   recentExamples = EMPTY_RECENTS,
@@ -177,7 +175,7 @@ export const PlaygroundGallery = ({
             {visibleProjects.map(project => (
               <li key={project.id} className={css(styles, 'project')}>
                 <a
-                  href={`${baseUrl}${locale}/playground/?project=${encodeURIComponent(project.id)}`}
+                  href={`${baseUrl}playground/?project=${encodeURIComponent(project.id)}`}
                   onClick={event => {
                     if (plainClick(event)) {
                       event.preventDefault();
@@ -192,7 +190,7 @@ export const PlaygroundGallery = ({
                   <span className={css(styles, 'project-meta')}>
                     {project.engine.versionId === 'current' ? 'Current' : `v${project.engine.versionId}`} · Edited{' '}
                     <time dateTime={new Date(project.updatedAt).toISOString()}>
-                      {new Date(project.updatedAt).toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
+                      {new Date(project.updatedAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
                     </time>
                   </span>
                 </a>
@@ -328,7 +326,7 @@ export const PlaygroundGallery = ({
               return (
                 <a
                   key={`${versionId}:${example.path}`}
-                  href={buildGalleryExampleHref(example.path, versionId, locale, baseUrl)}
+                  href={buildGalleryExampleHref(example.path, versionId, baseUrl)}
                   className={css(styles, 'card')}
                   data-gallery-example={example.path}
                   {...bindPreview(example.path)}

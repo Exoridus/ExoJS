@@ -80,7 +80,7 @@ const canvasGeometry = (page: Page) =>
 
 /** Real presentation changes retain one iframe, canvas owner and application. */
 export const runPresentationChecks = async (browser: Browser, baseUrl: string, check: Check, shots?: string): Promise<void> => {
-  const exampleUrl = `${baseUrl}en/playground/#/current/getting-started/hello-world`;
+  const exampleUrl = `${baseUrl}playground/#/current/getting-started/hello-world`;
 
   for (const theme of ['light', 'dark']) {
     await check(`experience: default desktop workspace and compact navigation in ${theme}`, async () => {

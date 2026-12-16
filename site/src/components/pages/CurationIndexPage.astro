@@ -2,22 +2,16 @@
 import Layout from '../../layouts/Layout.astro';
 import { CURATED_SECTIONS, getCuratedExamples } from '../../lib/curation-catalog';
 import { buildPlaygroundLaunchHref } from '../../lib/playground-nav';
-import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
 
-interface Props {
-  locale: 'en' | 'de';
-}
-const { locale } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const targets = getCuratedExamples();
-const run = (path: string) => buildPlaygroundLaunchHref(path, locale, base);
+const run = (path: string) => buildPlaygroundLaunchHref(path, base);
 ---
 
 <Layout title="Learning path - ExoJS">
   <div class="curation-index">
-    {locale === 'de' && <EnglishFallbackNotice />}
     <nav aria-label="Playground resources">
-      <a href={`${base + locale}/playground/`}>Playground</a>
+      <a href={`${base}playground/`}>Playground</a>
     </nav>
     <h1>Learning path</h1>
     <p>Follow a focused path through scenes, interaction, rendering, sound and worlds.</p>

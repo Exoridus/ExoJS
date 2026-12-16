@@ -25,7 +25,6 @@ import { ToastStack } from './ToastStack';
 
 export interface ExampleBrowserProps {
   baseUrl: string;
-  locale?: 'en' | 'de';
   projectId?: string;
   externalNotice?: string | null;
   runOnMount?: boolean;
@@ -39,7 +38,6 @@ const NAVIGATION_KEY = channelStorageKey('playground-navigation');
 
 export const ExampleBrowser = ({
   baseUrl,
-  locale = 'en',
   projectId,
   externalNotice,
   runOnMount,
@@ -61,7 +59,7 @@ export const ExampleBrowser = ({
   const [navigationOpener, setNavigationOpener] = useState<HTMLElement | null>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement | null>(null);
   const current = getVersionById('current');
-  const galleryHref = `${baseUrl}${locale}/playground/`;
+  const galleryHref = `${baseUrl}playground/`;
 
   const synchronize = useCallback((): void => {
     setExamples(getNestedExamples('current'));
@@ -194,7 +192,6 @@ export const ExampleBrowser = ({
       galleryHref={galleryHref}
       onOpenGallery={onBackToGallery}
       focusSearchRequest={focusRequest}
-      locale={locale}
       examples={examples}
       activeExample={activeExample}
       selectedVersion={current}

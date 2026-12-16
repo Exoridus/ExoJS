@@ -36,6 +36,7 @@
       "@codexo/exojs-aseprite/formats": ["../../exojs-aseprite/src/formats.ts"],
       "@codexo/exojs-ldtk/formats": ["../../exojs-ldtk/src/formats.ts"],
       "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"],
+      "@codexo/exojs/exopack": ["../../../src/exopack.ts"],
       "@codexo/exojs/spatial/gpu": ["../../exojs-spatial/src/gpu.ts"],
       "@codexo/exojs/spatial/gltf": ["../../exojs-spatial/src/gltf/index.ts"],
       "@codexo/exojs/spatial/pbr": ["../../exojs-spatial/src/pbr/index.ts"],

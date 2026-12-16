@@ -1,3 +1,5 @@
+import type { AssetsConfig } from './assetConfig.js';
+import { nativeAssetImports } from './assetDiscovery.js';
 import { type AssetImportPlugin, assetImportPlugin, type AssetImportPluginOptions } from './assetImports/assetImportPlugin.js';
 import type { AssetImportFormat } from './assetImports/contract.js';
 import { createDecoratorPlugin, type DecoratorPlugin } from './decoratorPlugin.js';
@@ -34,6 +36,10 @@ export interface ExojsPluginOptions {
   assetRoot?: string;
   /** Whether asset declarations are written (default), checked, or left alone. */
   assetDeclarations?: AssetImportPluginOptions['declarations'];
+  /** Canonical multi-root asset settings. Enables native texture/audio descriptors and project path generation. */
+  assets?: AssetsConfig;
+  /** Development URL prefix for configured logical roots, default `/`; set Loader.basePath to the same prefix. */
+  assetBasePath?: string;
 }
 
 /** A plugin {@link exojs} returns. */
@@ -59,22 +65,35 @@ export type ExojsPlugin = SourcePlugin | AssetImportPlugin | DecoratorPlugin;
  * bundler, so `?raw` and `?url` behave as they would without this preset.
  * Configured asset formats import as typed descriptors.
  */
-export function exojs(options?: ExojsPluginOptions & { readonly assetTypes?: readonly [] }): Array<SourcePlugin | DecoratorPlugin>;
+export function exojs(
+  options?: ExojsPluginOptions & { readonly assetTypes?: readonly []; readonly assets?: never },
+): Array<SourcePlugin | DecoratorPlugin>;
 export function exojs(options: ExojsPluginOptions): ExojsPlugin[];
 
-export function exojs({ minify = false, assetTypes = [], assetRoot, assetDeclarations }: ExojsPluginOptions = {}): ExojsPlugin[] {
+export function exojs({
+  minify = false,
+  assetTypes,
+  assetRoot,
+  assetDeclarations,
+  assets,
+  assetBasePath,
+}: ExojsPluginOptions = {}): ExojsPlugin[] {
+  const formats = assetTypes ?? (assets === undefined ? [] : nativeAssetImports);
+
   return [
     createDecoratorPlugin(),
     createShaderPlugin({ minify }),
     createWorkletPlugin({ minify }),
     createWorkerPlugin({ minify }),
-    ...(assetTypes.length === 0
+    ...(formats.length === 0
       ? []
       : [
           assetImportPlugin({
-            formats: assetTypes,
+            formats,
             ...(assetRoot === undefined ? {} : { root: assetRoot }),
             ...(assetDeclarations === undefined ? {} : { declarations: assetDeclarations }),
+            ...(assets === undefined ? {} : { assets }),
+            ...(assetBasePath === undefined ? {} : { basePath: assetBasePath }),
           }),
         ]),
   ];

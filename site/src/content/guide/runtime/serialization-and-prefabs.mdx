@@ -14,7 +14,7 @@ Use it for level/scene layouts, reusable prefabs, the structural half of save ga
 
 ## Serializing a scene
 
-[`Scene.serialize()`](/ExoJS/en/api/scene/) returns a JSON-able descriptor; [`Scene.deserialize()`](/ExoJS/en/api/scene/) rebuilds the scene's `root` (and `ui` layer, if present) from one. Saved references name resources rather than embedding their bytes. Readiness is a per-serializer contract: a Sprite with a typed texture reference can attach and load lazily, while BitmapText and several other rendering types require resident assets. Use the [matrix below](#asset-readiness-by-serializer) before choosing when to restore.
+[`Scene.serialize()`](/ExoJS/api/scene/) returns a JSON-able descriptor; [`Scene.deserialize()`](/ExoJS/api/scene/) rebuilds the scene's `root` (and `ui` layer, if present) from one. Saved references name resources rather than embedding their bytes. Readiness is a per-serializer contract: a Sprite with a typed texture reference can attach and load lazily, while BitmapText and several other rendering types require resident assets. Use the [matrix below](#asset-readiness-by-serializer) before choosing when to restore.
 
 ```ts
 import { Scene } from '@codexo/exojs';
@@ -35,7 +35,7 @@ A freshly-constructed node serializes to just its `type` tag — only non-defaul
 Serialization records data and structure — transforms, tints, blend modes, frames, tree shape, and asset keys. Live and behavioural pieces (a `mask` node, post-process `filters`, `Geometry` clip shapes, custom materials, update logic) are skipped, so re-attach them in your `Scene` code after loading.
 </Callout>
 
-[Components](/ExoJS/en/guide/runtime/components/#saving-scenes-with-components) can persist their registered data. `app.serializers.components.register` associates an exact class with a stable type id, parser, optional version/migrations, constructor callback, and serializer. Reads construct fresh detached components, resolve local links, and then attach them. Existing methods run on those new instances; callbacks and arbitrary closures are not saved.
+[Components](/ExoJS/guide/runtime/components/#saving-scenes-with-components) can persist their registered data. `app.serializers.components.register` associates an exact class with a stable type id, parser, optional version/migrations, constructor callback, and serializer. Reads construct fresh detached components, resolve local links, and then attach them. Existing methods run on those new instances; callbacks and arbitrary closures are not saved.
 
 Unregistered components throw. `{ omitComponents: true }` omits all components deliberately, including registered ones. `Scene.serialize()` also rejects components attached directly to its special root or UI layer; components on their descendants are supported. Component registrations belong to that registry and do not use its node-serializer fallback chain.
 
@@ -43,7 +43,7 @@ Unregistered components throw. `{ omitComponents: true }` omits all components d
 
 ## Prefabs
 
-A [`Prefab`](/ExoJS/en/api/prefab/) captures a configured subtree once and stamps out independent copies — the data-driven counterpart to building objects in a code factory. There is no re-serialization per instance.
+A [`Prefab`](/ExoJS/api/prefab/) captures a configured subtree once and stamps out independent copies — the data-driven counterpart to building objects in a code factory. There is no re-serialization per instance.
 
 ```ts
 import { Prefab, type SceneNode } from '@codexo/exojs';
@@ -62,7 +62,7 @@ for (let i = 0; i < 10; i++) {
 
 ## Persisting saves
 
-The engine ships the save **primitives**, not a save *system*: [`Scene.serialize()`](/ExoJS/en/api/scene/) captures a scene's structural state, and a `KeyValueStore` persists it under a slot key. Slot naming, profiles, autosave, and metadata are game-specific, so pair this with your own game-state persistence (score, inventory, quest flags) for a complete save system — the serializer owns the *world layout*, your code owns the *gameplay variables*.
+The engine ships the save **primitives**, not a save *system*: [`Scene.serialize()`](/ExoJS/api/scene/) captures a scene's structural state, and a `KeyValueStore` persists it under a slot key. Slot naming, profiles, autosave, and metadata are game-specific, so pair this with your own game-state persistence (score, inventory, quest flags) for a complete save system — the serializer owns the *world layout*, your code owns the *gameplay variables*.
 
 ```ts
 import { WebStorageStore, type Scene, type SerializedScene } from '@codexo/exojs';
@@ -77,11 +77,11 @@ const data = await store.get<SerializedScene>('slot-1'); // fetch
 if (data) scene.deserialize(data); // restore
 ```
 
-Choose the backend by capability: [`WebStorageStore`](/ExoJS/en/api/web-storage-store/) for small synchronous JSON saves, [`IndexedDbKeyValueStore`](/ExoJS/en/api/indexed-db-key-value-store/) for large or binary saves, [`MemoryStore`](/ExoJS/en/api/memory-store/) for tests. They share one `KeyValueStore` interface, so swapping is a one-line change.
+Choose the backend by capability: [`WebStorageStore`](/ExoJS/api/web-storage-store/) for small synchronous JSON saves, [`IndexedDbKeyValueStore`](/ExoJS/api/indexed-db-key-value-store/) for large or binary saves, [`MemoryStore`](/ExoJS/api/memory-store/) for tests. They share one `KeyValueStore` interface, so swapping is a one-line change.
 
 ## Continuing a random stream
 
-[`Random.captureState()`](/ExoJS/en/api/random/) returns independent plain data with an algorithm identifier, version, four state words, seed, and last drawn value. Save it alongside gameplay state. Restoring it continues at the next draw; `reset()` still rewinds to the saved seed. Capturing a seed alone only reproduces a stream from its beginning.
+[`Random.captureState()`](/ExoJS/api/random/) returns independent plain data with an algorithm identifier, version, four state words, seed, and last drawn value. Save it alongside gameplay state. Restoring it continues at the next draw; `reset()` still rewinds to the saved seed. Capturing a seed alone only reproduces a stream from its beginning.
 
 <SourceSnippet source="examples/guides/serialization-and-prefabs/random-state.ts" region="random-save" language="ts" title="Save and resume a native random stream" />
 
@@ -110,11 +110,11 @@ Scenes and prefabs write `version: 5`. This version persists children on ordinar
 
 A texture is stored as a typed reference, `{ "$type": "texture", "source": "hero.png", "options": { ... } }`, which also keeps persistable settings such as the sampler. Nodes in one document can point at each other with local `$id` and `$ref` links. Re-export documents older than version 4 with text effects expressed in logical pixels. Deferred resolution depends on the individual serializer and on whether restoration is scene-bound or a direct prefab call. Custom drawable serializers normally receive generic child persistence automatically; a composite serializer that already owns its child representation declares `ownsChildren: true`.
 
-Asset types you register with `assetTypes` or `app.assets.define()` are saved under their `type` string, so choose one that you can keep stable. See [Migrating to path-based assets](/ExoJS/en/guide/assets/migrating-to-model-b-plus/).
+Asset types you register with `assetTypes` or `app.assets.define()` are saved under their `type` string, so choose one that you can keep stable. See [Migrating to path-based assets](/ExoJS/guide/assets/migrating-to-model-b-plus/).
 
 ## Custom node types
 
-Your own [`SceneNode`](/ExoJS/en/api/scene-node/) subclasses become serializable by registering a serializer with [`registerSerializer`](/ExoJS/en/api/serialization-registry/). The framework writes the common transform/visual fields and the type tag; your serializer only handles its own fields.
+Your own [`SceneNode`](/ExoJS/api/scene-node/) subclasses become serializable by registering a serializer with [`registerSerializer`](/ExoJS/api/serialization-registry/). The framework writes the common transform/visual fields and the type tag; your serializer only handles its own fields.
 
 <SourceSnippet
   source="examples/guides/serialization-and-prefabs/custom-node.ts"
