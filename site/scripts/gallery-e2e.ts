@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import type { Browser, Page } from 'playwright';
 
-import { type GalleryMedia, parseGalleryMediaManifest } from '../src/lib/gallery-media';
+import { type GalleryMedia, getGalleryMedia, parseGalleryMediaManifest } from '../src/lib/gallery-media';
+import { GALLERY_CAPTURE_RECIPES } from './gallery-capture-recipes';
 import { type GalleryCaptureOptions, installGalleryMedia, prepareGalleryMovie, readGalleryCaptureIdentity } from './gallery-e2e-capture';
 import { selectGalleryMovie } from './gallery-e2e-media';
 
@@ -190,6 +191,20 @@ export const runGalleryChecks = async (
     const examples = Object.entries(catalog).flatMap(([section, entries]) => entries.map(entry => ({ ...entry, section })));
     const paths = new Set(examples.map(example => example.path));
     const identity = await readGalleryCaptureIdentity();
+
+    if (process.env['EXOJS_REQUIRE_GALLERY_CAPTURES'] === '1') {
+      for (const recipe of GALLERY_CAPTURE_RECIPES) {
+        const capture = getGalleryMedia(manifest, recipe.path, 'current', identity);
+        assert.ok(paths.has(recipe.path) && capture, `Expected a built capture for ${recipe.path}.`);
+        assert.equal(Boolean(capture.video), recipe.durationMs > 0, `Unexpected motion availability for ${recipe.path}.`);
+
+        for (const name of [capture.poster, ...(capture.video ? [capture.video] : [])]) {
+          const response = await context.request.head(new URL(name, baseUrl).toString());
+          assert.ok(response.ok(), `Built gallery media was unavailable: ${name}.`);
+        }
+      }
+    }
+
     const fixture = await prepareGalleryMovie(baseUrl, manifest, identity, paths, captureOptions);
     const movie = selectGalleryMovie(fixture.manifest, identity, paths);
     assert.ok(movie?.video, 'Gallery playback requires actual footage matching this runtime, package and catalog.');

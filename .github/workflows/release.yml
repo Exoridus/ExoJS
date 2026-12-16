@@ -100,6 +100,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           tooling: 'false'
+          browser: chromium
+          apt: ffmpeg
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
@@ -112,6 +114,7 @@ jobs:
           EXOJS_PACKAGE_PATH: ..
           EXOJS_SITE_CHANNEL: stable
         run: pnpm site:build
+      - run: pnpm --filter @codexo/exojs-examples exec tsx scripts/capture-gallery.ts --built-site dist --recipe featured
       - run: node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
