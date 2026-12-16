@@ -126,7 +126,7 @@ export const runGalleryChecks = async (
 
   try {
     const startedAt = Date.now();
-    await page.goto(new URL('en/playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
+    await page.goto(new URL('playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
     const gallery = page.locator('[data-playground-gallery]');
     const cards = gallery.locator('[data-gallery-example]');
     await cards.first().waitFor({ state: 'visible', timeout: 60_000 });
@@ -318,7 +318,7 @@ export const runGalleryChecks = async (
           touchMovies.push(request.url());
         }
       });
-      await touchPage.goto(new URL('en/playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
+      await touchPage.goto(new URL('playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
       await touchPage.locator('[data-gallery-example]').first().waitFor();
       const menuBox = await touchPage.getByRole('button', { name: 'Open menu', exact: true }).boundingBox();
       const brandBox = await touchPage.getByRole('link', { name: 'exo.js home', exact: true }).boundingBox();

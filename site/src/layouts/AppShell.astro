@@ -16,9 +16,10 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  fillViewport?: boolean;
 }
 
-const { title = 'ExoJS', description = 'ExoJS docs', noindex = false } = Astro.props;
+const { title = 'ExoJS', description = 'ExoJS docs', noindex = false, fillViewport = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 ---
 
@@ -54,7 +55,7 @@ const currentPath = Astro.url.pathname;
     <a class="skip-link" href="#main-content">
       Skip to main content
     </a>
-    <div class="app-shell">
+    <div class:list={['app-shell', { 'app-shell--viewport': fillViewport }]}>
       <ExoHeader client:load baseUrl={import.meta.env.BASE_URL} currentPath={currentPath} versionLabel={channelVersionLabel(siteBuild)} />
       <VersionStatus />
       <main id="main-content" tabindex="-1" class="app-shell__main">

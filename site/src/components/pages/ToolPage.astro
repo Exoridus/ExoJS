@@ -15,7 +15,7 @@ const { tool, title, description, source, forward = [] } = Astro.props;
 const base = import.meta.env.BASE_URL;
 ---
 
-<Layout title={`${title} - ExoJS`} description={description}>
+<Layout title={`${title} - ExoJS`} description={description} fillViewport>
   <section class="tool" aria-label={title}>
     <nav aria-label="Playground tools">
       <a href={`${base}playground/`}>Playground</a>
@@ -52,9 +52,9 @@ const base = import.meta.env.BASE_URL;
 <style>
   .tool {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    height: calc(100dvh - 62px);
-    min-height: 520px;
+    min-height: 0;
   }
 
   nav {
@@ -83,11 +83,5 @@ const base = import.meta.env.BASE_URL;
     min-width: 960px;
     height: 100%;
     border: 0;
-  }
-
-  @media (width <= 760px) {
-    .tool {
-      height: calc(100dvh - 58px);
-    }
   }
 </style>

@@ -139,7 +139,7 @@ it('makes the complete card one native link with direct and modified navigation'
   const card = host.querySelector<HTMLElement>('[data-gallery-example]')!;
   expect(card.tagName).toBe('A');
   expect(card.querySelector('a, button, input')).toBeNull();
-  expect(card.getAttribute('href')).toMatch(/\/en\/playground\/#\/0\.21\.0\/filters\/ripple$/);
+  expect(card.getAttribute('href')).toMatch(/\/playground\/#\/0\.21\.0\/filters\/ripple$/);
   await act(async () => card.click());
   expect(select).toHaveBeenCalledExactlyOnceWith('filters/ripple.js');
   const modified = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });

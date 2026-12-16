@@ -2432,18 +2432,16 @@ const audioBusChecks = async (browser: Browser, origin: string, base: string): P
 };
 
 const headerChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
-  await check('legacy example listing redirects to the localized Playground without JavaScript', async () => {
+  await check('legacy example listing redirects to the canonical Playground without JavaScript', async () => {
     const page = await browser.newPage({ javaScriptEnabled: false });
     watchPage(page);
 
     try {
-      for (const locale of ['en', 'de']) {
-        const playground = `${origin}${base}/${locale}/playground/`;
-        await page.goto(`${playground}tools/`);
-        await page.waitForURL(playground, { timeout: 5000 });
-        assert((await page.locator('html').getAttribute('lang')) === locale, `legacy listing lost the ${locale} locale`);
-        assert((await page.locator('[data-app-header]').boundingBox())?.y === 0, 'the site header has space above it');
-      }
+      const playground = `${origin}${base}/playground/`;
+      await page.goto(`${playground}tools/`);
+      await page.waitForURL(playground, { timeout: 5000 });
+      assert((await page.locator('html').getAttribute('lang')) === 'en', 'the Playground must declare English');
+      assert((await page.locator('[data-app-header]').boundingBox())?.y === 0, 'the site header has space above it');
     } catch (error) {
       await reportFailure(page, error);
 

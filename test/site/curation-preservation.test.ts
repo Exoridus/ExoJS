@@ -114,5 +114,5 @@ describe('runnable curriculum preservation', () => {
 
 it('pins current-source guide links to the current Playground version', () => {
   const source = readFileSync('site/src/components/ExamplePreview.astro', 'utf8');
-  expect(source).toContain('/playground/?version=current&example=');
+  expect(source).toContain('${import.meta.env.BASE_URL}playground/?version=current&example=');
 });

@@ -269,7 +269,7 @@ try {
     let closed = false;
 
     try {
-      const url = new URL('en/playground/', base);
+      const url = new URL('playground/', base);
       url.searchParams.set('version', version);
       url.searchParams.set('example', recipe.path.replace(/\.js$/, ''));
       const response = await page.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: timeoutMs });

@@ -497,6 +497,17 @@ h4 :where(code) {
   flex: 1;
 }
 
+.app-shell--viewport {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.app-shell--viewport > .app-shell__main {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
 .app-shell__footer {
   border-top: 1px solid var(--color-border-soft);
   padding: var(--s-4) var(--s-6);
