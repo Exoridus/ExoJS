@@ -1064,8 +1064,8 @@ export class PhysicsWorld3D {
 
     for (let i = 0; i < this.iterations; i++) {
       if (joints) {
-        for (const joint of joints) {
-          joint.solve();
+        for (let j = 0; j < joints.length; j++) {
+          joints[j]!.solve();
         }
       }
 

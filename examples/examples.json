@@ -2102,6 +2102,17 @@
       "level": "advanced"
     },
     {
+      "slug": "ragdoll-lab",
+      "path": "spatial/ragdoll-lab.js",
+      "language": "typescript",
+      "title": "Ragdoll Lab",
+      "description": "Release a pair of articulated mannequins, launch them into each other and inspect how cone-twist limits and hinges respond. Reassemble them to repeat the experiment.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "joints", "ragdoll"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "twin-flywheels",
       "path": "spatial/twin-flywheels.js",
       "language": "typescript",
