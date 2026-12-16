@@ -25,6 +25,20 @@ export interface ReleaseTrustJob {
   readonly conclusion: string | null;
 }
 
+interface RunArtifact {
+  readonly id: number;
+  readonly name: string;
+  readonly expired: boolean;
+  readonly digest?: string;
+}
+
+export const retainedArtifactId = (artifacts: readonly RunArtifact[], name: string): number | undefined =>
+  artifacts
+    .filter(artifact => artifact.name === name && !artifact.expired && /^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? ''))
+    .map(artifact => artifact.id)
+    .filter(id => Number.isSafeInteger(id) && id > 0)
+    .sort((a, b) => b - a)[0];
+
 /** Only successful repository CI on an integration branch may supply release artifacts. */
 export const qualifiedIntegrationRun = (run: ReleaseTrustRun, sha: string, repository: string): boolean =>
   Number.isSafeInteger(run?.id) &&
@@ -66,7 +80,7 @@ const main = (): void => {
     return JSON.parse(result.stdout) as T;
   };
 
-  const qualify = (id: string, branch?: string): ReleaseTrustRun => {
+  const qualify = (id: string, branch?: string): { run: ReleaseTrustRun; distId: number } => {
     const run = api<ReleaseTrustRun>(`runs/${id}`);
 
     if (
@@ -84,17 +98,14 @@ const main = (): void => {
       throw new Error('The selected CI attempt has no successful verdict.');
     }
 
-    const { artifacts } = api<{ artifacts: Array<{ name: string; expired: boolean; digest?: string }> }>(
-      `runs/${id}/artifacts?per_page=100`,
-    );
-    const retained = (name: string): boolean =>
-      artifacts.some(artifact => artifact.name === name && !artifact.expired && /^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? ''));
+    const { artifacts } = api<{ artifacts: RunArtifact[] }>(`runs/${id}/artifacts?per_page=100`);
+    const distId = retainedArtifactId(artifacts, 'dist');
 
-    if (!retained('dist') || (run.event === 'workflow_dispatch' && !retained('full-qualification'))) {
+    if (distId === undefined || (run.event === 'workflow_dispatch' && retainedArtifactId(artifacts, 'full-qualification') === undefined)) {
       throw new Error('The selected run has no retained production artifact and required qualification.');
     }
 
-    return run;
+    return { run, distId };
   };
 
   if (id === '--find-next') {
@@ -104,7 +115,7 @@ const main = (): void => {
 
     for (const candidate of workflow_runs) {
       try {
-        const run = qualify(String(candidate.id), 'next');
+        const { run } = qualify(String(candidate.id), 'next');
         appendFileSync(process.env['GITHUB_OUTPUT']!, `reused=${run.id}\n`);
         console.log(`Reusing CI qualification from next at ${run.head_sha} (run ${run.id}).`);
 
@@ -119,8 +130,8 @@ const main = (): void => {
     return;
   }
 
-  const run = qualify(id);
-  appendFileSync(process.env['GITHUB_OUTPUT']!, `sha=${run.head_sha}\nrun_id=${run.id}\n`);
+  const { run, distId } = qualify(id);
+  appendFileSync(process.env['GITHUB_OUTPUT']!, `sha=${run.head_sha}\nrun_id=${run.id}\ndist_id=${distId}\n`);
   console.log(`CI ${run.id} attempt ${run.run_attempt} qualified production outputs at ${run.head_sha}`);
 };
 

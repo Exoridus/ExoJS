@@ -40,10 +40,18 @@ case "$1" in
         for file in "${files[@]}"; do
             expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
             name=${file##*/}
-            actual=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name == \"$name\") | .digest")
-            if [ -z "$actual" ]; then
+            endpoint="repos/$GITHUB_REPOSITORY/releases/$release_id/assets"
+            asset=$(gh api --paginate "$endpoint" --jq ".[] | select(.name == \"$name\") | [.id, .state, .size, (.digest // \"\")] | join(\"|\")")
+            [[ "$asset" != *$'\n'* ]]
+            IFS='|' read -r asset_id state size actual <<< "$asset"
+            # A failed upload can leave an empty starter that reserves the filename.
+            if [[ "$state" == starter && "$size" == 0 && -z "$actual" && "$asset_id" =~ ^[0-9]+$ ]]; then
+                gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
+                asset=''
+            fi
+            if [ -z "$asset" ]; then
                 gh release upload "$tag" "$file"
-                actual=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name == \"$name\") | .digest")
+                actual=$(gh api --paginate "$endpoint" --jq ".[] | select(.name == \"$name\") | .digest")
             fi
             if [ "$actual" != "$expected" ]; then
                 echo "Release asset $name differs from the prepared bytes" >&2

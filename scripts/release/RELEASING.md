@@ -13,10 +13,18 @@ A candidate can reuse a green build if its tree differs only in the canonical re
 
 ## Publish and resume
 
-Dispatch **Release** on `main` with `ci_run` set to the qualified production run ID. Leave `publish` off for a package and site dry run. For publication, set `publish=true` to request approval after the tarballs, benchmark, site and ZIP qualify. Review those artifacts before approving the `release` environment.
+Dispatch **Release** on `main` with `ci_run` set to the qualified production run ID. Leave `publish` off for a package and site dry run. For publication, set `publish=true` to request approval after the tarballs, site and ZIP qualify. Review those artifacts and the raw benchmark evidence before approving the `release` environment. To check equivalence before approval, extract the `release-artifacts` workflow artifact to `.release/` in the exact release checkout and run `pnpm release qualify <bundle>/benchmark.json`.
 
-- Packaging and the site consume the CI production artifact. Benchmark qualification uses the packed Core tarball. A failed operation can be retried with `gh run rerun <release-run-id> --failed`. Earlier successful jobs and their artifacts stay available.
+- Packaging and the site consume the CI production artifact. After approval, the publish job reads the draft release evidence using its protected GitHub credential and verifies it against the committed data and the packed Core tarball before creating the tag. A failed operation can be retried with `gh run rerun <release-run-id> --failed`. Earlier successful jobs and their artifacts stay available.
 - Approval unlocks the job that creates the tag. Its annotation pins the prepared manifest hash. Publication retries verify the tag and manifest, skip byte-identical npm versions and GitHub assets, and continue the remaining steps. A conflict requires recovery with the original artifacts or a new release version.
 - Inspect the workflow summary, npm integrity, GitHub Release assets and the Pages deployment. A completed publication exposes its verified site artifact to the Pages publisher. Advance `next` through the normal branch workflow once the release is available.
 
-Configure the GitHub `release` environment for `main` with required maintainer reviewers and administrator bypass disabled. The publish job requires a recorded approval for that environment. Keep the npm Trusted Publisher workflow at `release.yml` and configure its environment as `release`. Initial publisher registration for a new npm name remains a separate maintainer operation. For packages on their own version lines, use the same release workflow and its `independent_package` input. The package matrix lives in [lockstep-packages.ts](lockstep-packages.ts).
+## Publisher configuration
+
+Configure the GitHub `release` environment for the `main` branch with a required maintainer reviewer, administrator bypass disabled and no wait timer. A sole maintainer must be able to approve a run they dispatched. The publish job requires a recorded approval for the environment.
+
+In each affected package's npm settings, add a GitHub Actions Trusted Publisher for owner `Exoridus`, repository `ExoJS`, workflow filename `release.yml` and environment `release`. Allow direct `npm publish`. This workflow requires no `npm dist-tag` permission. From an authenticated npm session, use `npm trust list <name>` to verify each relationship. Initial registration for a new npm name is a separate maintainer operation. See the [npm trusted publishing fields](https://docs.npmjs.com/trusted-publishers/).
+
+- Lockstep release: `@codexo/exojs`, `@codexo/exojs-tiled`, `@codexo/exojs-aseprite`, `@codexo/exojs-ldtk`, `@codexo/exojs-react`, `create-exo-app`.
+- Independent releases via `independent_package`: `@codexo/exojs-build`, `@codexo/exojs-cli`, `@codexo/eslint-plugin-exojs`, `@codexo/exojs-demo-assets`.
+- Legacy forwarding packages require the same settings only when preparing a release on their supported version line. The package names and roles live in [lockstep-packages.ts](lockstep-packages.ts).

@@ -281,13 +281,13 @@ try {
       }
 
       if (version === 'current') {
-        const revision = actual.revision.replace(/-dirty$/, '');
+        const revision = actual.revision;
 
-        if (revision.length < 7 || !sourceSha.startsWith(revision)) {
-          if (!/^[a-f0-9]{7,40}$/.test(actual.revision)) {
-            throw new Error('A previous dirty build cannot qualify a gallery capture. Rebuild the engine and site.');
-          }
+        if (!/^[a-f0-9]{7,40}$/.test(revision)) {
+          throw new Error('Gallery media requires a clean runtime build with an identified revision. Rebuild the engine and site.');
+        }
 
+        if (!sourceSha.startsWith(revision)) {
           const built = execFileSync('git', ['rev-parse', '--verify', `${revision}^{commit}`], { encoding: 'utf8', cwd: repoRoot }).trim();
           assertPromotableTree(repoRoot, built, sourceSha, true);
         }

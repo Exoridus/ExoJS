@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { qualifiedIntegrationRun, qualifiedVerdict, type ReleaseTrustRun } from '../../scripts/ci/trust';
+import { qualifiedIntegrationRun, qualifiedVerdict, type ReleaseTrustRun, retainedArtifactId } from '../../scripts/ci/trust';
 
 const sha = 'a'.repeat(40);
 const repository = 'Exoridus/ExoJS';
@@ -18,6 +18,19 @@ const run: ReleaseTrustRun = {
 };
 
 describe('release trust boundary', () => {
+  it('pins the newest retained artifact and ignores later invalid or unrelated artifacts', () => {
+    const dist = { id: 21, name: 'dist', digest: `sha256:${'b'.repeat(64)}`, expired: false };
+    const artifacts = [
+      { ...dist, id: 25, expired: true },
+      { ...dist, id: 23 },
+      { ...dist, id: 24, digest: 'unknown' },
+      { ...dist, id: 30, name: 'site' },
+      dist,
+    ];
+    expect(retainedArtifactId(artifacts, 'dist')).toBe(23);
+    expect(retainedArtifactId(artifacts, 'full-qualification')).toBeUndefined();
+  });
+
   it('accepts only the completed CI main push and its successful verdict', () => {
     expect(qualifiedIntegrationRun(run, sha, repository)).toBe(true);
     expect(qualifiedIntegrationRun({ ...run, head_branch: 'next' }, sha, repository)).toBe(true);

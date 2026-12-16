@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/browser-profiles.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
-import { type CaptureWindow, encodePreview, installCapture, stepPreview } from './preview-capture.ts';
+import { type CaptureWindow, encodePreview, installCapture, previewCodecs, stepPreview } from './preview-capture.ts';
 import { serveBuiltSite } from './serve-built-site.ts';
 
 interface Interaction {
@@ -29,6 +29,7 @@ const { values, positionals } = parseArgs({
     interactions: { type: 'string' },
     out: { type: 'string', default: '.workspace/visual-review/current/example' },
     video: { type: 'boolean' },
+    codec: { type: 'string' },
   },
 });
 
@@ -36,6 +37,7 @@ const site = resolve(import.meta.dirname, '..');
 const root = join(site, 'dist');
 const example = positionals[0]?.replace(/\.tsx?$/, '.js').replace(/(?<!\.js)$/, '.js');
 const renderer = values.renderer!;
+const codec = values.codec ?? 'vp9';
 const [width, height] = values.resolution!.split('x').map(Number);
 const fps = Number(values.fps);
 const warmup = Number(values.warmup);
@@ -62,10 +64,12 @@ if (
   frames < 1 ||
   first + frames > 3600 ||
   (values.frame !== undefined && values.time !== undefined) ||
+  !Object.hasOwn(previewCodecs, codec) ||
+  (values.codec !== undefined && !values.video) ||
   (values.video && frames < 2)
 ) {
   throw new Error(
-    'Usage: pnpm examples:capture <catalog/path> [--renderer webgl2|webgpu] [--resolution 640x360] [--frame N | --time SECONDS] [--warmup N] [--frames N] [--fps N] [--seed N] [--interactions FILE.json] [--out DIR] [--video]',
+    'Usage: pnpm examples:capture <catalog/path> [--renderer webgl2|webgpu] [--resolution 640x360] [--frame N | --time SECONDS] [--warmup N] [--frames N] [--fps N] [--seed N] [--interactions FILE.json] [--out DIR] [--video [--codec vp9|av1|h264]]',
   );
 }
 
@@ -154,7 +158,8 @@ try {
   }
 
   if (values.video) {
-    await encodePreview(staging, fps, join(out, 'preview.webm'));
+    const format = codec as keyof typeof previewCodecs;
+    await encodePreview(staging, fps, join(out, `preview.${previewCodecs[format].extension}`), undefined, format);
   }
 
   await copyFile(join(staging, '0000.png'), join(out, 'poster.png'));

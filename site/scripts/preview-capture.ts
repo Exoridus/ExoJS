@@ -122,7 +122,19 @@ export const installCapture = ({ seed, example, renderer }: { seed: number; exam
 export const stepPreview = (frame: Frame, time: number): Promise<void> =>
   frame.evaluate(timestamp => (window as CaptureWindow).stepCapture!(timestamp), time);
 
-export const encodePreview = async (directory: string, fps: number, output: string, ffmpeg = 'ffmpeg'): Promise<void> => {
+export const previewCodecs = {
+  vp9: { extension: 'webm', args: ['libvpx-vp9', '-crf', '32', '-b:v', '0'] },
+  av1: { extension: 'webm', args: ['libaom-av1', '-crf', '35', '-b:v', '0', '-cpu-used', '6'] },
+  h264: { extension: 'mp4', args: ['libx264', '-crf', '22', '-preset', 'fast', '-movflags', '+faststart'] },
+} as const;
+
+export const encodePreview = async (
+  directory: string,
+  fps: number,
+  output: string,
+  ffmpeg = 'ffmpeg',
+  codec: keyof typeof previewCodecs = 'vp9',
+): Promise<void> => {
   await promisify(execFile)(ffmpeg, [
     '-v',
     'error',
@@ -132,14 +144,10 @@ export const encodePreview = async (directory: string, fps: number, output: stri
     '-i',
     join(directory, '%04d.png'),
     '-an',
-    '-c:v',
-    'libvpx-vp9',
     '-pix_fmt',
     'yuv420p',
-    '-crf',
-    '32',
-    '-b:v',
-    '0',
+    '-c:v',
+    ...previewCodecs[codec].args,
     output,
   ]);
 };

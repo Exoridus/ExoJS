@@ -293,7 +293,7 @@ const doPublish = async (): Promise<void> => {
       die('The release tag, checkout and prepared manifest must identify the same release revision.');
     }
 
-    benchmark = { ...readBenchmarkAuthorization(manifest), manifestSha256: manifestFingerprint(manifest) };
+    benchmark = readBenchmarkAuthorization(manifest);
   }
 
   const options = {
@@ -430,8 +430,6 @@ const authorizationPath = resolve(stagingDir, 'benchmark-authorization.json');
 
 const readBenchmarkAuthorization = (manifest: ReleaseManifest): PublicationBenchmark => {
   const value = JSON.parse(readFileSync(authorizationPath, 'utf8')) as PublicationBenchmark;
-  // Adding the verified site ZIP changes the final manifest after benchmark admission.
-  const { fullZip: _fullZip, ...packages } = manifest;
 
   if (
     value.status !== 'qualified' ||
@@ -439,9 +437,9 @@ const readBenchmarkAuthorization = (manifest: ReleaseManifest): PublicationBench
     !/^[a-f0-9]{64}$/.test(value.evidence.executableFingerprint ?? '') ||
     !/^[a-f0-9]{64}$/.test(value.evidence.documentSha256 ?? '') ||
     value.releaseRevision !== manifest.revision ||
-    value.manifestSha256 !== manifestFingerprint(packages)
+    value.manifestSha256 !== manifestFingerprint(manifest)
   ) {
-    die('Prepared packages or release revision differ from the benchmark qualification.');
+    die('The prepared release manifest differs from the benchmark qualification.');
   }
 
   return value;

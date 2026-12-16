@@ -32,6 +32,7 @@ jobs:
     outputs:
       build_sha: ${{ steps.trust.outputs.sha }}
       ci_run: ${{ steps.trust.outputs.run_id }}
+      dist_id: ${{ steps.trust.outputs.dist_id }}
       tag: ${{ steps.target.outputs.tag }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -67,7 +68,7 @@ jobs:
           tooling: 'false'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: dist
+          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
           run-id: ${{ needs.qualify-source.outputs.ci_run }}
           github-token: ${{ github.token }}
       - env:
@@ -101,7 +102,7 @@ jobs:
           tooling: 'false'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: dist
+          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
           run-id: ${{ needs.qualify-source.outputs.ci_run }}
           github-token: ${{ github.token }}
       - env:
@@ -119,38 +120,8 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
-  benchmark:
-    if: inputs.publish
-    needs: pack
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tooling: 'false'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-packages
-          path: .release/artifacts
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: pnpm release qualify
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: release-benchmark-authorization
-          path: .release/artifacts/benchmark-authorization.json
-          retention-days: 90
-          if-no-files-found: error
-
   bundle:
-    if: >-
-      ${{ !cancelled() && needs.pack.result == 'success' && needs.site.result == 'success' &&
-          (needs.benchmark.result == 'success' || (!inputs.publish && needs.benchmark.result == 'skipped')) }}
-    needs: [qualify-source, pack, site, benchmark]
+    needs: [qualify-source, pack, site]
     permissions:
       contents: read
       actions: read
@@ -166,7 +137,7 @@ jobs:
           tooling: 'false'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: dist
+          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
           run-id: ${{ needs.qualify-source.outputs.ci_run }}
           github-token: ${{ github.token }}
       - env:
@@ -175,11 +146,6 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-packages
-          path: .release/artifacts
-      - if: inputs.publish
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: release-benchmark-authorization
           path: .release/artifacts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -227,6 +193,8 @@ jobs:
           name: release-artifacts
           path: .release
       - run: bash scripts/release/github-release.sh approval
+      # Draft release assets require repository write access. Read them only after approval.
+      - run: pnpm release qualify
       - run: pnpm release verify-publication
       - run: bash scripts/release/github-release.sh tag
       - run: pnpm release:notes -- --tag "$TARGET_TAG" --repo "$GITHUB_REPOSITORY" --out .release/release-notes.md
@@ -270,7 +238,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: dist
+          artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}
           run-id: ${{ needs.qualify-source.outputs.ci_run }}
           github-token: ${{ github.token }}
       - run: node scripts/ci/build-artifact.ts verify "$BUILD_SHA"
