@@ -3,16 +3,16 @@ import { resolve } from 'node:path';
 
 import { assets } from '@codexo/exojs-assets';
 import { fixtures } from '@codexo/exojs-assets/fixtures';
-import { LdtkMap } from '@codexo/exojs-ldtk';
-import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { TiledXmlTileMapAssetType } from '@codexo/exojs-tiled/xml';
 
-import { coreAssetTypes } from '#assets/coreAssetTypes';
-import { parseKtx2Descriptor } from '#assets/factories/ktx2Descriptor';
-import { Loader } from '#assets/Loader';
-import { materializeAssetTypes } from '#extensions/materialize';
+import { coreAssetTypes } from '../../../src/assets/coreAssetTypes';
+import { parseKtx2Descriptor } from '../../../src/assets/factories/ktx2Descriptor';
+import { Loader } from '../../../src/assets/Loader';
+import { materializeAssetTypes } from '../../../src/extensions/materialize';
+import { LdtkMap } from '../../exojs-ldtk/src/index';
+import { TiledTileMapAssetType } from '../../exojs-tiled/src/index';
 
-const root = resolve(import.meta.dirname, '../../examples/assets');
+const root = resolve(import.meta.dirname, '../../../examples/assets');
 const base = 'https://catalog.test/media/';
 
 afterEach(() => {
