@@ -1,6 +1,6 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
-import { bits } from './Collider3D';
+import { bits, type PhysicsCollider3D } from './Collider3D';
 import { dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D, QueryFilter3D, ShapeQuery3D } from './PhysicsWorld3D';
@@ -48,7 +48,7 @@ export class CharacterController3D {
   private readonly _bottom;
   private readonly _skin;
   private _out?: ShapeHit3D;
-  private _ground: PhysicsBody3D | null = null;
+  private _ground: PhysicsCollider3D | null = null;
   private _ceiling = false;
 
   public constructor(
@@ -82,7 +82,7 @@ export class CharacterController3D {
   }
 
   public get groundBody(): PhysicsBody3D | null {
-    return this._ground?.active === true ? this._ground : null;
+    return this._ground?.destroyed === false && this._ground.body.active ? this._ground.body : null;
   }
 
   public get ceiling(): boolean {
@@ -278,7 +278,7 @@ export class CharacterController3D {
     this._toe.copy(ray.point);
     this._toe.x -= p.x;
     this._toe.z -= p.z;
-    this._ground = ray.body;
+    this._ground = ray.collider;
     this._normal.copy(ray.normal);
 
     return true;
@@ -304,7 +304,7 @@ export class CharacterController3D {
       return false;
     }
 
-    this._ground = ray.body;
+    this._ground = ray.collider;
     this._normal.copy(ray.normal);
 
     return true;
@@ -328,14 +328,14 @@ export class CharacterController3D {
       }
 
       this._perched = false;
-      this._ground = hit.body;
+      this._ground = hit.collider;
       this._normal.copy(hit.normal);
     }
 
     if (this._ground) {
-      this._local.sub(this._position, this._ground.position);
+      this._local.sub(this._position, this._ground.body.position);
       this._local.y -= this._bottom - this._radius;
-      this._local.rotate(this._local, this._inverse.inverse(this._ground.rotation));
+      this._local.rotate(this._local, this._inverse.inverse(this._ground.body.rotation));
     }
   }
 }

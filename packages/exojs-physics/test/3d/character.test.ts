@@ -181,3 +181,18 @@ it('approaches a tread diagonally and checks clearance above the full capsule', 
     expect(c.position.z).toBeCloseTo(1, 2);
   }
 });
+
+it('loses support when a platform child is removed even if its body survives', () => {
+  const w = new PhysicsWorld3D();
+  const platform = w.createBody({ type: 'kinematic', shape: box(), position: v(10) });
+  const child = platform.addCollider({ shape: box(2, 0.2, 2), offset: v(-10) });
+  const c = player(w);
+  c.move(v(0, -0.01));
+  expect(c.grounded).toBe(true);
+  child.destroy();
+  expect(c.grounded).toBe(false);
+  platform.setTarget(v(14));
+  w.step();
+  c.move(v(0, -0.01));
+  expect(c.position.x).toBe(0);
+});
