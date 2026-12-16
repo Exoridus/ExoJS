@@ -1,6 +1,8 @@
 import captureSource from '../../src/worklets/pcm-capture.worklet.ts?worklet';
+import probeSource from '../fixtures/pcm-clock-probe.worklet.ts?worklet';
 
 interface Packet {
+  type: 'data';
   slot: number;
   ticket: number;
   data: Float32Array<ArrayBuffer>;
@@ -16,15 +18,22 @@ interface Processor {
   process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean;
 }
 
-const sandbox = (channels = 2, blockFrames = 4, poolSize = 2) => {
+const sandbox = (channels = 2, blockFrames = 4, poolSize = 2, probe = false) => {
   const packets: Packet[] = [];
+  const diagnostics: unknown[] = [];
   let ProcessorClass!: new (opts: unknown) => Processor;
   vi.stubGlobal(
     'AudioWorkletProcessor',
     class {
       public port = {
         onmessage: null,
-        postMessage: (packet: Packet, transfer: ArrayBuffer[]) => packets.push(structuredClone(packet, { transfer })),
+        postMessage: (packet: Packet | { type: 'test-clock' | 'test-ready' }, transfer: ArrayBuffer[] = []) => {
+          if (packet.type === 'data') {
+            packets.push(structuredClone(packet, { transfer }));
+          } else {
+            diagnostics.push(structuredClone(packet));
+          }
+        },
       };
     },
   );
@@ -32,12 +41,16 @@ const sandbox = (channels = 2, blockFrames = 4, poolSize = 2) => {
     ProcessorClass = ctor;
   });
   vi.stubGlobal('sampleRate', 48000);
-  eval(captureSource);
+  eval(probe ? `${probeSource}\n${captureSource}` : captureSource);
   const processor = new ProcessorClass({ processorOptions: { channels, blockFrames, poolSize } });
   const send = (data: unknown): void => processor.port.onmessage?.({ data });
 
   const render = (frame: number, inputs: Float32Array[]): boolean => {
     vi.stubGlobal('currentFrame', frame);
+
+    if (probe) {
+      vi.stubGlobal('currentTime', frame / 48000);
+    }
 
     return processor.process([inputs], []);
   };
@@ -47,7 +60,7 @@ const sandbox = (channels = 2, blockFrames = 4, poolSize = 2) => {
       structuredClone({ type: 'recycle', slot: packet.slot, ticket: packet.ticket, data: packet.data }, { transfer: [packet.data.buffer] }),
     );
 
-  return { send, render, packets, recycle };
+  return { send, render, packets, recycle, diagnostics };
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -101,6 +114,30 @@ describe('PCM capture processor', () => {
     s.recycle(s.packets[1]);
     s.render(12, input);
     expect(s.packets[2]).toMatchObject({ epoch: 2, droppedFrames: 4, startFrame: 12 });
+  });
+
+  it('keeps the diagnostic observer independent of the capture processor state', () => {
+    const s = sandbox(1, 512, 8, true);
+    const quantum = [new Float32Array(128).fill(0.125)];
+    s.render(0, quantum);
+    expect(s.diagnostics).toEqual([{ type: 'test-ready' }]);
+    s.send({ type: 'state', epoch: 1, active: true });
+
+    for (let frame = 128; frame < 640; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets).toHaveLength(1);
+    expect(s.packets[0]).toMatchObject({ startFrame: 128, epoch: 1, sequence: 0, droppedFrames: 0 });
+    expect(s.packets[0]!.data.every(value => value === 0.125)).toBe(true);
+    expect(s.diagnostics).toHaveLength(1);
+    s.render(512, quantum);
+    s.render(768, quantum);
+    expect(s.diagnostics).toMatchObject([
+      { type: 'test-ready' },
+      { type: 'test-clock', currentFrame: 512, expectedFrame: 640, frames: 128 },
+      { type: 'test-clock', currentFrame: 768, expectedFrame: 640, frames: 128 },
+    ]);
   });
 
   it('fails closed when the native clock repeats a quantum and then jumps forward', () => {
