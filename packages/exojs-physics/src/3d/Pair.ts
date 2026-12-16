@@ -1,4 +1,5 @@
 import type { Body } from './Body';
+import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
 
@@ -66,8 +67,10 @@ export class Pair {
   public constructor(
     public readonly a: Body,
     public readonly b: Body,
+    public readonly x: Body | Child = a,
+    public readonly y: Body | Child = b,
   ) {
-    this.sensor = a.sensor || b.sensor;
+    this.sensor = x.sensor || y.sensor;
     this._friction = Math.sqrt(a.friction * b.friction);
     this._restitution = Math.max(a.restitution, b.restitution);
   }
@@ -121,8 +124,8 @@ export class Pair {
     for (let i = 0; i < this.count; i++) {
       const c = this.points[i]!;
 
-      c.r.sub(c.p, a.colliderPosition);
-      c.s.sub(c.p, b.colliderPosition);
+      c.r.sub(c.p, a.centerOfMass);
+      c.s.sub(c.p, b.centerOfMass);
       c.normal.prepare(a, b, c.r, c.s, n);
       c.t.prepare(a, b, c.r, c.s, t);
       c.u.prepare(a, b, c.r, c.s, u);

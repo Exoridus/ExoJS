@@ -1,13 +1,14 @@
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
-import type { Body } from './Body';
-import type { Aabb3D } from './geometry';
+import type { PhysicsCollider3D } from './Collider3D';
+import type { Aabb3D, Hull } from './geometry';
 import { clamp, dot, scalar, validate, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 
 /** Caller-owned world-space point and unit normal. Distance is in meters regardless of input direction length. */
 export interface RayHit3D {
   readonly body: PhysicsBody3D;
+  readonly collider: PhysicsCollider3D;
   readonly point: Vector3Like;
   readonly normal: Vector3Like;
   readonly distance: number;
@@ -64,7 +65,7 @@ export class RayQuery {
     return low <= high;
   }
 
-  private _convex(shape: NonNullable<Body['convex']>, b: Body): number {
+  private _convex(shape: NonNullable<Hull['convex']>, b: Hull): number {
     const d = this.direction,
       n = this.normal,
       p = this._p;
@@ -103,7 +104,7 @@ export class RayQuery {
     return enter;
   }
 
-  public intersect(b: Body): number {
+  public intersect(b: Hull): number {
     const d = this.direction,
       n = this.normal,
       p = this._p.sub(this._origin, b.colliderPosition);
@@ -152,7 +153,7 @@ export class RayQuery {
     return this._round(b);
   }
 
-  private _round(b: Body): number {
+  private _round(b: Hull): number {
     const d = this.direction,
       p = this._p,
       n = this.normal;

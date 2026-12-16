@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -63,6 +63,48 @@
             },
             {
               "text": "PhysicsBody3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "colliderA",
+          "signature": "colliderA: PhysicsCollider3D",
+          "signatureTokens": [
+            {
+              "text": "colliderA",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsCollider3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "colliderB",
+          "signature": "colliderB: PhysicsCollider3D",
+          "signatureTokens": [
+            {
+              "text": "colliderB",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsCollider3D",
               "kind": "type"
             }
           ],

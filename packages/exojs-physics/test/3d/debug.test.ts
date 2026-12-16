@@ -1,5 +1,5 @@
 import { Graphics } from '@codexo/exojs';
-import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { createConvexHull3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
 import { Node3D, SpatialView } from '@codexo/exojs/spatial';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -55,6 +55,16 @@ describe('PhysicsDebug3D', () => {
     expect(lines).not.toHaveBeenCalled();
   });
 
+  it('draws convex edges at the composed child pose', () => {
+    const { world, lines, overlay } = setup();
+    const b = world.createBody({ shape: { type: 'sphere', radius: 1 }, position: { x: 30, y: 0, z: 0 } });
+    const shape = createConvexHull3D([1, -1].flatMap(x => [1, -1].flatMap(y => [1, -1].map(z => ({ x, y, z })))));
+    b.addCollider({ shape, offset: { x: -28, y: 0, z: 0 } });
+    overlay.draw();
+    const xs = lines.mock.calls.flatMap(([x, , right]) => [x, right]);
+    expect(Math.min(...xs)).toBeCloseTo(220);
+    expect(Math.max(...xs)).toBeCloseTo(260);
+  });
   it('clips crossing segments and hides shapes behind the camera', () => {
     const { world, lines, overlay } = setup();
     world.createBody({ shape: { type: 'sphere', radius: 8 } });

@@ -1,6 +1,7 @@
 import type { Graphics } from '@codexo/exojs';
 import { Matrix4, type SpatialView, Vector3, type Vector3Like } from '@codexo/exojs/spatial';
 
+import type { PhysicsCollider3D } from './Collider3D';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
 
@@ -53,7 +54,9 @@ export class PhysicsDebug3D {
         }
 
         if (this.drawShapes) {
-          this._shape(body);
+          for (const collider of body.colliders) {
+            this._shape(body, collider);
+          }
         }
       }
     }
@@ -83,10 +86,10 @@ export class PhysicsDebug3D {
     }
   };
 
-  private _shape(body: PhysicsBody3D): void {
+  private _shape(body: PhysicsBody3D, collider: PhysicsCollider3D): void {
     let color = body.sleeping ? 0x99a3ae : 0xffec6a;
 
-    if (body.sensor) {
+    if (collider.sensor) {
       color = 0xff70de;
     } else if (body.type === 'static') {
       color = 0x84a8cf;
@@ -95,14 +98,14 @@ export class PhysicsDebug3D {
     }
 
     this.graphics.lineColor.setHex(color);
-    this._model.compose(body.colliderPosition, body.colliderRotation, this._unit);
-    const shape = body.shape;
+    this._model.compose(collider.colliderPosition, collider.colliderRotation, this._unit);
+    const shape = collider.shape;
 
     if (shape.type === 'convex') {
       for (let i = 0; i < shape.edges.length; i += 2) {
-        this._a.copy(shape.vertices[shape.edges[i]!]!);
-        this._b.copy(shape.vertices[shape.edges[i + 1]!]!);
-        this._segment();
+        const a = shape.vertices[shape.edges[i]!]!,
+          b = shape.vertices[shape.edges[i + 1]!]!;
+        this._line(a.x, a.y, a.z, b.x, b.y, b.z);
       }
 
       return;

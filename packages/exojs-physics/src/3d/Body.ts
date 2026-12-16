@@ -1,52 +1,81 @@
 import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatial';
 
+import { bits, Child, type ColliderOptions3D, Compound, moments, type PhysicsCollider3D, primary } from './Collider3D';
 import { Hull, shapeCopy } from './geometry';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
 
 export interface Owner {
+  nextCollider(): number;
+  detach(child: Child): void;
   change(body: Body, kind: 'wake' | 'move' | 'disable' | 'enable' | 'remove'): void;
 }
-
-export const bits = (n: number): number => {
-  if (!Number.isInteger(n)) {
-    throw new RangeError('Expected a 32-bit mask.');
-  }
-
-  return scalar(n, -2147483648, 4294967295) >>> 0;
-};
-
-const moments = (o: BodyOptions3D, m: number): Vec => {
-  const s = o.shape;
-
-  if (s.type === 'convex') {
-    return new Vec().copy(s.inertia).scale(m);
-  }
-
-  if (s.type === 'box') {
-    const { x, y, z } = s.halfExtents;
-
-    return new Vec(y * y + z * z, x * x + z * z, x * x + y * y).scale(m / 3);
-  }
-
-  // Integrate each hemisphere around the cylinder midpoint. Its centroid
-  // lies 3r/8 beyond the end, giving a 2h * 3r/8 cross term.
-  const h = s.type === 'capsule' ? s.halfHeight : 0,
-    r = s.radius;
-  const caps = (m * (2 * r)) / (3 * h + 2 * r),
-    cylinder = m - caps;
-  const side = cylinder * ((h * h) / 3 + (r * r) / 4) + caps * (0.4 * r * r + h * h + 0.75 * h * r);
-
-  return new Vec(side, (0.5 * cylinder + 0.4 * caps) * r * r, side);
-};
 
 export class Body extends Hull implements PhysicsBody3D {
   public readonly shape;
   public readonly type;
-  public readonly mass;
+  public mass: number;
+  public readonly primaryMass;
+  public readonly primaryReach;
+  public compound: Compound | null = null;
+  private _primary?: PhysicsCollider3D;
+  private _single?: readonly PhysicsCollider3D[];
+
+  public get collider(): PhysicsCollider3D {
+    return (this._primary ??= primary(this));
+  }
+
+  public get colliders(): readonly PhysicsCollider3D[] {
+    return this.compound?.colliders ?? (this._single ??= Object.freeze([this.collider]));
+  }
+
+  public get primaryBounds(): Hull['bounds'] {
+    return this.compound?.primaryBounds ?? this.bounds;
+  }
+
+  public get centerOfMass(): Vec {
+    return this.compound?.center ?? this.colliderPosition;
+  }
+
+  public addCollider(options: ColliderOptions3D): Child {
+    const owner = this._live();
+    const child = new Child(this, owner.nextCollider(), options);
+    this._edit(new Compound(this, [...(this.compound?.children ?? []), child]));
+
+    return child;
+  }
+
+  public removeChild(child: Child): void {
+    const owner = this._live();
+    const left = this.compound!.children.filter(c => c !== child);
+    this._edit(left.length > 0 ? new Compound(this, left) : null);
+    owner.detach(child);
+    child.destroyed = true;
+  }
+
+  private _edit(parts: Compound | null): void {
+    const owner = this._live();
+    owner.change(this, 'wake');
+    const delta = new Vec().copy(this.centerOfMass);
+    this.compound = parts;
+    this.reach = parts?.reach ?? this.primaryReach;
+
+    if (this.invMass) {
+      this.mass = parts?.mass ?? this.primaryMass;
+      this.invMass = 1 / this.mass;
+      this.inertia.copy(parts?.inertia ?? moments(this.shape, this.mass));
+    }
+
+    this.refresh();
+    delta.sub(this.centerOfMass, delta);
+    this.linearVelocity.add(this._scratch.cross(this.angularVelocity, delta));
+    this.torque.add(this._scratch.cross(this.force, delta));
+    owner.change(this, 'move');
+  }
+
   public readonly inertia;
-  public readonly invMass;
+  public invMass: number;
   public readonly friction;
   public readonly restitution;
   public readonly layer;
@@ -66,7 +95,7 @@ export class Body extends Hull implements PhysicsBody3D {
   public readonly turn = new Vec();
   public readonly force = new Vec();
   public readonly torque = new Vec();
-  public readonly links = new Map<Body, Pair>();
+  public readonly links = new Map<Body | Pair, Pair>();
   public readonly offset = new Vec();
   public readonly localRotation = new Rot();
   public readonly target = new Vec();
@@ -107,7 +136,9 @@ export class Body extends Hull implements PhysicsBody3D {
     const m = scalar(o.mass ?? 1, 1e-9, 1e9);
     this.mass = this.type === 'dynamic' ? m : Infinity;
     this.invMass = 1 / this.mass;
-    this.inertia = moments(o, m);
+    this.primaryMass = m;
+    this.primaryReach = this.reach;
+    this.inertia = moments(this.shape, m);
     this.layer = bits(o.layer ?? 1);
     this.mask = bits(o.mask ?? 0xffffffff);
     this.sensor = o.sensor ?? false;
@@ -148,14 +179,18 @@ export class Body extends Hull implements PhysicsBody3D {
   public refresh(): void {
     this.update(this._scratch.rotate(this.offset, this.rotation).add(this.position), this._q.mul(this.rotation, this.localRotation));
 
+    this.compound?.update(this);
+
     if (!this.invMass) {
       return;
     }
 
-    const [a, b, c] = this.axes;
+    const [a, b, c] = this.compound?.axes ?? this.axes;
 
-    if (this.convex) {
-      const rot = this._q.mul(this.colliderRotation, this.convex.principalRotation);
+    if (this.compound || this.convex) {
+      const rot = this.compound
+        ? this._q.mul(this.rotation, this.compound.rotation)
+        : this._q.mul(this.colliderRotation, this.convex!.principalRotation);
       a.set(1, 0, 0).rotate(a, rot);
       b.set(0, 1, 0).rotate(b, rot);
       c.set(0, 0, 1).rotate(c, rot);
@@ -192,9 +227,9 @@ export class Body extends Hull implements PhysicsBody3D {
     }
 
     this.linearVelocity
-      .rotate(this.offset, this.targetRotation)
+      .rotate(this.compound?.offset ?? this.offset, this.targetRotation)
       .add(this.target)
-      .add(this.colliderPosition, -1)
+      .add(this.centerOfMass, -1)
       .scale(1 / dt);
     const r = this._q.inverse(this.rotation);
     r.mul(this.targetRotation, r);
@@ -234,16 +269,17 @@ export class Body extends Hull implements PhysicsBody3D {
       this.position.add(d);
       this.colliderPosition.rotate(this.offset, this.rotation).add(this.position);
       this.updateBounds();
+      this.compound?.update(this);
       this.push.copy(zero);
 
       return;
     } else {
       this.rotation.integrate(this._scratch.copy(this.angularVelocity).add(this.turn), h);
       this.position
-        .copy(this.colliderPosition)
+        .copy(this.centerOfMass)
         .add(this.linearVelocity, h)
         .add(this.push, h)
-        .add(this._scratch.rotate(this.offset, this.rotation), -1);
+        .add(this._scratch.rotate(this.compound?.offset ?? this.offset, this.rotation), -1);
     }
 
     this.push.copy(zero);
@@ -381,7 +417,7 @@ export class Body extends Hull implements PhysicsBody3D {
     const t = this._scratch;
 
     if (p) {
-      t.sub(p, this.colliderPosition).cross(t, v);
+      t.sub(p, this.centerOfMass).cross(t, v);
     }
 
     if (instant) {

@@ -1,6 +1,6 @@
 {
   "title": "BodyOptions3D",
-  "description": "One primitive per body. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution.",
+  "description": "Primary collider and body options. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution.",
   "symbol": "BodyOptions3D",
   "kind": "interface",
   "subsystem": "physics",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "One primitive per body. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution."
+        "Primary collider and body options. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution."
       ],
       "importLine": "import { BodyOptions3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -326,7 +326,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Local origin of the single solid primitive. Its center is the center of mass."
+          "description": "Primary collider center in the body frame."
         },
         {
           "name": "position",

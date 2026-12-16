@@ -1,8 +1,9 @@
 import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 
-import { bits, Body } from './Body';
+import { Body } from './Body';
+import { bits, Child, type PhysicsCollider3D } from './Collider3D';
 import { Collision } from './Collision';
-import { type Aabb3D, Hull, type Shape3D } from './geometry';
+import { type Aabb3D, Hull, overlaps, type Shape3D } from './geometry';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
 import { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
@@ -23,6 +24,8 @@ export interface WorldOptions3D {
 /** An ordered transition from the collision pass. The lower body ID is always first. An exit can reference a removed body. */
 export interface PhysicsEvent3D {
   readonly type: 'collisionenter' | 'collisionexit' | 'triggerenter' | 'triggerexit';
+  readonly colliderA: PhysicsCollider3D;
+  readonly colliderB: PhysicsCollider3D;
   readonly a: PhysicsBody3D;
   readonly b: PhysicsBody3D;
 }
@@ -88,7 +91,24 @@ export class PhysicsWorld3D {
   private _busy = false;
   private _reading = false;
   private _accumulator = 0;
-  private readonly _owner = { change: (b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'remove') => this._change(b, kind) };
+  private _childId = 0;
+  private readonly _owner = {
+    nextCollider: (): number => {
+      this._check();
+
+      if (this._childId <= Number.MIN_SAFE_INTEGER) {
+        throw new RangeError('Collider identity space exhausted.');
+      }
+
+      return --this._childId;
+    },
+    detach: (child: Child): void => {
+      for (const p of child.links.values()) {
+        this._unlink(p);
+      }
+    },
+    change: (b: Body, kind: 'enable' | 'disable' | 'wake' | 'move' | 'remove') => this._change(b, kind),
+  };
 
   public constructor(options: WorldOptions3D = {}) {
     this.fixedDelta = scalar(options.fixedDelta ?? 1 / 60, 1e-6, 1);
@@ -287,26 +307,38 @@ export class PhysicsWorld3D {
     for (let i = 0; i < size; i++) {
       const b = this._live[this._hits[i]!]!;
 
-      if (!(mask & b.layer) || (f?.includeSensors === false && b.sensor)) {
-        continue;
-      }
+      const children = b.compound?.children;
 
-      const distance = ray.intersect(b);
+      for (let j = -1; j < (children?.length ?? 0); j++) {
+        const c = j < 0 ? b : children![j]!;
 
-      if (distance > max) {
-        continue;
-      }
+        if (!(mask & c.layer) || (f?.includeSensors === false && c.sensor)) {
+          continue;
+        }
 
-      if (!out && result && distance === max && result.body.id < b.id) {
-        continue;
-      }
+        const distance = ray.intersect(c);
 
-      result = { body: b, distance, point: new Vec().copy(p).add(ray.direction, distance), normal: new Vec().copy(ray.normal) };
+        if (distance > max) {
+          continue;
+        }
 
-      if (out) {
-        out.push(result);
-      } else {
-        max = distance;
+        if (!out && result && distance === max && result.body.id <= b.id) {
+          continue;
+        }
+
+        result = {
+          body: b,
+          collider: c.collider,
+          distance,
+          point: new Vec().copy(p).add(ray.direction, distance),
+          normal: new Vec().copy(ray.normal),
+        };
+
+        if (out) {
+          out.push(result);
+        } else {
+          max = distance;
+        }
       }
     }
 
@@ -322,8 +354,19 @@ export class PhysicsWorld3D {
     for (let i = 0; i < size; i++) {
       const b = this._live[this._hits[i]!]!;
 
-      if (mask & b.layer && (!b.sensor || f?.includeSensors !== false) && (!exact || this._collision.test(b, this._probe))) {
-        out.push(b);
+      const children = b.compound?.children;
+
+      for (let j = -1; j < (children?.length ?? 0); j++) {
+        const c = j < 0 ? b : children![j]!;
+
+        if (
+          mask & c.layer &&
+          (!c.sensor || f?.includeSensors !== false) &&
+          (exact ? this._collision.test(c, this._probe) : overlaps(bounds, c === b ? b.primaryBounds : c.bounds))
+        ) {
+          out.push(b);
+          break;
+        }
       }
     }
 
@@ -391,7 +434,9 @@ export class PhysicsWorld3D {
     for (let i = 0; i < this._queue.length; i++) {
       const a = this._queue[i]!;
 
-      for (const [other, p] of a.links) {
+      for (const p of a.links.values()) {
+        const other = p.a === a ? p.b : p.a;
+
         if (other.sleeping && !p.sensor) {
           this._activate(other);
           this._queue.push(other);
@@ -429,7 +474,8 @@ export class PhysicsWorld3D {
       if (kind === 'move') {
         this._tree(b).move(b);
 
-        for (const [other, p] of b.links) {
+        for (const p of b.links.values()) {
+          const other = p.a === b ? p.b : p.a;
           p.count = 0;
 
           if (!p.sensor) {
@@ -446,6 +492,10 @@ export class PhysicsWorld3D {
       return;
     }
 
+    this._retire(b, kind === 'remove');
+  }
+
+  private _retire(b: Body, remove: boolean): void {
     if (b.active) {
       if (b.dirty >= 0) {
         const tail = this._changed.pop()!;
@@ -463,7 +513,9 @@ export class PhysicsWorld3D {
       b.sleeping = false;
       this._tree(b).remove(b);
 
-      for (const [other, p] of b.links) {
+      for (const p of b.links.values()) {
+        const other = p.a === b ? p.b : p.a;
+
         if (!p.sensor && !this._destroyed) {
           this._wake(other);
         }
@@ -477,12 +529,18 @@ export class PhysicsWorld3D {
       b.torque.copy(zero);
     }
 
-    if (kind === 'remove') {
+    if (remove) {
       const tail = this._live.pop()!;
 
       if (tail !== b) {
         tail.index = b.index;
         this._live[b.index] = tail;
+      }
+
+      if (b.compound) {
+        for (const child of b.compound.children) {
+          child.destroyed = true;
+        }
       }
 
       b.destroyed = true;
@@ -495,6 +553,8 @@ export class PhysicsWorld3D {
       const contact = enter ? 'collisionenter' : 'collisionexit';
       const trigger = enter ? 'triggerenter' : 'triggerexit';
       this._events.push({
+        colliderA: p.x.collider,
+        colliderB: p.y.collider,
         a: p.a,
         b: p.b,
         type: p.sensor ? trigger : contact,
@@ -503,8 +563,22 @@ export class PhysicsWorld3D {
   }
 
   private _unlink(p: Pair): void {
-    p.a.links.delete(p.b);
-    p.b.links.delete(p.a);
+    if (p.x === p.a && p.y === p.b) {
+      p.a.links.delete(p.b);
+      p.b.links.delete(p.a);
+    } else {
+      p.a.links.delete(p);
+      p.b.links.delete(p);
+
+      if (p.x instanceof Child) {
+        p.x.links.delete(p.y);
+      }
+
+      if (p.y instanceof Child) {
+        p.y.links.delete(p.x);
+      }
+    }
+
     const tail = this._pairs.pop()!;
 
     if (tail !== p) {
@@ -548,7 +622,7 @@ export class PhysicsWorld3D {
     for (let i = 0; i < size; i++) {
       const b = this._live[hits[i]!]!;
 
-      if (b.stamp === this._stamp || !(a.layer & b.mask) || !(b.layer & a.mask) || (!a.invMass && !b.invMass && !a.sensor && !b.sensor)) {
+      if (b.stamp === this._stamp || (!a.compound && !b.compound && !this._eligible(a, b, a, b))) {
         continue;
       }
 
@@ -560,6 +634,88 @@ export class PhysicsWorld3D {
 
       this._candidates[this._used++] = a.id < b.id ? a.index : b.index;
       this._candidates[this._used++] = a.id < b.id ? b.index : a.index;
+    }
+  }
+
+  private _eligible(a: Body, b: Body, x: Body | Child, y: Body | Child): boolean {
+    return !!(x.mask & y.layer && y.mask & x.layer && (a.invMass || b.invMass || x.sensor || y.sensor));
+  }
+
+  private _children(a: Body, b: Body): void {
+    const left = a.compound?.children,
+      right = b.compound?.children;
+
+    for (let i = -1; i < (left?.length ?? 0); i++) {
+      const x = i < 0 ? a : left![i]!;
+
+      for (let j = -1; j < (right?.length ?? 0); j++) {
+        const y = j < 0 ? b : right![j]!;
+
+        if (this._eligible(a, b, x, y) && overlaps(x === a ? a.primaryBounds : x.bounds, y === b ? b.primaryBounds : y.bounds)) {
+          this._contact(a, b, x, y);
+        }
+      }
+    }
+  }
+
+  private _contact(a: Body, b: Body, x: Body | Child, y: Body | Child): void {
+    if (!this._collision.test(x, y)) {
+      return;
+    }
+
+    let p: Pair | undefined;
+
+    if (x instanceof Child) {
+      p = x.links.get(y);
+    } else if (y instanceof Child) {
+      p = y.links.get(x);
+    } else {
+      p = a.links.get(b);
+    }
+
+    if (p && a.slot < 0 && b.slot < 0) {
+      p.stamp = this._stamp;
+
+      return;
+    }
+
+    if (!p) {
+      p = new Pair(a, b, x, y);
+      p.index = this._pairs.length;
+      this._pairs.push(p);
+
+      if (x === a && y === b) {
+        a.links.set(b, p);
+        b.links.set(a, p);
+      } else {
+        a.links.set(p, p);
+        b.links.set(p, p);
+
+        if (x instanceof Child) {
+          x.links.set(y, p);
+        }
+
+        if (y instanceof Child) {
+          y.links.set(x, p);
+        }
+      }
+
+      this._emit(p, true);
+    }
+
+    p.stamp = this._stamp;
+
+    if (!p.sensor) {
+      const before = this._active.length;
+      this._wake(a);
+      this._wake(b);
+
+      for (let j = before; j < this._active.length; j++) {
+        this._scan(this._active[j]!);
+      }
+
+      p.capture(this._collision);
+      this._constraints.push(p);
     }
   }
 
@@ -584,39 +740,10 @@ export class PhysicsWorld3D {
       const a = this._live[this._candidates[i]!]!,
         b = this._live[this._candidates[i + 1]!]!;
 
-      if (!this._collision.test(a, b)) {
-        continue;
-      }
-
-      let p = a.links.get(b);
-
-      if (p && a.slot < 0 && b.slot < 0) {
-        p.stamp = this._stamp;
-        continue;
-      }
-
-      if (!p) {
-        p = new Pair(a, b);
-        p.index = this._pairs.length;
-        this._pairs.push(p);
-        a.links.set(b, p);
-        b.links.set(a, p);
-        this._emit(p, true);
-      }
-
-      p.stamp = this._stamp;
-
-      if (!p.sensor) {
-        const before = this._active.length;
-        this._wake(a);
-        this._wake(b);
-
-        for (let j = before; j < this._active.length; j++) {
-          this._scan(this._active[j]!);
-        }
-
-        p.capture(this._collision);
-        contacts.push(p);
+      if (!a.compound && !b.compound) {
+        this._contact(a, b, a, b);
+      } else {
+        this._children(a, b);
       }
     }
 

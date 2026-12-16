@@ -1,3 +1,4 @@
+export type { ColliderOptions3D, PhysicsCollider3D } from './Collider3D';
 export { type ConvexHull3D, createConvexHull3D, type HullFace3D } from './ConvexHull3D';
 export type { Aabb3D, Shape3D } from './geometry';
 export { PhysicsBinding3D } from './PhysicsBinding3D';
