@@ -191,7 +191,7 @@ Track owned resources with `Scene.track`, or destroy them explicitly. A presenta
 - `vfx/energy-shield`: several localized impacts and refractive reaction waves.
 - `vfx/fluid-playground`: interactive injection and separate density, temperature and velocity views.
 
-The examples use native scene geometry, shaders and native UI controls with no external art assets. The [engineering report](docs/engineering-report.md) records the implemented scope, qualification evidence and remaining limits.
+The examples use native scene geometry, shaders and native UI controls with no external art assets. See [Native VFX qualification](docs/qualification.md) for reproduction commands and supported measurements.
 
 ## License
 

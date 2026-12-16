@@ -72,7 +72,7 @@ describe('v0.22 publication evidence gate', () => {
     const runner = createRecordingRunner(() => ok());
     const report = publishRelease(candidate, liveOptions(), runner, resolveArtifact);
     expect(report.ok).toBe(false);
-    expect(report.abortReason).toContain('final-tag hardware evidence');
+    expect(report.abortReason).toContain('verified hardware evidence');
     expect(runner.invocations).toHaveLength(0);
   });
 

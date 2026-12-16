@@ -12,9 +12,9 @@ name: Deploy Pages
 # re-run event can therefore neither roll a channel back nor drop the other
 # channel's update, and a green run without a site candidate changes nothing.
 #
-# Trust: only successful same-repository push runs of CI (main/next) and
-# stable Release tags qualify; a pull request, a fork or a manual dispatch
-# never does. Candidates are downloaded by the trusted scripts of the
+# Trust: CI must be a successful same-repository push to a channel branch.
+# A successful Release dispatch on main must carry its publication marker.
+# Candidates are downloaded by the trusted scripts of the
 # default-branch checkout below, never executed, and checked against the
 # digest GitHub reports, their own site-build.json and the archive rules
 # before anything is composed. Any doubt deploys nothing and leaves the live
@@ -45,7 +45,7 @@ jobs:
       ${{
         github.event_name == 'workflow_run' &&
         github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
+        (github.event.workflow_run.event == 'push' || github.event.workflow_run.name == 'Release') &&
         github.event.workflow_run.repository.full_name == github.repository &&
         github.event.workflow_run.head_repository.full_name == github.repository
       }}

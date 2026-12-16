@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '../..');
 const workflow = readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8');
+const release = readFileSync(resolve(root, '.github/workflows/release.yml'), 'utf8');
 const setup = readFileSync(resolve(root, '.github/actions/setup/action.yml'), 'utf8');
 const job = (name: string): string => workflow.split(`\n  ${name}:\n`)[1]!.split(/\n {2}[\w-]+:\n/)[0]!;
 
@@ -13,6 +14,24 @@ describe('CI artifact and environment contract', () => {
     expect(job('build').indexOf('build-artifact.ts create')).toBeLessThan(job('build').indexOf('name: dist'));
     expect(setup.indexOf('build-artifact.ts verify')).toBeGreaterThan(setup.indexOf('actions/download-artifact@'));
     expect(setup).toContain("if: inputs.dist == 'true'");
+  });
+
+  it('pins release downloads and qualifies draft evidence after approval but before tagging', () => {
+    for (const name of ['pack', 'site', 'bundle', 'publish-independent']) {
+      const releaseJob = release.split(`\n  ${name}:\n`)[1]!.split(/\n {2}[\w-]+:\n/)[0]!;
+      expect(releaseJob).toContain('artifact-ids: ${{ needs.qualify-source.outputs.dist_id }}');
+      expect(releaseJob).toContain('build-artifact.ts verify');
+    }
+
+    const publish = release.split('\n  publish:\n')[1]!.split('\n  publish-independent:\n')[0]!;
+    expect(publish).toContain('environment: release');
+    const approval = publish.indexOf('github-release.sh approval');
+    const benchmark = publish.indexOf('pnpm release qualify');
+    const verification = publish.indexOf('pnpm release verify-publication');
+    expect(approval).toBeGreaterThan(-1);
+    expect(approval).toBeLessThan(benchmark);
+    expect(benchmark).toBeLessThan(verification);
+    expect(verification).toBeLessThan(publish.indexOf('github-release.sh tag'));
   });
 
   it('runs the same dependency-free skip checker without installing or building packages', () => {
@@ -43,6 +62,10 @@ describe('CI artifact and environment contract', () => {
     expect(key).toContain('inputs.browser');
     expect(key).toContain('steps.playwright-version.outputs.version');
     expect(key).not.toContain('pnpm-lock');
-    expect(setup).toContain('playwright install --with-deps');
+    expect(setup).toContain('scripts/ci/install-ubuntu-deps.sh "$APT_PACKAGES" "$BROWSER"');
+    expect(setup).toContain('playwright install "$BROWSER"');
+    const nativeSetup = readFileSync(resolve(root, 'scripts/ci/install-ubuntu-deps.sh'), 'utf8');
+    expect(nativeSetup).toContain('playwright install-deps --dry-run "$browser"');
+    expect(nativeSetup).toContain('pnpm exec playwright install-deps "$browser"');
   });
 });

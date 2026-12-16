@@ -20,7 +20,7 @@ describe.skipIf(process.platform === 'win32')('pre-push command dispatch', () =>
       encoding: 'utf8',
     }).trim();
 
-  const runHook = (remote: string, mode: 'fast' | 'full' = 'fast', remoteRef = 'refs/heads/topic', hygieneBase = '') => {
+  const runHook = (remote: string, remoteRef = 'refs/heads/topic') => {
     const log = join(root, 'commands.log');
     // Keep the real hook, Git range and policy. Only expensive gate/lane/build
     // processes are replaced at their command boundary.
@@ -29,17 +29,7 @@ describe.skipIf(process.platform === 'win32')('pre-push command dispatch', () =>
       [
         '-c',
         `npm() {
-  if [ "$4" = 'affected-fast' ]; then
-    printf 'source hygiene base %s\\n' "$EXOJS_SOURCE_HYGIENE_BASE"
-  fi
   { printf 'npm'; printf '\\t%s' "$@"; printf '\\n'; } >> "$PRE_PUSH_CALL_LOG"
-}
-node() {
-  if [ "$1" = 'scripts/check-dist-fresh.ts' ]; then
-    { printf 'node'; printf '\\t%s' "$@"; printf '\\n'; } >> "$PRE_PUSH_CALL_LOG"
-  else
-    command node "$@"
-  fi
 }
 . "$PRE_PUSH_HOOK"`,
       ],
@@ -47,8 +37,6 @@ node() {
         cwd: root,
         env: {
           ...environment,
-          EXOJS_PRE_PUSH_MODE: mode,
-          EXOJS_SOURCE_HYGIENE_BASE: hygieneBase,
           PRE_PUSH_HOOK: join(repository, '.husky/pre-push'),
           PRE_PUSH_CALL_LOG: log,
         },
@@ -92,72 +80,16 @@ node() {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('runs only quick tracked-file gates on a feature branch', () => {
-    const { calls, output } = runHook(base);
-
-    expect(calls).toEqual([['npm', 'run', 'gates', '--', 'affected-fast', base, head]]);
-    expect(output).toContain('CI-first');
-  });
-
-  it('selects an integration or explicit stack base for hygiene on incremental updates', () => {
-    git('update-ref', 'refs/remotes/origin/next', base);
-    const previousHead = head;
-    git('update-ref', 'refs/remotes/origin/stack/parent', previousHead);
-    writeFileSync(join(root, 'src/math/Random.ts'), 'export const random = 3;\n');
-    git('commit', '-qam', 'incremental change');
-    head = git('rev-parse', 'HEAD');
-
-    const inferred = runHook(previousHead);
-    expect(inferred.calls).toEqual([['npm', 'run', 'gates', '--', 'affected-fast', previousHead, head]]);
-    expect(inferred.output).toContain(`source hygiene base ${base}`);
-
-    const parent = 'refs/remotes/origin/stack/parent';
-    expect(runHook(previousHead, 'fast', 'refs/heads/topic', parent).output).toContain(`source hygiene base ${parent}`);
+  it.each(['topic', 'main', 'next'])('runs only quick gates before pushing %s', ref => {
+    expect(runHook(base, `refs/heads/${ref}`).calls).toEqual([['npm', 'run', 'gates', '--', 'affected-fast', base, head]]);
   });
 
   it('runs no hook commands when there are no new committed files', () => {
-    writeFileSync(join(root, 'src/math/Random.ts'), 'uncommitted working tree edit;\n');
-    const { calls, output } = runHook(head);
-
-    expect(calls).toEqual([]);
-    expect(output).toContain('nothing to verify');
-  });
-
-  it('keeps the complete local checks under the explicit full mode', () => {
-    const { calls } = runHook(base, 'full');
-
-    expect(calls).toEqual([
-      ['npm', 'run', 'gates', '--', 'affected-fast', base, head],
-      ['npm', 'run', 'gates', '--', 'affected-rest', base, head],
-      ['npm', 'run', 'lanes', '--', '--run', '--tests-only', '--pre-push', '--base', base, '--head', head],
-    ]);
-  });
-
-  it('runs full checks when a feature commit is pushed directly to next', () => {
-    const { calls } = runHook(base, 'fast', 'refs/heads/next');
-
-    expect(calls).toEqual([
-      ['npm', 'run', 'gates', '--', 'affected-fast', base, head],
-      ['npm', 'run', 'gates', '--', 'affected-rest', base, head],
-      ['npm', 'run', 'lanes', '--', '--run', '--tests-only', '--pre-push', '--base', base, '--head', head],
-    ]);
+    expect(runHook(head).calls).toEqual([]);
   });
 
   it('uses quick gates even if a new branch has no resolvable base', () => {
-    const { calls } = runHook('0'.repeat(40));
-
-    expect(calls).toEqual([['npm', 'run', 'gates', '--', 'affected-fast', '', head]]);
-  });
-
-  it('retains full fail-closed fallback for a new branch under explicit full mode', () => {
-    const { calls } = runHook('0'.repeat(40), 'full');
-
-    expect(calls).toEqual([
-      ['npm', 'run', 'gates', '--', 'affected-fast', '', head],
-      ['node', 'scripts/check-dist-fresh.ts', '--rebuild'],
-      ['npm', 'run', 'gates', '--', 'affected-rest', '', head],
-      ['npm', 'run', 'lanes', '--', '--run', '--tests-only', '--pre-push', '--all'],
-    ]);
+    expect(runHook('0'.repeat(40)).calls).toEqual([['npm', 'run', 'gates', '--', 'affected-fast', '', head]]);
   });
 
   it('treats an unchanged committed range as empty even with unrelated local edits', () => {

@@ -1,0 +1,119 @@
+import { readFile, stat } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+
+const MIME: Record<string, string> = {
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json',
+  '.map': 'application/json',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain',
+  '.xml': 'application/xml',
+  '.csv': 'text/csv',
+};
+
+interface ServedFile {
+  body: Buffer;
+  type: string;
+}
+
+export const serveBuiltSite = (root: string, base: string): Promise<{ port: number; server: Server }> => {
+  // Every playground page pulls the editor shell, Monaco and the vendored
+  // engine typings - upwards of a thousand files - and the run asks for the same
+  // ones again for each example. `dist` cannot change while the run is in
+  // flight, so each file is read once and answered from memory afterwards, and
+  // never with a blocking read: one thread serves every concurrent page, and a
+  // synchronous read stalls all of them for the duration of the slowest one.
+  const files = new Map<string, Promise<ServedFile | null>>();
+
+  const load = async (urlPath: string): Promise<ServedFile | null> => {
+    let filePath = resolve(join(root, urlPath));
+    const stats = await stat(filePath).catch(() => null);
+
+    if (stats?.isDirectory()) {
+      filePath = join(filePath, 'index.html');
+    }
+
+    const body = await readFile(filePath).catch(() => null);
+
+    return body && { body, type: MIME[extname(filePath).toLowerCase()] ?? 'application/octet-stream' };
+  };
+
+  const server = createServer((req, res) => {
+    let urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
+
+    // The site is built with a configured `base`, so every URL the emitted
+    // HTML references carries that prefix while `dist` itself is flat.
+    if (urlPath !== base && !urlPath.startsWith(`${base}/`)) {
+      res.writeHead(404);
+      res.end('Outside the site base');
+
+      return;
+    }
+
+    urlPath = urlPath.slice(base.length) || '/';
+
+    const path = relative(root, resolve(join(root, urlPath)));
+
+    if (path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) {
+      res.writeHead(403);
+      res.end('Forbidden');
+
+      return;
+    }
+
+    let pending = files.get(urlPath);
+
+    if (!pending) {
+      pending = load(urlPath);
+      files.set(urlPath, pending);
+    }
+
+    pending
+      .then(file => {
+        if (!file) {
+          res.writeHead(404);
+          res.end('Not found');
+
+          return;
+        }
+
+        // Cacheable on purpose, matching what a static host serves: a browser
+        // cache is part of what the shell has to survive, and serving
+        // `no-store` here would hide any regression that only shows up once
+        // responses can be cached.
+        res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=0, must-revalidate' });
+        res.end(file.body);
+      })
+      .catch((error: unknown) => {
+        res.writeHead(500);
+        res.end(error instanceof Error ? error.message : String(error));
+      });
+  });
+
+  return new Promise(resolvePromise => {
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      resolvePromise({ port, server });
+    });
+  });
+};
