@@ -1,0 +1,45 @@
+---
+title: 'AI-assisted development'
+description: 'Choose version-matched ExoJS Skills, install them in a coding agent, and check its output against the public API.'
+---
+
+# AI-assisted development
+
+Find a Skill for your task and give the agent the same version of ExoJS that your project uses. The [resource index](/ExoJS/ai/index.json) identifies this site's channel, package versions and full source revision. It lists the Skills, guides and Playground examples in this snapshot.
+
+## Choose a version
+
+Check the installed version with `npm ls @codexo/exojs --depth=0` or read the resolved package in your lockfile. Check separately installed adapters and build tools as well.
+
+- For the current release, compare the installed version with the Stable resource index. For a development package, open the Next site and also match the source revision. A development build can share the latest release's package version while exporting different APIs.
+- For an older release, use its [GitHub Release](https://github.com/Exoridus/ExoJS/releases) to download the versioned Full ZIP with that release's site and package files. AI resources are available in archives produced with this feature. For older archives without them, use the included Guide, API reference and declarations.
+- Give the agent the relevant Skill and one guide or example. Ask it to check the installed declarations before introducing a new import and run your project's typecheck or production build.
+
+## Install the Skills
+
+Download the [collection](/ExoJS/ai/skills.zip) or choose a single Skill in the [resource index](/ExoJS/ai/index.json). Each contains a `SKILL.md` and a version-matched resource map. You can also give the agent the individual Markdown files or link it to a guide or example.
+
+| Environment | Where to put the Skill folder |
+| --- | --- |
+| Codex | Copy it to `.agents/skills/` in the application repository. [OpenAI Skill documentation](https://learn.chatgpt.com/docs/build-skills) |
+| Claude Code | Copy it to `.claude/skills/` in the application repository. [Claude Code Skill documentation](https://code.claude.com/docs/en/skills) |
+| Gemini CLI | Copy it to `.agents/skills/` or `.gemini/skills/` in the application repository. [Gemini CLI Skill documentation](https://geminicli.com/docs/cli/skills/) |
+| ChatGPT | If your account has Skill uploads, upload an individual Skill ZIP. [ChatGPT Skill documentation](https://learn.chatgpt.com/docs/build-skills) |
+| Other clients and IDE assistants | Follow the client's discovery rules or point it directly to the Skill and resource map. [Agent Skills specification](https://agentskills.io/specification) |
+
+Keep the Skill directory name and its `references/` folder. Load only one version of a given Skill in a project. When you upgrade, download the matching archive and replace the installed ExoJS Skill folders you intend to update. Preserve your own project instructions in their existing files. Installation is optional and independent of the app scaffolder.
+
+## Pick the task
+
+- [Core](/ExoJS/ai/skills/exojs-core.zip) covers project setup, scenes, timing, input and reactive UI.
+- [Rendering](/ExoJS/ai/skills/exojs-rendering.zip) covers 2D views, graphics, sprites, animation, lighting and particles.
+- [Spatial](/ExoJS/ai/skills/exojs-spatial.zip) covers 3D scenes, cameras, materials, spatial effects and composition through render textures.
+- [Physics](/ExoJS/ai/skills/exojs-physics.zip) covers 2D bodies, joints, collisions and character control.
+- [Assets](/ExoJS/ai/skills/exojs-assets.zip) covers asset ownership, loading and production builds.
+- [Audio](/ExoJS/ai/skills/exojs-audio.zip) covers loading, unlock, voices, spatial playback and optional effects.
+
+For example, ask an agent to start the minimal template, add a pointer-controlled 2D sprite, and show that the scene starts, loads the sprite and renders it after input. Give it the Core and Rendering Skills and run the finished program in a browser. For spatial scenes, use separate 2D and 3D node hierarchies and follow the render-target guidance when composing their outputs.
+
+## Retrieve documentation programmatically
+
+Start with [llms.txt](/ExoJS/llms.txt) for resource discovery. [llms-full.txt](/ExoJS/llms-full.txt) contains the Guide text and source-backed code snippets. Use the individual guide texts in the [resource index](/ExoJS/ai/index.json) to limit context. The [public API index](/ExoJS/ai/api.json) identifies exported symbols by import path and name and links to per-entry-point signature data. Paths in the JSON are relative to the site's documentation root. Use the installed declaration when you need complete TypeScript assignability, inherited type behavior or an unindexed detail.
