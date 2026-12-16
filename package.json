@@ -90,6 +90,11 @@
       "import": "./dist/esm/particles/index.js",
       "default": "./dist/esm/particles/index.js"
     },
+    "./audio-fx/formats": {
+      "types": "./dist/esm/audio-fx/formats.d.ts",
+      "import": "./dist/esm/audio-fx/formats.js",
+      "default": "./dist/esm/audio-fx/formats.js"
+    },
     "./audio-fx": {
       "types": "./dist/esm/audio-fx/index.d.ts",
       "import": "./dist/esm/audio-fx/index.js",

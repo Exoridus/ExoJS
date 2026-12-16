@@ -52,6 +52,26 @@ describe('SoundFactory', () => {
     expect(sound.loop).toBe(true);
   });
 
+  test('preserves the original WAV frame rate when the native decoder resamples PCM', async () => {
+    const source = new ArrayBuffer(44);
+    const bytes = new Uint8Array(source);
+    const view = new DataView(source);
+    bytes.set(new TextEncoder().encode('RIFF'), 0);
+    view.setUint32(4, 36, true);
+    bytes.set(new TextEncoder().encode('WAVEfmt '), 8);
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 44100, true);
+    const decoded = { duration: 2, sampleRate: 48000 } as AudioBuffer;
+    decodeAudioDataMock.mockResolvedValueOnce(decoded);
+    const sound = await new SoundFactory().create(source, factoryContext());
+    expect(sound.audioBuffer).toBe(decoded);
+    expect(sound.sourceSampleRate).toBe(44100);
+    const unknown = await new SoundFactory().create(new ArrayBuffer(8), factoryContext());
+    expect(unknown.sourceSampleRate).toBeNull();
+  });
+
   test('decoding cannot detach the caller-owned bytes needed by another acquisition', async () => {
     const bytes = new Uint8Array([1, 2, 3, 4]).buffer;
     const cache = new MemoryCacheStore();

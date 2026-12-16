@@ -18,7 +18,8 @@ const emptySends: readonly AudioSend[] = Object.freeze([]);
  * `AudioContext` is unlocked. All controls are inert; `ended` is `true` from
  * the start and {@link NoopVoice.onEnd} never fires.
  *
- * @internal
+ * Optional native playback extensions can specialize this inert result while
+ * retaining their transport controls when browser audio is still locked.
  */
 export class NoopVoice implements Voice {
   public readonly onEnd = new Signal();

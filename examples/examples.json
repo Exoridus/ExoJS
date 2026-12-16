@@ -1393,6 +1393,39 @@
   ],
   "audio": [
     {
+      "slug": "musical-timeline-studio",
+      "title": "Musical Timeline Studio",
+      "description": "Compose direct sample and instrument tracks, edit a sixteen-step phrase, seek, change tempo, mix adaptive layers on bar boundaries, trigger a synchronized stinger and score timestamped rhythm taps.",
+      "tags": ["audio", "music", "timeline", "adaptive", "rhythm"],
+      "path": "audio-fx/musical-timeline-studio.js",
+      "language": "typescript",
+      "backend": "core",
+      "capabilities": ["pointer", "audio", "keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "beat-intelligence-lab",
+      "title": "Beat Intelligence Laboratory",
+      "description": "Listen to generated difficult rhythms and compare authored references, causal beats and cancellable offline analysis. Inspect tempo alternatives, phase, meter uncertainty, onsets and prediction expiry.",
+      "tags": ["audio", "music", "analysis", "beat-map"],
+      "path": "audio-fx/beat-intelligence-lab.js",
+      "language": "typescript",
+      "backend": "core",
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "musical-light-garden",
+      "title": "The Harmonic Garden",
+      "description": "Explore a musical environment where a native audio timeline drives continuous light pulses, beat-triggered particles, spectral motion and bar-aligned intensity changes. Compare authored timing with the estimated live beat grid.",
+      "tags": ["audio", "music", "vfx", "lighting"],
+      "path": "audio-fx/musical-light-garden.js",
+      "language": "typescript",
+      "backend": "core",
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
       "slug": "play-sound",
       "path": "audio-basics/play-sound.js",
       "language": "typescript",
@@ -1479,6 +1512,17 @@
       "backend": "core",
       "tags": ["audio", "pitch", "microphone", "analysis"],
       "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "sample-instruments",
+      "path": "audio-fx/sample-instruments.js",
+      "language": "typescript",
+      "title": "Native Instrument Studio",
+      "description": "Play shared samples through single-sample, layered and deterministic variation instruments. Shape envelopes and expression, sustain notes, load a generated SFZ mapping and explicitly connect MIDI input.",
+      "backend": "core",
+      "tags": ["audio", "music", "soundbank", "rhythm"],
+      "capabilities": ["pointer", "keyboard", "audio"],
       "level": "intermediate"
     },
     {

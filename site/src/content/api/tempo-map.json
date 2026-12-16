@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 6,
   "counts": {
     "constructors": 1,
-    "methods": 3,
-    "properties": 0,
+    "methods": 4,
+    "properties": 1,
     "events": 0
   },
   "sections": [
@@ -216,6 +216,53 @@
           "description": "Rounds to the nearest multiple of step in beats; ties go toward the later beat."
         },
         {
+          "name": "tempoAt",
+          "signature": "tempoAt(beat: number): number",
+          "signatureTokens": [
+            {
+              "text": "tempoAt",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "beat",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "beat",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Quarter notes per minute at an authored position."
+        },
+        {
           "name": "timeToBeat",
           "signature": "timeToBeat(time: Seconds): number",
           "signatureTokens": [
@@ -261,6 +308,48 @@
           ],
           "returnType": "number",
           "description": "Converts seconds from chart zero to authored beats."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "changes",
+          "signature": "changes: readonly TempoChange[]",
+          "signatureTokens": [
+            {
+              "text": "changes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TempoChange",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Immutable authored changes in quarter-note beats."
         }
       ],
       "paragraphs": [],
