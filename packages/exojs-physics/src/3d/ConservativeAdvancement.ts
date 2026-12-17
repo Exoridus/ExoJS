@@ -5,13 +5,30 @@ import { ConvexDistanceScratch, DistanceAlgorithm, DistanceStatus, type SupportS
 
 /** Explicit outcome status for linear and rotational conservative advancement queries. */
 export const ToiStatus = {
+  /** Mathematically certified collision-free over [0, tLimit] under valid motion bounds. */
   separated: 0,
+  /** Exact zero-gap contact bracketed in [bracketMin, bracketMax] (analytical root or verified touching). */
   hit: 1,
+  /** Already overlapping at t = 0. */
   initialOverlap: 2,
+  /** Unresolved due to invalid bounds, uncertified distance, distance failure, or stagnation. */
   uncertain: 3,
+  /** Unresolved due to iteration budget exhaustion (never reported as collision-free). */
   maxIterations: 4,
+  /** Separated pair approached within impactTolerance; collision-free on [0, safeLowerBound], contact not proven. */
+  proximity: 5,
 } as const;
 export type ToiStatus = (typeof ToiStatus)[keyof typeof ToiStatus];
+
+/** Explicit semantic classification distinguishing exact brackets, proximity triggers, and unresolved intervals. */
+export const ToiResultKind = {
+  certifiedSeparated: 0,
+  exactImpact: 1,
+  toleranceProximity: 2,
+  initialOverlap: 3,
+  unresolved: 4,
+} as const;
+export type ToiResultKind = (typeof ToiResultKind)[keyof typeof ToiResultKind];
 
 /** Explicit reason when conservative advancement requires a fallback (e.g. substepping or bisection). */
 export const ToiFallbackReason = {
@@ -20,10 +37,11 @@ export const ToiFallbackReason = {
   iterationBudgetExhausted: 2,
   nearZeroProgress: 3,
   invalidMotionBounds: 4,
+  uncertifiedDistanceBound: 5,
 } as const;
 export type ToiFallbackReason = (typeof ToiFallbackReason)[keyof typeof ToiFallbackReason];
 
-/** Custom rigid-body pose sampler for non-constant rotational/linear trajectories (e.g. gyroscopic integrators). */
+/** Custom rigid-body pose sampler for non-constant rotational/linear trajectories (e.g. DLML / gyroscopic integrators). */
 export type BodyPoseSampler = (
   t: number,
   outPos: { x: number; y: number; z: number },
@@ -34,13 +52,14 @@ export type BodyPoseSampler = (
  * Rigid-body and optional compound-child motion descriptor over `[0, dt]`.
  *
  * Separates exact trajectory evaluation (constant velocity + exponential map by default, or caller
- * `sampleBodyPose`) from conservative motion upper bounds (`maxAngularSpeed`, `extraLinearSpeedBound`)
- * required to preserve soundness under changing angular or linear velocity.
+ * `sampleBodyPose`) from conservative motion upper bounds (`maxAngularSpeed`, `extraLinearSpeedBound`,
+ * `integrationErrorBound`) required to preserve soundness under changing angular velocity, kinematic motion,
+ * numerical integration error, and externally applied impulses.
  */
 export interface SweepMotion {
   /** Body center-of-mass world position at t = 0. */
   readonly position: V;
-  /** Body world orientation quaternion at t = 0. */
+  /** Body world orientation unit quaternion at t = 0. */
   readonly rotation: QuaternionLike;
   /** Body linear velocity (m/s). */
   readonly linearVelocity: V;
@@ -48,80 +67,79 @@ export interface SweepMotion {
   readonly angularVelocity: V;
   /** Optional compound-child local translation offset from body CoM. */
   readonly localOffset?: V | null;
-  /** Optional compound-child local orientation relative to body frame. */
+  /** Optional compound-child local unit orientation relative to body frame. */
   readonly localRotation?: QuaternionLike | null;
   /**
    * Conservative upper bound on ||omega(tau)|| over [0, dt] (rad/s).
-   * Required whenever angular velocity changes during the interval (e.g. gyroscopic precession or torques).
+   * Must be >= ||angularVelocity||; inconsistent values invalidate all certificates immediately.
    */
   readonly maxAngularSpeed?: number;
   /**
-   * Optional conservative upper bound on ||v(tau) - linearVelocity|| over [0, dt] (m/s)
-   * when linear velocity is not constant during the interval.
+   * Conservative upper bound on ||v(tau) - linearVelocity|| over [0, dt] (m/s)
+   * when linear velocity is not constant (e.g. acceleration, kinematic paths, forces).
    */
   readonly extraLinearSpeedBound?: number;
+  /**
+   * Conservative spatial deviation bound (meters, >= 0) covering numerical integration error
+   * (e.g. DLML / adaptive rotational subdivision truncation mismatch vs fractional stepping).
+   * Subtracted directly from certified lower distance bounds before any advancement or skip certificate.
+   */
+  readonly integrationErrorBound?: number;
+  /**
+   * Explicit bound-validity flag (default true). Set false whenever external impulses, teleports,
+   * or solver velocity jumps invalidate precomputed motion bounds before recomputation.
+   */
+  readonly boundsValid?: boolean;
   /** Optional exact body trajectory evaluator at tau in [0, dt]. */
   readonly sampleBodyPose?: BodyPoseSampler;
 }
 
 export interface ConservativeAdvancementOptions {
-  /** Total sweep interval duration (seconds, >= 0). */
   readonly dt: number;
-  /** Optional upper time clamp <= dt (e.g. earliest impact already found against another collider). */
   readonly tMax?: number;
-  /** Distance threshold below which an approaching pair is certified as `hit` (meters, default 1e-5). */
   readonly impactTolerance?: number;
-  /** Optional target separation margin (< impactTolerance, default 0). */
   readonly targetSeparation?: number;
-  /** Maximum conservative advancement iterations (default 64). */
   readonly maxIterations?: number;
-  /** Fractional step progress threshold for stagnation detection (default 1e-6). */
   readonly minProgressFraction?: number;
-  /** Consecutive near-zero progress iterations before reporting `uncertain` (default 6). */
   readonly stagnationLimit?: number;
-  /** Enable analytical O(1) fast paths for pure-translation spheres (default true). */
   readonly useAnalyticalFastPaths?: boolean;
+  readonly distanceRelTol?: number;
+  readonly distanceMaxIterations?: number;
 }
 
 const DEFAULT_IMPACT_TOLERANCE = 1e-5;
 const DEFAULT_MAX_ITERATIONS = 64;
 const DEFAULT_MIN_PROGRESS_FRACTION = 1e-6;
 const DEFAULT_STAGNATION_LIMIT = 6;
+const QUAT_NORM_TOL = 1e-3;
+const BOUND_VERIFY_EPS = 1e-9;
 
 /**
  * Caller-owned, zero-global-state scratch and result container for conservative advancement TOI queries.
  *
  * Float buffer `f` layout:
- *  [0]     toi (certified time of impact in [0, dt], or tLimit when separated)
- *  [1]     fraction (toi / dt in [0, 1], or 0 if dt === 0)
- *  [2]     bracketMin (certified collision-free lower bound on first impact time)
- *  [3]     bracketMax (upper bound on impact bracket, or tLimit if unresolved)
- *  [4]     remainingGap (Euclidean separation at toi)
- *  [5..7]  normalWorld (unit separating direction A -> B at impact)
- *  [8..10] witnessA (world closest point on A at impact)
- *  [11..13] witnessB (world closest point on B at impact)
- *  [14]    rotationalArmA
- *  [15]    rotationalArmB
- *  [16]    maxRotationalSpeedBound
+ *  [0] toi, [1] fraction, [2] safeLowerBound/bracketMin, [3] bracketMax (NaN for proximity/separated),
+ *  [4] remainingGap, [5..7] normalWorld (A->B), [8..10] witnessA, [11..13] witnessB,
+ *  [14] rotArmA, [15] rotArmB, [16] maxRotSpeedBound, [17] certifiedGap,
+ *  [18] maxOmegaA, [19] maxOmegaB, [20] extraLinA, [21] extraLinB, [22] intErrA, [23] intErrB
  *
  * Int buffer `i` layout:
- *  [0] status (ToiStatus)
- *  [1] iterations
- *  [2] distanceQueries
- *  [3] fallbackRequired (0 or 1)
- *  [4] fallbackReason (ToiFallbackReason)
- *  [5] usedAnalyticalFastPath (0 or 1)
+ *  [0] status, [1] iterations, [2] distanceQueries, [3] fallbackRequired, [4] fallbackReason,
+ *  [5] usedAnalyticalFastPath, [6] resultKind, [7] certifiedCollisionFree, [8] bracketValid, [9] hasExactImpactBracket
  */
 export class ConservativeAdvancementScratch {
   public readonly dist = new ConvexDistanceScratch();
-  public readonly f: Float64Array<ArrayBuffer> = new Float64Array(20);
-  public readonly i: Int32Array<ArrayBuffer> = new Int32Array(8);
+  public readonly f: Float64Array<ArrayBuffer> = new Float64Array(24);
+  public readonly i: Int32Array<ArrayBuffer> = new Int32Array(12);
 
-  // Reusable pose workspaces (no heap allocations per iteration).
   public readonly bodyPosA = { x: 0, y: 0, z: 0 };
   public readonly bodyRotA = { x: 0, y: 0, z: 0, w: 1 };
   public readonly bodyPosB = { x: 0, y: 0, z: 0 };
   public readonly bodyRotB = { x: 0, y: 0, z: 0, w: 1 };
+  public readonly prevBodyPosA = { x: 0, y: 0, z: 0 };
+  public readonly prevBodyRotA = { x: 0, y: 0, z: 0, w: 1 };
+  public readonly prevBodyPosB = { x: 0, y: 0, z: 0 };
+  public readonly prevBodyRotB = { x: 0, y: 0, z: 0, w: 1 };
   public readonly colPosA = { x: 0, y: 0, z: 0 };
   public readonly colRotA = { x: 0, y: 0, z: 0, w: 1 };
   public readonly colPosB = { x: 0, y: 0, z: 0 };
@@ -130,6 +148,22 @@ export class ConservativeAdvancementScratch {
 
   public get status(): ToiStatus {
     return this.i[0] as ToiStatus;
+  }
+
+  public get resultKind(): ToiResultKind {
+    return this.i[6] as ToiResultKind;
+  }
+
+  public get certifiedCollisionFree(): boolean {
+    return this.i[7] === 1;
+  }
+
+  public get bracketValid(): boolean {
+    return this.i[8] === 1;
+  }
+
+  public get hasExactImpactBracket(): boolean {
+    return this.i[9] === 1;
   }
 
   public get iterations(): number {
@@ -160,6 +194,10 @@ export class ConservativeAdvancementScratch {
     return this.f[1]!;
   }
 
+  public get safeLowerBound(): number {
+    return this.f[2]!;
+  }
+
   public get bracketMin(): number {
     return this.f[2]!;
   }
@@ -170,6 +208,10 @@ export class ConservativeAdvancementScratch {
 
   public get remainingGap(): number {
     return this.f[4]!;
+  }
+
+  public get certifiedGap(): number {
+    return this.f[17]!;
   }
 
   public get normalWorldX(): number {
@@ -221,6 +263,39 @@ export class ConservativeAdvancementScratch {
   }
 }
 
+const isFiniteVec = (v: V): boolean => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+
+const isNonNegFinite = (v: number | undefined): boolean => v === undefined || (Number.isFinite(v) && v >= 0);
+
+const isUnitQuat = (q: QuaternionLike): boolean =>
+  Number.isFinite(q.x) &&
+  Number.isFinite(q.y) &&
+  Number.isFinite(q.z) &&
+  Number.isFinite(q.w) &&
+  Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= QUAT_NORM_TOL;
+
+const isMotionValid = (shape: SupportShapeDesc, m: SweepMotion): boolean => {
+  if (m.boundsValid === false || !Number.isFinite(shape.outerRadius) || shape.outerRadius < 0) {
+    return false;
+  }
+
+  if (!isFiniteVec(m.position) || !isUnitQuat(m.rotation) || !isFiniteVec(m.linearVelocity) || !isFiniteVec(m.angularVelocity)) {
+    return false;
+  }
+
+  if ((m.localOffset && !isFiniteVec(m.localOffset)) || (m.localRotation && !isUnitQuat(m.localRotation))) {
+    return false;
+  }
+
+  if (!isNonNegFinite(m.maxAngularSpeed) || !isNonNegFinite(m.extraLinearSpeedBound) || !isNonNegFinite(m.integrationErrorBound)) {
+    return false;
+  }
+
+  const w0 = Math.hypot(m.angularVelocity.x, m.angularVelocity.y, m.angularVelocity.z);
+
+  return m.maxAngularSpeed === undefined || m.maxAngularSpeed + 1e-12 >= w0;
+};
+
 /**
  * Compute the conservative rotational sweep arm around the body CoM.
  *
@@ -228,16 +303,9 @@ export class ConservativeAdvancementScratch {
  * compound child uses `||localOffset|| + outerRadius` (never conflating `inRadius` with thickness).
  */
 export const computeRotationalArmRadius = (shape: SupportShapeDesc, localOffset?: V | null): number => {
-  const ox = localOffset ? localOffset.x : 0;
-  const oy = localOffset ? localOffset.y : 0;
-  const oz = localOffset ? localOffset.z : 0;
-  const offsetDist = Math.hypot(ox, oy, oz);
+  const offsetDist = localOffset ? Math.hypot(localOffset.x, localOffset.y, localOffset.z) : 0;
 
-  if (shape.kind === SupportShapeKind.sphere && offsetDist === 0) {
-    return 0;
-  }
-
-  return offsetDist + shape.outerRadius;
+  return shape.kind === SupportShapeKind.sphere && offsetDist === 0 ? 0 : offsetDist + shape.outerRadius;
 };
 
 /** Exact SO(3) exponential-map quaternion integration matching ExoJS world-space angular velocity convention. */
@@ -264,7 +332,6 @@ export const integrateQuaternionExact = (
   const half = 0.5 * speed * t;
   const k = Math.abs(half) > 1e-6 ? Math.sin(half) / speed : 0.5 * t * (1 - (half * half) / 6);
   const c = Math.cos(half);
-
   const rx = c * q0.x + k * (q0.w * wx + wy * q0.z - wz * q0.y);
   const ry = c * q0.y + k * (q0.w * wy + wz * q0.x - wx * q0.z);
   const rz = c * q0.z + k * (q0.w * wz + wx * q0.y - wy * q0.x);
@@ -284,9 +351,14 @@ const composeColliderPoseRelative = (
   bodyRot: { x: number; y: number; z: number; w: number },
   colPos: { x: number; y: number; z: number },
   colRot: { x: number; y: number; z: number; w: number },
-): void => {
+): boolean => {
   if (motion.sampleBodyPose) {
     motion.sampleBodyPose(t, bodyPos, bodyRot);
+
+    if (!isFiniteVec(bodyPos) || !isUnitQuat(bodyRot)) {
+      return false;
+    }
+
     bodyPos.x -= origin.x;
     bodyPos.y -= origin.y;
     bodyPos.z -= origin.z;
@@ -329,16 +401,43 @@ const composeColliderPoseRelative = (
     colRot.z = bodyRot.z;
     colRot.w = bodyRot.w;
   }
+
+  return true;
 };
 
-const writeToiResult = (
+const verifyBodyStepWithinBounds = (
+  motion: SweepMotion,
+  prevPos: V,
+  prevRot: QuaternionLike,
+  curPos: V,
+  curRot: QuaternionLike,
+  stepDt: number,
+  maxOmega: number,
+  extraLin: number,
+  integrationErr: number,
+): boolean => {
+  if (!motion.sampleBodyPose || stepDt <= 0) {
+    return true;
+  }
+
+  const ex = curPos.x - prevPos.x - motion.linearVelocity.x * stepDt;
+  const ey = curPos.y - prevPos.y - motion.linearVelocity.y * stepDt;
+  const ez = curPos.z - prevPos.z - motion.linearVelocity.z * stepDt;
+  const linDrift = Math.hypot(ex, ey, ez);
+  const vMag = Math.hypot(motion.linearVelocity.x, motion.linearVelocity.y, motion.linearVelocity.z);
+  const posScale = Math.max(1, Math.hypot(curPos.x, curPos.y, curPos.z) + vMag * stepDt);
+
+  if (linDrift > extraLin * stepDt + 2 * integrationErr + BOUND_VERIFY_EPS + 64 * Number.EPSILON * posScale) {
+    return false;
+  }
+
+  const qDot = Math.min(1, Math.abs(prevRot.x * curRot.x + prevRot.y * curRot.y + prevRot.z * curRot.z + prevRot.w * curRot.w));
+
+  return 2 * Math.acos(qDot) <= maxOmega * stepDt + BOUND_VERIFY_EPS + 64 * Number.EPSILON;
+};
+
+const writeWitness = (
   scratch: ConservativeAdvancementScratch,
-  status: ToiStatus,
-  toi: number,
-  dt: number,
-  bracketMin: number,
-  bracketMax: number,
-  remainingGap: number,
   nx: number,
   ny: number,
   nz: number,
@@ -348,15 +447,8 @@ const writeToiResult = (
   bx: number,
   by: number,
   bz: number,
-  fallbackReason: ToiFallbackReason = ToiFallbackReason.none,
-): ToiStatus => {
+): void => {
   const f = scratch.f;
-  const si = scratch.i;
-  f[0] = toi;
-  f[1] = dt > 0 ? toi / dt : 0;
-  f[2] = bracketMin;
-  f[3] = bracketMax;
-  f[4] = remainingGap;
   f[5] = nx;
   f[6] = ny;
   f[7] = nz;
@@ -366,11 +458,60 @@ const writeToiResult = (
   f[11] = bx;
   f[12] = by;
   f[13] = bz;
+};
+
+const writeOutcome = (
+  scratch: ConservativeAdvancementScratch,
+  status: ToiStatus,
+  resultKind: ToiResultKind,
+  certifiedCollisionFree: boolean,
+  bracketValid: boolean,
+  hasExactImpactBracket: boolean,
+  toi: number,
+  dt: number,
+  safeLowerBound: number,
+  bracketMax: number,
+  remainingGap: number,
+  certifiedGap: number,
+  fallbackReason: ToiFallbackReason = ToiFallbackReason.none,
+): ToiStatus => {
+  const f = scratch.f;
+  const si = scratch.i;
+  f[0] = toi;
+  f[1] = dt > 0 ? toi / dt : 0;
+  f[2] = safeLowerBound;
+  f[3] = bracketMax;
+  f[4] = remainingGap;
+  f[17] = certifiedGap;
   si[0] = status;
   si[3] = fallbackReason !== ToiFallbackReason.none ? 1 : 0;
   si[4] = fallbackReason;
+  si[6] = resultKind;
+  si[7] = certifiedCollisionFree ? 1 : 0;
+  si[8] = bracketValid ? 1 : 0;
+  si[9] = hasExactImpactBracket ? 1 : 0;
 
   return status;
+};
+
+const invalidateMotionCertificate = (scratch: ConservativeAdvancementScratch, dt: number, tLimit: number): ToiStatus => {
+  writeWitness(scratch, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+  return writeOutcome(
+    scratch,
+    ToiStatus.uncertain,
+    ToiResultKind.unresolved,
+    false,
+    false,
+    false,
+    0,
+    dt,
+    0,
+    tLimit,
+    0,
+    0,
+    ToiFallbackReason.invalidMotionBounds,
+  );
 };
 
 const canUseAnalyticalSphereSweep = (
@@ -386,10 +527,11 @@ const canUseAnalyticalSphereSweep = (
   scratch.rotationalArmB === 0 &&
   !motionA.sampleBodyPose &&
   !motionB.sampleBodyPose &&
-  (motionA.extraLinearSpeedBound ?? 0) === 0 &&
-  (motionB.extraLinearSpeedBound ?? 0) === 0;
+  scratch.f[20] === 0 &&
+  scratch.f[21] === 0 &&
+  scratch.f[22] === 0 &&
+  scratch.f[23] === 0;
 
-/** O(1) exact analytical TOI for two centered spheres under pure relative linear translation. */
 const tryAnalyticalSphereSweep = (
   a: SupportShapeDesc,
   motionA: SweepMotion,
@@ -418,15 +560,8 @@ const tryAnalyticalSphereSweep = (
     const nx = dist0 > 1e-15 ? rx * inv : 1;
     const ny = dist0 > 1e-15 ? ry * inv : 0;
     const nz = dist0 > 1e-15 ? rz * inv : 0;
-
-    return writeToiResult(
+    writeWitness(
       scratch,
-      ToiStatus.initialOverlap,
-      0,
-      dt,
-      0,
-      0,
-      0,
       nx,
       ny,
       nz,
@@ -437,30 +572,57 @@ const tryAnalyticalSphereSweep = (
       motionB.position.y - b.radius * ny,
       motionB.position.z - b.radius * nz,
     );
+
+    return writeOutcome(scratch, ToiStatus.initialOverlap, ToiResultKind.initialOverlap, false, true, true, 0, dt, 0, 0, 0, 0);
   }
 
-  // Relative velocity of A with respect to B: vRel = vA - vB.
   const vx = motionA.linearVelocity.x - motionB.linearVelocity.x;
   const vy = motionA.linearVelocity.y - motionB.linearVelocity.y;
   const vz = motionA.linearVelocity.z - motionB.linearVelocity.z;
   const vSq = vx * vx + vy * vy + vz * vz;
   const proj = vx * rx + vy * ry + vz * rz;
-
-  if (vSq <= 1e-30 || proj <= 0) {
-    return writeToiResult(scratch, ToiStatus.separated, tLimit, dt, tLimit, tLimit, Math.sqrt(dist0Sq) - rSum, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-  }
-
+  const gap0 = Math.sqrt(dist0Sq) - rSum;
   const cVal = dist0Sq - rSumSq;
   const disc = proj * proj - vSq * cVal;
 
-  if (disc < 0) {
-    return writeToiResult(scratch, ToiStatus.separated, tLimit, dt, tLimit, tLimit, Math.sqrt(dist0Sq) - rSum, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  if (vSq <= 1e-30 || proj <= 0 || disc < 0) {
+    writeWitness(scratch, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    return writeOutcome(
+      scratch,
+      ToiStatus.separated,
+      ToiResultKind.certifiedSeparated,
+      true,
+      true,
+      false,
+      tLimit,
+      dt,
+      tLimit,
+      Number.NaN,
+      gap0,
+      gap0,
+    );
   }
 
   const toi = cVal / (proj + Math.sqrt(disc));
 
   if (toi > tLimit) {
-    return writeToiResult(scratch, ToiStatus.separated, tLimit, dt, tLimit, tLimit, Math.sqrt(dist0Sq) - rSum, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    writeWitness(scratch, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    return writeOutcome(
+      scratch,
+      ToiStatus.separated,
+      ToiResultKind.certifiedSeparated,
+      true,
+      true,
+      false,
+      tLimit,
+      dt,
+      tLimit,
+      Number.NaN,
+      gap0,
+      gap0,
+    );
   }
 
   const pAx = motionA.position.x + motionA.linearVelocity.x * toi;
@@ -477,15 +639,8 @@ const tryAnalyticalSphereSweep = (
   const nx = dx * inv;
   const ny = dy * inv;
   const nz = dz * inv;
-
-  return writeToiResult(
+  writeWitness(
     scratch,
-    ToiStatus.hit,
-    toi,
-    dt,
-    toi,
-    toi,
-    Math.max(0, dLen - (a.radius + b.radius)),
     nx,
     ny,
     nz,
@@ -495,6 +650,21 @@ const tryAnalyticalSphereSweep = (
     pBx - b.radius * nx,
     pBy - b.radius * ny,
     pBz - b.radius * nz,
+  );
+
+  return writeOutcome(
+    scratch,
+    ToiStatus.hit,
+    ToiResultKind.exactImpact,
+    false,
+    true,
+    true,
+    toi,
+    dt,
+    toi,
+    toi,
+    Math.max(0, dLen - (a.radius + b.radius)),
+    0,
   );
 };
 
@@ -507,18 +677,24 @@ const prepareSweepBounds = (
 ): number => {
   const armA = computeRotationalArmRadius(a, motionA.localOffset);
   const armB = computeRotationalArmRadius(b, motionB.localOffset);
-  const wA = Math.hypot(motionA.angularVelocity.x, motionA.angularVelocity.y, motionA.angularVelocity.z);
-  const wB = Math.hypot(motionB.angularVelocity.x, motionB.angularVelocity.y, motionB.angularVelocity.z);
-  const maxOmegaA = motionA.maxAngularSpeed !== undefined ? Math.max(wA, motionA.maxAngularSpeed) : wA;
-  const maxOmegaB = motionB.maxAngularSpeed !== undefined ? Math.max(wB, motionB.maxAngularSpeed) : wB;
+  const maxOmegaA = motionA.maxAngularSpeed ?? Math.hypot(motionA.angularVelocity.x, motionA.angularVelocity.y, motionA.angularVelocity.z);
+  const maxOmegaB = motionB.maxAngularSpeed ?? Math.hypot(motionB.angularVelocity.x, motionB.angularVelocity.y, motionB.angularVelocity.z);
+  const extraLinA = motionA.extraLinearSpeedBound ?? 0;
+  const extraLinB = motionB.extraLinearSpeedBound ?? 0;
   const rotSpeedBound = maxOmegaA * armA + maxOmegaB * armB;
-  const extraLinBound = Math.max(0, motionA.extraLinearSpeedBound ?? 0) + Math.max(0, motionB.extraLinearSpeedBound ?? 0);
 
-  scratch.f[14] = armA;
-  scratch.f[15] = armB;
-  scratch.f[16] = rotSpeedBound;
+  const f = scratch.f;
+  f[14] = armA;
+  f[15] = armB;
+  f[16] = rotSpeedBound;
+  f[18] = maxOmegaA;
+  f[19] = maxOmegaB;
+  f[20] = extraLinA;
+  f[21] = extraLinB;
+  f[22] = motionA.integrationErrorBound ?? 0;
+  f[23] = motionB.integrationErrorBound ?? 0;
 
-  return rotSpeedBound + extraLinBound;
+  return rotSpeedBound + extraLinA + extraLinB;
 };
 
 const handleDistanceNonSeparated = (
@@ -529,50 +705,31 @@ const handleDistanceNonSeparated = (
   dt: number,
   tLimit: number,
   origin: V,
-  lastNx: number,
-  lastNy: number,
-  lastNz: number,
-  lastAx: number,
-  lastAy: number,
-  lastAz: number,
-  lastBx: number,
-  lastBy: number,
-  lastBz: number,
   scratch: ConservativeAdvancementScratch,
 ): ToiStatus => {
   const dist = scratch.dist;
 
   if (dStatus !== DistanceStatus.overlapping) {
-    return writeToiResult(
+    return writeOutcome(
       scratch,
       ToiStatus.uncertain,
+      ToiResultKind.unresolved,
+      false,
+      true,
+      false,
       t,
       dt,
       t,
       tLimit,
       dist.distance,
-      lastNx,
-      lastNy,
-      lastNz,
-      origin.x + lastAx,
-      origin.y + lastAy,
-      origin.z + lastAz,
-      origin.x + lastBx,
-      origin.y + lastBy,
-      origin.z + lastBz,
+      dist.distanceLowerBound,
       ToiFallbackReason.distanceQueryFailed,
     );
   }
 
   if (iter === 0) {
-    return writeToiResult(
+    writeWitness(
       scratch,
-      ToiStatus.initialOverlap,
-      0,
-      dt,
-      0,
-      0,
-      0,
       dist.normalWorldX,
       dist.normalWorldY,
       dist.normalWorldZ,
@@ -583,58 +740,188 @@ const handleDistanceNonSeparated = (
       origin.y + dist.witnessBy,
       origin.z + dist.witnessBz,
     );
+
+    return writeOutcome(scratch, ToiStatus.initialOverlap, ToiResultKind.initialOverlap, false, true, true, 0, dt, 0, 0, 0, 0);
   }
 
   if (lastStep <= Math.max(1e-7 * dt, 1e-11)) {
-    return writeToiResult(
-      scratch,
-      ToiStatus.hit,
-      t,
-      dt,
-      Math.max(0, t - lastStep),
-      t,
-      0,
-      lastNx,
-      lastNy,
-      lastNz,
-      origin.x + lastAx,
-      origin.y + lastAy,
-      origin.z + lastAz,
-      origin.x + lastBx,
-      origin.y + lastBy,
-      origin.z + lastBz,
-    );
+    const tLo = Math.max(0, t - lastStep);
+
+    return writeOutcome(scratch, ToiStatus.hit, ToiResultKind.exactImpact, false, true, true, tLo, dt, tLo, t, 0, 0);
   }
 
-  // Unexpected overshoot indicates non-conservative motion bounds for a custom trajectory sampler.
-  return writeToiResult(
-    scratch,
-    ToiStatus.uncertain,
-    Math.max(0, t - lastStep),
-    dt,
-    Math.max(0, t - lastStep),
-    t,
-    0,
-    lastNx,
-    lastNy,
-    lastNz,
-    origin.x + lastAx,
-    origin.y + lastAy,
-    origin.z + lastAz,
-    origin.x + lastBx,
-    origin.y + lastBy,
-    origin.z + lastBz,
-    ToiFallbackReason.invalidMotionBounds,
+  return invalidateMotionCertificate(scratch, dt, tLimit);
+};
+
+const savePrevBodyPoses = (scratch: ConservativeAdvancementScratch): void => {
+  scratch.prevBodyPosA.x = scratch.bodyPosA.x;
+  scratch.prevBodyPosA.y = scratch.bodyPosA.y;
+  scratch.prevBodyPosA.z = scratch.bodyPosA.z;
+  scratch.prevBodyRotA.x = scratch.bodyRotA.x;
+  scratch.prevBodyRotA.y = scratch.bodyRotA.y;
+  scratch.prevBodyRotA.z = scratch.bodyRotA.z;
+  scratch.prevBodyRotA.w = scratch.bodyRotA.w;
+  scratch.prevBodyPosB.x = scratch.bodyPosB.x;
+  scratch.prevBodyPosB.y = scratch.bodyPosB.y;
+  scratch.prevBodyPosB.z = scratch.bodyPosB.z;
+  scratch.prevBodyRotB.x = scratch.bodyRotB.x;
+  scratch.prevBodyRotB.y = scratch.bodyRotB.y;
+  scratch.prevBodyRotB.z = scratch.bodyRotB.z;
+  scratch.prevBodyRotB.w = scratch.bodyRotB.w;
+};
+
+const verifyBothBodiesStep = (
+  motionA: SweepMotion,
+  motionB: SweepMotion,
+  lastStep: number,
+  scratch: ConservativeAdvancementScratch,
+): boolean => {
+  const f = scratch.f;
+
+  return (
+    verifyBodyStepWithinBounds(
+      motionA,
+      scratch.prevBodyPosA,
+      scratch.prevBodyRotA,
+      scratch.bodyPosA,
+      scratch.bodyRotA,
+      lastStep,
+      f[18]!,
+      f[20]!,
+      f[22]!,
+    ) &&
+    verifyBodyStepWithinBounds(
+      motionB,
+      scratch.prevBodyPosB,
+      scratch.prevBodyRotB,
+      scratch.bodyPosB,
+      scratch.bodyRotB,
+      lastStep,
+      f[19]!,
+      f[21]!,
+      f[23]!,
+    )
   );
+};
+
+const verifyCustomEndpointBounds = (
+  motionA: SweepMotion,
+  motionB: SweepMotion,
+  origin: V,
+  t: number,
+  tLimit: number,
+  scratch: ConservativeAdvancementScratch,
+): boolean => {
+  if ((!motionA.sampleBodyPose && !motionB.sampleBodyPose) || tLimit <= t) {
+    return true;
+  }
+
+  savePrevBodyPoses(scratch);
+
+  if (
+    !composeColliderPoseRelative(motionA, origin, tLimit, scratch.bodyPosA, scratch.bodyRotA, scratch.colPosA, scratch.colRotA) ||
+    !composeColliderPoseRelative(motionB, origin, tLimit, scratch.bodyPosB, scratch.bodyRotB, scratch.colPosB, scratch.colRotB)
+  ) {
+    return false;
+  }
+
+  return verifyBothBodiesStep(motionA, motionB, tLimit - t, scratch);
+};
+
+const writeSeparatedOrInvalidate = (
+  motionA: SweepMotion,
+  motionB: SweepMotion,
+  origin: V,
+  t: number,
+  dt: number,
+  tLimit: number,
+  primalGap: number,
+  certifiedGap: number,
+  scratch: ConservativeAdvancementScratch,
+): ToiStatus => {
+  if (!verifyCustomEndpointBounds(motionA, motionB, origin, t, tLimit, scratch)) {
+    return invalidateMotionCertificate(scratch, dt, tLimit);
+  }
+
+  return writeOutcome(
+    scratch,
+    ToiStatus.separated,
+    ToiResultKind.certifiedSeparated,
+    true,
+    true,
+    false,
+    tLimit,
+    dt,
+    tLimit,
+    Number.NaN,
+    primalGap,
+    certifiedGap,
+  );
+};
+
+const resolveCaOptions = (
+  options: ConservativeAdvancementOptions,
+): {
+  valid: boolean;
+  dt: number;
+  tLimit: number;
+  impactTol: number;
+  targetSep: number;
+  maxIterations: number;
+  minProgress: number;
+  stagnationLimit: number;
+  distRelTol: number;
+  distMaxIter: number;
+} => {
+  const valid =
+    Number.isFinite(options.dt) &&
+    options.dt >= 0 &&
+    isNonNegFinite(options.tMax) &&
+    isNonNegFinite(options.impactTolerance) &&
+    isNonNegFinite(options.targetSeparation);
+  const dt = valid ? options.dt : 0;
+  const tLimit = valid && options.tMax !== undefined ? Math.min(dt, options.tMax) : dt;
+  const impactTol = options.impactTolerance ?? DEFAULT_IMPACT_TOLERANCE;
+
+  return {
+    valid,
+    dt,
+    tLimit,
+    impactTol,
+    targetSep: Math.min(options.targetSeparation ?? 0, impactTol * 0.5),
+    maxIterations: options.maxIterations ?? DEFAULT_MAX_ITERATIONS,
+    minProgress: (options.minProgressFraction ?? DEFAULT_MIN_PROGRESS_FRACTION) * Math.max(dt, 1e-12),
+    stagnationLimit: options.stagnationLimit ?? DEFAULT_STAGNATION_LIMIT,
+    distRelTol: options.distanceRelTol ?? 1e-13,
+    distMaxIter: options.distanceMaxIterations ?? DEFAULT_MAX_ITERATIONS,
+  };
 };
 
 /**
  * Reusable linear and rotational conservative advancement (CA) time-of-impact kernel.
  *
- * Mathematically guarantees that `bracketMin` is a valid collision-free lower bound over `[0, dt]`
- * provided `maxAngularSpeed` and `extraLinearSpeedBound` bound the actual trajectories of A and B.
- * Never silently reports an exhausted, stagnant, or ill-conditioned sweep as collision-free.
+ * Safety contracts enforced:
+ * 1. Advances strictly on the certified dual lower distance bound (minus IEEE-754 FP margin and
+ *    any `integrationErrorBound`), never on an unchecked primal GJK witness distance.
+ * 2. Invalid or runtime-violated motion bounds immediately invalidate ALL prior collision-free
+ *    certificates and brackets (`bracketValid = false`, `safeLowerBound = 0`, `certifiedCollisionFree = false`).
+ * 3. Explicitly distinguishes exact impact brackets (`hit` / `exactImpact`), tolerance-based proximity
+ *    triggers (`proximity` / `toleranceProximity`), certified separation (`separated` / `certifiedSeparated`),
+ *    initial overlap (`initialOverlap`), and unresolved intervals (`uncertain` | `maxIterations` / `unresolved`).
  */
+const sampleAndVerifyStepPoses = (
+  motionA: SweepMotion,
+  motionB: SweepMotion,
+  origin: V,
+  t: number,
+  iter: number,
+  lastStep: number,
+  scratch: ConservativeAdvancementScratch,
+): boolean =>
+  composeColliderPoseRelative(motionA, origin, t, scratch.bodyPosA, scratch.bodyRotA, scratch.colPosA, scratch.colRotA) &&
+  composeColliderPoseRelative(motionB, origin, t, scratch.bodyPosB, scratch.bodyRotB, scratch.colPosB, scratch.colRotB) &&
+  (iter === 0 || verifyBothBodiesStep(motionA, motionB, lastStep, scratch));
+
 export const computeConservativeToi = (
   a: SupportShapeDesc,
   motionA: SweepMotion,
@@ -643,19 +930,20 @@ export const computeConservativeToi = (
   options: ConservativeAdvancementOptions,
   scratch: ConservativeAdvancementScratch,
 ): ToiStatus => {
-  const dt = Math.max(0, options.dt);
-  const tLimit = options.tMax !== undefined ? Math.max(0, Math.min(dt, options.tMax)) : dt;
-  const impactTol = options.impactTolerance ?? DEFAULT_IMPACT_TOLERANCE;
-  const targetSep = Math.max(0, Math.min(options.targetSeparation ?? 0, impactTol * 0.5));
-  const maxIterations = options.maxIterations ?? DEFAULT_MAX_ITERATIONS;
-  const minProgress = (options.minProgressFraction ?? DEFAULT_MIN_PROGRESS_FRACTION) * Math.max(dt, 1e-12);
-  const stagnationLimit = options.stagnationLimit ?? DEFAULT_STAGNATION_LIMIT;
-
   scratch.i.fill(0);
+  scratch.f.fill(0);
+
+  const cfg = resolveCaOptions(options);
+
+  if (!cfg.valid || !isMotionValid(a, motionA) || !isMotionValid(b, motionB)) {
+    return invalidateMotionCertificate(scratch, cfg.dt, cfg.tLimit);
+  }
+
   const nonLinSpeedBound = prepareSweepBounds(a, motionA, b, motionB, scratch);
+  const totalIntegrationErr = scratch.f[22]! + scratch.f[23]!;
 
   if (options.useAnalyticalFastPaths !== false) {
-    const fast = tryAnalyticalSphereSweep(a, motionA, b, motionB, dt, tLimit, targetSep, scratch);
+    const fast = tryAnalyticalSphereSweep(a, motionA, b, motionB, cfg.dt, cfg.tLimit, cfg.targetSep, scratch);
 
     if (fast !== null) {
       return fast;
@@ -674,20 +962,13 @@ export const computeConservativeToi = (
   let hintA = 0;
   let hintB = 0;
   let stagnantCount = 0;
-  let lastNx = 1;
-  let lastNy = 0;
-  let lastNz = 0;
-  let lastAx = 0;
-  let lastAy = 0;
-  let lastAz = 0;
-  let lastBx = 0;
-  let lastBy = 0;
-  let lastBz = 0;
 
-  for (let iter = 0; iter < maxIterations; iter++) {
+  for (let iter = 0; iter < cfg.maxIterations; iter++) {
     scratch.i[1] = iter + 1;
-    composeColliderPoseRelative(motionA, origin, t, scratch.bodyPosA, scratch.bodyRotA, scratch.colPosA, scratch.colRotA);
-    composeColliderPoseRelative(motionB, origin, t, scratch.bodyPosB, scratch.bodyRotB, scratch.colPosB, scratch.colRotB);
+
+    if (!sampleAndVerifyStepPoses(motionA, motionB, origin, t, iter, lastStep, scratch)) {
+      return invalidateMotionCertificate(scratch, cfg.dt, cfg.tLimit);
+    }
 
     scratch.i[2] = scratch.i[2]! + 1;
     const dStatus = computeConvexDistance(a, scratch.colPosA, scratch.colRotA, b, scratch.colPosB, scratch.colRotB, dist, {
@@ -695,134 +976,102 @@ export const computeConservativeToi = (
       warmStartDir: hasWarm ? scratch.warmDir : null,
       hintA,
       hintB,
+      relTol: cfg.distRelTol,
+      maxIterations: cfg.distMaxIter,
     });
 
     if (dStatus !== DistanceStatus.separated) {
-      return handleDistanceNonSeparated(
-        dStatus,
-        iter,
-        t,
-        lastStep,
-        dt,
-        tLimit,
-        origin,
-        lastNx,
-        lastNy,
-        lastNz,
-        lastAx,
-        lastAy,
-        lastAz,
-        lastBx,
-        lastBy,
-        lastBz,
-        scratch,
-      );
+      return handleDistanceNonSeparated(dStatus, iter, t, lastStep, cfg.dt, cfg.tLimit, origin, scratch);
     }
 
-    const gap = dist.distance;
+    const primalGap = dist.distance;
+    const certifiedGap = Math.max(0, dist.distanceLowerBound - totalIntegrationErr);
     const nx = dist.normalWorldX;
     const ny = dist.normalWorldY;
     const nz = dist.normalWorldZ;
-    const ax = dist.witnessAx;
-    const ay = dist.witnessAy;
-    const az = dist.witnessAz;
-    const bx = dist.witnessBx;
-    const by = dist.witnessBy;
-    const bz = dist.witnessBz;
+    writeWitness(
+      scratch,
+      nx,
+      ny,
+      nz,
+      origin.x + dist.witnessAx,
+      origin.y + dist.witnessAy,
+      origin.z + dist.witnessAz,
+      origin.x + dist.witnessBx,
+      origin.y + dist.witnessBy,
+      origin.z + dist.witnessBz,
+    );
 
     const maxClosingSpeed = relVx * nx + relVy * ny + relVz * nz + nonLinSpeedBound;
 
-    if (maxClosingSpeed <= 0) {
-      return writeToiResult(
-        scratch,
-        ToiStatus.separated,
-        tLimit,
-        dt,
-        tLimit,
-        tLimit,
-        gap,
-        nx,
-        ny,
-        nz,
-        origin.x + ax,
-        origin.y + ay,
-        origin.z + az,
-        origin.x + bx,
-        origin.y + by,
-        origin.z + bz,
-      );
+    if (maxClosingSpeed <= 0 && certifiedGap > 0) {
+      return writeSeparatedOrInvalidate(motionA, motionB, origin, t, cfg.dt, cfg.tLimit, primalGap, certifiedGap, scratch);
     }
 
-    if (gap <= impactTol) {
-      const upper = Math.min(tLimit, t + gap / maxClosingSpeed);
+    if (primalGap <= cfg.impactTol) {
+      const safeT = maxClosingSpeed > 0 ? Math.min(cfg.tLimit, t + certifiedGap / maxClosingSpeed) : t;
 
-      return writeToiResult(
+      return writeOutcome(
         scratch,
-        ToiStatus.hit,
+        ToiStatus.proximity,
+        ToiResultKind.toleranceProximity,
+        false,
+        true,
+        false,
         t,
-        dt,
-        t,
-        upper,
-        gap,
-        nx,
-        ny,
-        nz,
-        origin.x + ax,
-        origin.y + ay,
-        origin.z + az,
-        origin.x + bx,
-        origin.y + by,
-        origin.z + bz,
+        cfg.dt,
+        safeT,
+        Number.NaN,
+        primalGap,
+        certifiedGap,
       );
     }
 
-    const step = Math.max(0, gap - targetSep) / maxClosingSpeed;
-
-    if (t >= tLimit || t + step > tLimit) {
-      return writeToiResult(
-        scratch,
-        ToiStatus.separated,
-        tLimit,
-        dt,
-        tLimit,
-        tLimit,
-        gap,
-        nx,
-        ny,
-        nz,
-        origin.x + ax,
-        origin.y + ay,
-        origin.z + az,
-        origin.x + bx,
-        origin.y + by,
-        origin.z + bz,
-      );
-    }
-
-    stagnantCount = step < minProgress ? stagnantCount + 1 : 0;
-
-    if (stagnantCount >= stagnationLimit) {
-      return writeToiResult(
+    if (certifiedGap <= 0 || maxClosingSpeed <= 0) {
+      return writeOutcome(
         scratch,
         ToiStatus.uncertain,
+        ToiResultKind.unresolved,
+        false,
+        true,
+        false,
         t,
-        dt,
+        cfg.dt,
         t,
-        tLimit,
-        gap,
-        nx,
-        ny,
-        nz,
-        origin.x + ax,
-        origin.y + ay,
-        origin.z + az,
-        origin.x + bx,
-        origin.y + by,
-        origin.z + bz,
+        cfg.tLimit,
+        primalGap,
+        certifiedGap,
+        ToiFallbackReason.uncertifiedDistanceBound,
+      );
+    }
+
+    const step = Math.max(0, certifiedGap - cfg.targetSep) / maxClosingSpeed;
+
+    if (t >= cfg.tLimit || t + step > cfg.tLimit) {
+      return writeSeparatedOrInvalidate(motionA, motionB, origin, t, cfg.dt, cfg.tLimit, primalGap, certifiedGap, scratch);
+    }
+
+    stagnantCount = step < cfg.minProgress ? stagnantCount + 1 : 0;
+
+    if (stagnantCount >= cfg.stagnationLimit) {
+      return writeOutcome(
+        scratch,
+        ToiStatus.uncertain,
+        ToiResultKind.unresolved,
+        false,
+        true,
+        false,
+        t,
+        cfg.dt,
+        t,
+        cfg.tLimit,
+        primalGap,
+        certifiedGap,
         ToiFallbackReason.nearZeroProgress,
       );
     }
 
+    savePrevBodyPoses(scratch);
     t += step;
     lastStep = step;
     scratch.warmDir.x = nx;
@@ -831,34 +1080,21 @@ export const computeConservativeToi = (
     hasWarm = true;
     hintA = dist.hintA;
     hintB = dist.hintB;
-    lastNx = nx;
-    lastNy = ny;
-    lastNz = nz;
-    lastAx = ax;
-    lastAy = ay;
-    lastAz = az;
-    lastBx = bx;
-    lastBy = by;
-    lastBz = bz;
   }
 
-  return writeToiResult(
+  return writeOutcome(
     scratch,
     ToiStatus.maxIterations,
+    ToiResultKind.unresolved,
+    false,
+    true,
+    false,
     t,
-    dt,
+    cfg.dt,
     t,
-    tLimit,
+    cfg.tLimit,
     dist.distance,
-    lastNx,
-    lastNy,
-    lastNz,
-    origin.x + lastAx,
-    origin.y + lastAy,
-    origin.z + lastAz,
-    origin.x + lastBx,
-    origin.y + lastBy,
-    origin.z + lastBz,
+    Math.max(0, dist.distanceLowerBound - totalIntegrationErr),
     ToiFallbackReason.iterationBudgetExhausted,
   );
 };
