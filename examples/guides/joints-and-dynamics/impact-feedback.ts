@@ -8,7 +8,7 @@ export class ImpactScene extends Scene {
   private nextImpactAt = 0;
 
   public override init(): void {
-    const world = new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep, gravity: { x: 0, y: 980 } });
+    const world = new PhysicsWorld({ gravity: { x: 0, y: 980 } });
     this.systems.add(world, { order: SystemOrder.Physics });
     world.add(new PhysicsBody({ type: 'static', position: { x: 200, y: 300 }, colliders: [{ shape: new BoxShape(400, 20) }] }));
     world.add(

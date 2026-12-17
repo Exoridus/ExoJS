@@ -167,6 +167,15 @@ export class RevoluteJoint extends Joint {
   }
 
   /** @internal */
+  public override _resetImpulses(): void {
+    this._impulseX = 0;
+    this._impulseY = 0;
+    this._motorImpulse = 0;
+    this._lowerImpulse = 0;
+    this._upperImpulse = 0;
+  }
+
+  /** @internal */
   public override _warmStart(): void {
     if (!this._active) {
       return;

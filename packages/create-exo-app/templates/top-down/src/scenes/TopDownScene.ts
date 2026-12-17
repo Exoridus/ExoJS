@@ -184,7 +184,7 @@ export abstract class TopDownScene extends Scene {
 
     this._walls = walls;
     // The host clock steps the world, so the world has to step at the host's rate.
-    this._world = new PhysicsWorld({ gravity: { x: 0, y: 0 }, fixedDelta: this.app.fixedTimeStep });
+    this._world = new PhysicsWorld({ gravity: { x: 0, y: 0 } });
     this.systems.add(this._world, { order: SystemOrder.Physics });
 
     // Registered after the world, so it is destroyed first and removes its bodies from a live world.

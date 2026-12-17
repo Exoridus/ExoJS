@@ -138,6 +138,13 @@ export class WeldJoint extends Joint {
   }
 
   /** @internal */
+  public override _resetImpulses(): void {
+    this._impulseX = 0;
+    this._impulseY = 0;
+    this._impulseAngle = 0;
+  }
+
+  /** @internal */
   public override _warmStart(): void {
     if (!this._active) {
       return;

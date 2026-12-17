@@ -50,7 +50,7 @@ describe('PhysicsBodyComponent', () => {
     expect(scene.world.bodies).toContain(physics.body);
 
     physics.body.setTransform({ x: 40, y: 50 });
-    scene.world.step(DT);
+    scene.world.fixedUpdate(DT);
     expect([node.x, node.y]).toEqual([40, 50]);
     expect(node.getComponent(PhysicsBodyComponent)).toBe(physics);
     expect(scene.query(PhysicsBodyComponent).size).toBe(1);
@@ -72,7 +72,7 @@ describe('PhysicsBodyComponent', () => {
     const enter = vi.fn();
     world.onSensorEnter.add(enter);
     scene.addChild(node);
-    world.step(DT);
+    world.fixedUpdate(DT);
     expect(enter).not.toHaveBeenCalled();
 
     node.setPosition(0, 0);
@@ -190,7 +190,7 @@ describe('PhysicsBodyComponent', () => {
     expect(remove).not.toHaveBeenCalled();
     expect(bind).not.toHaveBeenCalled();
 
-    scene.world.step(DT);
+    scene.world.fixedUpdate(DT);
     expect(node.y).toBe(body.y);
   });
 
@@ -348,13 +348,27 @@ describe('PhysicsBodyComponent', () => {
     expect(physics.body.angle).toBeCloseTo(-Math.PI / 6, 6);
   });
 
-  it('refuses joints on its body, including a mouse joint', () => {
-    const world = new PhysicsWorld();
-    const physics = new Container().addComponent(new PhysicsBodyComponent(world, { colliders: [{ shape: new CircleShape(5) }] }));
+  it('registers joints only while active and releases them on disable', async () => {
+    const { scene } = await worldScene();
+    const world = scene.world;
+    const node = new Container();
+    const physics = node.addComponent(new PhysicsBodyComponent(world, box()));
     const other = world.add(new PhysicsBody({ colliders: [{ shape: new CircleShape(5) }] }));
-    const message = /PhysicsBodyComponent-managed bodies do not support joints yet/;
+    const distance = new DistanceJoint({ bodyA: physics.body, bodyB: other });
+    const mouse = new MouseJoint({ body: physics.body, target: { x: 0, y: 0 } });
 
-    expect(() => world.addJoint(new DistanceJoint({ bodyA: physics.body, bodyB: other }))).toThrow(message);
-    expect(() => world.addJoint(new MouseJoint({ body: physics.body, target: { x: 0, y: 0 } }))).toThrow(message);
+    expect(() => world.addJoint(distance)).toThrow(/registered/);
+    expect(() => world.addJoint(mouse)).toThrow(/registered/);
+    scene.addChild(node);
+    world.addJoint(distance);
+    world.addJoint(mouse);
+    expect(world.joints).toEqual([distance, mouse]);
+    physics.enabled = false;
+    expect(world.joints).toHaveLength(0);
+    physics.enabled = true;
+    world.addJoint(distance);
+    expect(world.joints).toEqual([distance]);
+    node.destroy();
+    expect(world.joints).toHaveLength(0);
   });
 });

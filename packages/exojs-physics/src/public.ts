@@ -37,5 +37,5 @@ export type { ShapeMassProperties, ShapeType } from './shapes/Shape';
 export { Shape } from './shapes/Shape';
 export type { TimeStepperOptions } from './TimeStepper';
 export { TimeStepper } from './TimeStepper';
-export type { BodyType, CollisionFilter } from './types';
+export { BodyType, type CollisionFilter } from './types';
 export { defaultFilter, shouldCollide } from './types';

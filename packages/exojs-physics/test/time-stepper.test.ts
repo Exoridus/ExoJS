@@ -65,6 +65,20 @@ describe('TimeStepper — fixed-step accumulator', () => {
     expect(ts.alpha).toBeLessThan(1);
   });
 
+  it('matches whole ticks across frame partitions and drops capped whole ticks', () => {
+    const clock = new TimeStepper({ fixedDelta: 1 / 120, maxSubSteps: 3 });
+    let count = 0;
+
+    for (let frame = 0; frame < 1440; frame++) {
+      count += clock.advance(1 / 144);
+    }
+
+    expect(count).toBe(1200);
+    expect(clock.alpha).toBeCloseTo(0, 10);
+    expect(clock.advance(10.5 / 120)).toBe(3);
+    expect(clock.alpha).toBeCloseTo(0.5, 10);
+  });
+
   it('reset clears the accumulator', () => {
     const ts = new TimeStepper({ fixedDelta: DT });
 

@@ -56,7 +56,7 @@ class AnimatedCharacterScene extends Scene {
   }
 
   override init(): void {
-    const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    const world = this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     const floor = new Graphics();
 
     floor.fillColor = new Color(90, 130, 165);

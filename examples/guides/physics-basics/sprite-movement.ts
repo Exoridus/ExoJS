@@ -27,7 +27,7 @@ class SpriteMovementScene extends Scene {
   }
 
   override init(): void {
-    this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     const ball = new Sprite(this.texture).setAnchor(0.5).setPosition(200, 220);
     const radius = this.texture.width / 2;
     ball.addComponent(

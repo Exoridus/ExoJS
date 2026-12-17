@@ -170,6 +170,15 @@ export class PrismaticJoint extends Joint {
   }
 
   /** @internal */
+  public override _resetImpulses(): void {
+    this._perpImpulse = 0;
+    this._angularImpulse = 0;
+    this._motorImpulse = 0;
+    this._lowerImpulse = 0;
+    this._upperImpulse = 0;
+  }
+
+  /** @internal */
   public override _warmStart(): void {
     if (!this._active) {
       return;

@@ -183,6 +183,11 @@ export class DistanceJoint extends Joint {
   }
 
   /** @internal */
+  public override _resetImpulses(): void {
+    this._impulse = 0;
+  }
+
+  /** @internal */
   public override _warmStart(): void {
     if (this._active) {
       if (this.hertz > 0 && !this._limited) {

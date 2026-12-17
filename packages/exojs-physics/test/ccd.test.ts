@@ -47,7 +47,8 @@ describe('continuous collision (bullet mode)', () => {
     ball.angularVelocity = 6;
     world.step(FRAME);
 
-    world.step(FRAME * 1.5);
+    world.step(FRAME);
+    world.interpolate(0.5);
 
     expect(ball.x).toBeGreaterThan(190);
     expect(ball.x).toBeLessThan(200);

@@ -1006,8 +1006,10 @@ describe('CharacterMovementComponent', () => {
       movement._driver = character;
       world._addStepController(movement);
 
-      character.move(1);
-      world.step(3 / 60 + 1e-9);
+      for (let i = 0; i < 3; i++) {
+        character.move(1);
+        world.step(DT);
+      }
 
       // Gravity integrates three times: v = 3g·dt, y = g·dt²·(1 + 2 + 3).
       expect(physics.body.y).toBeCloseTo(1600 * DT * DT * 6, 6);

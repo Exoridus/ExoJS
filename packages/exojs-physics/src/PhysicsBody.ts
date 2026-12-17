@@ -11,7 +11,7 @@ import type { BodyType } from './types';
 /** Construction options for a body. */
 export interface BodyOptions {
   /** Simulation role. Default `'dynamic'`. */
-  type?: BodyType;
+  type?: `${BodyType}`;
   /** Initial world position. Default `(0, 0)`. */
   position?: Readonly<PointLike>;
   /** Initial rotation in radians. Default `0`. */
@@ -75,7 +75,7 @@ export interface BodyOwner {
  * steering a body that may have fallen asleep by writing its velocity.
  */
 export class PhysicsBody {
-  public readonly type: BodyType;
+  public readonly type: `${BodyType}`;
 
   /** Linear damping applied to the velocity each sub-step. */
   public linearDamping: number;
@@ -107,18 +107,8 @@ export class PhysicsBody {
   /** When `false`, this body is never put to sleep. Default `true`. */
   public allowSleep = true;
 
-  /** @internal - set by `PhysicsBodyComponent`; such a body may not be constrained by a joint. */
-  public _componentManaged = false;
   /** @internal - the movement component currently driving this body, so a second one is refused. */
   public _movement: KinematicMovementComponent | null = null;
-
-  /**
-   * @internal - whether the body left a world through `remove` and has not
-   * joined one since. Unlike a body that never joined any world (a joint's
-   * private anchor is one), it still carries island and pair state from that
-   * world, so no joint may constrain it until it is added again.
-   */
-  public _wasRemoved = false;
 
   /** @internal - Delta position X accumulated across the frame's sub-steps by the TGS integrator; written into the transform once per frame by {@link _finalizePosition}. */
   public _deltaPosX = 0;
@@ -348,9 +338,7 @@ export class PhysicsBody {
 
     // A teleport is a discontinuity, not motion - collapsing the pair keeps an
     // interpolating presentation from sweeping the node across the jump.
-    this._previousX = this._transform.x;
-    this._previousY = this._transform.y;
-    this._previousAngle = this._transform.angle;
+    this._resetInterpolation();
 
     for (const collider of this._colliders) {
       collider.synchronize(this._transform);
@@ -574,9 +562,7 @@ export class PhysicsBody {
     // Captured before the step's delta is applied, and before the no-motion
     // early return below - a body that did not move must report previous ===
     // current rather than a stale pair from the last step it did move in.
-    this._previousX = this._transform.x;
-    this._previousY = this._transform.y;
-    this._previousAngle = this._transform.angle;
+    this._resetInterpolation();
 
     if (this.type === 'static' || (this._deltaPosX === 0 && this._deltaPosY === 0 && this._deltaAngle === 0)) {
       this._resetDelta();
@@ -653,7 +639,7 @@ export class PhysicsBody {
     this._assertDynamicCarriesMass();
 
     this._owner = owner;
-    this._wasRemoved = false;
+    this._resetInterpolation();
     this._id = id;
     this._attached = true;
 
@@ -668,6 +654,13 @@ export class PhysicsBody {
     for (const collider of this._colliders) {
       owner._registerCollider(collider);
     }
+  }
+
+  /** @internal */
+  public _resetInterpolation(): void {
+    this._previousX = this._transform.x;
+    this._previousY = this._transform.y;
+    this._previousAngle = this._transform.angle;
   }
 
   /** @internal - mark destroyed (called by the world). */
@@ -717,7 +710,6 @@ export class PhysicsBody {
     this._owner = null;
     this._id = -1;
     this._attached = false;
-    this._wasRemoved = true;
 
     for (const collider of this._colliders) {
       collider._detachFromWorld();

@@ -29,7 +29,7 @@ class LandingScene extends Scene<LandingOptions> {
   public supportOffset = 0;
 
   public override init(options: LandingOptions): void {
-    const world = this.systems.add(new PhysicsWorld({ fixedDelta: STEP, interpolation: false }), { order: SystemOrder.Physics });
+    const world = this.systems.add(new PhysicsWorld({ interpolation: false }), { order: SystemOrder.Physics });
     const box = options.shape === 'box';
     const angle = options.angle ?? 0;
     const sin = Math.sin(angle);

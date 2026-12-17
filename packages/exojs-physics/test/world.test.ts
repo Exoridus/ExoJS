@@ -1,4 +1,4 @@
-import { Container, Drawable, type SceneNode, Time } from '@codexo/exojs';
+import { Container, Drawable, type SceneNode, SystemRegistry, Time } from '@codexo/exojs';
 import { describe, expect, it } from 'vitest';
 
 import { createAabb, expandAabb } from '../src/Aabb';
@@ -448,19 +448,12 @@ describe('PhysicsWorld joints and backend accessors', () => {
     expect(world.backend.contactGraph.recordCount).toBeGreaterThanOrEqual(1);
   });
 
-  it('accepts an explicit fixedDelta and maxSubSteps, forwarding both to the time stepper', () => {
-    const world = new PhysicsWorld({ fixedDelta: 1 / 30, maxSubSteps: 2 });
-
-    expect(world.timeStepper.fixedDelta).toBeCloseTo(1 / 30, 9);
-  });
-
-  it('a frame delta smaller than fixedDelta accumulates without running any fixed step', () => {
+  it('integrates even a short interval exactly once', () => {
     const world = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });
-    const body = world.add(new PhysicsBody({ type: 'dynamic', colliders: [{ shape: new BoxShape(10, 10), density: 1 }] }));
-
-    world.step(1 / 100_000); // far smaller than the default fixedDelta (1/60)
-
-    expect(body.y).toBe(0); // no fixed step ran yet — nothing integrated
+    const body = world.add(new PhysicsBody({ colliders: [{ shape: new BoxShape(10, 10) }] }));
+    world.step(1 / 100_000);
+    expect(body.linearVelocityY).toBeCloseTo(0.01, 12);
+    expect(world._stepEpoch).toBe(1);
   });
 });
 
@@ -775,13 +768,13 @@ describe("PhysicsWorld.attach: defaults to the node's world position (P2f)", () 
 });
 
 describe('PhysicsWorld.fixedUpdate()', () => {
-  it('advances exactly one fixed step per call, matching step() with a delta equal to fixedDelta', () => {
+  it('advances exactly one fixed step per call, matching step() with the same duration', () => {
     const worldA = new PhysicsWorld({ gravity: { x: 0, y: 900 } });
     const bodyA = worldA.add(
       new PhysicsBody({ type: 'dynamic', position: { x: 0, y: 0 }, colliders: [new Collider({ shape: new BoxShape(10, 10) })] }),
     );
 
-    const worldB = new PhysicsWorld({ gravity: { x: 0, y: 900 } });
+    const worldB = new SystemRegistry().add(new PhysicsWorld({ gravity: { x: 0, y: 900 } }));
     const bodyB = worldB.add(
       new PhysicsBody({ type: 'dynamic', position: { x: 0, y: 0 }, colliders: [new Collider({ shape: new BoxShape(10, 10) })] }),
     );
@@ -799,7 +792,7 @@ describe('PhysicsWorld.fixedUpdate()', () => {
       new PhysicsBody({ type: 'dynamic', position: { x: 0, y: 0 }, colliders: [new Collider({ shape: new BoxShape(10, 10) })] }),
     );
 
-    const worldB = new PhysicsWorld({ gravity: { x: 0, y: 900 } });
+    const worldB = new SystemRegistry().add(new PhysicsWorld({ gravity: { x: 0, y: 900 } }));
     const bodyB = worldB.add(
       new PhysicsBody({ type: 'dynamic', position: { x: 0, y: 0 }, colliders: [new Collider({ shape: new BoxShape(10, 10) })] }),
     );
@@ -813,7 +806,7 @@ describe('PhysicsWorld.fixedUpdate()', () => {
   });
 
   it('dispatches events after the step, same as step()', () => {
-    const world = new PhysicsWorld({ gravity: { x: 0, y: 900 } });
+    const world = new SystemRegistry().add(new PhysicsWorld({ gravity: { x: 0, y: 900 } }));
     const events: string[] = [];
 
     world.onCollisionStart.add(() => events.push('start'));

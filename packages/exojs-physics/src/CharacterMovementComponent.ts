@@ -56,9 +56,8 @@ const negligible = 1e-6;
  *
  * Every fixed step the world runs, the character integrates gravity, walks
  * along the surface it stands on at the movement's `maxSpeed`, and casts the
- * result through the movement's collide-and-slide. A `PhysicsWorld.step` call
- * that runs several fixed steps integrates each of them and applies the same
- * walking input to all of them, like a movement command. Contact state - which
+ * result through the movement's collide-and-slide. Submit walking
+ * input before each simulation step. Contact state - which
  * surface supports the character, which walls and ceilings the last step ran
  * into - describes the end of the latest completed step, so a `fixedUpdate`
  * reading it before the world steps sees the pose the character is in.
@@ -346,7 +345,7 @@ export class CharacterMovementComponent extends Component {
    * that absorbs it, or is launched again. Walking input adds on top and is
    * not part of it.
    *
-   * Applies once, however many fixed steps the next advance runs, and works
+   * Applies once on the next step and works
    * whether or not the character is {@link grounded}. Launching with zero
    * velocity cancels the airborne velocity.
    *

@@ -13,7 +13,7 @@ export const colliderAt = (
   shape: AnyShape,
   position: Readonly<PointLike>,
   angle = 0,
-  type: BodyType = 'static',
+  type: `${BodyType}` = 'static',
   options: Partial<ColliderOptions> = {},
 ): Collider => {
   const collider = new Collider({ shape, ...options });

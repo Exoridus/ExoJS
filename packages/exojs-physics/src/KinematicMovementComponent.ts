@@ -247,11 +247,8 @@ export class KinematicMovementComponent extends Component {
    * and a raw difference vector moves at full speed. The last call before the
    * world advances wins.
    *
-   * `distance` caps how far the command travels in total. A
-   * `PhysicsWorld.step` call that runs several fixed steps applies the same
-   * command to each of them, so a command meant to end on a point - the last
-   * stretch to a destination - passes the distance to it and stops there
-   * instead of overshooting by the extra steps. Defaults to no cap.
+   * `distance` caps travel on this step. Submit a new command before
+   * each subsequent step to continue moving. Defaults to no cap.
    *
    * @throws RangeError for a non-finite direction or a negative or NaN distance.
    * @throws Error while a `CharacterMovementComponent` drives this movement.

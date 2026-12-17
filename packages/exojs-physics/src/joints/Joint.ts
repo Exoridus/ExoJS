@@ -108,6 +108,8 @@ export abstract class Joint {
    * asks for no stiffness of its own.
    */
   public abstract _prepare(h: number, rigid: JointSoftness): void;
+  /** @internal - discard impulses from an earlier registration or sub-step duration. */
+  public abstract _resetImpulses(): void;
   /** @internal - re-apply the accumulated impulse; called each sub-step (TGS-Soft warm-start). */
   public abstract _warmStart(): void;
   /** @internal - one velocity pass; `useBias` is the soft-bias pass, `false` the relax pass. */
