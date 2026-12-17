@@ -1,8 +1,10 @@
-import { ConeTwistJoint3D, PhysicsWorld3D, SphericalJoint3D } from '@codexo/exojs/physics/3d';
+import { ConeTwistJoint3D, PhysicsWorld3D, RevoluteJoint3D, SphericalJoint3D } from '@codexo/exojs/physics/3d';
 import { expect, it } from 'vitest';
 
 import { Body } from '../../src/3d/Body';
-import { dot, Vec } from '../../src/3d/math';
+import type { Joint } from '../../src/3d/Joint3D';
+import { dot, Rot, Vec } from '../../src/3d/math';
+import { FrozenRotation } from '../../src/3d/Rotation';
 import { box, capsule, floor, sphere, step, turnZ, v } from './fixtures';
 
 const momentum = (b: Body) => {
@@ -66,7 +68,7 @@ it('does not turn a displaced pivot into kinetic energy', () => {
 });
 
 it('predicts a tangential shock across alignment', () => {
-  for (const angle of [0, 1e-9, 0.15]) {
+  for (const angle of [0, 1e-9, 0.05, 0.15, 0.3, 0.5, 0.59, 0.6]) {
     const world = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
     const a = world.add(new Body({ type: 'static', shape: sphere() }));
     const b = world.add(new Body({ shape: sphere() }));
@@ -122,4 +124,51 @@ it('conserves orbital momentum through an oblique elastic collision', () => {
   const before = angular();
   step(world, 60);
   expect(angular()).toBeCloseTo(before, 9);
+});
+
+it('samples a frozen sweep without retiming the subdivision grid or losing momentum', () => {
+  const path = new FrozenRotation(),
+    q = new Rot(),
+    w = new Vec();
+
+  for (const shape of [box(0.15, 0.5, 1.2), capsule(0.001, 1), sphere(), box(1, 0.0002, 0.0001)]) {
+    const b = new Body({ shape, rotation: turnZ(0.3), angularVelocity: v(1, 300, 3) });
+    const start = momentum(b);
+    const h = 1 / 120;
+    path.freeze(b, h);
+    b.integrate(h, false);
+    path.sample(h, q, w);
+    expect(q).toEqual(b.rotation);
+    expect(w).toEqual(b.angularVelocity);
+    path.sample(0.273 * h, q, w);
+    const probe = new Body({ shape, rotation: q, angularVelocity: w });
+    const err = momentum(probe).add(start, -1);
+    expect(Math.sqrt(dot(err, err))).toBeLessThan(1e-8);
+    const before = new Rot().copy(q);
+    path.sample(0.274 * h, q, w);
+    const change = new Rot().mul(q, new Rot().inverse(before));
+    expect(2 * Math.asin(Math.sqrt(dot(change, change)))).toBeLessThanOrEqual(path.maxAngularSpeed * 0.001 * h + 1e-12);
+    path.sample(0.273 * h, q, w);
+    expect(q).toEqual(before);
+  }
+
+  expect(() => path.sample(-1, q, w)).toThrow();
+});
+
+it('cancels coupled pivot and hinge velocities in one bilateral solve', () => {
+  const a = new Body({ type: 'static', shape: sphere() });
+  const b = new Body({ shape: box(0.12, 0.6, 1.1), rotation: turnZ(0.4), angularVelocity: v(3, -4, 2) });
+  const hinge = new RevoluteJoint3D({ a, b, axis: v(0, 0, 1) }) as Joint;
+  hinge.prepare(1 / 240);
+  hinge.solve();
+  expect(Math.hypot(b.angularVelocity.x, b.angularVelocity.y)).toBeLessThan(1e-11);
+  expect(b.angularVelocity.z).toBeCloseTo(2, 11);
+
+  b.setVelocity(v(1, -2, 3), v(3, -4, 2));
+  const arm = v(0.2, 0.3, 0.4);
+  const pivot = new SphericalJoint3D({ a, b, anchorA: arm, anchorB: new Vec().rotate(arm, turnZ(-0.4)) }) as Joint;
+  pivot.prepare(1 / 240);
+  pivot.solve();
+  const residual = new Vec().cross(b.angularVelocity, arm).add(b.linearVelocity);
+  expect(dot(residual, residual)).toBeLessThan(1e-22);
 });

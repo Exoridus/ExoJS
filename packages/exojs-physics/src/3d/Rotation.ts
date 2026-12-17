@@ -1,5 +1,5 @@
 import type { Body } from './Body';
-import { dot, type Rot, type Vec } from './math';
+import { dot, Rot, Vec } from './math';
 
 // Each principal Hamiltonian rotates about the current world axis. Keeping L
 // fixed in world space implicitly applies the inverse rotation to body L.
@@ -8,18 +8,39 @@ const flow = (delta: Rot, axis: Vec, initial: Vec, momentum: Vec, dtOverI: numbe
   delta.integrate(axis, dtOverI * dot(axis, momentum));
 };
 
+type Frame = Pick<Body, 'inertiaClass' | 'inertia' | 'inverseMoments' | 'axes'>;
+type Axes = Frame['axes'];
+
+const recover = (w: Vec, delta: Rot, axis: Vec, momentum: Vec, axes: Axes, inv: Vec): void => {
+  const [x, y, z] = axes;
+  axis.rotate(x, delta);
+  w.copy(axis).scale(inv.x * dot(momentum, axis));
+  axis.rotate(y, delta);
+  w.add(axis, inv.y * dot(momentum, axis));
+  axis.rotate(z, delta);
+  w.add(axis, inv.z * dot(momentum, axis));
+};
+
+const compose = (q: Rot, delta: Rot): void => {
+  q.mul(delta, q);
+  const scale = 1 / Math.sqrt(dot(q, q) + q.w * q.w);
+  q.set(q.x * scale, q.y * scale, q.z * scale, q.w * scale);
+};
+
 export const drift = (body: Body, h: number, delta: Rot, axis: Vec, momentum: Vec): void => {
-  const w = body.angularVelocity,
-    q = body.rotation;
+  advance(body, body.compound?.axes ?? body.axes, body.rotation, body.angularVelocity, h, delta, axis, momentum);
+};
+
+const advance = (body: Frame, axes: Axes, q: Rot, w: Vec, h: number, delta: Rot, axis: Vec, momentum: Vec, nodes?: Rot[]): number => {
   const kind = body.inertiaClass;
 
   if (kind === 'locked' || kind === 'isotropic') {
     q.integrate(w, h);
 
-    return;
+    return 0;
   }
 
-  const [x, y, z] = body.compound?.axes ?? body.axes;
+  const [x, y, z] = axes;
   const i = body.inertia;
   delta.set(0, 0, 0, 1);
 
@@ -58,18 +79,135 @@ export const drift = (body: Body, h: number, delta: Rot, axis: Vec, momentum: Ve
         flow(delta, axis, z, momentum, dt * inv.z);
         flow(delta, axis, y, momentum, 0.5 * dt * inv.y);
         flow(delta, axis, x, momentum, 0.5 * dt * inv.x);
+
+        if (nodes) {
+          (nodes[j + 1] ??= new Rot()).copy(delta);
+        }
       }
 
-      axis.rotate(x, delta);
-      w.copy(axis).scale(inv.x * dot(momentum, axis));
-      axis.rotate(y, delta);
-      w.add(axis, inv.y * dot(momentum, axis));
-      axis.rotate(z, delta);
-      w.add(axis, inv.z * dot(momentum, axis));
+      recover(w, delta, axis, momentum, axes, inv);
+      compose(q, delta);
+
+      return steps;
     }
   }
 
-  q.mul(delta, q);
-  const scale = 1 / Math.sqrt(dot(q, q) + q.w * q.w);
-  q.set(q.x * scale, q.y * scale, q.z * scale, q.w * scale);
+  compose(q, delta);
+
+  return kind === 'triaxial' ? -1 : 0;
 };
+
+/** One post-impulse free flight. Discard on any motion or mass-frame change. */
+export class FrozenRotation {
+  private readonly _frame: Frame = {
+    inertiaClass: 'locked',
+    axes: [new Vec(), new Vec(), new Vec()],
+    inertia: new Vec(),
+    inverseMoments: new Vec(),
+  };
+  private readonly _start = new Rot();
+  private readonly _spin = new Vec();
+  private readonly _axis = new Vec();
+  private readonly _delta = new Rot();
+  private readonly _momentum = new Vec();
+  private readonly _nodes = [new Rot()];
+  private readonly _rates: Vec[] = [];
+  private _h = 0;
+  private _steps = 0;
+  public maxAngularSpeed = 0;
+
+  public freeze(b: Body, h: number): void {
+    if (!(h > 0 && Number.isFinite(h))) {
+      throw new RangeError('Invalid flight interval.');
+    }
+
+    this._h = h;
+    const frame = this._frame;
+    frame.inertiaClass = b.inertiaClass;
+    frame.inertia.copy(b.inertia);
+    frame.inverseMoments.copy(b.inverseMoments);
+    const axes = b.compound?.axes ?? b.axes;
+
+    for (let i = 0; i < 3; i++) {
+      frame.axes[i]!.copy(axes[i]!);
+    }
+
+    this._start.copy(b.rotation);
+    const w = this._spin.copy(b.angularVelocity);
+    let speed = Math.hypot(w.x, w.y, w.z);
+    this._steps = 0;
+
+    if (frame.inertiaClass === 'triaxial' && speed > 0) {
+      this._steps = advance(
+        frame,
+        frame.axes,
+        this._end.copy(this._start),
+        this._endSpin.copy(w),
+        h,
+        this._delta,
+        this._axis,
+        this._momentum,
+        this._nodes,
+      );
+
+      for (let j = 0; j < this._steps; j++) {
+        const q = this._delta.inverse(this._nodes[j]!);
+        q.mul(this._nodes[j + 1]!, q);
+        const size = Math.sqrt(dot(q, q));
+        const rate = (this._rates[j] ??= new Vec());
+        const angle = 2 * Math.atan2(size, Math.abs(q.w));
+        rate.copy(q).scale(size > 0 ? (((q.w < 0 ? -1 : 1) * angle) / size) * (this._steps / h) : 0);
+        speed = Math.max(speed, Math.hypot(rate.x, rate.y, rate.z));
+      }
+    }
+
+    this.maxAngularSpeed = speed * (1 + 64 * Number.EPSILON);
+  }
+
+  private readonly _end = new Rot();
+  private readonly _endSpin = new Vec();
+
+  /** The geodesic rate bounds pose travel. Impact spin comes from the transported inertia and conserved momentum. */
+  public sample(t: number, q: Rot, w: Vec): void {
+    if (!(this._h > 0 && t >= 0 && t <= this._h)) {
+      throw new RangeError('Time outside frozen flight.');
+    }
+
+    q.copy(this._start);
+    w.copy(this._spin);
+
+    if (!t || !dot(w, w)) {
+      return;
+    }
+
+    const frame = this._frame;
+
+    if (this._steps === 0) {
+      advance(frame, frame.axes, q, w, t, this._delta, this._axis, this._momentum);
+
+      return;
+    }
+
+    if (t === this._h) {
+      q.copy(this._end);
+      w.copy(this._endSpin);
+
+      return;
+    }
+
+    const delta = this._delta,
+      L = this._momentum;
+
+    if (this._steps < 0) {
+      // The fallback choice belongs to the entire interval, even for short prefixes.
+      delta.set(0, 0, 0, 1).integrate(L, (t * dot(L, w)) / dot(L, L));
+      w.rotate(w, delta);
+    } else {
+      const j = Math.min(this._steps - 1, Math.floor((t / this._h) * this._steps));
+      delta.copy(this._nodes[j]!).integrate(this._rates[j]!, t - (j * this._h) / this._steps);
+      recover(w, delta, this._axis, L, frame.axes, frame.inverseMoments);
+    }
+
+    compose(q, delta);
+  }
+}
