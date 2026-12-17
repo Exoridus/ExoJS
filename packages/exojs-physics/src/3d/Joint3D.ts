@@ -3,6 +3,7 @@ import type { Vector3Like as V } from '@codexo/exojs/spatial';
 import { AngularResponse, type Body } from './Body';
 import { clamp, dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
+import { rowDot } from './SoftStep';
 
 /** Local anchors are measured from the authored body origins. */
 export interface JointAnchors3D {
@@ -172,10 +173,10 @@ class Equation {
       return;
     }
 
-    let speed = dot(this._jb, b.angularVelocity) - dot(this._ja, a.angularVelocity);
+    let speed = rowDot(this._jb, b.angularVelocity) - rowDot(this._ja, a.angularVelocity);
 
     if (!this._angular) {
-      speed += dot(this._axis, b.linearVelocity) - dot(this._axis, a.linearVelocity);
+      speed += rowDot(this._axis, b.linearVelocity) - rowDot(this._axis, a.linearVelocity);
     }
 
     const next = this._impulse + (this.target - speed - this.gamma * this._impulse) * invMass;
@@ -214,24 +215,29 @@ class Equation {
   }
 
   public coupling(row: Equation): number {
-    return dot(this._ja, row._ia) + dot(this._jb, row._ib);
+    return rowDot(this._ja, row._ia) + rowDot(this._jb, row._ib);
   }
 
   public get diagonal(): number {
     return this._mass;
   }
 
-  public residual(a: Body, b: Body, split: boolean): number {
-    let speed = dot(this._jb, split ? b.turn : b.angularVelocity) - dot(this._ja, split ? a.turn : a.angularVelocity);
+  public error = -0;
+  public delta = -0;
+
+  public measure(a: Body, b: Body, split: boolean): void {
+    let speed = rowDot(this._jb, split ? b.turn : b.angularVelocity) - rowDot(this._ja, split ? a.turn : a.angularVelocity);
 
     if (!this._angular) {
-      speed += dot(this._axis, split ? b.push : b.linearVelocity) - dot(this._axis, split ? a.push : a.linearVelocity);
+      speed += rowDot(this._axis, split ? b.push : b.linearVelocity) - rowDot(this._axis, split ? a.push : a.linearVelocity);
     }
 
-    return (split ? this.target : 0) - speed;
+    this.error = (split ? this.target : 0) - speed;
   }
 
-  public applyRigid(a: Body, b: Body, split: boolean, delta: number): void {
+  public applyRigid(a: Body, b: Body, split: boolean): void {
+    const delta = this.delta;
+
     if (!delta || !Number.isFinite(delta)) {
       return;
     }
@@ -249,23 +255,39 @@ class Equation {
     }
 
     if (!this._angular) {
-      (split ? a.push : a.linearVelocity).add(this._axis, -a.invMass * delta);
-      (split ? b.push : b.linearVelocity).add(this._axis, b.invMass * delta);
+      const va = split ? a.push : a.linearVelocity,
+        vb = split ? b.push : b.linearVelocity;
+      const da = -a.invMass * delta,
+        db = b.invMass * delta;
+      va.x += this._axis.x * da;
+      va.y += this._axis.y * da;
+      va.z += this._axis.z * da;
+      vb.x += this._axis.x * db;
+      vb.y += this._axis.y * db;
+      vb.z += this._axis.z * db;
     }
 
-    (split ? a.turn : a.angularVelocity).add(this._ia, -delta);
-    (split ? b.turn : b.angularVelocity).add(this._ib, delta);
+    const wa = split ? a.turn : a.angularVelocity,
+      wb = split ? b.turn : b.angularVelocity;
+    wa.x -= this._ia.x * delta;
+    wa.y -= this._ia.y * delta;
+    wa.z -= this._ia.z * delta;
+    wb.x += this._ib.x * delta;
+    wb.y += this._ib.y * delta;
+    wb.z += this._ib.z * delta;
   }
 
   public solveRigid(a: Body, b: Body, split: boolean): void {
     if (this._invMass) {
-      this.applyRigid(a, b, split, this.residual(a, b, split) * this._invMass);
+      this.measure(a, b, split);
+      this.delta = this.error * this._invMass;
+      this.applyRigid(a, b, split);
     }
   }
 
   private _solveSplit(a: Body, b: Body): void {
-    const speed = dot(this._jb, b.angularVelocity) - dot(this._ja, a.angularVelocity);
-    const pseudo = dot(this._jb, b.turn) - dot(this._ja, a.turn);
+    const speed = rowDot(this._jb, b.angularVelocity) - rowDot(this._ja, a.angularVelocity);
+    const pseudo = rowDot(this._jb, b.turn) - rowDot(this._ja, a.turn);
     const splitNext = this._split + (this.bias - speed - pseudo) * this._invMass;
     const splitValue = Math.min(this.high, Math.max(this.low, splitNext));
     const splitDelta = splitValue - this._split;
@@ -349,12 +371,21 @@ class Block {
       return;
     }
 
-    const u = rowX.residual(a, b, split),
-      v = rowY.residual(a, b, split),
-      w = rowZ?.residual(a, b, split) ?? 0;
-    rowX.applyRigid(a, b, split, this._xx * u + this._xy * v + this._xz * w);
-    rowY.applyRigid(a, b, split, this._xy * u + this._yy * v + this._yz * w);
-    rowZ?.applyRigid(a, b, split, this._xz * u + this._yz * v + this._zz * w);
+    rowX.measure(a, b, split);
+    rowY.measure(a, b, split);
+    rowZ?.measure(a, b, split);
+    const u = rowX.error,
+      v = rowY.error,
+      w = rowZ?.error ?? 0;
+    rowX.delta = this._xx * u + this._xy * v + this._xz * w;
+    rowY.delta = this._xy * u + this._yy * v + this._yz * w;
+    rowX.applyRigid(a, b, split);
+    rowY.applyRigid(a, b, split);
+
+    if (rowZ) {
+      rowZ.delta = this._xz * u + this._yz * v + this._zz * w;
+      rowZ.applyRigid(a, b, split);
+    }
   }
 }
 
@@ -801,26 +832,7 @@ export class Joint implements PhysicsJoint3D {
       track = d <= 0.5 * (Math.PI - swing);
       const target = d < 0 ? -d / h : 0;
 
-      if (d < -1e-10) {
-        // Bound arc length when the predicted endpoint crosses the cone.
-        // Spin parallel to B's axis consumes no swing budget.
-        const future = this._v.sub(this.b.angularVelocity, this.a.angularVelocity);
-        const speed2 = dot(future, future);
-        const axial = dot(other, future);
-        const travel = h * Math.sqrt(Math.max(0, speed2 - axial * axial));
-
-        if (travel > Math.max(-d, 0) + 1e-10) {
-          const speed = Math.sqrt(speed2),
-            angle = h * speed;
-          const projection = (dot(n, future) * axial) / speed2;
-          const end = projection + (cos - projection) * Math.cos(angle) - (sin * dot(axis, future) * Math.sin(angle)) / speed;
-
-          if (end < Math.cos(swing) - 1e-12 || travel > Math.PI) {
-            axis.copy(future).add(other, -axial).normalize();
-          }
-        }
-      }
-
+      this._swingRemaining = -d;
       const row = this._row(axis, true, target);
       row.high = 0;
 
@@ -830,6 +842,49 @@ export class Joint implements PhysicsJoint3D {
     }
 
     this._coneTwist(n, other, h, k, track);
+  }
+
+  private _swingRemaining = -Infinity;
+  private _guard?: Equation;
+
+  private _predictSwing(): void {
+    // Test the solved velocity, including motor and twist reactions. At the
+    // rim even a purely tangential shock can cross the cone in one interval.
+    const n = this._axis,
+      other = this._error,
+      h = this._previousStep;
+    const future = this._v.sub(this.b.angularVelocity, this.a.angularVelocity);
+    const speed2 = rowDot(future, future),
+      axial = rowDot(other, future);
+    const transverse2 = speed2 - axial * axial;
+    const budget = Math.max(0, this._swingRemaining);
+
+    if (h * h * transverse2 <= (budget + 1e-10) ** 2) {
+      return;
+    }
+
+    const speed = Math.sqrt(speed2),
+      angle = h * speed;
+    const projection = (rowDot(n, future) * axial) / speed2;
+    const cross = this._delta.cross(n, other);
+    const end = projection + (rowDot(n, other) - projection) * Math.cos(angle) - (rowDot(cross, future) * Math.sin(angle)) / speed;
+
+    if (end >= Math.cos(this.cone!.swing) - 1e-12 && h * h * transverse2 <= Math.PI * Math.PI) {
+      return;
+    }
+
+    // A unit sphere's geodesic distance cannot exceed the swept arc length.
+    future.add(other, -axial);
+
+    if (rowDot(future, future) < 1e-24) {
+      return;
+    }
+
+    const row = (this._guard ??= new Equation());
+    row.reset();
+    row.prepare(this.a, this.b, future.normalize(), this._ra, this._rb, true, budget / h);
+    row.high = 0;
+    row.solve(this.a, this.b);
   }
 
   private _coneTwist(n: Vec, other: Vec, h: number, k: number, track: boolean): void {
@@ -899,6 +954,10 @@ export class Joint implements PhysicsJoint3D {
 
     for (let i = this._bilateral; i < this._count; i++) {
       this._rows[i]!.solve(this.a, this.b);
+    }
+
+    if (this._swingRemaining >= -1e-10) {
+      this._predictSwing();
     }
 
     if (this._correct || this.a.split || this.b.split) {

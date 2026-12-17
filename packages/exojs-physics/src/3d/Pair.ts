@@ -1,7 +1,8 @@
 import { AngularResponse, type Body } from './Body';
 import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';
-import { clamp, dot, Rot, squared, Vec, zero } from './math';
+import { clamp, Rot, squared, Vec, zero } from './math';
+import { rowDot } from './SoftStep';
 
 /** One row of the contact Jacobian and its inverse-mass weighted transpose. */
 class Row {
@@ -28,10 +29,20 @@ class Row {
       return;
     }
 
-    a.linearVelocity.add(n, -a.invMass * delta);
-    b.linearVelocity.add(n, b.invMass * delta);
-    a.angularVelocity.add(this.ia, -delta);
-    b.angularVelocity.add(this.ib, delta);
+    const da = -a.invMass * delta,
+      db = b.invMass * delta;
+    a.linearVelocity.x += n.x * da;
+    a.linearVelocity.y += n.y * da;
+    a.linearVelocity.z += n.z * da;
+    b.linearVelocity.x += n.x * db;
+    b.linearVelocity.y += n.y * db;
+    b.linearVelocity.z += n.z * db;
+    a.angularVelocity.x -= this.ia.x * delta;
+    a.angularVelocity.y -= this.ia.y * delta;
+    a.angularVelocity.z -= this.ia.z * delta;
+    b.angularVelocity.x += this.ib.x * delta;
+    b.angularVelocity.y += this.ib.y * delta;
+    b.angularVelocity.z += this.ib.z * delta;
   }
 }
 
@@ -59,7 +70,9 @@ class Contact {
   public readonly normal = new Row();
 
   public normalSpeed(a: Body, b: Body, n: Vec): number {
-    return dot(b.linearVelocity, n) - dot(a.linearVelocity, n) + dot(b.angularVelocity, this.jb) - dot(a.angularVelocity, this.ja);
+    return (
+      rowDot(b.linearVelocity, n) - rowDot(a.linearVelocity, n) + rowDot(b.angularVelocity, this.jb) - rowDot(a.angularVelocity, this.ja)
+    );
   }
 }
 
@@ -195,7 +208,7 @@ export class Pair {
       const ra = c.r.rotate(c.localA, a.rotation);
       const rb = c.s.rotate(c.localB, b.rotation);
       const gap = scratch.tangent.sub(rb, ra).add(delta);
-      c.depth = c.referenceDepth - dot(n, gap);
+      c.depth = c.referenceDepth - rowDot(n, gap);
       c.p.copy(a.centerOfMass).add(ra).add(gap, 0.5);
       c.priorTriangle = c.triangle;
     }
@@ -220,7 +233,7 @@ export class Pair {
     scratch.inverseA.inverse(this.rotationA);
     scratch.inverseB.inverse(this.rotationB);
     const reuse = h === this._previousStep;
-    const old = dot(n, this._next) > 0.98 ? this.count : 0;
+    const old = rowDot(n, this._next) > 0.98 ? this.count : 0;
     this._previousStep = h;
 
     for (let i = 0; i < old; i++) {
@@ -293,8 +306,8 @@ export class Pair {
     const tx = this._t,
       ty = this._u,
       spin = this._spin;
-    tx.impulse = reuse ? dot(tangent, t) : 0;
-    ty.impulse = reuse ? dot(tangent, u) : 0;
+    tx.impulse = reuse ? rowDot(tangent, t) : 0;
+    ty.impulse = reuse ? rowDot(tangent, u) : 0;
 
     if (!reuse || this.count < 2) {
       spin.impulse = 0;
@@ -308,7 +321,7 @@ export class Pair {
     s.scale(1 / this.count);
     tx.prepare(a, b, r, s, t, this._ta, this._tb);
     ty.prepare(a, b, r, s, u, this._ua, this._ub);
-    const off = dot(this._ta, ty.ia) + dot(this._tb, ty.ib);
+    const off = rowDot(this._ta, ty.ia) + rowDot(this._tb, ty.ib);
     const factor = 1 - off * off * tx.mass * ty.mass;
 
     if (factor > 1e-10) {
@@ -335,7 +348,7 @@ export class Pair {
       for (let i = 0; i < this.count; i++) {
         const c = this.points[i]!;
         axis.sub(c.r, r);
-        c.radius = Math.sqrt(Math.max(0, dot(axis, axis) - dot(axis, n) ** 2));
+        c.radius = Math.sqrt(Math.max(0, rowDot(axis, axis) - rowDot(axis, n) ** 2));
       }
     } else {
       this.points[0]!.radius = 0;
@@ -384,7 +397,7 @@ export class Pair {
 
       if (separate) {
         target = c.bounce;
-        const speed = dot(b.push, n) - dot(a.push, n) + dot(b.turn, c.jb) - dot(a.turn, c.ja);
+        const speed = rowDot(b.push, n) - rowDot(a.push, n) + rowDot(b.turn, c.jb) - rowDot(a.turn, c.ja);
         const next = Math.max(0, c.scale * (c.split + row.mass * (c.bias - speed)));
         const delta = next - c.split;
         c.split = next;
@@ -422,9 +435,15 @@ export class Pair {
     const tx = this._t,
       ty = this._u;
     const vx =
-      dot(b.linearVelocity, this.t) - dot(a.linearVelocity, this.t) + dot(b.angularVelocity, this._tb) - dot(a.angularVelocity, this._ta);
+      rowDot(b.linearVelocity, this.t) -
+      rowDot(a.linearVelocity, this.t) +
+      rowDot(b.angularVelocity, this._tb) -
+      rowDot(a.angularVelocity, this._ta);
     const vy =
-      dot(b.linearVelocity, this.u) - dot(a.linearVelocity, this.u) + dot(b.angularVelocity, this._ub) - dot(a.angularVelocity, this._ua);
+      rowDot(b.linearVelocity, this.u) -
+      rowDot(a.linearVelocity, this.u) +
+      rowDot(b.angularVelocity, this._ub) -
+      rowDot(a.angularVelocity, this._ua);
     const x = tx.impulse - tx.mass * vx - this._cross * vy;
     const y = ty.impulse - ty.mass * vy - this._cross * vx;
     const cap = this._friction * load,
@@ -438,7 +457,7 @@ export class Pair {
     if (this.count > 1) {
       // Sum the individual Coulomb torques. A point contact has no area.
       const spin = this._spin;
-      spin.value = clamp(spin.impulse - spin.mass * (dot(b.angularVelocity, n) - dot(a.angularVelocity, n)), this._friction * moment);
+      spin.value = clamp(spin.impulse - spin.mass * (rowDot(b.angularVelocity, n) - rowDot(a.angularVelocity, n)), this._friction * moment);
       spin.apply(a, b, zero);
     }
   }

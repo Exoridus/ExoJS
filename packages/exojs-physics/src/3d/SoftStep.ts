@@ -1,6 +1,11 @@
 import type { Body } from './Body';
 import type { Joint } from './Joint3D';
+import type { Vec } from './math';
 import type { Pair } from './Pair';
+
+// Keep solver vectors separate from the polymorphic geometry dot product.
+// Sharing its call sites boxes scalar intermediates in V8's inner loops.
+export const rowDot = (a: Vec, b: Vec): number => a.x * b.x + a.y * b.y + a.z * b.z;
 
 export const prepareJoints = (active: Body[], stamp: number, joints: Joint[], h: number): void => {
   joints.length = 0;
