@@ -2,7 +2,7 @@ import type { Body } from './Body';
 import type { Child, ColliderHandle } from './Collider3D';
 import type { Collision } from './Collision';
 import type { ShapeConditioning } from './CollisionStrategy';
-import { type Hull, overlaps } from './geometry';
+import { type Aabb3D, type Hull, overlaps } from './geometry';
 import { dot, Vec, zero } from './math';
 import type { ContactScratch, Pair } from './Pair';
 import type { FrozenRotation } from './Rotation';
@@ -422,17 +422,158 @@ export const needsSweptCheck = (b: Body, h: number, hasThinOrSurface: boolean, m
   return !(Math.sqrt(vSq) * h + b.reach * Math.min(2, omegaMax * h) <= limit);
 };
 
-export const needsSubstepSweep = (
+export interface LocalSweepScratch {
+  readonly min: Vec;
+  readonly max: Vec;
+  readonly bounds: Aabb3D;
+  readonly otherMin: Vec;
+  readonly otherMax: Vec;
+  readonly otherBounds: Aabb3D;
+  readonly hits: number[];
+}
+
+export const createLocalSweepScratch = (): LocalSweepScratch => {
+  const min = new Vec();
+  const max = new Vec();
+  const otherMin = new Vec();
+  const otherMax = new Vec();
+
+  return { min, max, bounds: { min, max }, otherMin, otherMax, otherBounds: { min: otherMin, max: otherMax }, hits: [] };
+};
+
+const pairTravelLimit = (intrinsicLimit: number, minT: number, otherThickness: number): number =>
+  Math.min(intrinsicLimit, otherThickness < 0.12 ? Math.min(0.015, 0.08 * minT) : Infinity, 0.12 * otherThickness);
+
+const overlapsThinOrSurfaceLocally = (
+  host: HybridWorldHost,
+  b: Body,
   active: readonly Body[],
   h: number,
-  hasThinOrSurface: boolean,
-  minSolidT: number,
+  travel: number,
+  intrinsicLimit: number,
+  omegaMax: number,
+  scratch: LocalSweepScratch,
+): boolean => {
+  const minT = b.minBodyThickness;
+  fillSweptAabb(b, omegaMax, h, scratch.min, scratch.max);
+  const hits = scratch.hits;
+
+  // 1. Static surfaces and thin obstacles in swept spatial range.
+  const fixedCount = host.fixedTree.query(scratch.bounds, hits, 0);
+
+  for (let k = 0; k < fixedCount; k++) {
+    const other = host.live[hits[k]!]!;
+
+    if (!other.active || !overlaps(scratch.bounds, other.bounds)) {
+      continue;
+    }
+
+    if (other.surface !== null || !(travel <= pairTravelLimit(intrinsicLimit, minT, other.minBodyThickness))) {
+      return true;
+    }
+  }
+
+  // 2. Sleeping dynamic thin obstacles in swept spatial range.
+  const dynCount = host.dynamicTree.query(scratch.bounds, hits, 0);
+
+  for (let k = 0; k < dynCount; k++) {
+    const other = host.live[hits[k]!]!;
+
+    if (other === b || !other.active || other.slot >= 0 || !overlaps(scratch.bounds, other.bounds)) {
+      continue;
+    }
+
+    if (!(travel <= pairTravelLimit(intrinsicLimit, minT, other.minBodyThickness))) {
+      return true;
+    }
+  }
+
+  // 3. Moving (active dynamic or kinematic) thin obstacles checked with their own conservative swept AABBs.
+  for (let i = 0; i < active.length; i++) {
+    const other = active[i]!;
+
+    if (other === b || !other.active || travel <= pairTravelLimit(intrinsicLimit, minT, other.minBodyThickness)) {
+      continue;
+    }
+
+    fillSweptAabb(other, estimateMaxAngularSpeed(other), h, scratch.otherMin, scratch.otherMax);
+
+    if (overlaps(scratch.bounds, scratch.otherBounds)) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+export const needsBodyLocalSweep = (
+  host: HybridWorldHost,
+  b: Body,
+  active: readonly Body[],
+  h: number,
+  scratch: LocalSweepScratch,
+  frozenSpeed?: number,
+): boolean => {
+  if (b.ccd === 'static') {
+    return false;
+  }
+
+  const vx = b.linearVelocity.x + b.push.x;
+  const vy = b.linearVelocity.y + b.push.y;
+  const vz = b.linearVelocity.z + b.push.z;
+  const vSq = vx * vx + vy * vy + vz * vz;
+  const minT = b.minBodyThickness;
+  const intrinsicLimit = b.maxBodyAspect >= 8 ? 0.04 * minT : 0.12 * minT;
+  const tightLimit = Math.min(
+    intrinsicLimit,
+    host.hasThinOrSurface ? Math.min(0.015, 0.08 * minT) : Infinity,
+    0.12 * host.minSolidThickness,
+  );
+  const w = b.angularVelocity;
+  const turn = b.turn;
+
+  let travel: number;
+  let omegaMax = 0;
+
+  if (!w.x && !w.y && !w.z && !turn.x && !turn.y && !turn.z) {
+    const dSq = vSq * h * h;
+
+    if (dSq <= tightLimit * tightLimit) {
+      return false;
+    }
+
+    if (!(dSq <= intrinsicLimit * intrinsicLimit)) {
+      return true;
+    }
+
+    travel = Math.sqrt(dSq);
+  } else {
+    omegaMax = frozenSpeed ?? estimateMaxAngularSpeed(b);
+    travel = Math.sqrt(vSq) * h + b.reach * Math.min(2, omegaMax * h);
+
+    if (travel <= tightLimit) {
+      return false;
+    }
+
+    if (!(travel <= intrinsicLimit)) {
+      return true;
+    }
+  }
+
+  return overlapsThinOrSurfaceLocally(host, b, active, h, travel, intrinsicLimit, omegaMax, scratch);
+};
+
+export const needsSubstepSweep = (
+  host: HybridWorldHost,
+  active: readonly Body[],
+  h: number,
   rotation: FrozenRotation,
+  scratch: LocalSweepScratch,
 ): boolean => {
   for (let i = 0; i < active.length; i++) {
     const b = active[i]!;
 
-    if (!needsSweptCheck(b, h, hasThinOrSurface, minSolidT)) {
+    if (!needsBodyLocalSweep(host, b, active, h, scratch)) {
       continue;
     }
 
@@ -446,7 +587,7 @@ export const needsSubstepSweep = (
     const turn = b.turn;
     const rate = rotation.maxAngularSpeed + len3(turn.x, turn.y, turn.z);
 
-    if (needsSweptCheck(b, h, hasThinOrSurface, minSolidT, rate)) {
+    if (needsBodyLocalSweep(host, b, active, h, scratch, rate)) {
       return true;
     }
   }

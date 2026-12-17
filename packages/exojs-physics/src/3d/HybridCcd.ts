@@ -19,6 +19,7 @@ import {
   advanceStaticSphere,
   applyGuardedDisplacement,
   createHybridDiagnostics,
+  createLocalSweepScratch,
   createStaticSphereScratch,
   fillColliderConditioning,
   fillSweptAabb,
@@ -26,8 +27,8 @@ import {
   type HybridWorldHost,
   isSurfaceSeam,
   type MutableShapeConditioning,
+  needsBodyLocalSweep,
   needsSubstepSweep,
-  needsSweptCheck,
   resetHybridDiagnostics,
   type StaticSphereScratch,
 } from './HybridCcdBounds';
@@ -118,6 +119,7 @@ interface PendingImpact {
 export class HybridCcd {
   public readonly diagnostics: HybridCcdDiagnostics = createHybridDiagnostics();
   private readonly _admission = new FrozenRotation();
+  private readonly _localScratch = createLocalSweepScratch();
   private readonly _pool: SweptBodyEntry[] = [];
   private readonly _entries: SweptBodyEntry[] = [];
   private readonly _activeMap = new Map<Body, SweptBodyEntry>();
@@ -226,7 +228,7 @@ export class HybridCcd {
 
   /** Returns true if hybrid swept advancement handled the substep integration, false to take the fast discrete path. */
   public tryIntegrateSubstep(host: HybridWorldHost, active: readonly Body[], h: number): boolean {
-    if (!needsSubstepSweep(active, h, host.hasThinOrSurface, host.minSolidThickness, this._admission)) {
+    if (!needsSubstepSweep(host, active, h, this._admission, this._localScratch)) {
       return false;
     }
 
@@ -306,7 +308,7 @@ export class HybridCcd {
       prefixes = 0;
 
     while (impacts < MAX_TOI_EVENTS && prefixes < MAX_TOI_EVENTS && remaining > 0) {
-      if (this._freezeAndBoundEntries(entries, remaining, host.hasThinOrSurface, host.minSolidThickness) === 0) {
+      if (this._freezeAndBoundEntries(host, active, entries, remaining) === 0) {
         this._commitAll(entries, remaining);
         remaining = 0;
         break;
@@ -359,7 +361,12 @@ export class HybridCcd {
     }
   }
 
-  private _freezeAndBoundEntries(entries: readonly SweptBodyEntry[], remaining: number, hasThin: boolean, minSolid: number): number {
+  private _freezeAndBoundEntries(
+    host: HybridWorldHost,
+    active: readonly Body[],
+    entries: readonly SweptBodyEntry[],
+    remaining: number,
+  ): number {
     let escalatedCount = 0;
 
     for (let i = 0; i < entries.length; i++) {
@@ -369,7 +376,7 @@ export class HybridCcd {
       b.boundsValid = true;
       this.diagnostics.frozenTrajectories++;
       fillSweptAabb(b, e.frozen.maxAngularSpeed, remaining, e.sweptMin, e.sweptMax);
-      e.escalated ||= needsSweptCheck(b, remaining, hasThin, minSolid, e.frozen.maxAngularSpeed) || e.impacted;
+      e.escalated ||= e.impacted || needsBodyLocalSweep(host, b, active, remaining, this._localScratch, e.frozen.maxAngularSpeed);
 
       if (e.escalated) {
         escalatedCount++;

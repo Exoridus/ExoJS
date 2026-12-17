@@ -271,4 +271,51 @@ describe('extended adversarial safety coverage (IV finalization)', () => {
     // Positional guard itself must not invent artificial energy on bob.
     expect(Math.abs(bob.linearVelocity.x)).toBeLessThan(1e-6);
   });
+
+  it('does not globally escalate distant ordinary bodies solely because a mesh or thin wall exists elsewhere', () => {
+    const w = new PhysicsWorld3D({ gravity: v(0, -9.81, 0), substeps: 4 });
+    // Distant open mesh and thin wall 200 m away.
+    const mesh = createTriangleMesh3D({
+      vertices: [-10, -200, -10, 10, -200, -10, 10, -200, 10, -10, -200, 10],
+      indices: [0, 2, 1, 0, 3, 2],
+    });
+    w.add(new PhysicsBody3D({ type: 'static', shape: mesh }));
+    w.add(new PhysicsBody3D({ type: 'static', shape: box(0.002, 4, 4), position: v(200, 0, 0) }));
+    w.add(new PhysicsBody3D({ type: 'static', shape: box(20, 0.5, 20), position: v(0, -0.5, 0) }));
+
+    // Ordinary falling box at y = 2 with v = -6 m/s (travel = 0.025 m/substep: > 0.015 global thin limit, < 0.12*0.8 intrinsic limit).
+    const mover = w.add(new PhysicsBody3D({ shape: box(0.4, 0.4, 0.4), position: v(0, 2, 0), linearVelocity: v(0, -6, 0) }));
+    w.step(dt);
+
+    expect(mover.position.y).toBeGreaterThan(1.5);
+    expect(internals(w)._hybridCcd.diagnostics.substepsSwept).toBe(0);
+
+    // Now move a moving thin dynamic wall right into the path of a moderately fast normal sphere -> MUST escalate and bounce!
+    const w2 = new PhysicsWorld3D({ gravity: v(), substeps: 4, restitutionThreshold: 0 });
+    const thinMover = w2.add(
+      new PhysicsBody3D({
+        shape: box(0.002, 2, 2),
+        mass: 50,
+        position: v(0.2, 0, 0),
+        linearVelocity: v(-2, 0, 0),
+        restitution: 1,
+        friction: 0,
+      }),
+    );
+    const ball = w2.add(
+      new PhysicsBody3D({
+        shape: sphere(0.4),
+        mass: 1,
+        position: v(-0.22, 0, 0),
+        linearVelocity: v(8, 0, 0),
+        restitution: 1,
+        friction: 0,
+      }),
+    );
+    w2.step(dt);
+
+    expect(internals(w2)._hybridCcd.diagnostics.substepsSwept).toBeGreaterThan(0);
+    expect(ball.position.x).toBeLessThan(thinMover.position.x);
+    expect(ball.linearVelocity.x).toBeLessThan(0);
+  });
 });

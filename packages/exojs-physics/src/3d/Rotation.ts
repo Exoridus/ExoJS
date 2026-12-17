@@ -309,7 +309,11 @@ export class FrozenBodyMotion {
     this._physicalSpin.copy(body.angularVelocity);
     this._turn.copy(body.turn);
     this._localCom.copy(body.compound ? body.compound.offset : body.offset);
-    const turnSpeed = Math.hypot(this._turn.x, this._turn.y, this._turn.z);
+    const tx = this._turn.x,
+      ty = this._turn.y,
+      tz = this._turn.z;
+    const tSq = tx * tx + ty * ty + tz * tz;
+    const turnSpeed = tSq < 1e150 ? Math.sqrt(tSq) : Math.hypot(tx, ty, tz);
     this._hasTurn = turnSpeed > 0;
     this.maxAngularSpeed = (this._flight.maxAngularSpeed + turnSpeed) * (1 + 64 * Number.EPSILON);
     this.motionEpoch++;
