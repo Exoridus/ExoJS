@@ -461,7 +461,7 @@ const testFacesB = (
   return false;
 };
 
-const transformEdgesB = (b: CookedConvexMeta, scratch: ConvexSatScratch): void => {
+const transformEdgesB = (b: CookedConvexMeta, useGaussMap: boolean, scratch: ConvexSatScratch): void => {
   const f = scratch.f;
   const r00 = f[18]!;
   const r01 = f[19]!;
@@ -477,6 +477,14 @@ const transformEdgesB = (b: CookedConvexMeta, scratch: ConvexSatScratch): void =
   const bEdxBuf = scratch.bEdx;
   const bEdyBuf = scratch.bEdy;
   const bEdzBuf = scratch.bEdz;
+  const bDxcX = scratch.bDxcX;
+  const bDxcY = scratch.bDxcY;
+  const bDxcZ = scratch.bDxcZ;
+  const bFnxBuf = scratch.bFnx;
+  const bFnyBuf = scratch.bFny;
+  const bFnzBuf = scratch.bFnz;
+  const bEdgeF0 = b.edgeF0;
+  const bEdgeF1 = b.edgeF1;
 
   for (let eb = 0; eb < bE; eb++) {
     const lx = b.edx[eb]!;
@@ -485,27 +493,33 @@ const transformEdgesB = (b: CookedConvexMeta, scratch: ConvexSatScratch): void =
     bEdxBuf[eb] = r00 * lx + r01 * ly + r02 * lz;
     bEdyBuf[eb] = r10 * lx + r11 * ly + r12 * lz;
     bEdzBuf[eb] = r20 * lx + r21 * ly + r22 * lz;
+
+    if (useGaussMap) {
+      // Precompute d x c = (-n_{fb1}) x (-n_{fb0}) = n_{fb1} x n_{fb0} once per B edge (O(E_B) instead of O(E_A * E_B)).
+      const fb0 = bEdgeF0[eb]!;
+      const fb1 = bEdgeF1[eb]!;
+      const cx = -bFnxBuf[fb0]!;
+      const cy = -bFnyBuf[fb0]!;
+      const cz = -bFnzBuf[fb0]!;
+      const dx = -bFnxBuf[fb1]!;
+      const dy = -bFnyBuf[fb1]!;
+      const dz = -bFnzBuf[fb1]!;
+      bDxcX[eb] = dy * cz - dz * cy;
+      bDxcY[eb] = dz * cx - dx * cz;
+      bDxcZ[eb] = dx * cy - dy * cx;
+    }
   }
 };
 
 /**
  * Evaluate one Gauss-map-passing edge pair `(ea, eb)`.
- * Returns 1 on early exit (> margin), 0 otherwise. Runs on only ~1-2% of edge pairs.
+ * Reads edge A geometry directly from `a` to avoid multi-float argument spilling in V8.
  */
 const evaluateGaussEdgeCandidate = (
   a: CookedConvexMeta,
   b: CookedConvexMeta,
   ea: number,
   eb: number,
-  ux: number,
-  uy: number,
-  uz: number,
-  outAx: number,
-  outAy: number,
-  outAz: number,
-  pAx: number,
-  pAy: number,
-  pAz: number,
   useSphereCull: boolean,
   useHcA: boolean,
   useHcB: boolean,
@@ -513,6 +527,9 @@ const evaluateGaussEdgeCandidate = (
   scratch: ConvexSatScratch,
   counters?: SatCounters,
 ): boolean => {
+  const ux = a.edx[ea]!;
+  const uy = a.edy[ea]!;
+  const uz = a.edz[ea]!;
   const vxB = scratch.bEdx[eb]!;
   const vyB = scratch.bEdy[eb]!;
   const vzB = scratch.bEdz[eb]!;
@@ -530,7 +547,10 @@ const evaluateGaussEdgeCandidate = (
   ny *= invLen;
   nz *= invLen;
 
-  if (nx * outAx + ny * outAy + nz * outAz < 0) {
+  const fa0 = a.edgeF0[ea]!;
+  const fa1 = a.edgeF1[ea]!;
+
+  if (nx * (a.fnx[fa0]! + a.fnx[fa1]!) + ny * (a.fny[fa0]! + a.fny[fa1]!) + nz * (a.fnz[fa0]! + a.fnz[fa1]!) < 0) {
     nx = -nx;
     ny = -ny;
     nz = -nz;
@@ -548,6 +568,7 @@ const evaluateGaussEdgeCandidate = (
     return false;
   }
 
+  const vaIdx = a.edgeV0[ea]!;
   const vbIdx = b.edgeV0[eb]!;
   const bx = b.vx[vbIdx]!;
   const by = b.vy[vbIdx]!;
@@ -556,7 +577,7 @@ const evaluateGaussEdgeCandidate = (
   const pBy = f[28]! + f[21]! * bx + f[22]! * by + f[23]! * bz;
   const pBz = f[29]! + f[24]! * bx + f[25]! * by + f[26]! * bz;
 
-  if ((pBx - pAx) * nx + (pBy - pAy) * ny + (pBz - pAz) * nz + fpTol < cullBound) {
+  if ((pBx - a.vx[vaIdx]!) * nx + (pBy - a.vy[vaIdx]!) * ny + (pBz - a.vz[vaIdx]!) * nz + fpTol < cullBound) {
     if (counters) {
       counters.edgePairsEliminatedSphere++;
     }
@@ -605,17 +626,19 @@ const testEdgePairsGauss = (
   counters?: SatCounters,
 ): boolean => {
   const aE = a.edgeCount;
+  const bF = b.faceCount;
   const bE = b.edgeCount;
   const bFnxBuf = scratch.bFnx;
   const bFnyBuf = scratch.bFny;
   const bFnzBuf = scratch.bFnz;
+  const bFaceDot = scratch.bFaceDot;
+  const bDxcX = scratch.bDxcX;
+  const bDxcY = scratch.bDxcY;
+  const bDxcZ = scratch.bDxcZ;
   const bEdgeF0 = b.edgeF0;
   const bEdgeF1 = b.edgeF1;
 
   for (let ea = 0; ea < aE; ea++) {
-    const ux = a.edx[ea]!;
-    const uy = a.edy[ea]!;
-    const uz = a.edz[ea]!;
     const fa0 = a.edgeF0[ea]!;
     const fa1 = a.edgeF1[ea]!;
     const a1x = a.fnx[fa0]!;
@@ -624,33 +647,22 @@ const testEdgePairsGauss = (
     const a2x = a.fnx[fa1]!;
     const a2y = a.fny[fa1]!;
     const a2z = a.fnz[fa1]!;
-    const outAx = a1x + a2x;
-    const outAy = a1y + a2y;
-    const outAz = a1z + a2z;
     const bxaX = a2y * a1z - a2z * a1y;
     const bxaY = a2z * a1x - a2x * a1z;
     const bxaZ = a2x * a1y - a2y * a1x;
-    const vaIdx = a.edgeV0[ea]!;
-    const pAx = a.vx[vaIdx]!;
-    const pAy = a.vy[vaIdx]!;
-    const pAz = a.vz[vaIdx]!;
+
+    // Project negated B face normals onto bxa once per face (F_B sequential dots instead of 2*E_B indexed dots).
+    for (let fb = 0; fb < bF; fb++) {
+      bFaceDot[fb] = -(bFnxBuf[fb]! * bxaX + bFnyBuf[fb]! * bxaY + bFnzBuf[fb]! * bxaZ);
+    }
 
     for (let eb = 0; eb < bE; eb++) {
       if (counters) {
         counters.edgePairsTotal++;
       }
 
-      const fb0 = bEdgeF0[eb]!;
-      const fb1 = bEdgeF1[eb]!;
-      const cx = -bFnxBuf[fb0]!;
-      const cy = -bFnyBuf[fb0]!;
-      const cz = -bFnzBuf[fb0]!;
-      const dx = -bFnxBuf[fb1]!;
-      const dy = -bFnyBuf[fb1]!;
-      const dz = -bFnzBuf[fb1]!;
-
-      const cba = cx * bxaX + cy * bxaY + cz * bxaZ;
-      const dba = dx * bxaX + dy * bxaY + dz * bxaZ;
+      const cba = bFaceDot[bEdgeF0[eb]!]!;
+      const dba = bFaceDot[bEdgeF1[eb]!]!;
 
       if (cba * dba > GAUSS_MAP_EPS) {
         if (counters) {
@@ -660,9 +672,9 @@ const testEdgePairsGauss = (
         continue;
       }
 
-      const dxcX = dy * cz - dz * cy;
-      const dxcY = dz * cx - dx * cz;
-      const dxcZ = dx * cy - dy * cx;
+      const dxcX = bDxcX[eb]!;
+      const dxcY = bDxcY[eb]!;
+      const dxcZ = bDxcZ[eb]!;
       const adc = a1x * dxcX + a1y * dxcY + a1z * dxcZ;
       const bdc = a2x * dxcX + a2y * dxcY + a2z * dxcZ;
 
@@ -674,29 +686,7 @@ const testEdgePairsGauss = (
         continue;
       }
 
-      if (
-        evaluateGaussEdgeCandidate(
-          a,
-          b,
-          ea,
-          eb,
-          ux,
-          uy,
-          uz,
-          outAx,
-          outAy,
-          outAz,
-          pAx,
-          pAy,
-          pAz,
-          useSphereCull,
-          useHcA,
-          useHcB,
-          margin,
-          scratch,
-          counters,
-        )
-      ) {
+      if (evaluateGaussEdgeCandidate(a, b, ea, eb, useSphereCull, useHcA, useHcB, margin, scratch, counters)) {
         return true;
       }
     }
@@ -848,7 +838,7 @@ const evaluateSatCore = (
     return commitSat(scratch, margin, cache);
   }
 
-  transformEdgesB(b, scratch);
+  transformEdgesB(b, useGaussMap, scratch);
 
   const earlyEdge = useGaussMap
     ? testEdgePairsGauss(a, b, useSphereCull, useHcA, useHcB, margin, scratch, counters)

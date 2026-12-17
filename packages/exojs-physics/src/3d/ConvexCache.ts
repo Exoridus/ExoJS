@@ -514,9 +514,13 @@ export class ConvexSatScratch {
   public bFnx: Float64Array<ArrayBuffer> = new Float64Array(64);
   public bFny: Float64Array<ArrayBuffer> = new Float64Array(64);
   public bFnz: Float64Array<ArrayBuffer> = new Float64Array(64);
+  public bFaceDot: Float64Array<ArrayBuffer> = new Float64Array(64);
   public bEdx: Float64Array<ArrayBuffer> = new Float64Array(96);
   public bEdy: Float64Array<ArrayBuffer> = new Float64Array(96);
   public bEdz: Float64Array<ArrayBuffer> = new Float64Array(96);
+  public bDxcX: Float64Array<ArrayBuffer> = new Float64Array(96);
+  public bDxcY: Float64Array<ArrayBuffer> = new Float64Array(96);
+  public bDxcZ: Float64Array<ArrayBuffer> = new Float64Array(96);
 
   public clipInX: Float64Array<ArrayBuffer> = new Float64Array(32);
   public clipInY: Float64Array<ArrayBuffer> = new Float64Array(32);
@@ -571,6 +575,7 @@ export class ConvexSatScratch {
     this.bFnx = new Float64Array(cap);
     this.bFny = new Float64Array(cap);
     this.bFnz = new Float64Array(cap);
+    this.bFaceDot = new Float64Array(cap);
   }
 
   public ensureEdgeCapacity(count: number): void {
@@ -587,6 +592,9 @@ export class ConvexSatScratch {
     this.bEdx = new Float64Array(cap);
     this.bEdy = new Float64Array(cap);
     this.bEdz = new Float64Array(cap);
+    this.bDxcX = new Float64Array(cap);
+    this.bDxcY = new Float64Array(cap);
+    this.bDxcZ = new Float64Array(cap);
   }
 
   public ensureClipCapacity(count: number): void {

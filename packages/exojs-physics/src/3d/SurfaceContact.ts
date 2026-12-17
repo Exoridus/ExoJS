@@ -1,6 +1,5 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
-import { convexMetadata } from './ConvexHull3D';
 import { ConvexSatScratch, writeRotationMatrix } from './ConvexSat';
 import { collideConvexTriangleLocal } from './ConvexTriangle';
 import type { Hull } from './geometry';
@@ -55,8 +54,8 @@ export class SurfaceContacts {
     const scan = this._scan;
     this.count = 0;
 
-    if (solid.convex) {
-      const meta = convexMetadata(solid.convex);
+    if (solid.meta) {
+      const meta = solid.meta;
       const scratch = (this._sat ??= new ConvexSatScratch());
       writeRotationMatrix(solid.colliderRotation, scratch.f, 0);
 

@@ -1,6 +1,7 @@
 import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 
 import { checkedHull, type ConvexHull3D, convexMetadata } from './ConvexHull3D';
+import type { CookedConvexMeta } from './ConvexMetadata';
 import { dot, Rot, scalar, validate, Vec } from './math';
 import { type Surface, surfaceData, type SurfaceShape3D } from './Surface3D';
 
@@ -84,19 +85,24 @@ export class Hull {
   public readonly bounds = { min: new Vec(), max: new Vec() };
   private _upper?: Vec;
   private readonly _width = new Vec();
-  public radius = 0;
-  public half = 0;
-  public reach = 0;
+  private _aabbQuat?: Float64Array;
+  private _aabbValid = false;
+  public radius = -0;
+  public half = -0;
+  public reach = -0;
   public box = false;
   public surface: Surface | null = null;
   public convex: ConvexHull3D | null = null;
+  public meta: CookedConvexMeta | null = null;
 
   public configure(s: Shape3D): void {
     this.box = s.type === 'box';
     this.convex = s.type === 'convex' ? s : null;
+    this.meta = s.type === 'convex' ? convexMetadata(s) : null;
     this.surface = s.type === 'mesh' || s.type === 'heightfield' ? surfaceData(s) : null;
     this.radius = s.type === 'sphere' || s.type === 'capsule' ? s.radius : 0;
     this.half = s.type === 'capsule' ? s.halfHeight : 0;
+    this._aabbValid = false;
     const e = this.extent;
 
     if (s.type === 'box') {
@@ -109,11 +115,7 @@ export class Hull {
       e[0] = 0;
       e[1] = this.half;
       e[2] = 0;
-      this.reach = this.radius + this.half;
-
-      if (s.type === 'convex') {
-        this.reach = convexMetadata(s).outerRadius;
-      }
+      this.reach = this.meta ? this.meta.outerRadius : this.radius + this.half;
     }
   }
 
@@ -127,36 +129,106 @@ export class Hull {
       return;
     }
 
-    const [x, y, z] = this.axes;
-    x.set(1, 0, 0).rotate(x, q);
-    y.set(0, 1, 0).rotate(y, q);
-    z.set(0, 0, 1).rotate(z, q);
-    const a = this.extent[0]!,
-      b = this.extent[1]!,
-      c = this.extent[2]!,
-      r = this.radius;
-    const dx = Math.abs(x.x) * a + Math.abs(y.x) * b + Math.abs(z.x) * c + r,
-      dy = Math.abs(x.y) * a + Math.abs(y.y) * b + Math.abs(z.y) * c + r,
-      dz = Math.abs(x.z) * a + Math.abs(y.z) * b + Math.abs(z.z) * c + r;
+    // Compute 3x3 rotation columns directly from unit quaternion without intermediate Vec writes.
+    const qx = q.x;
+    const qy = q.y;
+    const qz = q.z;
+    const qw = q.w;
+    const x2 = qx + qx;
+    const y2 = qy + qy;
+    const z2 = qz + qz;
+    const xx = qx * x2;
+    const xy = qx * y2;
+    const xz = qx * z2;
+    const yy = qy * y2;
+    const yz = qy * z2;
+    const zz = qz * z2;
+    const wx = qw * x2;
+    const wy = qw * y2;
+    const wz = qw * z2;
 
-    if (this.convex) {
-      const high = (this._upper ??= new Vec());
-      high.set(-Infinity, -Infinity, -Infinity);
-      let lx = Infinity,
-        ly = Infinity,
-        lz = Infinity;
+    const r00 = 1 - (yy + zz);
+    const r10 = xy + wz;
+    const r20 = xz - wy;
+    const r01 = xy - wz;
+    const r11 = 1 - (xx + zz);
+    const r21 = yz + wx;
+    const r02 = xz + wy;
+    const r12 = yz - wx;
+    const r22 = 1 - (xx + yy);
 
-      for (const v of this.convex.vertices) {
-        const t = this._width.rotate(v, q);
-        high.set(Math.max(high.x, t.x), Math.max(high.y, t.y), Math.max(high.z, t.z));
-        lx = Math.min(lx, t.x);
-        ly = Math.min(ly, t.y);
-        lz = Math.min(lz, t.z);
+    const [ax, ay, az] = this.axes;
+    ax.set(r00, r10, r20);
+    ay.set(r01, r11, r21);
+    az.set(r02, r12, r22);
+
+    const meta = this.meta;
+
+    if (meta) {
+      const cached = (this._aabbQuat ??= new Float64Array(4));
+
+      if (!this._aabbValid || cached[0] !== qx || cached[1] !== qy || cached[2] !== qz || cached[3] !== qw) {
+        const vx = meta.vx;
+        const vy = meta.vy;
+        const vz = meta.vz;
+        const n = meta.vertexCount;
+        const v0x = vx[0]!;
+        const v0y = vy[0]!;
+        const v0z = vz[0]!;
+        let lx = r00 * v0x + r01 * v0y + r02 * v0z;
+        let ly = r10 * v0x + r11 * v0y + r12 * v0z;
+        let lz = r20 * v0x + r21 * v0y + r22 * v0z;
+        let hx = lx;
+        let hy = ly;
+        let hz = lz;
+
+        for (let i = 1; i < n; i++) {
+          const px = vx[i]!;
+          const py = vy[i]!;
+          const pz = vz[i]!;
+          const tx = r00 * px + r01 * py + r02 * pz;
+          const ty = r10 * px + r11 * py + r12 * pz;
+          const tz = r20 * px + r21 * py + r22 * pz;
+
+          if (tx < lx) {
+            lx = tx;
+          } else if (tx > hx) {
+            hx = tx;
+          }
+
+          if (ty < ly) {
+            ly = ty;
+          } else if (ty > hy) {
+            hy = ty;
+          }
+
+          if (tz < lz) {
+            lz = tz;
+          } else if (tz > hz) {
+            hz = tz;
+          }
+        }
+
+        // Conservative 4-ULP pad ensures matrix-form AABB never under-encloses quaternion-rotated vertices.
+        const pad = 4 * Number.EPSILON * meta.outerRadius;
+        (this._upper ??= new Vec()).set(hx + pad, hy + pad, hz + pad);
+        this._width.set(-lx + pad, -ly + pad, -lz + pad);
+        cached[0] = qx;
+        cached[1] = qy;
+        cached[2] = qz;
+        cached[3] = qw;
+        this._aabbValid = true;
       }
-
-      this._width.set(-lx, -ly, -lz);
     } else {
-      this._width.set(dx, dy, dz);
+      const a = this.extent[0]!;
+      const b = this.extent[1]!;
+      const c = this.extent[2]!;
+      const r = this.radius;
+      this._width.set(
+        Math.abs(r00) * a + Math.abs(r01) * b + Math.abs(r02) * c + r,
+        Math.abs(r10) * a + Math.abs(r11) * b + Math.abs(r12) * c + r,
+        Math.abs(r20) * a + Math.abs(r21) * b + Math.abs(r22) * c + r,
+      );
     }
 
     this.updateBounds();
