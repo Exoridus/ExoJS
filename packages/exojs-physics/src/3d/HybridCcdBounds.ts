@@ -314,7 +314,8 @@ export const estimateMaxAngularSpeed = (b: Body): number => {
   const w = b.angularVelocity;
   const turn = b.turn;
   const wSq = w.x * w.x + w.y * w.y + w.z * w.z;
-  const tSpeed = turn.x || turn.y || turn.z ? Math.hypot(turn.x, turn.y, turn.z) : 0;
+  const tSq = turn.x * turn.x + turn.y * turn.y + turn.z * turn.z;
+  const tSpeed = tSq > 0 ? Math.sqrt(tSq) : 0;
 
   if (wSq === 0) {
     return tSpeed;
@@ -343,30 +344,50 @@ export const needsSweptCheck = (b: Body, h: number, hasThinOrSurface: boolean, m
   const vx = b.linearVelocity.x + b.push.x;
   const vy = b.linearVelocity.y + b.push.y;
   const vz = b.linearVelocity.z + b.push.z;
-  const linTravel = Math.hypot(vx, vy, vz) * h;
-  const omegaMax = estimateMaxAngularSpeed(b);
-  const rotTravel = omegaMax > 0 ? b.reach * Math.min(2, omegaMax * h) : 0;
-  const travel = linTravel + rotTravel;
+  const vSq = vx * vx + vy * vy + vz * vz;
+  const minT = Math.max(b.minBodyThickness, 1e-6);
+  let limit = 0.12 * minT;
 
-  if (travel <= 1e-4) {
+  if (b.maxBodyAspect >= 8) {
+    limit = Math.min(limit, 0.04 * minT);
+  }
+
+  if (hasThinOrSurface) {
+    limit = Math.min(limit, Math.min(0.015, 0.08 * minT));
+  }
+
+  if (b.type === 'kinematic') {
+    limit = Math.min(limit, 0.12 * Math.max(minDynT, 1e-4));
+  }
+
+  // Fast squared-norm reject for ordinary slow/resting bodies (avoids Math.sqrt and triaxial inertia math).
+  const w = b.angularVelocity;
+  const turn = b.turn;
+  const wx = w.x + turn.x;
+  const wy = w.y + turn.y;
+  const wz = w.z + turn.z;
+  const wSq = wx * wx + wy * wy + wz * wz;
+  const h2 = h * h;
+
+  if (vSq * h2 <= 1e-8 && wSq * b.reach * b.reach * h2 <= 1e-8) {
     return false;
   }
 
-  const minT = Math.max(b.minBodyThickness, 1e-6);
+  // Cheap upper bound on non-triaxial + triaxial rotational speed (bounded by sqrt(max(I)/min(I)) * ||w||).
+  const linTravel = Math.sqrt(vSq) * h;
 
-  if (travel > 0.12 * minT) {
+  if (linTravel > limit) {
     return true;
   }
 
-  if (b.maxBodyAspect >= 8 && travel > 0.04 * minT) {
-    return true;
+  if (wSq === 0) {
+    return false;
   }
 
-  if (hasThinOrSurface && travel > Math.min(0.015, 0.08 * minT)) {
-    return true;
-  }
+  const omegaMax = estimateMaxAngularSpeed(b);
+  const rotTravel = omegaMax > 0 ? b.reach * Math.min(2, omegaMax * h) : 0;
 
-  return b.type === 'kinematic' && travel > 0.12 * Math.max(minDynT, 1e-4);
+  return linTravel + rotTravel > Math.max(1e-4, limit);
 };
 
 export const needsSubstepSweep = (active: readonly Body[], h: number, hasThinOrSurface: boolean, minDynT: number): boolean => {
