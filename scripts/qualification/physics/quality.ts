@@ -66,6 +66,7 @@ export interface QualitySuiteReport {
     readonly ballChain: { maxAnchorErrM: number; rmsAnchorErrM: number; peakKeJ: number; passed: boolean };
     readonly fixedChain: { maxAnchorErrM: number; rmsAnchorErrM: number; peakKeJ: number; passed: boolean };
     readonly floorFixedContact: { maxAnchorErrM: number; peakKeJ: number; passed: boolean };
+    readonly ragdollAnchoredHead: { maxAnchorErrM: number; peakKeJ: number; passed: boolean };
     readonly ragdollZeroGHead: { maxAnchorErrM: number; peakKeJ: number; passed: boolean };
   };
   readonly d2Regressions: {
@@ -247,12 +248,16 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   };
 
   // --- D-1: Full ragdoll zero-g head limit recovery ---
-  const runD1RagdollHead = () => {
+  const runD1RagdollHead = (keepPivot: boolean) => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 12 });
     const doll = createRagdoll(world, 0, mod3d);
     // Rotate head past its cone limit around X
     const angle = 1.2;
-    doll.head.teleport(doll.head.position, { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) });
+    const rotation = { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) };
+    // Rotating about the head center also pulls the neck anchors apart. Preserve that separate stress case.
+    const headAnchor = v3(0, 1.565 - 1.69);
+    const offset = rotateVec(headAnchor, rotation);
+    doll.head.teleport(keepPivot ? v3(0, 1.565 - offset.y, -offset.z) : doll.head.position, rotation);
     let maxAnc = 0;
     let peakKe = 0;
     const pelvis = doll.bodies[0]!;
@@ -260,7 +265,9 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
 
     for (let i = 0; i < 60; i++) {
       world.step(1 / 60);
-      const err = dist3(worldAnchor(pelvis, v3(0, 0.1, 0)), worldAnchor(torso, v3(0, -0.215, 0)));
+      const err = keepPivot
+        ? dist3(worldAnchor(doll.bodies[2]!, v3(0, 1.565 - 1.515)), worldAnchor(doll.head, headAnchor))
+        : dist3(worldAnchor(pelvis, v3(0, 0.1, 0)), worldAnchor(torso, v3(0, -0.215, 0)));
 
       if (err > maxAnc) {
         maxAnc = err;
@@ -887,7 +894,8 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
       ballChain: runD1Chain('ball'),
       fixedChain: runD1Chain('fixed'),
       floorFixedContact: runD1FloorFixed(),
-      ragdollZeroGHead: runD1RagdollHead(),
+      ragdollZeroGHead: runD1RagdollHead(false),
+      ragdollAnchoredHead: runD1RagdollHead(true),
     },
     d2Regressions: {
       anisotropicDynamicHinge: runD2AnisoHinge(false),
