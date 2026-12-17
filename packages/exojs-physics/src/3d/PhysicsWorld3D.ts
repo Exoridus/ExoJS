@@ -631,8 +631,7 @@ export class PhysicsWorld3D {
 
         for (const p of b.links.values()) {
           const other = p.a === b ? p.b : p.a;
-          p.count = 0;
-          p.patchCount = 0;
+          p.invalidate();
 
           if (!p.sensor) {
             this._wake(other);
@@ -914,7 +913,7 @@ export class PhysicsWorld3D {
     if (x.surface || y.surface) {
       const group = this._collision.surface!;
       p.capture(group.patches[0]!);
-      p.patchCount = group.count - 1;
+      p.resizePatches(group.count - 1);
 
       for (let k = 0; k < p.patchCount; k++) {
         const extra = ((p.patches ??= [])[k] ??= new Pair(a, b, x, y));
@@ -989,7 +988,7 @@ export class PhysicsWorld3D {
       m.count = 0;
       m.normal.copy(hit.normal).scale(p.a === b ? -1 : 1);
       m.point(0).copy(b.centerOfMass).add(hit.normal, -b.radius);
-      p.count = 0;
+      p.invalidate();
       p.capture(m);
       p.prepare(h, this._threshold, this._contactScratch);
       p.solve();

@@ -69,13 +69,13 @@ export class SurfaceContacts {
         m.normal.scale(-1);
       }
 
-      this._merge(m);
+      this._merge(m, i);
     }
 
     return this.count > 0;
   }
 
-  private _merge(m: Manifold): void {
+  private _merge(m: Manifold, triangle: number): void {
     let j = 0;
 
     while (j < this.count && dot(this.patches[j]!.normal, m.normal) < 1 - 1e-8) {
@@ -91,12 +91,12 @@ export class SurfaceContacts {
     }
 
     for (let i = 0; i < m.count; i++) {
-      this._insert(p, m.points[i]!, m.depths[i]!);
+      this._insert(p, m.points[i]!, m.depths[i]!, triangle);
     }
   }
 
   // Prefer a wide support patch to a cluster of points from the first cell.
-  private _insert(p: Manifold, v: V, depth: number): void {
+  private _insert(p: Manifold, v: V, depth: number, triangle: number): void {
     let nearest = Infinity,
       replace = 0,
       low = Infinity;
@@ -123,10 +123,11 @@ export class SurfaceContacts {
     }
 
     if (p.count < 4) {
-      p.point(depth).copy(v);
+      p.point(depth, triangle).copy(v);
     } else if (nearest > low || depth > p.depths[replace]! + 1e-5) {
       p.points[replace]!.copy(v);
       p.depths[replace] = depth;
+      p.triangles[replace] = triangle;
     }
   }
 }

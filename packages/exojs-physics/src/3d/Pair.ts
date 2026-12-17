@@ -36,7 +36,11 @@ class Row {
 }
 
 class Contact {
+  /** Stable within the pair while this witness matches, independent of row order. */
+  public id = 0;
+  public triangle = -1;
   public readonly p = new Vec();
+  // World-space offsets from the two mass centers at preparation, before pose integration.
   public readonly r = new Vec();
   public readonly s = new Vec();
   public readonly ja = new Vec();
@@ -58,6 +62,7 @@ class Contact {
 export class ContactScratch {
   public readonly anchors = [new Vec(), new Vec(), new Vec(), new Vec()];
   public readonly tangents = [new Vec(), new Vec(), new Vec(), new Vec()];
+  public readonly ids = new Float64Array(4);
   public readonly weights = new Float64Array(4);
   public readonly axis = new Vec();
 }
@@ -90,6 +95,21 @@ export class Pair {
   private readonly _next = new Vec();
   private _length = 0;
   private _previousStep = 0;
+  private _nextId = 0;
+
+  public invalidate(): void {
+    this.count = 0;
+    this.resizePatches(0);
+  }
+
+  public resizePatches(count: number): void {
+    // Unused rows are retained at high water, but cannot warm-start a later patch.
+    for (let i = count; i < this.patchCount; i++) {
+      this.patches![i]!.count = 0;
+    }
+
+    this.patchCount = count;
+  }
 
   public capture(m: Manifold): void {
     // Only solid contacts allocate rows. Retain the high-water mark
@@ -105,19 +125,22 @@ export class Pair {
       const c = this.points[i]!;
       c.p.copy(m.points[i]!);
       c.depth = m.depths[i]!;
+      c.triangle = m.triangles[i]!;
     }
   }
 
   public prepare(h: number, threshold: number, scratch: ContactScratch): void {
     const { a, b, n, t, u } = this;
     const { anchors, tangents, weights, axis } = scratch;
-    const old = h === this._previousStep && dot(n, this._next) > 0.98 ? this.count : 0;
+    const reuse = h === this._previousStep;
+    const old = dot(n, this._next) > 0.98 ? this.count : 0;
     this._previousStep = h;
 
     for (let i = 0; i < old; i++) {
       const c = this.points[i]!;
       anchors[i]!.copy(c.r);
       tangents[i]!.copy(t).scale(c.t.impulse).add(u, c.u.impulse);
+      scratch.ids[i] = c.id;
       weights[i] = c.normal.impulse;
     }
 
@@ -160,12 +183,15 @@ export class Pair {
         }
       }
 
-      c.normal.impulse = at < 0 ? 0 : weights[at]!;
-      c.t.impulse = at < 0 ? 0 : dot(tangents[at]!, t);
-      c.u.impulse = at < 0 ? 0 : dot(tangents[at]!, u);
-
       if (at >= 0) {
+        c.id = scratch.ids[at]!;
+        c.normal.impulse = reuse ? weights[at]! : 0;
+        c.t.impulse = reuse ? dot(tangents[at]!, t) : 0;
+        c.u.impulse = reuse ? dot(tangents[at]!, u) : 0;
         weights[at] = -1;
+      } else {
+        c.id = ++this._nextId;
+        c.normal.impulse = c.t.impulse = c.u.impulse = 0;
       }
     }
   }
