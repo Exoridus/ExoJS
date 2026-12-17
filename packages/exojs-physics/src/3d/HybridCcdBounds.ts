@@ -353,7 +353,7 @@ export const needsSweptCheck = (b: Body, h: number, hasThinOrSurface: boolean, m
   }
 
   if (hasThinOrSurface) {
-    limit = Math.min(limit, Math.min(0.015, 0.08 * minT));
+    limit = Math.min(limit, 0.015, 0.08 * minT);
   }
 
   if (b.type === 'kinematic') {
