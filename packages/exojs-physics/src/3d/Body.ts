@@ -64,7 +64,7 @@ export class AngularResponse extends Vec {
 }
 
 export class Body extends Hull implements PhysicsBody3D {
-  public joints?: Set<Joint>;
+  public joints?: Joint[];
   public readonly shape;
   public readonly type;
   public mass: number;

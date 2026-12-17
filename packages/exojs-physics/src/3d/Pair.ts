@@ -107,8 +107,8 @@ export class ContactScratch {
 }
 
 const separateBias = (a: Body, b: Body): boolean =>
-  (a.joints?.size ?? 0) > 0 ||
-  (b.joints?.size ?? 0) > 0 ||
+  (a.joints?.length ?? 0) > 0 ||
+  (b.joints?.length ?? 0) > 0 ||
   (a.invMass * b.invMass > 0 && Math.max(a.invMass, b.invMass) > 32 * Math.min(a.invMass, b.invMass));
 
 export class Pair {
@@ -146,7 +146,7 @@ export class Pair {
   private readonly _tb = new Vec();
   private readonly _ua = new Vec();
   private readonly _ub = new Vec();
-  private _cross = 0;
+  private _cross = -0;
   public impact = false;
   private _updated = false;
   private _separate = false;
@@ -406,88 +406,190 @@ export class Pair {
     z.apply(a, b, zero);
   }
 
-  public solve(biased: boolean): void {
+  private _solveSplit(c: Contact, row: Row, invA: number, invB: number): void {
     const { a, b, n } = this;
-    let load = 0,
-      moment = 0;
+    const speed = rowDot(b.push, n) - rowDot(a.push, n) + rowDot(b.turn, c.jb) - rowDot(a.turn, c.ja);
+    const next = Math.max(0, c.scale * (c.split + row.mass * (c.bias - speed)));
+    const delta = next - c.split;
+    c.split = next;
 
-    for (let i = 0; i < this.count; i++) {
-      const c = this.points[i]!,
-        row = c.normal;
-      let target = biased || c.bias < 0 ? c.bias : 0;
-
-      if (c.bounce) {
-        target = c.bounce;
-      }
-
-      // Isolate positional work when a stiff support or an articulation
-      // cannot shed its bias through a single local relaxation sweep.
-      const separate = biased && this._separate && c.bias >= 0;
-
-      if (separate) {
-        target = c.bounce;
-        const speed = rowDot(b.push, n) - rowDot(a.push, n) + rowDot(b.turn, c.jb) - rowDot(a.turn, c.ja);
-        const next = Math.max(0, c.scale * (c.split + row.mass * (c.bias - speed)));
-        const delta = next - c.split;
-        c.split = next;
-
-        if (delta) {
-          a.push.add(n, -a.invMass * delta);
-          b.push.add(n, b.invMass * delta);
-          a.turn.add(row.ia, -delta);
-          b.turn.add(row.ib, delta);
-
-          if (a.invMass) {
-            a.split = true;
-          }
-
-          if (b.invMass) {
-            b.split = true;
-          }
-        }
-      }
-
-      const scale = biased && !separate && !c.bounce ? c.scale : 1;
-      row.value = Math.max(0, scale * (row.impulse + row.mass * (target - c.normalSpeed(a, b, n))));
-      row.apply(a, b, n);
-
-      if (c.depth >= 0) {
-        load += row.impulse;
-        moment += row.impulse * c.radius;
-      }
-    }
-
-    if (!this._friction) {
+    if (!delta) {
       return;
     }
 
-    const tx = this._t,
-      ty = this._u;
-    const vx =
-      rowDot(b.linearVelocity, this.t) -
-      rowDot(a.linearVelocity, this.t) +
-      rowDot(b.angularVelocity, this._tb) -
-      rowDot(a.angularVelocity, this._ta);
-    const vy =
-      rowDot(b.linearVelocity, this.u) -
-      rowDot(a.linearVelocity, this.u) +
-      rowDot(b.angularVelocity, this._ub) -
-      rowDot(a.angularVelocity, this._ua);
-    const x = tx.impulse - tx.mass * vx - this._cross * vy;
-    const y = ty.impulse - ty.mass * vy - this._cross * vx;
-    const cap = this._friction * load,
-      len = x * x + y * y,
-      scale = len > cap * cap ? cap / Math.sqrt(len) : 1;
-    tx.value = x * scale;
-    ty.value = y * scale;
-    tx.apply(a, b, this.t);
-    ty.apply(a, b, this.u);
+    if (invA) {
+      const da = -invA * delta;
+      a.push.x += n.x * da;
+      a.push.y += n.y * da;
+      a.push.z += n.z * da;
+      a.turn.x -= row.ia.x * delta;
+      a.turn.y -= row.ia.y * delta;
+      a.turn.z -= row.ia.z * delta;
+      a.split = true;
+    }
 
-    if (this.count > 1) {
-      // Sum the individual Coulomb torques. A point contact has no area.
-      const spin = this._spin;
-      spin.value = clamp(spin.impulse - spin.mass * (rowDot(b.angularVelocity, n) - rowDot(a.angularVelocity, n)), this._friction * moment);
-      spin.apply(a, b, zero);
+    if (invB) {
+      const db = invB * delta;
+      b.push.x += n.x * db;
+      b.push.y += n.y * db;
+      b.push.z += n.z * db;
+      b.turn.x += row.ib.x * delta;
+      b.turn.y += row.ib.y * delta;
+      b.turn.z += row.ib.z * delta;
+      b.split = true;
+    }
+  }
+
+  public solve(biased: boolean): void {
+    const { a, b, n } = this;
+    const invA = a.invMass;
+    const invB = b.invMass;
+    const va = a.linearVelocity;
+    const vb = b.linearVelocity;
+    const wa = a.angularVelocity;
+    const wb = b.angularVelocity;
+    let vax = va.x,
+      vay = va.y,
+      vaz = va.z;
+    let vbx = vb.x,
+      vby = vb.y,
+      vbz = vb.z;
+    let wax = wa.x,
+      way = wa.y,
+      waz = wa.z;
+    let wbx = wb.x,
+      wby = wb.y,
+      wbz = wb.z;
+    const nx = n.x,
+      ny = n.y,
+      nz = n.z;
+    const separatePair = biased && this._separate;
+    const count = this.count;
+    let load = 0,
+      moment = 0;
+
+    for (let i = 0; i < count; i++) {
+      const c = this.points[i]!,
+        row = c.normal;
+      const separate = separatePair && c.bias >= 0;
+      let target = c.bounce;
+
+      if (separate) {
+        this._solveSplit(c, row, invA, invB);
+      } else if (!target && (biased || c.bias < 0)) {
+        target = c.bias;
+      }
+
+      const ja = c.ja,
+        jb = c.jb;
+      const vn =
+        (vbx - vax) * nx +
+        (vby - vay) * ny +
+        (vbz - vaz) * nz +
+        (wbx * jb.x + wby * jb.y + wbz * jb.z) -
+        (wax * ja.x + way * ja.y + waz * ja.z);
+      const scale = biased && !separate && !c.bounce ? c.scale : 1;
+      const next = Math.max(0, scale * (row.impulse + row.mass * (target - vn)));
+      const delta = next - row.impulse;
+      row.impulse = next;
+
+      if (delta !== 0) {
+        const da = invA * delta;
+        const db = invB * delta;
+        vax -= nx * da;
+        vay -= ny * da;
+        vaz -= nz * da;
+        wax -= row.ia.x * delta;
+        way -= row.ia.y * delta;
+        waz -= row.ia.z * delta;
+        vbx += nx * db;
+        vby += ny * db;
+        vbz += nz * db;
+        wbx += row.ib.x * delta;
+        wby += row.ib.y * delta;
+        wbz += row.ib.z * delta;
+      }
+
+      if (c.depth >= 0) {
+        load += next;
+        moment += next * c.radius;
+      }
+    }
+
+    if (this._friction) {
+      const tx = this._t,
+        ty = this._u;
+      const t = this.t,
+        u = this.u;
+      const ta = this._ta,
+        tb = this._tb,
+        ua = this._ua,
+        ub = this._ub;
+      const dvx = vbx - vax,
+        dvy = vby - vay,
+        dvz = vbz - vaz;
+      const vx = dvx * t.x + dvy * t.y + dvz * t.z + (wbx * tb.x + wby * tb.y + wbz * tb.z) - (wax * ta.x + way * ta.y + waz * ta.z);
+      const vy = dvx * u.x + dvy * u.y + dvz * u.z + (wbx * ub.x + wby * ub.y + wbz * ub.z) - (wax * ua.x + way * ua.y + waz * ua.z);
+      const x = tx.impulse - tx.mass * vx - this._cross * vy;
+      const y = ty.impulse - ty.mass * vy - this._cross * vx;
+      const cap = this._friction * load,
+        len = x * x + y * y,
+        scale = len > cap * cap ? cap / Math.sqrt(len) : 1;
+      const dx = x * scale - tx.impulse;
+      const dy = y * scale - ty.impulse;
+      tx.impulse += dx;
+      ty.impulse += dy;
+
+      if (dx !== 0 || dy !== 0) {
+        const fx = t.x * dx + u.x * dy;
+        const fy = t.y * dx + u.y * dy;
+        const fz = t.z * dx + u.z * dy;
+        vax -= invA * fx;
+        vay -= invA * fy;
+        vaz -= invA * fz;
+        wax -= tx.ia.x * dx + ty.ia.x * dy;
+        way -= tx.ia.y * dx + ty.ia.y * dy;
+        waz -= tx.ia.z * dx + ty.ia.z * dy;
+        vbx += invB * fx;
+        vby += invB * fy;
+        vbz += invB * fz;
+        wbx += tx.ib.x * dx + ty.ib.x * dy;
+        wby += tx.ib.y * dx + ty.ib.y * dy;
+        wbz += tx.ib.z * dx + ty.ib.z * dy;
+      }
+
+      if (count > 1) {
+        // Sum the individual Coulomb torques. A point contact has no area.
+        const spin = this._spin;
+        const ds =
+          clamp(spin.impulse - spin.mass * ((wbx - wax) * nx + (wby - way) * ny + (wbz - waz) * nz), this._friction * moment) -
+          spin.impulse;
+        spin.impulse += ds;
+        wax -= spin.ia.x * ds;
+        way -= spin.ia.y * ds;
+        waz -= spin.ia.z * ds;
+        wbx += spin.ib.x * ds;
+        wby += spin.ib.y * ds;
+        wbz += spin.ib.z * ds;
+      }
+    }
+
+    if (invA) {
+      va.x = vax;
+      va.y = vay;
+      va.z = vaz;
+      wa.x = wax;
+      wa.y = way;
+      wa.z = waz;
+    }
+
+    if (invB) {
+      vb.x = vbx;
+      vb.y = vby;
+      vb.z = vbz;
+      wb.x = wbx;
+      wb.y = wby;
+      wb.z = wbz;
     }
   }
 }

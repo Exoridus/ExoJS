@@ -3,9 +3,36 @@ import { dot, Rot, Vec } from './math';
 
 // Each principal Hamiltonian rotates about the current world axis. Keeping L
 // fixed in world space implicitly applies the inverse rotation to body L.
-const flow = (delta: Rot, axis: Vec, initial: Vec, momentum: Vec, dtOverI: number): void => {
-  axis.rotate(initial, delta);
-  delta.integrate(axis, dtOverI * dot(axis, momentum));
+const flow = (delta: Rot, initial: Vec, momentum: Vec, dtOverI: number): void => {
+  const qx = delta.x;
+  const qy = delta.y;
+  const qz = delta.z;
+  const qw = delta.w;
+  const tx = 2 * (qy * initial.z - qz * initial.y);
+  const ty = 2 * (qz * initial.x - qx * initial.z);
+  const tz = 2 * (qx * initial.y - qy * initial.x);
+  const ax = initial.x + qw * tx + qy * tz - qz * ty;
+  const ay = initial.y + qw * ty + qz * tx - qx * tz;
+  const az = initial.z + qw * tz + qx * ty - qy * tx;
+  const l = Math.sqrt(ax * ax + ay * ay + az * az);
+
+  if (l === 0) {
+    return;
+  }
+
+  const h = dtOverI * (ax * momentum.x + ay * momentum.y + az * momentum.z);
+  const half = h * l * 0.5;
+  const k = Math.sin(half) / l;
+  const w = Math.cos(half);
+  const nx = w * qx + k * (qw * ax + ay * qz - az * qy);
+  const ny = w * qy + k * (qw * ay + az * qx - ax * qz);
+  const nz = w * qz + k * (qw * az + ax * qy - ay * qx);
+  const nw = w * qw - k * (qx * ax + qy * ay + qz * az);
+  const inv = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz + nw * nw);
+  delta.x = nx * inv;
+  delta.y = ny * inv;
+  delta.z = nz * inv;
+  delta.w = nw * inv;
 };
 
 type Frame = Pick<Body, 'inertiaClass' | 'inertia' | 'inverseMoments' | 'axes'>;
@@ -30,8 +57,8 @@ const compose = (q: Rot, delta: Rot): void => {
 // A stationary hinge supplies the gyroscopic reaction continuously.
 // Free precession followed by projection would dissipate axial motion.
 const fixedSpin = (body: Body): boolean => {
-  if (body.rotatingInertia && body.joints?.size === 1) {
-    return body.joints.values().next().value!.fixedSpin(body);
+  if (body.rotatingInertia && body.joints?.length === 1) {
+    return body.joints[0]!.fixedSpin(body);
   }
 
   return false;
@@ -90,11 +117,11 @@ const advance = (body: Frame, axes: Axes, q: Rot, w: Vec, h: number, delta: Rot,
       const dt = h / steps;
 
       for (let j = 0; j < steps; j++) {
-        flow(delta, axis, x, momentum, 0.5 * dt * inv.x);
-        flow(delta, axis, y, momentum, 0.5 * dt * inv.y);
-        flow(delta, axis, z, momentum, dt * inv.z);
-        flow(delta, axis, y, momentum, 0.5 * dt * inv.y);
-        flow(delta, axis, x, momentum, 0.5 * dt * inv.x);
+        flow(delta, x, momentum, 0.5 * dt * inv.x);
+        flow(delta, y, momentum, 0.5 * dt * inv.y);
+        flow(delta, z, momentum, dt * inv.z);
+        flow(delta, y, momentum, 0.5 * dt * inv.y);
+        flow(delta, x, momentum, 0.5 * dt * inv.x);
 
         if (nodes) {
           (nodes[j + 1] ??= new Rot()).copy(delta);

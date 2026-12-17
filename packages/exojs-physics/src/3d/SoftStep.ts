@@ -7,15 +7,54 @@ import type { Pair } from './Pair';
 // Sharing its call sites boxes scalar intermediates in V8's inner loops.
 export const rowDot = (a: Vec, b: Vec): number => a.x * b.x + a.y * b.y + a.z * b.z;
 
+export const dropJoint = (list: Joint[], joint: Joint): void => {
+  const index = list.indexOf(joint);
+
+  if (index !== -1) {
+    list.splice(index, 1);
+  }
+};
+
+export const releaseJoints = (list: Joint[] | undefined, destroy: boolean): void => {
+  if (!list) {
+    return;
+  }
+
+  while (list.length > 0) {
+    const joint = list[list.length - 1]!;
+
+    if (destroy) {
+      joint.destroy();
+    } else {
+      joint.detach();
+    }
+  }
+};
+
+export const projectJoints = (joints: Joint[] | undefined, h: number): void => {
+  if (!joints) {
+    return;
+  }
+
+  for (let i = 0; i < joints.length; i++) {
+    joints[i]!.projectPivot(h);
+  }
+};
+
 export const prepareJoints = (active: Body[], stamp: number, joints: Joint[], h: number): void => {
   joints.length = 0;
 
-  for (const b of active) {
-    if (!b.joints) {
+  for (let i = 0; i < active.length; i++) {
+    const b = active[i]!;
+    const list = b.joints;
+
+    if (!list) {
       continue;
     }
 
-    for (const j of b.joints) {
+    for (let k = 0; k < list.length; k++) {
+      const j = list[k]!;
+
       if (j.stamp !== stamp && j.other(b).active) {
         j.stamp = stamp;
         j.prepare(h);
@@ -24,8 +63,8 @@ export const prepareJoints = (active: Body[], stamp: number, joints: Joint[], h:
     }
   }
 
-  for (const joint of joints) {
-    joint.warm();
+  for (let i = 0; i < joints.length; i++) {
+    joints[i]!.warm();
   }
 };
 
@@ -56,7 +95,9 @@ export const solve = (iterations: number, joints: Joint[] | undefined, contacts:
 };
 
 export const relax = (joints: Joint[] | undefined, contacts: Pair[]): void => {
-  for (const p of contacts) {
+  for (let i = 0; i < contacts.length; i++) {
+    const p = contacts[i]!;
+
     // Restituting impulses act at the impact pose. Replaying a frozen
     // lever arm after tangential travel changes orbital momentum.
     if (!p.impact) {

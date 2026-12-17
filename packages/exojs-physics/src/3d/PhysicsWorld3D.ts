@@ -14,7 +14,7 @@ import { ContactScratch, Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
 import { ShapeCast, type ShapeHit3D } from './ShapeCast';
-import { prepareJoints, relax, solve } from './SoftStep';
+import { dropJoint, prepareJoints, projectJoints, relax, releaseJoints, solve } from './SoftStep';
 import { Tree } from './Tree';
 import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
 
@@ -151,13 +151,7 @@ export class PhysicsWorld3D {
     }
 
     const active = b.active;
-
-    if (b.joints) {
-      for (const j of b.joints) {
-        j.detach();
-      }
-    }
-
+    releaseJoints(b.joints, false);
     this._retire(b, true);
     b.active = active;
     b.detach();
@@ -174,8 +168,8 @@ export class PhysicsWorld3D {
     }
 
     joint.attach(j => this._disconnect(j));
-    (a.joints ??= new Set()).add(joint);
-    (b.joints ??= new Set()).add(joint);
+    (a.joints ??= []).push(joint);
+    (b.joints ??= []).push(joint);
     this._jointRows ??= [];
     this._wake(a);
     this._wake(b);
@@ -197,7 +191,7 @@ export class PhysicsWorld3D {
     this._check();
     const joint = value as Joint;
 
-    if (this._live[joint.a.index] !== joint.a || joint.a.joints?.has(joint) !== true) {
+    if (this._live[joint.a.index] !== joint.a || joint.a.joints?.includes(joint) !== true) {
       throw new Error('Joint does not belong to this world.');
     }
 
@@ -209,8 +203,8 @@ export class PhysicsWorld3D {
       throw new Error('Cannot remove joints while visiting contacts.');
     }
 
-    j.a.joints!.delete(j);
-    j.b.joints!.delete(j);
+    dropJoint(j.a.joints!, j);
+    dropJoint(j.b.joints!, j);
 
     if (!this._destroyed) {
       this._wake(j.a);
@@ -587,8 +581,8 @@ export class PhysicsWorld3D {
       const a = this._queue[i]!;
 
       if (a.joints) {
-        for (const j of a.joints) {
-          const other = j.other(a);
+        for (let k = 0; k < a.joints.length; k++) {
+          const other = a.joints[k]!.other(a);
 
           if (other.sleeping) {
             this._activate(other);
@@ -683,10 +677,8 @@ export class PhysicsWorld3D {
   private _retire(b: Body, remove: boolean): void {
     this._convexCache?.invalidateBody(b);
 
-    if (remove && b.joints) {
-      for (const j of b.joints) {
-        j.destroy();
-      }
+    if (remove) {
+      releaseJoints(b.joints, true);
     } else if (b.active) {
       this._notifyJoints(b, true, true);
     }
@@ -837,8 +829,12 @@ export class PhysicsWorld3D {
   }
 
   private _eligible(a: Body, b: Body, x: Body | Child, y: Body | Child): boolean {
-    if (a.joints && b.joints) {
-      for (const j of a.joints) {
+    const aj = a.joints;
+
+    if (aj && b.joints) {
+      for (let i = 0; i < aj.length; i++) {
+        const j = aj[i]!;
+
         if (!j.collideConnected && j.other(a) === b) {
           return false;
         }
@@ -1032,17 +1028,20 @@ export class PhysicsWorld3D {
     let time = this._time();
     this._stamp++;
 
-    for (const b of this._active) {
-      this._scan(b);
+    const active = this._active,
+      changed = this._changed,
+      contacts = this._constraints;
+
+    for (let i = 0; i < active.length; i++) {
+      this._scan(active[i]!);
     }
 
-    for (const b of this._changed) {
-      this._scan(b);
+    for (let i = 0; i < changed.length; i++) {
+      this._scan(changed[i]!);
     }
 
     m.broadphase += this._time() - time;
     time = this._time();
-    const contacts = this._constraints;
 
     for (let i = 0; i < this._used; i += 2) {
       const a = this._live[this._candidates[i]!]!,
@@ -1057,29 +1056,30 @@ export class PhysicsWorld3D {
 
     this._used = 0;
 
-    for (const b of this._active) {
-      this._expire(b);
+    for (let i = 0; i < active.length; i++) {
+      this._expire(active[i]!);
     }
 
-    for (const b of this._changed) {
+    for (let i = 0; i < changed.length; i++) {
+      const b = changed[i]!;
       this._expire(b);
       b.dirty = -1;
     }
 
-    this._changed.length = 0;
+    changed.length = 0;
     m.narrowphase += this._time() - time;
     time = this._time();
 
     // Sample impact speeds before gravity, motors or cached loads change them.
-    for (const p of contacts) {
-      p.prepare(h, this._threshold, this._contactScratch);
+    for (let i = 0; i < contacts.length; i++) {
+      contacts[i]!.prepare(h, this._threshold, this._contactScratch);
     }
 
     m.preparation += this._time() - time;
     time = this._time();
 
-    for (const b of this._active) {
-      b.accelerate(this._gravity, h);
+    for (let i = 0; i < active.length; i++) {
+      active[i]!.accelerate(this._gravity, h);
     }
 
     m.integration += this._time() - time;
@@ -1088,11 +1088,11 @@ export class PhysicsWorld3D {
     const joints = this._jointRows;
 
     if (joints) {
-      prepareJoints(this._active, this._stamp, joints, h);
+      prepareJoints(active, this._stamp, joints, h);
     }
 
-    for (const p of contacts) {
-      p.warm();
+    for (let i = 0; i < contacts.length; i++) {
+      contacts[i]!.warm();
     }
 
     m.preparation += this._time() - time;
@@ -1103,7 +1103,9 @@ export class PhysicsWorld3D {
     m.solver += this._time() - time;
     time = this._time();
 
-    for (const b of this._active) {
+    for (let i = 0; i < active.length; i++) {
+      const b = active[i]!;
+
       if (b.ccd === 'static') {
         this._advanceSphere(b, h);
       } else {
@@ -1111,14 +1113,10 @@ export class PhysicsWorld3D {
       }
     }
 
-    if (joints) {
-      for (const joint of joints) {
-        joint.projectPivot(h);
-      }
-    }
+    projectJoints(joints, h);
 
-    for (const b of this._active) {
-      this._dynamic.move(b);
+    for (let i = 0; i < active.length; i++) {
+      this._dynamic.move(active[i]!);
     }
 
     m.integration += this._time() - time;
@@ -1203,7 +1201,7 @@ export class PhysicsWorld3D {
       b.quiet =
         b.allowSleep &&
         Math.sqrt(dot(b.linearVelocity, b.linearVelocity)) + b.reach * Math.sqrt(dot(b.angularVelocity, b.angularVelocity)) <
-          ((b.joints?.size ?? 0) > 0 ? 0.001 : 0.04)
+          ((b.joints?.length ?? 0) > 0 ? 0.001 : 0.04)
           ? b.quiet + seconds
           : 0;
     }
