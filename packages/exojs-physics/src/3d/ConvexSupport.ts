@@ -206,6 +206,10 @@ export const fillSupportFromHull = (hull: Hull, dst: SupportShapeDesc): SupportS
  *  [59]     penetrationMargin (rA + rB - coreDistance when cores separated but margins overlap; 0 otherwise)
  *  [60..62] warmStartDirLocal (optional search direction in A-local frame)
  *  [63]     lastDualGap
+ *  [64]     distanceLowerBound (certified lower bound along normalWorld including FP safety margin)
+ *  [65]     distanceUpperBound (primal upper bound + FP safety margin)
+ *  [66]     fpMargin (conservative IEEE-754 safety margin applied to bounds)
+ *  [67]     rawDualPlaneSeparation (uncapped exact separating-plane gap along normalWorld)
  *
  * Int buffer `i` layout (16 Int32 entries):
  *  [0] status (DistanceStatus)
@@ -223,7 +227,7 @@ export const fillSupportFromHull = (hull: Hull, dst: SupportShapeDesc): SupportS
  *  [12] momentumRejected
  */
 export class ConvexDistanceScratch {
-  public readonly f: Float64Array<ArrayBuffer> = new Float64Array(64);
+  public readonly f: Float64Array<ArrayBuffer> = new Float64Array(68);
   public readonly i: Int32Array<ArrayBuffer> = new Int32Array(16);
 
   // Simplex storage (up to 4 vertices, newest appended at index `size`).
@@ -255,6 +259,26 @@ export class ConvexDistanceScratch {
 
   public get distance(): number {
     return this.f[30]!;
+  }
+
+  /** Mathematically certified lower bound on separation along normalWorld, including IEEE-754 FP margin. */
+  public get distanceLowerBound(): number {
+    return this.f[64]!;
+  }
+
+  /** Conservative upper bound on Euclidean separation (primal witness distance + FP margin). */
+  public get distanceUpperBound(): number {
+    return this.f[65]!;
+  }
+
+  /** Conservative IEEE-754 floating-point safety margin subtracted from distanceLowerBound. */
+  public get fpMargin(): number {
+    return this.f[66]!;
+  }
+
+  /** Last GJK primal-dual gap (m^2). */
+  public get dualGap(): number {
+    return this.f[63]!;
   }
 
   public get coreDistance(): number {

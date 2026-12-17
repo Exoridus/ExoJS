@@ -28,12 +28,49 @@ const DEFAULT_MAX_ITERATIONS = 64;
 const DEFAULT_REL_TOL = 1e-13;
 const DEFAULT_ABS_TOL = 1e-26;
 const ZERO_DIST_SQ = 1e-28;
+const FP_MARGIN_ULPS = 64;
+
+/** Compute a conservative IEEE-754 floating-point safety margin for local-space distance certification. */
+const computeFpMargin = (a: SupportShapeDesc, b: SupportShapeDesc, pA: V, pB: V, scratch: ConvexDistanceScratch): number => {
+  const f = scratch.f;
+  const relDist = Math.hypot(f[27]!, f[28]!, f[29]!);
+  const localScale = Math.max(1, a.outerRadius + b.outerRadius + relDist);
+  const worldScale = Math.max(Math.abs(pA.x), Math.abs(pA.y), Math.abs(pA.z), Math.abs(pB.x), Math.abs(pB.y), Math.abs(pB.z));
+
+  return FP_MARGIN_ULPS * Number.EPSILON * (localScale + a.radius + b.radius) + 4 * Number.EPSILON * worldScale;
+};
+
+/**
+ * Evaluate exact separating-plane separation along unit local normal (lnx, lny, lnz) using exact
+ * linear support (never hill-climbing) to produce a certified lower bound on Euclidean distance.
+ */
+const certifyDualLowerBound = (
+  a: SupportShapeDesc,
+  b: SupportShapeDesc,
+  lnx: number,
+  lny: number,
+  lnz: number,
+  primalDist: number,
+  fpMargin: number,
+  scratch: ConvexDistanceScratch,
+): number => {
+  const f = scratch.f;
+  // Exact global support: max_{x in A_core} n.x and min_{y in B_core} n.y (via support of B along -n).
+  evalMinkowskiCoreSupportInA(a, b, lnx, lny, lnz, false, scratch);
+  const maxProjA = f[49]! * lnx + f[50]! * lny + f[51]! * lnz;
+  const minProjB = f[52]! * lnx + f[53]! * lny + f[54]! * lnz;
+  const rawPlaneSep = minProjB - maxProjA - (a.radius + b.radius);
+  f[67] = rawPlaneSep;
+
+  // Lower bound cannot exceed primal witness distance and must subtract the IEEE-754 safety margin.
+  return Math.max(0, Math.min(primalDist, rawPlaneSep) - fpMargin);
+};
 
 /** Transform local-A witnesses and unit normal into world space and write final distance fields. */
 const writeFinalWorldOutput = (
+  a: SupportShapeDesc,
+  b: SupportShapeDesc,
   pA: V,
-  rA: number,
-  rB: number,
   coreDist: number,
   lnx: number,
   lny: number,
@@ -45,12 +82,16 @@ const writeFinalWorldOutput = (
   lby: number,
   lbz: number,
   status: DistanceStatus,
+  fromAnalyticalFastPath: boolean,
   scratch: ConvexDistanceScratch,
 ): void => {
   const f = scratch.f;
+  const rA = a.radius;
+  const rB = b.radius;
   const rSum = rA + rB;
   const marginPen = coreDist <= rSum ? Math.max(0, rSum - coreDist) : 0;
   const finalDist = status === DistanceStatus.separated ? Math.max(0, coreDist - rSum) : 0;
+  const fpMargin = f[66]!;
 
   // Offset core witnesses onto outer surfaces along A->B normal when a valid direction exists.
   const hasNormal = lnx * lnx + lny * lny + lnz * lnz > 0.25;
@@ -95,14 +136,31 @@ const writeFinalWorldOutput = (
 
   f[58] = coreDist;
   f[59] = marginPen;
+  f[66] = fpMargin;
+
+  if (status === DistanceStatus.overlapping || !hasNormal) {
+    f[64] = 0;
+    f[65] = 0;
+    f[67] = 0;
+  } else if (fromAnalyticalFastPath) {
+    f[64] = Math.max(0, finalDist - fpMargin);
+    f[65] = finalDist + fpMargin;
+    f[67] = finalDist;
+  } else {
+    // Always certify GJK lower bound via exact global support along the separating normal.
+    const primalForBound = status === DistanceStatus.separated ? finalDist : Math.max(0, coreDist - rSum);
+    f[64] = certifyDualLowerBound(a, b, lnx, lny, lnz, primalForBound, fpMargin, scratch);
+    f[65] = primalForBound + fpMargin;
+  }
+
   scratch.i[0] = status;
 };
 
 /** Finalize distance output from a core-witness pair `(lax, lay, laz)` and `(lbx, lby, lbz)` in A's frame. */
 const finalizeCorePair = (
+  a: SupportShapeDesc,
+  b: SupportShapeDesc,
   pA: V,
-  rA: number,
-  rB: number,
   lax: number,
   lay: number,
   laz: number,
@@ -110,6 +168,7 @@ const finalizeCorePair = (
   lby: number,
   lbz: number,
   forceStatus: DistanceStatus | null,
+  fromAnalyticalFastPath: boolean,
   scratch: ConvexDistanceScratch,
 ): DistanceStatus => {
   const dx = lbx - lax;
@@ -117,7 +176,7 @@ const finalizeCorePair = (
   const dz = lbz - laz;
   const dSq = dx * dx + dy * dy + dz * dz;
   const coreDist = Math.sqrt(dSq);
-  const rSum = rA + rB;
+  const rSum = a.radius + b.radius;
 
   let lnx = 1;
   let lny = 0;
@@ -140,7 +199,7 @@ const finalizeCorePair = (
     status = DistanceStatus.separated;
   }
 
-  writeFinalWorldOutput(pA, rA, rB, coreDist, lnx, lny, lnz, lax, lay, laz, lbx, lby, lbz, status, scratch);
+  writeFinalWorldOutput(a, b, pA, coreDist, lnx, lny, lnz, lax, lay, laz, lbx, lby, lbz, status, fromAnalyticalFastPath, scratch);
 
   return status;
 };
@@ -151,14 +210,14 @@ const finalizeCorePair = (
 
 const clampVal = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
 
-const distanceSphereSphereFast = (pA: V, rA: number, rB: number, scratch: ConvexDistanceScratch): DistanceStatus => {
+const distanceSphereSphereFast = (pA: V, a: SupportShapeDesc, b: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
   const f = scratch.f;
   scratch.i[7] = 1;
 
-  return finalizeCorePair(pA, rA, rB, 0, 0, 0, f[27]!, f[28]!, f[29]!, null, scratch);
+  return finalizeCorePair(a, b, pA, 0, 0, 0, f[27]!, f[28]!, f[29]!, null, true, scratch);
 };
 
-const distanceSphereCapsuleFast = (pA: V, rA: number, rB: number, halfHeightB: number, scratch: ConvexDistanceScratch): DistanceStatus => {
+const distanceSphereCapsuleFast = (pA: V, a: SupportShapeDesc, b: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
   const f = scratch.f;
   // B's local Y axis in A's frame is column 1 of R_{B->A}: (f[19], f[22], f[25]).
   const ux = f[19]!;
@@ -167,21 +226,21 @@ const distanceSphereCapsuleFast = (pA: V, rA: number, rB: number, halfHeightB: n
   const tx = f[27]!;
   const ty = f[28]!;
   const tz = f[29]!;
-  const s = clampVal(-(tx * ux + ty * uy + tz * uz), -halfHeightB, halfHeightB);
+  const s = clampVal(-(tx * ux + ty * uy + tz * uz), -b.halfHeight, b.halfHeight);
   scratch.i[7] = 1;
 
-  return finalizeCorePair(pA, rA, rB, 0, 0, 0, tx + s * ux, ty + s * uy, tz + s * uz, null, scratch);
+  return finalizeCorePair(a, b, pA, 0, 0, 0, tx + s * ux, ty + s * uy, tz + s * uz, null, true, scratch);
 };
 
-const distanceCapsuleSphereFast = (pA: V, rA: number, halfHeightA: number, rB: number, scratch: ConvexDistanceScratch): DistanceStatus => {
+const distanceCapsuleSphereFast = (pA: V, a: SupportShapeDesc, b: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
   const f = scratch.f;
-  const s = clampVal(f[28]!, -halfHeightA, halfHeightA);
+  const s = clampVal(f[28]!, -a.halfHeight, a.halfHeight);
   scratch.i[7] = 1;
 
-  return finalizeCorePair(pA, rA, rB, 0, s, 0, f[27]!, f[28]!, f[29]!, null, scratch);
+  return finalizeCorePair(a, b, pA, 0, s, 0, f[27]!, f[28]!, f[29]!, null, true, scratch);
 };
 
-const distanceSphereBoxFast = (pA: V, rA: number, boxB: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
+const distanceSphereBoxFast = (pA: V, a: SupportShapeDesc, boxB: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
   const f = scratch.f;
   // Express A's center (0,0,0 in A-local) in B's local frame: p = -R_{B->A}^T * t_{B->A}.
   const tx = f[27]!;
@@ -210,10 +269,10 @@ const distanceSphereBoxFast = (pA: V, rA: number, boxB: SupportShapeDesc, scratc
   const lbz = tz + r20 * qx + r21 * qy + r22 * qz;
   scratch.i[7] = 1;
 
-  return finalizeCorePair(pA, rA, 0, 0, 0, 0, lbx, lby, lbz, null, scratch);
+  return finalizeCorePair(a, boxB, pA, 0, 0, 0, lbx, lby, lbz, null, true, scratch);
 };
 
-const distanceBoxSphereFast = (pA: V, boxA: SupportShapeDesc, rB: number, scratch: ConvexDistanceScratch): DistanceStatus => {
+const distanceBoxSphereFast = (pA: V, boxA: SupportShapeDesc, b: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
   const f = scratch.f;
   const tx = f[27]!;
   const ty = f[28]!;
@@ -223,7 +282,7 @@ const distanceBoxSphereFast = (pA: V, boxA: SupportShapeDesc, rB: number, scratc
   const laz = clampVal(tz, -boxA.hz, boxA.hz);
   scratch.i[7] = 1;
 
-  return finalizeCorePair(pA, 0, rB, lax, lay, laz, tx, ty, tz, null, scratch);
+  return finalizeCorePair(boxA, b, pA, lax, lay, laz, tx, ty, tz, null, true, scratch);
 };
 
 /** Exact segment-to-segment distance in A's local frame (handles near-parallel shafts cleanly). */
@@ -292,11 +351,11 @@ const distanceCapsuleCapsuleFast = (pA: V, a: SupportShapeDesc, b: SupportShapeD
 
   scratch.i[7] = 1;
 
-  return finalizeCorePair(pA, a.radius, b.radius, 0, s, 0, tx + u * ux, ty + u * uy, tz + u * uz, null, scratch);
+  return finalizeCorePair(a, b, pA, 0, s, 0, tx + u * ux, ty + u * uy, tz + u * uz, null, true, scratch);
 };
 
 /** Exact closest point from sphere center to an open triangle in A's local frame. */
-const distanceSphereTriangleFast = (pA: V, rA: number, tri: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
+const distanceSphereTriangleFast = (pA: V, a: SupportShapeDesc, tri: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus => {
   const f = scratch.f;
   const r00 = f[18]!;
   const r01 = f[19]!;
@@ -325,7 +384,7 @@ const distanceSphereTriangleFast = (pA: V, rA: number, tri: SupportShapeDesc, sc
   reduceSimplexVoronoi(scratch);
   scratch.i[7] = 1;
 
-  return finalizeCorePair(pA, rA, 0, 0, 0, 0, f[55]!, f[56]!, f[57]!, null, scratch);
+  return finalizeCorePair(a, tri, pA, 0, 0, 0, f[55]!, f[56]!, f[57]!, null, true, scratch);
 };
 
 const tryPrimitiveFastPath = (pA: V, a: SupportShapeDesc, b: SupportShapeDesc, scratch: ConvexDistanceScratch): DistanceStatus | null => {
@@ -334,29 +393,29 @@ const tryPrimitiveFastPath = (pA: V, a: SupportShapeDesc, b: SupportShapeDesc, s
 
   if (ka === SupportShapeKind.sphere) {
     if (kb === SupportShapeKind.sphere) {
-      return distanceSphereSphereFast(pA, a.radius, b.radius, scratch);
+      return distanceSphereSphereFast(pA, a, b, scratch);
     }
 
     if (kb === SupportShapeKind.capsule) {
-      return distanceSphereCapsuleFast(pA, a.radius, b.radius, b.halfHeight, scratch);
+      return distanceSphereCapsuleFast(pA, a, b, scratch);
     }
 
     if (kb === SupportShapeKind.box) {
-      return distanceSphereBoxFast(pA, a.radius, b, scratch);
+      return distanceSphereBoxFast(pA, a, b, scratch);
     }
 
     if (kb === SupportShapeKind.triangle) {
-      return distanceSphereTriangleFast(pA, a.radius, b, scratch);
+      return distanceSphereTriangleFast(pA, a, b, scratch);
     }
   }
 
   if (kb === SupportShapeKind.sphere) {
     if (ka === SupportShapeKind.capsule) {
-      return distanceCapsuleSphereFast(pA, a.radius, a.halfHeight, b.radius, scratch);
+      return distanceCapsuleSphereFast(pA, a, b, scratch);
     }
 
     if (ka === SupportShapeKind.box) {
-      return distanceBoxSphereFast(pA, a, b.radius, scratch);
+      return distanceBoxSphereFast(pA, a, b, scratch);
     }
   }
 
@@ -418,9 +477,9 @@ const isDuplicateSupport = (scratch: ConvexDistanceScratch, size: number, dupTol
 };
 
 const reconstructCoreWitnesses = (
+  a: SupportShapeDesc,
+  b: SupportShapeDesc,
   pA: V,
-  rA: number,
-  rB: number,
   forceStatus: DistanceStatus | null,
   scratch: ConvexDistanceScratch,
 ): DistanceStatus => {
@@ -442,7 +501,7 @@ const reconstructCoreWitnesses = (
     lbz += l * scratch.sBz[k]!;
   }
 
-  return finalizeCorePair(pA, rA, rB, lax, lay, laz, lbx, lby, lbz, forceStatus, scratch);
+  return finalizeCorePair(a, b, pA, lax, lay, laz, lbx, lby, lbz, forceStatus, false, scratch);
 };
 
 const pickInitialSearchDir = (options: DistanceOptions | undefined, scratch: ConvexDistanceScratch): void => {
@@ -527,7 +586,7 @@ const runStandardGjk = (
     if (vSq <= zeroSq) {
       f[63] = 0;
 
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.overlapping, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.overlapping, scratch);
     }
 
     // Search along -v to minimize v . w over W = A - B.
@@ -539,13 +598,13 @@ const runStandardGjk = (
     f[63] = dualGap;
 
     if (dualGap <= relTol * vSq + absTol || isDuplicateSupport(scratch, si[5], dupTolSq)) {
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, null, scratch);
+      return reconstructCoreWitnesses(a, b, pA, null, scratch);
     }
 
     const size: number = si[5];
 
     if (size >= 4) {
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.degenerate, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.degenerate, scratch);
     }
 
     pushSupportToSimplex(scratch, size);
@@ -556,7 +615,7 @@ const runStandardGjk = (
     if (contained) {
       f[63] = 0;
 
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.overlapping, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.overlapping, scratch);
     }
 
     const nvx = f[55]!;
@@ -567,7 +626,7 @@ const runStandardGjk = (
     if (nvSq >= vSq - 1e-15 * vSq) {
       // Numerical precision floor reached: accept if dual gap is within scale-aware tolerance, otherwise mark degenerate.
       if (dualGap <= 1e-6 * vSq + 1e-12 * scale * scale) {
-        return reconstructCoreWitnesses(pA, a.radius, b.radius, null, scratch);
+        return reconstructCoreWitnesses(a, b, pA, null, scratch);
       }
 
       if (useSignedVolume) {
@@ -575,7 +634,7 @@ const runStandardGjk = (
         scratch.i[6] = 1;
 
         if (reduceSimplexVoronoi(scratch)) {
-          return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.overlapping, scratch);
+          return reconstructCoreWitnesses(a, b, pA, DistanceStatus.overlapping, scratch);
         }
 
         const rvx = f[55]!;
@@ -592,7 +651,7 @@ const runStandardGjk = (
         }
       }
 
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.degenerate, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.degenerate, scratch);
     }
 
     vx = nvx;
@@ -601,7 +660,7 @@ const runStandardGjk = (
     vSq = nvSq;
   }
 
-  return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.maxIterations, scratch);
+  return reconstructCoreWitnesses(a, b, pA, DistanceStatus.maxIterations, scratch);
 };
 
 /**
@@ -647,7 +706,7 @@ const runAcceleratedGjk = (
     if (vSq <= zeroSq) {
       f[63] = 0;
 
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.overlapping, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.overlapping, scratch);
     }
 
     let usedMomentum = false;
@@ -685,7 +744,7 @@ const runAcceleratedGjk = (
       f[63] = dualGap;
 
       if (dualGap <= relTol * vSq + absTol || isDuplicateSupport(scratch, si[5], dupTolSq)) {
-        return reconstructCoreWitnesses(pA, a.radius, b.radius, null, scratch);
+        return reconstructCoreWitnesses(a, b, pA, null, scratch);
       }
     } else {
       f[63] = dualGap;
@@ -694,7 +753,7 @@ const runAcceleratedGjk = (
     const size: number = si[5];
 
     if (size >= 4) {
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.degenerate, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.degenerate, scratch);
     }
 
     pushSupportToSimplex(scratch, size);
@@ -703,7 +762,7 @@ const runAcceleratedGjk = (
     if (reduceSimplexSignedVolume(scratch)) {
       f[63] = 0;
 
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.overlapping, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.overlapping, scratch);
     }
 
     const nvx = f[55]!;
@@ -729,13 +788,13 @@ const runAcceleratedGjk = (
       momentumStep = 0;
       si[12] = si[12]! + 1;
     } else if (dualGap <= 1e-6 * vSq + 1e-12 * scale * scale) {
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, null, scratch);
+      return reconstructCoreWitnesses(a, b, pA, null, scratch);
     } else {
-      return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.degenerate, scratch);
+      return reconstructCoreWitnesses(a, b, pA, DistanceStatus.degenerate, scratch);
     }
   }
 
-  return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.maxIterations, scratch);
+  return reconstructCoreWitnesses(a, b, pA, DistanceStatus.maxIterations, scratch);
 };
 
 // ============================================================================
@@ -775,6 +834,7 @@ export const computeConvexDistance = (
 ): DistanceStatus => {
   resetDistanceScratch(scratch, options);
   prepareRelativeTransform(pA, qA, pB, qB, scratch.f);
+  scratch.f[66] = computeFpMargin(a, b, pA, pB, scratch);
 
   const algorithm = options?.algorithm ?? DistanceAlgorithm.auto;
 

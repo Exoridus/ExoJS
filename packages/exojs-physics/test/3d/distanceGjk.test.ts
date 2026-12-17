@@ -339,6 +339,11 @@ describe('ConvexSupport and ConvexDistance (GJK variants & fast paths)', () => {
         expect(maxA - wADot).toBeLessThanOrEqual(1e-7 * (d + 1));
         expect(wBDot - minB).toBeLessThanOrEqual(1e-7 * (d + 1));
         expect(Math.abs(wBDot - wADot - d)).toBeLessThanOrEqual(1e-7 * (d + 1));
+        // Certified lower distance bound invariant: 0 <= lowerBound <= primal <= upperBound.
+        expect(scratchSv.distanceLowerBound).toBeGreaterThanOrEqual(0);
+        expect(scratchSv.distanceLowerBound).toBeLessThanOrEqual(d);
+        expect(scratchSv.distanceUpperBound).toBeGreaterThanOrEqual(d);
+        expect(scratchSv.fpMargin).toBeGreaterThan(0);
       } else {
         overlappingCount++;
         expect(scratchSv.distance).toBe(0);
@@ -492,5 +497,24 @@ describe('ConvexSupport and ConvexDistance (GJK variants & fast paths)', () => {
       warmStartDir: { x: -1, y: 0, z: 0 }, // deliberately adversarial initial direction
     });
     expect(trunc128).toBe(DistanceStatus.maxIterations);
+
+    // Adversarial coarse GJK tolerance: primal witness distance may overestimate exact distance,
+    // but certified distanceLowerBound must NEVER exceed true Euclidean distance (even at 1e8 m).
+    const exactScratch = new ConvexDistanceScratch();
+    const coarseScratch = new ConvexDistanceScratch();
+    computeConvexDistance(s128, pA0, qA, sB, { x: 2.35, y: 0.4, z: -0.6 }, qB, exactScratch, { relTol: 1e-14 });
+    const exactDist = exactScratch.distance;
+    computeConvexDistance(s128, pA0, qA, sB, { x: 2.35, y: 0.4, z: -0.6 }, qB, coarseScratch, {
+      relTol: 0.5,
+      warmStartDir: { x: 0, y: 1, z: 0 }, // deliberately oblique start
+    });
+    expect(coarseScratch.distanceLowerBound).toBeGreaterThanOrEqual(0);
+    expect(coarseScratch.distanceLowerBound).toBeLessThanOrEqual(exactDist);
+
+    // World-origin quantization margin at 1e8 m scales fpMargin above local-origin fpMargin.
+    expect(scratch2.fpMargin).toBeGreaterThan(0);
+    computeConvexDistance(sA, pAFar, qA, sB, pBFar, qB, scratch2);
+    expect(scratch2.fpMargin).toBeGreaterThan(scratch1.fpMargin);
+    expect(scratch2.distanceLowerBound).toBeLessThanOrEqual(scratch1.distance + 1e-12);
   });
 });
