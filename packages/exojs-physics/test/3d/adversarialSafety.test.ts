@@ -318,4 +318,79 @@ describe('extended adversarial safety coverage (IV finalization)', () => {
     expect(ball.position.x).toBeLessThan(thinMover.position.x);
     expect(ball.linearVelocity.x).toBeLessThan(0);
   });
+
+  it('isolates an independent fast projectile from distant active bodies and dynamically merges cross-group ricochets', () => {
+    // 1. Isolation: 1 fast bullet at x = 100 alongside 40 active tumbling boxes near x = 0.
+    const w = new PhysicsWorld3D({ gravity: v(), substeps: 1, restitutionThreshold: 0 });
+
+    for (let i = 0; i < 40; i++) {
+      w.add(
+        new PhysicsBody3D({
+          shape: box(0.3, 0.3, 0.3),
+          position: v((i % 10) * 1.2, Math.floor(i / 10) * 1.2, 0),
+          linearVelocity: v(0, -0.5, 0),
+        }),
+      );
+    }
+
+    w.add(new PhysicsBody3D({ type: 'static', shape: box(0.005, 3, 3), position: v(101, 0, 0), friction: 0 }));
+    const bullet = w.add(
+      new PhysicsBody3D({
+        shape: sphere(0.15),
+        position: v(100, 0, 0),
+        linearVelocity: v(150, 0, 0),
+        restitution: 1,
+        friction: 0,
+      }),
+    );
+
+    w.step(dt);
+
+    const d = internals(w)._hybridCcd.diagnostics;
+    expect(bullet.position.x).toBeLessThan(101);
+    expect(bullet.linearVelocity.x).toBeCloseTo(-150, 6);
+    expect(d.verifiedImpacts).toBe(1);
+    expect(d.heldStalls).toBe(0);
+    // Must NOT freeze all 40 distant unrelated boxes.
+    expect(d.frozenTrajectories).toBeLessThanOrEqual(4);
+
+    // 2. Dynamic cross-group merge: bullet at x = 0.5 flying +X into wall at x = 1.0 ricochets -X
+    // into an initially deferred active target at x = -0.35 (disjoint from bullet's initial +X swept AABB).
+    const w2 = new PhysicsWorld3D({ gravity: v(), substeps: 1, restitutionThreshold: 0 });
+
+    for (let i = 0; i < 12; i++) {
+      w2.add(new PhysicsBody3D({ shape: sphere(0.15), position: v(-10 - i * 1.5, 0, 0), linearVelocity: v(0, 0.2, 0) }));
+    }
+
+    const deferredTarget = w2.add(
+      new PhysicsBody3D({
+        shape: sphere(0.15),
+        mass: 1,
+        position: v(-0.35, 0, 0),
+        linearVelocity: v(0, 0.2, 0),
+        restitution: 1,
+        friction: 0,
+      }),
+    );
+    w2.add(new PhysicsBody3D({ type: 'static', shape: box(0.005, 3, 3), position: v(1, 0, 0), friction: 0 }));
+    const ricochet = w2.add(
+      new PhysicsBody3D({
+        shape: sphere(0.15),
+        mass: 1,
+        position: v(0.5, 0, 0),
+        linearVelocity: v(180, 0, 0),
+        restitution: 1,
+        friction: 0,
+      }),
+    );
+
+    w2.step(dt);
+
+    const d2 = internals(w2)._hybridCcd.diagnostics;
+    // Ricochet hit wall (+X) and then hit deferredTarget (-X), transferring momentum without tunneling.
+    expect(d2.verifiedImpacts).toBeGreaterThanOrEqual(2);
+    expect(d2.heldStalls).toBe(0);
+    expect(deferredTarget.linearVelocity.x).toBeLessThan(-100);
+    expect(ricochet.position.x).toBeGreaterThan(deferredTarget.position.x);
+  });
 });

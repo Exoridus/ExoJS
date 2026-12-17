@@ -32,6 +32,15 @@ import {
   resetHybridDiagnostics,
   type StaticSphereScratch,
 } from './HybridCcdBounds';
+import {
+  collectImpactIslandJoints,
+  createPendingImpact,
+  len3,
+  pairKey,
+  type PendingImpact,
+  SweptGroupPartition,
+  triPairKey,
+} from './HybridCcdGroups';
 import type { Joint } from './Joint3D';
 import { dot, Rot, Vec, zero } from './math';
 import type { Pair } from './Pair';
@@ -39,47 +48,12 @@ import { FrozenBodyMotion, FrozenRotation } from './Rotation';
 import { SurfaceScan } from './Surface3D';
 
 const MAX_TOI_EVENTS = 16;
+const GROUP_ISOLATION_THRESHOLD = 8;
 const IMPACT_TOLERANCE = 1e-7;
 const IDENTITY_ROT: QuaternionLike = { x: 0, y: 0, z: 0, w: 1 };
-const ID_STRIDE = 0x4000000;
-const TRI_ID_LIMIT = 0x20000;
-const TRI_INDEX_LIMIT = 0x80000;
-
-const len3 = (x: number, y: number, z: number): number => {
-  const s = x * x + y * y + z * z;
-
-  return s < 1e150 ? Math.sqrt(s) : Math.hypot(x, y, z);
-};
-
-const pairKey = (a: number, b: number): number | string => (a < ID_STRIDE && b < ID_STRIDE ? a * ID_STRIDE + b : `${a}:${b}`);
-
-const triPairKey = (x: number, y: number, tri: number): number | string => {
-  const t = tri + 1;
-
-  return x < TRI_ID_LIMIT && y < TRI_ID_LIMIT && t >= 0 && t < TRI_INDEX_LIMIT
-    ? (x * TRI_ID_LIMIT + y) * TRI_INDEX_LIMIT + t
-    : `${x}:${y}:${tri}`;
-};
-
-const createPendingImpact = (): PendingImpact => ({
-  valid: false,
-  tEvent: Infinity,
-  a: null,
-  b: null,
-  x: null,
-  y: null,
-  triIndex: -1,
-  sensor: false,
-  nx: 0,
-  ny: 0,
-  nz: 0,
-  wx: 0,
-  wy: 0,
-  wz: 0,
-});
 
 export type { HybridCcdDiagnostics, HybridWorldHost } from './HybridCcdBounds';
-export { updateWorldConditioning } from './HybridCcdBounds';
+export { createHybridWorldHost, updateWorldConditioning } from './HybridCcdBounds';
 
 interface SweptBodyEntry {
   body: Body;
@@ -89,23 +63,6 @@ interface SweptBodyEntry {
   readonly bounds: Aabb3D;
   escalated: boolean;
   impacted: boolean;
-}
-
-interface PendingImpact {
-  valid: boolean;
-  tEvent: number;
-  a: Body | null;
-  b: Body | null;
-  x: Body | Child | null;
-  y: Body | Child | null;
-  triIndex: number;
-  sensor: boolean;
-  nx: number;
-  ny: number;
-  nz: number;
-  wx: number;
-  wy: number;
-  wz: number;
 }
 
 /**
@@ -120,6 +77,9 @@ export class HybridCcd {
   public readonly diagnostics: HybridCcdDiagnostics = createHybridDiagnostics();
   private readonly _admission = new FrozenRotation();
   private readonly _localScratch = createLocalSweepScratch();
+  private readonly _groups = new SweptGroupPartition();
+  private readonly _groupBodies: Body[] = [];
+  private readonly _pulledBodies: Body[] = [];
   private readonly _pool: SweptBodyEntry[] = [];
   private readonly _entries: SweptBodyEntry[] = [];
   private readonly _activeMap = new Map<Body, SweptBodyEntry>();
@@ -201,6 +161,8 @@ export class HybridCcd {
   public clear(): void {
     this._pool.length = 0;
     this._entries.length = 0;
+    this._groupBodies.length = 0;
+    this._pulledBodies.length = 0;
     this._activeMap.clear();
     this._seenPairs.clear();
     this._tiePool.length = 0;
@@ -227,13 +189,13 @@ export class HybridCcd {
   }
 
   /** Returns true if hybrid swept advancement handled the substep integration, false to take the fast discrete path. */
-  public tryIntegrateSubstep(host: HybridWorldHost, active: readonly Body[], h: number): boolean {
+  public tryIntegrateSubstep(host: HybridWorldHost, active: readonly Body[], h: number, last = false): boolean {
     if (!needsSubstepSweep(host, active, h, this._admission, this._localScratch)) {
       return false;
     }
 
     this.diagnostics.substepsSwept++;
-    this._runFractionalSubstep(host, active, h);
+    this._runFractionalSubstep(host, active, h, last);
 
     return true;
   }
@@ -284,12 +246,27 @@ export class HybridCcd {
     return entry;
   }
 
-  private _runFractionalSubstep(host: HybridWorldHost, active: readonly Body[], h: number): void {
-    const entries = this._entries;
-    entries.length = 0;
-    this._activeMap.clear();
+  private _enrollInitialEntries(
+    host: HybridWorldHost,
+    active: readonly Body[],
+    entries: SweptBodyEntry[],
+    h: number,
+    initialCount: number,
+    isolated: boolean,
+  ): void {
+    if (isolated) {
+      this._groups.build(host, active, h, this._admission, this._localScratch, b => this.advanceSphere(host, b, h), this._groupBodies);
 
-    for (let i = 0; i < active.length; i++) {
+      for (let i = 0; i < this._groupBodies.length; i++) {
+        this._enrollBody(entries, this._groupBodies[i]!, false);
+      }
+
+      return;
+    }
+
+    this._groups.deferredCount = 0;
+
+    for (let i = 0; i < initialCount; i++) {
       const b = active[i]!;
 
       if (b.ccd === 'static') {
@@ -299,8 +276,18 @@ export class HybridCcd {
 
       this._enrollBody(entries, b, false);
     }
+  }
+
+  private _runFractionalSubstep(host: HybridWorldHost, active: readonly Body[], h: number, last: boolean): void {
+    const entries = this._entries;
+    entries.length = 0;
+    this._activeMap.clear();
+    const initialCount = active.length;
+    const isolated = initialCount > GROUP_ISOLATION_THRESHOLD;
+    this._enrollInitialEntries(host, active, entries, h, initialCount, isolated);
 
     let remaining = h;
+    let elapsed = 0;
     this._zeroResolved.clear();
     this._sensorsTriggered.clear();
 
@@ -308,7 +295,7 @@ export class HybridCcd {
       prefixes = 0;
 
     while (impacts < MAX_TOI_EVENTS && prefixes < MAX_TOI_EVENTS && remaining > 0) {
-      if (this._freezeAndBoundEntries(host, active, entries, remaining) === 0) {
+      if (this._freezeAndBoundEntries(host, active, entries, remaining, elapsed, initialCount) === 0) {
         this._commitAll(entries, remaining);
         remaining = 0;
         break;
@@ -322,6 +309,7 @@ export class HybridCcd {
       if (advanceDt > 0) {
         this._zeroResolved.clear();
         this._commitAll(entries, advanceDt);
+        elapsed += advanceDt;
         remaining = Math.max(0, remaining - advanceDt);
       }
 
@@ -348,6 +336,16 @@ export class HybridCcd {
     this._finalizeEntries(entries);
     entries.length = 0;
     this._activeMap.clear();
+
+    if (isolated && this._groups.deferredCount > 0) {
+      const states = this._groups.states;
+
+      for (let i = 0; i < initialCount; i++) {
+        if (states[i] === 0) {
+          active[i]!.integrate(h, last);
+        }
+      }
+    }
   }
 
   private _finalizeEntries(entries: readonly SweptBodyEntry[]): void {
@@ -364,10 +362,13 @@ export class HybridCcd {
   private _freezeAndBoundEntries(
     host: HybridWorldHost,
     active: readonly Body[],
-    entries: readonly SweptBodyEntry[],
+    entries: SweptBodyEntry[],
     remaining: number,
+    elapsed: number,
+    initialCount: number,
   ): number {
     let escalatedCount = 0;
+    const pulled = this._pulledBodies;
 
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i]!;
@@ -380,6 +381,22 @@ export class HybridCcd {
 
       if (e.escalated) {
         escalatedCount++;
+      }
+
+      if (this._groups.deferredCount > 0) {
+        pulled.length = 0;
+        this._groups.pullOverlappingDeferred(active, initialCount, e.bounds, pulled);
+
+        for (let k = 0; k < pulled.length; k++) {
+          const other = pulled[k]!;
+          const otherEntry = this._enrollBody(entries, other, true);
+
+          if (elapsed > 0) {
+            otherEntry.frozen.freeze(other, elapsed);
+            otherEntry.frozen.commit(other, elapsed);
+            other.invalidateMotion();
+          }
+        }
       }
     }
 
@@ -1054,7 +1071,7 @@ export class HybridCcd {
       return;
     }
 
-    const joints = this._collectConnectedJoints(pairs);
+    const joints = collectImpactIslandJoints(pairs, this._islandJoints, this._islandBodies, this._islandSeen);
     const single = joints.length > 0 ? 8 : 4;
     const iters = pairs.length > 1 ? 24 : single;
 
@@ -1108,54 +1125,6 @@ export class HybridCcd {
 
     p.impact = true;
     this._impactPairs.push(p);
-  }
-
-  private _collectConnectedJoints(pairs: readonly Pair[]): Joint[] {
-    const joints = this._islandJoints;
-    const bodies = this._islandBodies;
-    const seen = this._islandSeen;
-    joints.length = 0;
-    bodies.length = 0;
-    seen.clear();
-
-    const pushBody = (body: Body): void => {
-      if (body.invMass && !seen.has(body)) {
-        seen.add(body);
-        bodies.push(body);
-      }
-    };
-
-    for (const p of pairs) {
-      pushBody(p.a);
-      pushBody(p.b);
-    }
-
-    for (let i = 0; i < bodies.length; i++) {
-      const cur = bodies[i]!;
-      const list = cur.joints;
-
-      if (!list) {
-        continue;
-      }
-
-      for (let k = 0; k < list.length; k++) {
-        const j = list[k]!;
-        const other = j.other(cur);
-
-        if (!other.active) {
-          continue;
-        }
-
-        if (!joints.includes(j)) {
-          j.refreshImpactPose();
-          joints.push(j);
-        }
-
-        pushBody(other);
-      }
-    }
-
-    return joints;
   }
 
   private _invalidateAndEnrollIsland(host: HybridWorldHost, entries: SweptBodyEntry[], pairs: readonly Pair[]): void {

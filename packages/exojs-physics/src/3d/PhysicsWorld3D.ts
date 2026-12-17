@@ -10,7 +10,7 @@ import type { ContactRecycling } from './ContactRecycling';
 import { ContactRefresh } from './ContactRefresh';
 import { ConvexPairCacheStore, isConvexSatPair } from './ConvexCache';
 import { type Aabb3D, Hull, overlaps } from './geometry';
-import { HybridCcd, type HybridWorldHost, updateWorldConditioning } from './HybridCcd';
+import { createHybridWorldHost, HybridCcd, type HybridWorldHost, updateWorldConditioning } from './HybridCcd';
 import type { Joint, PhysicsJoint3D } from './Joint3D';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
 import { ContactScratch, Pair } from './Pair';
@@ -1068,20 +1068,17 @@ export class PhysicsWorld3D {
       active[i]!.invalidateMotion();
     }
 
-    const host = (this._hybridHost ??= {
-      live: this._live,
-      dynamicTree: this._dynamic,
-      fixedTree: this._fixed,
-      collision: this._collision,
-      contactScratch: this._contactScratch,
-      restitutionThreshold: this._threshold,
-      hasSurface: false,
-      hasThinOrSurface: false,
-      minSolidThickness: Infinity,
-      eligible: (a, b, x, y) => this._eligible(a, b, x, y),
-      link: (a, b, x, y) => this._link(a, b, x, y),
-      wake: b => this._wake(b),
-    });
+    const host = (this._hybridHost ??= createHybridWorldHost(
+      this._live,
+      this._dynamic,
+      this._fixed,
+      this._collision,
+      this._contactScratch,
+      this._threshold,
+      (a, b, x, y) => this._eligible(a, b, x, y),
+      (a, b, x, y) => this._link(a, b, x, y),
+      b => this._wake(b),
+    ));
 
     if (this._thinDirty) {
       updateWorldConditioning(this._live, host);
@@ -1090,7 +1087,7 @@ export class PhysicsWorld3D {
 
     const ccd = (this._hybridCcd ??= new HybridCcd());
 
-    if (!ccd.tryIntegrateSubstep(host, active, h)) {
+    if (!ccd.tryIntegrateSubstep(host, active, h, last)) {
       for (let i = 0; i < active.length; i++) {
         const b = active[i]!;
 

@@ -37,6 +37,12 @@ export interface HybridWorldHost {
   hasSurface: boolean;
   hasThinOrSurface: boolean;
   minSolidThickness: number;
+  minStaticThickness: number;
+  minNormalStaticThickness: number;
+  minDynamicThickness: number;
+  readonly thinStaticMin: Vec;
+  readonly thinStaticMax: Vec;
+  readonly thinStaticBounds: Aabb3D;
   eligible(a: Body, b: Body, x: Body | Child, y: Body | Child): boolean;
   link(a: Body, b: Body, x: Body | Child, y: Body | Child): Pair;
   wake(b: Body): void;
@@ -270,10 +276,51 @@ export const resetHybridDiagnostics = (d: HybridCcdDiagnostics): void => {
   d.guardedProjections = 0;
 };
 
+export const createHybridWorldHost = (
+  live: readonly Body[],
+  dynamicTree: Tree,
+  fixedTree: Tree,
+  collision: Collision,
+  contactScratch: ContactScratch,
+  restitutionThreshold: number,
+  eligible: HybridWorldHost['eligible'],
+  link: HybridWorldHost['link'],
+  wake: HybridWorldHost['wake'],
+): HybridWorldHost => {
+  const thinStaticMin = new Vec(Infinity, Infinity, Infinity);
+  const thinStaticMax = new Vec(-Infinity, -Infinity, -Infinity);
+
+  return {
+    live,
+    dynamicTree,
+    fixedTree,
+    collision,
+    contactScratch,
+    restitutionThreshold,
+    hasSurface: false,
+    hasThinOrSurface: false,
+    minSolidThickness: Infinity,
+    minStaticThickness: Infinity,
+    minNormalStaticThickness: Infinity,
+    minDynamicThickness: Infinity,
+    thinStaticMin,
+    thinStaticMax,
+    thinStaticBounds: { min: thinStaticMin, max: thinStaticMax },
+    eligible,
+    link,
+    wake,
+  };
+};
+
 export const updateWorldConditioning = (live: readonly Body[], host: HybridWorldHost): void => {
   let hasSurface = false;
   let hasThin = false;
   let minSolid = Infinity;
+  let minStatic = Infinity;
+  let minNormalStatic = Infinity;
+  let minDynamic = Infinity;
+  const tMin = host.thinStaticMin.set(Infinity, Infinity, Infinity);
+  const tMax = host.thinStaticMax.set(-Infinity, -Infinity, -Infinity);
 
   for (let i = 0; i < live.length; i++) {
     const b = live[i]!;
@@ -282,23 +329,41 @@ export const updateWorldConditioning = (live: readonly Body[], host: HybridWorld
       continue;
     }
 
-    if (b.surface !== null) {
+    const isStatic = b.type === 'static';
+    const isSurface = b.surface !== null;
+    const isThin = !isSurface && b.minBodyThickness < 0.12;
+
+    if (isSurface) {
       hasSurface = true;
       hasThin = true;
     } else {
-      if (b.minBodyThickness < 0.12) {
-        hasThin = true;
-      }
+      hasThin ||= isThin;
+      minSolid = Math.min(minSolid, b.minBodyThickness);
 
-      if (b.minBodyThickness < minSolid) {
-        minSolid = b.minBodyThickness;
+      if (isStatic) {
+        minStatic = Math.min(minStatic, b.minBodyThickness);
+
+        if (!isThin) {
+          minNormalStatic = Math.min(minNormalStatic, b.minBodyThickness);
+        }
+      } else {
+        minDynamic = Math.min(minDynamic, b.minBodyThickness);
       }
+    }
+
+    if (isStatic && (isSurface || isThin)) {
+      const { min, max } = b.bounds;
+      tMin.set(Math.min(tMin.x, min.x), Math.min(tMin.y, min.y), Math.min(tMin.z, min.z));
+      tMax.set(Math.max(tMax.x, max.x), Math.max(tMax.y, max.y), Math.max(tMax.z, max.z));
     }
   }
 
   host.hasSurface = hasSurface;
   host.hasThinOrSurface = hasThin;
   host.minSolidThickness = minSolid;
+  host.minStaticThickness = minStatic;
+  host.minNormalStaticThickness = minNormalStatic;
+  host.minDynamicThickness = minDynamic;
 };
 
 export const isSurfaceSeam = (nx: number, ny: number, nz: number, scan: SurfaceScan, mask: number): boolean => {
@@ -444,51 +509,71 @@ export const createLocalSweepScratch = (): LocalSweepScratch => {
 const pairTravelLimit = (intrinsicLimit: number, minT: number, otherThickness: number): number =>
   Math.min(intrinsicLimit, otherThickness < 0.12 ? Math.min(0.015, 0.08 * minT) : Infinity, 0.12 * otherThickness);
 
-const overlapsThinOrSurfaceLocally = (
+const overlapsStaticThinOrSurface = (
+  host: HybridWorldHost,
+  minT: number,
+  travel: number,
+  intrinsicLimit: number,
+  scratch: LocalSweepScratch,
+): boolean => {
+  if (!host.hasSurface && travel <= pairTravelLimit(intrinsicLimit, minT, host.minStaticThickness)) {
+    return false;
+  }
+
+  if (travel <= 0.12 * host.minNormalStaticThickness && !overlaps(scratch.bounds, host.thinStaticBounds)) {
+    return false;
+  }
+
+  const hits = scratch.hits;
+  const fixedCount = host.fixedTree.query(scratch.bounds, hits, 0);
+
+  for (let k = 0; k < fixedCount; k++) {
+    const other = host.live[hits[k]!]!;
+
+    if (
+      other.active &&
+      overlaps(scratch.bounds, other.bounds) &&
+      (other.surface !== null || !(travel <= pairTravelLimit(intrinsicLimit, minT, other.minBodyThickness)))
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+const overlapsDynamicThin = (
   host: HybridWorldHost,
   b: Body,
   active: readonly Body[],
   h: number,
   travel: number,
   intrinsicLimit: number,
-  omegaMax: number,
   scratch: LocalSweepScratch,
 ): boolean => {
   const minT = b.minBodyThickness;
-  fillSweptAabb(b, omegaMax, h, scratch.min, scratch.max);
-  const hits = scratch.hits;
 
-  // 1. Static surfaces and thin obstacles in swept spatial range.
-  const fixedCount = host.fixedTree.query(scratch.bounds, hits, 0);
-
-  for (let k = 0; k < fixedCount; k++) {
-    const other = host.live[hits[k]!]!;
-
-    if (!other.active || !overlaps(scratch.bounds, other.bounds)) {
-      continue;
-    }
-
-    if (other.surface !== null || !(travel <= pairTravelLimit(intrinsicLimit, minT, other.minBodyThickness))) {
-      return true;
-    }
+  if (travel <= pairTravelLimit(intrinsicLimit, minT, host.minDynamicThickness)) {
+    return false;
   }
 
-  // 2. Sleeping dynamic thin obstacles in swept spatial range.
+  const hits = scratch.hits;
   const dynCount = host.dynamicTree.query(scratch.bounds, hits, 0);
 
   for (let k = 0; k < dynCount; k++) {
     const other = host.live[hits[k]!]!;
 
-    if (other === b || !other.active || other.slot >= 0 || !overlaps(scratch.bounds, other.bounds)) {
-      continue;
-    }
-
-    if (!(travel <= pairTravelLimit(intrinsicLimit, minT, other.minBodyThickness))) {
+    if (
+      other !== b &&
+      other.active &&
+      other.slot < 0 &&
+      overlaps(scratch.bounds, other.bounds) &&
+      !(travel <= pairTravelLimit(intrinsicLimit, minT, other.minBodyThickness))
+    ) {
       return true;
     }
   }
 
-  // 3. Moving (active dynamic or kinematic) thin obstacles checked with their own conservative swept AABBs.
   for (let i = 0; i < active.length; i++) {
     const other = active[i]!;
 
@@ -504,6 +589,24 @@ const overlapsThinOrSurfaceLocally = (
   }
 
   return false;
+};
+
+const overlapsThinOrSurfaceLocally = (
+  host: HybridWorldHost,
+  b: Body,
+  active: readonly Body[],
+  h: number,
+  travel: number,
+  intrinsicLimit: number,
+  omegaMax: number,
+  scratch: LocalSweepScratch,
+): boolean => {
+  fillSweptAabb(b, omegaMax, h, scratch.min, scratch.max);
+
+  return (
+    overlapsStaticThinOrSurface(host, b.minBodyThickness, travel, intrinsicLimit, scratch) ||
+    overlapsDynamicThin(host, b, active, h, travel, intrinsicLimit, scratch)
+  );
 };
 
 export const needsBodyLocalSweep = (
