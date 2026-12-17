@@ -6,6 +6,7 @@ import type { Body } from './Body';
 import { bits, Child, type ColliderHandle } from './Collider3D';
 import { Collision } from './Collision';
 import type { ContactRefresh } from './ContactRefresh';
+import { ConvexPairCacheStore, isConvexSatPair } from './ConvexCache';
 import { type Aabb3D, Hull, overlaps } from './geometry';
 import type { Joint, PhysicsJoint3D } from './Joint3D';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
@@ -54,6 +55,7 @@ export class PhysicsWorld3D {
   private readonly _dynamic = new Tree();
   private readonly _fixed = new Tree();
   private readonly _collision = new Collision();
+  private _convexCache?: ConvexPairCacheStore;
   private _refresh?: ContactRefresh;
   private readonly _contactScratch = new ContactScratch();
   private _sweep?: ShapeCast;
@@ -67,6 +69,7 @@ export class PhysicsWorld3D {
   private readonly _profile;
   private _id = 0;
   private _stamp = 0;
+  private _outerStamp = 0;
   private _destroyed = false;
   private _busy = false;
   private _reading = false;
@@ -87,6 +90,8 @@ export class PhysicsWorld3D {
       if (this._continuous?.hit?.collider === child.collider) {
         delete this._continuous.hit;
       }
+
+      this._convexCache?.invalidateCollider(child);
 
       for (const p of child.links.values()) {
         this._unlink(p);
@@ -176,6 +181,8 @@ export class PhysicsWorld3D {
     this._wake(b);
 
     if (!joint.collideConnected) {
+      this._convexCache?.invalidateBodyPair(a, b);
+
       for (const p of a.links.values()) {
         if (p.a === b || p.b === b) {
           this._unlink(p);
@@ -315,6 +322,7 @@ export class PhysicsWorld3D {
       }
 
       const h = seconds / this.substeps;
+      this._outerStamp++;
 
       for (let i = 0; i < this.substeps; i++) {
         if (this._refresh) {
@@ -324,6 +332,8 @@ export class PhysicsWorld3D {
 
         this._tick(h, i === this.substeps - 1);
       }
+
+      this._convexCache?.pruneStale(this._outerStamp - 2);
 
       const start = this._time();
       this._sleep(seconds);
@@ -353,11 +363,8 @@ export class PhysicsWorld3D {
     this._candidates = new Uint32Array(0);
     this._dynamic.clear();
     this._fixed.clear();
-
-    if (this._continuous) {
-      delete this._continuous.hit;
-    }
-
+    this._convexCache?.clear();
+    delete this._continuous?.hit;
     this._changed.length = this._hits.length = this._constraints.length = this._queue.length = 0;
   }
 
@@ -635,6 +642,7 @@ export class PhysicsWorld3D {
       }
 
       if (moved) {
+        this._convexCache?.invalidateBody(b);
         this._tree(b).move(b);
 
         for (const p of b.links.values()) {
@@ -673,6 +681,8 @@ export class PhysicsWorld3D {
   }
 
   private _retire(b: Body, remove: boolean): void {
+    this._convexCache?.invalidateBody(b);
+
     if (remove && b.joints) {
       for (const j of b.joints) {
         j.destroy();
@@ -860,7 +870,9 @@ export class PhysicsWorld3D {
       return;
     }
 
-    if (!this._collision.test(x, y)) {
+    const cache = isConvexSatPair(x, y) ? (this._convexCache ??= new ConvexPairCacheStore()).acquire(x, y, this._outerStamp) : undefined;
+
+    if (!this._collision.test(x, y, cache)) {
       this._refresh?.predict(a, b, this._constraints);
 
       return;

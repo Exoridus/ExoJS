@@ -1,6 +1,10 @@
 import type { QuaternionLike } from '@codexo/exojs/spatial';
 
 import type { CookedConvexMeta } from './ConvexMetadata';
+import type { Hull } from './geometry';
+
+export const isConvexSatPair = (x: Hull, y: Hull): boolean =>
+  (x.meta !== null || y.meta !== null) && (x.meta !== null || x.box) && (y.meta !== null || y.box);
 
 /** Feature class of a SAT separating or minimum-penetration axis. */
 export const SatAxisKind = {
@@ -129,6 +133,13 @@ export class ConvexPairCache {
   }
 }
 
+export interface CacheableBody {
+  readonly id: number;
+  readonly compound: { readonly children: readonly object[] } | null;
+}
+
+const MAX_POOLED_CACHES = 4096;
+
 /**
  * World-owned persistent separating-axis cache table keyed by canonical collider object identity.
  *
@@ -140,6 +151,14 @@ export class ConvexPairCacheStore {
   private readonly _bySecond = new Map<object, Set<object>>();
   private readonly _pool: ConvexPairCache[] = [];
   private _size = 0;
+
+  private _recycle(entry: ConvexPairCache): void {
+    entry.reset();
+
+    if (this._pool.length < MAX_POOLED_CACHES) {
+      this._pool.push(entry);
+    }
+  }
 
   public get size(): number {
     return this._size;
@@ -200,8 +219,7 @@ export class ConvexPairCacheStore {
     }
 
     this._detachReverse(colliderA, colliderB);
-    entry.reset();
-    this._pool.push(entry);
+    this._recycle(entry);
     this._size--;
 
     return true;
@@ -214,8 +232,7 @@ export class ConvexPairCacheStore {
     if (outgoing) {
       for (const [other, entry] of outgoing) {
         this._detachReverse(collider, other);
-        entry.reset();
-        this._pool.push(entry);
+        this._recycle(entry);
         removed++;
       }
 
@@ -236,8 +253,7 @@ export class ConvexPairCacheStore {
             this._byFirst.delete(first);
           }
 
-          entry.reset();
-          this._pool.push(entry);
+          this._recycle(entry);
           removed++;
         }
       }
@@ -250,6 +266,35 @@ export class ConvexPairCacheStore {
     return removed;
   }
 
+  public invalidateBody(body: CacheableBody): void {
+    this.invalidateCollider(body);
+    const children = body.compound?.children;
+
+    if (children) {
+      for (let i = 0; i < children.length; i++) {
+        this.invalidateCollider(children[i]!);
+      }
+    }
+  }
+
+  public invalidateBodyPair(a: CacheableBody, b: CacheableBody): void {
+    const first = a.id < b.id ? a : b;
+    const second = a.id < b.id ? b : a;
+    const firstChildren = first.compound?.children;
+    const secondChildren = second.compound?.children;
+    const nA = firstChildren?.length ?? 0;
+    const nB = secondChildren?.length ?? 0;
+
+    for (let i = -1; i < nA; i++) {
+      const x = i < 0 ? first : firstChildren![i]!;
+
+      for (let j = -1; j < nB; j++) {
+        const y = j < 0 ? second : secondChildren![j]!;
+        this.invalidatePair(x, y);
+      }
+    }
+  }
+
   public pruneStale(minStamp: number): number {
     let removed = 0;
 
@@ -258,8 +303,7 @@ export class ConvexPairCacheStore {
         if (entry.stamp < minStamp) {
           row.delete(second);
           this._detachReverse(first, second);
-          entry.reset();
-          this._pool.push(entry);
+          this._recycle(entry);
           removed++;
         }
       }
