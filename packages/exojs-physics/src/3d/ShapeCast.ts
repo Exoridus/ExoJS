@@ -164,6 +164,10 @@ export class ShapeCast {
     this._advanceLocal(probe, b, c, this._pB, c.colliderRotation, 0, skipLeaving, false);
   }
 
+  private _isImpactGap(gap: number, speed: number, dSq: number): boolean {
+    return gap <= 1e-9 && (!this._continuous || gap <= 1e-15 || speed * speed > 1e-5 * dSq);
+  }
+
   private _shouldSkip(
     fraction: number,
     gap: number,
@@ -345,7 +349,7 @@ export class ShapeCast {
       });
 
       if (status === DistanceStatus.maxIterations || status === DistanceStatus.degenerate) {
-        this._advanceLegacy(probe, b, c, mask, skipLeaving, isTriangle);
+        this._advanceLegacy(probe, b, c, mask, skipLeaving, isTriangle, fraction);
 
         return;
       }
@@ -357,72 +361,77 @@ export class ShapeCast {
           return;
         }
 
-        // Conservative advancement only reaches overlap on rounding ULPs; recover the exact witness at impact.
-        let hitNx = lastNx;
-        let hitNy = lastNy;
-        let hitNz = lastNz;
-        let hitBx = lastBx;
-        let hitBy = lastBy;
-        let hitBz = lastBz;
-
-        if (dist.penetrationMargin > 0 && dist.coreDistance > 1e-12) {
-          hitNx = dist.normalWorldX;
-          hitNy = dist.normalWorldY;
-          hitNz = dist.normalWorldZ;
-          hitBx = dist.witnessBx;
-          hitBy = dist.witnessBy;
-          hitBz = dist.witnessBz;
-        } else if (lastStep > 1e-10) {
-          const back = Math.max(0, fraction - Math.min(lastStep * 0.5, 1e-9));
-          pA.set(d.x * back, d.y * back, d.z * back);
-          const backStatus = computeConvexDistance(dist.shapeA, pA, qA, dist.shapeB, relPosB, qB, dist, {
-            algorithm: DistanceAlgorithm.auto,
-            warmStartDir: warm,
-            hintA,
-            hintB,
-          });
-
-          if (backStatus === DistanceStatus.separated) {
-            hitNx = dist.normalWorldX;
-            hitNy = dist.normalWorldY;
-            hitNz = dist.normalWorldZ;
-            hitBx = dist.witnessBx;
-            hitBy = dist.witnessBy;
-            hitBz = dist.witnessBz;
-          }
-        }
-
-        const speed = hitNx * d.x + hitNy * d.y + hitNz * d.z;
-
-        if (!this._shouldSkip(fraction, 0, speed, hitNx, hitNy, hitNz, mask, skipLeaving)) {
-          this._commitHit(b, c, fraction, 0, hitNx, hitNy, hitNz, origin.x + hitBx, origin.y + hitBy, origin.z + hitBz);
-        }
+        this._handleAdvancementOverlap(
+          probe,
+          b,
+          c,
+          relPosB,
+          qB,
+          mask,
+          skipLeaving,
+          isTriangle,
+          fraction,
+          lastStep,
+          hintA,
+          hintB,
+          lastNx,
+          lastNy,
+          lastNz,
+          lastBx,
+          lastBy,
+          lastBz,
+        );
 
         return;
       }
 
-      const gap = dist.distance;
-      const nx = dist.normalWorldX;
-      const ny = dist.normalWorldY;
-      const nz = dist.normalWorldZ;
+      const primalGap = dist.distance;
+      const certifiedGap = dist.distanceLowerBound;
+      let nx = dist.normalWorldX;
+      let ny = dist.normalWorldY;
+      let nz = dist.normalWorldZ;
+
+      // Below ~1e-10 m, normalizing (wB - wA) loses angular precision to Float64 cancellation; keep the prior well-conditioned normal.
+      if (hasWarm && (primalGap < 1e-10 || certifiedGap <= 0)) {
+        nx = lastNx;
+        ny = lastNy;
+        nz = lastNz;
+      }
+
       const speed = nx * d.x + ny * d.y + nz * d.z;
 
-      if (gap <= 1e-9 && (!this._continuous || gap <= 1e-15 || speed * speed > 1e-5 * dSq)) {
-        if (!this._shouldSkip(fraction, gap, speed, nx, ny, nz, mask, skipLeaving)) {
-          const wx = origin.x + dist.witnessBx;
-          const wy = origin.y + dist.witnessBy;
-          const wz = origin.z + dist.witnessBz;
-          this._commitHit(b, c, fraction, gap, nx, ny, nz, wx, wy, wz);
+      if (this._isImpactGap(primalGap, speed, dSq)) {
+        if (!this._shouldSkip(fraction, primalGap, speed, nx, ny, nz, mask, skipLeaving)) {
+          this._commitHit(
+            b,
+            c,
+            fraction,
+            primalGap,
+            nx,
+            ny,
+            nz,
+            origin.x + dist.witnessBx,
+            origin.y + dist.witnessBy,
+            origin.z + dist.witnessBz,
+          );
         }
 
         return;
       }
 
-      if (speed <= 0) {
+      // Never certify a miss on `speed <= 0` without a strictly positive certified separating-plane lower bound.
+      if (speed <= 0 && certifiedGap > 0) {
         return;
       }
 
-      const step = gap / speed;
+      // Never advance on an uncertified primal distance; hand off to exact SAT from the last certified fraction.
+      if (certifiedGap <= 0 || speed <= 0) {
+        this._advanceLegacy(probe, b, c, mask, skipLeaving, isTriangle, fraction);
+
+        return;
+      }
+
+      const step = certifiedGap / speed;
       fraction += step;
 
       if (fraction > 1 + 1e-12 || fraction > this._best) {
@@ -441,6 +450,82 @@ export class ShapeCast {
       lastBx = dist.witnessBx;
       lastBy = dist.witnessBy;
       lastBz = dist.witnessBz;
+    }
+
+    // Never silently drop an exhausted sweep; continue exact SAT refinement from the last certified fraction.
+    if (fraction <= 1 && fraction <= this._best) {
+      this._advanceLegacy(probe, b, c, mask, skipLeaving, isTriangle, fraction);
+    }
+  }
+
+  private _handleAdvancementOverlap(
+    probe: Hull,
+    b: Body,
+    c: Body | Child,
+    relPosB: V,
+    qB: QuaternionLike,
+    mask: number,
+    skipLeaving: boolean,
+    isTriangle: boolean,
+    fraction: number,
+    lastStep: number,
+    hintA: number,
+    hintB: number,
+    lastNx: number,
+    lastNy: number,
+    lastNz: number,
+    lastBx: number,
+    lastBy: number,
+    lastBz: number,
+  ): void {
+    // Guard against any unexpected non-rounding overshoot by retrying exact SAT from the last certified fraction.
+    if (lastStep > 1e-6) {
+      this._advanceLegacy(probe, b, c, mask, skipLeaving, isTriangle, Math.max(0, fraction - lastStep));
+
+      return;
+    }
+
+    const dist = this._dist;
+    const d = this._delta;
+    const origin = probe.colliderPosition;
+    let hitNx = lastNx;
+    let hitNy = lastNy;
+    let hitNz = lastNz;
+    let hitBx = lastBx;
+    let hitBy = lastBy;
+    let hitBz = lastBz;
+
+    if (dist.penetrationMargin > 0 && dist.coreDistance > 1e-12) {
+      hitNx = dist.normalWorldX;
+      hitNy = dist.normalWorldY;
+      hitNz = dist.normalWorldZ;
+      hitBx = dist.witnessBx;
+      hitBy = dist.witnessBy;
+      hitBz = dist.witnessBz;
+    } else if (lastStep > 1e-10) {
+      const back = Math.max(0, fraction - Math.min(lastStep * 0.5, 1e-9));
+      this._pA.set(d.x * back, d.y * back, d.z * back);
+      const backStatus = computeConvexDistance(dist.shapeA, this._pA, probe.colliderRotation, dist.shapeB, relPosB, qB, dist, {
+        algorithm: DistanceAlgorithm.auto,
+        warmStartDir: this._warm,
+        hintA,
+        hintB,
+      });
+
+      if (backStatus === DistanceStatus.separated) {
+        hitNx = dist.normalWorldX;
+        hitNy = dist.normalWorldY;
+        hitNz = dist.normalWorldZ;
+        hitBx = dist.witnessBx;
+        hitBy = dist.witnessBy;
+        hitBz = dist.witnessBz;
+      }
+    }
+
+    const speed = hitNx * d.x + hitNy * d.y + hitNz * d.z;
+
+    if (!this._shouldSkip(fraction, 0, speed, hitNx, hitNy, hitNz, mask, skipLeaving)) {
+      this._commitHit(b, c, fraction, 0, hitNx, hitNy, hitNz, origin.x + hitBx, origin.y + hitBy, origin.z + hitBz);
     }
   }
 
@@ -501,7 +586,15 @@ export class ShapeCast {
     this._advanceLegacy(probe, b, c, mask, skipLeaving, isTriangle);
   }
 
-  private _advanceLegacy(probe: Hull, b: Body, c: Body | Child, mask: number, skipLeaving: boolean, isTriangle: boolean): void {
+  private _advanceLegacy(
+    probe: Hull,
+    b: Body,
+    c: Body | Child,
+    mask: number,
+    skipLeaving: boolean,
+    isTriangle: boolean,
+    startFraction = 0,
+  ): void {
     const poly = (this._poly ??= new PolyContact());
     const d = this._delta;
     const origin = probe.colliderPosition;
@@ -513,7 +606,15 @@ export class ShapeCast {
     }
 
     poly.a.read(probe, origin);
-    let fraction = 0;
+    let fraction = startFraction;
+
+    if (fraction > 0) {
+      poly.a.center.add(d, fraction);
+
+      for (let i = 0; i < poly.a.count; i++) {
+        poly.a.vertices[i]!.add(d, fraction);
+      }
+    }
 
     for (let iteration = 0; iteration < MAX_CA_ITERATIONS; iteration++) {
       const gap = poly.separate();

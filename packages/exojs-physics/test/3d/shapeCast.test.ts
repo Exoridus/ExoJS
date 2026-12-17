@@ -273,4 +273,33 @@ describe('Production local-space ShapeCast qualification', () => {
     expect(hitChild.body).toBe(compound);
     expect(hitChild.collider).toBe(child);
   });
+
+  it('recovers exact impacts on extreme oblique grazing convex sweeps without silently dropping hits', () => {
+    const world = new PhysicsWorld3D();
+    // Long thin ramp grazed at a shallow angle by a 32-vertex hull (stresses CA step count & lower-bound certification).
+    world.add(new PhysicsBody3D({ type: 'static', shape: box(20, 0.01, 4), position: v(0, 0, 0), rotation: turnZ(0.02) }));
+    const query = { shape: hull32, position: v(-12, 1.5, 0), rotation: turnZ(-0.01) };
+    const delta = v(24, -1.6, 0);
+    const hit = world.castShape(query, delta)!;
+
+    expect(hit).not.toBeNull();
+    expect(hit.fraction).toBeGreaterThan(0);
+    expect(hit.fraction).toBeLessThan(1);
+    expect(Math.hypot(hit.normal.x, hit.normal.y, hit.normal.z)).toBeCloseTo(1, 7);
+
+    // Cross-check against independent exact distance bisection oracle
+    const scratch = new ConvexDistanceScratch();
+    const oracle = oracleLinearToi(
+      fillSupportConvex(convexMetadata(hull32), createSupportShapeDesc()),
+      query.position,
+      query.rotation,
+      delta,
+      fillSupportBox(20, 0.01, 4, createSupportShapeDesc()),
+      v(0, 0, 0),
+      turnZ(0.02),
+      scratch,
+    );
+    expect(oracle.hit).toBe(true);
+    expect(Math.abs(hit.fraction - oracle.fraction)).toBeLessThanOrEqual(2e-5);
+  });
 });
