@@ -1,4 +1,6 @@
 import type { Body } from './Body';
+import type { Child } from './Collider3D';
+import type { BodyPoseSampler, SweepMotion } from './ConservativeAdvancement';
 import { dot, Rot, Vec } from './math';
 
 // Each principal Hamiltonian rotates about the current world axis. Keeping L
@@ -252,5 +254,111 @@ export class FrozenRotation {
     }
 
     compose(q, delta);
+  }
+}
+
+/**
+ * Reusable Contract A frozen-trajectory adapter bridging `FrozenRotation` and `SweepMotion`.
+ *
+ * Allocates zero per-query scratch, evaluates the exact same piecewise geodesic curve in both
+ * conservative advancement (`sampleBodyPose`) and fractional pose commit (`commit`), and tracks
+ * `motionEpoch` / `valid` invalidation state for Modernization IV hybrid CCD orchestration.
+ */
+export class FrozenBodyMotion {
+  private readonly _flight = new FrozenRotation();
+  private readonly _startCom = new Vec();
+  private readonly _startRot = new Rot();
+  private readonly _velocity = new Vec();
+  private readonly _physicalSpin = new Vec();
+  private readonly _turn = new Vec();
+  private readonly _localCom = new Vec();
+  private readonly _turnRot = new Rot();
+  private readonly _sampleQ = new Rot();
+  private readonly _sampleW = new Vec();
+  private readonly _scratch = new Vec();
+  private _duration = 0;
+  private _hasTurn = false;
+  public motionEpoch = 0;
+  public valid = false;
+  public maxAngularSpeed = 0;
+
+  public readonly sampleBodyPose: BodyPoseSampler = (t, outPos, outRot) => {
+    this.samplePose(t, outPos, outRot);
+  };
+
+  public invalidate(): void {
+    this.valid = false;
+    this.motionEpoch++;
+  }
+
+  public freeze(body: Body, duration: number): void {
+    this._flight.freeze(body, duration);
+    this._duration = duration;
+    this._startCom.copy(body.centerOfMass);
+    this._startRot.copy(body.rotation);
+    this._velocity.copy(body.linearVelocity).add(body.push);
+    this._physicalSpin.copy(body.angularVelocity);
+    this._turn.copy(body.turn);
+    this._localCom.copy(body.compound ? body.compound.offset : body.offset);
+    const turnSpeed = Math.hypot(this._turn.x, this._turn.y, this._turn.z);
+    this._hasTurn = turnSpeed > 0;
+    this.maxAngularSpeed = (this._flight.maxAngularSpeed + turnSpeed) * (1 + 64 * Number.EPSILON);
+    this.motionEpoch++;
+    this.valid = true;
+  }
+
+  public get duration(): number {
+    return this._duration;
+  }
+
+  public samplePose(t: number, outPos: { x: number; y: number; z: number }, outRot: { x: number; y: number; z: number; w: number }): void {
+    this.sampleState(t, outPos, this._sampleQ, this._sampleW);
+    outRot.x = this._sampleQ.x;
+    outRot.y = this._sampleQ.y;
+    outRot.z = this._sampleQ.z;
+    outRot.w = this._sampleQ.w;
+  }
+
+  public sampleState(t: number, outCom: { x: number; y: number; z: number }, outRot: Rot, outSpin: Vec): void {
+    if (!this.valid) {
+      throw new Error('Frozen body motion certificate has been invalidated.');
+    }
+
+    this._flight.sample(t, outRot, outSpin);
+    outCom.x = this._startCom.x + t * this._velocity.x;
+    outCom.y = this._startCom.y + t * this._velocity.y;
+    outCom.z = this._startCom.z + t * this._velocity.z;
+
+    if (this._hasTurn && t > 0) {
+      this._turnRot.set(0, 0, 0, 1).integrate(this._turn, t);
+      outSpin.rotate(outSpin, this._turnRot);
+      compose(outRot, this._turnRot);
+    }
+  }
+
+  /** Commit the exact frozen pose and physical spin at `t in [0, duration]` onto `body`. */
+  public commit(body: Body, t: number): void {
+    this.sampleState(t, this._scratch, body.rotation, body.angularVelocity);
+    body.position.copy(this._scratch).add(this._sampleW.rotate(this._localCom, body.rotation), -1);
+    body.refresh();
+  }
+
+  /** Build a `SweepMotion` view for `body` or one of its `Child` colliders with zero integration mismatch. */
+  public toSweepMotion(collider: Body | Child, localOffsetOut: Vec): SweepMotion {
+    localOffsetOut.sub(collider.offset, this._localCom);
+
+    return {
+      position: this._startCom,
+      rotation: this._startRot,
+      linearVelocity: this._velocity,
+      angularVelocity: this._physicalSpin,
+      localOffset: localOffsetOut,
+      localRotation: collider.localRotation,
+      maxAngularSpeed: this.maxAngularSpeed,
+      extraLinearSpeedBound: 0,
+      integrationErrorBound: 0,
+      boundsValid: this.valid,
+      sampleBodyPose: this.sampleBodyPose,
+    };
   }
 }
