@@ -90,6 +90,8 @@ export class Hull {
   public radius = -0;
   public half = -0;
   public reach = -0;
+  public minThickness = -0;
+  public aspectRatio = 1;
   public box = false;
   public surface: Surface | null = null;
   public convex: ConvexHull3D | null = null;
@@ -111,11 +113,26 @@ export class Hull {
       e[1] = v.y;
       e[2] = v.z;
       this.reach = Math.sqrt(dot(v, v));
+      const minHalf = Math.min(v.x, v.y, v.z);
+      this.minThickness = 2 * minHalf;
+      this.aspectRatio = minHalf > 1e-12 ? this.reach / minHalf : Infinity;
     } else {
       e[0] = 0;
       e[1] = this.half;
       e[2] = 0;
       this.reach = this.meta ? this.meta.outerRadius : this.radius + this.half;
+
+      if (this.surface) {
+        this.minThickness = 0;
+        this.aspectRatio = Infinity;
+      } else if (this.meta) {
+        const inR = Math.max(0, this.meta.inRadius);
+        this.minThickness = 2 * inR;
+        this.aspectRatio = inR > 1e-12 ? this.meta.outerRadius / inR : Infinity;
+      } else {
+        this.minThickness = 2 * this.radius;
+        this.aspectRatio = this.radius > 1e-12 ? this.reach / this.radius : 1;
+      }
     }
   }
 

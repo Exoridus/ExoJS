@@ -163,6 +163,16 @@ export class Pair {
     this.resizePatches(0);
   }
 
+  public zeroImpulses(): void {
+    for (let i = 0; i < this.count; i++) {
+      this.points[i]!.normal.impulse = 0;
+    }
+
+    this._t.impulse = 0;
+    this._u.impulse = 0;
+    this._spin.impulse = 0;
+  }
+
   public resizePatches(count: number): void {
     // Unused rows are retained at high water, but cannot warm-start a later patch.
     for (let i = count; i < this.patchCount; i++) {

@@ -70,6 +70,10 @@ export class Body extends Hull implements PhysicsBody3D {
   public mass: number;
   public readonly primaryMass;
   public readonly primaryReach;
+  public minBodyThickness = -0;
+  public maxBodyAspect = 1;
+  public motionEpoch = 0;
+  public boundsValid = false;
   public compound: Compound | null = null;
   private readonly _primary: ColliderHandle;
   private _single?: readonly Collider3D[];
@@ -129,6 +133,7 @@ export class Body extends Hull implements PhysicsBody3D {
     const delta = new Vec().copy(this.centerOfMass);
     this.compound = parts;
     this.reach = parts?.reach ?? this.primaryReach;
+    this._updateBodyConditioning();
 
     if (this.invMass) {
       this.mass = parts?.mass ?? this.primaryMass;
@@ -254,6 +259,8 @@ export class Body extends Hull implements PhysicsBody3D {
     this.invMass = 1 / this.mass;
     this.primaryMass = m;
     this.primaryReach = this.reach;
+    this.minBodyThickness = this.minThickness;
+    this.maxBodyAspect = this.aspectRatio;
     this.inertia = moments(this.shape, m);
     this._updateInverseMoments();
     this.layer = bits(o.layer ?? 1);
@@ -312,6 +319,36 @@ export class Body extends Hull implements PhysicsBody3D {
 
     this.snapshot();
     this.refresh();
+  }
+
+  private _updateBodyConditioning(): void {
+    let minT = this.minThickness;
+    let maxA = this.aspectRatio;
+
+    if (this.compound) {
+      const children = this.compound.children;
+
+      for (let i = 0; i < children.length; i++) {
+        const c = children[i]!;
+
+        if (c.minThickness < minT) {
+          minT = c.minThickness;
+        }
+
+        if (c.aspectRatio > maxA) {
+          maxA = c.aspectRatio;
+        }
+      }
+    }
+
+    this.minBodyThickness = minT;
+    this.maxBodyAspect = maxA;
+    this.invalidateMotion();
+  }
+
+  public invalidateMotion(): void {
+    this.boundsValid = false;
+    this.motionEpoch++;
   }
 
   public moving(): boolean {
@@ -450,6 +487,7 @@ export class Body extends Hull implements PhysicsBody3D {
     r.mul(this.targetRotation, r);
     const l = Math.sqrt(dot(r, r));
     this.angularVelocity.copy(r).scale(l > 0 ? (2 * Math.atan2(l, Math.abs(r.w)) * (r.w < 0 ? -1 : 1)) / (l * dt) : 0);
+    this.invalidateMotion();
   }
 
   public accelerate(g: V, h: number): void {
@@ -462,6 +500,7 @@ export class Body extends Hull implements PhysicsBody3D {
       .add(this.force, h * this.invMass)
       .scale(1 / (1 + h * this.linearDamping));
     this.angularVelocity.add(this.inverse(this._scratch, this.torque), h).scale(1 / (1 + h * this.angularDamping));
+    this.invalidateMotion();
   }
 
   public integrate(h: number, last: boolean): void {
@@ -531,6 +570,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this._scratch.copy(angular);
     this.linearVelocity.copy(linear);
     this.angularVelocity.copy(this._scratch);
+    this.invalidateMotion();
   }
 
   public teleport(p: V, q: Q = this.rotation): void {
@@ -548,6 +588,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.rotation.copy(this._q);
     this.snapshot();
     this.refresh();
+    this.invalidateMotion();
     owner.change(this, 'teleport');
   }
 
@@ -568,6 +609,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.target.copy(p);
     this.targetRotation.copy(this._q);
     this.targetPending = true;
+    this.invalidateMotion();
   }
 
   public applyImpulse(v: V, p?: V): void {
@@ -581,11 +623,13 @@ export class Body extends Hull implements PhysicsBody3D {
   public applyAngularImpulse(v: V): void {
     this._dynamic(v);
     this.angularVelocity.add(this.inverse(this._scratch, v));
+    this.invalidateMotion();
   }
 
   public applyTorque(v: V): void {
     this._dynamic(v);
     this.torque.add(v);
+    this.invalidateMotion();
   }
 
   public wake(): void {
@@ -675,5 +719,7 @@ export class Body extends Hull implements PhysicsBody3D {
         this.torque.add(t);
       }
     }
+
+    this.invalidateMotion();
   }
 }

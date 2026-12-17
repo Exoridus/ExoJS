@@ -425,7 +425,11 @@ const verifyBodyStepWithinBounds = (
   const ez = curPos.z - prevPos.z - motion.linearVelocity.z * stepDt;
   const linDrift = Math.hypot(ex, ey, ez);
   const vMag = Math.hypot(motion.linearVelocity.x, motion.linearVelocity.y, motion.linearVelocity.z);
-  const posScale = Math.max(1, Math.hypot(curPos.x, curPos.y, curPos.z) + vMag * stepDt);
+  const posScale = Math.max(
+    1,
+    Math.hypot(motion.position.x, motion.position.y, motion.position.z),
+    Math.hypot(curPos.x, curPos.y, curPos.z) + vMag * stepDt,
+  );
 
   if (linDrift > extraLin * stepDt + 2 * integrationErr + BOUND_VERIFY_EPS + 64 * Number.EPSILON * posScale) {
     return false;
@@ -922,6 +926,24 @@ const sampleAndVerifyStepPoses = (
   composeColliderPoseRelative(motionB, origin, t, scratch.bodyPosB, scratch.bodyRotB, scratch.colPosB, scratch.colRotB) &&
   (iter === 0 || verifyBothBodiesStep(motionA, motionB, lastStep, scratch));
 
+const worldCoordMargin = (motionA: SweepMotion, motionB: SweepMotion): number => {
+  if (!motionA.sampleBodyPose && !motionB.sampleBodyPose) {
+    return 0;
+  }
+
+  const scale = Math.max(
+    1,
+    Math.abs(motionA.position.x),
+    Math.abs(motionA.position.y),
+    Math.abs(motionA.position.z),
+    Math.abs(motionB.position.x),
+    Math.abs(motionB.position.y),
+    Math.abs(motionB.position.z),
+  );
+
+  return 16 * Number.EPSILON * scale;
+};
+
 export const computeConservativeToi = (
   a: SupportShapeDesc,
   motionA: SweepMotion,
@@ -940,7 +962,7 @@ export const computeConservativeToi = (
   }
 
   const nonLinSpeedBound = prepareSweepBounds(a, motionA, b, motionB, scratch);
-  const totalIntegrationErr = scratch.f[22]! + scratch.f[23]!;
+  const totalIntegrationErr = scratch.f[22]! + scratch.f[23]! + worldCoordMargin(motionA, motionB);
 
   if (options.useAnalyticalFastPaths !== false) {
     const fast = tryAnalyticalSphereSweep(a, motionA, b, motionB, cfg.dt, cfg.tLimit, cfg.targetSep, scratch);

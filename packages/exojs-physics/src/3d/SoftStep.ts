@@ -31,13 +31,17 @@ export const releaseJoints = (list: Joint[] | undefined, destroy: boolean): void
   }
 };
 
-export const projectJoints = (joints: Joint[] | undefined, h: number): void => {
+export const projectJoints = (
+  joints: Joint[] | undefined,
+  h: number,
+  guard?: (body: Body, dx: number, dy: number, dz: number) => void,
+): void => {
   if (!joints) {
     return;
   }
 
   for (let i = 0; i < joints.length; i++) {
-    joints[i]!.projectPivot(h);
+    joints[i]!.projectPivot(h, guard);
   }
 };
 

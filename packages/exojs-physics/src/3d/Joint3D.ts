@@ -643,13 +643,28 @@ export class Joint implements PhysicsJoint3D {
   public relax(): void {
     // The drift changes the energy metric. Projecting post-drift spin
     // through the old inverse inertia can accelerate a tilted hinge.
+    this.refreshResponses();
+    this._rigid(false);
+  }
+
+  public refreshResponses(): void {
     for (let i = 0; i < this._bilateral; i++) {
       this._rows[i]!.response(this.a, this.b, this._ra, this._rb);
     }
 
     this._first?.prepare();
     this._second?.prepare();
+  }
+
+  /** Velocity-only bilateral impulse propagation for mid-substep TOI impacts (no bias, motors, or springs). */
+  public solveImpactReaction(): void {
     this._rigid(false);
+  }
+
+  /** Refresh world lever arms and inverse inertia responses at a fractional TOI pose. */
+  public refreshImpactPose(): void {
+    this._anchors();
+    this.refreshResponses();
   }
 
   public coupleSplit(): void {
@@ -665,7 +680,7 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 
-  public projectPivot(h: number): void {
+  public projectPivot(h: number, guard?: (body: Body, dx: number, dy: number, dz: number) => void): void {
     const { a, b } = this;
 
     if ((this._linearBilateral !== 3 && this.type !== 'distance' && this.type !== 'slider') || a.ccd === 'static' || b.ccd === 'static') {
@@ -699,13 +714,27 @@ export class Joint implements PhysicsJoint3D {
     const k = Math.min(coupled ? 0.5 : 1, (10 * h) / Math.sqrt(length2)) / (a.invMass + b.invMass);
 
     if (a.invMass) {
-      a.position.add(this._delta, k * a.invMass);
-      a.refresh();
+      const s = k * a.invMass;
+
+      if (guard) {
+        guard(a, this._delta.x * s, this._delta.y * s, this._delta.z * s);
+      } else {
+        a.position.add(this._delta, s);
+        a.refresh();
+        a.invalidateMotion();
+      }
     }
 
     if (b.invMass) {
-      b.position.add(this._delta, -k * b.invMass);
-      b.refresh();
+      const s = -k * b.invMass;
+
+      if (guard) {
+        guard(b, this._delta.x * s, this._delta.y * s, this._delta.z * s);
+      } else {
+        b.position.add(this._delta, s);
+        b.refresh();
+        b.invalidateMotion();
+      }
     }
   }
 }

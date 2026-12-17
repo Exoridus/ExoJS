@@ -3,11 +3,12 @@ import type { Vector3Like } from '@codexo/exojs/spatial';
 
 import { watchClockReset } from '../TimeStepper';
 import type { Body } from './Body';
-import { bits, Child, type ColliderHandle } from './Collider3D';
+import { bits, Child } from './Collider3D';
 import { Collision } from './Collision';
 import type { ContactRefresh } from './ContactRefresh';
 import { ConvexPairCacheStore, isConvexSatPair } from './ConvexCache';
 import { type Aabb3D, Hull, overlaps } from './geometry';
+import { HybridCcd, type HybridWorldHost, updateWorldConditioning } from './HybridCcd';
 import type { Joint, PhysicsJoint3D } from './Joint3D';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
 import { ContactScratch, Pair } from './Pair';
@@ -56,10 +57,12 @@ export class PhysicsWorld3D {
   private readonly _fixed = new Tree();
   private readonly _collision = new Collision();
   private _convexCache?: ConvexPairCacheStore;
+  private _hybridCcd?: HybridCcd;
+  private _hybridHost?: HybridWorldHost;
   private _refresh?: ContactRefresh;
+  private _thinDirty = true;
   private readonly _contactScratch = new ContactScratch();
   private _sweep?: ShapeCast;
-  private _continuous?: { displacement: Vec; hit?: ShapeHit3D };
   private readonly _probe = new Hull();
   private readonly _ray = new RayQuery();
   private readonly _listeners = new Set<(e: PhysicsEvent3D) => void>();
@@ -87,10 +90,7 @@ export class PhysicsWorld3D {
       return --this._childId;
     },
     detach: (child: Child): void => {
-      if (this._continuous?.hit?.collider === child.collider) {
-        delete this._continuous.hit;
-      }
-
+      this._hybridCcd?.invalidateCollider(child);
       this._convexCache?.invalidateCollider(child);
 
       for (const p of child.links.values()) {
@@ -358,7 +358,7 @@ export class PhysicsWorld3D {
     this._dynamic.clear();
     this._fixed.clear();
     this._convexCache?.clear();
-    delete this._continuous?.hit;
+    this._hybridCcd?.clear();
     this._changed.length = this._hits.length = this._constraints.length = this._queue.length = 0;
   }
 
@@ -534,6 +534,7 @@ export class PhysicsWorld3D {
   }
 
   private _insert(b: Body): void {
+    this._thinDirty = true;
     this._tree(b).move(b);
 
     if (b.invMass || b.moving() || b.targetPending) {
@@ -636,6 +637,7 @@ export class PhysicsWorld3D {
       }
 
       if (moved) {
+        this._thinDirty = true;
         this._convexCache?.invalidateBody(b);
         this._tree(b).move(b);
 
@@ -675,6 +677,7 @@ export class PhysicsWorld3D {
   }
 
   private _retire(b: Body, remove: boolean): void {
+    this._thinDirty = true;
     this._convexCache?.invalidateBody(b);
 
     if (remove) {
@@ -683,9 +686,7 @@ export class PhysicsWorld3D {
       this._notifyJoints(b, true, true);
     }
 
-    if (this._continuous?.hit?.body === b) {
-      delete this._continuous.hit;
-    }
+    this._hybridCcd?.invalidateBody(b);
 
     if (b.active) {
       if (b.dirty >= 0) {
@@ -949,80 +950,6 @@ export class PhysicsWorld3D {
     this._constraints.push(p);
   }
 
-  // Sphere rotation leaves its swept volume unchanged. Solve the contact at
-  // impact with the same restitution threshold and friction disk as resting pairs.
-  private _advanceSphere(b: Body, h: number): void {
-    const cast = (this._sweep ??= new ShapeCast());
-    const scratch = (this._continuous ??= { displacement: new Vec() });
-    let remaining = h;
-
-    for (let i = 0; i < 8 && remaining > 0; i++) {
-      const d = scratch.displacement.copy(b.linearVelocity).add(b.push).scale(remaining);
-
-      if (dot(d, d) < 1e-20) {
-        b.integrate(remaining, false);
-
-        return;
-      }
-
-      cast.begin(b, d, scratch.hit, true);
-      const size = this._fixed.query(cast.bounds, this._hits);
-
-      for (let k = 0; k < size; k++) {
-        const fixed = this._live[this._hits[k]!]!;
-        const children = fixed.compound?.children;
-
-        for (let j = -1; j < (children?.length ?? 0); j++) {
-          const c = j < 0 ? fixed : children![j]!;
-
-          if (!c.sensor && this._eligible(b, fixed, b, c)) {
-            cast.test(b, fixed, c, true);
-          }
-        }
-      }
-
-      const hit = cast.take();
-
-      if (!hit) {
-        b.integrate(remaining, false);
-
-        return;
-      }
-
-      scratch.hit = hit;
-      const dt = remaining * hit.fraction;
-      b.integrate(dt, false);
-      remaining -= dt;
-
-      // Preserve the pair across the exact discrete overlap test. Limit the
-      // inward rounding allowance to a small fraction of the sphere radius.
-      if (hit.depth === 0) {
-        const center = b.centerOfMass;
-        const scale = Math.max(Math.abs(center.x), Math.abs(center.y), Math.abs(center.z));
-        b.position.add(hit.normal, -Math.min(b.radius * 0.003, 1.1e-9 + 4 * Number.EPSILON * scale));
-        b.refresh();
-      }
-
-      const target = hit.body as Body;
-      const c = hit.collider === target.collider ? target : (hit.collider as ColliderHandle).child!;
-      const p = b.id < target.id ? this._link(b, target, b, c) : this._link(target, b, c, b);
-      const m = this._collision;
-      m.count = 0;
-      m.normal.copy(hit.normal).scale(p.a === b ? -1 : 1);
-      m.point(0).copy(b.centerOfMass).add(hit.normal, -b.radius);
-      p.invalidate();
-      p.capture(m);
-      p.prepare(h, this._threshold, this._contactScratch);
-      p.solve(false);
-    }
-
-    // A pathological sequence of simultaneous impacts consumes the motion budget.
-    // Stop at the last safe location and discard unintegrated pseudo-velocities.
-    b.push.copy(zero);
-    b.turn.copy(zero);
-    b.split = false;
-  }
-
   private _tick(h: number, last: boolean): void {
     const m = this.metrics;
     let time = this._time();
@@ -1099,35 +1026,68 @@ export class PhysicsWorld3D {
     time = this._time();
 
     solve(this.iterations, joints, contacts);
-
     m.solver += this._time() - time;
     time = this._time();
-
-    for (let i = 0; i < active.length; i++) {
-      const b = active[i]!;
-
-      if (b.ccd === 'static') {
-        this._advanceSphere(b, h);
-      } else {
-        b.integrate(h, last);
-      }
-    }
-
-    projectJoints(joints, h);
-
-    for (let i = 0; i < active.length; i++) {
-      this._dynamic.move(active[i]!);
-    }
-
+    this._integrateActive(h, last, joints);
     m.integration += this._time() - time;
-
     time = this._time();
-
     relax(joints, contacts);
+
+    for (let i = 0; i < active.length; i++) {
+      active[i]!.invalidateMotion();
+    }
+
     m.solver += this._time() - time;
 
     if (!last) {
       contacts.length = 0;
+    }
+  }
+
+  private _integrateActive(h: number, last: boolean, joints: Joint[] | undefined): void {
+    const active = this._active;
+
+    for (let i = 0; i < active.length; i++) {
+      active[i]!.invalidateMotion();
+    }
+
+    const host = (this._hybridHost ??= {
+      live: this._live,
+      dynamicTree: this._dynamic,
+      fixedTree: this._fixed,
+      collision: this._collision,
+      contactScratch: this._contactScratch,
+      restitutionThreshold: this._threshold,
+      hasThinOrSurface: false,
+      minDynamicThickness: Infinity,
+      eligible: (a, b, x, y) => this._eligible(a, b, x, y),
+      link: (a, b, x, y) => this._link(a, b, x, y),
+      wake: b => this._wake(b),
+    });
+
+    if (this._thinDirty) {
+      updateWorldConditioning(this._live, host);
+      this._thinDirty = false;
+    }
+
+    const ccd = (this._hybridCcd ??= new HybridCcd());
+
+    if (!ccd.tryIntegrateSubstep(host, active, h, last)) {
+      for (let i = 0; i < active.length; i++) {
+        const b = active[i]!;
+
+        if (b.ccd === 'static') {
+          ccd.advanceSphere(host, b, h);
+        } else {
+          b.integrate(h, last);
+        }
+      }
+    }
+
+    projectJoints(joints, h, host.hasThinOrSurface ? (b, dx, dy, dz) => ccd.applyGuardedDisplacement(host, b, dx, dy, dz) : undefined);
+
+    for (let i = 0; i < active.length; i++) {
+      this._dynamic.move(active[i]!);
     }
   }
 
