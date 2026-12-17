@@ -73,6 +73,7 @@ export class Body extends Hull implements PhysicsBody3D {
   public minBodyThickness = -0;
   public maxBodyAspect = 1;
   public motionEpoch = 0;
+  public geometryEpoch = 0;
   public boundsValid = false;
   public compound: Compound | null = null;
   private readonly _primary: ColliderHandle;
@@ -134,6 +135,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.compound = parts;
     this.reach = parts?.reach ?? this.primaryReach;
     this._updateBodyConditioning();
+    this.geometryEpoch++;
 
     if (this.invMass) {
       this.mass = parts?.mass ?? this.primaryMass;
@@ -588,6 +590,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.rotation.copy(this._q);
     this.snapshot();
     this.refresh();
+    this.geometryEpoch++;
     this.invalidateMotion();
     owner.change(this, 'teleport');
   }
