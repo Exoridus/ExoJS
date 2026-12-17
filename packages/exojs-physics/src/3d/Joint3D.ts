@@ -134,7 +134,10 @@ class Equation {
     }
 
     // Dampen the cached impulse to suppress alternating errors in under-solved chains.
-    const value = Math.min(this.high, Math.max(this.low, this._impulse * 0.8));
+    const value = Math.min(
+      this.high,
+      Math.max(this.low, this._impulse * (this.low === -Infinity && this.high === Infinity && !this.gamma ? 1 : 0.8)),
+    );
 
     if (value === 0 || !Number.isFinite(value)) {
       this._impulse = 0;
@@ -211,86 +214,40 @@ class Equation {
     }
   }
 
-  public coupleLinearSplit(a: Body, b: Body): void {
-    const invMass = this._invMass;
-
-    if (!invMass) {
-      return;
-    }
-
-    const ax = this._axis,
-      ja = this._ja,
-      jb = this._jb,
-      ap = a.push,
-      bp = b.push,
-      at = a.turn,
-      bt = b.turn;
-    const pseudo =
-      ax.x * (bp.x - ap.x) +
-      ax.y * (bp.y - ap.y) +
-      ax.z * (bp.z - ap.z) +
-      (jb.x * bt.x + jb.y * bt.y + jb.z * bt.z) -
-      (ja.x * at.x + ja.y * at.y + ja.z * at.z);
-    const splitDelta = -pseudo * invMass;
-
-    if (splitDelta !== 0 && Number.isFinite(splitDelta)) {
-      if (a.invMass) {
-        const da = splitDelta * a.invMass;
-        const ia = this._ia;
-        ap.x -= ax.x * da;
-        ap.y -= ax.y * da;
-        ap.z -= ax.z * da;
-        at.x -= ia.x * splitDelta;
-        at.y -= ia.y * splitDelta;
-        at.z -= ia.z * splitDelta;
-        a.split = true;
-      }
-
-      if (b.invMass) {
-        const db = splitDelta * b.invMass;
-        const ib = this._ib;
-        bp.x += ax.x * db;
-        bp.y += ax.y * db;
-        bp.z += ax.z * db;
-        bt.x += ib.x * splitDelta;
-        bt.y += ib.y * splitDelta;
-        bt.z += ib.z * splitDelta;
-        b.split = true;
-      }
-    }
+  public coupling(row: Equation): number {
+    return dot(this._ja, row._ia) + dot(this._jb, row._ib);
   }
 
-  public coupleAngularSplit(a: Body, b: Body): void {
-    const invMass = this._invMass;
+  public get diagonal(): number {
+    return this._mass;
+  }
 
-    if (!invMass) {
-      return;
+  public residual(a: Body, b: Body, split: boolean): number {
+    let speed = dot(this._jb, split ? b.turn : b.angularVelocity) - dot(this._ja, split ? a.turn : a.angularVelocity);
+    if (!this._angular) {
+      speed += dot(this._axis, split ? b.push : b.linearVelocity) - dot(this._axis, split ? a.push : a.linearVelocity);
     }
+    return (split ? this.target : 0) - speed;
+  }
 
-    const ja = this._ja,
-      jb = this._jb,
-      at = a.turn,
-      bt = b.turn;
-    const pseudo = jb.x * bt.x + jb.y * bt.y + jb.z * bt.z - (ja.x * at.x + ja.y * at.y + ja.z * at.z);
-    const splitDelta = -pseudo * invMass;
-
-    if (splitDelta !== 0 && Number.isFinite(splitDelta)) {
-      if (a.invMass) {
-        const ia = this._ia;
-        at.x -= ia.x * splitDelta;
-        at.y -= ia.y * splitDelta;
-        at.z -= ia.z * splitDelta;
-        a.split = true;
-      }
-
-      if (b.invMass) {
-        const ib = this._ib;
-        bt.x += ib.x * splitDelta;
-        bt.y += ib.y * splitDelta;
-        bt.z += ib.z * splitDelta;
-        b.split = true;
-      }
+  public applyRigid(a: Body, b: Body, split: boolean, delta: number): void {
+    if (!delta || !Number.isFinite(delta)) return;
+    if (split) {
+      if (a.invMass) a.split = true;
+      if (b.invMass) b.split = true;
+    } else {
+      this._impulse += delta;
     }
+    if (!this._angular) {
+      (split ? a.push : a.linearVelocity).add(this._axis, -a.invMass * delta);
+      (split ? b.push : b.linearVelocity).add(this._axis, b.invMass * delta);
+    }
+    (split ? a.turn : a.angularVelocity).add(this._ia, -delta);
+    (split ? b.turn : b.angularVelocity).add(this._ib, delta);
+  }
+
+  public solveRigid(a: Body, b: Body, split: boolean): void {
+    if (this._invMass) this.applyRigid(a, b, split, this.residual(a, b, split) * this._invMass);
   }
 
   private _solveSplit(a: Body, b: Body): void {
@@ -317,6 +274,64 @@ class Equation {
         b.split = true;
       }
     }
+  }
+}
+
+// Orthonormal linear or angular rows share one symmetric response. Reject
+// small relative pivots before cancellation can amplify a thin body's spin.
+class Block {
+  private _xx = 0;
+  private _yy = 0;
+  private _zz = 0;
+  private _xy = 0;
+  private _xz = 0;
+  private _yz = 0;
+  private _valid = false;
+  public constructor(
+    private readonly _x: Equation,
+    private readonly _y: Equation,
+    private readonly _z?: Equation,
+  ) {}
+  public prepare(): void {
+    const x = this._x,
+      y = this._y,
+      z = this._z;
+    const a = x.diagonal,
+      b = y.diagonal,
+      c = z?.diagonal ?? 1;
+    const d = x.coupling(y),
+      e = z ? x.coupling(z) : 0,
+      f = z ? y.coupling(z) : 0;
+    const xx = b * c - f * f,
+      xy = e * f - d * c,
+      xz = d * f - e * b,
+      zz = a * b - d * d;
+    const det = a * xx + d * xy + e * xz;
+    this._valid = det > 1e-10 * a * b * c && zz > 0 && Number.isFinite(1 / det);
+    if (!this._valid) return;
+    this._xx = xx / det;
+    this._yy = (a * c - e * e) / det;
+    this._zz = zz / det;
+    this._xy = xy / det;
+    this._xz = xz / det;
+    this._yz = (d * e - a * f) / det;
+  }
+  public solve(a: Body, b: Body, split: boolean): void {
+    const x = this._x,
+      y = this._y,
+      z = this._z;
+    if (!this._valid) {
+      x.solveRigid(a, b, split);
+      y.solveRigid(a, b, split);
+      z?.solveRigid(a, b, split);
+      return;
+    }
+    const u = x.residual(a, b, split),
+      v = y.residual(a, b, split),
+      w = z?.residual(a, b, split) ?? 0;
+    x.applyRigid(a, b, split, this._xx * u + this._xy * v + this._xz * w);
+    y.applyRigid(a, b, split, this._xy * u + this._yy * v + this._yz * w);
+    z?.applyRigid(a, b, split, this._xz * u + this._yz * v + this._zz * w);
   }
 }
 
@@ -529,7 +544,26 @@ export class Joint implements PhysicsJoint3D {
     return row;
   }
 
+  private _first?: Block;
+  private _second?: Block;
+  private _correct = false;
+
   public prepare(h: number): void {
+    this._prepareRows(h);
+    const rows = this._rows;
+    this._correct = false;
+    for (let i = 0; i < this._bilateral; i++) {
+      if (rows[i]!.target !== 0) this._correct = true;
+    }
+    if (this._bilateral >= 3) {
+      (this._first ??= new Block(rows[0]!, rows[1]!, rows[2]!)).prepare();
+      if (this._bilateral >= 5) {
+        (this._second ??= new Block(rows[3]!, rows[4]!, this._bilateral === 6 ? rows[5] : undefined)).prepare();
+      }
+    }
+  }
+
+  private _prepareRows(h: number): void {
     // Impulses depend on the step duration. The unwrapped angle remains continuous.
     if (this._previousStep !== h) {
       this.reset();
@@ -737,7 +771,25 @@ export class Joint implements PhysicsJoint3D {
       // Preserve continuous one-sided twist tracking across normal rim compliance,
       // dropping to pose twist only beyond the midpoint toward opposition.
       track = d <= 0.5 * (Math.PI - swing);
-      const row = this._row(axis, true, d < 0 ? -d / h : 0);
+      let target = d < 0 ? -d / h : 0;
+      if (d < -1e-10) {
+        // Bound arc length when the predicted endpoint crosses the cone.
+        // Spin parallel to B's axis consumes no swing budget.
+        const future = this._v.sub(this.b.angularVelocity, this.a.angularVelocity);
+        const speed2 = dot(future, future);
+        const axial = dot(other, future);
+        const travel = h * Math.sqrt(Math.max(0, speed2 - axial * axial));
+        if (travel > Math.max(-d, 0) + 1e-10) {
+          const speed = Math.sqrt(speed2),
+            angle = h * speed;
+          const projection = (dot(n, future) * axial) / speed2;
+          const end = projection + (cos - projection) * Math.cos(angle) - (sin * dot(axis, future) * Math.sin(angle)) / speed;
+          if (end < Math.cos(swing) - 1e-12 || travel > Math.PI) {
+            axis.copy(future).add(other, -axial).normalize();
+          }
+        }
+      }
+      const row = this._row(axis, true, target);
       row.high = 0;
 
       if (d > 0) {
@@ -811,49 +863,54 @@ export class Joint implements PhysicsJoint3D {
   }
 
   public solve(): void {
-    const a = this.a,
-      b = this.b;
+    this.relax();
+    for (let i = this._bilateral; i < this._count; i++) this._rows[i]!.solve(this.a, this.b);
+    if (this._correct || this.a.split || this.b.split) this.coupleSplit();
+  }
 
-    for (let i = 0; i < this._count; i++) {
-      this._rows[i]!.solve(a, b);
-    }
+  public relax(): void {
+    this._rigid(false);
+  }
 
-    if (a.split || b.split) {
-      this.coupleSplit();
+  public coupleSplit(): void {
+    this._rigid(true);
+  }
+
+  private _rigid(split: boolean): void {
+    if (this._first) {
+      this._first.solve(this.a, this.b, split);
+      this._second?.solve(this.a, this.b, split);
+    } else if (this._bilateral) {
+      this._rows[0]!.solveRigid(this.a, this.b, split);
     }
   }
 
-  // Couple all rigid bilateral rows (linear and angular) whenever either endpoint
-  // carries shared pseudo-motion from any joint limit or contact split impulse.
-  public coupleSplit(): void {
-    const count = this._bilateral;
-
-    if (!count) {
+  public projectPivot(h: number): void {
+    const { a, b } = this;
+    if ((this._linearBilateral !== 3 && this.type !== 'distance' && this.type !== 'slider') || a.ccd === 'static' || b.ccd === 'static')
       return;
-    }
-
-    const a = this.a,
-      b = this.b;
-    const rows = this._rows;
-
+    // The tangent solve omits the sagitta of a finite rotation. Project
+    // the updated anchors with equal and opposite mass-weighted translations.
+    this._anchors();
     if (this.type === 'slider') {
-      rows[0]!.coupleAngularSplit(a, b);
-      rows[1]!.coupleAngularSplit(a, b);
-      rows[2]!.coupleAngularSplit(a, b);
-      rows[3]!.coupleLinearSplit(a, b);
-      rows[4]!.coupleLinearSplit(a, b);
-
-      return;
+      const axis = this._axis.rotate(this._local, a.rotation);
+      this._delta.add(axis, -dot(this._delta, axis));
+    } else if (this._length) {
+      const length = Math.sqrt(dot(this._delta, this._delta));
+      if (!length) return;
+      this._delta.scale(1 - this._length / length);
     }
-
-    const linear = this._linearBilateral;
-
-    for (let i = 0; i < linear; i++) {
-      rows[i]!.coupleLinearSplit(a, b);
+    const length2 = dot(this._delta, this._delta);
+    if (length2 < 1e-24) return;
+    const coupled = (a.joints?.size ?? 0) > 1 || (b.joints?.size ?? 0) > 1;
+    const k = Math.min(coupled ? 0.5 : 1, (10 * h) / Math.sqrt(length2)) / (a.invMass + b.invMass);
+    if (a.invMass) {
+      a.position.add(this._delta, k * a.invMass);
+      a.refresh();
     }
-
-    for (let i = linear; i < count; i++) {
-      rows[i]!.coupleAngularSplit(a, b);
+    if (b.invMass) {
+      b.position.add(this._delta, -k * b.invMass);
+      b.refresh();
     }
   }
 }

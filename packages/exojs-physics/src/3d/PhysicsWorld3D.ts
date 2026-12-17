@@ -1127,7 +1127,11 @@ export class PhysicsWorld3D {
       } else {
         b.integrate(h, last);
       }
-
+    }
+    if (joints) {
+      for (const joint of joints) joint.projectPivot(h);
+    }
+    for (const b of this._active) {
       this._dynamic.move(b);
     }
 

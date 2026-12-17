@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
 
+import { ConeTwistJoint3D, PhysicsWorld3D, SphericalJoint3D } from '@codexo/exojs/physics/3d';
 import { Body } from '../../src/3d/Body';
 import { dot, Vec } from '../../src/3d/math';
-import { box, capsule, sphere, turnZ, v } from './fixtures';
+import { box, capsule, sphere, step, turnZ, v } from './fixtures';
 
 const momentum = (b: Body) => {
   const [x, y, z] = b.compound?.axes ?? b.axes;
@@ -52,4 +53,43 @@ it('bounds unresolved travel and handles rotated compound principal axes', () =>
 
   const error = momentum(b).add(start, -1);
   expect(Math.sqrt(dot(error, error))).toBeLessThan(1e-8);
+});
+it('does not turn a displaced pivot into kinetic energy', () => {
+  const world = new PhysicsWorld3D({ gravity: v() });
+  const a = world.add(new Body({ type: 'static', shape: sphere() }));
+  const b = world.add(new Body({ shape: sphere(), position: v(0.25) }));
+  world.addJoint(new SphericalJoint3D({ a, b }));
+  world.step(1 / 60);
+  expect(b.linearVelocity.x).toBe(0);
+  step(world, 30);
+  expect(Math.abs(b.position.x)).toBeLessThan(1e-6);
+});
+
+it('predicts a tangential shock across alignment', () => {
+  for (const angle of [0, 1e-9, 0.15]) {
+    const world = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
+    const a = world.add(new Body({ type: 'static', shape: sphere() }));
+    const b = world.add(new Body({ shape: sphere() }));
+    world.addJoint(new ConeTwistJoint3D({ a, b, axis: v(0, 0, 1), swing: 0.6, min: -0.35, max: 0.8 }));
+    b.teleport(v(), { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) });
+    b.setVelocity(v(), v(0, 600));
+    world.step(1 / 60);
+    expect(2 * Math.asin(Math.hypot(b.rotation.x, b.rotation.y))).toBeLessThanOrEqual(0.600001);
+  }
+});
+
+it('recovers an offset pivot without sagitta or physical spin', () => {
+  const world = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
+  const a = world.add(new Body({ type: 'static', shape: sphere(0.25) }));
+  const b = world.add(new Body({ shape: sphere(0.25), position: v(0, 0.5) }));
+  const arm = v(0, -0.5);
+  world.addJoint(new ConeTwistJoint3D({ a, b, axis: v(0, 1), anchorB: arm, swing: 0.6, min: -0.5, max: 0.5 }));
+  const q = turnZ(1.1);
+  b.teleport(new Vec().rotate(arm, q).scale(-1), q);
+  for (let i = 0; i < 120; i++) {
+    world.step(1 / 60);
+    const gap = new Vec().rotate(arm, b.rotation).add(b.position);
+    expect(dot(gap, gap)).toBeLessThan(1e-20);
+    expect(dot(b.angularVelocity, b.angularVelocity)).toBe(0);
+  }
 });

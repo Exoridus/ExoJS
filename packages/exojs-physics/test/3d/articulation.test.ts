@@ -672,20 +672,22 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
   for (const neighbor of ['ball', 'cone-twist', 'fixed', 'distance', 'distance0', 'slider'] as const) {
     const low = runChain(neighbor, 5, false);
     const high = runChain(neighbor, 24, false);
-    expect(low.maxErr).toBeLessThan(0.06);
-    expect(high.maxErr).toBeLessThan(0.045);
+    expect(low.maxErr, neighbor).toBeLessThan(0.06);
+    expect(high.maxErr, neighbor).toBeLessThan(0.045);
     expect(high.peakKE).toBeLessThan(15);
     expect(high.peakW).toBeLessThan(6);
     expect(high.peakV).toBeLessThan(5);
 
     if (neighbor === 'ball' || neighbor === 'distance' || neighbor === 'distance0') {
-      expect(high.maxErr).toBeLessThan(0.015);
+      expect(high.maxErr, neighbor).toBeLessThan(0.015);
       expect(high.peakKE).toBeLessThan(0.5);
     }
 
     if (neighbor !== 'slider') {
-      expect(high.maxErr).toBeLessThan(low.maxErr);
-      expect(high.peakKE).toBeLessThan(low.peakKE);
+      expect(high.maxErr, neighbor).toBeLessThan(low.maxErr);
+      // Pure pose recovery can reach exact zero at both budgets.
+      if (low.peakKE === 0) expect(high.peakKE).toBe(0);
+      else expect(high.peakKE).toBeLessThan(low.peakKE);
     }
 
     if (neighbor === 'fixed' || neighbor === 'slider') {
@@ -702,7 +704,8 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
 
     if (neighbor !== 'fixed') {
       expect(rev24.maxErr).toBeLessThan(rev5.maxErr);
-      expect(rev24.peakKE).toBeLessThan(rev5.peakKE);
+      if (rev5.peakKE === 0) expect(rev24.peakKE).toBe(0);
+      else expect(rev24.peakKE).toBeLessThan(rev5.peakKE);
     }
   }
 
