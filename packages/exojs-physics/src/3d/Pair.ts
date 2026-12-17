@@ -135,6 +135,7 @@ export class Pair {
   private readonly _ub = new Vec();
   private _cross = 0;
   public impact = false;
+  private _updated = false;
   private _separate = false;
   public readonly originA = new Vec();
   public readonly originB = new Vec();
@@ -165,6 +166,7 @@ export class Pair {
       this.points.push(new Contact());
     }
 
+    this._updated = false;
     this.originA.copy(this.a.centerOfMass);
     this.originB.copy(this.b.centerOfMass);
     this.rotationA.copy(this.a.rotation);
@@ -178,6 +180,36 @@ export class Pair {
       c.referenceDepth = c.depth = m.depths[i]!;
       c.priorTriangle = c.triangle;
       c.triangle = m.triangles[i]!;
+    }
+  }
+
+  public updateAnchors(scratch: ContactScratch): void {
+    const { a, b, n } = this;
+    // Both local arms started at the same world witness. Only their change
+    // in relative displacement contributes to the reference penetration.
+    const delta = scratch.axis.sub(b.centerOfMass, this.originB).add(scratch.tangent.sub(a.centerOfMass, this.originA), -1);
+    delta.add(scratch.tangent.sub(this.originB, this.originA));
+
+    for (let i = 0; i < this.count; i++) {
+      const c = this.points[i]!;
+      const ra = c.r.rotate(c.localA, a.rotation);
+      const rb = c.s.rotate(c.localB, b.rotation);
+      const gap = scratch.tangent.sub(rb, ra).add(delta);
+      c.depth = c.referenceDepth - dot(n, gap);
+      c.p.copy(a.centerOfMass).add(ra).add(gap, 0.5);
+      c.priorTriangle = c.triangle;
+    }
+
+    this._updated = true;
+  }
+
+  private _arms(c: Contact, scratch: ContactScratch): void {
+    c.r.sub(c.p, this.a.centerOfMass);
+    c.s.sub(c.p, this.b.centerOfMass);
+
+    if (!this._updated) {
+      c.localA.rotate(c.r, scratch.inverseA);
+      c.localB.rotate(c.s, scratch.inverseB);
     }
   }
 
@@ -225,10 +257,7 @@ export class Pair {
 
     for (let i = 0; i < this.count; i++) {
       const c = this.points[i]!;
-      c.r.sub(c.p, a.centerOfMass);
-      c.s.sub(c.p, b.centerOfMass);
-      c.localA.rotate(c.r, scratch.inverseA);
-      c.localB.rotate(c.s, scratch.inverseB);
+      this._arms(c, scratch);
       r.add(c.r);
       s.add(c.s);
       c.normal.prepare(a, b, c.r, c.s, n, c.ja, c.jb);
@@ -354,7 +383,7 @@ export class Pair {
       const separate = biased && this._separate && c.bias >= 0;
 
       if (separate) {
-        target = 0;
+        target = c.bounce;
         const speed = dot(b.push, n) - dot(a.push, n) + dot(b.turn, c.jb) - dot(a.turn, c.ja);
         const next = Math.max(0, c.scale * (c.split + row.mass * (c.bias - speed)));
         const delta = next - c.split;

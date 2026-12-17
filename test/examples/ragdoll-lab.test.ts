@@ -150,7 +150,11 @@ it('settles supported articulated islands and wakes only the loaded island', () 
   );
   const left = createRagdoll(world, -0.85);
   const right = createRagdoll(world, 0.85);
-  for (let i = 0; i < 600; i++) world.step(1 / 60);
+
+  for (let i = 0; i < 600; i++) {
+    world.step(1 / 60);
+  }
+
   expect(world.activeCount).toBe(0);
   left.torso.applyImpulse({ x: 2, y: 1, z: 0 });
   expect(left.bodies.every(b => !b.sleeping)).toBe(true);
@@ -162,13 +166,16 @@ it('recovers a head rotated about its center without converting neck displacemen
   const world = new PhysicsWorld3D({ gravity: { x: 0, y: 0, z: 0 }, iterations: 12 });
   const doll = createRagdoll(world, 0);
   doll.head.teleport(doll.head.position, { x: Math.sin(0.6), y: 0, z: 0, w: Math.cos(0.6) });
+
   for (let i = 0; i < 60; i++) {
     world.step(1 / 60);
+
     for (const body of doll.bodies) {
       const v = body.linearVelocity,
         w = body.angularVelocity;
       expect(Math.hypot(v.x, v.y, v.z, w.x, w.y, w.z)).toBe(0);
     }
   }
+
   world.destroy();
 });

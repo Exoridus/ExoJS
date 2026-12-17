@@ -5,6 +5,7 @@ import { watchClockReset } from '../TimeStepper';
 import type { Body } from './Body';
 import { bits, Child, type ColliderHandle } from './Collider3D';
 import { Collision } from './Collision';
+import type { ContactRefresh } from './ContactRefresh';
 import { type Aabb3D, Hull, overlaps } from './geometry';
 import type { Joint, PhysicsJoint3D } from './Joint3D';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
@@ -53,6 +54,7 @@ export class PhysicsWorld3D {
   private readonly _dynamic = new Tree();
   private readonly _fixed = new Tree();
   private readonly _collision = new Collision();
+  private _refresh?: ContactRefresh;
   private readonly _contactScratch = new ContactScratch();
   private _sweep?: ShapeCast;
   private _continuous?: { displacement: Vec; hit?: ShapeHit3D };
@@ -315,6 +317,11 @@ export class PhysicsWorld3D {
       const h = seconds / this.substeps;
 
       for (let i = 0; i < this.substeps; i++) {
+        if (this._refresh) {
+          this._refresh.first = i === 0;
+          this._refresh.interval = h;
+        }
+
         this._tick(h, i === this.substeps - 1);
       }
 
@@ -798,7 +805,7 @@ export class PhysicsWorld3D {
     let size = a.type === 'static' ? this._dynamic.query(a.bounds, hits) : this._dynamic.queryNeighbors(a, hits);
 
     if (a.type !== 'static') {
-      size = this._fixed.query(a.bounds, hits, size);
+      size = this._fixed.query(this._refresh?.bounds(a) ?? a.bounds, hits, size);
     }
 
     for (let i = 0; i < size; i++) {
@@ -849,7 +856,13 @@ export class PhysicsWorld3D {
   }
 
   private _contact(a: Body, b: Body, x: Body | Child, y: Body | Child): void {
+    if (this._refresh?.reuse(a, b, this._stamp, this._contactScratch, this._constraints) === true) {
+      return;
+    }
+
     if (!this._collision.test(x, y)) {
+      this._refresh?.predict(a, b, this._constraints);
+
       return;
     }
 
@@ -1187,6 +1200,10 @@ export class PhysicsWorld3D {
       const a = p.a,
         b = p.b;
 
+      if (p.points[0]!.depth < 0) {
+        continue;
+      }
+
       this._union(a, b);
 
       for (let i = 0; i < p.count; i++) {
@@ -1200,6 +1217,10 @@ export class PhysicsWorld3D {
     this._connectJoints();
 
     for (const p of this._constraints) {
+      if (p.points[0]!.depth < 0) {
+        continue;
+      }
+
       if (!p.a.invMass && p.b.gravityScale * dot(p.n, this._gravity) < 0) {
         root(p.b).supported = true;
       }
