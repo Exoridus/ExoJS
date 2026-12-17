@@ -30,6 +30,8 @@ export const StrategyReason = {
   constraintCoupled: 1 << 8,
   withinSpeculativeEnvelope: 1 << 9,
   lowRiskDiscrete: 1 << 10,
+  invalidMotionBounds: 1 << 11,
+  kinematicOrImpulseChange: 1 << 12,
 } as const;
 
 /** Geometric conditioning summary for a single collider shape. */
@@ -78,6 +80,18 @@ export interface CollisionStrategyInput {
   readonly shapeB: ShapeConditioning;
   /** Extra displacement uncertainty over [0, dt] from external acceleration, gyroscopic change, or tolerances (>= 0). */
   readonly motionUncertainty: number;
+  /**
+   * Optional spatial integration error bound (meters, >= 0) covering DLML / adaptive subdivision /
+   * kinematic trajectory deviation over [0, dt]. Added to both `maxClosingTravel` and cached-axis skip bounds.
+   */
+  readonly integrationErrorBound?: number;
+  /**
+   * Explicit bound-validity flag (default true). When false (e.g. stale bounds after impulse/teleport),
+   * all `skip` certificates are invalidated and the pair fails closed to `sweptToi`.
+   */
+  readonly boundsValid?: boolean;
+  /** True if either body experienced a kinematic override or external impulse since the cached separation was computed. */
+  readonly hasExternalImpulseOrKinematicOverride?: boolean;
   /** True if either body is coupled to active joints/constraints that can redirect velocity mid-step. */
   readonly constraintCoupled: boolean;
 }
@@ -243,6 +257,41 @@ const writeDecision = (
   return out;
 };
 
+const areStrategyBoundsValid = (input: CollisionStrategyInput): boolean => {
+  if (input.boundsValid === false) {
+    return false;
+  }
+
+  if (
+    !Number.isFinite(input.dt) ||
+    input.dt < 0 ||
+    !Number.isFinite(input.relativeLinearTravel) ||
+    input.relativeLinearTravel < 0 ||
+    !Number.isFinite(input.angularTravelA) ||
+    input.angularTravelA < 0 ||
+    !Number.isFinite(input.angularTravelB) ||
+    input.angularTravelB < 0 ||
+    !Number.isFinite(input.motionUncertainty) ||
+    input.motionUncertainty < 0
+  ) {
+    return false;
+  }
+
+  if (input.integrationErrorBound !== undefined && (!Number.isFinite(input.integrationErrorBound) || input.integrationErrorBound < 0)) {
+    return false;
+  }
+
+  if (input.currentSeparation !== null && !Number.isFinite(input.currentSeparation)) {
+    return false;
+  }
+
+  if (input.cachedAxisClosingTravel !== undefined && !Number.isFinite(input.cachedAxisClosingTravel)) {
+    return false;
+  }
+
+  return true;
+};
+
 const tryCertifiedSkip = (
   input: CollisionStrategyInput,
   linTravel: number,
@@ -253,6 +302,11 @@ const tryCertifiedSkip = (
 ): CollisionStrategyDecision | null => {
   if (!input.sweptBoundsOverlap) {
     return writeDecision(out, CollisionStage.skip, 0, maxClosingTravel, StrategyReason.sweptBoundsDisjoint, true);
+  }
+
+  // External impulses or kinematic overrides invalidate stale cached separating-axis certificates.
+  if (input.hasExternalImpulseOrKinematicOverride === true) {
+    return null;
   }
 
   if (input.currentSeparation !== null && input.currentSeparation > 0) {
@@ -369,11 +423,15 @@ export const selectCollisionStrategy = (
   out: CollisionStrategyDecision,
   thresholds?: CollisionStrategyThresholds,
 ): CollisionStrategyDecision => {
+  if (!areStrategyBoundsValid(input)) {
+    return writeDecision(out, CollisionStage.sweptToi, 0, Infinity, StrategyReason.invalidMotionBounds, false);
+  }
+
   const { discreteRatio, speculativeRatio, maxSpecRotRatio, thinAspect, maxSpecMargin, stationaryEps } = resolveThresholds(thresholds);
 
-  const rotTravel = Math.max(0, input.angularTravelA) + Math.max(0, input.angularTravelB);
-  const uncertainty = Math.max(0, input.motionUncertainty);
-  const linTravel = Math.max(0, input.relativeLinearTravel);
+  const rotTravel = input.angularTravelA + input.angularTravelB;
+  const uncertainty = input.motionUncertainty + (input.integrationErrorBound ?? 0);
+  const linTravel = input.relativeLinearTravel;
   const maxClosingTravel = linTravel + rotTravel + uncertainty;
 
   const skipped = tryCertifiedSkip(input, linTravel, rotTravel, uncertainty, maxClosingTravel, out);
@@ -386,7 +444,7 @@ export const selectCollisionStrategy = (
     return writeDecision(out, CollisionStage.discrete, 0, maxClosingTravel, StrategyReason.initialOverlap, false);
   }
 
-  if (maxClosingTravel <= stationaryEps) {
+  if (maxClosingTravel <= stationaryEps && input.hasExternalImpulseOrKinematicOverride !== true) {
     return writeDecision(out, CollisionStage.discrete, 0, maxClosingTravel, StrategyReason.lowRiskDiscrete, false);
   }
 
@@ -409,6 +467,10 @@ export const selectCollisionStrategy = (
     maxSpecRotRatio,
   );
 
+  if (input.hasExternalImpulseOrKinematicOverride === true) {
+    riskReasons |= StrategyReason.kinematicOrImpulseChange;
+  }
+
   if (
     shouldEscalateToSweptToi(
       hasOpenSurface,
@@ -429,7 +491,7 @@ export const selectCollisionStrategy = (
   }
 
   if (travelRatio <= discreteRatio && !hasOpenSurface && uncertainty <= 0.05 * effectiveThickness) {
-    return writeDecision(out, CollisionStage.discrete, 0, maxClosingTravel, StrategyReason.lowRiskDiscrete, false);
+    return writeDecision(out, CollisionStage.discrete, 0, maxClosingTravel, riskReasons | StrategyReason.lowRiskDiscrete, false);
   }
 
   const margin = Math.min(maxSpecMargin, maxClosingTravel);

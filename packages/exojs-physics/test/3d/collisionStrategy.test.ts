@@ -158,6 +158,53 @@ describe('Automatic collision-strategy selection (discrete / speculative / swept
     expect(out.reasons & StrategyReason.initialOverlap).not.toBe(0);
   });
 
+  it('fails closed on invalid motion bounds, integration error margins, and post-impulse/kinematic overrides', () => {
+    const out = createStrategyDecision();
+
+    // Invalidated bounds MUST NEVER certify skip even if sweptBoundsOverlap was stale false!
+    selectCollisionStrategy({ ...baseInput(), sweptBoundsOverlap: false, boundsValid: false }, out);
+    expect(out.stage).toBe(CollisionStage.sweptToi);
+    expect(out.certifiedCollisionFree).toBe(false);
+    expect(out.reasons & StrategyReason.invalidMotionBounds).not.toBe(0);
+
+    // Non-finite or negative travel fails closed
+    selectCollisionStrategy({ ...baseInput(), sweptBoundsOverlap: false, relativeLinearTravel: Number.NaN }, out);
+    expect(out.stage).toBe(CollisionStage.sweptToi);
+    expect(out.certifiedCollisionFree).toBe(false);
+    expect(out.reasons & StrategyReason.invalidMotionBounds).not.toBe(0);
+
+    // Integration error bound invalidates a marginal cached-axis skip
+    selectCollisionStrategy(
+      {
+        ...baseInput(),
+        relativeLinearTravel: 0.05,
+        cachedAxisClosingTravel: 0.05,
+        currentSeparation: 0.1,
+        hasCachedSeparatingAxis: true,
+        integrationErrorBound: 0.08, // 0.05 + 0.08 = 0.13 >= 0.10 -> cannot skip!
+      },
+      out,
+    );
+    expect(out.stage).not.toBe(CollisionStage.skip);
+    expect(out.certifiedCollisionFree).toBe(false);
+
+    // External impulse or kinematic override invalidates cached separating-axis skip
+    selectCollisionStrategy(
+      {
+        ...baseInput(),
+        relativeLinearTravel: 0.05,
+        cachedAxisClosingTravel: 0.05,
+        currentSeparation: 0.5,
+        hasCachedSeparatingAxis: true,
+        hasExternalImpulseOrKinematicOverride: true,
+      },
+      out,
+    );
+    expect(out.stage).not.toBe(CollisionStage.skip);
+    expect(out.certifiedCollisionFree).toBe(false);
+    expect(out.reasons & StrategyReason.kinematicOrImpulseChange).not.toBe(0);
+  });
+
   it('computes conservative swept AABBs enclosing rotating offset compound colliders', () => {
     const cap = fillSupportCapsule(0.2, 0.8, createSupportShapeDesc());
     const min = { x: 0, y: 0, z: 0 };
