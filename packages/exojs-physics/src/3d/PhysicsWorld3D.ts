@@ -2,6 +2,7 @@ import type { Seconds, SystemContext } from '@codexo/exojs';
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
 import { watchClockReset } from '../TimeStepper';
+import { AdaptiveSolver } from './AdaptiveSolver';
 import type { Body } from './Body';
 import { bits, Child } from './Collider3D';
 import { Collision } from './Collision';
@@ -16,7 +17,7 @@ import { ContactScratch, Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
 import { ShapeCast, type ShapeHit3D } from './ShapeCast';
-import { dropJoint, prepareJoints, projectJoints, relax, releaseJoints, solve } from './SoftStep';
+import { dropJoint, prepareJoints, projectJoints, relax, releaseJoints } from './SoftStep';
 import { Tree } from './Tree';
 import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
 
@@ -62,6 +63,7 @@ export class PhysicsWorld3D {
   private _hybridHost?: HybridWorldHost;
   private _refresh: ContactRefresh | undefined = new ContactRefresh();
   private _recycling?: ContactRecycling;
+  private _adaptive: AdaptiveSolver | undefined = new AdaptiveSolver();
   private _thinDirty = true;
   private readonly _contactScratch = new ContactScratch();
   private _sweep?: ShapeCast;
@@ -1034,7 +1036,10 @@ export class PhysicsWorld3D {
     m.preparation += this._time() - time;
     time = this._time();
 
-    solve(this.iterations, joints, contacts);
+    if (this._adaptive) {
+      this._adaptive.solveSubstep(this.iterations, active, joints, contacts);
+    }
+
     m.solver += this._time() - time;
     time = this._time();
     this._integrateActive(h, last, joints);
