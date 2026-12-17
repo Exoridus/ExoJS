@@ -186,6 +186,32 @@ export class Equation {
     this.error = (split ? this.target : 0) - speed;
   }
 
+  public converged(a: Body, b: Body, rigid: boolean, tolerance: number): boolean {
+    this.measure(a, b, false);
+    const physical = this.error;
+
+    if (rigid) {
+      this.measure(a, b, true);
+
+      return Math.abs(physical) <= tolerance && Math.abs(this.error) <= tolerance;
+    }
+
+    // Only the outward residual is admissible at an active impulse bound.
+    const residual = this.target + physical - this.gamma * this._impulse;
+
+    if (!(residual <= tolerance || this._impulse >= this.high) || !(residual >= -tolerance || this._impulse <= this.low)) {
+      return false;
+    }
+
+    if (!this.bias && !this._split) {
+      return true;
+    }
+
+    const split = this.bias + physical - rowDot(this._jb, b.turn) + rowDot(this._ja, a.turn);
+
+    return (split <= tolerance || this._split >= this.high) && (split >= -tolerance || this._split <= this.low);
+  }
+
   public applyRigid(a: Body, b: Body, split: boolean): void {
     const delta = this.delta;
 

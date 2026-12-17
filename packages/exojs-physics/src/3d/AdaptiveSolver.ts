@@ -86,7 +86,7 @@ export class AdaptiveSolver {
       if (check) {
         this._measureMaxDeltaSq(active);
 
-        if (this._lastVelSq <= velTolSq && this._lastSplitSq <= SPLIT_TOL_SQ) {
+        if (this._converged(joints, contacts, velTolSq)) {
           early = true;
           break;
         }
@@ -104,6 +104,31 @@ export class AdaptiveSolver {
     }
 
     this._record(used, early, 0);
+  }
+
+  private _converged(joints: Joint[] | undefined, contacts: Pair[], velTolSq: number): boolean {
+    if (!(this._lastVelSq <= velTolSq && this._lastSplitSq <= SPLIT_TOL_SQ)) {
+      return false;
+    }
+
+    const tolerance = Math.sqrt(velTolSq);
+
+    // A later row can undo an earlier correction with zero net body change.
+    if (joints) {
+      for (const joint of joints) {
+        if (!joint.converged(tolerance)) {
+          return false;
+        }
+      }
+    }
+
+    for (const pair of contacts) {
+      if (!pair.converged(tolerance)) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   private _singlePass(joints: Joint[] | undefined, contacts: Pair[]): void {

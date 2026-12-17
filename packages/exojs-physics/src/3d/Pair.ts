@@ -257,7 +257,7 @@ export class Pair {
     tangent.copy(t).scale(this._t.impulse).add(u, this._u.impulse);
     scratch.inverseA.inverse(this.rotationA);
     scratch.inverseB.inverse(this.rotationB);
-    const reuse = h === this._previousStep;
+    const reuse = !this.impact && h === this._previousStep;
     const old = rowDot(n, this._next) > 0.98 ? this.count : 0;
     this._previousStep = h;
 
@@ -388,6 +388,58 @@ export class Pair {
       const k = spin.ia.inverseMass + spin.ib.inverseMass;
       spin.mass = k > 0 ? 1 / k : 0;
     }
+  }
+
+  public converged(tolerance: number): boolean {
+    const { a, b, n } = this;
+    let loaded = false;
+
+    for (let i = 0; i < this.count; i++) {
+      const c = this.points[i]!,
+        row = c.normal;
+      const separate = this._separate && c.bias >= 0;
+      const scale = separate || c.bounce ? 1 : c.scale;
+      const target = c.bounce || (separate ? 0 : c.bias);
+      // The soft fixed point is vn = target - (1/s - 1) lambda / mEff.
+      const error = target - c.normalSpeed(a, b, n) - ((1 / scale - 1) * row.impulse) / row.mass;
+
+      if (!(error <= tolerance && (row.impulse === 0 || error >= -tolerance))) {
+        return false;
+      }
+
+      if (separate) {
+        const speed = rowDot(b.push, n) - rowDot(a.push, n) + rowDot(b.turn, c.jb) - rowDot(a.turn, c.ja);
+        const split = c.bias - speed - ((1 / c.scale - 1) * c.split) / row.mass;
+
+        if (!(split <= tolerance && (c.split === 0 || split >= -tolerance))) {
+          return false;
+        }
+      }
+
+      loaded ||= row.impulse > 0;
+    }
+
+    if (!loaded || !this._friction) {
+      return true;
+    }
+
+    // Sticking is sufficient. Keep the full budget for sliding and spinning patches.
+    const vx =
+      rowDot(b.linearVelocity, this.t) -
+      rowDot(a.linearVelocity, this.t) +
+      rowDot(b.angularVelocity, this._tb) -
+      rowDot(a.angularVelocity, this._ta);
+    const vy =
+      rowDot(b.linearVelocity, this.u) -
+      rowDot(a.linearVelocity, this.u) +
+      rowDot(b.angularVelocity, this._ub) -
+      rowDot(a.angularVelocity, this._ua);
+
+    return (
+      Math.abs(vx) <= tolerance &&
+      Math.abs(vy) <= tolerance &&
+      (this.count < 2 || Math.abs(rowDot(b.angularVelocity, n) - rowDot(a.angularVelocity, n)) <= tolerance)
+    );
   }
 
   public relax(): void {

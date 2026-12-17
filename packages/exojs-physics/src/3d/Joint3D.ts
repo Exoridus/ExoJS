@@ -640,6 +640,27 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 
+  public converged(tolerance: number): boolean {
+    // The unilateral rows alone do not test finite tangential swing.
+    if (this._swingRemaining >= -1e-10) {
+      const relative = this._v.sub(this.b.angularVelocity, this.a.angularVelocity);
+      const axial = rowDot(relative, this._error);
+      const travelSq = this._previousStep ** 2 * (rowDot(relative, relative) - axial * axial);
+
+      if (travelSq > (Math.max(0, this._swingRemaining) + 1e-10) ** 2) {
+        return false;
+      }
+    }
+
+    for (let i = 0; i < this._count; i++) {
+      if (!this._rows[i]!.converged(this.a, this.b, i < this._bilateral, tolerance)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   public relax(): void {
     // The drift changes the energy metric. Projecting post-drift spin
     // through the old inverse inertia can accelerate a tilted hinge.
