@@ -82,22 +82,27 @@ class Equation {
     if (angular) {
       this._ja.copy(axis);
       this._jb.copy(axis);
-    } else {
-      this._ja.cross(ra, axis);
-      this._jb.cross(rb, axis);
     }
 
-    a.inverseRow(this._ia, this._ja);
-    b.inverseRow(this._ib, this._jb);
-    const mass = (angular ? 0 : a.invMass + b.invMass) + this._ia.inverseMass + this._ib.inverseMass;
-    this._mass = mass;
+    this.response(a, b, ra, rb);
     this.target = target;
     this.bias = 0;
     this._split = 0;
     this.low = -Infinity;
     this.high = Infinity;
     this.gamma = 0;
+  }
 
+  public response(a: Body, b: Body, ra: Vec, rb: Vec): void {
+    if (!this._angular) {
+      this._ja.cross(ra, this._axis);
+      this._jb.cross(rb, this._axis);
+    }
+
+    a.inverseRow(this._ia, this._ja);
+    b.inverseRow(this._ib, this._jb);
+    const mass = (this._angular ? 0 : a.invMass + b.invMass) + this._ia.inverseMass + this._ib.inverseMass;
+    this._mass = mass;
     const inv = mass > 0 ? 1 / mass : 0;
 
     if (inv > 0 && Number.isFinite(inv)) {
@@ -502,6 +507,17 @@ export class Joint implements PhysicsJoint3D {
     if (this._max < this._min) {
       throw new RangeError('Inverted joint interval.');
     }
+  }
+
+  public fixedSpin(body: Body): boolean {
+    if (this.type !== 'hinge' || this.other(body).type !== 'static') {
+      return false;
+    }
+
+    const w = body.angularVelocity;
+    const transverse = this._v.cross(w, this._axis);
+
+    return dot(transverse, transverse) <= 1e-24 * dot(w, w);
   }
 
   public supports(gravity: Vec, scale: number): boolean {
@@ -950,7 +966,7 @@ export class Joint implements PhysicsJoint3D {
   }
 
   public solve(): void {
-    this.relax();
+    this._rigid(false);
 
     for (let i = this._bilateral; i < this._count; i++) {
       this._rows[i]!.solve(this.a, this.b);
@@ -966,6 +982,14 @@ export class Joint implements PhysicsJoint3D {
   }
 
   public relax(): void {
+    // The drift changes the energy metric. Projecting post-drift spin
+    // through the old inverse inertia can accelerate a tilted hinge.
+    for (let i = 0; i < this._bilateral; i++) {
+      this._rows[i]!.response(this.a, this.b, this._ra, this._rb);
+    }
+
+    this._first?.prepare();
+    this._second?.prepare();
     this._rigid(false);
   }
 

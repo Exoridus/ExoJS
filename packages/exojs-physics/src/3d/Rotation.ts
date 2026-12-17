@@ -27,7 +27,23 @@ const compose = (q: Rot, delta: Rot): void => {
   q.set(q.x * scale, q.y * scale, q.z * scale, q.w * scale);
 };
 
+// A stationary hinge supplies the gyroscopic reaction continuously.
+// Free precession followed by projection would dissipate axial motion.
+const fixedSpin = (body: Body): boolean => {
+  if (body.rotatingInertia && body.joints?.size === 1) {
+    return body.joints.values().next().value!.fixedSpin(body);
+  }
+
+  return false;
+};
+
 export const drift = (body: Body, h: number, delta: Rot, axis: Vec, momentum: Vec): void => {
+  if (fixedSpin(body)) {
+    body.rotation.integrate(body.angularVelocity, h);
+
+    return;
+  }
+
   advance(body, body.compound?.axes ?? body.axes, body.rotation, body.angularVelocity, h, delta, axis, momentum);
 };
 
@@ -123,7 +139,7 @@ export class FrozenRotation {
 
     this._h = h;
     const frame = this._frame;
-    frame.inertiaClass = b.inertiaClass;
+    frame.inertiaClass = fixedSpin(b) ? 'locked' : b.inertiaClass;
     frame.inertia.copy(b.inertia);
     frame.inverseMoments.copy(b.inverseMoments);
     const axes = b.compound?.axes ?? b.axes;

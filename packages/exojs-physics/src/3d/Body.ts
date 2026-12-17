@@ -366,6 +366,10 @@ export class Body extends Hull implements PhysicsBody3D {
     }
   }
 
+  public get rotatingInertia(): boolean {
+    return this.inertiaClass !== 'locked' && this.inertiaClass !== 'isotropic';
+  }
+
   public inverse(out: Vec, v: V): Vec {
     if (!this.invMass) {
       return out.copy(zero);

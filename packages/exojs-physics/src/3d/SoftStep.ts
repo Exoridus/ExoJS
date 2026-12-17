@@ -60,7 +60,7 @@ export const relax = (joints: Joint[] | undefined, contacts: Pair[]): void => {
     // Restituting impulses act at the impact pose. Replaying a frozen
     // lever arm after tangential travel changes orbital momentum.
     if (!p.impact) {
-      p.solve(false);
+      p.relax();
     }
   }
 

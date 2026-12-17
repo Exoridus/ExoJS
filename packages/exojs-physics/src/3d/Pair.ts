@@ -302,7 +302,7 @@ export class Pair {
   }
 
   private _frictionRows(reuse: boolean, tangent: Vec, axis: Vec): void {
-    const { a, b, n, t, u, _r: r, _s: s } = this;
+    const { n, t, u, _r: r, _s: s } = this;
     const tx = this._t,
       ty = this._u,
       spin = this._spin;
@@ -319,6 +319,24 @@ export class Pair {
 
     r.scale(1 / this.count);
     s.scale(1 / this.count);
+    this._frictionResponse();
+
+    if (this.count > 1) {
+      for (let i = 0; i < this.count; i++) {
+        const c = this.points[i]!;
+        axis.sub(c.r, r);
+        c.radius = Math.sqrt(Math.max(0, rowDot(axis, axis) - rowDot(axis, n) ** 2));
+      }
+    } else {
+      this.points[0]!.radius = 0;
+    }
+  }
+
+  private _frictionResponse(): void {
+    const { a, b, n, t, u, _r: r, _s: s } = this;
+    const tx = this._t,
+      ty = this._u,
+      spin = this._spin;
     tx.prepare(a, b, r, s, t, this._ta, this._tb);
     ty.prepare(a, b, r, s, u, this._ua, this._ub);
     const off = rowDot(this._ta, ty.ia) + rowDot(this._tb, ty.ib);
@@ -344,15 +362,26 @@ export class Pair {
       b.inverseRow(spin.ib, n);
       const k = spin.ia.inverseMass + spin.ib.inverseMass;
       spin.mass = k > 0 ? 1 / k : 0;
+    }
+  }
 
+  public relax(): void {
+    // Freeze the contact Jacobian for this sweep. Rotating a rolling
+    // sphere's material witness would introduce a fictitious slip.
+    const { a, b, n } = this;
+
+    if (a.rotatingInertia || b.rotatingInertia) {
       for (let i = 0; i < this.count; i++) {
         const c = this.points[i]!;
-        axis.sub(c.r, r);
-        c.radius = Math.sqrt(Math.max(0, rowDot(axis, axis) - rowDot(axis, n) ** 2));
+        c.normal.prepare(a, b, c.r, c.s, n, c.ja, c.jb);
       }
-    } else {
-      this.points[0]!.radius = 0;
+
+      if (this._friction && this.count) {
+        this._frictionResponse();
+      }
     }
+
+    this.solve(false);
   }
 
   public warm(): void {

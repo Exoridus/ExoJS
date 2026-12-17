@@ -182,3 +182,24 @@ it('retains the impulse from a kinematic target through the final relaxation', (
   expect(pusher.linearVelocity.x).toBe(0);
   expect(b.linearVelocity.x).toBeCloseTo(1, 12);
 });
+
+it('preserves fixed-axis spin for a tilted needle', () => {
+  for (const tilt of [0, 1.3, 1.57]) {
+    const world = new PhysicsWorld3D({ gravity: v() });
+    const a = world.add(new Body({ type: 'static', shape: sphere() }));
+    const b = new Body({ shape: capsule(0.001, 1), rotation: turnZ(0.3), angularVelocity: v(2, 5, 1), mass: 1 });
+    world.add(b);
+    world.addJoint(new RevoluteJoint3D({ a, b, axis: v(0, Math.sin(tilt), Math.cos(tilt)) }));
+    world.step(1 / 60);
+    const initial = dot(momentum(b), b.angularVelocity);
+    let peak = initial;
+
+    for (let i = 0; i < 180; i++) {
+      world.step(1 / 60);
+      peak = Math.max(peak, dot(momentum(b), b.angularVelocity));
+    }
+
+    expect(peak).toBeLessThanOrEqual(initial * (1 + 1e-8));
+    expect(dot(momentum(b), b.angularVelocity)).toBeCloseTo(initial, 8);
+  }
+});
