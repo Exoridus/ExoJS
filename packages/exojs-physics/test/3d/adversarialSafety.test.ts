@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createHeightfield3D, createTriangleMesh3D, PhysicsBody3D, PhysicsWorld3D, SphericalJoint3D } from '../../src/3d';
 import { Body } from '../../src/3d/Body';
-import type { HybridCcd, HybridWorldHost } from '../../src/3d/HybridCcd';
+import { HybridCcd, type HybridWorldHost } from '../../src/3d/HybridCcd';
+import { SweptGroupPartition } from '../../src/3d/HybridCcdGroups';
 import { Vec } from '../../src/3d/math';
 import { FrozenBodyMotion } from '../../src/3d/Rotation';
 import { box, sphere, turnZ, v } from './fixtures';
@@ -319,7 +320,22 @@ describe('extended adversarial safety coverage (IV finalization)', () => {
     expect(ball.linearVelocity.x).toBeLessThan(0);
   });
 
-  it('isolates an independent fast projectile from distant active bodies and dynamically merges cross-group ricochets', () => {
+  it.each(['static', 'dynamic', 'kinematic'] as const)('clips a short compound correction at a %s obstacle', type => {
+    const w = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
+    const body = new Body({ shape: sphere(0.5), position: v(-1.0001) });
+    body.addCollider({ shape: sphere(0.5), offset: v(0, 2) });
+    w.add(body);
+    w.add(new Body({ shape: box(), position: v(0, 2), type }));
+    w.step(dt);
+    const { _hybridCcd, _hybridHost } = internals(w);
+    _hybridCcd.applyGuardedDisplacement(_hybridHost, body, 0.001, 0, 0);
+    expect(body.position.x).toBeGreaterThan(-1.0001);
+    expect(body.position.x).toBeLessThanOrEqual(-1);
+    expect(body.linearVelocity.x).toBe(0);
+    expect(_hybridCcd.diagnostics.guardedProjections).toBe(1);
+  });
+
+  it.each([false, true])('resolves a distant projectile and cross-group ricochet with experimental isolation %s', experimental => {
     // 1. Isolation: 1 fast bullet at x = 100 alongside 40 active tumbling boxes near x = 0.
     const w = new PhysicsWorld3D({ gravity: v(), substeps: 1, restitutionThreshold: 0 });
 
@@ -344,6 +360,10 @@ describe('extended adversarial safety coverage (IV finalization)', () => {
       }),
     );
 
+    if (experimental) {
+      internals(w)._hybridCcd = new HybridCcd(new SweptGroupPartition());
+    }
+
     w.step(dt);
 
     const d = internals(w)._hybridCcd.diagnostics;
@@ -351,8 +371,12 @@ describe('extended adversarial safety coverage (IV finalization)', () => {
     expect(bullet.linearVelocity.x).toBeCloseTo(-150, 6);
     expect(d.verifiedImpacts).toBe(1);
     expect(d.heldStalls).toBe(0);
-    // Must NOT freeze all 40 distant unrelated boxes.
-    expect(d.frozenTrajectories).toBeLessThanOrEqual(4);
+
+    if (experimental) {
+      expect(d.frozenTrajectories).toBeLessThanOrEqual(4);
+    } else {
+      expect(d.frozenTrajectories).toBeGreaterThanOrEqual(41);
+    }
 
     // 2. Dynamic cross-group merge: bullet at x = 0.5 flying +X into wall at x = 1.0 ricochets -X
     // into an initially deferred active target at x = -0.35 (disjoint from bullet's initial +X swept AABB).
@@ -383,6 +407,10 @@ describe('extended adversarial safety coverage (IV finalization)', () => {
         friction: 0,
       }),
     );
+
+    if (experimental) {
+      internals(w2)._hybridCcd = new HybridCcd(new SweptGroupPartition());
+    }
 
     w2.step(dt);
 

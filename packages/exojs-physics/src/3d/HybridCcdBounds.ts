@@ -202,38 +202,24 @@ export const applyGuardedDisplacement = (
   dz: number,
   diag: HybridCcdDiagnostics,
 ): void => {
-  const d2 = dx * dx + dy * dy + dz * dz;
-
-  if (d2 === 0) {
+  if (dx === 0 && dy === 0 && dz === 0) {
     return;
   }
 
+  // Even a submillimeter correction can penetrate a touching obstacle.
+  scratch.displacement.set(dx, dy, dz);
+  const left = b.compound?.children;
+  let bestFrac = 1;
+
+  for (let ci = -1; ci < (left?.length ?? 0) && bestFrac > 0; ci++) {
+    bestFrac = Math.min(bestFrac, sweepCorrection(host, scratch, b, ci < 0 ? b : left![ci]!));
+  }
+
   let frac = 1;
-  // A translation below 0.5% of the thinnest solid in a surface-free world cannot tunnel through any collider
-  // (200x thickness safety factor) and avoids running GJK sweeps on sub-millimeter joint sagitta adjustments.
-  const worldSafe = host.hasSurface ? 0 : 0.005 * Math.min(b.minBodyThickness, host.minSolidThickness);
 
-  if (d2 >= worldSafe * worldSafe) {
-    scratch.displacement.set(dx, dy, dz);
-    const left = b.compound?.children;
-    let bestFrac = 1;
-
-    for (let ci = -1; ci < (left?.length ?? 0); ci++) {
-      const next = sweepCorrection(host, scratch, b, ci < 0 ? b : left![ci]!);
-
-      if (next < bestFrac) {
-        bestFrac = next;
-
-        if (bestFrac === 0) {
-          break;
-        }
-      }
-    }
-
-    if (bestFrac < 1) {
-      frac = Math.max(0, bestFrac - 1e-4);
-      diag.guardedProjections++;
-    }
+  if (bestFrac < 1) {
+    frac = Math.max(0, bestFrac - 1e-4);
+    diag.guardedProjections++;
   }
 
   b.position.x += dx * frac;

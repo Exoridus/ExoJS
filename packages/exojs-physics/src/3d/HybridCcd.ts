@@ -38,7 +38,7 @@ import {
   len3,
   pairKey,
   type PendingImpact,
-  SweptGroupPartition,
+  type SweptGroupPartition,
   triPairKey,
 } from './HybridCcdGroups';
 import type { Joint } from './Joint3D';
@@ -77,7 +77,7 @@ export class HybridCcd {
   public readonly diagnostics: HybridCcdDiagnostics = createHybridDiagnostics();
   private readonly _admission = new FrozenRotation();
   private readonly _localScratch = createLocalSweepScratch();
-  private readonly _groups = new SweptGroupPartition();
+  private readonly _groups: SweptGroupPartition | undefined;
   private readonly _groupBodies: Body[] = [];
   private readonly _pulledBodies: Body[] = [];
   private readonly _pool: SweptBodyEntry[] = [];
@@ -153,6 +153,12 @@ export class HybridCcd {
     boundsValid: true,
   };
   private readonly _best: PendingImpact = createPendingImpact();
+
+  // Only experiments supply a partition. Deferred enrollment needs a shared
+  // frozen trajectory and a complete joint closure before it can own time.
+  public constructor(groups?: SweptGroupPartition) {
+    this._groups = groups;
+  }
 
   public resetDiagnostics(): void {
     resetHybridDiagnostics(this.diagnostics);
@@ -252,10 +258,10 @@ export class HybridCcd {
     entries: SweptBodyEntry[],
     h: number,
     initialCount: number,
-    isolated: boolean,
+    groups: SweptGroupPartition | undefined,
   ): void {
-    if (isolated) {
-      this._groups.build(host, active, h, this._admission, this._localScratch, b => this.advanceSphere(host, b, h), this._groupBodies);
+    if (groups) {
+      groups.build(host, active, h, this._admission, this._localScratch, b => this.advanceSphere(host, b, h), this._groupBodies);
 
       for (let i = 0; i < this._groupBodies.length; i++) {
         this._enrollBody(entries, this._groupBodies[i]!, false);
@@ -263,8 +269,6 @@ export class HybridCcd {
 
       return;
     }
-
-    this._groups.deferredCount = 0;
 
     for (let i = 0; i < initialCount; i++) {
       const b = active[i]!;
@@ -283,8 +287,8 @@ export class HybridCcd {
     entries.length = 0;
     this._activeMap.clear();
     const initialCount = active.length;
-    const isolated = initialCount > GROUP_ISOLATION_THRESHOLD;
-    this._enrollInitialEntries(host, active, entries, h, initialCount, isolated);
+    const groups = initialCount > GROUP_ISOLATION_THRESHOLD ? this._groups : undefined;
+    this._enrollInitialEntries(host, active, entries, h, initialCount, groups);
 
     let remaining = h;
     let elapsed = 0;
@@ -295,7 +299,7 @@ export class HybridCcd {
       prefixes = 0;
 
     while (impacts < MAX_TOI_EVENTS && prefixes < MAX_TOI_EVENTS && remaining > 0) {
-      if (this._freezeAndBoundEntries(host, active, entries, remaining, elapsed, initialCount) === 0) {
+      if (this._freezeAndBoundEntries(host, active, entries, remaining, elapsed, initialCount, groups) === 0) {
         this._commitAll(entries, remaining);
         remaining = 0;
         break;
@@ -337,8 +341,8 @@ export class HybridCcd {
     entries.length = 0;
     this._activeMap.clear();
 
-    if (isolated && this._groups.deferredCount > 0) {
-      const states = this._groups.states;
+    if (groups && groups.deferredCount > 0) {
+      const states = groups.states;
 
       for (let i = 0; i < initialCount; i++) {
         if (states[i] === 0) {
@@ -366,6 +370,7 @@ export class HybridCcd {
     remaining: number,
     elapsed: number,
     initialCount: number,
+    groups: SweptGroupPartition | undefined,
   ): number {
     let escalatedCount = 0;
     const pulled = this._pulledBodies;
@@ -383,9 +388,9 @@ export class HybridCcd {
         escalatedCount++;
       }
 
-      if (this._groups.deferredCount > 0) {
+      if (groups && groups.deferredCount > 0) {
         pulled.length = 0;
-        this._groups.pullOverlappingDeferred(active, initialCount, e.bounds, pulled);
+        groups.pullOverlappingDeferred(active, initialCount, e.bounds, pulled);
 
         for (let k = 0; k < pulled.length; k++) {
           const other = pulled[k]!;
