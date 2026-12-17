@@ -5,7 +5,7 @@ import { watchClockReset } from '../TimeStepper';
 import type { Body } from './Body';
 import { bits, Child } from './Collider3D';
 import { Collision } from './Collision';
-import type { ContactRefresh } from './ContactRefresh';
+import { ContactRefresh } from './ContactRefresh';
 import { ConvexPairCacheStore, isConvexSatPair } from './ConvexCache';
 import { type Aabb3D, Hull, overlaps } from './geometry';
 import { HybridCcd, type HybridWorldHost, updateWorldConditioning } from './HybridCcd';
@@ -59,7 +59,7 @@ export class PhysicsWorld3D {
   private _convexCache?: ConvexPairCacheStore;
   private _hybridCcd?: HybridCcd;
   private _hybridHost?: HybridWorldHost;
-  private _refresh?: ContactRefresh;
+  private _refresh: ContactRefresh | undefined = new ContactRefresh();
   private _thinDirty = true;
   private readonly _contactScratch = new ContactScratch();
   private _sweep?: ShapeCast;
@@ -319,11 +319,7 @@ export class PhysicsWorld3D {
       this._outerStamp++;
 
       for (let i = 0; i < this.substeps; i++) {
-        if (this._refresh) {
-          this._refresh.first = i === 0;
-          this._refresh.interval = h;
-        }
-
+        this._refresh?.beginSubstep(i === 0, h);
         this._tick(h, i === this.substeps - 1);
       }
 
@@ -359,6 +355,7 @@ export class PhysicsWorld3D {
     this._fixed.clear();
     this._convexCache?.clear();
     this._hybridCcd?.clear();
+    this._refresh?.clear();
     this._changed.length = this._hits.length = this._constraints.length = this._queue.length = 0;
   }
 
@@ -863,14 +860,14 @@ export class PhysicsWorld3D {
   }
 
   private _contact(a: Body, b: Body, x: Body | Child, y: Body | Child): void {
-    if (this._refresh?.reuse(a, b, this._stamp, this._contactScratch, this._constraints) === true) {
+    if (this._refresh?.reuse(a, b, x, y, this._stamp, this._contactScratch, this._constraints) === true) {
       return;
     }
 
     const cache = isConvexSatPair(x, y) ? (this._convexCache ??= new ConvexPairCacheStore()).acquire(x, y, this._outerStamp) : undefined;
 
     if (!this._collision.test(x, y, cache)) {
-      this._refresh?.predict(a, b, this._constraints);
+      this._refresh?.predict(a, b, x, y, this._constraints);
 
       return;
     }

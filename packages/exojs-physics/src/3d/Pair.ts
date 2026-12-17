@@ -122,18 +122,33 @@ export class Pair {
   public patches?: Pair[];
   public patchCount = 0;
   public readonly sensor;
-  private readonly _friction;
-  private readonly _restitution;
+  private _friction: number;
+  private _restitution: number;
 
   public constructor(
-    public readonly a: Body,
-    public readonly b: Body,
-    public readonly x: Body | Child = a,
-    public readonly y: Body | Child = b,
+    public a: Body,
+    public b: Body,
+    public x: Body | Child = a,
+    public y: Body | Child = b,
   ) {
     this.sensor = x.sensor || y.sensor;
     this._friction = Math.sqrt(a.friction * b.friction);
     this._restitution = Math.max(a.restitution, b.restitution);
+  }
+
+  /** Rebind a pooled transient speculative constraint with zero friction, restitution, or warm-start state. */
+  public rebindSpeculative(a: Body, b: Body, x: Body | Child, y: Body | Child): void {
+    this.a = a;
+    this.b = b;
+    this.x = x;
+    this.y = y;
+    this._friction = 0;
+    this._restitution = 0;
+    this.count = 0;
+    this.impact = false;
+    this._t.impulse = 0;
+    this._u.impulse = 0;
+    this._spin.impulse = 0;
   }
 
   private readonly _next = new Vec();
