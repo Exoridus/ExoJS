@@ -565,8 +565,8 @@ const runStandardGjk = (
     const nvSq = nvx * nvx + nvy * nvy + nvz * nvz;
 
     if (nvSq >= vSq - 1e-15 * vSq) {
-      // Numerical precision floor reached: accept if dual gap is tight, otherwise mark degenerate.
-      if (dualGap <= 1e-6 * (vSq + scale * scale * 1e-12)) {
+      // Numerical precision floor reached: accept if dual gap is within scale-aware tolerance, otherwise mark degenerate.
+      if (dualGap <= 1e-6 * vSq + 1e-12 * scale * scale) {
         return reconstructCoreWitnesses(pA, a.radius, b.radius, null, scratch);
       }
 
@@ -728,7 +728,7 @@ const runAcceleratedGjk = (
       vSq = nvSq;
       momentumStep = 0;
       si[12] = si[12]! + 1;
-    } else if (dualGap <= 1e-6 * (vSq + scale * scale * 1e-12)) {
+    } else if (dualGap <= 1e-6 * vSq + 1e-12 * scale * scale) {
       return reconstructCoreWitnesses(pA, a.radius, b.radius, null, scratch);
     } else {
       return reconstructCoreWitnesses(pA, a.radius, b.radius, DistanceStatus.degenerate, scratch);
