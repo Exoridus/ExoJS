@@ -613,6 +613,7 @@ export class PhysicsWorld3D {
     }
 
     if (kind === 'enable') {
+      b.invalidateMotion();
       b.active = true;
       b.snapshot();
       this._insert(b);
@@ -679,6 +680,7 @@ export class PhysicsWorld3D {
   }
 
   private _retire(b: Body, remove: boolean): void {
+    b.invalidateMotion();
     this._thinDirty = true;
     this._convexCache?.invalidateBody(b);
 
@@ -1073,7 +1075,7 @@ export class PhysicsWorld3D {
       contactScratch: this._contactScratch,
       restitutionThreshold: this._threshold,
       hasThinOrSurface: false,
-      minDynamicThickness: Infinity,
+      minSolidThickness: Infinity,
       eligible: (a, b, x, y) => this._eligible(a, b, x, y),
       link: (a, b, x, y) => this._link(a, b, x, y),
       wake: b => this._wake(b),
@@ -1086,7 +1088,7 @@ export class PhysicsWorld3D {
 
     const ccd = (this._hybridCcd ??= new HybridCcd());
 
-    if (!ccd.tryIntegrateSubstep(host, active, h, last)) {
+    if (!ccd.tryIntegrateSubstep(host, active, h)) {
       for (let i = 0; i < active.length; i++) {
         const b = active[i]!;
 
@@ -1098,10 +1100,13 @@ export class PhysicsWorld3D {
       }
     }
 
-    projectJoints(joints, h, host.hasThinOrSurface ? (b, dx, dy, dz) => ccd.applyGuardedDisplacement(host, b, dx, dy, dz) : undefined);
-
+    // All proxies must reflect drift before the first sequential correction.
     for (let i = 0; i < active.length; i++) {
       this._dynamic.move(active[i]!);
+    }
+
+    if (joints && joints.length > 0) {
+      projectJoints(joints, h, (b, dx, dy, dz) => ccd.applyGuardedDisplacement(host, b, dx, dy, dz));
     }
   }
 

@@ -1,7 +1,5 @@
 import type { Body } from './Body';
 import { Child } from './Collider3D';
-import { computeConvexDistance } from './ConvexDistance';
-import { ConvexDistanceScratch, createSupportShapeDesc, DistanceAlgorithm, DistanceStatus, fillSupportFromHull } from './ConvexSupport';
 import type { Aabb3D } from './geometry';
 import { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
@@ -16,6 +14,17 @@ const MAX_TANGENTIAL_DRIFT = 0.004;
 const MAX_NORMAL_DRIFT = 0.002;
 const MAX_DEPTH_JUMP = 0.002;
 const MAX_REUSE_DEPTH = 0.005;
+
+// Preserve a positive gap when rounding a speculative velocity cap.
+const clearance = (a: Body, b: Body): number => {
+  const x = a.centerOfMass,
+    y = b.centerOfMass;
+
+  return Math.max(
+    1e-11,
+    16 * Number.EPSILON * Math.max(Math.abs(x.x), Math.abs(x.y), Math.abs(x.z), Math.abs(y.x), Math.abs(y.y), Math.abs(y.z)),
+  );
+};
 
 export interface ContactRefreshDiagnostics {
   intraStepReuses: number;
@@ -82,9 +91,6 @@ export class ContactRefresh {
   private readonly _relPosB = new Vec();
   private readonly _specPool: Pair[] = [];
   private _specUsed = 0;
-  private _dist?: ConvexDistanceScratch;
-  private _shapeA?: ReturnType<typeof createSupportShapeDesc>;
-  private _shapeB?: ReturnType<typeof createSupportShapeDesc>;
 
   public resetDiagnostics(): void {
     const d = this.diagnostics;
@@ -286,14 +292,25 @@ export class ContactRefresh {
       return;
     }
 
-    // Fast analytical path for sphere-vs-sphere against static (also covers exact ContactRefresh test contract).
-    if (x === a && y === b && a.shape.type === 'sphere' && b.shape.type === 'sphere' && (!a.invMass || !b.invMass)) {
+    if (a.compound || b.compound || (a.type !== 'static' && b.type !== 'static')) {
+      return;
+    }
+
+    this._predictTranslation(a, b, contacts);
+  }
+
+  private _predictTranslation(a: Body, b: Body, contacts: Pair[]): void {
+    if (a.shape.type === 'sphere' && b.shape.type === 'sphere') {
       this._predictStaticSphere(a, b, contacts);
 
       return;
     }
 
-    this._predictGeneralConvex(a, b, x, y, contacts);
+    // A single axial row is valid only when the contact patch can
+    // support the resultant. Leave other impacts to the swept manifold.
+    if (a.box && b.box) {
+      this._predictBoxFace(a, b, contacts);
+    }
   }
 
   private _predictStaticSphere(a: Body, b: Body, contacts: Pair[]): void {
@@ -302,121 +319,103 @@ export class ContactRefresh {
     const length = Math.sqrt(dot(n, n));
     const gap = length - a.radius - b.radius;
 
-    if (gap <= 0 || length <= 1e-12) {
+    if (gap <= 10 * clearance(a, b) || length <= 1e-12) {
       return;
     }
 
     n.scale(1 / length);
 
-    if ((dot(a.linearVelocity, n) - dot(b.linearVelocity, n)) * this.interval < gap) {
+    const velocity = a.invMass ? a.linearVelocity : b.linearVelocity;
+    const transverse = this._relPosB.cross(velocity, n);
+
+    if (
+      dot(transverse, transverse) > 1e-24 * dot(velocity, velocity) ||
+      (dot(a.linearVelocity, n) - dot(b.linearVelocity, n)) * this.interval <= gap
+    ) {
       return;
     }
 
     m.count = 0;
-    m.point(-gap)
+    m.point(-gap + clearance(a, b))
       .copy(a.centerOfMass)
       .add(n, a.radius + gap * 0.5);
     this._emitSpeculative(a, b, a, b, m, contacts);
   }
 
-  private _predictGeneralConvex(a: Body, b: Body, x: Body | Child, y: Body | Child, contacts: Pair[]): void {
+  private _predictBoxFace(a: Body, b: Body, contacts: Pair[]): void {
+    const mover = a.invMass ? a : b;
+    const wall = mover === a ? b : a;
     const h = this.interval;
-    const rvx = a.linearVelocity.x - b.linearVelocity.x;
-    const rvy = a.linearVelocity.y - b.linearVelocity.y;
-    const rvz = a.linearVelocity.z - b.linearVelocity.z;
-    const linTravel = Math.hypot(rvx, rvy, rvz) * h;
-    const minT = Math.max(Math.min(x.minThickness, y.minThickness), 1e-4);
+    const velocity = mover.linearVelocity;
 
-    // Only emit 1-point GJK speculative contacts for fast approach where discrete steps risk overshoot;
-    // slow flat-face landings use full multi-point clipped SAT manifolds without corner-torque bias.
-    if (linTravel <= Math.max(5e-3, 0.05 * minT)) {
-      return;
-    }
-
-    // Leave fast rotation-dominated pairs to HybridCcd swept TOI (a single plane cannot bound curved sweep).
-    const rotA = x.reach * Math.hypot(a.angularVelocity.x, a.angularVelocity.y, a.angularVelocity.z) * h;
-    const rotB = y.reach * Math.hypot(b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z) * h;
-
-    if (rotA + rotB > 0.1 * minT) {
-      return;
-    }
-
-    // Quick separating-center rejection before invoking GJK distance.
-    const cx = y.colliderPosition.x - x.colliderPosition.x;
-    const cy = y.colliderPosition.y - x.colliderPosition.y;
-    const cz = y.colliderPosition.z - x.colliderPosition.z;
-
-    if (rvx * cx + rvy * cy + rvz * cz <= 0) {
+    if (
+      dot(mover.angularVelocity, mover.angularVelocity) ||
+      (mover.joints?.length ?? 0) > 0 ||
+      dot(velocity, velocity) * h * h <= Math.max(5e-3, 0.05 * Math.min(a.minThickness, b.minThickness)) ** 2
+    ) {
       return;
     }
 
     this.diagnostics.speculativeQueries++;
-    const dist = (this._dist ??= new ConvexDistanceScratch());
-    const shapeA = fillSupportFromHull(x, (this._shapeA ??= createSupportShapeDesc()));
-    const shapeB = fillSupportFromHull(y, (this._shapeB ??= createSupportShapeDesc()));
-    const relB = this._relPosB.sub(y.colliderPosition, x.colliderPosition);
-
-    const status = computeConvexDistance(shapeA, ZERO_VEC, x.colliderRotation, shapeB, relB, y.colliderRotation, dist, {
-      algorithm: DistanceAlgorithm.auto,
-    });
-
-    if (status !== DistanceStatus.separated || dist.distance <= 0) {
-      return;
-    }
-
-    const gap = dist.distance;
-    const nx = dist.normalWorldX;
-    const ny = dist.normalWorldY;
-    const nz = dist.normalWorldZ;
-    const ox = x.colliderPosition.x;
-    const oy = x.colliderPosition.y;
-    const oz = x.colliderPosition.z;
-    const wx = ox + 0.5 * (dist.witnessAx + dist.witnessBx);
-    const wy = oy + 0.5 * (dist.witnessAy + dist.witnessBy);
-    const wz = oz + 0.5 * (dist.witnessAz + dist.witnessBz);
-
-    const rax = wx - a.centerOfMass.x,
-      ray = wy - a.centerOfMass.y,
-      raz = wz - a.centerOfMass.z;
-    const rbx = wx - b.centerOfMass.x,
-      rby = wy - b.centerOfMass.y,
-      rbz = wz - b.centerOfMass.z;
-    const vAx = a.linearVelocity.x + (a.angularVelocity.y * raz - a.angularVelocity.z * ray);
-    const vAy = a.linearVelocity.y + (a.angularVelocity.z * rax - a.angularVelocity.x * raz);
-    const vAz = a.linearVelocity.z + (a.angularVelocity.x * ray - a.angularVelocity.y * rax);
-    const vBx = b.linearVelocity.x + (b.angularVelocity.y * rbz - b.angularVelocity.z * rby);
-    const vBy = b.linearVelocity.y + (b.angularVelocity.z * rbx - b.angularVelocity.x * rbz);
-    const vBz = b.linearVelocity.z + (b.angularVelocity.x * rby - b.angularVelocity.y * rbx);
-    const closing = (vAx - vBx) * nx + (vAy - vBy) * ny + (vAz - vBz) * nz;
-
-    if (closing * h < gap) {
-      return;
-    }
-
+    const offset = this._delta.sub(mover.centerOfMass, wall.colliderPosition);
     const m = this._m;
-    m.count = 0;
-    m.normal.set(nx, ny, nz);
-    // Avoid injecting arbitrary GJK-corner torque on purely translating flat-face approaches against static walls.
-    let px = wx,
-      py = wy,
-      pz = wz;
 
-    if (rotA === 0 && rotB === 0) {
-      if (a.invMass && !b.invMass) {
-        const proj = (wx - a.centerOfMass.x) * nx + (wy - a.centerOfMass.y) * ny + (wz - a.centerOfMass.z) * nz;
-        px = a.centerOfMass.x + proj * nx;
-        py = a.centerOfMass.y + proj * ny;
-        pz = a.centerOfMass.z + proj * nz;
-      } else if (b.invMass && !a.invMass) {
-        const proj = (wx - b.centerOfMass.x) * nx + (wy - b.centerOfMass.y) * ny + (wz - b.centerOfMass.z) * nz;
-        px = b.centerOfMass.x + proj * nx;
-        py = b.centerOfMass.y + proj * ny;
-        pz = b.centerOfMass.z + proj * nz;
+    for (let i = 0; i < 3; i++) {
+      const n = wall.axes[i]!;
+      const position = dot(n, offset);
+      const sign = position < 0 ? -1 : 1;
+      const speed = -sign * dot(n, velocity);
+
+      if (speed <= 0) {
+        continue;
+      }
+
+      for (let j = 0; j < 3; j++) {
+        const axis = mover.axes[j]!;
+        const cross = this._relPosB.cross(n, axis);
+
+        if (dot(cross, cross) > 1e-24) {
+          continue;
+        }
+
+        const radius = mover.extent[j]!;
+        const gap = Math.abs(position) - wall.extent[i]! - radius;
+
+        if (gap <= 10 * clearance(a, b) || speed * h <= gap) {
+          continue;
+        }
+
+        // The entire translated face must fit both tangent slabs over
+        // the interval. Convexity makes checking its endpoints sufficient.
+        for (let k = 0; k < 3; k++) {
+          if (k === i) {
+            continue;
+          }
+
+          const tangent = wall.axes[k]!;
+          const start = dot(offset, tangent);
+          const end = start + h * dot(velocity, tangent);
+          let span = 0;
+
+          for (let l = 0; l < 3; l++) {
+            span += Math.abs(dot(tangent, mover.axes[l]!)) * mover.extent[l]!;
+          }
+
+          if (Math.max(Math.abs(start), Math.abs(end)) + span > wall.extent[k]!) {
+            return;
+          }
+        }
+
+        m.count = 0;
+        m.normal.copy(n).scale(mover === a ? -sign : sign);
+        m.point(-gap + clearance(a, b))
+          .copy(mover.centerOfMass)
+          .add(n, -sign * radius);
+        this._emitSpeculative(a, b, a, b, m, contacts);
+
+        return;
       }
     }
-
-    m.point(-gap).set(px, py, pz);
-    this._emitSpeculative(a, b, x, y, m, contacts);
   }
 
   private _emitSpeculative(a: Body, b: Body, x: Body | Child, y: Body | Child, m: Manifold, contacts: Pair[]): void {
@@ -434,5 +433,3 @@ export class ContactRefresh {
     this.diagnostics.speculativeEmitted++;
   }
 }
-
-const ZERO_VEC = new Vec();

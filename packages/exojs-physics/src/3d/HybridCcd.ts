@@ -1,4 +1,4 @@
-import type { QuaternionLike, Vector3Like as V } from '@codexo/exojs/spatial';
+import type { QuaternionLike } from '@codexo/exojs/spatial';
 
 import type { Body } from './Body';
 import type { Child } from './Collider3D';
@@ -12,14 +12,8 @@ import {
   ToiStatus,
 } from './ConservativeAdvancement';
 import { computeConvexDistance } from './ConvexDistance';
-import {
-  createSupportShapeDesc,
-  DistanceAlgorithm,
-  DistanceStatus,
-  fillSupportFromHull,
-  fillSupportTriangle,
-  type SupportShapeDesc,
-} from './ConvexSupport';
+import { DistanceStatus } from './ConvexSupport';
+import { createSupportShapeDesc, fillSupportFromHull, fillSupportTriangle, type SupportShapeDesc } from './ConvexSupport';
 import { type Aabb3D, overlaps } from './geometry';
 import {
   advanceStaticSphere,
@@ -37,12 +31,13 @@ import {
   type StaticSphereScratch,
 } from './HybridCcdBounds';
 import type { Joint } from './Joint3D';
-import { Rot, Vec, zero } from './math';
-import { FrozenBodyMotion } from './Rotation';
+import { dot, Rot, Vec, zero } from './math';
+import type { Pair } from './Pair';
+import { FrozenBodyMotion, FrozenRotation } from './Rotation';
 import { SurfaceScan } from './Surface3D';
 
 const MAX_TOI_EVENTS = 16;
-const IMPACT_TOLERANCE = 1e-5;
+const IMPACT_TOLERANCE = 1e-7;
 const IDENTITY_ROT: QuaternionLike = { x: 0, y: 0, z: 0, w: 1 };
 
 export type { HybridCcdDiagnostics, HybridWorldHost } from './HybridCcdBounds';
@@ -61,7 +56,6 @@ interface SweptBodyEntry {
 interface PendingImpact {
   valid: boolean;
   tEvent: number;
-  tContact: number;
   a: Body | null;
   b: Body | null;
   x: Body | Child | null;
@@ -86,9 +80,13 @@ interface PendingImpact {
  */
 export class HybridCcd {
   public readonly diagnostics: HybridCcdDiagnostics = createHybridDiagnostics();
+  private readonly _admission = new FrozenRotation();
   private readonly _pool: SweptBodyEntry[] = [];
   private readonly _activeMap = new Map<Body, SweptBodyEntry>();
   private readonly _hits: number[] = [];
+  private _invalidMotion = false;
+  private readonly _impactPairs: Pair[] = [];
+  private readonly _ties: PendingImpact[] = [];
   private readonly _seenPairs = new Set<string>();
   private readonly _zeroResolved = new Set<string>();
   private readonly _sensorsTriggered = new Set<string>();
@@ -102,17 +100,13 @@ export class HybridCcd {
   private readonly _offA = new Vec();
   private readonly _offB = new Vec();
   private readonly _scan = new SurfaceScan();
+  private readonly _surfaceOffset = new Vec();
   private readonly _tmpPosA = new Vec();
   private readonly _tmpPosB = new Vec();
   private readonly _tmpRotA = new Rot();
   private readonly _tmpRotB = new Rot();
   private readonly _tmpSpinA = new Vec();
   private readonly _tmpSpinB = new Vec();
-  private readonly _tmpColPosA = new Vec();
-  private readonly _tmpColPosB = new Vec();
-  private readonly _tmpColRotA = new Rot();
-  private readonly _tmpColRotB = new Rot();
-  private readonly _tmpRel = new Vec();
   private _sphereScratch?: StaticSphereScratch;
   private readonly _staticMotion = {
     position: new Vec(),
@@ -141,7 +135,6 @@ export class HybridCcd {
   private readonly _best: PendingImpact = {
     valid: false,
     tEvent: Infinity,
-    tContact: Infinity,
     a: null,
     b: null,
     x: null,
@@ -164,6 +157,7 @@ export class HybridCcd {
     this._pool.length = 0;
     this._activeMap.clear();
     this._seenPairs.clear();
+    this._ties.length = 0;
     this._zeroResolved.clear();
     this._sensorsTriggered.clear();
     delete this._sphereScratch?.hit;
@@ -186,21 +180,17 @@ export class HybridCcd {
   }
 
   /** Returns true if hybrid swept advancement handled the substep integration, false to take the fast discrete path. */
-  public tryIntegrateSubstep(host: HybridWorldHost, active: readonly Body[], h: number, last: boolean): boolean {
-    if (!needsSubstepSweep(active, h, host.hasThinOrSurface, host.minDynamicThickness)) {
+  public tryIntegrateSubstep(host: HybridWorldHost, active: readonly Body[], h: number): boolean {
+    if (!needsSubstepSweep(active, h, host.hasThinOrSurface, host.minSolidThickness, this._admission)) {
       return false;
     }
 
     this.diagnostics.substepsSwept++;
-    this._runFractionalSubstep(host, active, h, last);
+    this._runFractionalSubstep(host, active, h);
 
     return true;
   }
 
-  /**
-   * Sweep-guarded displacement for `projectPivot` and terminal kinematic target snaps.
-   * Prevents positional projections from teleporting a body across thin static geometry.
-   */
   public applyGuardedDisplacement(host: HybridWorldHost, b: Body, dx: number, dy: number, dz: number): void {
     applyGuardedDisplacement(host, (this._sphereScratch ??= createStaticSphereScratch()), b, dx, dy, dz, this.diagnostics);
   }
@@ -247,7 +237,7 @@ export class HybridCcd {
     return entry;
   }
 
-  private _runFractionalSubstep(host: HybridWorldHost, active: readonly Body[], h: number, last: boolean): void {
+  private _runFractionalSubstep(host: HybridWorldHost, active: readonly Body[], h: number): void {
     const entries: SweptBodyEntry[] = [];
     this._activeMap.clear();
 
@@ -263,18 +253,15 @@ export class HybridCcd {
     }
 
     let remaining = h;
-    let lastZeroElapsed = -1;
     this._zeroResolved.clear();
     this._sensorsTriggered.clear();
 
-    for (let eventIdx = 0; eventIdx < MAX_TOI_EVENTS && remaining > 1e-12; eventIdx++) {
-      if (h - remaining !== lastZeroElapsed) {
-        this._zeroResolved.clear();
-        lastZeroElapsed = h - remaining;
-      }
+    let impacts = 0,
+      prefixes = 0;
 
-      if (this._freezeAndBoundEntries(entries, remaining, host.hasThinOrSurface, host.minDynamicThickness) === 0) {
-        this._commitAll(entries, remaining, last);
+    while (impacts < MAX_TOI_EVENTS && prefixes < MAX_TOI_EVENTS && remaining > 0) {
+      if (this._freezeAndBoundEntries(entries, remaining, host.hasThinOrSurface, host.minSolidThickness) === 0) {
+        this._commitAll(entries, remaining);
         remaining = 0;
         break;
       }
@@ -282,32 +269,22 @@ export class HybridCcd {
       const safeLimit = this._findEarliestEvent(host, entries, remaining);
       const best = this._best;
 
-      if (!best.valid && safeLimit >= remaining - 1e-12) {
-        this._commitAll(entries, remaining, last);
-        remaining = 0;
-        break;
-      }
+      const advanceDt = this._invalidMotion ? 0 : Math.min(best.tEvent, safeLimit);
 
-      const advanceDt = best.valid ? Math.min(best.tEvent, safeLimit) : safeLimit;
-
-      if (remaining - advanceDt <= 1e-12 && (!best.valid || best.tEvent >= remaining - 1e-12)) {
-        this._commitAll(entries, remaining, last);
-        remaining = 0;
-        break;
-      }
-
-      if (advanceDt > 1e-12) {
-        this._commitAll(entries, advanceDt, false);
+      if (advanceDt > 0) {
+        this._zeroResolved.clear();
+        this._commitAll(entries, advanceDt);
         remaining = Math.max(0, remaining - advanceDt);
       }
 
-      if (best.valid && best.tEvent <= safeLimit + 1e-12) {
-        if (advanceDt <= 1e-12) {
-          this._zeroResolved.add(`${best.x!.id}:${best.y!.id}:${best.triIndex}`);
-        }
-
-        this._resolveImpact(host, entries, best, h, remaining);
-      } else if (advanceDt <= 1e-12) {
+      // An impact is a velocity jump even when its right-hand interval
+      // is empty. A shorter certified prefix never authorizes that jump.
+      if (!this._invalidMotion && best.valid && best.tEvent <= safeLimit) {
+        impacts++;
+        this._resolveImpacts(host, entries, best, h);
+      } else if (advanceDt) {
+        prefixes++;
+      } else {
         this.diagnostics.heldStalls++;
         this._holdEscalated(entries);
         remaining = 0;
@@ -315,33 +292,18 @@ export class HybridCcd {
       }
     }
 
-    if (remaining > 1e-12) {
+    if (remaining > 0) {
       this.diagnostics.heldStalls++;
       this._holdEscalated(entries);
     }
 
-    this._finalizeEntries(host, entries, last);
+    this._finalizeEntries(entries);
     this._activeMap.clear();
   }
 
-  private _finalizeEntries(host: HybridWorldHost, entries: readonly SweptBodyEntry[], last: boolean): void {
+  private _finalizeEntries(entries: readonly SweptBodyEntry[]): void {
     for (let i = 0; i < entries.length; i++) {
       const b = entries[i]!.body;
-
-      if (last && b.targetPending) {
-        const dx = b.target.x - b.position.x;
-        const dy = b.target.y - b.position.y;
-        const dz = b.target.z - b.position.z;
-
-        if (dx * dx + dy * dy + dz * dz > 1e-10) {
-          this.applyGuardedDisplacement(host, b, dx, dy, dz);
-        } else {
-          b.position.copy(b.target);
-        }
-
-        b.rotation.copy(b.targetRotation);
-        b.refresh();
-      }
 
       b.push.copy(zero);
       b.turn.copy(zero);
@@ -350,7 +312,7 @@ export class HybridCcd {
     }
   }
 
-  private _freezeAndBoundEntries(entries: readonly SweptBodyEntry[], remaining: number, hasThin: boolean, minDyn: number): number {
+  private _freezeAndBoundEntries(entries: readonly SweptBodyEntry[], remaining: number, hasThin: boolean, minSolid: number): number {
     let escalatedCount = 0;
 
     for (let i = 0; i < entries.length; i++) {
@@ -360,7 +322,7 @@ export class HybridCcd {
       b.boundsValid = true;
       this.diagnostics.frozenTrajectories++;
       fillSweptAabb(b, e.frozen.maxAngularSpeed, remaining, e.sweptMin, e.sweptMax);
-      e.escalated = needsSweptCheck(b, remaining, hasThin, minDyn) || e.impacted;
+      e.escalated ||= needsSweptCheck(b, remaining, hasThin, minSolid, e.frozen.maxAngularSpeed) || e.impacted;
 
       if (e.escalated) {
         escalatedCount++;
@@ -370,19 +332,12 @@ export class HybridCcd {
     return escalatedCount;
   }
 
-  private _commitAll(entries: readonly SweptBodyEntry[], dt: number, last: boolean): void {
+  private _commitAll(entries: readonly SweptBodyEntry[], dt: number): void {
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i]!;
       const b = e.body;
 
-      if (last && b.targetPending && !e.impacted) {
-        b.position.copy(b.target);
-        b.rotation.copy(b.targetRotation);
-        b.refresh();
-      } else {
-        e.frozen.commit(b, dt);
-      }
-
+      e.frozen.commit(b, dt);
       b.invalidateMotion();
     }
   }
@@ -390,6 +345,14 @@ export class HybridCcd {
   private _holdEscalated(entries: readonly SweptBodyEntry[]): void {
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i]!;
+
+      // No residual position or rotation snap may override a failed sweep.
+      if (e.body.targetPending) {
+        e.body.targetPending = false;
+        e.body.linearVelocity.copy(zero);
+        e.body.angularVelocity.copy(zero);
+        e.body.invalidateMotion();
+      }
 
       if (e.escalated && e.body.invMass) {
         e.body.linearVelocity.copy(zero);
@@ -401,11 +364,12 @@ export class HybridCcd {
 
   private _findEarliestEvent(host: HybridWorldHost, entries: readonly SweptBodyEntry[], remaining: number): number {
     const best = this._best;
+    this._invalidMotion = false;
     best.valid = false;
     best.tEvent = remaining;
-    best.tContact = remaining;
     let safeLimit = remaining;
     this._seenPairs.clear();
+    this._ties.length = 0;
 
     for (let i = 0; i < entries.length; i++) {
       const eA = entries[i]!;
@@ -430,10 +394,10 @@ export class HybridCcd {
         }
       }
 
-      for (let j = i + 1; j < entries.length; j++) {
+      for (let j = 0; j < entries.length; j++) {
         const eB = entries[j]!;
 
-        if (overlaps(eA.bounds, eB.bounds)) {
+        if (j !== i && overlaps(eA.bounds, eB.bounds)) {
           safeLimit = this._evaluateBodyPair(host, eA, eB, eB.body, remaining, safeLimit);
         }
       }
@@ -567,11 +531,7 @@ export class HybridCcd {
 
     if (stage === CollisionStage.discrete) {
       this.diagnostics.strategyDiscrete++;
-
-      return safeLimit;
-    }
-
-    if (stage === CollisionStage.speculative) {
+    } else if (stage === CollisionStage.speculative) {
       this.diagnostics.strategySpeculative++;
     } else {
       this.diagnostics.strategySweptToi++;
@@ -700,12 +660,21 @@ export class HybridCcd {
     }
 
     this.diagnostics.toiQueries++;
+    const scale = Math.max(
+      1,
+      Math.abs(motionA.position.x),
+      Math.abs(motionA.position.y),
+      Math.abs(motionA.position.z),
+      Math.abs(motionB.position.x),
+      Math.abs(motionB.position.y),
+      Math.abs(motionB.position.z),
+    );
     const status = computeConservativeToi(
       shapeA,
       motionA,
       shapeB,
       motionB,
-      { dt: remaining, tMax: tLimit, impactTolerance: IMPACT_TOLERANCE },
+      { dt: remaining, tMax: tLimit, impactTolerance: IMPACT_TOLERANCE + 32 * Number.EPSILON * scale, minProgressFraction: 1e-13 },
       this._ca,
     );
     const ca = this._ca;
@@ -715,37 +684,48 @@ export class HybridCcd {
       return safeLimit;
     }
 
+    if (!ca.bracketValid || ca.fallbackReason === ToiFallbackReason.invalidMotionBounds) {
+      this._invalidMotion = true;
+      this.diagnostics.unresolvedFallbacks++;
+
+      return 0;
+    }
+
     if (status === ToiStatus.uncertain || status === ToiStatus.maxIterations) {
       this.diagnostics.unresolvedFallbacks++;
 
-      return !ca.bracketValid || ca.fallbackReason === ToiFallbackReason.invalidMotionBounds ? 0 : Math.min(safeLimit, ca.safeLowerBound);
+      return Math.min(safeLimit, ca.safeLowerBound);
     }
 
     if (status === ToiStatus.initialOverlap) {
-      return this._handleInitialOverlap(host, a, b, x, y, entryA, entryB, triIdx, seamMask, safeLimit);
+      return this._handleInitialOverlap(host, a, b, x, y, triIdx, seamMask, safeLimit);
     }
 
     const flip = x.surface ? -1 : 1;
 
     if (seamMask !== 0 && isSurfaceSeam(flip * ca.normalWorldX, flip * ca.normalWorldY, flip * ca.normalWorldZ, this._scan, seamMask)) {
-      return safeLimit;
+      // An inactive edge may suppress a response, never certify travel.
+      return Math.min(safeLimit, ca.safeLowerBound);
     }
 
     if (status === ToiStatus.hit) {
       return this._handleExactHit(a, b, x, y, triIdx, safeLimit);
     }
 
-    return status === ToiStatus.proximity && ca.bracketValid
-      ? this._verifyProximityContact(a, b, x, y, entryA, entryB, shapeA, motionA, shapeB, triIdx, remaining, safeLimit)
-      : safeLimit;
+    return status === ToiStatus.proximity
+      ? this._verifyProximityContact(host, a, b, x, y, entryA, entryB, motionA, motionB, triIdx, tLimit, safeLimit, scale)
+      : 0;
   }
 
   private _handleExactHit(a: Body, b: Body, x: Body | Child, y: Body | Child, triIdx: number, safeLimit: number): number {
     const ca = this._ca;
 
-    if (ca.bracketValid && ca.hasExactImpactBracket && ca.safeLowerBound < this._best.tEvent) {
+    if (!ca.hasExactImpactBracket) {
+      return Math.min(safeLimit, ca.safeLowerBound);
+    }
+
+    if (!this._best.valid || ca.bracketMax <= this._best.tEvent) {
       this._recordImpact(
-        ca.safeLowerBound,
         ca.bracketMax,
         a,
         b,
@@ -770,228 +750,200 @@ export class HybridCcd {
     b: Body,
     x: Body | Child,
     y: Body | Child,
-    entryA: SweptBodyEntry | null,
-    entryB: SweptBodyEntry | null,
     triIdx: number,
     seamMask: number,
     safeLimit: number,
   ): number {
-    if (this._zeroResolved.has(`${x.id}:${y.id}:${triIdx}`)) {
-      return safeLimit;
-    }
-
-    // GJK stops on simplex enclosure without a penetration normal; always query exact SAT / primitive narrowphase.
+    // A clipped patch can be empty on a shared edge. A support plane
+    // moving strictly away from every point cannot be crossed again.
     if (!host.collision.test(x, y)) {
-      return safeLimit;
+      return triIdx >= 0 && this._leavingTriangle(x.surface ? b : a) ? safeLimit : 0;
     }
 
-    const patch = x.surface || y.surface ? host.collision.surface?.patches[0] : host.collision;
+    const patch = triIdx >= 0 ? host.collision.surface?.patches[0] : host.collision;
 
     if (!patch || patch.count === 0) {
-      return safeLimit;
+      return 0;
     }
 
     const nx = patch.normal.x;
     const ny = patch.normal.y;
     const nz = patch.normal.z;
-    const pt = patch.points[0]!;
-    const wx = pt.x;
-    const wy = pt.y;
-    const wz = pt.z;
 
-    if (seamMask !== 0 && isSurfaceSeam(x.surface ? -nx : nx, x.surface ? -ny : ny, x.surface ? -nz : nz, this._scan, seamMask)) {
-      return safeLimit;
+    const sign = x.surface ? -1 : 1;
+
+    if (seamMask !== 0 && isSurfaceSeam(sign * nx, sign * ny, sign * nz, this._scan, seamMask)) {
+      return this._leavingTriangle(x.surface ? b : a) ? safeLimit : 0;
     }
 
-    if (this._witnessClosingSpeed(a, b, entryA, entryB, 0, nx, ny, nz, wx, wy, wz, wx, wy, wz) <= 1e-6) {
-      return safeLimit;
+    const n = patch.normal;
+    const closing = dot(a.linearVelocity, n) + dot(a.push, n) - dot(b.linearVelocity, n) - dot(b.push, n);
+
+    if (!this._zeroResolved.has(`${x.id}:${y.id}:${triIdx}`)) {
+      for (let i = 0; i < patch.count; i++) {
+        const point = patch.points[i]!;
+
+        if (closing + this._normalSpin(a, point, n) - this._normalSpin(b, point, n) > 1e-6) {
+          this._recordImpact(0, a, b, x, y, triIdx, nx, ny, nz, point.x, point.y, point.z);
+
+          return safeLimit;
+        }
+      }
     }
 
-    this._recordImpact(0, 0, a, b, x, y, triIdx, nx, ny, nz, wx, wy, wz);
+    // Existing contact has no positive separation certificate. Bound
+    // additional intrusion along its support plane before refreshing.
+    const speed = closing + this._ca.maxRotationalSpeedBound;
+    const thickness = Math.min(x.surface ? Infinity : x.minThickness, y.surface ? Infinity : y.minThickness);
+
+    return speed > 0 ? Math.min(safeLimit, (0.12 * thickness) / speed) : safeLimit;
+  }
+
+  private _normalSpin(body: Body, point: Vec, normal: Vec): number {
+    const r = this._tmpPosA.sub(point, body.centerOfMass);
+    const j = this._tmpPosB.cross(r, normal);
+
+    return dot(body.angularVelocity, j) + dot(body.turn, j);
+  }
+
+  private _leavingTriangle(solid: Body): boolean {
+    const { a, b, c } = this._scan;
+    const n = this._surfaceOffset.cross(this._tmpPosA.sub(b, a), this._tmpPosB.sub(c, a));
+    const side = dot(n, a);
+    const velocity = dot(n, solid.linearVelocity) + dot(n, solid.push);
+
+    return side * velocity < 0 && Math.abs(velocity) > this._ca.maxRotationalSpeedBound * Math.sqrt(dot(n, n));
+  }
+
+  private _verifyProximityContact(
+    host: HybridWorldHost,
+    a: Body,
+    b: Body,
+    x: Body | Child,
+    y: Body | Child,
+    entryA: SweptBodyEntry | null,
+    entryB: SweptBodyEntry | null,
+    motionA: SweepMotion,
+    motionB: SweepMotion,
+    triIdx: number,
+    tLimit: number,
+    safeLimit: number,
+    scale: number,
+  ): number {
+    this.diagnostics.proximityProbes++;
+    const ca = this._ca;
+    const lo = ca.safeLowerBound;
+    const va = motionA.linearVelocity,
+      vb = motionB.linearVelocity;
+    const speed = Math.hypot(va.x - vb.x, va.y - vb.y, va.z - vb.z) + ca.maxRotationalSpeedBound;
+    // The entire uncertified interval must fit inside a spatial error
+    // budget, even for grazing or rapidly reversing angular motion.
+    const resolution = Math.max(5e-7, 64 * Number.EPSILON * scale);
+    const thickness = Math.min(x.surface ? Infinity : x.minThickness, y.surface ? Infinity : y.minThickness);
+
+    if (!(speed > 0) || 64 * Number.EPSILON * scale > 0.01 * thickness) {
+      return Math.min(safeLimit, lo);
+    }
+
+    const width = Math.min(resolution, 0.01 * thickness);
+    let hi = Math.min(tLimit, lo + width / speed);
+
+    if (hi < lo || (hi - lo) * speed > width * 1.001) {
+      return Math.min(safeLimit, lo);
+    }
+
+    if (!this._confirmedAt(host, a, b, x, y, entryA, entryB, hi)) {
+      // Separation at hi says nothing about the open interval.
+      return Math.min(safeLimit, lo);
+    }
+
+    // Tighten only the verified upper endpoint. A missed probe never
+    // moves the certified lower bound, even on a nonmonotone trajectory.
+    for (let i = 0; i < 12 && (hi - lo) * speed > 1e-10; i++) {
+      const mid = (lo + hi) * 0.5;
+
+      if (!this._confirmedAt(host, a, b, x, y, entryA, entryB, mid)) {
+        break;
+      }
+
+      hi = mid;
+    }
+
+    if (!this._best.valid || hi <= this._best.tEvent) {
+      this._recordImpact(
+        hi,
+        a,
+        b,
+        x,
+        y,
+        triIdx,
+        ca.normalWorldX,
+        ca.normalWorldY,
+        ca.normalWorldZ,
+        (ca.witnessAx + ca.witnessBx) * 0.5,
+        (ca.witnessAy + ca.witnessBy) * 0.5,
+        (ca.witnessAz + ca.witnessBz) * 0.5,
+      );
+    }
 
     return safeLimit;
   }
 
-  private _verifyProximityContact(
+  private _confirmedAt(
+    host: HybridWorldHost,
     a: Body,
     b: Body,
     x: Body | Child,
     y: Body | Child,
     entryA: SweptBodyEntry | null,
     entryB: SweptBodyEntry | null,
-    shapeA: SupportShapeDesc,
-    motionA: SweepMotion,
-    shapeB: SupportShapeDesc,
-    triIdx: number,
-    remaining: number,
-    safeLimit: number,
-  ): number {
-    this.diagnostics.proximityProbes++;
-    const tSafe = this._ca.safeLowerBound;
-    const primalGap = this._ca.remainingGap;
-    const nx = this._ca.normalWorldX;
-    const ny = this._ca.normalWorldY;
-    const nz = this._ca.normalWorldZ;
-    const wxA = this._ca.witnessAx,
-      wyA = this._ca.witnessAy,
-      wzA = this._ca.witnessAz;
-    const wxB = this._ca.witnessBx,
-      wyB = this._ca.witnessBy,
-      wzB = this._ca.witnessBz;
-
-    const closing = this._witnessClosingSpeed(a, b, entryA, entryB, tSafe, nx, ny, nz, wxA, wyA, wzA, wxB, wyB, wzB);
-
-    if (closing <= 1e-6) {
-      return safeLimit;
-    }
-
-    const origin = motionA.position;
-    const probeDelta1 = Math.max(1e-7, (primalGap + 4e-6) / closing);
-    const tProbe1 = Math.min(remaining, tSafe + probeDelta1);
-
-    if (tProbe1 <= tSafe) {
-      return safeLimit;
-    }
-
-    if (this._probeOverlapsAt(a, b, x, y, entryA, entryB, shapeA, shapeB, origin, tProbe1)) {
-      if (tSafe < this._best.tEvent) {
-        this._recordImpact(tSafe, tProbe1, a, b, x, y, triIdx, nx, ny, nz, 0.5 * (wxA + wxB), 0.5 * (wyA + wyB), 0.5 * (wzA + wzB));
-      }
-
-      return safeLimit;
-    }
-
-    const minT = Math.min(x.minThickness > 0 ? x.minThickness : 1e-3, y.minThickness > 0 ? y.minThickness : 1e-3);
-    const maxExtra = Math.min(4e-5, 0.25 * minT);
-    const tProbe2 = Math.min(remaining, tSafe + Math.max(probeDelta1 * 2, (primalGap + maxExtra) / closing));
-
-    if (tProbe2 > tProbe1 && this._probeOverlapsAt(a, b, x, y, entryA, entryB, shapeA, shapeB, origin, tProbe2)) {
-      if (tSafe < this._best.tEvent) {
-        this._recordImpact(tSafe, tProbe2, a, b, x, y, triIdx, nx, ny, nz, 0.5 * (wxA + wxB), 0.5 * (wyA + wyB), 0.5 * (wzA + wzB));
-      }
-
-      return safeLimit;
-    }
-
-    if (tSafe > 1e-9) {
-      return Math.min(safeLimit, tSafe);
-    }
-
-    return this._ca.dist.distance > 0 ? Math.min(safeLimit, tProbe1) : safeLimit;
-  }
-
-  private _probeOverlapsAt(
-    a: Body,
-    b: Body,
-    x: Body | Child,
-    y: Body | Child,
-    entryA: SweptBodyEntry | null,
-    entryB: SweptBodyEntry | null,
-    shapeA: SupportShapeDesc,
-    shapeB: SupportShapeDesc,
-    origin: V,
     t: number,
   ): boolean {
-    this._sampleColliderAt(a, x, entryA, origin, t, this._tmpColPosA, this._tmpColRotA);
-    this._sampleColliderAt(b, y, entryB, origin, t, this._tmpColPosB, this._tmpColRotB);
+    // Sample exactly the curve used for prediction. Body.integrate would
+    // choose a new subdivision grid and consume pending split velocities.
+    this._tmpPosA.copy(a.position);
+    this._tmpRotA.copy(a.rotation);
+    this._tmpSpinA.copy(a.angularVelocity);
+    this._tmpPosB.copy(b.position);
+    this._tmpRotB.copy(b.rotation);
+    this._tmpSpinB.copy(b.angularVelocity);
 
-    return (
-      computeConvexDistance(shapeA, this._tmpColPosA, this._tmpColRotA, shapeB, this._tmpColPosB, this._tmpColRotB, this._ca.dist, {
-        algorithm: DistanceAlgorithm.auto,
-      }) === DistanceStatus.overlapping
-    );
-  }
+    try {
+      entryA?.frozen.commit(a, t);
+      entryB?.frozen.commit(b, t);
 
-  private _sampleColliderAt(
-    body: Body,
-    collider: Body | Child,
-    entry: SweptBodyEntry | null,
-    origin: V,
-    t: number,
-    outPos: Vec,
-    outRot: Rot,
-  ): void {
-    if (collider.surface) {
-      outPos.set(0, 0, 0);
-      outRot.copy(IDENTITY_ROT);
+      if (x.surface || y.surface) {
+        // Verify this triangle in the same relative frame. A different
+        // overlapping triangle cannot certify the candidate witness.
+        const solid = x.surface ? y : x;
+        const offset = this._surfaceOffset.sub(solid.colliderPosition, this._triMotion.position);
 
-      return;
+        return (
+          computeConvexDistance(this._shapeA, offset, solid.colliderRotation, this._shapeB, zero, IDENTITY_ROT, this._ca.dist) ===
+          DistanceStatus.overlapping
+        );
+      }
+
+      return host.collision.test(x, y);
+    } finally {
+      if (entryA) {
+        a.position.copy(this._tmpPosA);
+        a.rotation.copy(this._tmpRotA);
+        a.angularVelocity.copy(this._tmpSpinA);
+        a.refresh();
+      }
+
+      if (entryB) {
+        b.position.copy(this._tmpPosB);
+        b.rotation.copy(this._tmpRotB);
+        b.angularVelocity.copy(this._tmpSpinB);
+        b.refresh();
+      }
     }
-
-    const pos = this._tmpPosA;
-    const rot = this._tmpRotA;
-
-    if (entry) {
-      entry.frozen.sampleState(t, pos, rot, this._tmpSpinA);
-    } else {
-      pos.copy(body.centerOfMass);
-      rot.copy(body.rotation);
-    }
-
-    const localCom = body.compound ? body.compound.offset : body.offset;
-    this._tmpRel.sub(collider.offset, localCom);
-
-    if (this._tmpRel.x || this._tmpRel.y || this._tmpRel.z) {
-      outPos.rotate(this._tmpRel, rot).add(pos).add(origin, -1);
-    } else {
-      outPos.sub(pos, origin);
-    }
-
-    outRot.mul(rot, collider.localRotation);
-  }
-
-  private _witnessClosingSpeed(
-    a: Body,
-    b: Body,
-    entryA: SweptBodyEntry | null,
-    entryB: SweptBodyEntry | null,
-    t: number,
-    nx: number,
-    ny: number,
-    nz: number,
-    wxA: number,
-    wyA: number,
-    wzA: number,
-    wxB: number,
-    wyB: number,
-    wzB: number,
-  ): number {
-    let vAx = 0,
-      vAy = 0,
-      vAz = 0;
-
-    if (entryA) {
-      entryA.frozen.sampleState(t, this._tmpPosA, this._tmpRotA, this._tmpSpinA);
-      const rx = wxA - this._tmpPosA.x,
-        ry = wyA - this._tmpPosA.y,
-        rz = wzA - this._tmpPosA.z;
-      const wa = this._tmpSpinA;
-      vAx = a.linearVelocity.x + a.push.x + (wa.y * rz - wa.z * ry);
-      vAy = a.linearVelocity.y + a.push.y + (wa.z * rx - wa.x * rz);
-      vAz = a.linearVelocity.z + a.push.z + (wa.x * ry - wa.y * rx);
-    }
-
-    let vBx = 0,
-      vBy = 0,
-      vBz = 0;
-
-    if (entryB) {
-      entryB.frozen.sampleState(t, this._tmpPosB, this._tmpRotB, this._tmpSpinB);
-      const rx = wxB - this._tmpPosB.x,
-        ry = wyB - this._tmpPosB.y,
-        rz = wzB - this._tmpPosB.z;
-      const wb = this._tmpSpinB;
-      vBx = b.linearVelocity.x + b.push.x + (wb.y * rz - wb.z * ry);
-      vBy = b.linearVelocity.y + b.push.y + (wb.z * rx - wb.x * rz);
-      vBz = b.linearVelocity.z + b.push.z + (wb.x * ry - wb.y * rx);
-    }
-
-    return (vAx - vBx) * nx + (vAy - vBy) * ny + (vAz - vBz) * nz;
   }
 
   private _recordImpact(
     tEvent: number,
-    tContact: number,
     a: Body,
     b: Body,
     x: Body | Child,
@@ -1004,10 +956,21 @@ export class HybridCcd {
     wy: number,
     wz: number,
   ): void {
-    const best = this._best;
+    let best = this._best;
+
+    if (best.valid && tEvent === best.tEvent) {
+      if (best.x === x && best.y === y) {
+        return;
+      }
+
+      best = { ...best };
+      this._ties.push(best);
+    } else {
+      this._ties.length = 0;
+    }
+
     best.valid = true;
     best.tEvent = tEvent;
-    best.tContact = tContact;
     best.a = a;
     best.b = b;
     best.x = x;
@@ -1022,51 +985,17 @@ export class HybridCcd {
     best.wz = wz;
   }
 
-  private _buildImpactManifold(host: HybridWorldHost, hit: PendingImpact, remaining: number): void {
-    const a = hit.a!,
-      b = hit.b!,
-      x = hit.x!,
+  private _buildImpactManifold(host: HybridWorldHost, hit: PendingImpact): void {
+    const x = hit.x!,
       y = hit.y!;
     const m = host.collision;
-    const probeDt = Math.min(remaining, Math.max(0, hit.tContact - hit.tEvent));
 
-    if (!x.surface && !y.surface && probeDt > 0 && (x.box || x.convex || y.box || y.convex)) {
-      const eA = this._activeMap.get(a);
-      const eB = this._activeMap.get(b);
-      this._tmpPosA.copy(a.position);
-      this._tmpRotA.copy(a.rotation);
-      this._tmpSpinA.copy(a.angularVelocity);
-      this._tmpPosB.copy(b.position);
-      this._tmpRotB.copy(b.rotation);
-      this._tmpSpinB.copy(b.angularVelocity);
-
-      if (eA) {
-        a.integrate(probeDt, false);
+    if (!x.surface && !y.surface && m.test(x, y) && m.count > 0) {
+      for (let i = 0; i < m.count; i++) {
+        m.depths[i] = 0;
       }
 
-      if (eB) {
-        b.integrate(probeDt, false);
-      }
-
-      const ok = m.test(x, y);
-      const aligned = ok && m.normal.x * hit.nx + m.normal.y * hit.ny + m.normal.z * hit.nz > 0.7;
-
-      a.position.copy(this._tmpPosA);
-      a.rotation.copy(this._tmpRotA);
-      a.angularVelocity.copy(this._tmpSpinA);
-      a.refresh();
-      b.position.copy(this._tmpPosB);
-      b.rotation.copy(this._tmpRotB);
-      b.angularVelocity.copy(this._tmpSpinB);
-      b.refresh();
-
-      if (aligned && m.count > 0) {
-        for (let i = 0; i < m.count; i++) {
-          m.depths[i] = 0;
-        }
-
-        return;
-      }
+      return;
     }
 
     m.count = 0;
@@ -1074,7 +1003,38 @@ export class HybridCcd {
     m.point(0, hit.triIndex).set(hit.wx, hit.wy, hit.wz);
   }
 
-  private _resolveImpact(host: HybridWorldHost, entries: SweptBodyEntry[], hit: PendingImpact, h: number, remaining: number): void {
+  private _resolveImpacts(host: HybridWorldHost, entries: SweptBodyEntry[], best: PendingImpact, h: number): void {
+    // All simultaneous restitution targets must see the same incoming state.
+    const pairs = this._impactPairs;
+    this._prepareImpact(host, best, h);
+
+    for (const tied of this._ties) {
+      this._prepareImpact(host, tied, h);
+    }
+
+    if (pairs.length === 0) {
+      return;
+    }
+
+    const joints = this._collectConnectedJoints(pairs);
+    const single = joints.length > 0 ? 8 : 4;
+    const iters = pairs.length > 1 ? 24 : single;
+
+    for (let i = 0; i < iters; i++) {
+      for (const pair of pairs) {
+        pair.solve(false);
+      }
+
+      for (const joint of joints) {
+        joint.solveImpactReaction();
+      }
+    }
+
+    this._invalidateAndEnrollIsland(host, entries, pairs);
+    pairs.length = 0;
+  }
+
+  private _prepareImpact(host: HybridWorldHost, hit: PendingImpact, h: number): void {
     this.diagnostics.verifiedImpacts++;
     const a = hit.a!,
       b = hit.b!,
@@ -1095,39 +1055,30 @@ export class HybridCcd {
     b.push.copy(zero);
     b.turn.copy(zero);
 
-    this._buildImpactManifold(host, hit, remaining);
+    this._zeroResolved.add(`${x.id}:${y.id}:${hit.triIndex}`);
+
+    if (this._impactPairs.includes(p)) {
+      return;
+    }
+
+    this._buildImpactManifold(host, hit);
 
     p.invalidate();
     p.capture(host.collision);
-    p.prepare(Math.max(h, 1e-6), host.restitutionThreshold, host.contactScratch);
+    p.prepare(h, host.restitutionThreshold, host.contactScratch);
     p.zeroImpulses();
 
-    const joints = this._collectConnectedJoints(a, b);
-    const iters = joints.length > 0 ? 8 : 4;
-
-    for (let i = 0; i < iters; i++) {
-      p.solve(false);
-
-      for (let j = 0; j < joints.length; j++) {
-        joints[j]!.solveImpactReaction();
-      }
-    }
-
     p.impact = true;
-    this._invalidateAndEnrollIsland(host, entries, a, b);
+    this._impactPairs.push(p);
   }
 
-  private _collectConnectedJoints(a: Body, b: Body): Joint[] {
+  private _collectConnectedJoints(pairs: readonly Pair[]): Joint[] {
     const joints = this._islandJoints;
     const bodies = this._islandBodies;
     const seen = this._islandSeen;
     joints.length = 0;
     bodies.length = 0;
     seen.clear();
-
-    if ((a.joints?.length ?? 0) === 0 && (b.joints?.length ?? 0) === 0) {
-      return joints;
-    }
 
     const pushBody = (body: Body): void => {
       if (body.invMass && !seen.has(body)) {
@@ -1136,8 +1087,10 @@ export class HybridCcd {
       }
     };
 
-    pushBody(a);
-    pushBody(b);
+    for (const p of pairs) {
+      pushBody(p.a);
+      pushBody(p.b);
+    }
 
     for (let i = 0; i < bodies.length; i++) {
       const cur = bodies[i]!;
@@ -1167,7 +1120,7 @@ export class HybridCcd {
     return joints;
   }
 
-  private _invalidateAndEnrollIsland(host: HybridWorldHost, entries: SweptBodyEntry[], a: Body, b: Body): void {
+  private _invalidateAndEnrollIsland(host: HybridWorldHost, entries: SweptBodyEntry[], pairs: readonly Pair[]): void {
     const mark = (body: Body): void => {
       body.invalidateMotion();
 
@@ -1183,8 +1136,15 @@ export class HybridCcd {
       }
     };
 
-    mark(a);
-    mark(b);
+    for (const p of pairs) {
+      if (!p.a.invMass) {
+        mark(p.a);
+      }
+
+      if (!p.b.invMass) {
+        mark(p.b);
+      }
+    }
 
     for (let i = 0; i < this._islandBodies.length; i++) {
       mark(this._islandBodies[i]!);
