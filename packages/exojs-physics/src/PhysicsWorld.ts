@@ -402,6 +402,7 @@ export class PhysicsWorld implements BodyOwner {
   private readonly _warnedUnsweptKinds = new Set<string>();
   /** Pooled union-find parent array for the per-step island pass (reused; sized to the body count). */
   private readonly _islandParent: number[] = [];
+  private readonly _islandSupported: boolean[] = [];
   /** Pooled per-island minimum sleep time, indexed by union-find root. */
   private readonly _islandMinSleep: number[] = [];
   /** Pooled scratch for the CCD pass (per-pair sweep hit, best hit, swept AABB) - keeps the sweep allocation-free. */
@@ -1195,6 +1196,7 @@ export class PhysicsWorld implements BodyOwner {
     this._steppedBodies.length = 0;
     this._ccdCandidates.length = 0;
     this._islandParent.length = 0;
+    this._islandSupported.length = 0;
     this._islandMinSleep.length = 0;
     this._uncollidableJointPairs.clear();
     this._commands.length = 0;
@@ -1315,6 +1317,7 @@ export class PhysicsWorld implements BodyOwner {
 
       body._islandIndex = i;
       parent[i] = i;
+      this._islandSupported[i] = false;
       minSleep[i] = Infinity;
 
       if (body.type === 'dynamic' && !body.isSleeping) {
@@ -1337,10 +1340,12 @@ export class PhysicsWorld implements BodyOwner {
       const bodyA = joint.bodyA;
       const bodyB = joint.bodyB;
 
-      if (joint.enabled && bodyA.type === 'dynamic' && bodyB.type === 'dynamic') {
-        this._union(bodyA._islandIndex, bodyB._islandIndex);
+      if (joint.enabled) {
+        this._connectIsland(bodyA, bodyB);
       }
     }
+
+    const gravity = this.gravity.x !== 0 || this.gravity.y !== 0;
 
     // Per-island minimum sleep time over its dynamic members.
     for (let i = 0; i < count; i++) {
@@ -1348,6 +1353,11 @@ export class PhysicsWorld implements BodyOwner {
 
       if (body.type === 'dynamic') {
         const root = this._find(i);
+
+        // At low acceleration free fall can stay below the speed threshold for the entire sleep delay.
+        if (gravity && body.gravityScale !== 0 && this._islandSupported[root] !== true) {
+          body._sleepTime = 0;
+        }
 
         if (body._sleepTime < minSleep[root]!) {
           minSleep[root] = body._sleepTime;
@@ -1396,12 +1406,12 @@ export class PhysicsWorld implements BodyOwner {
       const dynamicA = bodyA.type === 'dynamic';
       const dynamicB = bodyB.type === 'dynamic';
 
-      if (dynamicA && dynamicB) {
-        this._union(bodyA._islandIndex, bodyB._islandIndex);
-      } else if (dynamicA && isMovingBoundary(bodyB)) {
+      this._connectIsland(bodyA, bodyB);
+
+      if (dynamicA && !dynamicB && isMovingBoundary(bodyB)) {
         bodyA._sleepTime = 0;
         reset = true;
-      } else if (dynamicB && isMovingBoundary(bodyA)) {
+      } else if (dynamicB && !dynamicA && isMovingBoundary(bodyA)) {
         bodyB._sleepTime = 0;
         reset = true;
       }
@@ -1426,14 +1436,25 @@ export class PhysicsWorld implements BodyOwner {
   }
 
   /** Union-find union by lower index (deterministic roots). */
-  private _union(a: number, b: number): void {
-    const rootA = this._find(a);
-    const rootB = this._find(b);
+  private _connectIsland(a: PhysicsBody, b: PhysicsBody): void {
+    if (a.type !== 'dynamic' || b.type !== 'dynamic') {
+      const dynamic = a.type === 'dynamic' ? a : b;
 
-    if (rootA < rootB) {
-      this._islandParent[rootB] = rootA;
-    } else if (rootB < rootA) {
-      this._islandParent[rootA] = rootB;
+      if (dynamic.type === 'dynamic') {
+        this._islandSupported[this._find(dynamic._islandIndex)] = true;
+      }
+
+      return;
+    }
+
+    const rootA = this._find(a._islandIndex);
+    const rootB = this._find(b._islandIndex);
+    const parent = Math.min(rootA, rootB),
+      child = Math.max(rootA, rootB);
+    this._islandParent[child] = parent;
+
+    if (this._islandSupported[child] === true) {
+      this._islandSupported[parent] = true;
     }
   }
 

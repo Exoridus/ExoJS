@@ -718,3 +718,17 @@ describe('ownership', () => {
     expect(rig.errors).toEqual([]);
   });
 });
+
+it('keeps unsupported bodies falling below the sleep speed at 120 Hz', () => {
+  const world = new PhysicsWorld({ gravity: { x: 0, y: 10 } });
+  const body = world.add(new PhysicsBody({ colliders: [{ shape: new BoxShape(1, 1) }] }));
+
+  for (let i = 0; i < 240; i++) {
+    world.step(1 / 120);
+  }
+
+  expect(body.isSleeping).toBe(false);
+  expect(body.linearVelocityY).toBeCloseTo(20, 9);
+  // Semi-implicit Euler advances position using the end velocity of each substep.
+  expect(body.y).toBeCloseTo(20 + 10 / (120 * world.subStepCount), 9);
+});
