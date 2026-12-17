@@ -1,4 +1,14 @@
-import { type PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import {
+  ConeTwistJoint3D,
+  DistanceJoint3D,
+  PhysicsBody3D,
+  PhysicsWorld3D,
+  PrismaticJoint3D,
+  RevoluteJoint3D,
+  SphericalJoint3D,
+  SpringJoint3D,
+  WeldJoint3D,
+} from '@codexo/exojs/physics/3d';
 import { expect, it } from 'vitest';
 
 import type { Body } from '../../src/3d/Body';
@@ -7,13 +17,13 @@ import { Rot, Vec } from '../../src/3d/math';
 import { box, capsule, sphere, step, turnZ, v } from './fixtures';
 
 const axis = v(0, 0, 1);
-const limits = { type: 'cone-twist', axis, swing: 0.6, min: -0.35, max: 0.8 } as const;
+const limits = { axis, swing: 0.6, min: -0.35, max: 0.8 } as const;
 
 const pair = (swing: number = limits.swing) => {
   const w = new PhysicsWorld3D({ gravity: v() });
-  const a = w.createBody({ type: 'static', shape: box() });
-  const b = w.createBody({ shape: sphere(1) });
-  const joint = w.createJoint({ ...limits, a, b, swing });
+  const a = w.add(new PhysicsBody3D({ type: 'static', shape: box() }));
+  const b = w.add(new PhysicsBody3D({ shape: sphere(1) }));
+  const joint = w.addJoint(new ConeTwistJoint3D({ ...limits, a, b, swing }));
 
   return { w, a, b, joint };
 };
@@ -45,7 +55,7 @@ it('uses the twist bisector at nonzero swing and ignores quaternion sign', () =>
     const { z: t, w: d } = turnZ(0.8);
     b.teleport(v(), { x: sign * s * d, y: -sign * s * t, z: sign * c * t, w: sign * c * d });
     b.setVelocity(v(), v(3, -s * 4, c * 4));
-    w.step();
+    w.step(1 / 60);
     expect(swingOf(b)).toBeCloseTo(0.6, 7);
     expect(Math.abs(b.rotation.z)).toBeCloseTo(c * t, 7);
     expect(Math.hypot(b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z)).toBeLessThan(1e-7);
@@ -55,7 +65,7 @@ it('uses the twist bisector at nonzero swing and ignores quaternion sign', () =>
 it('tracks a one-sided stop across multiple quaternion seams without winding the swing axis', () => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, max: 0.8, a, b });
+  w.addJoint(new ConeTwistJoint3D({ axis, swing: 0.6, max: 0.8, a, b }));
   b.setVelocity(v(), v(0, 0, -5));
   step(w, 180);
   expect(b.angularVelocity.z).toBeCloseTo(-5, 7);
@@ -68,7 +78,7 @@ it('tracks a one-sided stop across multiple quaternion seams without winding the
 it('preserves one-sided winding along the cone wall', () => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, a, b, max: 0.8 });
+  w.addJoint(new ConeTwistJoint3D({ axis, swing: 0.6, a, b, max: 0.8 }));
   b.teleport(v(), { x: Math.sin(0.3), y: 0, z: 0, w: Math.cos(0.3) });
 
   // Spinning about B's axis moves the twist while leaving the swing on the wall.
@@ -94,7 +104,7 @@ it('rejects invalid axes and angular ranges before connecting endpoints', () => 
     { max: Infinity },
     { min: 1 },
   ]) {
-    expect(() => w.createJoint({ ...limits, a, b, ...bad })).toThrow(RangeError);
+    expect(() => w.addJoint(new ConeTwistJoint3D({ ...limits, a, b, ...bad }))).toThrow(RangeError);
   }
 
   expect(() => joint.setMotor(1, 2)).toThrow();
@@ -122,9 +132,9 @@ it('recovers from opposition and handles locked and fully open swing', () => {
 it('captures a rotated local frame and respects changes to the center of mass far from the origin', () => {
   const w = new PhysicsWorld3D({ gravity: v(), iterations: 16 });
   const p = v(1e8, -1e8);
-  const a = w.createBody({ type: 'static', shape: box(), position: p, rotation: turnZ(Math.PI / 2) });
-  const b = w.createBody({ shape: sphere(0.2), position: v(p.x, p.y + 1), rotation: turnZ(-Math.PI / 2) });
-  w.createJoint({ ...limits, a, b, axis: v(2), anchorA: v(1) });
+  const a = w.add(new PhysicsBody3D({ type: 'static', shape: box(), position: p, rotation: turnZ(Math.PI / 2) }));
+  const b = w.add(new PhysicsBody3D({ shape: sphere(0.2), position: v(p.x, p.y + 1), rotation: turnZ(-Math.PI / 2) }));
+  w.addJoint(new ConeTwistJoint3D({ ...limits, a, b, axis: v(2), anchorA: v(1) }));
   b.addCollider({ shape: sphere(0.15), offset: v(0.25), mass: 2 });
   b.setVelocity(v(), v(0, 8));
   step(w, 90);
@@ -135,9 +145,9 @@ it('captures a rotated local frame and respects changes to the center of mass fa
 
 it.each([0.001, 1000])('preserves momentum at mass ratio %s through repeated opposing impacts', mass => {
   const w = new PhysicsWorld3D({ gravity: v() });
-  const a = w.createBody({ shape: sphere(1), mass });
-  const b = w.createBody({ shape: sphere(1) });
-  w.createJoint({ ...limits, a, b });
+  const a = w.add(new PhysicsBody3D({ shape: sphere(1), mass }));
+  const b = w.add(new PhysicsBody3D({ shape: sphere(1) }));
+  w.addJoint(new ConeTwistJoint3D({ ...limits, a, b }));
 
   for (let i = 0; i < 30; i++) {
     const impulse = v((i % 2 ? 1 : -1) * 10 * Math.min(mass, 1));
@@ -154,12 +164,12 @@ it.each([0.001, 1000])('preserves momentum at mass ratio %s through repeated opp
 
 it('holds a closed four-bar loop under off-center impacts', () => {
   const w = new PhysicsWorld3D({ gravity: v(), iterations: 12 });
-  const bodies = [v(), v(1), v(1, 1), v(0, 1)].map(position => w.createBody({ shape: sphere(0.22), position }));
+  const bodies = [v(), v(1), v(1, 1), v(0, 1)].map(position => w.add(new PhysicsBody3D({ shape: sphere(0.22), position })));
   const links = bodies.map((a, i) => {
     const b = bodies[(i + 1) % 4]!;
     const x = (b.position.x - a.position.x) / 2,
       y = (b.position.y - a.position.y) / 2;
-    w.createJoint({ ...limits, a, b, anchorA: v(x, y), anchorB: v(-x, -y) });
+    w.addJoint(new ConeTwistJoint3D({ ...limits, a, b, anchorA: v(x, y), anchorB: v(-x, -y) }));
 
     return { a, b };
   });
@@ -173,12 +183,12 @@ it('holds a closed four-bar loop under off-center impacts', () => {
 
 it('keeps a deep island supported, propagates wake and releases disconnected links', () => {
   const w = new PhysicsWorld3D({ iterations: 24 });
-  const root = w.createBody({ type: 'static', shape: sphere(0.1) });
+  const root = w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.1) }));
   const links = [root];
 
   for (let i = 1; i <= 50; i++) {
-    const b = w.createBody({ shape: sphere(0.2), position: v(0, -i) });
-    w.createJoint({ ...limits, a: links[i - 1]!, b, axis: v(0, 1), anchorA: v(0, -0.5), anchorB: v(0, 0.5) });
+    const b = w.add(new PhysicsBody3D({ shape: sphere(0.2), position: v(0, -i) }));
+    w.addJoint(new ConeTwistJoint3D({ ...limits, a: links[i - 1]!, b, axis: v(0, 1), anchorA: v(0, -0.5), anchorB: v(0, 0.5) }));
     links.push(b);
   }
 
@@ -205,11 +215,11 @@ it('recreates stops without stale state after destroying either endpoint', () =>
   const w = new PhysicsWorld3D({ gravity: v() });
 
   for (let i = 0; i < 20; i++) {
-    const a = w.createBody({ shape: sphere() });
-    const b = w.createBody({ shape: sphere() });
-    const j = w.createJoint({ ...limits, a, b });
+    const a = w.add(new PhysicsBody3D({ shape: sphere() }));
+    const b = w.add(new PhysicsBody3D({ shape: sphere() }));
+    const j = w.addJoint(new ConeTwistJoint3D({ ...limits, a, b }));
     b.applyAngularImpulse(v(1));
-    w.step();
+    w.step(1 / 60);
     (i % 2 ? a : b).destroy();
     expect(j.destroyed).toBe(true);
     (i % 2 ? b : a).destroy();
@@ -221,27 +231,27 @@ it('recreates stops without stale state after destroying either endpoint', () =>
 it.each([1, -1])('reseeds wide limits when either endpoint teleports (%s)', sign => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  w.createJoint({ ...limits, a, b, min: -1.8, max: 1.8 });
+  w.addJoint(new ConeTwistJoint3D({ ...limits, a, b, min: -1.8, max: 1.8 }));
 
   for (const endpoint of [b, a]) {
     const start = turnZ(1.7 * sign);
     const end = turnZ(-1.7 * sign);
     endpoint.teleport(v(), start);
-    w.step();
+    w.step(1 / 60);
     endpoint.teleport(v(), { x: 0, y: 0, z: end.z * sign, w: end.w * sign });
-    w.step();
+    w.step(1 / 60);
     expect(b.angularVelocity.z).toBeCloseTo(0, 9);
     step(w, 59);
     expect(Math.atan2(Math.sin(twistOf(b)), Math.cos(twistOf(b)))).toBeCloseTo(endpoint === b ? -1.7 * sign : 0, 9);
     endpoint.teleport(v(), turnZ(0));
-    w.step();
+    w.step(1 / 60);
   }
 });
 
 it.each([1, -1])('keeps winding across collider edits and reseeds on teleport (%s)', sign => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, a, b, ...(sign > 0 ? { max: 0.8 } : { min: -0.8 }) });
+  w.addJoint(new ConeTwistJoint3D({ axis, swing: 0.6, a, b, ...(sign > 0 ? { max: 0.8 } : { min: -0.8 }) }));
 
   b.setVelocity(v(), v(0, 0, -sign * 6));
   step(w, 200);
@@ -259,7 +269,7 @@ it.each([1, -1])('keeps winding across collider edits and reseeds on teleport (%
 it('reseeds after an inactive endpoint misses several revolutions', () => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, a, b, max: 0.8 });
+  w.addJoint(new ConeTwistJoint3D({ axis, swing: 0.6, a, b, max: 0.8 }));
   b.setVelocity(v(), v(0, 0, -6));
   step(w, 200);
   a.setActive(false);
@@ -274,7 +284,7 @@ it('reseeds after an inactive endpoint misses several revolutions', () => {
 it.each([1, -1])('keeps the open-cone stop after a dynamic pass near opposition (%s)', sign => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  w.createJoint({ type: 'cone-twist', axis, swing: Math.PI, a, b, ...(sign > 0 ? { max: 0.5 } : { min: -0.5 }) });
+  w.addJoint(new ConeTwistJoint3D({ axis, swing: Math.PI, a, b, ...(sign > 0 ? { max: 0.5 } : { min: -0.5 }) }));
   b.teleport(v(), { x: 0, y: Math.sin(sign * 0.0125), z: 0, w: Math.cos(0.0125) });
   b.setVelocity(v(), v(30));
   step(w, 30);
@@ -289,15 +299,16 @@ it.each([1, -1])('keeps the open-cone stop after a dynamic pass near opposition 
 it.each([1, -1])('uses pose twist through repeated antipodal chart transitions (%s)', sign => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  const j = w.createJoint({
-    type: 'cone-twist',
-    axis,
-    swing: Math.PI,
-    a,
-    b,
-    ...(sign > 0 ? { max: 0.5 } : { min: -0.5 }),
-  }) as Joint;
-  const h = w.fixedDelta / w.substeps;
+  const j = w.addJoint(
+    new ConeTwistJoint3D({
+      axis,
+      swing: Math.PI,
+      a,
+      b,
+      ...(sign > 0 ? { max: 0.5 } : { min: -0.5 }),
+    }),
+  ) as Joint;
+  const h = 1 / 60 / w.substeps;
   const body = b as Body;
 
   // Prescribe samples directly to isolate coordinate tracking from the integrator.
@@ -342,14 +353,14 @@ it('keeps projected inverse inertia positive in 256 rotated thin-body configurat
     const shape = i % 2 ? box(1e5, 1e-4, 1e-4) : capsule(1e-6, 1e4);
     const mass = i % 4 < 2 ? 1 : 1e-9;
     const q = new Rot().read({ x: Math.cos(i), y: Math.sin(i * 3), z: Math.cos(i * 7), w: Math.sin(i * 11) });
-    const a = w.createBody({ shape, mass: 1e9, type: i % 4 < 2 ? 'static' : 'dynamic', rotation: q }) as Body;
-    const b = w.createBody({ shape, mass, rotation: q }) as Body;
-    const j = w.createJoint({ ...limits, a, b, swing: 0.3 }) as Joint;
+    const a = w.add(new PhysicsBody3D({ shape, mass: 1e9, type: i % 4 < 2 ? 'static' : 'dynamic', rotation: q })) as Body;
+    const b = w.add(new PhysicsBody3D({ shape, mass, rotation: q })) as Body;
+    const j = w.addJoint(new ConeTwistJoint3D({ ...limits, a, b, swing: 0.3 })) as Joint;
     const pose = new Rot().mul(q, turnZ(-0.6));
     b.teleport(v(), pose);
     const moving = i % 8 >= 4;
     b.setVelocity(moving ? v(0.1, 0.2) : v(), moving ? v(0.1, -0.2, 0.3) : v());
-    j.prepare(w.fixedDelta);
+    j.prepare(1 / 60);
     expect(j['_count']).toBe(6);
 
     for (const row of j['_rows'].slice(3)) {
@@ -368,7 +379,7 @@ it('keeps projected inverse inertia positive in 256 rotated thin-body configurat
       expect(Math.abs(row['_mass'] / expected - 1)).toBeLessThan(1e-9);
     }
 
-    w.step();
+    w.step(1 / 60);
     expect(Number.isFinite(Math.hypot(b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z))).toBe(true);
 
     if (moving) {
@@ -383,8 +394,8 @@ it('keeps projected inverse inertia positive in 256 rotated thin-body configurat
 it('clears a loaded stop before reentering a legal twist after opposition', () => {
   const { w, a, b, joint } = pair();
   joint.destroy();
-  const j = w.createJoint({ ...limits, a, b, swing: Math.PI, min: -2.5, max: 2.5 }) as Joint;
-  const h = w.fixedDelta / w.substeps;
+  const j = w.addJoint(new ConeTwistJoint3D({ ...limits, a, b, swing: Math.PI, min: -2.5, max: 2.5 })) as Joint;
+  const h = 1 / 60 / w.substeps;
   const body = b as Body;
 
   body.rotation.copy(turnZ(2.5));
@@ -408,7 +419,7 @@ it.each([0, -1, NaN, Infinity])('drops a cached impulse for invalid angular inve
   const { w, b, joint } = pair();
   const j = joint as Joint;
   const body = b as Body;
-  const h = w.fixedDelta / w.substeps;
+  const h = 1 / 60 / w.substeps;
   b.teleport(v(), turnZ(0.8));
   b.setVelocity(v(), v(0, 0, 1));
   j.prepare(h);
@@ -416,8 +427,8 @@ it.each([0, -1, NaN, Infinity])('drops a cached impulse for invalid angular inve
 
   const row = j['_rows'][5]!;
   expect(row['_impulse']).toBeLessThan(0);
-  body['_inverseMoments'].set(invalid, invalid, invalid);
-  body['_isotropic'] = false;
+  body.inverseMoments.set(invalid, invalid, invalid);
+  body.inertiaClass = 'triaxial';
   b.setVelocity(v(), v(0, 0, 1));
   j.prepare(h);
   j.warm();
@@ -429,20 +440,21 @@ it.each([0, -1, NaN, Infinity])('drops a cached impulse for invalid angular inve
 
 it('preserves wound one-sided twist across dynamic cone-rim compliance', () => {
   const w = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
-  const a = w.createBody({ type: 'static', shape: sphere(0.5) });
-  const b = w.createBody({ shape: sphere(0.5), mass: 1, position: v(0, 0, 1) });
-  const c = w.createBody({ shape: sphere(0.5), mass: 20, position: v(0, 0, 2) });
-  const j = w.createJoint({
-    type: 'cone-twist',
-    a,
-    b,
-    anchorA: v(0, 0, 0.5),
-    anchorB: v(0, 0, -0.5),
-    axis,
-    swing: 0.6,
-    max: 0.8,
-  }) as Joint;
-  w.createJoint({ type: 'ball', a: b, b: c, anchorA: v(0, 0, 0.5), anchorB: v(0, 0, -0.5) });
+  const a = w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.5) }));
+  const b = w.add(new PhysicsBody3D({ shape: sphere(0.5), mass: 1, position: v(0, 0, 1) }));
+  const c = w.add(new PhysicsBody3D({ shape: sphere(0.5), mass: 20, position: v(0, 0, 2) }));
+  const j = w.addJoint(
+    new ConeTwistJoint3D({
+      a,
+      b,
+      anchorA: v(0, 0, 0.5),
+      anchorB: v(0, 0, -0.5),
+      axis,
+      swing: 0.6,
+      max: 0.8,
+    }),
+  ) as Joint;
+  w.addJoint(new SphericalJoint3D({ a: b, b: c, anchorA: v(0, 0, 0.5), anchorB: v(0, 0, -0.5) }));
 
   // Wind B to ~-5 rad so its wrapped pose twist (+1.28) exceeds max=0.8 while lifted twist stays legal.
   b.setVelocity(v(), v(0, 0, -5));
@@ -454,7 +466,7 @@ it('preserves wound one-sided twist across dynamic cone-rim compliance', () => {
   let maxSwing = 0;
 
   for (let i = 0; i < 60; i++) {
-    w.step();
+    w.step(1 / 60);
     maxSwing = Math.max(maxSwing, swingOf(b));
     expect(j['_angle']).toBeCloseTo(-5, 1);
   }
@@ -469,7 +481,7 @@ it('recovers violated swing and twist limits on the initial side without injecti
     b.teleport(v(), { x: Math.sin((0.6 + err) / 2), y: 0, z: 0, w: Math.cos((0.6 + err) / 2) });
 
     for (let i = 0; i < 120; i++) {
-      w.step();
+      w.step(1 / 60);
       expect(b.rotation.x * b.rotation.w).toBeGreaterThan(0);
     }
 
@@ -482,7 +494,7 @@ it('recovers violated swing and twist limits on the initial side without injecti
     b.teleport(v(), turnZ(0.8 + err));
 
     for (let i = 0; i < 120; i++) {
-      w.step();
+      w.step(1 / 60);
       expect(twistOf(b)).toBeGreaterThan(0.79);
     }
 
@@ -493,7 +505,7 @@ it('recovers violated swing and twist limits on the initial side without injecti
   // One-sided stop recovers without leaving a persistent inward spin.
   const { w, a, b, joint } = pair();
   joint.destroy();
-  w.createJoint({ type: 'cone-twist', axis, swing: 0.6, max: 0.8, a, b });
+  w.addJoint(new ConeTwistJoint3D({ axis, swing: 0.6, max: 0.8, a, b }));
   b.teleport(v(), turnZ(1.5));
   step(w, 120);
   expect(twistOf(b)).toBeCloseTo(0.8, 5);
@@ -546,56 +558,58 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
     violation = 0.5,
   ) => {
     const w = new PhysicsWorld3D({ gravity: v(), iterations });
-    const a = w.createBody({ type: 'static', shape: sphere(0.3), position: v() });
-    const b = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 1) });
+    const a = w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.3), position: v() }));
+    const b = w.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, position: v(0, 1) }));
     const cY = neighbor === 'distance' ? 2.5 : 2;
-    const c = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, cY) });
+    const c = w.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, position: v(0, cY) }));
     const makePrimary = () =>
-      w.createJoint({
-        type: 'cone-twist',
-        a,
-        b,
-        anchorA: v(0, 0.5),
-        anchorB: v(0, -0.5),
-        axis: v(0, 1),
-        swing: 0.6,
-        min: -0.5,
-        max: 0.5,
-      });
-
-    const makeNeighbor = () => {
-      if (neighbor === 'distance' || neighbor === 'distance0') {
-        return w.createJoint({
-          type: 'distance',
-          a: b,
-          b: c,
-          anchorA: v(0, 0.5),
-          anchorB: v(0, -0.5),
-          length: neighbor === 'distance' ? 0.5 : 0,
-        });
-      }
-
-      if (neighbor === 'slider') {
-        return w.createJoint({
-          type: 'slider',
-          a: b,
-          b: c,
+      w.addJoint(
+        new ConeTwistJoint3D({
+          a,
+          b,
           anchorA: v(0, 0.5),
           anchorB: v(0, -0.5),
           axis: v(0, 1),
+          swing: 0.6,
           min: -0.5,
           max: 0.5,
-        });
+        }),
+      );
+
+    const makeNeighbor = () => {
+      if (neighbor === 'distance' || neighbor === 'distance0') {
+        return w.addJoint(
+          new DistanceJoint3D({
+            a: b,
+            b: c,
+            anchorA: v(0, 0.5),
+            anchorB: v(0, -0.5),
+            length: neighbor === 'distance' ? 0.5 : 0,
+          }),
+        );
       }
 
-      return w.createJoint({
-        type: neighbor,
-        a: b,
-        b: c,
-        anchorA: v(0, 0.5),
-        anchorB: v(0, -0.5),
-        ...(neighbor === 'cone-twist' ? { axis: v(0, 1), swing: 0.6, min: -0.5, max: 0.5 } : {}),
-      });
+      if (neighbor === 'slider') {
+        return w.addJoint(
+          new PrismaticJoint3D({
+            a: b,
+            b: c,
+            anchorA: v(0, 0.5),
+            anchorB: v(0, -0.5),
+            axis: v(0, 1),
+            min: -0.5,
+            max: 0.5,
+          }),
+        );
+      }
+
+      const anchors = { a: b, b: c, anchorA: v(0, 0.5), anchorB: v(0, -0.5) };
+
+      if (neighbor === 'cone-twist') {
+        return w.addJoint(new ConeTwistJoint3D({ ...anchors, axis: v(0, 1), swing: 0.6, min: -0.5, max: 0.5 }));
+      }
+
+      return neighbor === 'ball' ? w.addJoint(new SphericalJoint3D({ ...anchors })) : w.addJoint(new WeldJoint3D({ ...anchors }));
     };
 
     if (reversed) {
@@ -621,7 +635,7 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
     const ref = new Rot();
 
     for (let i = 0; i < 120; i++) {
-      w.step();
+      w.step(1 / 60);
 
       if (neighbor === 'slider') {
         const pa = new Vec().rotate(v(0, 0.5), b.rotation).add(b.position);
@@ -701,21 +715,22 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
   // Multiple simultaneously violated joints in a chain stay coupled and bounded.
   {
     const w = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
-    const a = w.createBody({ type: 'static', shape: sphere(0.3) });
-    const b = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 1) });
-    const c = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 2) });
-    w.createJoint({ type: 'cone-twist', a, b, anchorA: v(0, 0.5), anchorB: v(0, -0.5), axis: v(0, 1), swing: 0.6, min: -0.5, max: 0.5 });
-    w.createJoint({
-      type: 'cone-twist',
-      a: b,
-      b: c,
-      anchorA: v(0, 0.5),
-      anchorB: v(0, -0.5),
-      axis: v(0, 1),
-      swing: 0.6,
-      min: -0.5,
-      max: 0.5,
-    });
+    const a = w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.3) }));
+    const b = w.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, position: v(0, 1) }));
+    const c = w.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, position: v(0, 2) }));
+    w.addJoint(new ConeTwistJoint3D({ a, b, anchorA: v(0, 0.5), anchorB: v(0, -0.5), axis: v(0, 1), swing: 0.6, min: -0.5, max: 0.5 }));
+    w.addJoint(
+      new ConeTwistJoint3D({
+        a: b,
+        b: c,
+        anchorA: v(0, 0.5),
+        anchorB: v(0, -0.5),
+        axis: v(0, 1),
+        swing: 0.6,
+        min: -0.5,
+        max: 0.5,
+      }),
+    );
     const q1 = turnX(1);
     const q2 = turnX(2);
     const bPos = new Vec().rotate(v(0, 0.5), q1).add(v(0, 0.5));
@@ -727,7 +742,7 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
     let peakKE = 0;
 
     for (let i = 0; i < 120; i++) {
-      w.step();
+      w.step(1 / 60);
       maxAnc = Math.max(maxAnc, anchorSeparation(a, v(0, 0.5), b, v(0, -0.5)), anchorSeparation(b, v(0, 0.5), c, v(0, -0.5)));
       peakKE = Math.max(peakKE, bodyEnergy(b) + bodyEnergy(c));
     }
@@ -739,23 +754,24 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
   // Compliant spring joints do not register rigid bilateral split coupling.
   {
     const w = new PhysicsWorld3D({ gravity: v(), iterations: 12 });
-    const a = w.createBody({ type: 'static', shape: sphere(0.3) });
-    const b = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 1) });
-    const c = w.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 2) }) as Body;
-    const j1 = w.createJoint({
-      type: 'cone-twist',
-      a,
-      b,
-      anchorA: v(0, 0.5),
-      anchorB: v(0, -0.5),
-      axis: v(0, 1),
-      swing: 0.6,
-      min: -0.5,
-      max: 0.5,
-    }) as Joint;
-    const spring = w.createJoint({ type: 'spring', a: b, b: c, length: 1, frequency: 4, dampingRatio: 0.5 }) as Joint;
+    const a = w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.3) }));
+    const b = w.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, position: v(0, 1) }));
+    const c = w.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, position: v(0, 2) })) as Body;
+    const j1 = w.addJoint(
+      new ConeTwistJoint3D({
+        a,
+        b,
+        anchorA: v(0, 0.5),
+        anchorB: v(0, -0.5),
+        axis: v(0, 1),
+        swing: 0.6,
+        min: -0.5,
+        max: 0.5,
+      }),
+    ) as Joint;
+    const spring = w.addJoint(new SpringJoint3D({ a: b, b: c, length: 1, frequency: 4, dampingRatio: 0.5 })) as Joint;
     b.teleport(new Vec().rotate(v(0, 0.5), turnX(1.1)).add(v(0, 0.5)), turnX(1.1));
-    const h = w.fixedDelta / w.substeps;
+    const h = 1 / 60 / w.substeps;
     j1.prepare(h);
     spring.prepare(h);
     expect(spring['_bilateral']).toBe(0);
@@ -767,16 +783,16 @@ it('couples split-impulse recovery across neighboring rigid bilateral joints in 
 
 it('couples contact-generated split pseudo-motion across attached joints without anchor tearing', () => {
   const w = new PhysicsWorld3D({ gravity: v(0, -9.81), iterations: 12 });
-  w.createBody({ type: 'static', shape: box(10, 0.5, 10), position: v(0, -0.5) });
-  const lower = w.createBody({ shape: box(0.3, 0.3, 0.3), mass: 1, position: v(0, 0.22) });
-  const upper = w.createBody({ shape: box(0.3, 0.3, 0.3), mass: 1, position: v(0, 0.82) });
-  w.createJoint({ type: 'fixed', a: lower, b: upper, anchorA: v(0, 0.3), anchorB: v(0, -0.3) });
+  w.add(new PhysicsBody3D({ type: 'static', shape: box(10, 0.5, 10), position: v(0, -0.5) }));
+  const lower = w.add(new PhysicsBody3D({ shape: box(0.3, 0.3, 0.3), mass: 1, position: v(0, 0.22) }));
+  const upper = w.add(new PhysicsBody3D({ shape: box(0.3, 0.3, 0.3), mass: 1, position: v(0, 0.82) }));
+  w.addJoint(new WeldJoint3D({ a: lower, b: upper, anchorA: v(0, 0.3), anchorB: v(0, -0.3) }));
 
   let maxAnchor = 0;
   let peakKE = 0;
 
   for (let i = 0; i < 60; i++) {
-    w.step();
+    w.step(1 / 60);
     maxAnchor = Math.max(maxAnchor, anchorSeparation(lower, v(0, 0.3), upper, v(0, -0.3)));
     peakKE = Math.max(peakKE, bodyEnergy(lower) + bodyEnergy(upper));
   }
@@ -787,10 +803,10 @@ it('couples contact-generated split pseudo-motion across attached joints without
 
   // Over-constrained static anchor overlapping a static floor stays finite with zero injected velocity.
   const w2 = new PhysicsWorld3D({ gravity: v(0, -9.81), iterations: 12 });
-  w2.createBody({ type: 'static', shape: box(10, 0.5, 10), position: v(0, -0.5) });
-  const anchor = w2.createBody({ type: 'static', shape: sphere(0.1), position: v(0, 0.25) });
-  const body = w2.createBody({ shape: sphere(0.3), mass: 1, position: v(0, 0.25) });
-  w2.createJoint({ type: 'cone-twist', a: anchor, b: body, axis: v(0, 1), swing: 0.5, min: -0.5, max: 0.5 });
+  w2.add(new PhysicsBody3D({ type: 'static', shape: box(10, 0.5, 10), position: v(0, -0.5) }));
+  const anchor = w2.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.1), position: v(0, 0.25) }));
+  const body = w2.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, position: v(0, 0.25) }));
+  w2.addJoint(new ConeTwistJoint3D({ a: anchor, b: body, axis: v(0, 1), swing: 0.5, min: -0.5, max: 0.5 }));
   body.teleport(v(0, 0.25), turnX(1));
   step(w2, 60);
   expect(Math.hypot(body.linearVelocity.x, body.linearVelocity.y, body.linearVelocity.z)).toBeLessThan(1e-6);
@@ -811,13 +827,13 @@ it('couples bilateral angular locks during split recovery on misaligned anisotro
       [true, 1, 24, 4, 0.005, 0.005],
     ] as const) {
       const w = new PhysicsWorld3D({ gravity: v(), iterations, substeps });
-      const a = w.createBody({ type: dynamicA ? 'dynamic' : 'static', shape: box(0.2, 0.2, 0.2), mass: 5 });
-      const b = w.createBody({ shape: box(2, 0.1, 0.1), mass: 1, rotation: q0 });
+      const a = w.add(new PhysicsBody3D({ type: dynamicA ? 'dynamic' : 'static', shape: box(0.2, 0.2, 0.2), mass: 5 }));
+      const b = w.add(new PhysicsBody3D({ shape: box(2, 0.1, 0.1), mass: 1, rotation: q0 }));
 
       if (kind === 'hinge') {
-        w.createJoint({ type: 'hinge', a, b, axis, min: -0.5, max: 0.5 });
+        w.addJoint(new RevoluteJoint3D({ a, b, axis, min: -0.5, max: 0.5 }));
       } else {
-        w.createJoint({ type: 'cone-twist', a, b, axis, swing: 0, min: -0.5, max: 0.5 });
+        w.addJoint(new ConeTwistJoint3D({ a, b, axis, swing: 0, min: -0.5, max: 0.5 }));
       }
 
       const qViol = new Rot().mul(turnZ(sign * 1), q0);
@@ -827,7 +843,7 @@ it('couples bilateral angular locks during split recovery on misaligned anisotro
       let peakKE = 0;
 
       for (let i = 0; i < 120; i++) {
-        w.step();
+        w.step(1 / 60);
         const nA = new Vec().rotate(axis, a.rotation);
         const nB = new Vec().rotate(localAxisB, b.rotation);
         const tilt = Math.acos(Math.max(-1, Math.min(1, nA.x * nB.x + nA.y * nB.y + nA.z * nB.z)));
@@ -844,17 +860,17 @@ it('couples bilateral angular locks during split recovery on misaligned anisotro
   // Anisotropic fixed and slider angular locks stay aligned when a neighbor undergoes split recovery.
   for (const lockType of ['fixed', 'slider'] as const) {
     const w = new PhysicsWorld3D({ gravity: v(), iterations: 24 });
-    const a = w.createBody({ type: 'static', shape: box(0.2, 0.2, 0.2), mask: 0 });
-    const b = w.createBody({ shape: sphere(0.3), mass: 1, mask: 0 });
-    const c = w.createBody({ shape: box(2, 0.1, 0.1), mass: 1, rotation: q0, mask: 0 });
-    w.createJoint({ type: 'cone-twist', a, b, axis, swing: 0.6, min: -0.5, max: 0.5 });
+    const a = w.add(new PhysicsBody3D({ type: 'static', shape: box(0.2, 0.2, 0.2), mask: 0 }));
+    const b = w.add(new PhysicsBody3D({ shape: sphere(0.3), mass: 1, mask: 0 }));
+    const c = w.add(new PhysicsBody3D({ shape: box(2, 0.1, 0.1), mass: 1, rotation: q0, mask: 0 }));
+    w.addJoint(new ConeTwistJoint3D({ a, b, axis, swing: 0.6, min: -0.5, max: 0.5 }));
     const ref = new Rot().inverse(c.rotation);
     ref.mul(ref, b.rotation);
 
     if (lockType === 'fixed') {
-      w.createJoint({ type: 'fixed', a: b, b: c });
+      w.addJoint(new WeldJoint3D({ a: b, b: c }));
     } else {
-      w.createJoint({ type: 'slider', a: b, b: c, axis, min: -1, max: 1 });
+      w.addJoint(new PrismaticJoint3D({ a: b, b: c, axis, min: -1, max: 1 }));
     }
 
     const qViol = turnZ(1);
@@ -864,7 +880,7 @@ it('couples bilateral angular locks during split recovery on misaligned anisotro
     let peakKE = 0;
 
     for (let i = 0; i < 120; i++) {
-      w.step();
+      w.step(1 / 60);
       maxAngErr = Math.max(maxAngErr, relativeAngle(b, c, ref));
       peakKE = Math.max(peakKE, bodyEnergy(b) + bodyEnergy(c));
     }

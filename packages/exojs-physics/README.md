@@ -22,7 +22,7 @@ import { BoxShape, Collider, PhysicsBody, PhysicsWorld } from '@codexo/exojs/phy
 
 export class GameScene extends Scene {
   override init(): void {
-    const world = new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep, gravity: { x: 0, y: 980 } });
+    const world = new PhysicsWorld({ gravity: { x: 0, y: 980 } });
 
     this.systems.add(world, { order: SystemOrder.Physics });
     world.add(
@@ -43,7 +43,7 @@ export class GameScene extends Scene {
 }
 ```
 
-The scene registry drives and destroys this world: it steps once per application fixed step, after the scene's own `fixedUpdate` and its behaviours, so a command they issue is applied by that same step. A hosted world simulates its own `fixedDelta` per step, so it is built with `app.fixedTimeStep`; a world whose `fixedDelta` differs from the host step throws on its first step instead of running too fast or too slow. The snippet creates simulation only; bodies do not draw themselves. Use `world.attach(node, definition)` or `world.bind(body, node)` to connect visible nodes and add those nodes to the scene, which renders them with the rest of its root. The [Physics guide](https://exoridus.github.io/ExoJS/en/guide/physics/physics-basics/) supplies a complete, asset-free falling-box application.
+The scene registry drives and destroys this world: it steps once per application fixed step, after the scene's own `fixedUpdate` and its behaviours, so a command they issue is applied by that same step. The snippet creates simulation only; bodies do not draw themselves. Use `world.attach(node, definition)` or `world.bind(body, node)` to connect visible nodes and add those nodes to the scene, which renders them with the rest of its root. The [Physics guide](https://exoridus.github.io/ExoJS/en/guide/physics/physics-basics/) supplies a complete, asset-free falling-box application.
 
 ## Bodies owned by nodes
 
@@ -63,7 +63,7 @@ Register the scene's `PhysicsWorld` with its fixed-step phase before the node ac
 
 An inferred body keeps its selected world across inactivity. Removing the world system disables its inferred components. Register the same world and re-enable them to resume, or replace the body component to select a different world. For a dependency that is absent or invalid on activation, fix the composition and disable/re-enable the dependent component to retry. A valid dependency can wait while disabled. Movement clears its pending commands and the velocity it controls when its body leaves simulation.
 
-Component-managed bodies cannot participate in joints. Use manually managed bodies for jointed objects. `world.remove(body)` takes any body out of the simulation without destroying it; `world.add(body)` puts it back.
+Active component bodies support joints. Removing a body or disabling its component unregisters its joints. Register the joints again after both endpoints return.
 
 ## Observe contact response
 
@@ -91,7 +91,7 @@ class Drift extends BehaviorComponent {
 
 export class RoomScene extends Scene {
   override init(): void {
-    const world = new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep });
+    const world = new PhysicsWorld();
     const hero = new Container();
     hero.addComponent(new PhysicsBodyComponent({ type: 'kinematic', colliders: [{ shape: new CircleShape(16) }] }));
     const movement = hero.addComponent(new KinematicMovementComponent({ maxSpeed: 240 }));
@@ -141,7 +141,7 @@ class Controls extends BehaviorComponent {
 
 export class LevelScene extends Scene {
   override init(): void {
-    const world = new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep });
+    const world = new PhysicsWorld();
     const hero = new Container();
     hero.addComponent(new PhysicsBodyComponent({ type: 'kinematic', colliders: [{ shape: new CapsuleShape(0, -12, 0, 12, 8) }] }));
     hero.addComponent(new KinematicMovementComponent({ maxSpeed: 240 }));
@@ -163,9 +163,9 @@ Bindings compensate for translated and rotated parents, including retained group
 
 ## Important boundaries
 
-Choose one stepping clock. A world registered in `scene.systems` is stepped by the host, once per fixed step, and needs `fixedDelta: app.fixedTimeStep`; do not also call `step()`, which development builds report. A world that is not registered can use `step(frameDeltaSeconds)` and its own accumulator, at any rate. A world registered in `app.systems` instead steps before every scene's fixed-step code and keeps stepping while the scene is paused: an advanced setup, not a substitute for the scene-owned world.
+A world registered in `scene.systems` consumes the application's fixed step and pauses with the scene. A world registered in `app.systems` runs before scene code and keeps stepping while scenes are paused. Manual stepping throws while registered.
 
-An interpolating hosted world reads its blend factor from the host: `new PhysicsWorld({ fixedDelta: app.fixedTimeStep, interpolation: true, frameAlphaSource: () => app.frameAlpha })`. A world stepped by hand defaults to its own accumulator.
+Use `interpolation: true` to present bound nodes using the host frame fraction. For standalone scheduling, call `world.step(clock.fixedDelta)` once per tick returned by `TimeStepper.advance(delta)`, then `world.interpolate(clock.alpha)`. Reset both the clock and interpolation history after a pause.
 
 Physics angles use radians and clockwise-positive screen rotation. Scene-node rotation uses degrees with the opposite screen sign; the built-in binding performs the conversion. Interpolation affects bound-node presentation, not the number of collision steps.
 
@@ -187,9 +187,13 @@ Import `PhysicsWorld3D` and `PhysicsBinding3D` from `@codexo/exojs/physics/3d`. 
 
 ### Ownership and time
 
-A world owns its bodies. A body owns a primary collider with the same identity and lifetime, plus optional children. A handle is an object reference. Numeric body IDs increase within a world, never recycle, and stop at the safe integer limit. Array and tree slots can be reused. Keep references across structural changes, never array indices. Destroy is idempotent. Removal invalidates mutations and releases the world reference. Deactivation suspends simulation and removes query visibility while retaining the pose and velocities. A reactivated body starts a new contact lifetime.
+Construct a `PhysicsBody3D` independently, then register it with `world.add(body)`. Provide a single `shape` or a nonempty array of unowned `Collider3D` instances. The first collider is primary and lives as long as its body. Reuse immutable shapes across bodies, giving each body its own colliders.
 
-Use exactly one clock. Add the world as a system to the scene or application to use its fixed updates with the same timestep in seconds. Registry removal detaches without destroying the world. Registry teardown destroys registered worlds. Alternatively call `step()` once per fixed tick or `advance(seconds)` once per variable frame. The accumulator processes at most eight ticks and discards excess whole steps. Pause by withholding ticks, then resume with the new frame delta. Use the host interpolation fraction for a hosted world and `world.alpha` with the accumulator.
+`world.remove(body)` detaches the body and its joints. Register the body in the same or another world, then add its joints again after both endpoints have joined. Re-registration preserves object identity and assigns fresh world-local IDs. Keep object references across structural changes. Deactivation suspends simulation and removes query visibility while retaining the pose and velocities. A reactivated body starts a new contact lifetime. `body.destroy()` is permanent and idempotent. Destroying a world destroys its registered bodies.
+
+Use exactly one clock. Add the world as a system to the scene or application to follow its fixed updates. Registry removal detaches the world and resets interpolation history. Registry teardown destroys registered worlds. Calling `step(seconds)` on a registered world throws. For custom ordering, call `step(seconds)` once from the scene's `fixedUpdate` on an unregistered world. Present bound nodes with `binding.sync(app.frameAlpha)` in `update`.
+
+For standalone variable frames use `TimeStepper` from `@codexo/exojs/physics`. Run `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`, then `binding.sync(clock.alpha)`. After a pause, clear any partial tick with `clock.reset()` and collapse the old poses with `world.resetInterpolation()`. A change in step duration invalidates warm starts.
 
 A binding borrows a body and a unit-scale spatial node. Dynamic poses flow to the scene through `sync(alpha)`. Explicit `teleport` resets both interpolation endpoints and preserves velocity. Use `syncToPhysics()` for author-controlled kinematic targets and static relocation. A target moves the center of mass linearly and follows the shortest rotation over the next fixed step. A velocity-driven kinematic keeps moving until given a new velocity or target. The parent chain must be rigid with unit scale. A bound node must have zero origin. Size meshes in geometry or child transforms. Detaching or reparenting a node leaves the simulation intact. Release the binding before destroying either participant.
 
@@ -237,28 +241,29 @@ The ordinary solver handles initial overlap. The cast limits above also apply to
 
 ### Joints
 
-Call `world.createJoint({ type, a, b, ... })` with at least one dynamic endpoint. Local anchors default to the body origins, including when those differ from the centers of mass. A ball joint brings the anchors together. A fixed joint also preserves the initial relative rotation. A distance joint holds the initial anchor separation or the requested length. A spring uses the same rest length with frequency in Hz and damping ratio (default 1). Its implicit scalar constraint scales stiffness and damping by the effective mass. At zero rest length each Cartesian axis is constrained separately.
+Construct a joint with two distinct bodies, then call `world.addJoint(joint)` after adding both bodies to the same world. At least one endpoint must be dynamic. Local anchors default to the body origins, including when those differ from the centers of mass. A `SphericalJoint3D` brings the anchors together. A `WeldJoint3D` also preserves the initial relative rotation. A `DistanceJoint3D` holds the initial anchor separation or the requested length. A `SpringJoint3D` uses the same rest length with frequency in Hz and damping ratio (default 1). Its implicit scalar constraint scales stiffness and damping by the effective mass. At zero rest length each Cartesian axis is constrained separately.
 
-Hinges and sliders take an axis local to A. A hinge measures twist about that axis relative to the initial orientation, unwrapping the nearest turn at each substep. Keep relative rotations below π per substep, including pose edits. A slider measures the signed anchor separation and locks relative rotation. Set optional min and max in radians or meters. Use `joint.setMotor(speed, maxForce)` for speed control with a torque or force cap, and zero effort to release. Drives track speed within the available impulse and limit constraints. Each substep reuses 80% of the previous impulse to damp alternating errors. High ratios, long chains and large timesteps can need more iterations or substeps.
+Hinges (`RevoluteJoint3D`) and sliders (`PrismaticJoint3D`) take an axis local to A. A hinge measures twist about that axis relative to the initial orientation, unwrapping the nearest turn at each substep. Keep relative rotations below π per substep, including pose edits. A slider measures the signed anchor separation and locks relative rotation. Set optional min and max in radians or meters. Use `joint.setMotor(speed, maxForce)` for speed control with a torque or force cap, and zero effort to release. Drives track speed within the available impulse and limit constraints. Each substep reuses 80% of the previous impulse to damp alternating errors. High ratios, long chains and large timesteps can need more iterations or substeps.
 
 A cone-twist joint holds the anchors together and allows the axis to tip in any direction by up to `swing` radians (0 to pi). Supply a nonzero `axis` local to A. The joint captures the matching direction in B and zero twist from the initial relative orientation. The example below allows 60 degrees of swing and asymmetric axial twist. Set each anchor in its body's local coordinates so they coincide at creation.
 
 ```ts
-import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import {
+  BodyType, BoxShape3D, CapsuleShape3D, Collider3D, ConeTwistJoint3D, PhysicsBody3D, PhysicsWorld3D,
+} from '@codexo/exojs/physics/3d';
 
 const world = new PhysicsWorld3D();
-const torso = world.createBody({
-  type: 'static',
-  shape: { type: 'box', halfExtents: { x: 0.195, y: 0.205, z: 0.115 } },
-});
-const arm = world.createBody({
-  shape: { type: 'capsule', radius: 0.068, halfHeight: 0.117 },
+const torso = world.add(new PhysicsBody3D({
+  type: BodyType.Static,
+  colliders: [new Collider3D({ shape: new BoxShape3D({ x: 0.195, y: 0.205, z: 0.115 }) })],
+}));
+const arm = world.add(new PhysicsBody3D({
+  shape: new CapsuleShape3D(0.068, 0.117),
   position: { x: 0.28, y: -0.005, z: 0 },
   mass: 2.6,
-});
+}));
 
-world.createJoint({
-  type: 'cone-twist',
+world.addJoint(new ConeTwistJoint3D({
   a: torso,
   b: arm,
   anchorA: { x: 0.22, y: 0.14, z: 0 },
@@ -267,7 +272,7 @@ world.createJoint({
   swing: Math.PI / 3,
   min: -0.4,
   max: 0.8,
-});
+}));
 ```
 
 Twist is the signed rotation remaining after removing the shortest swing. Each optional stop is in [-pi, pi] and the lower stop must not exceed the upper. Omit both for free twist. With two stops, the solver uses the turn centered on their midpoint. With a single stop inside a cone narrower than pi, it follows the nearest turn, so keep twist changes below pi per substep. A teleport or a change in endpoint activity restarts tracking from the pose relative to the creation frame.
@@ -276,11 +281,11 @@ Zero swing acts like an undriven hinge. At pi the swing stop is disabled. For a 
 
 The [Ragdoll Lab](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/ragdoll-lab) combines seven sockets and four hinges per mannequin. Release starts simulation, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
 
-Connected bodies skip mutual contacts and sensors unless every joint between them specifies `collideConnected: true`. Disabling an endpoint suspends the joint. Destroying an endpoint destroys its joints. Use `joint.destroy()` to disconnect explicitly. Active joint rows participate in the same impulse iterations and wake graph as contacts.
+Connected bodies skip mutual contacts and sensors unless every joint between them specifies `collideConnected: true`. Disabling an endpoint suspends the joint. Destroying an endpoint destroys its joints. Use `world.removeJoint(joint)` to disconnect for later reuse or `joint.destroy()` to dispose of it. Active joint rows participate in the same impulse iterations and wake graph as contacts.
 
 ### Capsule movement
 
-Create a `CharacterController3D` with its world, radius, halfHeight and center position. Once per fixed tick, step the world and call `move(displacement)` including vertical travel. Read position, grounded, groundBody, groundNormal and ceiling afterward. The controller borrows the world and owns no scene node or rigid body. Teleport clears support. Apply input, gravity and jumps in game code. No character-to-character collisions or trigger events are generated by this query helper.
+Create a `CharacterController3D` with its world, radius, halfHeight and center position. Once per fixed tick, step the world and call `move(displacement, seconds)` including vertical travel and the same tick duration. Read position, grounded, groundBody, groundNormal and ceiling afterward. The controller borrows the world and owns no scene node or rigid body. Teleport clears support. Apply input, gravity and jumps in game code. No character-to-character collisions or trigger events are generated by this query helper.
 
 An upright capsule follows a kinematic support by its lower cap center. It sweeps and projects the remaining intent against up to eight obstacles, supports walkable slopes and allows downhill slip on steeper ones. Step height and ground snap are in meters, maximum slope is in radians. A short leading-edge support test bridges the lip of a stair. Small bevels can also be walkable by the slope test. Place characters clear of existing solids. Moving geometry can crush a capsule when the remaining space is too small. The application must handle those situations. Dynamic pushing applies one horizontal impulse per tick up to pushForce times the fixed interval, without two-way rigid-body coupling.
 
@@ -289,12 +294,12 @@ An upright capsule follows a kinematic support by its lower cap center. It sweep
 For an ordinary glTF instance, select the rigid collision meshes from `instance.meshes`. A static snapshot can include the hierarchy's scale, shear and placement. Do that once at load time, before releasing the instance. The transformed coordinates are already in world space.
 
 ```ts
-import { cookGeometry3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { BodyType, cookGeometry3D, PhysicsBody3D, type PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import type { Mesh3D } from '@codexo/exojs/spatial';
 
 export function addStaticMesh(world: PhysicsWorld3D, mesh: Mesh3D) {
   const shape = cookGeometry3D(mesh.geometry, { transform: mesh.getWorldMatrix(), weld: true });
-  return world.createBody({ type: 'static', shape });
+  return world.add(new PhysicsBody3D({ type: BodyType.Static, shape }));
 }
 ```
 

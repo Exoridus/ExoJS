@@ -1,4 +1,4 @@
-import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
 import { box, capsule, floor, sphere, step, turnZ, v } from './fixtures';
@@ -10,10 +10,10 @@ describe('3D contact generation and resolution', () => {
     for (const b of primitives) {
       it(`separates coincident ${a.type} / ${b.type} centers and rejects separated shapes`, () => {
         const world = new PhysicsWorld3D({ gravity: v() });
-        const solid = world.createBody({ shape: a, type: 'static' });
+        const solid = world.add(new PhysicsBody3D({ shape: a, type: 'static' }));
         expect(world.overlapShape({ shape: b })).toEqual([solid]);
         expect(world.overlapShape({ shape: b, position: v(1.01) })).toHaveLength(0);
-        const body = world.createBody({ shape: b });
+        const body = world.add(new PhysicsBody3D({ shape: b }));
         step(world, 60);
         const { x, y, z } = body.position;
         // Every orientation contains a sphere at its center with radius at least .25.
@@ -26,8 +26,8 @@ describe('3D contact generation and resolution', () => {
   it('builds a multi-point face manifold with nearly parallel axes', () => {
     const world = new PhysicsWorld3D();
     floor(world);
-    world.createBody({ shape: box(), position: v(0, 0.499), rotation: turnZ(1e-10) });
-    world.step();
+    world.add(new PhysicsBody3D({ shape: box(), position: v(0, 0.499), rotation: turnZ(1e-10) }));
+    world.step(1 / 60);
     const points: number[][] = [];
     world.forEachContact((a, b, p, n, depth) => {
       expect(Math.abs(n.y)).toBeCloseTo(1, 6);
@@ -46,7 +46,7 @@ describe('3D contact generation and resolution', () => {
   ])('rests and sleeps at the support height $height of $shape.type', ({ shape, height, angle }) => {
     const world = new PhysicsWorld3D();
     floor(world);
-    const body = world.createBody({ shape, rotation: turnZ(angle), position: v(0, height + 0.1) });
+    const body = world.add(new PhysicsBody3D({ shape, rotation: turnZ(angle), position: v(0, height + 0.1) }));
     step(world, 120);
     expect(body.position.y).toBeCloseTo(height, 2);
     expect(body.sleeping).toBe(true);
@@ -58,7 +58,7 @@ describe('3D contact generation and resolution', () => {
   it('recovers the kinetic friction stopping distance on a horizontal surface', () => {
     const world = new PhysicsWorld3D();
     floor(world, 'static', 0.4);
-    const slider = world.createBody({ shape: box(1, 0.25, 1), position: v(0, 0.25), linearVelocity: v(10), friction: 0.4 });
+    const slider = world.add(new PhysicsBody3D({ shape: box(1, 0.25, 1), position: v(0, 0.25), linearVelocity: v(10), friction: 0.4 }));
     step(world, 200);
     const stop = 100 / (2 * 0.4 * 9.81);
     expect(Math.abs(slider.position.x - stop)).toBeLessThan(0.15);
@@ -67,9 +67,9 @@ describe('3D contact generation and resolution', () => {
 
   it('charges both angular inverse masses to a tangential contact impulse', () => {
     const world = new PhysicsWorld3D({ gravity: v(), substeps: 1, iterations: 1 });
-    const a = world.createBody({ shape: sphere(), linearVelocity: v(1, 0.5, 0.25) });
-    const b = world.createBody({ shape: sphere(), position: v(1) });
-    world.step();
+    const a = world.add(new PhysicsBody3D({ shape: sphere(), linearVelocity: v(1, 0.5, 0.25) }));
+    const b = world.add(new PhysicsBody3D({ shape: sphere(), position: v(1) }));
+    world.step(1 / 60);
 
     // Each unit mass contributes 1 + r^2 / (2/5 * r^2) to the row.
     expect(b.linearVelocity.y).toBeCloseTo(0.5 / 7, 12);
@@ -82,12 +82,12 @@ describe('3D contact generation and resolution', () => {
     const world = new PhysicsWorld3D();
     floor(world);
     // Primary collider has zero offset; adding a heavy offset child shifts COM and expands BVH bounds.
-    const body = world.createBody({ shape: box(0.4, 0.4, 0.4), position: v(0, 0.4), mass: 1 });
+    const body = world.add(new PhysicsBody3D({ shape: box(0.4, 0.4, 0.4), position: v(0, 0.4), mass: 1 }));
     step(world, 30);
     expect(body.position.y).toBeCloseTo(0.4, 2);
 
     const arm = body.addCollider({ shape: sphere(0.4), offset: v(1.6, 0, 0), mass: 3 });
-    const target = world.createBody({ shape: sphere(0.4), position: v(2.2, 0.4, 0) });
+    const target = world.add(new PhysicsBody3D({ shape: sphere(0.4), position: v(2.2, 0.4, 0) }));
     const events: string[] = [];
     world.onEvent(e => events.push(`${e.type}:${e.colliderA.id}:${e.colliderB.id}`));
 
@@ -107,19 +107,21 @@ describe('3D contact generation and resolution', () => {
   });
 
   it('applies friction and restitution cleanly when CCD impacts share world contact scratch', () => {
-    const world = new PhysicsWorld3D({ gravity: v(), fixedDelta: 0.1, substeps: 1 });
-    world.createBody({ type: 'static', shape: box(10, 0.01, 10), position: v(0, -0.01), friction: 0.5, restitution: 0.5 });
+    const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
+    world.add(new PhysicsBody3D({ type: 'static', shape: box(10, 0.01, 10), position: v(0, -0.01), friction: 0.5, restitution: 0.5 }));
     // Resting discrete pair prepares contact scratch before _advanceSphere runs in the same tick.
-    const resting = world.createBody({ shape: box(0.5, 0.5, 0.5), position: v(-4, 0.5), friction: 0.5 });
-    const shot = world.createBody({
-      shape: sphere(0.1),
-      ccd: 'static',
-      position: v(2, 3),
-      linearVelocity: v(10, -80),
-      friction: 0.5,
-      restitution: 0.5,
-    });
-    world.step();
+    const resting = world.add(new PhysicsBody3D({ shape: box(0.5, 0.5, 0.5), position: v(-4, 0.5), friction: 0.5 }));
+    const shot = world.add(
+      new PhysicsBody3D({
+        shape: sphere(0.1),
+        ccd: 'static',
+        position: v(2, 3),
+        linearVelocity: v(10, -80),
+        friction: 0.5,
+        restitution: 0.5,
+      }),
+    );
+    world.step(0.1);
     expect(resting.position.y).toBeCloseTo(0.5, 6);
     expect(shot.linearVelocity.y).toBeCloseTo(40, 6);
     expect(shot.linearVelocity.x).toBeLessThan(10);
@@ -130,16 +132,16 @@ describe('3D contact generation and resolution', () => {
   it('wakes a sleeping dynamic body when a newly created static obstacle overlaps it', () => {
     const world = new PhysicsWorld3D();
     floor(world);
-    const sleeper = world.createBody({ shape: box(), position: v(0, 0.5) });
-    const bystander = world.createBody({ shape: box(), position: v(5, 0.5) });
+    const sleeper = world.add(new PhysicsBody3D({ shape: box(), position: v(0, 0.5) }));
+    const bystander = world.add(new PhysicsBody3D({ shape: box(), position: v(5, 0.5) }));
     step(world, 120);
     expect(sleeper.sleeping).toBe(true);
     expect(bystander.sleeping).toBe(true);
 
     const events: string[] = [];
     world.onEvent(e => events.push(e.type));
-    world.createBody({ type: 'static', shape: box(), position: v(0.25, 0.5) });
-    world.step();
+    world.add(new PhysicsBody3D({ type: 'static', shape: box(), position: v(0.25, 0.5) }));
+    world.step(1 / 60);
     expect(events).toEqual(['collisionenter']);
     expect(sleeper.sleeping).toBe(false);
     expect(bystander.sleeping).toBe(true);
@@ -153,8 +155,8 @@ describe('3D contact generation and resolution', () => {
     const s = Math.sin(angle);
     const world = new PhysicsWorld3D();
     const options = { rotation: turnZ(angle), friction: 0.5 };
-    world.createBody({ ...options, type: 'static', shape: box(30, 0.5, 20), position: v(0.5 * s, -0.5 * c) });
-    const slider = world.createBody({ ...options, shape: box(1, 0.25, 1), position: v(-0.25 * s, 0.25 * c) });
+    world.add(new PhysicsBody3D({ ...options, type: 'static', shape: box(30, 0.5, 20), position: v(0.5 * s, -0.5 * c) }));
+    const slider = world.add(new PhysicsBody3D({ ...options, shape: box(1, 0.25, 1), position: v(-0.25 * s, 0.25 * c) }));
     step(world, 300);
     const along = -slider.position.x * c - slider.position.y * s;
 
@@ -169,8 +171,8 @@ describe('3D contact generation and resolution', () => {
   it.each([10, 100, 500])('bounds compression at a mass ratio of %i:1', mass => {
     const world = new PhysicsWorld3D({ iterations: 12 });
     floor(world);
-    const lower = world.createBody({ shape: box(), position: v(0, 0.5) });
-    const upper = world.createBody({ shape: box(), position: v(0, 1.5), mass });
+    const lower = world.add(new PhysicsBody3D({ shape: box(), position: v(0, 0.5) }));
+    const upper = world.add(new PhysicsBody3D({ shape: box(), position: v(0, 1.5), mass }));
     step(world, 180);
     const tolerance = mass === 500 ? 0.2 : 0.05;
     expect(Math.abs(upper.position.y - 1.5)).toBeLessThan(tolerance);
@@ -182,7 +184,7 @@ describe('3D support, islands and wake propagation', () => {
   const tower = (count: number, type: 'kinematic' | 'static' = 'static') => {
     const world = new PhysicsWorld3D();
     const support = floor(world, type);
-    const bodies = Array.from({ length: count }, (_, i) => world.createBody({ shape: box(), position: v(0, 0.5 + i) }));
+    const bodies = Array.from({ length: count }, (_, i) => world.add(new PhysicsBody3D({ shape: box(), position: v(0, 0.5 + i) })));
 
     return { world, support, bodies };
   };
@@ -207,16 +209,16 @@ describe('3D support, islands and wake propagation', () => {
 
   it('propagates force and impulse wake through contacts without linking through a shared floor', () => {
     const { world, bodies } = tower(3);
-    const other = world.createBody({ shape: box(), position: v(4, 0.5) });
+    const other = world.add(new PhysicsBody3D({ shape: box(), position: v(4, 0.5) }));
     step(world, 180);
     expect(bodies.every(b => b.sleeping)).toBe(true);
     bodies[2].applyForce(v(1));
-    world.step();
+    world.step(1 / 60);
     expect(bodies.every(b => !b.sleeping)).toBe(true);
     step(world, 120);
     expect(bodies.every(b => b.sleeping)).toBe(true);
     bodies[0].applyImpulse(v(1));
-    world.step();
+    world.step(1 / 60);
     expect(bodies.every(b => !b.sleeping)).toBe(true);
     expect(other.sleeping).toBe(true);
   });
@@ -239,7 +241,7 @@ describe('3D support, islands and wake propagation', () => {
 
     for (let i = 1; i <= 60; i++) {
       support.setTarget(v(i / 60, -0.5 + i / 60));
-      world.step();
+      world.step(1 / 60);
     }
 
     expect(support.position.y).toBeCloseTo(0.5, 7);
@@ -256,7 +258,7 @@ describe('3D support, islands and wake propagation', () => {
 
     for (let i = 0; i < 6; i++) {
       for (let j = 0; j < 6 - i; j++) {
-        world.createBody({ shape: box(), position: v((j - (5 - i) / 2) * 1.03, i + 0.5) });
+        world.add(new PhysicsBody3D({ shape: box(), position: v((j - (5 - i) / 2) * 1.03, i + 0.5) }));
       }
     }
 
@@ -273,11 +275,13 @@ describe('3D support, islands and wake propagation', () => {
       floor(world);
       const shapes = [sphere(0.36), box(0.35, 0.35, 0.35), capsule(0.25, 0.25)];
       const pile = Array.from({ length: 24 }, (_, i) =>
-        world.createBody({
-          shape: shapes[i % 3],
-          position: v((i % 3) * 0.82, 1 + Math.floor(i / 6) * 1.05, (Math.floor(i / 3) % 2) * 0.82),
-          rotation: turnZ(0.2 * i),
-        }),
+        world.add(
+          new PhysicsBody3D({
+            shape: shapes[i % 3],
+            position: v((i % 3) * 0.82, 1 + Math.floor(i / 6) * 1.05, (Math.floor(i / 3) % 2) * 0.82),
+            rotation: turnZ(0.2 * i),
+          }),
+        ),
       );
       step(world, 180);
 

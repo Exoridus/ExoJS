@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, type Seconds } from '@codexo/exojs';
-import { PhysicsBinding3D, type PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
 import {
   createBox3D,
@@ -55,11 +55,13 @@ class RagdollScene extends SpatialShowcaseScene {
     this.debug.drawShapes = false;
     this.debug.drawNormals = false;
     this.debug.drawContacts = false;
-    this.physics.createBody({
-      type: 'static',
-      shape: { type: 'box', halfExtents: { x: 6, y: 0.15, z: 5 } },
-      position: { x: 0, y: -0.15, z: 0 },
-    });
+    this.physics.add(
+      new PhysicsBody3D({
+        type: 'static',
+        shape: { type: 'box', halfExtents: { x: 6, y: 0.15, z: 5 } },
+        position: { x: 0, y: -0.15, z: 0 },
+      }),
+    );
     const slate = this.material(new LitMaterial3D({ color: 0x354464, specular: 0.2 }));
     this.mesh(this.block, slate, 0, -0.15, 0).setScale(12, 0.3, 10);
 
@@ -175,17 +177,19 @@ class RagdollScene extends SpatialShowcaseScene {
     }
   }
 
-  protected override stepWorld(delta: number): void {
-    if (this.live && delta > 0) {
-      this.physics.advance(delta);
+  public override fixedUpdate(step: Seconds): void {
+    if (this.live && this.playing) {
+      this.physics.step(step);
 
       if (this.dolls.some(d => d.torso.position.y < -3)) {
         this.reset();
       }
     }
+  }
 
+  protected override stepWorld(): void {
     for (const binding of this.bindings) {
-      binding.sync(this.debug.drawShapes || this.debug.drawCones ? 1 : this.physics.alpha);
+      binding.sync(!this.playing || this.debug.drawShapes || this.debug.drawCones ? 1 : this.app.frameAlpha);
     }
   }
 

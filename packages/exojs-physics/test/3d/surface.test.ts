@@ -1,4 +1,11 @@
-import { cookGeometry3D, createConvexHull3D, createHeightfield3D, createTriangleMesh3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import {
+  cookGeometry3D,
+  createConvexHull3D,
+  createHeightfield3D,
+  createTriangleMesh3D,
+  PhysicsBody3D,
+  PhysicsWorld3D,
+} from '@codexo/exojs/physics/3d';
 import { Geometry3D } from '@codexo/exojs/spatial';
 import { describe, expect, it } from 'vitest';
 
@@ -90,7 +97,7 @@ describe('static triangle surfaces', () => {
 
     for (const y of [2, 4]) {
       const world = new PhysicsWorld3D();
-      world.createBody({ type: 'static', shape, position: v(0, y) });
+      world.add(new PhysicsBody3D({ type: 'static', shape, position: v(0, y) }));
       expect(world.raycast(v(0.5, 6, 0.5), v(0, -1), 8)?.distance).toBeCloseTo(6 - y, 8);
       world.destroy();
     }
@@ -102,8 +109,8 @@ describe('static triangle surfaces', () => {
       indices: [0, 2, 1, 1, 2, 3, 2, 0, 4, 2, 4, 5],
     });
     const world = new PhysicsWorld3D({ gravity: v(-7, -7) });
-    const support = world.createBody({ shape, type: 'static' });
-    const ball = world.createBody({ shape: sphere(), position: v(0.5, 0.5, 0) });
+    const support = world.add(new PhysicsBody3D({ shape, type: 'static' }));
+    const ball = world.add(new PhysicsBody3D({ shape: sphere(), position: v(0.5, 0.5, 0) }));
     const events: string[] = [];
     world.onEvent(e => events.push(e.type));
     step(world, 180);
@@ -112,7 +119,7 @@ describe('static triangle surfaces', () => {
     world.forEachContact((_a, _b, _p, n) => normals.add(n.x > 0.99 ? 'wall' : n.y > 0.99 ? 'floor' : 'other'));
     expect(normals).toEqual(new Set(['wall', 'floor']));
     support.destroy();
-    world.step();
+    world.step(1 / 60);
     expect(ball.sleeping).toBe(false);
     expect(events).toEqual(['collisionenter', 'collisionexit']);
   });
@@ -142,8 +149,8 @@ describe('static triangle surfaces', () => {
     const world = new PhysicsWorld3D();
 
     for (const shape of [rectangle(), flatGrid()]) {
-      expect(() => world.createBody({ shape })).toThrow();
-      expect(() => world.createBody({ type: 'kinematic', shape })).toThrow();
+      expect(() => world.add(new PhysicsBody3D({ shape }))).toThrow();
+      expect(() => world.add(new PhysicsBody3D({ type: 'kinematic', shape }))).toThrow();
     }
 
     expect(world.bodies).toHaveLength(0);
@@ -154,7 +161,7 @@ describe('static triangle surfaces', () => {
 
     for (const shape of [mesh, terrain]) {
       const world = new PhysicsWorld3D();
-      const body = world.createBody({ shape, type: 'static' });
+      const body = world.add(new PhysicsBody3D({ shape, type: 'static' }));
       let hits = 0;
 
       for (let i = 1; i <= 100; i++) {
@@ -182,7 +189,7 @@ describe('static triangle surfaces', () => {
   it('queries the displaced rotated surface from both sides and distinguishes its open boundary', () => {
     const shape = rectangle();
     const world = new PhysicsWorld3D();
-    const wall = world.createBody({ type: 'static', shape, position: v(1e7, 0, 0), rotation: turnZ(Math.PI / 2) });
+    const wall = world.add(new PhysicsBody3D({ type: 'static', shape, position: v(1e7, 0, 0), rotation: turnZ(Math.PI / 2) }));
 
     for (const sign of [-1, 1]) {
       const hit = world.raycast(v(1e7 + 2 * sign, 1, 1), v(-sign), 3);
@@ -208,8 +215,8 @@ describe('static triangle surfaces', () => {
         [prism(), 0.25],
       ] as const) {
         const world = new PhysicsWorld3D();
-        world.createBody({ type: 'static', shape, position: shape.type === 'mesh' ? v() : v(-4, 0, -3), friction: 0 });
-        const slider = world.createBody({ shape: load, position: v(-3, height, 0.1), linearVelocity: v(3), friction: 0 });
+        world.add(new PhysicsBody3D({ type: 'static', shape, position: shape.type === 'mesh' ? v() : v(-4, 0, -3), friction: 0 }));
+        const slider = world.add(new PhysicsBody3D({ shape: load, position: v(-3, height, 0.1), linearVelocity: v(3), friction: 0 }));
         step(world, 120);
         expect(slider.position.x).toBeCloseTo(3, 2);
         expect(slider.position.y).toBeCloseTo(height, 2);
@@ -223,7 +230,7 @@ describe('static triangle surfaces', () => {
 describe('translation-only shape casts', () => {
   it('reuses hit storage while filtering individual children and excluding entire bodies', () => {
     const world = new PhysicsWorld3D();
-    const body = world.createBody({ type: 'static', shape: box(), position: v(6) });
+    const body = world.add(new PhysicsBody3D({ type: 'static', shape: box(), position: v(6) }));
     const child = body.addCollider({ shape: sphere(), offset: v(-3), layer: 2, mask: 4 });
     const query = { shape: sphere() };
     const hit = world.castShape(query, v(10), { layer: 4 })!;
@@ -240,7 +247,7 @@ describe('translation-only shape casts', () => {
   it('matches plane fractions for each convex support on the seam and underside', () => {
     for (const shape of [rectangle(), flatGrid()]) {
       const world = new PhysicsWorld3D();
-      const support = world.createBody({ type: 'static', shape, position: shape.type === 'mesh' ? v() : v(-4, 0, -3) });
+      const support = world.add(new PhysicsBody3D({ type: 'static', shape, position: shape.type === 'mesh' ? v() : v(-4, 0, -3) }));
 
       for (const sign of [-1, 1]) {
         for (const [load, height] of [
@@ -261,7 +268,7 @@ describe('translation-only shape casts', () => {
 
   it('meets the rounded finite rim before the plane crossing, and misses a parallel outside sweep', () => {
     const world = new PhysicsWorld3D();
-    world.createBody({ type: 'static', shape: rectangle() });
+    world.add(new PhysicsBody3D({ type: 'static', shape: rectangle() }));
     const shape = sphere(0.5);
     // Offset .3 leaves sqrt(.5^2-.3^2)=.4 of vertical reach.
     const hit = world.castShape({ shape, position: v(4.3, 2) }, v(0, -4));
@@ -273,8 +280,8 @@ describe('translation-only shape casts', () => {
 
   it('reports the nearest filtered collider, initial depth and independent hit storage', () => {
     const world = new PhysicsWorld3D();
-    const sensor = world.createBody({ type: 'static', shape: sphere(), position: v(2), sensor: true, layer: 1 });
-    const obstacle = world.createBody({ type: 'static', shape: sphere(), position: v(5), layer: 2 });
+    const sensor = world.add(new PhysicsBody3D({ type: 'static', shape: sphere(), position: v(2), sensor: true, layer: 1 }));
+    const obstacle = world.add(new PhysicsBody3D({ type: 'static', shape: sphere(), position: v(5), layer: 2 }));
     const query = { shape: sphere(), position: v(0, 0.6) };
     const hit = world.castShape(query, v(10), { includeSensors: true });
     expect(hit?.body).toBe(sensor);

@@ -89,6 +89,7 @@ export class Pair {
 
   private readonly _next = new Vec();
   private _length = 0;
+  private _previousStep = 0;
 
   public capture(m: Manifold): void {
     // Only solid contacts allocate rows. Retain the high-water mark
@@ -110,7 +111,8 @@ export class Pair {
   public prepare(h: number, threshold: number, scratch: ContactScratch): void {
     const { a, b, n, t, u } = this;
     const { anchors, tangents, weights, axis } = scratch;
-    const old = dot(n, this._next) > 0.98 ? this.count : 0;
+    const old = h === this._previousStep && dot(n, this._next) > 0.98 ? this.count : 0;
+    this._previousStep = h;
 
     for (let i = 0; i < old; i++) {
       const c = this.points[i]!;

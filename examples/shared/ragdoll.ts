@@ -1,4 +1,11 @@
-import type { PhysicsBody3D, PhysicsWorld3D, Shape3D } from '@codexo/exojs/physics/3d';
+import {
+  ConeTwistJoint3D,
+  PhysicsBody3D,
+  type PhysicsWorld3D,
+  RevoluteJoint3D,
+  type Shape3D,
+  type SphericalJoint3D,
+} from '@codexo/exojs/physics/3d';
 
 const v = (x: number, y: number, z = 0) => ({ x, y, z });
 const up = v(0, 1);
@@ -8,32 +15,42 @@ const capsule = (radius: number, halfHeight: number) => ({ type: 'capsule', radi
 const box = (x: number, y: number, z: number) => ({ type: 'box', halfExtents: v(x, y, z) }) as const;
 
 /** Build a free-standing mannequin in meters. Destroy its bodies to release the entire assembly. */
-export const createRagdoll = (world: PhysicsWorld3D, originX: number) => {
+export const createRagdoll = (
+  world: PhysicsWorld3D,
+  originX: number,
+  physics = { PhysicsBody3D, ConeTwistJoint3D, RevoluteJoint3D },
+  Socket: typeof ConeTwistJoint3D | typeof SphericalJoint3D = physics.ConeTwistJoint3D,
+) => {
   const bodies: PhysicsBody3D[] = [];
 
   const part = (x: number, y: number, shape: Shape3D, mass: number) => {
-    const body = world.createBody({ shape, position: v(originX + x, y), mass, angularDamping: 1.6, linearDamping: 0.16, friction: 0.78 });
+    const body = world.add(
+      new physics.PhysicsBody3D({ shape, position: v(originX + x, y), mass, angularDamping: 1.6, linearDamping: 0.16, friction: 0.78 }),
+    );
     bodies.push(body);
 
     return body;
   };
 
   const socket = (a: PhysicsBody3D, b: PhysicsBody3D, x: number, y: number, swing: number, twist: number) => {
-    world.createJoint({
-      type: 'cone-twist',
-      a,
-      b,
-      axis: b.position.y > a.position.y ? up : down,
-      anchorA: v(originX + x - a.position.x, y - a.position.y),
-      anchorB: v(originX + x - b.position.x, y - b.position.y),
-      swing,
-      min: -twist,
-      max: twist,
-    });
+    world.addJoint(
+      new Socket({
+        a,
+        b,
+        axis: b.position.y > a.position.y ? up : down,
+        anchorA: v(originX + x - a.position.x, y - a.position.y),
+        anchorB: v(originX + x - b.position.x, y - b.position.y),
+        swing,
+        min: -twist,
+        max: twist,
+      }),
+    );
   };
 
   const hinge = (a: PhysicsBody3D, b: PhysicsBody3D, y: number, min: number, max: number) => {
-    world.createJoint({ type: 'hinge', a, b, axis: bend, anchorA: v(0, y - a.position.y), anchorB: v(0, y - b.position.y), min, max });
+    world.addJoint(
+      new physics.RevoluteJoint3D({ a, b, axis: bend, anchorA: v(0, y - a.position.y), anchorB: v(0, y - b.position.y), min, max }),
+    );
   };
 
   const pelvis = part(0, 0.94, box(0.165, 0.095, 0.105), 12);

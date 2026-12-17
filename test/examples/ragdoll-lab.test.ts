@@ -1,15 +1,17 @@
-import { PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { expect, it } from 'vitest';
 
 import { createRagdoll } from '../../examples/shared/ragdoll';
 
 it('collides, collapses and reassembles two full mannequins without orphan bodies', () => {
   const world = new PhysicsWorld3D({ iterations: 24 });
-  const floor = world.createBody({
-    type: 'static',
-    shape: { type: 'box', halfExtents: { x: 6, y: 0.15, z: 5 } },
-    position: { x: 0, y: -0.15, z: 0 },
-  });
+  const floor = world.add(
+    new PhysicsBody3D({
+      type: 'static',
+      shape: { type: 'box', halfExtents: { x: 6, y: 0.15, z: 5 } },
+      position: { x: 0, y: -0.15, z: 0 },
+    }),
+  );
 
   for (let cycle = 0; cycle < 2; cycle++) {
     const left = createRagdoll(world, -0.85);
@@ -30,7 +32,7 @@ it('collides, collapses and reassembles two full mannequins without orphan bodie
     }
 
     for (let frame = 0; frame < 300; frame++) {
-      world.step();
+      world.step(1 / 60);
     }
 
     expect(collided).toBe(true);
@@ -70,7 +72,7 @@ it('preserves full-ragdoll joint anchors during split-impulse limit recovery wit
   let peakKE = 0;
 
   for (let frame = 0; frame < 120; frame++) {
-    world.step();
+    world.step(1 / 60);
 
     // Measure separation across every joint attached to the mannequin.
     const seen = new Set<unknown>();

@@ -139,34 +139,37 @@ export interface QualitySuiteReport {
 }
 
 export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule): QualitySuiteReport => {
-  const { PhysicsWorld3D } = mod3d;
+  const { PhysicsWorld3D, ConeTwistJoint3D, PhysicsBody3D, RevoluteJoint3D, SphericalJoint3D, WeldJoint3D } = mod3d;
   const { PhysicsWorld, PhysicsBody, BoxShape, RevoluteJoint } = mod2d;
 
   // --- D-1: Multi-joint chain (ball & fixed) ---
   const runD1Chain = (j2Type: 'ball' | 'fixed') => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 24 });
     const shape = { type: 'sphere', radius: 0.25 } as const;
-    const a = world.createBody({ type: 'static', shape, position: v3(0, 0, 0) });
-    const b = world.createBody({ shape, mass: 1, position: v3(0, 0.5, 0) });
-    const c = world.createBody({ shape, mass: 1, position: v3(0, 1.5, 0) });
-    world.createJoint({
-      type: 'cone-twist',
-      a,
-      b,
-      anchorA: v3(0, 0, 0),
-      anchorB: v3(0, -0.5, 0),
-      axis: v3(0, 1, 0),
-      swing: 0.6,
-      min: -0.5,
-      max: 0.5,
-    });
-    world.createJoint({
-      type: j2Type,
-      a: b,
-      b: c,
-      anchorA: v3(0, 0.5, 0),
-      anchorB: v3(0, -0.5, 0),
-    });
+    const a = world.add(new PhysicsBody3D({ type: 'static', shape, position: v3(0, 0, 0) }));
+    const b = world.add(new PhysicsBody3D({ shape, mass: 1, position: v3(0, 0.5, 0) }));
+    const c = world.add(new PhysicsBody3D({ shape, mass: 1, position: v3(0, 1.5, 0) }));
+    world.addJoint(
+      new ConeTwistJoint3D({
+        a,
+        b,
+        anchorA: v3(0, 0, 0),
+        anchorB: v3(0, -0.5, 0),
+        axis: v3(0, 1, 0),
+        swing: 0.6,
+        min: -0.5,
+        max: 0.5,
+      }),
+    );
+    const Neighbor = j2Type === 'ball' ? SphericalJoint3D : WeldJoint3D;
+    world.addJoint(
+      new Neighbor({
+        a: b,
+        b: c,
+        anchorA: v3(0, 0.5, 0),
+        anchorB: v3(0, -0.5, 0),
+      }),
+    );
     // Violate J1 swing by 0.5 rad (total 1.1 rad) while preserving coincident anchors initially
     const angle = 1.1;
     const q = { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) };
@@ -180,7 +183,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     let peakKe = 0;
 
     for (let i = 0; i < 120; i++) {
-      world.step();
+      world.step(1 / 60);
       const p1 = worldAnchor(b, v3(0, 0.5, 0));
       const p2 = worldAnchor(c, v3(0, -0.5, 0));
       const err = dist3(p1, p2);
@@ -212,17 +215,17 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   // --- D-1: Floor contact + fixed joint ---
   const runD1FloorFixed = () => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 12 });
-    world.createBody({ type: 'static', shape: { type: 'box', halfExtents: v3(5, 0.5, 5) }, position: v3(0, -0.5, 0) });
+    world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(5, 0.5, 5) }, position: v3(0, -0.5, 0) }));
     const shape = { type: 'box', halfExtents: v3(0.5, 0.5, 0.5) } as const;
-    const b = world.createBody({ shape, mass: 1, position: v3(0, 0.42, 0) }); // 8 cm floor penetration
-    const c = world.createBody({ shape, mass: 1, position: v3(0, 1.42, 0) });
-    world.createJoint({ type: 'fixed', a: b, b: c, anchorA: v3(0, 0.5, 0), anchorB: v3(0, -0.5, 0) });
+    const b = world.add(new PhysicsBody3D({ shape, mass: 1, position: v3(0, 0.42, 0) })); // 8 cm floor penetration
+    const c = world.add(new PhysicsBody3D({ shape, mass: 1, position: v3(0, 1.42, 0) }));
+    world.addJoint(new WeldJoint3D({ a: b, b: c, anchorA: v3(0, 0.5, 0), anchorB: v3(0, -0.5, 0) }));
 
     let maxErr = 0;
     let peakKe = 0;
 
     for (let i = 0; i < 60; i++) {
-      world.step();
+      world.step(1 / 60);
       const err = dist3(worldAnchor(b, v3(0, 0.5, 0)), worldAnchor(c, v3(0, -0.5, 0)));
 
       if (err > maxErr) {
@@ -246,7 +249,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   // --- D-1: Full ragdoll zero-g head limit recovery ---
   const runD1RagdollHead = () => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 12 });
-    const doll = createRagdoll(world, 0);
+    const doll = createRagdoll(world, 0, mod3d);
     // Rotate head past its cone limit around X
     const angle = 1.2;
     doll.head.teleport(doll.head.position, { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) });
@@ -256,7 +259,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     const torso = doll.bodies[1]!;
 
     for (let i = 0; i < 60; i++) {
-      world.step();
+      world.step(1 / 60);
       const err = dist3(worldAnchor(pelvis, v3(0, 0.1, 0)), worldAnchor(torso, v3(0, -0.215, 0)));
 
       if (err > maxAnc) {
@@ -285,22 +288,25 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     const shape = { type: 'box', halfExtents: v3(1, 0.05, 0.05) } as const;
     const tilt = Math.PI / 4;
     const qBase = { x: 0, y: Math.sin(tilt / 2), z: 0, w: Math.cos(tilt / 2) };
-    const a = world.createBody({
-      type: staticBase ? 'static' : 'dynamic',
-      shape,
-      mass: 1,
-      position: v3(0, 0, 0),
-      rotation: qBase,
-    });
-    const b = world.createBody({ shape, mass: 1, position: v3(0, 0, 0), rotation: qBase });
-    world.createJoint({
-      type: 'hinge',
-      a,
-      b,
-      axis: v3(0, 0, 1),
-      min: -0.5,
-      max: 0.5,
-    });
+    const a = world.add(
+      new PhysicsBody3D({
+        type: staticBase ? 'static' : 'dynamic',
+        shape,
+        mass: 1,
+        position: v3(0, 0, 0),
+        rotation: qBase,
+      }),
+    );
+    const b = world.add(new PhysicsBody3D({ shape, mass: 1, position: v3(0, 0, 0), rotation: qBase }));
+    world.addJoint(
+      new RevoluteJoint3D({
+        a,
+        b,
+        axis: v3(0, 0, 1),
+        min: -0.5,
+        max: 0.5,
+      }),
+    );
     // Violate hinge limit by 0.5 rad about world Z (which is local axis rotated by qBase)
     const worldZ = rotateVec(v3(0, 0, 1), qBase);
     const over = 1;
@@ -319,7 +325,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     let peakKe = 0;
 
     for (let i = 0; i < 120; i++) {
-      world.step();
+      world.step(1 / 60);
       const axisA = rotateVec(v3(0, 0, 1), a.rotation);
       const axisB = rotateVec(v3(0, 0, 1), b.rotation);
       const c = Math.max(-1, Math.min(1, axisA.x * axisB.x + axisA.y * axisB.y + axisA.z * axisB.z));
@@ -347,19 +353,20 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   const runD3Sagitta = () => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 24 });
     const shape = { type: 'sphere', radius: 0.25 } as const;
-    const a = world.createBody({ type: 'static', shape, position: v3(0, 0, 0) });
-    const b = world.createBody({ shape, mass: 1, position: v3(0, 0.5, 0) });
-    world.createJoint({
-      type: 'cone-twist',
-      a,
-      b,
-      anchorA: v3(0, 0, 0),
-      anchorB: v3(0, -0.5, 0),
-      axis: v3(0, 1, 0),
-      swing: 0.6,
-      min: -0.5,
-      max: 0.5,
-    });
+    const a = world.add(new PhysicsBody3D({ type: 'static', shape, position: v3(0, 0, 0) }));
+    const b = world.add(new PhysicsBody3D({ shape, mass: 1, position: v3(0, 0.5, 0) }));
+    world.addJoint(
+      new ConeTwistJoint3D({
+        a,
+        b,
+        anchorA: v3(0, 0, 0),
+        anchorB: v3(0, -0.5, 0),
+        axis: v3(0, 1, 0),
+        swing: 0.6,
+        min: -0.5,
+        max: 0.5,
+      }),
+    );
     const angle = 1.1;
     const q = { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) };
     b.teleport(rotateVec(v3(0, 0.5, 0), q), q);
@@ -368,7 +375,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     let maxW = 0;
 
     for (let i = 0; i < 120; i++) {
-      world.step();
+      world.step(1 / 60);
       const err = dist3(v3(0, 0, 0), worldAnchor(b, v3(0, -0.5, 0)));
 
       if (err > maxErr) {
@@ -398,21 +405,23 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     // 1. Anisotropic needle with hinge
     const wNeedle = new PhysicsWorld3D({ gravity: v3(), iterations: 24, substeps: 4 });
     const needleShape = { type: 'capsule', radius: 0.001, halfHeight: 1 } as const;
-    const base = wNeedle.createBody({ type: 'static', shape: { type: 'sphere', radius: 0.1 } });
-    const needle = wNeedle.createBody({
-      shape: needleShape,
-      mass: 1,
-      position: v3(0, 0, 0),
-      rotation: { x: 0, y: 0, z: Math.sin(0.3 / 2), w: Math.cos(0.3 / 2) },
-      angularVelocity: v3(2, 5, 1),
-    });
-    wNeedle.createJoint({ type: 'hinge', a: base, b: needle, axis: v3(0, 0, 1) });
-    wNeedle.step(); // project onto hinge
+    const base = wNeedle.add(new PhysicsBody3D({ type: 'static', shape: { type: 'sphere', radius: 0.1 } }));
+    const needle = wNeedle.add(
+      new PhysicsBody3D({
+        shape: needleShape,
+        mass: 1,
+        position: v3(0, 0, 0),
+        rotation: { x: 0, y: 0, z: Math.sin(0.3 / 2), w: Math.cos(0.3 / 2) },
+        angularVelocity: v3(2, 5, 1),
+      }),
+    );
+    wNeedle.addJoint(new RevoluteJoint3D({ a: base, b: needle, axis: v3(0, 0, 1) }));
+    wNeedle.step(1 / 60); // project onto hinge
     const ke0 = Math.max(1e-12, bodyKineticEnergy3D(needle as unknown as Parameters<typeof bodyKineticEnergy3D>[0]));
     let peakKe = ke0;
 
     for (let i = 0; i < 180; i++) {
-      wNeedle.step();
+      wNeedle.step(1 / 60);
       const ke = bodyKineticEnergy3D(needle as unknown as Parameters<typeof bodyKineticEnergy3D>[0]);
 
       if (ke > peakKe) {
@@ -424,11 +433,13 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
 
     // 2. Free triaxial rigid body (Dzhanibekov intermediate-axis test)
     const wFree = new PhysicsWorld3D({ gravity: v3(), substeps: 4 });
-    const box = wFree.createBody({
-      shape: { type: 'box', halfExtents: v3(0.15, 0.5, 1.2) },
-      mass: 1,
-      angularVelocity: v3(0.05, 10, 0.05), // spinning near intermediate Y axis
-    });
+    const box = wFree.add(
+      new PhysicsBody3D({
+        shape: { type: 'box', halfExtents: v3(0.15, 0.5, 1.2) },
+        mass: 1,
+        angularVelocity: v3(0.05, 10, 0.05), // spinning near intermediate Y axis
+      }),
+    );
     const boxAny = box as unknown as {
       type: string;
       mass: number;
@@ -445,7 +456,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     let minWyLocal = 10;
 
     for (let i = 0; i < 300; i++) {
-      wFree.step();
+      wFree.step(1 / 60);
       const l = bodyAngularMomentumWorld(boxAny);
       const relMom = Math.hypot(l.x - l0.x, l.y - l0.y, l.z - l0.z) / l0Mag;
       const relKe = Math.abs(bodyKineticEnergy3D(boxAny) - freeKe0) / freeKe0;
@@ -482,12 +493,12 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   const runM3Baseline = () => {
     const probe = (initAngle: number) => {
       const world = new PhysicsWorld3D({ gravity: v3() });
-      const a = world.createBody({ type: 'static', shape: { type: 'sphere', radius: 1 } });
-      const b = world.createBody({ shape: { type: 'sphere', radius: 1 } });
-      world.createJoint({ type: 'cone-twist', a, b, axis: v3(0, 0, 1), swing: 0.6, min: -0.35, max: 0.8 });
+      const a = world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'sphere', radius: 1 } }));
+      const b = world.add(new PhysicsBody3D({ shape: { type: 'sphere', radius: 1 } }));
+      world.addJoint(new ConeTwistJoint3D({ a, b, axis: v3(0, 0, 1), swing: 0.6, min: -0.35, max: 0.8 }));
       b.teleport(v3(), { x: Math.sin(initAngle / 2), y: 0, z: 0, w: Math.cos(initAngle / 2) });
       b.setVelocity(v3(), v3(0, 600, 0));
-      world.step();
+      world.step(1 / 60);
       const swing = 2 * Math.asin(Math.min(1, Math.hypot(b.rotation.x, b.rotation.y)));
       world.destroy();
 
@@ -504,9 +515,9 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   // --- M4: 2-ragdoll 30s drift & sleep convergence (exact Remediation III independent review fixture) ---
   const runM4 = (withImpact: boolean) => {
     const world = new PhysicsWorld3D({ iterations: 24, substeps: 4 });
-    world.createBody({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25, 0) });
-    const left = createRagdoll(world, -0.85);
-    const right = createRagdoll(world, 0.85);
+    world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25, 0) }));
+    const left = createRagdoll(world, -0.85, mod3d);
+    const right = createRagdoll(world, 0.85, mod3d);
 
     if (withImpact) {
       left.torso.applyImpulse(v3(40, 20, 0));
@@ -532,7 +543,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     let maxAnchorLast600 = 0;
 
     for (let step = 1; step <= 1800; step++) {
-      world.step();
+      world.step(1 / 60);
 
       if (step === 600) {
         leftX10 = comX(left.bodies);
@@ -583,24 +594,26 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   // --- Contact stability: 10-box 3D stack with sleeping enabled ---
   const runStack10Stability = () => {
     const world = new PhysicsWorld3D({ iterations: 10, substeps: 4, sleepTime: 0.5 });
-    world.createBody({ type: 'static', shape: { type: 'box', halfExtents: v3(20, 0.5, 20) }, position: v3(0, -0.5, 0) });
+    world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(20, 0.5, 20) }, position: v3(0, -0.5, 0) }));
     const boxes = [];
 
     for (let i = 0; i < 10; i++) {
       boxes.push(
-        world.createBody({
-          shape: { type: 'box', halfExtents: v3(0.5, 0.5, 0.5) },
-          position: v3(0, 0.5 + i * 1.0005, 0),
-          mass: 1,
-          friction: 0.6,
-        }),
+        world.add(
+          new PhysicsBody3D({
+            shape: { type: 'box', halfExtents: v3(0.5, 0.5, 0.5) },
+            position: v3(0, 0.5 + i * 1.0005, 0),
+            mass: 1,
+            friction: 0.6,
+          }),
+        ),
       );
     }
 
     let maxPen = 0;
 
     for (let i = 0; i < 360; i++) {
-      world.step();
+      world.step(1 / 60);
 
       if (i > 120) {
         world.forEachContact((_a, _b, _p, _n, depth) => {
@@ -633,22 +646,26 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   // --- Conservation: Gravity-free elastic 2-sphere collision ---
   const runConservation = () => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 16, substeps: 4, restitutionThreshold: 0 });
-    const a = world.createBody({
-      shape: { type: 'sphere', radius: 0.5 },
-      mass: 2,
-      position: v3(-1.5, 0, 0),
-      linearVelocity: v3(4, 0, 0),
-      restitution: 1,
-      friction: 0,
-    });
-    const b = world.createBody({
-      shape: { type: 'sphere', radius: 0.5 },
-      mass: 3,
-      position: v3(1.5, 0.2, 0),
-      linearVelocity: v3(-2, 0, 0),
-      restitution: 1,
-      friction: 0,
-    });
+    const a = world.add(
+      new PhysicsBody3D({
+        shape: { type: 'sphere', radius: 0.5 },
+        mass: 2,
+        position: v3(-1.5, 0, 0),
+        linearVelocity: v3(4, 0, 0),
+        restitution: 1,
+        friction: 0,
+      }),
+    );
+    const b = world.add(
+      new PhysicsBody3D({
+        shape: { type: 'sphere', radius: 0.5 },
+        mass: 3,
+        position: v3(1.5, 0.2, 0),
+        linearVelocity: v3(-2, 0, 0),
+        restitution: 1,
+        friction: 0,
+      }),
+    );
     const p0 = {
       x: a.mass * a.linearVelocity.x + b.mass * b.linearVelocity.x,
       y: a.mass * a.linearVelocity.y + b.mass * b.linearVelocity.y,
@@ -676,7 +693,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
       bodyKineticEnergy3D(b as unknown as Parameters<typeof bodyKineticEnergy3D>[0]);
 
     for (let i = 0; i < 60; i++) {
-      world.step();
+      world.step(1 / 60);
     }
 
     const p1 = {
@@ -701,17 +718,19 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   const runTunneling = () => {
     const testMode = (ccd: 'discrete' | 'static') => {
       const world = new PhysicsWorld3D({ gravity: v3(), substeps: 4 });
-      world.createBody({ type: 'static', shape: { type: 'box', halfExtents: v3(0.025, 4, 4) }, position: v3(0, 0, 0) });
-      const bullet = world.createBody({
-        shape: { type: 'sphere', radius: 0.1 },
-        position: v3(-1, 0, 0),
-        linearVelocity: v3(180, 0, 0),
-        ccd,
-        restitution: 0.5,
-      });
+      world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(0.025, 4, 4) }, position: v3(0, 0, 0) }));
+      const bullet = world.add(
+        new PhysicsBody3D({
+          shape: { type: 'sphere', radius: 0.1 },
+          position: v3(-1, 0, 0),
+          linearVelocity: v3(180, 0, 0),
+          ccd,
+          restitution: 0.5,
+        }),
+      );
 
       for (let i = 0; i < 10; i++) {
-        world.step();
+        world.step(1 / 60);
       }
 
       const tunneled = bullet.position.x > 0;
@@ -729,12 +748,12 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   // --- Determinism ---
   const snapshotRagdoll = () => {
     const world = new PhysicsWorld3D({ iterations: 24 });
-    world.createBody({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25) });
-    const d = createRagdoll(world, 0);
+    world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25) }));
+    const d = createRagdoll(world, 0, mod3d);
     d.torso.applyImpulse(v3(25, 10, -5));
 
     for (let i = 0; i < 120; i++) {
-      world.step();
+      world.step(1 / 60);
     }
 
     const out = d.bodies.map(b => [b.position.x, b.position.y, b.position.z, b.rotation.x, b.rotation.y, b.rotation.z, b.rotation.w]);
@@ -745,20 +764,22 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
 
   const snapshotPile = () => {
     const world = new PhysicsWorld3D({ iterations: 8 });
-    world.createBody({ type: 'static', shape: { type: 'box', halfExtents: v3(6, 0.5, 6) }, position: v3(0, -0.5, 0) });
+    world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(6, 0.5, 6) }, position: v3(0, -0.5, 0) }));
     const list = [];
 
     for (let i = 0; i < 16; i++) {
       list.push(
-        world.createBody({
-          shape: { type: 'box', halfExtents: v3(0.4, 0.4, 0.4) },
-          position: v3((i % 4) * 0.85, 0.5 + Math.floor(i / 4) * 0.9, (i % 2) * 0.3),
-        }),
+        world.add(
+          new PhysicsBody3D({
+            shape: { type: 'box', halfExtents: v3(0.4, 0.4, 0.4) },
+            position: v3((i % 4) * 0.85, 0.5 + Math.floor(i / 4) * 0.9, (i % 2) * 0.3),
+          }),
+        ),
       );
     }
 
     for (let i = 0; i < 120; i++) {
-      world.step();
+      world.step(1 / 60);
     }
 
     const out = list.map(b => [b.position.x, b.position.y, b.position.z, b.rotation.x, b.rotation.y, b.rotation.z, b.rotation.w]);

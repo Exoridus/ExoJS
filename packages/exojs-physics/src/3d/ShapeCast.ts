@@ -1,7 +1,7 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
 import type { Body } from './Body';
-import type { Child, PhysicsCollider3D } from './Collider3D';
+import type { Child, Collider3D } from './Collider3D';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { dot, Vec } from './math';
@@ -13,7 +13,7 @@ import { seam } from './SurfaceContact';
 /** A caller-owned hit. The normal points out of the obstacle. Depth is nonzero only at an initial overlap. */
 export interface ShapeHit3D {
   body: PhysicsBody3D;
-  collider: PhysicsCollider3D;
+  collider: Collider3D;
   normal: { x: number; y: number; z: number };
   point: { x: number; y: number; z: number };
   fraction: number;

@@ -1,10 +1,12 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
-import { bits, type PhysicsCollider3D } from './Collider3D';
+import type { Body } from './Body';
+import { bits, type Collider3D } from './Collider3D';
 import { dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
-import type { PhysicsWorld3D, QueryFilter3D, ShapeQuery3D } from './PhysicsWorld3D';
+import type { PhysicsWorld3D } from './PhysicsWorld3D';
 import type { ShapeHit3D } from './ShapeCast';
+import type { QueryFilter3D, ShapeQuery3D } from './WorldOptions3D';
 
 /** Capsule dimensions are in meters. Position is the center of the capsule. Positive Y is up. */
 export interface CharacterOptions3D {
@@ -23,7 +25,7 @@ export interface CharacterOptions3D {
   mask?: number;
 }
 
-/** Query-based, upright capsule. Call move once after each fixed step with the intended world displacement, including gravity. */
+/** Query-based, upright capsule. Call move once after each fixed step with the intended world displacement and the same step duration in seconds. */
 export class CharacterController3D {
   private readonly _position = new Vec();
   private readonly _normal = new Vec();
@@ -48,7 +50,8 @@ export class CharacterController3D {
   private readonly _bottom;
   private readonly _skin;
   private _out?: ShapeHit3D;
-  private _ground: PhysicsCollider3D | null = null;
+  private _ground: Collider3D | null = null;
+  private _groundBodyId = 0;
   private _ceiling = false;
 
   public constructor(
@@ -82,7 +85,14 @@ export class CharacterController3D {
   }
 
   public get groundBody(): PhysicsBody3D | null {
-    return this._ground?.destroyed === false && this._ground.body.active ? this._ground.body : null;
+    if (!this._ground || this._ground.destroyed) {
+      return null;
+    }
+
+    // IDs can repeat across worlds and a live body can acquire a new registration.
+    const body = this._ground.body as Body;
+
+    return body.active && body.id === this._groundBodyId && this._world.bodies[body.index] === body ? body : null;
   }
 
   public get ceiling(): boolean {
@@ -109,7 +119,8 @@ export class CharacterController3D {
     return hit;
   }
 
-  public move(displacement: V): void {
+  public move(displacement: V, seconds: number): void {
+    scalar(seconds, 1e-6, 1);
     const intent = this._direction.copy(validate(displacement));
     const support = this.groundBody;
     this._ceiling = false;
@@ -120,7 +131,7 @@ export class CharacterController3D {
       this._filter.excludeBody = support;
 
       try {
-        this._slide(delta, false, false);
+        this._slide(delta, false, 0);
       } finally {
         delete this._filter.excludeBody;
       }
@@ -137,11 +148,11 @@ export class CharacterController3D {
       intent.y = 0;
     }
 
-    this._slide(this._travel.copy(intent), !!support && intent.y <= 0, true);
+    this._slide(this._travel.copy(intent), !!support && intent.y <= 0, seconds);
     this._land(support !== null && intent.y <= 0 ? this._snap : 0);
   }
 
-  private _slide(d: Vec, canStep: boolean, allowPush: boolean): void {
+  private _slide(d: Vec, canStep: boolean, pushSeconds: number): void {
     const p = this._position;
     let pushed = false;
 
@@ -178,8 +189,8 @@ export class CharacterController3D {
           break;
         }
 
-        if (allowPush && !pushed) {
-          pushed = this._push(body, n, d);
+        if (pushSeconds && !pushed) {
+          pushed = this._push(body, n, d, pushSeconds);
         }
 
         // Remove horizontal travel into a steep slope before resolving
@@ -202,19 +213,19 @@ export class CharacterController3D {
     }
   }
 
-  private _push(body: PhysicsBody3D, n: Vec, d: Vec): boolean {
+  private _push(body: PhysicsBody3D, n: Vec, d: Vec, seconds: number): boolean {
     if (!this._force || body.type !== 'dynamic') {
       return false;
     }
 
     const impulse = this._point.set(-n.x, 0, -n.z).normalize();
-    const speed = dot(impulse, d) / this._world.fixedDelta - dot(impulse, body.linearVelocity);
+    const speed = dot(impulse, d) / seconds - dot(impulse, body.linearVelocity);
 
     if (speed <= 0) {
       return false;
     }
 
-    body.applyImpulse(impulse.scale(Math.min(speed * body.mass, this._force * this._world.fixedDelta)));
+    body.applyImpulse(impulse.scale(Math.min(speed * body.mass, this._force * seconds)));
 
     return true;
   }
@@ -333,6 +344,7 @@ export class CharacterController3D {
     }
 
     if (this._ground) {
+      this._groundBodyId = this._ground.body.id;
       this._local.sub(this._position, this._ground.body.position);
       this._local.y -= this._bottom - this._radius;
       this._local.rotate(this._local, this._inverse.inverse(this._ground.body.rotation));

@@ -2,7 +2,7 @@ import type { Graphics } from '@codexo/exojs';
 import { Matrix4, type SpatialView, Vector3, type Vector3Like } from '@codexo/exojs/spatial';
 
 import type { Body } from './Body';
-import type { PhysicsCollider3D } from './Collider3D';
+import type { Collider3D } from './Collider3D';
 import type { Joint } from './Joint3D';
 import { dot, Rot, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
@@ -167,7 +167,7 @@ export class PhysicsDebug3D {
     }
   };
 
-  private _shape(body: PhysicsBody3D, collider: PhysicsCollider3D): void {
+  private _shape(body: PhysicsBody3D, collider: Collider3D): void {
     let color = body.sleeping ? 0x99a3ae : 0xffec6a;
 
     if (collider.sensor) {

@@ -15,7 +15,7 @@ export interface JointAnchors3D {
 }
 
 /** Angular limits are radians about the initial relative pose. Slider limits are signed anchor separations in meters. */
-export type JointOptions3D = JointAnchors3D &
+type JointOptions3D = JointAnchors3D &
   (
     | { type: 'fixed' | 'ball' }
     | { type: 'distance'; length?: number }
@@ -40,6 +40,7 @@ export interface PhysicsJoint3D {
   readonly b: PhysicsBody3D;
   readonly type: JointOptions3D['type'];
   readonly destroyed: boolean;
+  readonly attached: boolean;
   /** Target rad/s and maximum N m for a hinge, m/s and N for a slider. Zero effort disables the drive. */
   setMotor(speed: number, maxForce: number): void;
   destroy(): void;
@@ -319,6 +320,12 @@ class Equation {
   }
 }
 
+const assertEndpoints = (a: Body, b: Body): void => {
+  if (a === b || a.destroyed || b.destroyed || (!a.invMass && !b.invMass)) {
+    throw new Error('Invalid joint endpoints.');
+  }
+};
+
 export class Joint implements PhysicsJoint3D {
   public readonly type;
   public readonly collideConnected;
@@ -347,6 +354,7 @@ export class Joint implements PhysicsJoint3D {
   private _speed = 0;
   private _force = 0;
   private _length = 0;
+  private _previousStep = 0;
   private _angle = NaN;
   private _trackingTwist = false;
   public readonly cone?: { axis: V; anchor: V; reference: Rot; swing: number; min: number; max: number };
@@ -357,8 +365,8 @@ export class Joint implements PhysicsJoint3D {
     public readonly a: Body,
     public readonly b: Body,
     o: JointOptions3D,
-    private _release: ((joint: Joint) => void) | null,
   ) {
+    assertEndpoints(a, b);
     this.type = o.type;
     this.collideConnected = o.collideConnected ?? false;
     this._anchorA.copy(validate(o.anchorA ?? zero));
@@ -442,9 +450,29 @@ export class Joint implements PhysicsJoint3D {
     return b === this.a ? this.b : this.a;
   }
 
-  public destroy(): void {
+  private _release: ((joint: Joint) => void) | null = null;
+
+  public get attached(): boolean {
+    return this._release !== null;
+  }
+
+  public attach(release: (joint: Joint) => void): void {
+    if (this.attached || this.destroyed) {
+      throw new Error('Expected a detached live joint.');
+    }
+
+    this._release = release;
+  }
+
+  public detach(): void {
     this._release?.(this);
     this._release = null;
+    this.stamp = -1;
+    this.reset(true);
+  }
+
+  public destroy(): void {
+    this.detach();
     this.destroyed = true;
   }
 
@@ -502,6 +530,12 @@ export class Joint implements PhysicsJoint3D {
   }
 
   public prepare(h: number): void {
+    // Impulses depend on the step duration. The unwrapped angle remains continuous.
+    if (this._previousStep !== h) {
+      this.reset();
+      this._previousStep = h;
+    }
+
     this._count = 0;
     this._bilateral = 0;
     this._linearBilateral = 0;
@@ -823,3 +857,82 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 }
+
+type Options<K extends JointOptions3D['type']> = Omit<Extract<JointOptions3D, { type: K }>, 'type'>;
+
+export interface WeldJoint3D extends PhysicsJoint3D {
+  readonly type: 'fixed';
+}
+export const WeldJoint3D: new (options: JointAnchors3D) => WeldJoint3D = class extends Joint {
+  declare public readonly type: 'fixed';
+
+  public constructor(options: JointAnchors3D) {
+    super(options.a as Body, options.b as Body, { ...options, type: 'fixed' });
+  }
+};
+
+export interface SphericalJoint3D extends PhysicsJoint3D {
+  readonly type: 'ball';
+}
+export const SphericalJoint3D: new (options: JointAnchors3D) => SphericalJoint3D = class extends Joint {
+  declare public readonly type: 'ball';
+
+  public constructor(options: JointAnchors3D) {
+    super(options.a as Body, options.b as Body, { ...options, type: 'ball' });
+  }
+};
+
+export interface DistanceJoint3D extends PhysicsJoint3D {
+  readonly type: 'distance';
+}
+export const DistanceJoint3D: new (options: Options<'distance'>) => DistanceJoint3D = class extends Joint {
+  declare public readonly type: 'distance';
+
+  public constructor(options: Options<'distance'>) {
+    super(options.a as Body, options.b as Body, { ...options, type: 'distance' });
+  }
+};
+
+export interface SpringJoint3D extends PhysicsJoint3D {
+  readonly type: 'spring';
+}
+export const SpringJoint3D: new (options: Options<'spring'>) => SpringJoint3D = class extends Joint {
+  declare public readonly type: 'spring';
+
+  public constructor(options: Options<'spring'>) {
+    super(options.a as Body, options.b as Body, { ...options, type: 'spring' });
+  }
+};
+
+export interface RevoluteJoint3D extends PhysicsJoint3D {
+  readonly type: 'hinge';
+}
+export const RevoluteJoint3D: new (options: Options<'hinge' | 'slider'>) => RevoluteJoint3D = class extends Joint {
+  declare public readonly type: 'hinge';
+
+  public constructor(options: Options<'hinge' | 'slider'>) {
+    super(options.a as Body, options.b as Body, { ...options, type: 'hinge' });
+  }
+};
+
+export interface PrismaticJoint3D extends PhysicsJoint3D {
+  readonly type: 'slider';
+}
+export const PrismaticJoint3D: new (options: Options<'hinge' | 'slider'>) => PrismaticJoint3D = class extends Joint {
+  declare public readonly type: 'slider';
+
+  public constructor(options: Options<'hinge' | 'slider'>) {
+    super(options.a as Body, options.b as Body, { ...options, type: 'slider' });
+  }
+};
+
+export interface ConeTwistJoint3D extends PhysicsJoint3D {
+  readonly type: 'cone-twist';
+}
+export const ConeTwistJoint3D: new (options: Options<'cone-twist'>) => ConeTwistJoint3D = class extends Joint {
+  declare public readonly type: 'cone-twist';
+
+  public constructor(options: Options<'cone-twist'>) {
+    super(options.a as Body, options.b as Body, { ...options, type: 'cone-twist' });
+  }
+};

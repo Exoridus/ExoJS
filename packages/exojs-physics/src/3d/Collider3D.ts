@@ -19,8 +19,9 @@ export interface ColliderOptions3D {
   sensor?: boolean;
 }
 
-/** Stable collider handle within one world. The primary collider lives as long as its body. */
-export interface PhysicsCollider3D {
+/** Single-owner collider. Body and world-space views require attachment. The primary collider lives as long as its body. */
+export interface Collider3D {
+  readonly attached: boolean;
   readonly body: PhysicsBody3D;
   readonly id: number;
   readonly shape: Shape3D;
@@ -43,7 +44,7 @@ export const bits = (n: number): number => {
   return scalar(n, -2147483648, 4294967295) >>> 0;
 };
 
-export class Child extends Hull implements PhysicsCollider3D {
+export class Child extends Hull {
   public readonly offset;
   public readonly localRotation;
   public readonly shape;
@@ -56,7 +57,8 @@ export class Child extends Hull implements PhysicsCollider3D {
 
   public constructor(
     public readonly body: Body,
-    public readonly id: number,
+    public id: number,
+    public readonly collider: ColliderHandle,
     o: ColliderOptions3D,
   ) {
     super();
@@ -75,10 +77,6 @@ export class Child extends Hull implements PhysicsCollider3D {
     this.mass = scalar(o.mass ?? (this.sensor ? 0 : 1), 0, 1e9);
   }
 
-  public get collider(): PhysicsCollider3D {
-    return this;
-  }
-
   public destroy(): void {
     if (!this.destroyed) {
       this.body.removeChild(this);
@@ -94,27 +92,91 @@ export class Child extends Hull implements PhysicsCollider3D {
   }
 }
 
-export const primary = (body: Body): PhysicsCollider3D => ({
-  body,
-  id: body.id,
-  shape: body.shape,
-  colliderPosition: body.colliderPosition,
-  colliderRotation: body.colliderRotation,
-  get bounds() {
-    return body.primaryBounds;
-  },
-  layer: body.layer,
-  mask: body.mask,
-  sensor: body.sensor,
-  get destroyed() {
-    return body.destroyed;
-  },
-  destroy(): void {
-    if (!body.destroyed) {
+export class ColliderHandle implements Collider3D {
+  public readonly options;
+  public readonly shape;
+  private _body?: Body;
+  public child?: Child;
+
+  public constructor(options: ColliderOptions3D) {
+    this.shape = shapeCopy(options.shape);
+    this.options = {
+      shape: this.shape,
+      ...(options.offset && { offset: new Vec().copy(validate(options.offset)) }),
+      ...(options.localRotation && { localRotation: new Rot().read(options.localRotation) }),
+      ...(options.mass !== undefined && { mass: scalar(options.mass, 0, 1e9) }),
+      ...(options.layer !== undefined && { layer: bits(options.layer) }),
+      ...(options.mask !== undefined && { mask: bits(options.mask) }),
+      ...(options.sensor !== undefined && { sensor: options.sensor }),
+    };
+  }
+
+  public get attached(): boolean {
+    return !!this._body;
+  }
+
+  public attach(body: Body, child?: Child): void {
+    if (this.attached) {
+      throw new Error('Collider already belongs to a body.');
+    }
+
+    this._body = body;
+
+    if (child) {
+      this.child = child;
+    }
+  }
+
+  public get body(): Body {
+    if (!this._body) {
+      throw new Error('Collider has no body.');
+    }
+
+    return this._body;
+  }
+
+  public get id(): number {
+    return this.child?.id ?? this._body?.id ?? 0;
+  }
+
+  public get bounds(): Aabb3D {
+    return this.child?.bounds ?? this.body.primaryBounds;
+  }
+
+  public get colliderPosition(): Vector3Like {
+    return (this.child ?? this.body).colliderPosition;
+  }
+
+  public get colliderRotation(): QuaternionLike {
+    return (this.child ?? this.body).colliderRotation;
+  }
+
+  public get layer(): number {
+    return this.child?.layer ?? this._body?.layer ?? bits(this.options.layer ?? 1);
+  }
+
+  public get mask(): number {
+    return this.child?.mask ?? this._body?.mask ?? bits(this.options.mask ?? 0xffffffff);
+  }
+
+  public get sensor(): boolean {
+    return this.options.sensor ?? false;
+  }
+
+  public get destroyed(): boolean {
+    return this.child?.destroyed ?? this._body?.destroyed ?? false;
+  }
+
+  public destroy(): void {
+    if (this.child) {
+      this.child.destroy();
+    } else if (!this.body.destroyed) {
       throw new Error('Cannot remove the primary collider.');
     }
-  },
-});
+  }
+}
+
+export const Collider3D: new (options: ColliderOptions3D) => Collider3D = ColliderHandle;
 
 export class Compound {
   public readonly center = new Vec();
@@ -131,7 +193,7 @@ export class Compound {
     b: Body,
     public readonly children: readonly Child[],
   ) {
-    this.colliders = Object.freeze([b.collider, ...children]);
+    this.colliders = Object.freeze([b.collider, ...children.map(child => child.collider)]);
     const parts = [b, ...children];
     const center = this.offset;
     let total = 0;

@@ -1,18 +1,22 @@
 import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 
-import type { ColliderOptions3D, PhysicsCollider3D } from './Collider3D';
+import type { BodyType } from '../types';
+import { Body } from './Body';
+import type { Collider3D, ColliderOptions3D } from './Collider3D';
 import type { Aabb3D, Shape3D } from './geometry';
 
 /** Primary collider and body options. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution. */
-export interface BodyOptions3D {
-  shape: Shape3D;
-  type?: 'dynamic' | 'kinematic' | 'static';
+export type BodyOptions3D = (
+  | (ColliderOptions3D & { colliders?: never })
+  | {
+      /** Non-empty. The first collider is the primary collider and lives as long as the body. */
+      colliders: readonly Collider3D[];
+      shape?: never;
+    }
+) & {
+  type?: `${BodyType}`;
   position?: Vector3Like;
   rotation?: QuaternionLike;
-  /** Primary collider center in the body frame. */
-  offset?: Vector3Like;
-  localRotation?: QuaternionLike;
-  mass?: number;
   linearVelocity?: Vector3Like;
   angularVelocity?: Vector3Like;
   gravityScale?: number;
@@ -20,23 +24,21 @@ export interface BodyOptions3D {
   angularDamping?: number;
   friction?: number;
   restitution?: number;
-  sensor?: boolean;
-  layer?: number;
-  mask?: number;
   allowSleep?: boolean;
   /** Sweep a single dynamic solid sphere against static geometry during each substep. */
   ccd?: 'discrete' | 'static';
-}
+};
 
 /** A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass. */
 export interface PhysicsBody3D {
+  readonly attached: boolean;
   readonly id: number;
-  readonly collider: PhysicsCollider3D;
-  readonly colliders: readonly PhysicsCollider3D[];
+  readonly collider: Collider3D;
+  readonly colliders: readonly Collider3D[];
   /** Current world center of mass, including all mass-bearing children. */
   readonly centerOfMass: Vector3Like;
-  addCollider(options: ColliderOptions3D): PhysicsCollider3D;
-  readonly type: 'dynamic' | 'kinematic' | 'static';
+  addCollider(options: Collider3D | ColliderOptions3D): Collider3D;
+  readonly type: `${BodyType}`;
   readonly shape: Shape3D;
   readonly position: Vector3Like;
   readonly rotation: QuaternionLike;
@@ -69,3 +71,5 @@ export interface PhysicsBody3D {
   wake(): void;
   destroy(): void;
 }
+
+export const PhysicsBody3D: new (options: BodyOptions3D) => PhysicsBody3D = Body;

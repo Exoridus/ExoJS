@@ -3,10 +3,11 @@ import {
   createConvexHull3D,
   createHeightfield3D,
   createTriangleMesh3D,
-  type PhysicsBody3D,
+  PhysicsBody3D,
   PhysicsWorld3D,
   type Shape3D,
   type ShapeHit3D,
+  SphericalJoint3D,
 } from '@codexo/exojs/physics/3d';
 
 import { armLength, dt, extent, type Factory, footHalfWidth, footOffset, launchSpeed, prismPoints, upperArm } from './contract';
@@ -14,7 +15,7 @@ import { armLength, dt, extent, type Factory, footHalfWidth, footOffset, launchS
 export const native =
   (attach?: (body: PhysicsBody3D) => void): Factory =>
   async (gravity, profile) => {
-    const world = new PhysicsWorld3D({ gravity: { x: 0, y: gravity, z: 0 }, fixedDelta: dt, profile });
+    const world = new PhysicsWorld3D({ gravity: { x: 0, y: gravity, z: 0 }, profile });
     const origin = { x: 0, y: 10, z: 0 },
       dir = { x: 0, y: -1, z: 0 };
 
@@ -45,20 +46,22 @@ export const native =
           geometry = { type: 'box', halfExtents: { x: half, y: 0.5, z: half } };
         }
 
-        const body = world.createBody({
-          type,
-          position: { x, y, z },
-          ccd: shape === 'shot' ? 'static' : 'discrete',
-          mass: compound ? 0.5 : 1,
-          ...(compound ? { offset: { x: -footOffset, y: 0, z: 0 } } : {}),
-          linearVelocity: { x: vx, y: 0, z: 0 },
-          friction: 0.5,
-          restitution: 0,
-          linearDamping: 0,
-          angularDamping: 0,
-          allowSleep: sleep,
-          shape: geometry,
-        });
+        const body = world.add(
+          new PhysicsBody3D({
+            type,
+            position: { x, y, z },
+            ccd: shape === 'shot' ? 'static' : 'discrete',
+            mass: compound ? 0.5 : 1,
+            ...(compound ? { offset: { x: -footOffset, y: 0, z: 0 } } : {}),
+            linearVelocity: { x: vx, y: 0, z: 0 },
+            friction: 0.5,
+            restitution: 0,
+            linearDamping: 0,
+            angularDamping: 0,
+            allowSleep: sleep,
+            shape: geometry,
+          }),
+        );
 
         if (compound) {
           body.addCollider({ shape: geometry, mass: 0.5, offset: { x: footOffset, y: 0, z: 0 } });
@@ -68,14 +71,15 @@ export const native =
 
         if (shape === 'link') {
           if (type === 'dynamic') {
-            world.createJoint({
-              type: 'ball',
-              a: previousLink!,
-              b: body,
-              anchorA: { x: 0, y: -armLength, z: 0 },
-              anchorB: { x: 0, y: armLength, z: 0 },
-              collideConnected: true,
-            });
+            world.addJoint(
+              new SphericalJoint3D({
+                a: previousLink!,
+                b: body,
+                anchorA: { x: 0, y: -armLength, z: 0 },
+                anchorB: { x: 0, y: armLength, z: 0 },
+                collideConnected: true,
+              }),
+            );
           }
 
           previousLink = body;
@@ -111,10 +115,10 @@ export const native =
       },
 
       mesh(vertices, indices) {
-        world.createBody({ type: 'static', shape: createTriangleMesh3D({ vertices, indices }) });
+        world.add(new PhysicsBody3D({ type: 'static', shape: createTriangleMesh3D({ vertices, indices }) }));
       },
       heightfield(size, heights) {
-        world.createBody({ type: 'static', shape: createHeightfield3D({ columns: size, rows: size, heights }) });
+        world.add(new PhysicsBody3D({ type: 'static', shape: createHeightfield3D({ columns: size, rows: size, heights }) }));
       },
       createSweep() {
         const probe = { shape: { type: 'sphere' as const, radius: 0.25 }, position: origin },
@@ -131,7 +135,7 @@ export const native =
         };
       },
       step() {
-        world.step();
+        world.step(dt);
       },
       phases() {
         return { ...world.metrics };

@@ -1,7 +1,7 @@
 import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatial';
 
-import { bits, Child, type ColliderOptions3D, Compound, moments, type PhysicsCollider3D, primary } from './Collider3D';
-import { Hull, shapeCopy } from './geometry';
+import { bits, Child, type Collider3D, ColliderHandle, type ColliderOptions3D, Compound, moments } from './Collider3D';
+import { Hull } from './geometry';
 import type { Joint } from './Joint3D';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
@@ -13,7 +13,39 @@ export interface Owner {
   change(body: Body, kind: 'wake' | 'move' | 'teleport' | 'disable' | 'enable' | 'remove'): void;
 }
 
-const mode = (o: BodyOptions3D): 'static' | 'discrete' => {
+const detached: Owner = {
+  nextCollider: () => 0,
+  detach: () => undefined,
+  change(body, kind) {
+    if (kind === 'enable' || kind === 'disable') {
+      body.active = kind === 'enable';
+    }
+  },
+};
+
+type PrimaryOptions = BodyOptions3D & ColliderOptions3D;
+
+const primaryOptions = (input: BodyOptions3D): PrimaryOptions => {
+  if (!input.colliders) {
+    return input;
+  }
+
+  const { colliders, ...settings } = input;
+
+  if (
+    colliders.length === 0 ||
+    new Set(colliders).size !== colliders.length ||
+    colliders.some(c => !(c instanceof ColliderHandle) || c.attached)
+  ) {
+    throw new Error('Expected distinct unowned colliders.');
+  }
+
+  return { ...settings, ...(colliders[0] as ColliderHandle).options };
+};
+
+const hasOffset = (v: V): boolean => v.x !== 0 || v.y !== 0 || v.z !== 0;
+
+const mode = (o: PrimaryOptions): 'static' | 'discrete' => {
   const value = o.ccd ?? 'discrete';
 
   if (
@@ -38,14 +70,14 @@ export class Body extends Hull implements PhysicsBody3D {
   public readonly primaryMass;
   public readonly primaryReach;
   public compound: Compound | null = null;
-  private _primary?: PhysicsCollider3D;
-  private _single?: readonly PhysicsCollider3D[];
+  private readonly _primary: ColliderHandle;
+  private _single?: readonly Collider3D[];
 
-  public get collider(): PhysicsCollider3D {
-    return (this._primary ??= primary(this));
+  public get collider(): Collider3D {
+    return this._primary;
   }
 
-  public get colliders(): readonly PhysicsCollider3D[] {
+  public get colliders(): readonly Collider3D[] {
     return this.compound?.colliders ?? (this._single ??= Object.freeze([this.collider]));
   }
 
@@ -57,7 +89,7 @@ export class Body extends Hull implements PhysicsBody3D {
     return this.compound?.center ?? this.colliderPosition;
   }
 
-  public addCollider(options: ColliderOptions3D): Child {
+  public addCollider(options: Collider3D | ColliderOptions3D): Collider3D {
     const owner = this._live();
 
     if (this.ccd === 'static') {
@@ -68,10 +100,18 @@ export class Body extends Hull implements PhysicsBody3D {
       throw new TypeError('A surface must be the only collider of its body.');
     }
 
-    const child = new Child(this, owner.nextCollider(), options);
+    const handle = options instanceof ColliderHandle ? options : new ColliderHandle(options);
+
+    if (handle.attached) {
+      throw new Error('Collider already belongs to a body.');
+    }
+
+    const child = new Child(this, owner.nextCollider(), handle, handle.options);
     this._edit(new Compound(this, [...(this.compound?.children ?? []), child]));
 
-    return child;
+    handle.attach(this, child);
+
+    return handle;
   }
 
   public removeChild(child: Child): void {
@@ -147,23 +187,60 @@ export class Body extends Hull implements PhysicsBody3D {
   public split = false;
   private readonly _scratch = new Vec();
   private readonly _q = new Rot();
-  private readonly _inverseMoments = new Vec();
-  private _isotropic = false;
+  public readonly inverseMoments = new Vec();
+  public inertiaClass: 'locked' | 'isotropic' | 'axisymmetric-x' | 'axisymmetric-y' | 'axisymmetric-z' | 'triaxial' = 'locked';
   private readonly _hasOffset;
 
-  public constructor(
-    private _owner: Owner | null,
-    public readonly id: number,
-    o: BodyOptions3D,
-  ) {
+  private _owner: Owner = detached;
+  public id = 0;
+
+  public get attached(): boolean {
+    return this._owner !== detached;
+  }
+
+  public attach(owner: Owner, id: number): void {
+    if (this.attached || this.destroyed) {
+      throw new Error('Expected a detached live body.');
+    }
+
+    if (this.compound) {
+      for (const child of this.compound.children) {
+        child.id = owner.nextCollider();
+      }
+    }
+
+    this._owner = owner;
+    this.id = id;
+    this.stamp = 0;
+    this.quiet = 0;
+    this.snapshot();
+  }
+
+  public detach(): void {
+    this._owner = detached;
+    this.id = 0;
+
+    if (this.compound) {
+      for (const child of this.compound.children) {
+        child.id = 0;
+      }
+    }
+
+    this.snapshot();
+  }
+
+  public constructor(input: BodyOptions3D) {
     super();
+    const handles = input.colliders;
+    const o = primaryOptions(input);
     this.type = o.type ?? 'dynamic';
 
     if (!['dynamic', 'static', 'kinematic'].includes(this.type)) {
       throw new TypeError('Unknown body type.');
     }
 
-    this.shape = shapeCopy(o.shape);
+    this._primary = (handles?.[0] as ColliderHandle | undefined) ?? new ColliderHandle(o);
+    this.shape = this._primary.shape;
     this.configure(this.shape);
 
     if (this.surface && this.type !== 'static') {
@@ -188,11 +265,39 @@ export class Body extends Hull implements PhysicsBody3D {
     this.linearDamping = scalar(o.linearDamping ?? 0, 0);
     this.angularDamping = scalar(o.angularDamping ?? 0, 0);
     this.offset.copy(validate(o.offset ?? zero));
-    this._hasOffset = !!(this.offset.x || this.offset.y || this.offset.z);
+    this._hasOffset = hasOffset(this.offset);
     this._initialize(o);
+
+    if (handles) {
+      this._initializeChildren(handles);
+    }
+
+    this._primary.attach(this);
   }
 
-  private _initialize(o: BodyOptions3D): void {
+  private _initializeChildren(handles: readonly Collider3D[]): void {
+    if (handles.length > 1) {
+      if (this.surface || this.ccd === 'static') {
+        throw new TypeError('Expected a single collider.');
+      }
+
+      const children = handles.slice(1).map(c => {
+        const handle = c as ColliderHandle;
+
+        return new Child(this, 0, handle, handle.options);
+      });
+      const initialVelocity = new Vec().copy(this.linearVelocity);
+      this._edit(new Compound(this, children));
+
+      for (const child of children) {
+        child.collider.attach(this, child);
+      }
+
+      this.linearVelocity.copy(initialVelocity);
+    }
+  }
+
+  private _initialize(o: PrimaryOptions): void {
     this.localRotation.read(o.localRotation ?? identity);
     this.position.copy(validate(o.position ?? zero));
     this.rotation.read(o.rotation ?? identity);
@@ -244,10 +349,18 @@ export class Body extends Hull implements PhysicsBody3D {
       const x = 1 / i.x,
         y = 1 / i.y,
         z = 1 / i.z;
-      this._inverseMoments.set(x, y, z);
-      this._isotropic = x === y && y === z;
+      this.inverseMoments.set(x, y, z);
+
+      // Classify authored moments before reciprocation. Near symmetry does not imply free precession about a fixed axis.
+      if (i.x === i.y) {
+        this.inertiaClass = i.y === i.z ? 'isotropic' : 'axisymmetric-z';
+      } else if (i.x === i.z) {
+        this.inertiaClass = 'axisymmetric-y';
+      } else {
+        this.inertiaClass = i.y === i.z ? 'axisymmetric-x' : 'triaxial';
+      }
     } else {
-      this._isotropic = false;
+      this.inertiaClass = 'locked';
     }
   }
 
@@ -256,9 +369,9 @@ export class Body extends Hull implements PhysicsBody3D {
       return out.copy(zero);
     }
 
-    const d = this._inverseMoments;
+    const d = this.inverseMoments;
 
-    if (this._isotropic) {
+    if (this.inertiaClass === 'isotropic') {
       const k = d.x;
 
       return out.set(v.x * k, v.y * k, v.z * k);
@@ -288,9 +401,9 @@ export class Body extends Hull implements PhysicsBody3D {
       return;
     }
 
-    const d = this._inverseMoments;
+    const d = this.inverseMoments;
 
-    if (this._isotropic) {
+    if (this.inertiaClass === 'isotropic') {
       const k = d.x;
       const vx = v.x,
         vy = v.y,
@@ -475,9 +588,19 @@ export class Body extends Hull implements PhysicsBody3D {
   }
 
   public destroy(): void {
-    if (this._owner) {
-      this._owner.change(this, 'remove');
-      this._owner = null;
+    if (this.destroyed) {
+      return;
+    }
+
+    this._owner.change(this, 'remove');
+    this._owner = detached;
+    this.destroyed = true;
+    this.active = false;
+
+    if (this.compound) {
+      for (const child of this.compound.children) {
+        child.destroyed = true;
+      }
     }
   }
 
@@ -497,7 +620,7 @@ export class Body extends Hull implements PhysicsBody3D {
   }
 
   private _live(): Owner {
-    if (!this._owner) {
+    if (this.destroyed) {
       throw new Error('Destroyed physics body.');
     }
 

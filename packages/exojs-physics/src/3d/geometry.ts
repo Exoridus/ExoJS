@@ -1,6 +1,6 @@
 import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 
-import { checkedHull, type ConvexHull3D } from './ConvexHull3D';
+import { checkedHull, type ConvexHull3D, convexMetadata } from './ConvexHull3D';
 import { dot, Rot, scalar, validate, Vec } from './math';
 import { type Surface, surfaceData, type SurfaceShape3D } from './Surface3D';
 
@@ -24,13 +24,42 @@ export const overlaps = (a: Aabb3D, b: Aabb3D): boolean =>
   a.max.x >= b.min.x && a.min.x <= b.max.x && a.max.y >= b.min.y && a.min.y <= b.max.y && a.max.z >= b.min.z && a.min.z <= b.max.z;
 const size = (x: number): number => scalar(x, 1e-6, 1e9);
 
+export class BoxShape3D {
+  public readonly type = 'box';
+  public readonly halfExtents;
+
+  public constructor({ x, y, z }: Vector3Like) {
+    this.halfExtents = Object.freeze({ x: size(x), y: size(y), z: size(z) });
+    Object.freeze(this);
+  }
+}
+
+export class SphereShape3D {
+  public readonly type = 'sphere';
+
+  public constructor(public readonly radius: number) {
+    size(radius);
+    Object.freeze(this);
+  }
+}
+
+export class CapsuleShape3D {
+  public readonly type = 'capsule';
+
+  public constructor(
+    public readonly radius: number,
+    public readonly halfHeight: number,
+  ) {
+    size(radius);
+    scalar(halfHeight, 0, 1e9);
+    Object.freeze(this);
+  }
+}
+
 export const shapeCopy = (shape: Shape3D): Shape3D => {
   switch (shape.type) {
-    case 'box': {
-      const e = shape.halfExtents;
-
-      return Object.freeze({ type: 'box', halfExtents: Object.freeze({ x: size(e.x), y: size(e.y), z: size(e.z) }) });
-    }
+    case 'box':
+      return shape instanceof BoxShape3D ? shape : new BoxShape3D(shape.halfExtents);
     case 'heightfield':
     case 'mesh':
       surfaceData(shape);
@@ -39,9 +68,9 @@ export const shapeCopy = (shape: Shape3D): Shape3D => {
     case 'convex':
       return checkedHull(shape);
     case 'sphere':
-      return Object.freeze({ type: 'sphere', radius: size(shape.radius) });
+      return shape instanceof SphereShape3D ? shape : new SphereShape3D(shape.radius);
     case 'capsule':
-      return Object.freeze({ type: 'capsule', radius: size(shape.radius), halfHeight: scalar(shape.halfHeight, 0, 1e9) });
+      return shape instanceof CapsuleShape3D ? shape : new CapsuleShape3D(shape.radius, shape.halfHeight);
     default:
       throw new TypeError('Unknown 3D shape.');
   }
@@ -83,9 +112,7 @@ export class Hull {
       this.reach = this.radius + this.half;
 
       if (s.type === 'convex') {
-        for (const v of s.vertices) {
-          this.reach = Math.max(this.reach, Math.sqrt(dot(v, v)));
-        }
+        this.reach = convexMetadata(s).outerRadius;
       }
     }
   }

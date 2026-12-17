@@ -1,50 +1,19 @@
-import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
+import type { Seconds, SystemContext } from '@codexo/exojs';
+import type { Vector3Like } from '@codexo/exojs/spatial';
 
-import { Body } from './Body';
-import { bits, Child, type PhysicsCollider3D } from './Collider3D';
+import { watchClockReset } from '../TimeStepper';
+import type { Body } from './Body';
+import { bits, Child, type ColliderHandle } from './Collider3D';
 import { Collision } from './Collision';
-import { type Aabb3D, Hull, overlaps, type SolidShape3D } from './geometry';
-import { Joint, type JointOptions3D, type PhysicsJoint3D } from './Joint3D';
+import { type Aabb3D, Hull, overlaps } from './geometry';
+import type { Joint, PhysicsJoint3D } from './Joint3D';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
 import { ContactScratch, Pair } from './Pair';
-import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
+import type { PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
 import { ShapeCast, type ShapeHit3D } from './ShapeCast';
 import { Tree } from './Tree';
-
-/** SI units. Defaults to 60 Hz with four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold. */
-export interface WorldOptions3D {
-  gravity?: Vector3Like;
-  fixedDelta?: number;
-  substeps?: number;
-  iterations?: number;
-  sleepTime?: number;
-  restitutionThreshold?: number;
-  /** Collect CPU timings per fixed step in milliseconds. */
-  profile?: boolean;
-}
-/** An ordered transition from the collision pass. The lower body ID is always first. An exit can reference a removed body. */
-export interface PhysicsEvent3D {
-  readonly type: 'collisionenter' | 'collisionexit' | 'triggerenter' | 'triggerexit';
-  readonly colliderA: PhysicsCollider3D;
-  readonly colliderB: PhysicsCollider3D;
-  readonly a: PhysicsBody3D;
-  readonly b: PhysicsBody3D;
-}
-/** Include layers intersecting the mask. Sensors are included by default. */
-export interface QueryFilter3D {
-  /** Skip this body and all its children. */ excludeBody?: PhysicsBody3D;
-  /** Only include colliders whose mask accepts this layer. */ layer?: number;
-  /** Ignore separating or tangential touching starts during a cast. */ ignoreSeparating?: boolean;
-  mask?: number;
-  includeSensors?: boolean;
-}
-/** A solid in world coordinates. Missing position or rotation means the origin or identity. */
-export interface ShapeQuery3D {
-  shape: SolidShape3D;
-  position?: Vector3Like;
-  rotation?: QuaternionLike;
-}
+import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
 
 const count = (n: number): number => {
   if (!Number.isInteger(n)) {
@@ -65,7 +34,6 @@ const root = (b: Body): Body => {
 
 /** Synchronous, isolated rigid-body world. One unit is one meter. May be registered directly as a fixed-update system. */
 export class PhysicsWorld3D {
-  public readonly fixedDelta;
   public readonly substeps;
   public readonly iterations;
   public readonly metrics = { broadphase: 0, narrowphase: 0, preparation: 0, solver: 0, integration: 0, islands: 0 };
@@ -99,7 +67,8 @@ export class PhysicsWorld3D {
   private _destroyed = false;
   private _busy = false;
   private _reading = false;
-  private _accumulator = 0;
+  private _host: SystemContext | null = null;
+  private _unwatch: (() => void) | null = null;
   private _childId = 0;
   private readonly _owner = {
     nextCollider: (): number => {
@@ -112,7 +81,7 @@ export class PhysicsWorld3D {
       return --this._childId;
     },
     detach: (child: Child): void => {
-      if (this._continuous?.hit?.collider === child) {
+      if (this._continuous?.hit?.collider === child.collider) {
         delete this._continuous.hit;
       }
 
@@ -124,7 +93,6 @@ export class PhysicsWorld3D {
   };
 
   public constructor(options: WorldOptions3D = {}) {
-    this.fixedDelta = scalar(options.fixedDelta ?? 1 / 60, 1e-6, 1);
     this.substeps = count(options.substeps ?? 4);
     this.iterations = count(options.iterations ?? 5);
     this._gravity.copy(validate(options.gravity ?? { x: 0, y: -9.81, z: 0 }));
@@ -145,37 +113,59 @@ export class PhysicsWorld3D {
     return this._destroyed;
   }
 
-  public get alpha(): number {
-    return this._accumulator / this.fixedDelta;
-  }
-
-  public createBody(options: BodyOptions3D): PhysicsBody3D {
+  public add(body: PhysicsBody3D): PhysicsBody3D {
     this._check();
 
     if (this._id >= Number.MAX_SAFE_INTEGER) {
       throw new RangeError('Physics identity space exhausted.');
     }
 
-    const b = new Body(this._owner, this._id + 1, options);
+    const b = body as Body;
+    b.attach(this._owner, this._id + 1);
     this._id++;
     b.index = this._live.length;
     this._live.push(b);
-    this._insert(b);
+
+    if (b.active) {
+      this._insert(b);
+    }
 
     return b;
   }
 
-  /** Connect two distinct live bodies in this world. At least one must be dynamic. */
-  public createJoint(options: JointOptions3D): PhysicsJoint3D {
+  /** Detach the body and its incident joints. Re-add the joints explicitly. */
+  public remove(body: PhysicsBody3D): void {
     this._check();
-    const a = options.a as Body,
-      b = options.b as Body;
+    const b = body as Body;
+
+    if (this._live[b.index] !== b) {
+      throw new Error('Body does not belong to this world.');
+    }
+
+    const active = b.active;
+
+    if (b.joints) {
+      for (const j of b.joints) {
+        j.detach();
+      }
+    }
+
+    this._retire(b, true);
+    b.active = active;
+    b.detach();
+  }
+
+  /** Connect two distinct live bodies in this world. At least one must be dynamic. */
+  public addJoint(value: PhysicsJoint3D): PhysicsJoint3D {
+    this._check();
+    const joint = value as Joint;
+    const { a, b } = joint;
 
     if (a === b || this._live[a.index] !== a || this._live[b.index] !== b || (!a.invMass && !b.invMass)) {
       throw new Error('Invalid joint endpoints.');
     }
 
-    const joint = new Joint(a, b, options, j => this._disconnect(j));
+    joint.attach(j => this._disconnect(j));
     (a.joints ??= new Set()).add(joint);
     (b.joints ??= new Set()).add(joint);
     this._jointRows ??= [];
@@ -191,6 +181,17 @@ export class PhysicsWorld3D {
     }
 
     return joint;
+  }
+
+  public removeJoint(value: PhysicsJoint3D): void {
+    this._check();
+    const joint = value as Joint;
+
+    if (this._live[joint.a.index] !== joint.a || joint.a.joints?.has(joint) !== true) {
+      throw new Error('Joint does not belong to this world.');
+    }
+
+    joint.detach();
   }
 
   private _disconnect(j: Joint): void {
@@ -237,37 +238,58 @@ export class PhysicsWorld3D {
     }
   }
 
-  public fixedUpdate(dt: number): void {
-    if (Math.abs(scalar(dt) - this.fixedDelta) > this.fixedDelta * 1e-9) {
-      throw new RangeError('Host and physics timestep differ.');
-    }
-
-    this.step();
+  public onAttach(context: SystemContext): void {
+    this._check();
+    this._unwatch = watchClockReset(context, () => this.resetInterpolation());
+    this._host = context;
   }
 
-  /** Advance up to eight fixed steps and discard excess whole-step backlog. */
-  public advance(seconds: number): number {
-    this._check();
-
-    if (this._busy) {
-      throw new Error('Recursive physics step.');
-    }
-
-    const total = this._accumulator + scalar(seconds, 0);
-    const whole = Math.floor(total / this.fixedDelta);
-    this._accumulator = whole > 8 ? total % this.fixedDelta : Math.max(0, total - whole * this.fixedDelta);
-    let steps = 0;
-
-    while (steps < Math.min(8, whole) && !this.destroyed) {
-      this.step();
-      steps++;
-    }
-
-    return steps;
+  public onEnable(): void {
+    this.resetInterpolation();
   }
 
-  public step(): void {
+  public onDetach(): void {
+    this._unwatch?.();
+    this._unwatch = null;
+    this._host = null;
+
+    if (!this.destroyed) {
+      this.resetInterpolation();
+    }
+  }
+
+  /** Collapse presentation history after a clock reset or pause without changing simulation state. */
+  public resetInterpolation(): void {
     this._check();
+
+    for (const body of this._live) {
+      body.snapshot();
+    }
+
+    this._settled.length = 0;
+  }
+
+  /** System phase. The registry supplies the duration of one fixed step. */
+  public fixedUpdate(dt: Seconds): void {
+    if (!this._host) {
+      throw new Error('Use step(seconds) outside a system registry.');
+    }
+
+    this._simulate(dt);
+  }
+
+  /** Simulate one interval of 1 microsecond to 1 second. Only valid outside a system registry. */
+  public step(seconds: number): void {
+    if (this._host) {
+      throw new Error('A registered physics world is stepped by its host.');
+    }
+
+    this._simulate(seconds);
+  }
+
+  private _simulate(seconds: number): void {
+    this._check();
+    scalar(seconds, 1e-6, 1);
 
     if (this._busy) {
       throw new Error('Recursive physics step.');
@@ -286,17 +308,17 @@ export class PhysicsWorld3D {
       this._settled.length = 0;
 
       for (const b of this._active) {
-        b.begin(this.fixedDelta);
+        b.begin(seconds);
       }
 
-      const h = this.fixedDelta / this.substeps;
+      const h = seconds / this.substeps;
 
       for (let i = 0; i < this.substeps; i++) {
         this._tick(h, i === this.substeps - 1);
       }
 
       const start = this._time();
-      this._sleep();
+      this._sleep(seconds);
       m.islands = this._time() - start;
       this._dispatch();
     } finally {
@@ -311,6 +333,7 @@ export class PhysicsWorld3D {
 
     this._check();
     this._destroyed = true;
+    this._host?.systems.remove(this);
     this._listeners.clear();
     this._events.length = 0;
 
@@ -689,6 +712,13 @@ export class PhysicsWorld3D {
     }
 
     if (remove) {
+      // A settled body may be stepped by a different world before our next snapshot.
+      const settled = this._settled.indexOf(b);
+
+      if (settled !== -1) {
+        this._settled.splice(settled, 1);
+      }
+
       const tail = this._live.pop()!;
 
       if (tail !== b) {
@@ -696,13 +726,6 @@ export class PhysicsWorld3D {
         this._live[b.index] = tail;
       }
 
-      if (b.compound) {
-        for (const child of b.compound.children) {
-          child.destroyed = true;
-        }
-      }
-
-      b.destroyed = true;
       b.index = -1;
     }
   }
@@ -960,7 +983,7 @@ export class PhysicsWorld3D {
       }
 
       const target = hit.body as Body;
-      const c = hit.collider === target.collider ? target : (hit.collider as Child);
+      const c = hit.collider === target.collider ? target : (hit.collider as ColliderHandle).child!;
       const p = b.id < target.id ? this._link(b, target, b, c) : this._link(target, b, c, b);
       const m = this._collision;
       m.count = 0;
@@ -1175,7 +1198,7 @@ export class PhysicsWorld3D {
     }
   }
 
-  private _connect(): void {
+  private _connect(seconds: number): void {
     for (const b of this._active) {
       b.force.copy(zero);
       b.torque.copy(zero);
@@ -1187,7 +1210,7 @@ export class PhysicsWorld3D {
         b.allowSleep &&
         Math.sqrt(dot(b.linearVelocity, b.linearVelocity)) + b.reach * Math.sqrt(dot(b.angularVelocity, b.angularVelocity)) <
           ((b.joints?.size ?? 0) > 0 ? 0.001 : 0.04)
-          ? b.quiet + this.fixedDelta
+          ? b.quiet + seconds
           : 0;
     }
 
@@ -1220,8 +1243,8 @@ export class PhysicsWorld3D {
     this._constraints.length = 0;
   }
 
-  private _sleep(): void {
-    this._connect();
+  private _sleep(seconds: number): void {
+    this._connect(seconds);
     const gravity = dot(this._gravity, this._gravity) > 0;
 
     for (const b of this._active) {

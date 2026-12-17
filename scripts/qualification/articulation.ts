@@ -6,53 +6,48 @@ import { writeSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import type { JointOptions3D, PhysicsBody3D } from '@codexo/exojs/physics/3d';
+import type { PhysicsBody3D } from '@codexo/exojs/physics/3d';
 
 import { createRagdoll } from '../../examples/shared/ragdoll.ts';
 
 const { values } = parseArgs({ options: { ball: { type: 'boolean' }, entry: { type: 'string' } } });
 const entry = values.entry ? pathToFileURL(values.entry).href : '@codexo/exojs/physics/3d';
-const { PhysicsWorld3D }: typeof import('@codexo/exojs/physics/3d') = await import(entry);
-
-// Only substitute the sockets. Keep hinges, masses, collider geometry and input schedule identical.
-class Trial extends PhysicsWorld3D {
-  public override createJoint(options: JointOptions3D) {
-    return super.createJoint(values.ball && options.type === 'cone-twist' ? { ...options, type: 'ball' } : options);
-  }
-}
+const physics: typeof import('@codexo/exojs/physics/3d') = await import(entry);
+const Socket = values.ball ? physics.SphericalJoint3D : physics.ConeTwistJoint3D;
 
 const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
 const run = (links: number, dolls: number) => {
-  const world = new Trial({ iterations: 24, sleepTime: 1e6 });
+  const world = new physics.PhysicsWorld3D({ iterations: 24, sleepTime: 1e6 });
   const driven: PhysicsBody3D[] = [];
   const shape = { type: 'sphere', radius: 0.13 } as const;
 
   if (links) {
-    let a = world.createBody({ type: 'static', shape });
+    let a = world.add(new physics.PhysicsBody3D({ type: 'static', shape }));
 
     for (let i = 1; i <= links; i++) {
-      const b = world.createBody({ shape, position: v(0, -0.4 * i) });
-      world.createJoint({
-        type: 'cone-twist',
-        a,
-        b,
-        anchorA: v(0, -0.2),
-        anchorB: v(0, 0.2),
-        axis: v(0, 1),
-        swing: 0.6,
-        min: -0.5,
-        max: 0.5,
-      });
+      const b = world.add(new physics.PhysicsBody3D({ shape, position: v(0, -0.4 * i) }));
+      world.addJoint(
+        new Socket({
+          a,
+          b,
+          anchorA: v(0, -0.2),
+          anchorB: v(0, 0.2),
+          axis: v(0, 1),
+          swing: 0.6,
+          min: -0.5,
+          max: 0.5,
+        }),
+      );
       a = b;
     }
 
     driven.push(a);
   } else {
-    world.createBody({ type: 'static', shape: { type: 'box', halfExtents: v(100, 0.25, 100) }, position: v(0, -0.25) });
+    world.add(new physics.PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v(100, 0.25, 100) }, position: v(0, -0.25) }));
 
     for (let i = 0; i < dolls; i++) {
-      driven.push(createRagdoll(world, (i - (dolls - 1) / 2) * 1.12).torso);
+      driven.push(createRagdoll(world, (i - (dolls - 1) / 2) * 1.12, physics, Socket).torso);
     }
   }
 
@@ -69,7 +64,7 @@ const run = (links: number, dolls: number) => {
       }
     }
 
-    world.step();
+    world.step(1 / 60);
   };
 
   for (let i = 0; i < 180; i++) {
