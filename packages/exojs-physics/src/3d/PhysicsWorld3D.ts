@@ -61,6 +61,7 @@ export class PhysicsWorld3D {
   private _convexCache?: ConvexPairCacheStore;
   private _hybridCcd?: HybridCcd;
   private _hybridHost?: HybridWorldHost;
+  private _guardDisplacement?: (b: Body, dx: number, dy: number, dz: number) => void;
   private _refresh: ContactRefresh | undefined = new ContactRefresh();
   private _recycling?: ContactRecycling;
   private _adaptive: AdaptiveSolver | undefined = new AdaptiveSolver();
@@ -1074,6 +1075,7 @@ export class PhysicsWorld3D {
       collision: this._collision,
       contactScratch: this._contactScratch,
       restitutionThreshold: this._threshold,
+      hasSurface: false,
       hasThinOrSurface: false,
       minSolidThickness: Infinity,
       eligible: (a, b, x, y) => this._eligible(a, b, x, y),
@@ -1106,7 +1108,8 @@ export class PhysicsWorld3D {
     }
 
     if (joints && joints.length > 0) {
-      projectJoints(joints, h, (b, dx, dy, dz) => ccd.applyGuardedDisplacement(host, b, dx, dy, dz));
+      const guard = (this._guardDisplacement ??= (b, dx, dy, dz) => ccd.applyGuardedDisplacement(host, b, dx, dy, dz));
+      projectJoints(joints, h, guard);
     }
   }
 

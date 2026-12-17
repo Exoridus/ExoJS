@@ -18,13 +18,14 @@ import { type Aabb3D, overlaps } from './geometry';
 import {
   advanceStaticSphere,
   applyGuardedDisplacement,
-  colliderConditioning,
   createHybridDiagnostics,
   createStaticSphereScratch,
+  fillColliderConditioning,
   fillSweptAabb,
   type HybridCcdDiagnostics,
   type HybridWorldHost,
   isSurfaceSeam,
+  type MutableShapeConditioning,
   needsSubstepSweep,
   needsSweptCheck,
   resetHybridDiagnostics,
@@ -39,6 +40,42 @@ import { SurfaceScan } from './Surface3D';
 const MAX_TOI_EVENTS = 16;
 const IMPACT_TOLERANCE = 1e-7;
 const IDENTITY_ROT: QuaternionLike = { x: 0, y: 0, z: 0, w: 1 };
+const ID_STRIDE = 0x4000000;
+const TRI_ID_LIMIT = 0x20000;
+const TRI_INDEX_LIMIT = 0x80000;
+
+const len3 = (x: number, y: number, z: number): number => {
+  const s = x * x + y * y + z * z;
+
+  return s < 1e150 ? Math.sqrt(s) : Math.hypot(x, y, z);
+};
+
+const pairKey = (a: number, b: number): number | string => (a < ID_STRIDE && b < ID_STRIDE ? a * ID_STRIDE + b : `${a}:${b}`);
+
+const triPairKey = (x: number, y: number, tri: number): number | string => {
+  const t = tri + 1;
+
+  return x < TRI_ID_LIMIT && y < TRI_ID_LIMIT && t >= 0 && t < TRI_INDEX_LIMIT
+    ? (x * TRI_ID_LIMIT + y) * TRI_INDEX_LIMIT + t
+    : `${x}:${y}:${tri}`;
+};
+
+const createPendingImpact = (): PendingImpact => ({
+  valid: false,
+  tEvent: Infinity,
+  a: null,
+  b: null,
+  x: null,
+  y: null,
+  triIndex: -1,
+  sensor: false,
+  nx: 0,
+  ny: 0,
+  nz: 0,
+  wx: 0,
+  wy: 0,
+  wz: 0,
+});
 
 export type { HybridCcdDiagnostics, HybridWorldHost } from './HybridCcdBounds';
 export { updateWorldConditioning } from './HybridCcdBounds';
@@ -82,18 +119,39 @@ export class HybridCcd {
   public readonly diagnostics: HybridCcdDiagnostics = createHybridDiagnostics();
   private readonly _admission = new FrozenRotation();
   private readonly _pool: SweptBodyEntry[] = [];
+  private readonly _entries: SweptBodyEntry[] = [];
   private readonly _activeMap = new Map<Body, SweptBodyEntry>();
   private readonly _hits: number[] = [];
   private _invalidMotion = false;
   private readonly _impactPairs: Pair[] = [];
-  private readonly _ties: PendingImpact[] = [];
-  private readonly _seenPairs = new Set<string>();
-  private readonly _zeroResolved = new Set<string>();
-  private readonly _sensorsTriggered = new Set<string>();
+  private readonly _tiePool: PendingImpact[] = [];
+  private _tieCount = 0;
+  private readonly _seenPairs = new Set<number | string>();
+  private readonly _zeroResolved = new Set<number | string>();
+  private readonly _sensorsTriggered = new Set<number | string>();
   private readonly _islandJoints: Joint[] = [];
   private readonly _islandBodies: Body[] = [];
   private readonly _islandSeen = new Set<Body>();
   private readonly _ca = new ConservativeAdvancementScratch();
+  private readonly _caOptions = { dt: 0, tMax: 0, impactTolerance: IMPACT_TOLERANCE, minProgressFraction: 1e-13 };
+  private readonly _condA: MutableShapeConditioning = { minThickness: 1, outerRadius: 1, aspectRatio: 1, isOpenSurface: false };
+  private readonly _condB: MutableShapeConditioning = { minThickness: 1, outerRadius: 1, aspectRatio: 1, isOpenSurface: false };
+  private readonly _strategyInput = {
+    dt: 0,
+    sweptBoundsOverlap: false,
+    relativeLinearTravel: 0,
+    angularTravelA: 0,
+    angularTravelB: 0,
+    currentSeparation: null as number | null,
+    hasCachedSeparatingAxis: false,
+    shapeA: null as unknown as MutableShapeConditioning,
+    shapeB: null as unknown as MutableShapeConditioning,
+    motionUncertainty: 0,
+    integrationErrorBound: 0,
+    boundsValid: true,
+    hasExternalImpulseOrKinematicOverride: false,
+    constraintCoupled: false,
+  };
   private readonly _decision = createStrategyDecision();
   private readonly _shapeA = createSupportShapeDesc();
   private readonly _shapeB = createSupportShapeDesc();
@@ -132,22 +190,7 @@ export class HybridCcd {
     integrationErrorBound: 0,
     boundsValid: true,
   };
-  private readonly _best: PendingImpact = {
-    valid: false,
-    tEvent: Infinity,
-    a: null,
-    b: null,
-    x: null,
-    y: null,
-    triIndex: -1,
-    sensor: false,
-    nx: 0,
-    ny: 0,
-    nz: 0,
-    wx: 0,
-    wy: 0,
-    wz: 0,
-  };
+  private readonly _best: PendingImpact = createPendingImpact();
 
   public resetDiagnostics(): void {
     resetHybridDiagnostics(this.diagnostics);
@@ -155,9 +198,11 @@ export class HybridCcd {
 
   public clear(): void {
     this._pool.length = 0;
+    this._entries.length = 0;
     this._activeMap.clear();
     this._seenPairs.clear();
-    this._ties.length = 0;
+    this._tiePool.length = 0;
+    this._tieCount = 0;
     this._zeroResolved.clear();
     this._sensorsTriggered.clear();
     delete this._sphereScratch?.hit;
@@ -238,7 +283,8 @@ export class HybridCcd {
   }
 
   private _runFractionalSubstep(host: HybridWorldHost, active: readonly Body[], h: number): void {
-    const entries: SweptBodyEntry[] = [];
+    const entries = this._entries;
+    entries.length = 0;
     this._activeMap.clear();
 
     for (let i = 0; i < active.length; i++) {
@@ -298,6 +344,7 @@ export class HybridCcd {
     }
 
     this._finalizeEntries(entries);
+    entries.length = 0;
     this._activeMap.clear();
   }
 
@@ -369,7 +416,7 @@ export class HybridCcd {
     best.tEvent = remaining;
     let safeLimit = remaining;
     this._seenPairs.clear();
-    this._ties.length = 0;
+    this._tieCount = 0;
 
     for (let i = 0; i < entries.length; i++) {
       const eA = entries[i]!;
@@ -418,7 +465,7 @@ export class HybridCcd {
     const swap = other.id < firstBody.id;
     const a = swap ? other : firstBody;
     const b = swap ? firstBody : other;
-    const key = `${a.id}:${b.id}`;
+    const key = pairKey(a.id, b.id);
 
     if (this._seenPairs.has(key)) {
       return safeLimit;
@@ -467,33 +514,20 @@ export class HybridCcd {
     const relVx = motionA.linearVelocity.x - motionB.linearVelocity.x;
     const relVy = motionA.linearVelocity.y - motionB.linearVelocity.y;
     const relVz = motionA.linearVelocity.z - motionB.linearVelocity.z;
-    const relLinTravel = Math.hypot(relVx, relVy, relVz) * remaining;
-    const angTravelA = (motionA.maxAngularSpeed ?? 0) * computeRotationalArmRadius(shapeA, motionA.localOffset) * remaining;
-    const angTravelB = (motionB.maxAngularSpeed ?? 0) * computeRotationalArmRadius(shapeB, motionB.localOffset) * remaining;
-    const boundsValidA = entryA === null || entryA.frozen.valid;
-    const boundsValidB = entryB === null || entryB.frozen.valid;
-    const external = entryA?.impacted === true || entryB?.impacted === true || a.type === 'kinematic' || b.type === 'kinematic';
-    const coupled = (a.joints?.length ?? 0) > 0 || (b.joints?.length ?? 0) > 0;
+    const input = this._strategyInput;
+    input.dt = remaining;
+    input.sweptBoundsOverlap = overlaps(entryA ? entryA.bounds : x.bounds, entryB ? entryB.bounds : y.bounds);
+    input.relativeLinearTravel = len3(relVx, relVy, relVz) * remaining;
+    input.angularTravelA = (motionA.maxAngularSpeed ?? 0) * computeRotationalArmRadius(shapeA, motionA.localOffset) * remaining;
+    input.angularTravelB = (motionB.maxAngularSpeed ?? 0) * computeRotationalArmRadius(shapeB, motionB.localOffset) * remaining;
+    input.shapeA = fillColliderConditioning(x, this._condA);
+    input.shapeB = fillColliderConditioning(y, this._condB);
+    input.boundsValid = (entryA === null || entryA.frozen.valid) && (entryB === null || entryB.frozen.valid);
+    input.hasExternalImpulseOrKinematicOverride =
+      entryA?.impacted === true || entryB?.impacted === true || a.type === 'kinematic' || b.type === 'kinematic';
+    input.constraintCoupled = (a.joints?.length ?? 0) > 0 || (b.joints?.length ?? 0) > 0;
 
-    const decision = selectCollisionStrategy(
-      {
-        dt: remaining,
-        sweptBoundsOverlap: overlaps(entryA ? entryA.bounds : x.bounds, entryB ? entryB.bounds : y.bounds),
-        relativeLinearTravel: relLinTravel,
-        angularTravelA: angTravelA,
-        angularTravelB: angTravelB,
-        currentSeparation: null,
-        hasCachedSeparatingAxis: false,
-        shapeA: colliderConditioning(x),
-        shapeB: colliderConditioning(y),
-        motionUncertainty: 0,
-        integrationErrorBound: 0,
-        boundsValid: boundsValidA && boundsValidB,
-        hasExternalImpulseOrKinematicOverride: external,
-        constraintCoupled: coupled,
-      },
-      this._decision,
-    );
+    const decision = selectCollisionStrategy(input, this._decision);
 
     if (decision.stage === CollisionStage.skip && !decision.certifiedCollisionFree) {
       return CollisionStage.sweptToi;
@@ -623,7 +657,7 @@ export class HybridCcd {
 
   private _buildMotion(body: Body, collider: Body | Child, entry: SweptBodyEntry | null, offOut: Vec): SweepMotion {
     if (entry) {
-      return entry.frozen.toSweepMotion(collider, offOut);
+      return entry.frozen.borrowSweepMotion(collider);
     }
 
     const m = this._staticMotion;
@@ -655,7 +689,7 @@ export class HybridCcd {
     tLimit: number,
     safeLimit: number,
   ): number {
-    if ((x.sensor || y.sensor) && this._sensorsTriggered.has(`${x.id}:${y.id}:${triIdx}`)) {
+    if ((x.sensor || y.sensor) && this._sensorsTriggered.has(triPairKey(x.id, y.id, triIdx))) {
       return safeLimit;
     }
 
@@ -669,14 +703,11 @@ export class HybridCcd {
       Math.abs(motionB.position.y),
       Math.abs(motionB.position.z),
     );
-    const status = computeConservativeToi(
-      shapeA,
-      motionA,
-      shapeB,
-      motionB,
-      { dt: remaining, tMax: tLimit, impactTolerance: IMPACT_TOLERANCE + 32 * Number.EPSILON * scale, minProgressFraction: 1e-13 },
-      this._ca,
-    );
+    const caOpts = this._caOptions;
+    caOpts.dt = remaining;
+    caOpts.tMax = tLimit;
+    caOpts.impactTolerance = IMPACT_TOLERANCE + 32 * Number.EPSILON * scale;
+    const status = computeConservativeToi(shapeA, motionA, shapeB, motionB, caOpts, this._ca);
     const ca = this._ca;
     this.diagnostics.toiIterations += ca.iterations;
 
@@ -779,7 +810,7 @@ export class HybridCcd {
     const n = patch.normal;
     const closing = dot(a.linearVelocity, n) + dot(a.push, n) - dot(b.linearVelocity, n) - dot(b.push, n);
 
-    if (!this._zeroResolved.has(`${x.id}:${y.id}:${triIdx}`)) {
+    if (!this._zeroResolved.has(triPairKey(x.id, y.id, triIdx))) {
       for (let i = 0; i < patch.count; i++) {
         const point = patch.points[i]!;
 
@@ -835,7 +866,7 @@ export class HybridCcd {
     const lo = ca.safeLowerBound;
     const va = motionA.linearVelocity,
       vb = motionB.linearVelocity;
-    const speed = Math.hypot(va.x - vb.x, va.y - vb.y, va.z - vb.z) + ca.maxRotationalSpeedBound;
+    const speed = len3(va.x - vb.x, va.y - vb.y, va.z - vb.z) + ca.maxRotationalSpeedBound;
     // The entire uncertified interval must fit inside a spatial error
     // budget, even for grazing or rapidly reversing angular motion.
     const resolution = Math.max(5e-7, 64 * Number.EPSILON * scale);
@@ -963,10 +994,10 @@ export class HybridCcd {
         return;
       }
 
-      best = { ...best };
-      this._ties.push(best);
+      best = this._tiePool[this._tieCount] ??= createPendingImpact();
+      this._tieCount++;
     } else {
-      this._ties.length = 0;
+      this._tieCount = 0;
     }
 
     best.valid = true;
@@ -1008,8 +1039,8 @@ export class HybridCcd {
     const pairs = this._impactPairs;
     this._prepareImpact(host, best, h);
 
-    for (const tied of this._ties) {
-      this._prepareImpact(host, tied, h);
+    for (let i = 0; i < this._tieCount; i++) {
+      this._prepareImpact(host, this._tiePool[i]!, h);
     }
 
     if (pairs.length === 0) {
@@ -1043,7 +1074,7 @@ export class HybridCcd {
     const p = host.link(a, b, x, y);
 
     if (hit.sensor || p.sensor) {
-      this._sensorsTriggered.add(`${x.id}:${y.id}:${hit.triIndex}`);
+      this._sensorsTriggered.add(triPairKey(x.id, y.id, hit.triIndex));
 
       return;
     }
@@ -1055,7 +1086,7 @@ export class HybridCcd {
     b.push.copy(zero);
     b.turn.copy(zero);
 
-    this._zeroResolved.add(`${x.id}:${y.id}:${hit.triIndex}`);
+    this._zeroResolved.add(triPairKey(x.id, y.id, hit.triIndex));
 
     if (this._impactPairs.includes(p)) {
       return;

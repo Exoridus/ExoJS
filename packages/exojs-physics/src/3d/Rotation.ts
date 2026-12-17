@@ -179,7 +179,8 @@ export class FrozenRotation {
 
     this._start.copy(b.rotation);
     const w = this._spin.copy(b.angularVelocity);
-    let speed = Math.hypot(w.x, w.y, w.z);
+    const wSq = w.x * w.x + w.y * w.y + w.z * w.z;
+    let speed = wSq < 1e150 ? Math.sqrt(wSq) : Math.hypot(w.x, w.y, w.z);
     this._steps = 0;
 
     if (frame.inertiaClass === 'triaxial' && speed > 0) {
@@ -202,7 +203,9 @@ export class FrozenRotation {
         const rate = (this._rates[j] ??= new Vec());
         const angle = 2 * Math.atan2(size, Math.abs(q.w));
         rate.copy(q).scale(size > 0 ? (((q.w < 0 ? -1 : 1) * angle) / size) * (this._steps / h) : 0);
-        speed = Math.max(speed, Math.hypot(rate.x, rate.y, rate.z));
+        const rSq = rate.x * rate.x + rate.y * rate.y + rate.z * rate.z;
+        const rLen = rSq < 1e150 ? Math.sqrt(rSq) : Math.hypot(rate.x, rate.y, rate.z);
+        speed = Math.max(speed, rLen);
       }
     }
 
@@ -351,6 +354,39 @@ export class FrozenBodyMotion {
   }
 
   /** Build a `SweepMotion` view for `body` or one of its `Child` colliders with zero integration mismatch. */
+  private readonly _reusableView: SweepMotion & { localOffset: Vec; localRotation: Rot; maxAngularSpeed: number };
+  private _viewGen = -1;
+
+  public constructor() {
+    const isValid = (): boolean => this.valid && this._viewGen === this.motionEpoch;
+    this._reusableView = {
+      position: this._startCom,
+      rotation: this._startRot,
+      linearVelocity: this._velocity,
+      angularVelocity: this._physicalSpin,
+      localOffset: new Vec(),
+      localRotation: new Rot(),
+      maxAngularSpeed: 0,
+      extraLinearSpeedBound: 0,
+      integrationErrorBound: 0,
+      get boundsValid() {
+        return isValid();
+      },
+      sampleBodyPose: this.sampleBodyPose,
+    };
+  }
+
+  /** Zero-allocation sweep view bound to this entry's current frozen generation. */
+  public borrowSweepMotion(collider: Body | Child): SweepMotion {
+    const view = this._reusableView;
+    view.localOffset.sub(collider.offset, this._localCom);
+    view.localRotation.copy(collider.localRotation);
+    view.maxAngularSpeed = this.maxAngularSpeed;
+    this._viewGen = this.motionEpoch;
+
+    return view;
+  }
+
   public toSweepMotion(collider: Body | Child, localOffsetOut: Vec): SweepMotion {
     localOffsetOut.sub(collider.offset, this._localCom);
 

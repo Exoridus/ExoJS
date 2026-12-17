@@ -46,15 +46,21 @@ const lookupPair = (a: Body, b: Body, x: Body | Child, y: Body | Child): Pair | 
   return a.links.get(b);
 };
 
+const len3 = (x: number, y: number, z: number): number => {
+  const s = x * x + y * y + z * z;
+
+  return s < 1e150 ? Math.sqrt(s) : Math.hypot(x, y, z);
+};
+
 const bodySubstepTravel = (b: Body, h: number): number => {
   const vx = b.linearVelocity.x + b.push.x;
   const vy = b.linearVelocity.y + b.push.y;
   const vz = b.linearVelocity.z + b.push.z;
-  const lin = Math.hypot(vx, vy, vz) * h;
+  const lin = len3(vx, vy, vz) * h;
   const wx = b.angularVelocity.x + b.turn.x;
   const wy = b.angularVelocity.y + b.turn.y;
   const wz = b.angularVelocity.z + b.turn.z;
-  const rot = b.reach * Math.min(2, Math.hypot(wx, wy, wz) * h);
+  const rot = b.reach * Math.min(2, len3(wx, wy, wz) * h);
 
   return lin + rot;
 };
@@ -117,7 +123,13 @@ export class ContactRefresh {
    * ordinary slow/resting/elastic scenes pay zero extra broadphase candidates.
    */
   public bounds(b: Body): Aabb3D {
-    if (!this.enabled || !b.invMass || b.sensor || b.restitution > 0 || b.ccd === 'static') {
+    if (!this.enabled || !b.invMass || b.sensor || b.restitution > 0 || b.ccd === 'static' || b.compound) {
+      return b.bounds;
+    }
+
+    const isSphere = b.shape.type === 'sphere';
+
+    if (!isSphere && (!b.box || dot(b.angularVelocity, b.angularVelocity) !== 0 || (b.joints?.length ?? 0) > 0)) {
       return b.bounds;
     }
 
@@ -125,16 +137,14 @@ export class ContactRefresh {
     const vx = b.linearVelocity.x * h;
     const vy = b.linearVelocity.y * h;
     const vz = b.linearVelocity.z * h;
-    const wSq = dot(b.angularVelocity, b.angularVelocity);
-    const angular = wSq > 0 ? b.reach * Math.min(2, h * Math.sqrt(wSq)) : 0;
 
-    if (vx * vx + vy * vy + vz * vz + angular * angular <= 1e-8) {
+    if (vx * vx + vy * vy + vz * vz <= 1e-8) {
       return b.bounds;
     }
 
     const { min, max } = b.bounds;
-    this._bounds.min.set(min.x + Math.min(0, vx) - angular, min.y + Math.min(0, vy) - angular, min.z + Math.min(0, vz) - angular);
-    this._bounds.max.set(max.x + Math.max(0, vx) + angular, max.y + Math.max(0, vy) + angular, max.z + Math.max(0, vz) + angular);
+    this._bounds.min.set(min.x + Math.min(0, vx), min.y + Math.min(0, vy), min.z + Math.min(0, vz));
+    this._bounds.max.set(max.x + Math.max(0, vx), max.y + Math.max(0, vy), max.z + Math.max(0, vz));
 
     return this._bounds;
   }
@@ -187,14 +197,6 @@ export class ContactRefresh {
       return false;
     }
 
-    const h = this.interval;
-    const minT = Math.max(Math.min(x.minThickness, y.minThickness), 1e-4);
-
-    // Reject fast-moving or fast-rotating pairs so fresh clipped features are generated immediately.
-    if (bodySubstepTravel(a, h) > 0.05 * minT || bodySubstepTravel(b, h) > 0.05 * minT) {
-      return false;
-    }
-
     const qDotA = Math.abs(
       a.rotation.x * p.rotationA.x + a.rotation.y * p.rotationA.y + a.rotation.z * p.rotationA.z + a.rotation.w * p.rotationA.w,
     );
@@ -205,6 +207,14 @@ export class ContactRefresh {
     const maxQuat = a.invMass && b.invMass ? MAX_QUAT_DELTA_DYNAMIC : MAX_QUAT_DELTA_STATIC;
 
     if (1 - qDotA > maxQuat || 1 - qDotB > maxQuat) {
+      return false;
+    }
+
+    const h = this.interval;
+    const minT = Math.max(Math.min(x.minThickness, y.minThickness), 1e-4);
+
+    // Reject fast-moving or fast-rotating pairs so fresh clipped features are generated immediately.
+    if (bodySubstepTravel(a, h) > 0.05 * minT || bodySubstepTravel(b, h) > 0.05 * minT) {
       return false;
     }
 

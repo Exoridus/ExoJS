@@ -111,6 +111,17 @@ export class ShapeCast {
   private readonly _pA = new Vec();
   private readonly _pB = new Vec();
   private readonly _warm = new Vec();
+  private readonly _distOpts: {
+    algorithm: DistanceAlgorithm;
+    warmStartDir: V | null;
+    hintA: number;
+    hintB: number;
+  } = {
+    algorithm: DistanceAlgorithm.auto,
+    warmStartDir: null,
+    hintA: 0,
+    hintB: 0,
+  };
   private _best = Infinity;
   private _continuous = false;
   public hit: ShapeHit3D | null = null;
@@ -292,7 +303,8 @@ export class ShapeCast {
     const dx = rx - t * d.x;
     const dy = ry - t * d.y;
     const dz = rz - t * d.z;
-    const dLen = Math.hypot(dx, dy, dz);
+    const dLenSq = dx * dx + dy * dy + dz * dz;
+    const dLen = dLenSq < 1e150 ? Math.sqrt(dLenSq) : Math.hypot(dx, dy, dz);
     const inv = dLen > 1e-15 ? 1 / dLen : 1;
     const nx = dx * inv;
     const ny = dy * inv;
@@ -339,14 +351,14 @@ export class ShapeCast {
     let lastBy = 0;
     let lastBz = 0;
 
+    const distOpts = this._distOpts;
+
     for (let iteration = 0; iteration < MAX_CA_ITERATIONS; iteration++) {
       pA.set(d.x * fraction, d.y * fraction, d.z * fraction);
-      const status = computeConvexDistance(dist.shapeA, pA, qA, dist.shapeB, relPosB, qB, dist, {
-        algorithm: DistanceAlgorithm.auto,
-        warmStartDir: hasWarm ? warm : null,
-        hintA,
-        hintB,
-      });
+      distOpts.warmStartDir = hasWarm ? warm : null;
+      distOpts.hintA = hintA;
+      distOpts.hintB = hintB;
+      const status = computeConvexDistance(dist.shapeA, pA, qA, dist.shapeB, relPosB, qB, dist, distOpts);
 
       if (status === DistanceStatus.maxIterations || status === DistanceStatus.degenerate) {
         this._advanceLegacy(probe, b, c, mask, skipLeaving, isTriangle, fraction);
@@ -505,12 +517,11 @@ export class ShapeCast {
     } else if (lastStep > 1e-10) {
       const back = Math.max(0, fraction - Math.min(lastStep * 0.5, 1e-9));
       this._pA.set(d.x * back, d.y * back, d.z * back);
-      const backStatus = computeConvexDistance(dist.shapeA, this._pA, probe.colliderRotation, dist.shapeB, relPosB, qB, dist, {
-        algorithm: DistanceAlgorithm.auto,
-        warmStartDir: this._warm,
-        hintA,
-        hintB,
-      });
+      const backOpts = this._distOpts;
+      backOpts.warmStartDir = this._warm;
+      backOpts.hintA = hintA;
+      backOpts.hintB = hintB;
+      const backStatus = computeConvexDistance(dist.shapeA, this._pA, probe.colliderRotation, dist.shapeB, relPosB, qB, dist, backOpts);
 
       if (backStatus === DistanceStatus.separated) {
         hitNx = dist.normalWorldX;

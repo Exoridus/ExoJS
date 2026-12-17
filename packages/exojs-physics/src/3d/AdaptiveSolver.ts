@@ -41,8 +41,6 @@ export class AdaptiveSolver {
   };
 
   private _snap = new Float64Array(0);
-  private _lastVelSq = 0;
-  private _lastSplitSq = 0;
 
   public resetDiagnostics(): void {
     const d = this.diagnostics;
@@ -70,6 +68,7 @@ export class AdaptiveSolver {
     }
 
     const velTolSq = hasJoints ? JOINT_VEL_TOL_SQ : CONTACT_VEL_TOL_SQ;
+    const tolerance = Math.sqrt(velTolSq);
     let used = 0;
     let early = false;
 
@@ -80,16 +79,12 @@ export class AdaptiveSolver {
         this._captureSnapshot(active);
       }
 
-      this._singlePass(joints, contacts);
+      this._solvePass(joints, contacts);
       used++;
 
-      if (check) {
-        this._measureMaxDeltaSq(active);
-
-        if (this._converged(joints, contacts, velTolSq)) {
-          early = true;
-          break;
-        }
+      if (check && this._withinDeltaBounds(active, velTolSq) && this._constraintsConverged(joints, contacts, tolerance)) {
+        early = true;
+        break;
       }
     }
 
@@ -106,32 +101,7 @@ export class AdaptiveSolver {
     this._record(used, early, 0);
   }
 
-  private _converged(joints: Joint[] | undefined, contacts: Pair[], velTolSq: number): boolean {
-    if (!(this._lastVelSq <= velTolSq && this._lastSplitSq <= SPLIT_TOL_SQ)) {
-      return false;
-    }
-
-    const tolerance = Math.sqrt(velTolSq);
-
-    // A later row can undo an earlier correction with zero net body change.
-    if (joints) {
-      for (const joint of joints) {
-        if (!joint.converged(tolerance)) {
-          return false;
-        }
-      }
-    }
-
-    for (const pair of contacts) {
-      if (!pair.converged(tolerance)) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  private _singlePass(joints: Joint[] | undefined, contacts: Pair[]): void {
+  private _solvePass(joints: Joint[] | undefined, contacts: Pair[]): void {
     if (joints) {
       for (let j = 0; j < joints.length; j++) {
         joints[j]!.solve();
@@ -141,6 +111,25 @@ export class AdaptiveSolver {
     for (let j = 0; j < contacts.length; j++) {
       contacts[j]!.solve(true);
     }
+  }
+
+  private _constraintsConverged(joints: Joint[] | undefined, contacts: Pair[], tolerance: number): boolean {
+    // A later row can undo an earlier correction with zero net body change.
+    if (joints) {
+      for (let i = 0; i < joints.length; i++) {
+        if (!joints[i]!.converged(tolerance)) {
+          return false;
+        }
+      }
+    }
+
+    for (let i = 0; i < contacts.length; i++) {
+      if (!contacts[i]!.converged(tolerance)) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   private _hasDeepPenetration(contacts: readonly Pair[]): boolean {
@@ -168,6 +157,11 @@ export class AdaptiveSolver {
 
     for (let i = 0; i < active.length; i++) {
       const b = active[i]!;
+
+      if (!b.invMass) {
+        continue;
+      }
+
       const o = i * 12;
       s[o] = b.linearVelocity.x;
       s[o + 1] = b.linearVelocity.y;
@@ -175,19 +169,27 @@ export class AdaptiveSolver {
       s[o + 3] = b.angularVelocity.x;
       s[o + 4] = b.angularVelocity.y;
       s[o + 5] = b.angularVelocity.z;
-      s[o + 6] = b.push.x;
-      s[o + 7] = b.push.y;
-      s[o + 8] = b.push.z;
-      s[o + 9] = b.turn.x;
-      s[o + 10] = b.turn.y;
-      s[o + 11] = b.turn.z;
+
+      if (b.split) {
+        s[o + 6] = b.push.x;
+        s[o + 7] = b.push.y;
+        s[o + 8] = b.push.z;
+        s[o + 9] = b.turn.x;
+        s[o + 10] = b.turn.y;
+        s[o + 11] = b.turn.z;
+      } else {
+        s[o + 6] = 0;
+        s[o + 7] = 0;
+        s[o + 8] = 0;
+        s[o + 9] = 0;
+        s[o + 10] = 0;
+        s[o + 11] = 0;
+      }
     }
   }
 
-  private _measureMaxDeltaSq(active: readonly Body[]): void {
+  private _withinDeltaBounds(active: readonly Body[], velTolSq: number): boolean {
     const s = this._snap;
-    let maxVelSq = 0;
-    let maxSplitSq = 0;
 
     for (let i = 0; i < active.length; i++) {
       const b = active[i]!;
@@ -204,10 +206,9 @@ export class AdaptiveSolver {
       const dwy = b.angularVelocity.y - s[o + 4]!;
       const dwz = b.angularVelocity.z - s[o + 5]!;
       const r2 = b.reach * b.reach;
-      const velSq = dvx * dvx + dvy * dvy + dvz * dvz + r2 * (dwx * dwx + dwy * dwy + dwz * dwz);
 
-      if (velSq > maxVelSq) {
-        maxVelSq = velSq;
+      if (dvx * dvx + dvy * dvy + dvz * dvz + r2 * (dwx * dwx + dwy * dwy + dwz * dwz) > velTolSq) {
+        return false;
       }
 
       if (b.split) {
@@ -217,16 +218,14 @@ export class AdaptiveSolver {
         const dtx = b.turn.x - s[o + 9]!;
         const dty = b.turn.y - s[o + 10]!;
         const dtz = b.turn.z - s[o + 11]!;
-        const spSq = dpx * dpx + dpy * dpy + dpz * dpz + r2 * (dtx * dtx + dty * dty + dtz * dtz);
 
-        if (spSq > maxSplitSq) {
-          maxSplitSq = spSq;
+        if (dpx * dpx + dpy * dpy + dpz * dpz + r2 * (dtx * dtx + dty * dty + dtz * dtz) > SPLIT_TOL_SQ) {
+          return false;
         }
       }
     }
 
-    this._lastVelSq = maxVelSq;
-    this._lastSplitSq = maxSplitSq;
+    return true;
   }
 
   private _record(used: number, early: boolean, extra: number): void {

@@ -2,7 +2,7 @@ import type { Body } from './Body';
 import type { Child, ColliderHandle } from './Collider3D';
 import type { Collision } from './Collision';
 import type { ShapeConditioning } from './CollisionStrategy';
-import type { Hull } from './geometry';
+import { type Hull, overlaps } from './geometry';
 import { dot, Vec, zero } from './math';
 import type { ContactScratch, Pair } from './Pair';
 import type { FrozenRotation } from './Rotation';
@@ -34,6 +34,7 @@ export interface HybridWorldHost {
   readonly collision: Collision;
   readonly contactScratch: ContactScratch;
   readonly restitutionThreshold: number;
+  hasSurface: boolean;
   hasThinOrSurface: boolean;
   minSolidThickness: number;
   eligible(a: Body, b: Body, x: Body | Child, y: Body | Child): boolean;
@@ -123,17 +124,15 @@ export const advanceStaticSphere = (host: HybridWorldHost, scratch: StaticSphere
   b.split = false;
 };
 
-const sweepCorrection = (host: HybridWorldHost, scratch: StaticSphereScratch, b: Body, x: Body | Child): number => {
+const len3 = (x: number, y: number, z: number): number => {
+  const s = x * x + y * y + z * z;
+
+  return s < 1e150 ? Math.sqrt(s) : Math.hypot(x, y, z);
+};
+
+const testTreeCandidates = (host: HybridWorldHost, scratch: StaticSphereScratch, b: Body, x: Body | Child, count: number): boolean => {
   const cast = scratch.cast;
   const hits = scratch.hits;
-
-  if (x.sensor) {
-    return 1;
-  }
-
-  cast.begin(x, scratch.displacement);
-  const fixedCount = host.fixedTree.query(cast.bounds, hits, 0);
-  const count = host.dynamicTree.query(cast.bounds, hits, fixedCount);
 
   for (let k = 0; k < count; k++) {
     const fixed = host.live[hits[k]!]!;
@@ -147,13 +146,44 @@ const sweepCorrection = (host: HybridWorldHost, scratch: StaticSphereScratch, b:
     for (let j = -1; j < (right?.length ?? 0); j++) {
       const y = j < 0 ? fixed : right![j]!;
 
-      if (!y.sensor && host.eligible(b, fixed, x, y)) {
+      if (!y.sensor && overlaps(cast.bounds, y === fixed ? fixed.primaryBounds : y.bounds) && host.eligible(b, fixed, x, y)) {
         cast.test(x, fixed, y, true);
+
+        if (cast.hit !== null && cast.hit.fraction === 0) {
+          return true;
+        }
       }
     }
   }
 
-  return cast.take()?.fraction ?? 1;
+  return false;
+};
+
+const sweepCorrection = (host: HybridWorldHost, scratch: StaticSphereScratch, b: Body, x: Body | Child): number => {
+  if (x.sensor) {
+    return 1;
+  }
+
+  const cast = scratch.cast;
+  const hits = scratch.hits;
+  cast.begin(x, scratch.displacement, scratch.hit, false);
+
+  const fixedCount = host.fixedTree.query(cast.bounds, hits, 0);
+
+  if (!testTreeCandidates(host, scratch, b, x, fixedCount)) {
+    const dynCount = host.dynamicTree.query(cast.bounds, hits, 0);
+    testTreeCandidates(host, scratch, b, x, dynCount);
+  }
+
+  const hit = cast.take();
+
+  if (hit) {
+    scratch.hit = hit;
+
+    return hit.fraction;
+  }
+
+  return 1;
 };
 
 /** Clip pivot translation against all eligible bodies in the current pose. */
@@ -166,22 +196,38 @@ export const applyGuardedDisplacement = (
   dz: number,
   diag: HybridCcdDiagnostics,
 ): void => {
-  scratch.displacement.set(dx, dy, dz);
-  const left = b.compound?.children;
-  let bestFrac = 1;
+  const d2 = dx * dx + dy * dy + dz * dz;
 
-  for (let ci = -1; ci < (left?.length ?? 0); ci++) {
-    const frac = sweepCorrection(host, scratch, b, ci < 0 ? b : left![ci]!);
-
-    if (frac < bestFrac) {
-      bestFrac = frac;
-    }
+  if (d2 === 0) {
+    return;
   }
 
-  const frac = bestFrac < 1 ? Math.max(0, bestFrac - 1e-4) : 1;
+  let frac = 1;
+  // A translation below 0.5% of the thinnest solid in a surface-free world cannot tunnel through any collider
+  // (200x thickness safety factor) and avoids running GJK sweeps on sub-millimeter joint sagitta adjustments.
+  const worldSafe = host.hasSurface ? 0 : 0.005 * Math.min(b.minBodyThickness, host.minSolidThickness);
 
-  if (frac < 1) {
-    diag.guardedProjections++;
+  if (d2 >= worldSafe * worldSafe) {
+    scratch.displacement.set(dx, dy, dz);
+    const left = b.compound?.children;
+    let bestFrac = 1;
+
+    for (let ci = -1; ci < (left?.length ?? 0); ci++) {
+      const next = sweepCorrection(host, scratch, b, ci < 0 ? b : left![ci]!);
+
+      if (next < bestFrac) {
+        bestFrac = next;
+
+        if (bestFrac === 0) {
+          break;
+        }
+      }
+    }
+
+    if (bestFrac < 1) {
+      frac = Math.max(0, bestFrac - 1e-4);
+      diag.guardedProjections++;
+    }
   }
 
   b.position.x += dx * frac;
@@ -225,6 +271,7 @@ export const resetHybridDiagnostics = (d: HybridCcdDiagnostics): void => {
 };
 
 export const updateWorldConditioning = (live: readonly Body[], host: HybridWorldHost): void => {
+  let hasSurface = false;
   let hasThin = false;
   let minSolid = Infinity;
 
@@ -235,15 +282,21 @@ export const updateWorldConditioning = (live: readonly Body[], host: HybridWorld
       continue;
     }
 
-    if (b.surface !== null || b.minBodyThickness < 0.12) {
+    if (b.surface !== null) {
+      hasSurface = true;
       hasThin = true;
-    }
+    } else {
+      if (b.minBodyThickness < 0.12) {
+        hasThin = true;
+      }
 
-    if (!b.surface && b.minBodyThickness < minSolid) {
-      minSolid = b.minBodyThickness;
+      if (b.minBodyThickness < minSolid) {
+        minSolid = b.minBodyThickness;
+      }
     }
   }
 
+  host.hasSurface = hasSurface;
   host.hasThinOrSurface = hasThin;
   host.minSolidThickness = minSolid;
 };
@@ -326,7 +379,7 @@ export const estimateMaxAngularSpeed = (b: Body): number => {
     const wz = dot(axes[2], w);
     // Each axis flows for a total of h with rate <= |L| / I_axis.
     // The geodesic between split nodes cannot exceed that path length.
-    const momentum = Math.hypot(i.x * wx, i.y * wy, i.z * wz);
+    const momentum = len3(i.x * wx, i.y * wy, i.z * wz);
 
     return Math.max(Math.sqrt(wSq), momentum * (inv.x + inv.y + inv.z)) + tSpeed;
   }
@@ -391,7 +444,7 @@ export const needsSubstepSweep = (
     // geodesic rate. Use the same curve as the eventual sweep at the gate.
     rotation.freeze(b, h);
     const turn = b.turn;
-    const rate = rotation.maxAngularSpeed + Math.hypot(turn.x, turn.y, turn.z);
+    const rate = rotation.maxAngularSpeed + len3(turn.x, turn.y, turn.z);
 
     if (needsSweptCheck(b, h, hasThinOrSurface, minSolidT, rate)) {
       return true;
@@ -428,6 +481,22 @@ export const fillSweptAabb = (b: Body, maxOmega: number, dt: number, outMin: Vec
 
   outMin.set(Math.max(min1x, min2x) - pad, Math.max(min1y, min2y) - pad, Math.max(min1z, min2z) - pad);
   outMax.set(Math.min(max1x, max2x) + pad, Math.min(max1y, max2y) + pad, Math.min(max1z, max2z) + pad);
+};
+
+export interface MutableShapeConditioning {
+  minThickness: number;
+  outerRadius: number;
+  aspectRatio: number;
+  isOpenSurface: boolean;
+}
+
+export const fillColliderConditioning = (c: Hull, out: MutableShapeConditioning): ShapeConditioning => {
+  out.minThickness = c.minThickness;
+  out.outerRadius = c.reach;
+  out.aspectRatio = c.aspectRatio;
+  out.isOpenSurface = c.surface !== null;
+
+  return out;
 };
 
 export const colliderConditioning = (c: Hull): ShapeConditioning => ({

@@ -145,6 +145,33 @@ export class ConservativeAdvancementScratch {
   public readonly colPosB = { x: 0, y: 0, z: 0 };
   public readonly colRotB = { x: 0, y: 0, z: 0, w: 1 };
   public readonly warmDir = { x: 1, y: 0, z: 0 };
+  public readonly cfg = {
+    valid: false,
+    dt: 0,
+    tLimit: 0,
+    impactTol: DEFAULT_IMPACT_TOLERANCE,
+    targetSep: 0,
+    maxIterations: DEFAULT_MAX_ITERATIONS,
+    minProgress: 0,
+    stagnationLimit: DEFAULT_STAGNATION_LIMIT,
+    distRelTol: 1e-13,
+    distMaxIter: DEFAULT_MAX_ITERATIONS,
+  };
+  public readonly distOpts: {
+    algorithm: DistanceAlgorithm;
+    warmStartDir: V | null;
+    hintA: number;
+    hintB: number;
+    relTol: number;
+    maxIterations: number;
+  } = {
+    algorithm: DistanceAlgorithm.auto,
+    warmStartDir: null,
+    hintA: 0,
+    hintB: 0,
+    relTol: 1e-13,
+    maxIterations: DEFAULT_MAX_ITERATIONS,
+  };
 
   public get status(): ToiStatus {
     return this.i[0] as ToiStatus;
@@ -438,12 +465,11 @@ const verifyBodyStepWithinBounds = (
   // acos(dot) loses all significant digits for the last small CA steps.
   // The shorter quaternion chord is 2 sin(theta/4), invariant to q -> -q.
   const sign = prevRot.x * curRot.x + prevRot.y * curRot.y + prevRot.z * curRot.z + prevRot.w * curRot.w < 0 ? -1 : 1;
-  const chord = Math.hypot(
-    prevRot.x - sign * curRot.x,
-    prevRot.y - sign * curRot.y,
-    prevRot.z - sign * curRot.z,
-    prevRot.w - sign * curRot.w,
-  );
+  const qdx = prevRot.x - sign * curRot.x;
+  const qdy = prevRot.y - sign * curRot.y;
+  const qdz = prevRot.z - sign * curRot.z;
+  const qdw = prevRot.w - sign * curRot.w;
+  const chord = Math.sqrt(qdx * qdx + qdy * qdy + qdz * qdz + qdw * qdw);
 
   return 4 * Math.asin(Math.min(1, 0.5 * chord)) <= maxOmega * stepDt + BOUND_VERIFY_EPS + 64 * Number.EPSILON;
 };
@@ -907,18 +933,8 @@ const writeProximityOrInvalidate = (
 
 const resolveCaOptions = (
   options: ConservativeAdvancementOptions,
-): {
-  valid: boolean;
-  dt: number;
-  tLimit: number;
-  impactTol: number;
-  targetSep: number;
-  maxIterations: number;
-  minProgress: number;
-  stagnationLimit: number;
-  distRelTol: number;
-  distMaxIter: number;
-} => {
+  out: ConservativeAdvancementScratch['cfg'],
+): ConservativeAdvancementScratch['cfg'] => {
   const valid =
     Number.isFinite(options.dt) &&
     options.dt >= 0 &&
@@ -929,18 +945,18 @@ const resolveCaOptions = (
   const tLimit = valid && options.tMax !== undefined ? Math.min(dt, options.tMax) : dt;
   const impactTol = options.impactTolerance ?? DEFAULT_IMPACT_TOLERANCE;
 
-  return {
-    valid,
-    dt,
-    tLimit,
-    impactTol,
-    targetSep: Math.min(options.targetSeparation ?? 0, impactTol * 0.5),
-    maxIterations: options.maxIterations ?? DEFAULT_MAX_ITERATIONS,
-    minProgress: (options.minProgressFraction ?? DEFAULT_MIN_PROGRESS_FRACTION) * Math.max(dt, 1e-12),
-    stagnationLimit: options.stagnationLimit ?? DEFAULT_STAGNATION_LIMIT,
-    distRelTol: options.distanceRelTol ?? 1e-13,
-    distMaxIter: options.distanceMaxIterations ?? DEFAULT_MAX_ITERATIONS,
-  };
+  out.valid = valid;
+  out.dt = dt;
+  out.tLimit = tLimit;
+  out.impactTol = impactTol;
+  out.targetSep = Math.min(options.targetSeparation ?? 0, impactTol * 0.5);
+  out.maxIterations = options.maxIterations ?? DEFAULT_MAX_ITERATIONS;
+  out.minProgress = (options.minProgressFraction ?? DEFAULT_MIN_PROGRESS_FRACTION) * Math.max(dt, 1e-12);
+  out.stagnationLimit = options.stagnationLimit ?? DEFAULT_STAGNATION_LIMIT;
+  out.distRelTol = options.distanceRelTol ?? 1e-13;
+  out.distMaxIter = options.distanceMaxIterations ?? DEFAULT_MAX_ITERATIONS;
+
+  return out;
 };
 
 /**
@@ -997,7 +1013,7 @@ export const computeConservativeToi = (
   scratch.i.fill(0);
   scratch.f.fill(0);
 
-  const cfg = resolveCaOptions(options);
+  const cfg = resolveCaOptions(options, scratch.cfg);
 
   if (!cfg.valid || !isMotionValid(a, motionA) || !isMotionValid(b, motionB)) {
     return invalidateMotionCertificate(scratch, cfg.dt, cfg.tLimit);
@@ -1027,6 +1043,10 @@ export const computeConservativeToi = (
   let hintB = 0;
   let stagnantCount = 0;
 
+  const distOpts = scratch.distOpts;
+  distOpts.relTol = cfg.distRelTol;
+  distOpts.maxIterations = cfg.distMaxIter;
+
   for (let iter = 0; iter < cfg.maxIterations; iter++) {
     scratch.i[1] = iter + 1;
 
@@ -1035,14 +1055,10 @@ export const computeConservativeToi = (
     }
 
     scratch.i[2] = scratch.i[2]! + 1;
-    const dStatus = computeConvexDistance(a, scratch.colPosA, scratch.colRotA, b, scratch.colPosB, scratch.colRotB, dist, {
-      algorithm: DistanceAlgorithm.auto,
-      warmStartDir: hasWarm ? scratch.warmDir : null,
-      hintA,
-      hintB,
-      relTol: cfg.distRelTol,
-      maxIterations: cfg.distMaxIter,
-    });
+    distOpts.warmStartDir = hasWarm ? scratch.warmDir : null;
+    distOpts.hintA = hintA;
+    distOpts.hintB = hintB;
+    const dStatus = computeConvexDistance(a, scratch.colPosA, scratch.colRotA, b, scratch.colPosB, scratch.colRotB, dist, distOpts);
 
     if (dStatus !== DistanceStatus.separated) {
       return handleDistanceNonSeparated(dStatus, iter, t, lastStep, cfg.dt, cfg.tLimit, origin, scratch);
