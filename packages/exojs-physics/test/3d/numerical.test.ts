@@ -172,3 +172,13 @@ it('cancels coupled pivot and hinge velocities in one bilateral solve', () => {
   const residual = new Vec().cross(b.angularVelocity, arm).add(b.linearVelocity);
   expect(dot(residual, residual)).toBeLessThan(1e-22);
 });
+
+it('retains the impulse from a kinematic target through the final relaxation', () => {
+  const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
+  const pusher = world.add(new Body({ type: 'kinematic', shape: sphere() }));
+  const b = world.add(new Body({ shape: sphere(), position: v(1) }));
+  pusher.setTarget(v(1 / 60));
+  world.step(1 / 60);
+  expect(pusher.linearVelocity.x).toBe(0);
+  expect(b.linearVelocity.x).toBeCloseTo(1, 12);
+});

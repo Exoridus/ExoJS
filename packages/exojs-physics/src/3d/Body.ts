@@ -464,9 +464,6 @@ export class Body extends Hull implements PhysicsBody3D {
     if (last && this.targetPending) {
       this.position.copy(this.target);
       this.rotation.copy(this.targetRotation);
-      this.targetPending = false;
-      this.linearVelocity.copy(zero);
-      this.angularVelocity.copy(zero);
     } else if (
       !this.angularVelocity.x &&
       !this.angularVelocity.y &&

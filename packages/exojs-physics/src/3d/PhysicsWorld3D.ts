@@ -1247,6 +1247,14 @@ export class PhysicsWorld3D {
       const b = this._active[i]!;
 
       if (!b.invMass) {
+        // The last relaxation still needs the prescribed velocity. Clearing
+        // it at pose integration would undo an inelastic contact impulse.
+        if (b.targetPending) {
+          b.targetPending = false;
+          b.linearVelocity.copy(zero);
+          b.angularVelocity.copy(zero);
+        }
+
         if (!b.moving()) {
           this._settled.push(b);
           this._drop(b);
