@@ -6,6 +6,7 @@ import type { Joint } from './Joint3D';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
+import { drift } from './Rotation';
 
 export interface Owner {
   nextCollider(): number;
@@ -186,6 +187,7 @@ export class Body extends Hull implements PhysicsBody3D {
   public supported = false;
   public split = false;
   private readonly _scratch = new Vec();
+  private readonly _momentum = new Vec();
   private readonly _q = new Rot();
   public readonly inverseMoments = new Vec();
   public inertiaClass: 'locked' | 'isotropic' | 'axisymmetric-x' | 'axisymmetric-y' | 'axisymmetric-z' | 'triaxial' = 'locked';
@@ -490,7 +492,17 @@ export class Body extends Hull implements PhysicsBody3D {
 
       return;
     } else {
-      this.rotation.integrate(this._scratch.copy(this.angularVelocity).add(this.turn), h);
+      if (dot(this.angularVelocity, this.angularVelocity) > 0 && h > 0) {
+        drift(this, h, this._q, this._scratch, this._momentum);
+      }
+
+      if (dot(this.turn, this.turn) > 0) {
+        // Transport spin with the artificial correction so body-frame energy is unchanged.
+        this._q.set(0, 0, 0, 1).integrate(this.turn, h);
+        this.angularVelocity.rotate(this.angularVelocity, this._q);
+        this.rotation.integrate(this.turn, h);
+      }
+
       this.position.copy(this.centerOfMass).add(this.linearVelocity, h).add(this.push, h);
 
       if (this.compound) {
