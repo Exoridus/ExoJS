@@ -1,16 +1,16 @@
 {
   "title": "PhysicsBody3D",
-  "description": "A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass.",
+  "description": "Construct with `new PhysicsBody3D({ shape })` or `new PhysicsBody3D({ colliders })`, then call `world.add(body)`. A body owns its colliders. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass.",
   "symbol": "PhysicsBody3D",
   "kind": "interface",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 35,
+  "memberCount": 36,
   "counts": {
     "constructors": 0,
     "methods": 11,
-    "properties": 24,
+    "properties": 25,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass."
+        "Construct with `new PhysicsBody3D({ shape })` or `new PhysicsBody3D({ colliders })`, then call `world.add(body)`. A body owns its colliders. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass."
       ],
       "importLine": "import { PhysicsBody3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "addCollider",
-          "signature": "addCollider(options: ColliderOptions3D): PhysicsCollider3D",
+          "signature": "addCollider(options: Collider3D | ColliderOptions3D): Collider3D",
           "signatureTokens": [
             {
               "text": "addCollider",
@@ -49,6 +49,14 @@
               "kind": "punctuation"
             },
             {
+              "text": "Collider3D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "ColliderOptions3D",
               "kind": "type"
             },
@@ -61,18 +69,18 @@
               "kind": "punctuation"
             },
             {
-              "text": "PhysicsCollider3D",
+              "text": "Collider3D",
               "kind": "type"
             }
           ],
           "params": [
             {
               "name": "options",
-              "type": "ColliderOptions3D",
+              "type": "Collider3D | ColliderOptions3D",
               "optional": false
             }
           ],
-          "returnType": "PhysicsCollider3D",
+          "returnType": "Collider3D",
           "description": ""
         },
         {
@@ -686,6 +694,27 @@
           "description": ""
         },
         {
+          "name": "attached",
+          "signature": "attached: boolean",
+          "signatureTokens": [
+            {
+              "text": "attached",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "bounds",
           "signature": "bounds: Aabb3D",
           "signatureTokens": [
@@ -758,7 +787,7 @@
         },
         {
           "name": "collider",
-          "signature": "collider: PhysicsCollider3D",
+          "signature": "collider: Collider3D",
           "signatureTokens": [
             {
               "text": "collider",
@@ -769,7 +798,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "PhysicsCollider3D",
+              "text": "Collider3D",
               "kind": "type"
             }
           ],
@@ -821,7 +850,7 @@
         },
         {
           "name": "colliders",
-          "signature": "colliders: readonly PhysicsCollider3D[]",
+          "signature": "colliders: readonly Collider3D[]",
           "signatureTokens": [
             {
               "text": "colliders",
@@ -840,7 +869,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "PhysicsCollider3D",
+              "text": "Collider3D",
               "kind": "type"
             },
             {

@@ -34,7 +34,7 @@ type JointOptions3D = JointAnchors3D &
     | { type: 'hinge' | 'slider'; axis: V; min?: number; max?: number; motorSpeed?: number; maxForce?: number }
   );
 
-/** Owned by the world. Removing either endpoint also removes this joint. */
+/** Construct with distinct endpoints, then call `world.addJoint(joint)`. Removing an endpoint detaches the joint. Destroying a registered endpoint destroys the joint. */
 export interface PhysicsJoint3D {
   readonly a: PhysicsBody3D;
   readonly b: PhysicsBody3D;
@@ -860,6 +860,7 @@ export class Joint implements PhysicsJoint3D {
 
 type Options<K extends JointOptions3D['type']> = Omit<Extract<JointOptions3D, { type: K }>, 'type'>;
 
+/** Pass `new WeldJoint3D({ a, b })` to `world.addJoint`. Preserve the relative orientation and keep the anchors coincident. */
 export interface WeldJoint3D extends PhysicsJoint3D {
   readonly type: 'fixed';
 }
@@ -871,6 +872,7 @@ export const WeldJoint3D: new (options: JointAnchors3D) => WeldJoint3D = class e
   }
 };
 
+/** Pass `new SphericalJoint3D({ a, b })` to `world.addJoint`. Keep the local anchors coincident while allowing free rotation. */
 export interface SphericalJoint3D extends PhysicsJoint3D {
   readonly type: 'ball';
 }
@@ -882,6 +884,7 @@ export const SphericalJoint3D: new (options: JointAnchors3D) => SphericalJoint3D
   }
 };
 
+/** Pass `new DistanceJoint3D({ a, b, length })` to `world.addJoint`. Omit length to capture the initial anchor distance. */
 export interface DistanceJoint3D extends PhysicsJoint3D {
   readonly type: 'distance';
 }
@@ -893,6 +896,7 @@ export const DistanceJoint3D: new (options: Options<'distance'>) => DistanceJoin
   }
 };
 
+/** Pass `new SpringJoint3D({ a, b, frequency })` to `world.addJoint`. Frequency is in Hz. Optional dampingRatio defaults to one. */
 export interface SpringJoint3D extends PhysicsJoint3D {
   readonly type: 'spring';
 }
@@ -904,6 +908,7 @@ export const SpringJoint3D: new (options: Options<'spring'>) => SpringJoint3D = 
   }
 };
 
+/** Pass `new RevoluteJoint3D({ a, b, axis })` to `world.addJoint`. Optional min and max are angles in radians relative to the initial pose. */
 export interface RevoluteJoint3D extends PhysicsJoint3D {
   readonly type: 'hinge';
 }
@@ -915,6 +920,7 @@ export const RevoluteJoint3D: new (options: Options<'hinge' | 'slider'>) => Revo
   }
 };
 
+/** Pass `new PrismaticJoint3D({ a, b, axis })` to `world.addJoint`. Optional min and max are signed anchor separations in meters. */
 export interface PrismaticJoint3D extends PhysicsJoint3D {
   readonly type: 'slider';
 }
@@ -926,6 +932,7 @@ export const PrismaticJoint3D: new (options: Options<'hinge' | 'slider'>) => Pri
   }
 };
 
+/** Pass `new ConeTwistJoint3D({ a, b, axis, swing })` to `world.addJoint`. Set the swing cap in radians about a nonzero axis local to A. Optional min and max bound twist. */
 export interface ConeTwistJoint3D extends PhysicsJoint3D {
   readonly type: 'cone-twist';
 }

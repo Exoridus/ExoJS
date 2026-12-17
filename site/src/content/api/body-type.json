@@ -2,11 +2,11 @@
   "title": "BodyType",
   "description": "Simulation role of a PhysicsBody. - `dynamic` - fully simulated: finite mass, integrated under gravity, forces and contact impulses. - `static` - never integrated; infinite mass. Ground, walls, level geometry. - `kinematic` - moved only by its game-driven velocity (teleported with `setTransform`); infinite mass, unaffected by contacts. Platforms, doors.",
   "symbol": "BodyType",
-  "kind": "type",
+  "kind": "enum",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 0,
+  "memberCount": 3,
   "counts": {
     "constructors": 0,
     "methods": 0,
@@ -26,32 +26,42 @@
       "sourceLink": null
     },
     {
-      "id": "definition",
-      "title": "Definition",
+      "id": "members",
+      "title": "Members",
       "members": [
         {
-          "name": "BodyType",
-          "signature": "\"dynamic\" | \"kinematic\" | \"static\"",
+          "name": "Dynamic",
+          "signature": "Dynamic",
           "signatureTokens": [
             {
-              "text": "\"dynamic\"",
-              "kind": "keyword"
-            },
+              "text": "Dynamic",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "Kinematic",
+          "signature": "Kinematic",
+          "signatureTokens": [
             {
-              "text": " | ",
-              "kind": "punctuation"
-            },
+              "text": "Kinematic",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "Static",
+          "signature": "Static",
+          "signatureTokens": [
             {
-              "text": "\"kinematic\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"static\"",
-              "kind": "keyword"
+              "text": "Static",
+              "kind": "name"
             }
           ],
           "params": [],

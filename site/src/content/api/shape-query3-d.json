@@ -111,11 +111,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-physics/src/3d/PhysicsWorld3D.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsWorld3D.ts"
+        "label": "packages/exojs-physics/src/3d/WorldOptions3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/WorldOptions3D.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-physics/src/3d/PhysicsWorld3D.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsWorld3D.ts"
+  "sourcePath": "packages/exojs-physics/src/3d/WorldOptions3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/WorldOptions3D.ts"
 }

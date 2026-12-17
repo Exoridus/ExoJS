@@ -7,19 +7,19 @@ import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 
-/** Additional collider in the body's authoring frame. Layers and masks default to the primary collider's values. */
+/** Collider in the body's authoring frame. Children inherit layer and mask defaults from the primary collider. */
 export interface ColliderOptions3D {
   shape: Shape3D;
   offset?: Vector3Like;
   localRotation?: QuaternionLike;
-  /** Additive mass in kilograms. Defaults to one for solids and zero for sensors. */
+  /** Mass in kilograms. Defaults to one, except added sensors default to zero. Primary mass must be positive. */
   mass?: number;
   layer?: number;
   mask?: number;
   sensor?: boolean;
 }
 
-/** Single-owner collider. Body and world-space views require attachment. The primary collider lives as long as its body. */
+/** Construct with `new Collider3D({ shape })` and attach to one body. Body and world-space views require attachment. The primary collider lives as long as its body. */
 export interface Collider3D {
   readonly attached: boolean;
   readonly body: PhysicsBody3D;

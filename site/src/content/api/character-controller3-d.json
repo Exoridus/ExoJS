@@ -1,6 +1,6 @@
 {
   "title": "CharacterController3D",
-  "description": "Query-based, upright capsule. Call move once after each fixed step with the intended world displacement, including gravity.",
+  "description": "Query-based, upright capsule. Call move once after each fixed step with the intended world displacement and the same step duration in seconds.",
   "symbol": "CharacterController3D",
   "kind": "class",
   "subsystem": "physics",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Query-based, upright capsule. Call move once after each fixed step with the intended world displacement, including gravity."
+        "Query-based, upright capsule. Call move once after each fixed step with the intended world displacement and the same step duration in seconds."
       ],
       "importLine": "import { CharacterController3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -107,7 +107,7 @@
       "members": [
         {
           "name": "move",
-          "signature": "move(displacement: Vector3Like): void",
+          "signature": "move(displacement: Vector3Like, seconds: number): void",
           "signatureTokens": [
             {
               "text": "move",
@@ -130,6 +130,22 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "seconds",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -146,6 +162,11 @@
             {
               "name": "displacement",
               "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "seconds",
+              "type": "number",
               "optional": false
             }
           ],

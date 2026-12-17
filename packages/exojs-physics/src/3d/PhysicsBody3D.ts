@@ -29,7 +29,7 @@ export type BodyOptions3D = (
   ccd?: 'discrete' | 'static';
 };
 
-/** A body owns its primary collider and any added children. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass. */
+/** Construct with `new PhysicsBody3D({ shape })` or `new PhysicsBody3D({ colliders })`, then call `world.add(body)`. A body owns its colliders. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass. */
 export interface PhysicsBody3D {
   readonly attached: boolean;
   readonly id: number;

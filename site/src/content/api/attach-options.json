@@ -362,7 +362,7 @@
         },
         {
           "name": "type",
-          "signature": "type?: BodyType",
+          "signature": "type?: \"dynamic\" | \"kinematic\" | \"static\"",
           "signatureTokens": [
             {
               "text": "type",
@@ -377,8 +377,24 @@
               "kind": "punctuation"
             },
             {
-              "text": "BodyType",
-              "kind": "type"
+              "text": "\"dynamic\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"kinematic\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"static\"",
+              "kind": "keyword"
             }
           ],
           "params": [],
