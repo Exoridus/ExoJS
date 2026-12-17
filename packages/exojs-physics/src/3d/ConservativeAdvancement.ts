@@ -355,7 +355,7 @@ const composeColliderPoseRelative = (
   if (motion.sampleBodyPose) {
     motion.sampleBodyPose(t, bodyPos, bodyRot);
 
-    if (!isFiniteVec(bodyPos) || !isUnitQuat(bodyRot)) {
+    if (motion.boundsValid === false || !isFiniteVec(bodyPos) || !isUnitQuat(bodyRot)) {
       return false;
     }
 
@@ -435,9 +435,17 @@ const verifyBodyStepWithinBounds = (
     return false;
   }
 
-  const qDot = Math.min(1, Math.abs(prevRot.x * curRot.x + prevRot.y * curRot.y + prevRot.z * curRot.z + prevRot.w * curRot.w));
+  // acos(dot) loses all significant digits for the last small CA steps.
+  // The shorter quaternion chord is 2 sin(theta/4), invariant to q -> -q.
+  const sign = prevRot.x * curRot.x + prevRot.y * curRot.y + prevRot.z * curRot.z + prevRot.w * curRot.w < 0 ? -1 : 1;
+  const chord = Math.hypot(
+    prevRot.x - sign * curRot.x,
+    prevRot.y - sign * curRot.y,
+    prevRot.z - sign * curRot.z,
+    prevRot.w - sign * curRot.w,
+  );
 
-  return 2 * Math.acos(qDot) <= maxOmega * stepDt + BOUND_VERIFY_EPS + 64 * Number.EPSILON;
+  return 4 * Math.asin(Math.min(1, 0.5 * chord)) <= maxOmega * stepDt + BOUND_VERIFY_EPS + 64 * Number.EPSILON;
 };
 
 const writeWitness = (
@@ -863,6 +871,40 @@ const writeSeparatedOrInvalidate = (
   );
 };
 
+const writeProximityOrInvalidate = (
+  motionA: SweepMotion,
+  motionB: SweepMotion,
+  origin: V,
+  t: number,
+  dt: number,
+  tLimit: number,
+  primalGap: number,
+  certifiedGap: number,
+  maxClosingSpeed: number,
+  scratch: ConservativeAdvancementScratch,
+): ToiStatus => {
+  const safeT = maxClosingSpeed > 0 ? Math.min(tLimit, t + certifiedGap / maxClosingSpeed) : t;
+
+  if (!verifyCustomEndpointBounds(motionA, motionB, origin, t, safeT, scratch)) {
+    return invalidateMotionCertificate(scratch, dt, tLimit);
+  }
+
+  return writeOutcome(
+    scratch,
+    ToiStatus.proximity,
+    ToiResultKind.toleranceProximity,
+    false,
+    true,
+    false,
+    t,
+    dt,
+    safeT,
+    Number.NaN,
+    primalGap,
+    certifiedGap,
+  );
+};
+
 const resolveCaOptions = (
   options: ConservativeAdvancementOptions,
 ): {
@@ -1031,22 +1073,7 @@ export const computeConservativeToi = (
     }
 
     if (primalGap <= cfg.impactTol) {
-      const safeT = maxClosingSpeed > 0 ? Math.min(cfg.tLimit, t + certifiedGap / maxClosingSpeed) : t;
-
-      return writeOutcome(
-        scratch,
-        ToiStatus.proximity,
-        ToiResultKind.toleranceProximity,
-        false,
-        true,
-        false,
-        t,
-        cfg.dt,
-        safeT,
-        Number.NaN,
-        primalGap,
-        certifiedGap,
-      );
+      return writeProximityOrInvalidate(motionA, motionB, origin, t, cfg.dt, cfg.tLimit, primalGap, certifiedGap, maxClosingSpeed, scratch);
     }
 
     if (certifiedGap <= 0 || maxClosingSpeed <= 0) {
@@ -1102,6 +1129,10 @@ export const computeConservativeToi = (
     hasWarm = true;
     hintA = dist.hintA;
     hintB = dist.hintB;
+  }
+
+  if (!verifyCustomEndpointBounds(motionA, motionB, origin, t - lastStep, t, scratch)) {
+    return invalidateMotionCertificate(scratch, cfg.dt, cfg.tLimit);
   }
 
   return writeOutcome(

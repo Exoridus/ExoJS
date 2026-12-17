@@ -468,3 +468,20 @@ describe('Linear and rotational ConservativeAdvancement TOI kernels', () => {
     expect(scratch.fallbackReason).toBe(ToiFallbackReason.nearZeroProgress);
   });
 });
+
+it.each([5e-6, 0.1])('invalidates an unsampled final prefix at gap %s', gap => {
+  const shape = fillSupportSphere(0.5, createSupportShapeDesc());
+  const scratch = new ConservativeAdvancementScratch();
+  const motion: SweepMotion = {
+    ...staticMotion(0, 0, 0),
+    linearVelocity: { x: 1, y: 0, z: 0 },
+    sampleBodyPose(t, p, q) {
+      Object.assign(p, { x: t > 0 ? 100 : 0, y: 0, z: 0 });
+      Object.assign(q, ID_Q);
+    },
+  };
+  computeConservativeToi(shape, motion, shape, staticMotion(1 + gap, 0, 0), { dt: 1, maxIterations: 1, impactTolerance: 1e-5 }, scratch);
+  expect(scratch.fallbackReason).toBe(ToiFallbackReason.invalidMotionBounds);
+  expect(scratch.bracketValid).toBe(false);
+  expect(scratch.safeLowerBound).toBe(0);
+});

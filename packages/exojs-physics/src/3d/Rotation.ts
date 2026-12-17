@@ -279,7 +279,13 @@ export class FrozenBodyMotion {
   private _duration = 0;
   private _hasTurn = false;
   public motionEpoch = 0;
-  public valid = false;
+  private _body?: Body;
+  private _epoch = -1;
+
+  public get valid(): boolean {
+    return this._body?.motionEpoch === this._epoch;
+  }
+
   public maxAngularSpeed = 0;
 
   public readonly sampleBodyPose: BodyPoseSampler = (t, outPos, outRot) => {
@@ -287,7 +293,7 @@ export class FrozenBodyMotion {
   };
 
   public invalidate(): void {
-    this.valid = false;
+    this._epoch = -1;
     this.motionEpoch++;
   }
 
@@ -304,7 +310,8 @@ export class FrozenBodyMotion {
     this._hasTurn = turnSpeed > 0;
     this.maxAngularSpeed = (this._flight.maxAngularSpeed + turnSpeed) * (1 + 64 * Number.EPSILON);
     this.motionEpoch++;
-    this.valid = true;
+    this._body = body;
+    this._epoch = body.motionEpoch;
   }
 
   public get duration(): number {
@@ -347,6 +354,9 @@ export class FrozenBodyMotion {
   public toSweepMotion(collider: Body | Child, localOffsetOut: Vec): SweepMotion {
     localOffsetOut.sub(collider.offset, this._localCom);
 
+    const generation = this.motionEpoch;
+    const valid = (): boolean => this.valid && generation === this.motionEpoch;
+
     return {
       position: this._startCom,
       rotation: this._startRot,
@@ -357,7 +367,9 @@ export class FrozenBodyMotion {
       maxAngularSpeed: this.maxAngularSpeed,
       extraLinearSpeedBound: 0,
       integrationErrorBound: 0,
-      boundsValid: this.valid,
+      get boundsValid() {
+        return valid();
+      },
       sampleBodyPose: this.sampleBodyPose,
     };
   }
