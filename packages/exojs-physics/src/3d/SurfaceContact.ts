@@ -1,5 +1,8 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
+import { convexMetadata } from './ConvexHull3D';
+import { ConvexSatScratch, writeRotationMatrix } from './ConvexSat';
+import { collideConvexTriangleLocal } from './ConvexTriangle';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
@@ -40,6 +43,7 @@ export class SurfaceContacts {
   private readonly _scan = new SurfaceScan();
   private readonly _poly = new PolyContact();
   private readonly _tmp = new Manifold();
+  private _sat?: ConvexSatScratch;
   public readonly patches: Manifold[] = [];
   public count = 0;
 
@@ -48,9 +52,47 @@ export class SurfaceContacts {
     const surface = flip ? a : b,
       solid = flip ? b : a,
       origin = solid.colliderPosition;
-    const poly = this._poly,
-      scan = this._scan;
+    const scan = this._scan;
     this.count = 0;
+
+    if (solid.convex) {
+      const meta = convexMetadata(solid.convex);
+      const scratch = (this._sat ??= new ConvexSatScratch());
+      writeRotationMatrix(solid.colliderRotation, scratch.f, 0);
+
+      for (const i of scan.candidates(surface, solid.bounds)) {
+        scan.triangle(surface, i, origin);
+        const m = this._tmp;
+        m.count = 0;
+
+        if (
+          !collideConvexTriangleLocal(
+            meta,
+            origin,
+            solid.colliderRotation,
+            scan.a,
+            scan.b,
+            scan.c,
+            surface.surface!.inactive[i]!,
+            scratch,
+            m,
+            true,
+          )
+        ) {
+          continue;
+        }
+
+        if (flip) {
+          m.normal.scale(-1);
+        }
+
+        this._merge(m, i);
+      }
+
+      return this.count > 0;
+    }
+
+    const poly = this._poly;
     poly.a.read(solid, origin);
 
     for (const i of scan.candidates(surface, solid.bounds)) {

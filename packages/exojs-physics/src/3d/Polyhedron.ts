@@ -1,5 +1,8 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
+import { convexMetadata } from './ConvexHull3D';
+import { collideConvexHulls } from './ConvexManifold';
+import { type ConvexPairCache, ConvexSatScratch, fillBoxMeta, type SatOptions } from './ConvexSat';
 import type { Hull } from './geometry';
 import type { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
@@ -26,9 +29,9 @@ export class Polyhedron {
   public readonly faces: Array<readonly number[]> = [];
   public edges: readonly number[] = [];
   public count = 0;
-  public radius = 0;
-  public low = 0;
-  public high = 0;
+  public radius = -0;
+  public low = -0;
+  public high = -0;
   public min = 0;
   public max = 0;
   public readonly center = new Vec();
@@ -156,6 +159,7 @@ export class PolyContact {
   private _in: Vec[] = [];
   private _out: Vec[] = [];
   private readonly _selected: number[] = [];
+  private _sat?: ConvexSatScratch;
 
   private _test(n: Vec): void {
     const l = dot(n, n);
@@ -266,7 +270,18 @@ export class PolyContact {
     return this.gap;
   }
 
-  public collide(a: Hull, b: Hull, m: Manifold): void {
+  public collide(a: Hull, b: Hull, m: Manifold, cache?: ConvexPairCache, options?: SatOptions): void {
+    if ((a.convex || a.box) && (b.convex || b.box)) {
+      const scratch = (this._sat ??= new ConvexSatScratch());
+      const metaA = a.convex ? convexMetadata(a.convex) : fillBoxMeta(scratch.boxMetaA, a.extent[0]!, a.extent[1]!, a.extent[2]!);
+      const metaB = b.convex ? convexMetadata(b.convex) : fillBoxMeta(scratch.boxMetaB, b.extent[0]!, b.extent[1]!, b.extent[2]!);
+      collideConvexHulls(metaA, a, metaB, b, scratch, m, options, cache);
+      this.gap = scratch.separation;
+      this.normal.set(scratch.normalWorldX, scratch.normalWorldY, scratch.normalWorldZ);
+
+      return;
+    }
+
     const origin = a.colliderPosition;
     this.a.read(a, origin);
     this.b.read(b, origin);
