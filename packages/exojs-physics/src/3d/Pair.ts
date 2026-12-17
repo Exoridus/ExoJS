@@ -1,7 +1,7 @@
 import { AngularResponse, type Body } from './Body';
 import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';
-import { dot, squared, Vec } from './math';
+import { clamp, dot, Rot, squared, Vec, zero } from './math';
 
 /** One row of the contact Jacobian and its inverse-mass weighted transpose. */
 class Row {
@@ -19,7 +19,7 @@ class Row {
     this.mass = 1 / (a.invMass + b.invMass + this.ia.inverseMass + this.ib.inverseMass);
   }
 
-  public apply(a: Body, b: Body, n: Vec): void {
+  public apply(a: Body, b: Body, n: typeof zero | Vec): void {
     const value = this.value;
     const delta = value - this.impulse;
     this.impulse = value;
@@ -39,6 +39,7 @@ class Contact {
   /** Stable within the pair while this witness matches, independent of row order. */
   public id = 0;
   public triangle = -1;
+  public priorTriangle = -1;
   public readonly p = new Vec();
   // World-space offsets from the two mass centers at preparation, before pose integration.
   public readonly r = new Vec();
@@ -48,10 +49,14 @@ class Contact {
   public depth = -0;
   public bounce = -0;
   public bias = -0;
-  public split = -0;
+  public scale = 1;
+  public radius = 0;
+  public split = 0;
+  public readonly localA = new Vec();
+  public readonly localB = new Vec();
+  public referenceDepth = 0;
+
   public readonly normal = new Row();
-  public readonly t = new Row();
-  public readonly u = new Row();
 
   public normalSpeed(a: Body, b: Body, n: Vec): number {
     return dot(b.linearVelocity, n) - dot(a.linearVelocity, n) + dot(b.angularVelocity, this.jb) - dot(a.angularVelocity, this.ja);
@@ -61,11 +66,37 @@ class Contact {
 /** Reused between pairs during one world's contact preparation pass. */
 export class ContactScratch {
   public readonly anchors = [new Vec(), new Vec(), new Vec(), new Vec()];
-  public readonly tangents = [new Vec(), new Vec(), new Vec(), new Vec()];
+  public readonly tangent = new Vec();
+  public readonly inverseA = new Rot();
+  public readonly inverseB = new Rot();
+
   public readonly ids = new Float64Array(4);
   public readonly weights = new Float64Array(4);
   public readonly axis = new Vec();
+  public readonly triangles = new Int32Array(4);
+
+  public match(c: Contact, old: number, limit: number): number {
+    const { anchors, weights } = this;
+    let at = -1,
+      best = limit;
+
+    for (let j = 0; j < old; j++) {
+      const dist = squared(anchors[j]!, c.r);
+
+      if (this.triangles[j] === c.triangle && weights[j]! >= 0 && dist < best) {
+        at = j;
+        best = dist;
+      }
+    }
+
+    return at;
+  }
 }
+
+const separateBias = (a: Body, b: Body): boolean =>
+  (a.joints?.size ?? 0) > 0 ||
+  (b.joints?.size ?? 0) > 0 ||
+  (a.invMass * b.invMass > 0 && Math.max(a.invMass, b.invMass) > 32 * Math.min(a.invMass, b.invMass));
 
 export class Pair {
   public readonly n = new Vec();
@@ -93,6 +124,22 @@ export class Pair {
   }
 
   private readonly _next = new Vec();
+  private readonly _t = new Row();
+  private readonly _u = new Row();
+  private readonly _spin = new Row();
+  private readonly _r = new Vec();
+  private readonly _s = new Vec();
+  private readonly _ta = new Vec();
+  private readonly _tb = new Vec();
+  private readonly _ua = new Vec();
+  private readonly _ub = new Vec();
+  private _cross = 0;
+  public impact = false;
+  private _separate = false;
+  public readonly originA = new Vec();
+  public readonly originB = new Vec();
+  public readonly rotationA = new Rot();
+  public readonly rotationB = new Rot();
   private _length = 0;
   private _previousStep = 0;
   private _nextId = 0;
@@ -118,20 +165,28 @@ export class Pair {
       this.points.push(new Contact());
     }
 
+    this.originA.copy(this.a.centerOfMass);
+    this.originB.copy(this.b.centerOfMass);
+    this.rotationA.copy(this.a.rotation);
+    this.rotationB.copy(this.b.rotation);
     this._next.copy(m.normal);
     this._length = m.count;
 
     for (let i = 0; i < m.count; i++) {
       const c = this.points[i]!;
       c.p.copy(m.points[i]!);
-      c.depth = m.depths[i]!;
+      c.referenceDepth = c.depth = m.depths[i]!;
+      c.priorTriangle = c.triangle;
       c.triangle = m.triangles[i]!;
     }
   }
 
   public prepare(h: number, threshold: number, scratch: ContactScratch): void {
     const { a, b, n, t, u } = this;
-    const { anchors, tangents, weights, axis } = scratch;
+    const { anchors, tangent, weights, axis } = scratch;
+    tangent.copy(t).scale(this._t.impulse).add(u, this._u.impulse);
+    scratch.inverseA.inverse(this.rotationA);
+    scratch.inverseB.inverse(this.rotationB);
     const reuse = h === this._previousStep;
     const old = dot(n, this._next) > 0.98 ? this.count : 0;
     this._previousStep = h;
@@ -139,8 +194,9 @@ export class Pair {
     for (let i = 0; i < old; i++) {
       const c = this.points[i]!;
       anchors[i]!.copy(c.r);
-      tangents[i]!.copy(t).scale(c.t.impulse).add(u, c.u.impulse);
+
       scratch.ids[i] = c.id;
+      scratch.triangles[i] = c.priorTriangle;
       weights[i] = c.normal.impulse;
     }
 
@@ -158,101 +214,158 @@ export class Pair {
     const match = 0.06 * (a.reach < b.reach ? a.reach : b.reach);
     const limit = match * match;
 
+    const r = this._r.copy(zero),
+      s = this._s.copy(zero);
+    const omega = Math.min(2 * Math.PI * 60, Math.PI / h);
+    const damping = 2 + h * omega;
+    const gain = h * omega * damping;
+    let matched = false;
+    this.impact = false;
+    this._separate = separateBias(a, b);
+
     for (let i = 0; i < this.count; i++) {
       const c = this.points[i]!;
-
       c.r.sub(c.p, a.centerOfMass);
       c.s.sub(c.p, b.centerOfMass);
+      c.localA.rotate(c.r, scratch.inverseA);
+      c.localB.rotate(c.s, scratch.inverseB);
+      r.add(c.r);
+      s.add(c.s);
       c.normal.prepare(a, b, c.r, c.s, n, c.ja, c.jb);
-      // Tangent rows use shared contact-point velocity during solving.
-      c.t.prepare(a, b, c.r, c.s, t, axis, axis);
-      c.u.prepare(a, b, c.r, c.s, u, axis, axis);
       const approach = -c.normalSpeed(a, b, n);
-      c.bounce = approach > threshold ? this._restitution * approach : 0;
-      c.bias = Math.min(3, (Math.max(0, c.depth - 0.001) * 0.22) / h);
-      c.split = 0;
-      let at = -1,
-        best = limit;
+      c.bounce = c.depth >= 0 && approach > threshold ? this._restitution * approach : 0;
 
-      for (let j = 0; j < old; j++) {
-        const dist = squared(anchors[j]!, c.r);
-
-        if (weights[j]! >= 0 && dist < best) {
-          at = j;
-          best = dist;
-        }
+      if (c.bounce) {
+        this.impact = true;
       }
+
+      const bias = (Math.max(0, c.depth - 0.001) * omega) / damping;
+      c.bias = c.depth < 0 ? c.depth / h : Math.min(3, bias);
+      c.split = 0;
+      c.scale = bias > 0 && bias < 3 ? gain / (1 + gain) : 1;
+      const at = scratch.match(c, old, limit);
 
       if (at >= 0) {
         c.id = scratch.ids[at]!;
         c.normal.impulse = reuse ? weights[at]! : 0;
-        c.t.impulse = reuse ? dot(tangents[at]!, t) : 0;
-        c.u.impulse = reuse ? dot(tangents[at]!, u) : 0;
+        matched = true;
         weights[at] = -1;
       } else {
         c.id = ++this._nextId;
-        c.normal.impulse = c.t.impulse = c.u.impulse = 0;
+        c.normal.impulse = 0;
       }
+    }
+
+    this._frictionRows(reuse && matched, tangent, axis);
+  }
+
+  private _frictionRows(reuse: boolean, tangent: Vec, axis: Vec): void {
+    const { a, b, n, t, u, _r: r, _s: s } = this;
+    const tx = this._t,
+      ty = this._u,
+      spin = this._spin;
+    tx.impulse = reuse ? dot(tangent, t) : 0;
+    ty.impulse = reuse ? dot(tangent, u) : 0;
+
+    if (!reuse || this.count < 2) {
+      spin.impulse = 0;
+    }
+
+    if (!this.count || !this._friction) {
+      return;
+    }
+
+    r.scale(1 / this.count);
+    s.scale(1 / this.count);
+    tx.prepare(a, b, r, s, t, this._ta, this._tb);
+    ty.prepare(a, b, r, s, u, this._ua, this._ub);
+    const off = dot(this._ta, ty.ia) + dot(this._tb, ty.ib);
+    const factor = 1 - off * off * tx.mass * ty.mass;
+
+    if (factor > 1e-10) {
+      this._cross = (-off * tx.mass * ty.mass) / factor;
+      tx.mass /= factor;
+      ty.mass /= factor;
+    } else {
+      // Rank-one fallback along the better resolved tangent.
+      this._cross = 0;
+
+      if (tx.mass < ty.mass) {
+        ty.mass = ty.impulse = 0;
+      } else {
+        tx.mass = tx.impulse = 0;
+      }
+    }
+
+    if (this.count > 1) {
+      a.inverseRow(spin.ia, n);
+      b.inverseRow(spin.ib, n);
+      const k = spin.ia.inverseMass + spin.ib.inverseMass;
+      spin.mass = k > 0 ? 1 / k : 0;
+
+      for (let i = 0; i < this.count; i++) {
+        const c = this.points[i]!;
+        axis.sub(c.r, r);
+        c.radius = Math.sqrt(Math.max(0, dot(axis, axis) - dot(axis, n) ** 2));
+      }
+    } else {
+      this.points[0]!.radius = 0;
     }
   }
 
   public warm(): void {
+    const { a, b, n } = this;
+
     for (let i = 0; i < this.count; i++) {
-      const c = this.points[i]!;
-      const x = c.normal.impulse,
-        y = c.t.impulse,
-        z = c.u.impulse;
-      c.normal.impulse = c.t.impulse = c.u.impulse = 0;
-      c.normal.value = x;
-      c.normal.apply(this.a, this.b, this.n);
-      c.t.value = y;
-      c.t.apply(this.a, this.b, this.t);
-      c.u.value = z;
-      c.u.apply(this.a, this.b, this.u);
+      const row = this.points[i]!.normal;
+      row.value = row.impulse;
+      row.impulse = 0;
+      row.apply(a, b, n);
     }
+
+    const x = this._t,
+      y = this._u,
+      z = this._spin;
+    x.value = x.impulse;
+    y.value = y.impulse;
+    z.value = z.impulse;
+    x.impulse = y.impulse = z.impulse = 0;
+    x.apply(a, b, this.t);
+    y.apply(a, b, this.u);
+    z.apply(a, b, zero);
   }
 
-  public solve(): void {
-    const { a, b, n, t, u } = this;
+  public solve(biased: boolean): void {
+    const { a, b, n } = this;
+    let load = 0,
+      moment = 0;
 
     for (let i = 0; i < this.count; i++) {
       const c = this.points[i]!,
-        r = c.normal;
-      const impulse = Math.max(0, r.impulse + r.mass * (c.bounce - c.normalSpeed(a, b, n)));
-      r.value = impulse;
-      r.apply(a, b, n);
+        row = c.normal;
+      let target = biased || c.bias < 0 ? c.bias : 0;
 
-      const av = a.angularVelocity,
-        bv = b.angularVelocity,
-        al = a.linearVelocity,
-        bl = b.linearVelocity;
-      const ra = c.r,
-        rb = c.s;
-      const vx = bl.x - al.x + (bv.y * rb.z - bv.z * rb.y) - (av.y * ra.z - av.z * ra.y);
-      const vy = bl.y - al.y + (bv.z * rb.x - bv.x * rb.z) - (av.z * ra.x - av.x * ra.z);
-      const vz = bl.z - al.z + (bv.x * rb.y - bv.y * rb.x) - (av.x * ra.y - av.y * ra.x);
-      // Project the accumulated tangent vector onto the Coulomb disk.
-      const x = c.t.impulse - c.t.mass * (t.x * vx + t.y * vy + t.z * vz),
-        y = c.u.impulse - c.u.mass * (u.x * vx + u.y * vy + u.z * vz);
-      const cap = impulse * this._friction,
-        len = x * x + y * y,
-        scale = len > cap * cap ? cap / Math.sqrt(len) : 1;
-      c.t.value = x * scale;
-      c.t.apply(a, b, t);
-      c.u.value = y * scale;
-      c.u.apply(a, b, u);
+      if (c.bounce) {
+        target = c.bounce;
+      }
 
-      // Pseudo velocities correct overlap without injecting kinetic energy.
-      if (c.bias || c.split) {
+      // Isolate positional work when a stiff support or an articulation
+      // cannot shed its bias through a single local relaxation sweep.
+      const separate = biased && this._separate && c.bias >= 0;
+
+      if (separate) {
+        target = 0;
         const speed = dot(b.push, n) - dot(a.push, n) + dot(b.turn, c.jb) - dot(a.turn, c.ja);
-        const delta = Math.max(-c.split, (c.bias - speed) * r.mass);
-        c.split += delta;
-        a.push.add(n, -a.invMass * delta);
-        b.push.add(n, b.invMass * delta);
-        a.turn.add(r.ia, -delta);
-        b.turn.add(r.ib, delta);
+        const next = Math.max(0, c.scale * (c.split + row.mass * (c.bias - speed)));
+        const delta = next - c.split;
+        c.split = next;
 
-        if (delta !== 0) {
+        if (delta) {
+          a.push.add(n, -a.invMass * delta);
+          b.push.add(n, b.invMass * delta);
+          a.turn.add(row.ia, -delta);
+          b.turn.add(row.ib, delta);
+
           if (a.invMass) {
             a.split = true;
           }
@@ -262,6 +375,42 @@ export class Pair {
           }
         }
       }
+
+      const scale = biased && !separate && !c.bounce ? c.scale : 1;
+      row.value = Math.max(0, scale * (row.impulse + row.mass * (target - c.normalSpeed(a, b, n))));
+      row.apply(a, b, n);
+
+      if (c.depth >= 0) {
+        load += row.impulse;
+        moment += row.impulse * c.radius;
+      }
+    }
+
+    if (!this._friction) {
+      return;
+    }
+
+    const tx = this._t,
+      ty = this._u;
+    const vx =
+      dot(b.linearVelocity, this.t) - dot(a.linearVelocity, this.t) + dot(b.angularVelocity, this._tb) - dot(a.angularVelocity, this._ta);
+    const vy =
+      dot(b.linearVelocity, this.u) - dot(a.linearVelocity, this.u) + dot(b.angularVelocity, this._ub) - dot(a.angularVelocity, this._ua);
+    const x = tx.impulse - tx.mass * vx - this._cross * vy;
+    const y = ty.impulse - ty.mass * vy - this._cross * vx;
+    const cap = this._friction * load,
+      len = x * x + y * y,
+      scale = len > cap * cap ? cap / Math.sqrt(len) : 1;
+    tx.value = x * scale;
+    ty.value = y * scale;
+    tx.apply(a, b, this.t);
+    ty.apply(a, b, this.u);
+
+    if (this.count > 1) {
+      // Sum the individual Coulomb torques. A point contact has no area.
+      const spin = this._spin;
+      spin.value = clamp(spin.impulse - spin.mass * (dot(b.angularVelocity, n) - dot(a.angularVelocity, n)), this._friction * moment);
+      spin.apply(a, b, zero);
     }
   }
 }

@@ -12,6 +12,7 @@ import { ContactScratch, Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
 import { ShapeCast, type ShapeHit3D } from './ShapeCast';
+import { prepareJoints, relax, solve } from './SoftStep';
 import { Tree } from './Tree';
 import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
 
@@ -991,7 +992,7 @@ export class PhysicsWorld3D {
       p.invalidate();
       p.capture(m);
       p.prepare(h, this._threshold, this._contactScratch);
-      p.solve();
+      p.solve(false);
     }
 
     // A pathological sequence of simultaneous impacts consumes the motion budget.
@@ -999,54 +1000,6 @@ export class PhysicsWorld3D {
     b.push.copy(zero);
     b.turn.copy(zero);
     b.split = false;
-  }
-
-  private _prepareJoints(joints: Joint[], h: number): void {
-    joints.length = 0;
-
-    for (const b of this._active) {
-      if (!b.joints) {
-        continue;
-      }
-
-      for (const j of b.joints) {
-        if (j.stamp !== this._stamp && j.other(b).active) {
-          j.stamp = this._stamp;
-          j.prepare(h);
-          joints.push(j);
-        }
-      }
-    }
-
-    for (const joint of joints) {
-      joint.warm();
-    }
-  }
-
-  private _solve(joints: Joint[] | undefined, contacts: Pair[]): void {
-    for (let i = 0; i < this.iterations; i++) {
-      if (joints) {
-        for (let j = 0; j < joints.length; j++) {
-          joints[j]!.solve();
-        }
-      }
-
-      for (let j = 0; j < contacts.length; j++) {
-        contacts[j]!.solve();
-      }
-    }
-
-    // Complete a symmetric backward bilateral split sweep so reversed joint order
-    // and last-iteration contact splits do not leave uncoupled anchors.
-    if (joints) {
-      for (let j = joints.length - 1; j >= 0; j--) {
-        const joint = joints[j]!;
-
-        if (joint.a.split || joint.b.split) {
-          joint.coupleSplit();
-        }
-      }
-    }
   }
 
   private _tick(h: number, last: boolean): void {
@@ -1092,6 +1045,14 @@ export class PhysicsWorld3D {
     m.narrowphase += this._time() - time;
     time = this._time();
 
+    // Sample impact speeds before gravity, motors or cached loads change them.
+    for (const p of contacts) {
+      p.prepare(h, this._threshold, this._contactScratch);
+    }
+
+    m.preparation += this._time() - time;
+    time = this._time();
+
     for (const b of this._active) {
       b.accelerate(this._gravity, h);
     }
@@ -1102,11 +1063,7 @@ export class PhysicsWorld3D {
     const joints = this._jointRows;
 
     if (joints) {
-      this._prepareJoints(joints, h);
-    }
-
-    for (const p of contacts) {
-      p.prepare(h, this._threshold, this._contactScratch);
+      prepareJoints(this._active, this._stamp, joints, h);
     }
 
     for (const p of contacts) {
@@ -1116,7 +1073,7 @@ export class PhysicsWorld3D {
     m.preparation += this._time() - time;
     time = this._time();
 
-    this._solve(joints, contacts);
+    solve(this.iterations, joints, contacts);
 
     m.solver += this._time() - time;
     time = this._time();
@@ -1128,14 +1085,23 @@ export class PhysicsWorld3D {
         b.integrate(h, last);
       }
     }
+
     if (joints) {
-      for (const joint of joints) joint.projectPivot(h);
+      for (const joint of joints) {
+        joint.projectPivot(h);
+      }
     }
+
     for (const b of this._active) {
       this._dynamic.move(b);
     }
 
     m.integration += this._time() - time;
+
+    time = this._time();
+
+    relax(joints, contacts);
+    m.solver += this._time() - time;
 
     if (!last) {
       contacts.length = 0;

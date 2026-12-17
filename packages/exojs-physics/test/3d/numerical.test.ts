@@ -1,9 +1,9 @@
+import { ConeTwistJoint3D, PhysicsWorld3D, SphericalJoint3D } from '@codexo/exojs/physics/3d';
 import { expect, it } from 'vitest';
 
-import { ConeTwistJoint3D, PhysicsWorld3D, SphericalJoint3D } from '@codexo/exojs/physics/3d';
 import { Body } from '../../src/3d/Body';
 import { dot, Vec } from '../../src/3d/math';
-import { box, capsule, sphere, step, turnZ, v } from './fixtures';
+import { box, capsule, floor, sphere, step, turnZ, v } from './fixtures';
 
 const momentum = (b: Body) => {
   const [x, y, z] = b.compound?.axes ?? b.axes;
@@ -86,10 +86,40 @@ it('recovers an offset pivot without sagitta or physical spin', () => {
   world.addJoint(new ConeTwistJoint3D({ a, b, axis: v(0, 1), anchorB: arm, swing: 0.6, min: -0.5, max: 0.5 }));
   const q = turnZ(1.1);
   b.teleport(new Vec().rotate(arm, q).scale(-1), q);
+
   for (let i = 0; i < 120; i++) {
     world.step(1 / 60);
     const gap = new Vec().rotate(arm, b.rotation).add(b.position);
     expect(dot(gap, gap)).toBeLessThan(1e-20);
     expect(dot(b.angularVelocity, b.angularVelocity)).toBe(0);
   }
+});
+
+it('resists patch spin while preserving point spin and rolling without slip', () => {
+  for (const shape of [box(), sphere()]) {
+    const world = new PhysicsWorld3D();
+    floor(world);
+    const b = world.add(new Body({ shape, position: v(0, 0.5), angularVelocity: v(0, 4), allowSleep: false }));
+    step(world, 120);
+    expect(b.angularVelocity.y).toBeCloseTo(shape.type === 'box' ? 0 : 4, 6);
+  }
+
+  const world = new PhysicsWorld3D();
+  floor(world);
+  const b = world.add(new Body({ shape: sphere(), position: v(0, 0.5), linearVelocity: v(2), angularVelocity: v(0, 0, -4) }));
+  step(world, 120);
+  expect(b.linearVelocity.x).toBeCloseTo(2, 8);
+  expect(b.angularVelocity.z).toBeCloseTo(-4, 8);
+});
+
+it('conserves orbital momentum through an oblique elastic collision', () => {
+  const world = new PhysicsWorld3D({ gravity: v(), iterations: 16, restitutionThreshold: 0 });
+  const options = { shape: sphere(), friction: 0, restitution: 1 };
+  const a = world.add(new Body({ ...options, mass: 2, position: v(-1.5), linearVelocity: v(4) }));
+  const b = world.add(new Body({ ...options, mass: 3, position: v(1.5, 0.2), linearVelocity: v(-2) }));
+  const angular = () =>
+    new Vec().cross(a.position, a.linearVelocity).scale(a.mass).add(new Vec().cross(b.position, b.linearVelocity), b.mass).z;
+  const before = angular();
+  step(world, 60);
+  expect(angular()).toBeCloseTo(before, 9);
 });

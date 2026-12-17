@@ -43,9 +43,9 @@ export const drift = (body: Body, h: number, delta: Rot, axis: Vec, momentum: Ve
     const twiceEnergy = dot(momentum, w);
     const inv = body.inverseMoments;
     // Energy bounds angular travel even if spin transfers to the lightest axis.
-    const steps = Math.max(1, Math.ceil((h * Math.sqrt(twiceEnergy * Math.max(inv.x, inv.y, inv.z))) / 0.25));
+    const steps = Math.max(1, Math.ceil((h * Math.sqrt(twiceEnergy * Math.max(inv.x, inv.y, inv.z))) / 0.125));
 
-    if (steps > 32) {
+    if (steps > 64) {
       // Unresolved phase: retain only precession along L, preserving energy and L.
       delta.integrate(momentum, (h * twiceEnergy) / dot(momentum, momentum));
       w.rotate(w, delta);
