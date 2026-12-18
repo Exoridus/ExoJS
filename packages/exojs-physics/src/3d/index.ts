@@ -3,6 +3,16 @@ export { CharacterController3D, type CharacterOptions3D } from './CharacterContr
 export { Collider3D, type ColliderOptions3D } from './Collider3D';
 export { type ConvexHull3D, createConvexHull3D, type HullFace3D } from './ConvexHull3D';
 export { cookConvexGeometry3D, cookGeometry3D, type GeometryCookOptions3D } from './CookGeometry3D';
+export {
+  type AxisConstraint3D,
+  CylindricalJoint3D,
+  GenericJoint3D,
+  type GenericJointOptions3D,
+  type JointAxis3D,
+  type JointFrames3D,
+  PlanarJoint3D,
+  UniversalJoint3D,
+} from './FrameJoint3D';
 export { type Aabb3D, BoxShape3D, CapsuleShape3D, type Shape3D, type SolidShape3D, SphereShape3D } from './geometry';
 export {
   ConeTwistJoint3D,

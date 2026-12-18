@@ -249,6 +249,22 @@ Hinges (`RevoluteJoint3D`) and sliders (`PrismaticJoint3D`) take an axis local t
 
 For a rope, pass `maxLength` to `DistanceJoint3D`. Add `minLength` for a lower stop. The anchors move freely inside the interval. Missing bounds default to zero and infinity. Equal bounds give a rigid distance. Supplying `length` with either bound throws. An initially coincident pair uses the world X axis for lower-stop recovery until the separation defines a direction.
 
+`PlanarJoint3D` permits motion in frame A's XY plane and rotation about Z. `CylindricalJoint3D` permits translation and rotation along Z. `UniversalJoint3D` holds the anchors together and keeps A's X axis perpendicular to B's Y axis. Supply `frameA` and `frameB` as local orientation quaternions. A defaults to identity and B defaults to initial alignment with A.
+
+```ts
+const slide = world.addJoint(new GenericJoint3D({
+  a, b,
+  axes: {
+    x: { min: -0.5, max: 1 },
+    y: 'locked', z: 'locked',
+    rx: 'locked', ry: 'locked', rz: 'free',
+  },
+}))
+slide.setAxisDrive('x', { position: 0.8, stiffness: 300, damping: 20, maxForce: 50 })
+```
+
+In `GenericJoint3D`, unspecified coordinates are free. Locks hold zero and equal bounds hold their common value. Translation is the anchor difference in A's frame. The angular coordinates are the components of the shortest rotation vector from frame A to B expressed in A. The three components are coupled and have a combined length at most pi. Avoid targets across the half-turn branch cut when using multiple angular axes. With just one unlocked rotation, the solver tracks its nearest turn continuously until a teleport or detachment. Keep each substep below a half turn. Pass `null` to `setAxisDrive` to release one drive while retaining the stops.
+
 On a hinge or slider, `joint.setDrive({ position, velocity: 0, stiffness: 120, damping: 12, maxForce: 30 })` copies a target and replaces the speed motor. Supply the desired end position and speed in radians and rad/s or meters and m/s. Stiffness multiplies position error and damping multiplies speed error. The solver evaluates both implicitly and caps the total impulse per substep at `maxForce * h` (N s or N m s). Set both gains or the cap to zero to release. Calling `setMotor` replaces this drive. A stationary target with positive stiffness keeps the connected bodies awake. Large timesteps can still underresolve nonlinear motion.
 
 An open chain of spherical joints hanging from a static anchor can use a coupled velocity correction before the usual iterations. This applies when the dynamic bodies have isotropic inertia and the terminal body weighs at least 100 times as much as the lightest preceding link. Under high tension the solver damps fast relative bending while preserving axial spin and pair angular momentum. Use smaller substeps to resolve fast oscillations. Branches, loops and other joint types use the usual local blocks.

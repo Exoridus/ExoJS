@@ -65,7 +65,7 @@ export interface JointDrive3D {
 /** Angular limits are radians about the initial relative pose. Slider limits are signed anchor separations in meters. */
 type JointOptions3D = JointAnchors3D &
   (
-    | { type: 'fixed' | 'ball' }
+    | { type: 'fixed' | 'ball' | 'generic' | 'planar' | 'cylindrical' | 'universal' }
     | { type: 'distance'; length?: number; minLength?: number; maxLength?: number }
     | { type: 'spring'; length?: number; frequency: number; dampingRatio?: number }
     | {
@@ -114,9 +114,9 @@ export class Joint implements PhysicsJoint3D {
   public driven = false;
   private readonly _anchorA = new Vec();
   private readonly _anchorB = new Vec();
-  private readonly _ra = new Vec();
-  private readonly _rb = new Vec();
-  private readonly _delta = new Vec();
+  protected readonly _ra = new Vec();
+  protected readonly _rb = new Vec();
+  protected readonly _delta = new Vec();
   private readonly _local = new Vec();
   private readonly _axis = new Vec(1, 0, 0);
   private readonly _u = new Vec();
@@ -126,8 +126,8 @@ export class Joint implements PhysicsJoint3D {
   private readonly _rotation = new Rot();
   private readonly _inverse = new Rot();
   public readonly _rows: Equation[] = [];
-  private _count = 0;
-  private _bilateral = 0;
+  protected _count = 0;
+  protected _bilateral = 0;
   private _linearBilateral = 0;
   private _min = -Infinity;
   private _max = Infinity;
@@ -163,14 +163,16 @@ export class Joint implements PhysicsJoint3D {
     switch (o.type) {
       case 'fixed':
       case 'ball':
+      case 'generic':
+      case 'planar':
+      case 'cylindrical':
+      case 'universal':
         break;
       case 'distance':
         this._distance(o);
         break;
       case 'spring':
-        this._length = scalar(o.length ?? Math.sqrt(dot(this._delta, this._delta)), 0);
-        this._omega = 2 * Math.PI * scalar(o.frequency, 1e-5, 1e6);
-        this._zeta = scalar(o.dampingRatio ?? 1, 0, 1e6);
+        this._spring(o);
         break;
       case 'cone-twist':
       case 'slider':
@@ -187,7 +189,7 @@ export class Joint implements PhysicsJoint3D {
             max: this._max,
           };
         } else {
-          this._motor(o.motorSpeed ?? 0, o.maxForce ?? 0);
+          this._motor(o.motorSpeed, o.maxForce);
         }
 
         break;
@@ -195,6 +197,12 @@ export class Joint implements PhysicsJoint3D {
       default:
         throw new TypeError('Unknown joint type.');
     }
+  }
+
+  private _spring(o: Options<'spring'>): void {
+    this._length = scalar(o.length ?? Math.sqrt(dot(this._delta, this._delta)), 0);
+    this._omega = 2 * Math.PI * scalar(o.frequency, 1e-5, 1e6);
+    this._zeta = scalar(o.dampingRatio ?? 1, 0, 1e6);
   }
 
   private _distance(o: Options<'distance'>): void {
@@ -342,7 +350,7 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 
-  private _motor(speed: number, maxForce: number): void {
+  private _motor(speed = 0, maxForce = 0): void {
     this._drive = undefined;
     this._speed = scalar(speed);
     this._force = scalar(maxForce, 0);
@@ -360,7 +368,7 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 
-  private _anchors(): void {
+  protected _anchors(): void {
     const a = this.a,
       b = this.b;
     this._ra.rotate(this._anchorA, a.rotation).add(a.position);
@@ -375,7 +383,7 @@ export class Joint implements PhysicsJoint3D {
     this._rb.add(b.centerOfMass, -1);
   }
 
-  private _row(axis: V, angular: boolean, target: number): Equation {
+  protected _row(axis: V, angular: boolean, target: number): Equation {
     const i = this._count++;
     const row = (this._rows[i] ??= new Equation());
     row.prepare(this.a, this.b, axis, this._ra, this._rb, angular, target);
@@ -385,7 +393,7 @@ export class Joint implements PhysicsJoint3D {
 
   private _first?: Block;
   private _second?: Block;
-  private _correct = false;
+  protected _correct = false;
 
   public prepare(h: number): void {
     this._prepareRows(h);
@@ -407,7 +415,7 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 
-  private _prepareRows(h: number): void {
+  protected _beginRows(h: number): void {
     // Impulses depend on the step duration. The unwrapped angle remains continuous.
     if (this._previousStep !== h) {
       this.reset();
@@ -418,6 +426,10 @@ export class Joint implements PhysicsJoint3D {
     this._bilateral = 0;
     this._linearBilateral = 0;
     this._anchors();
+  }
+
+  private _prepareRows(h: number): void {
+    this._beginRows(h);
     const k = -0.22 / h;
 
     if (this.type === 'distance' || this.type === 'spring') {
@@ -858,8 +870,10 @@ export class Joint implements PhysicsJoint3D {
     if (this._first) {
       this._first.solve(this.a, this.b, split);
       this._second?.solve(this.a, this.b, split);
-    } else if (this._bilateral) {
-      this._rows[0]!.solveRigid(this.a, this.b, split);
+    } else {
+      for (let i = 0; i < this._bilateral; i++) {
+        this._rows[i]!.solveRigid(this.a, this.b, split);
+      }
     }
   }
 
@@ -893,6 +907,11 @@ export class Joint implements PhysicsJoint3D {
       this._delta.scale(1 - target / length);
     }
 
+    this._projectOffset(h, guard);
+  }
+
+  protected _projectOffset(h: number, guard?: (body: Body, dx: number, dy: number, dz: number) => void): void {
+    const { a, b } = this;
     const length2 = dot(this._delta, this._delta);
 
     if (length2 < 1e-24) {
