@@ -25,6 +25,7 @@ describe('project asset assistance', () => {
     expect(suggestedAssetType('const video = this.loader.get(')).toBe('video');
     expect(suggestedAssetType('this.loader.get(')).toBeNull();
     expect(assetMediaKind('sprites/ship.svg')).toBe('image');
+    expect(assetMediaKind('sprites/ship.jxl')).toBe('image');
     expect(assetMediaKind('sounds/laser.ogg')).toBe('audio');
     expect(assetMediaKind('maps/cave.tmj')).toBe('file');
   });

@@ -48,19 +48,22 @@ describe('ExoPack inspection and safe extraction', () => {
   test('inspects generic stored representations and extracts actual cooked suffixes', async () => {
     const pack = join(work, 'content.exopack');
     const texture = bytes('cooked representation fixture');
+    const jxl = new Uint8Array(await readFile(new URL('../../../test/fixtures/modern-images/color-lossy.jxl', import.meta.url)));
 
     await writeAssetPack(pack, [
       { key: 'textures/player.png', type: 'binary', format: 'ktx2', bytes: texture },
+      { key: 'textures/photo.jxl', type: 'texture', format: 'jxl', bytes: jxl },
       { key: 'app/main.js', type: 'text', bytes: bytes('throw new Error("must never execute")') },
     ]);
     const inspection = await inspectAssetPack(pack);
 
-    expect(inspection.summary.assets).toBe(2);
+    expect(inspection.summary.assets).toBe(3);
     expect(inspection.manifest.entries.find(entry => entry.key === 'textures/player.png')?.format).toBe('ktx2');
-    expect((await verifyAssetPack(pack)).assets).toBe(2);
+    expect((await verifyAssetPack(pack)).assets).toBe(3);
     const extracted = await extractAssetPack(pack, join(work, 'extracted'));
 
-    expect(extracted.files).toEqual(['app/main.js', 'textures/player.ktx2']);
+    expect(extracted.files).toEqual(['app/main.js', 'textures/photo.jxl', 'textures/player.ktx2']);
+    expect(await readFile(join(extracted.directory, 'textures/photo.jxl'))).toEqual(Buffer.from(jxl));
     expect(await readFile(join(extracted.directory, 'textures/player.ktx2'))).toEqual(Buffer.from(texture));
     expect(await missing(join(extracted.directory, 'textures/player.png'))).toBe(true);
   });

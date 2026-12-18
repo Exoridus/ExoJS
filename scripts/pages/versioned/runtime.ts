@@ -5,7 +5,7 @@ import { isResourcePath, SHA256 } from '../../../site/src/lib/version-content.ts
 import { computeContentHash, type SiteBuildFileEntry, type SiteBuildManifest } from '../site-manifest.ts';
 import { digest } from './store.ts';
 
-const standaloneMedia = /\.(?:png|jpe?g|webp|avif|ktx2|ogg|mp3|wav|webm|mp4)$/;
+const standaloneMedia = /\.(?:png|jpe?g|webp|avif|jxl|ktx2|ogg|mp3|wav|webm|mp4)$/;
 const libraryResolver =
   /^export const assetUrl = \(path\) => new URL\(path, (new URL\((?:\/\* @vite-ignore \*\/ )?'\.\.\/media\/', import\.meta\.url\))\)\.href;\r?$/m;
 

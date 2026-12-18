@@ -14,6 +14,7 @@ const MIME: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.jxl': 'image/jxl',
   '.webm': 'video/webm',
   '.mp4': 'video/mp4',
   '.gif': 'image/gif',

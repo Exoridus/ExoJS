@@ -11,6 +11,7 @@
  */
 const CONTENT_TYPES = new Map<string, string>([
   ['.avif', 'image/avif'],
+  ['.jxl', 'image/jxl'],
   ['.bin', 'application/octet-stream'],
   ['.css', 'text/css; charset=utf-8'],
   ['.csv', 'text/csv; charset=utf-8'],

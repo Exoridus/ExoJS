@@ -99,6 +99,7 @@ const alreadyCompressed = new Set([
   'jpeg',
   'webp',
   'avif',
+  'jxl',
   'ktx2',
   'ogg',
   'opus',

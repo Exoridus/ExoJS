@@ -18,7 +18,7 @@ import { compareText } from './assetImports/schemaText.js';
 export const nativeAssetImports: readonly AssetImportFormat[] = [
   {
     id: 'texture',
-    extensions: ['png', 'apng', 'jpg', 'jpeg', 'jpe', 'jfif', 'webp', 'avif', 'avifs', 'gif', 'bmp', 'ico', 'ktx2'],
+    extensions: ['png', 'apng', 'jpg', 'jpeg', 'jpe', 'jfif', 'webp', 'avif', 'avifs', 'jxl', 'gif', 'bmp', 'ico', 'ktx2'],
     runtime: { module: '@codexo/exojs', name: 'TextureAssetType' },
   },
   { id: 'sound', extensions: ['ogg', 'mp3', 'wav', 'm4a', 'aac'], runtime: { module: '@codexo/exojs', name: 'SoundAssetType' } },
