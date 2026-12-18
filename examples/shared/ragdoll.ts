@@ -22,6 +22,8 @@ export const createRagdoll = (
   Socket: typeof ConeTwistJoint3D | typeof SphericalJoint3D = physics.ConeTwistJoint3D,
 ) => {
   const bodies: PhysicsBody3D[] = [];
+  const elbows: RevoluteJoint3D[] = [];
+  const knees: RevoluteJoint3D[] = [];
 
   const part = (x: number, y: number, shape: Shape3D, mass: number) => {
     const body = world.add(
@@ -47,11 +49,10 @@ export const createRagdoll = (
     );
   };
 
-  const hinge = (a: PhysicsBody3D, b: PhysicsBody3D, y: number, min: number, max: number) => {
+  const hinge = (a: PhysicsBody3D, b: PhysicsBody3D, y: number, min: number, max: number) =>
     world.addJoint(
       new physics.RevoluteJoint3D({ a, b, axis: bend, anchorA: v(0, y - a.position.y), anchorB: v(0, y - b.position.y), min, max }),
     );
-  };
 
   const pelvis = part(0, 0.94, box(0.165, 0.095, 0.105), 12);
   const torso = part(0, 1.255, box(0.195, 0.205, 0.115), 23);
@@ -66,13 +67,23 @@ export const createRagdoll = (
     const arm = part(shoulder, 1.25, capsule(0.068, 0.117), 2.6);
     const forearm = part(shoulder, 0.915, capsule(0.06, 0.12), 1.9);
     socket(torso, arm, side * 0.22, 1.395, 1.62, 1.08);
-    hinge(arm, forearm, 1.09, -2.36, 0);
+    elbows.push(hinge(arm, forearm, 1.09, -2.36, 0));
     const hip = side * 0.098;
     const thigh = part(hip, 0.663, capsule(0.09, 0.135), 8);
     const shin = part(hip, 0.222, capsule(0.073, 0.147), 4.5);
     socket(pelvis, thigh, hip, 0.875, 0.94, 0.54);
-    hinge(thigh, shin, 0.44, 0, 2.24);
+    knees.push(hinge(thigh, shin, 0.44, 0, 2.24));
   }
 
-  return { bodies, torso, head };
+  const setFlex = (enabled: boolean) => {
+    for (const elbow of elbows) {
+      elbow.setDrive({ position: -1.45, stiffness: 150, damping: 8, maxForce: enabled ? 24 : 0 });
+    }
+
+    for (const knee of knees) {
+      knee.setDrive({ position: 0.9, stiffness: 280, damping: 18, maxForce: enabled ? 58 : 0 });
+    }
+  };
+
+  return { bodies, torso, head, elbows, knees, setFlex };
 };

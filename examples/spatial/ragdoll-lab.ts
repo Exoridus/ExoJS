@@ -17,7 +17,8 @@ import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase
 
 class RagdollScene extends SpatialShowcaseScene {
   protected override readonly heading = 'Ragdoll Lab';
-  protected override readonly subtitle = 'Release the pair or strike a limb. Inspect the shoulders, hips, spine and neck in Limits.';
+  protected override readonly subtitle =
+    'Flex drives the orange elbows and knees. Compare the passive teal mannequin and inspect joint limits.';
   protected override readonly instructions = 'Click to strike  ·  Right-drag orbit  ·  Scroll zoom';
   private readonly physics = new PhysicsWorld3D({ iterations: 24 });
   private readonly dolls: Array<ReturnType<typeof createRagdoll>> = [];
@@ -31,6 +32,7 @@ class RagdollScene extends SpatialShowcaseScene {
   private readonly teams = [0x17dac4, 0xff7849].map(color => this.material(new LitMaterial3D({ color, specular: 0.7, emissive: 0.16 })));
   private debug!: PhysicsDebug3D;
   private live = false;
+  private flex = false;
 
   protected override buildWorld(): void {
     this.distance = 4.35;
@@ -83,6 +85,11 @@ class RagdollScene extends SpatialShowcaseScene {
       }
     });
     this.reset();
+    this.command('Flex', 414, () => {
+      this.live = true;
+      this.flex = !this.flex;
+      this.dolls[1]!.setFlex(this.flex);
+    });
     this.command('Release', 518, () => {
       if (!this.live) {
         this.live = true;
@@ -113,6 +120,7 @@ class RagdollScene extends SpatialShowcaseScene {
 
   private reset(): void {
     this.live = false;
+    this.flex = false;
 
     for (const binding of this.bindings) {
       binding.destroy();
@@ -201,8 +209,8 @@ class RagdollScene extends SpatialShowcaseScene {
     }
 
     this.status.text = this.debug.drawCones
-      ? 'Cyan  /  swing cone     Amber  /  twist range     White  /  current axes'
-      : `${this.live ? 'Simulating' : 'Standing'}  ·  24 bodies  ·  14 cone-twist joints  ·  8 hinges`;
+      ? 'Cyan swing    /    Amber twist    /    White axes'
+      : `${this.live ? 'Simulating' : 'Standing'}  /  24 bodies  /  ${this.flex ? '4 driven hinges' : 'passive'}`;
   }
 
   public override destroy(): void {

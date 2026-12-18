@@ -106,6 +106,7 @@
       "@examples/vfx-scene": ["./examples/shared/vfx-scene.ts"],
       "@examples/spatial-showcase": ["./examples/shared/spatial-showcase.ts"],
       "@examples/ragdoll": ["./examples/shared/ragdoll.ts"],
+      "@examples/transfer": ["./examples/shared/transfer.ts"],
       "@examples/wayfarer-animation": ["./examples/shared/wayfarer-animation.ts"],
       "@examples/advanced-lighting": ["./examples/shared/advanced-lighting.ts"],
       "@examples/radiance-showcase": ["./examples/shared/radiance-showcase.ts"],

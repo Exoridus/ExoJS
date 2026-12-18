@@ -179,3 +179,31 @@ it('recovers a head rotated about its center without converting neck displacemen
 
   world.destroy();
 });
+
+it('drives both elbows and knees in free flight and releases every hinge', () => {
+  const world = new PhysicsWorld3D({ gravity: { x: 0, y: 0, z: 0 } });
+  const doll = createRagdoll(world, 0);
+  doll.setFlex(true);
+
+  for (let i = 0; i < 120; i++) {
+    world.step(1 / 60);
+  }
+
+  for (const hinge of [...doll.elbows, ...doll.knees]) {
+    const a = hinge.a.rotation,
+      b = hinge.b.rotation;
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)));
+    expect(angle).toBeCloseTo(doll.elbows.includes(hinge) ? 1.45 : 0.9, 2);
+  }
+
+  doll.setFlex(false);
+  const arm = doll.elbows[0]!.b;
+  arm.applyAngularImpulse({ x: 0.2, y: 0, z: 0 });
+
+  for (let i = 0; i < 30; i++) {
+    world.step(1 / 60);
+  }
+
+  expect(Number.isFinite(arm.rotation.w)).toBe(true);
+  world.destroy();
+});

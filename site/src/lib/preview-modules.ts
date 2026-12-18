@@ -5,6 +5,7 @@ export const isEditableSharedFile = (path: string | null): boolean =>
   path === 'shared/vfx-scene.ts' ||
   path === 'shared/spatial-showcase.ts' ||
   path === 'shared/ragdoll.ts' ||
+  path === 'shared/transfer.ts' ||
   path === 'shared/wayfarer-animation.ts' ||
   path === 'shared/advanced-lighting.ts' ||
   path === 'shared/radiance-showcase.ts';
