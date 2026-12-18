@@ -667,6 +667,18 @@ describe('ContactSolver internals', () => {
     expect(Math.abs(box.linearVelocityY)).toBeLessThanOrEqual(1);
   });
 
+  it('restores the contact frame when opposite substep rotations cancel exactly', () => {
+    const body = new PhysicsBody({ colliders: [{ shape: new BoxShape(16, 8) }] });
+    body.angularVelocity = 12;
+    body._integratePosition(1 / 240);
+    expect(body._deltaSin).toBeCloseTo(Math.sin(0.05), 12);
+    body.angularVelocity = -12;
+    body._integratePosition(1 / 240);
+    expect(body._deltaAngle).toBe(0);
+    expect(body._deltaCos).toBe(1);
+    expect(body._deltaSin).toBe(0);
+  });
+
   it('prepare() skips a contact whose manifold reports zero points', () => {
     // ContactGraph only ever pushes a record into solidContacts when the narrow
     // phase reports `touching` (which requires pointCount ≥ 1), so this path is not

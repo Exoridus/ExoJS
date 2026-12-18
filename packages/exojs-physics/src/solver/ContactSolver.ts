@@ -288,7 +288,6 @@ export class ContactSolver {
       const bodyA = constraint.bodyA;
       const bodyB = constraint.bodyB;
 
-      this._updateArms(constraint);
       constraint.rollingImpulse = 0;
 
       for (let i = 0; i < constraint.pointCount; i++) {
@@ -335,8 +334,6 @@ export class ContactSolver {
       const nx = constraint.nx;
       const ny = constraint.ny;
 
-      this._updateArms(constraint);
-
       for (let i = 0; i < constraint.pointCount; i++) {
         const relativeVelocity = n(constraint.relativeVelocity, i);
 
@@ -371,8 +368,6 @@ export class ContactSolver {
       const constraint = this._at(ci);
       const record = constraint.record;
       const points: SolvedContactPoint[] = [];
-
-      this._updateArms(constraint);
 
       for (let i = 0; i < constraint.pointCount; i++) {
         const point = i === 0 ? record.manifold.points[0] : record.manifold.points[1];
@@ -450,7 +445,11 @@ export class ContactSolver {
   }
 
   private _solveVelocityContact(constraint: ContactConstraint, useBias: boolean): void {
-    this._updateArms(constraint);
+    // Prepare initializes the arms. Only the drift immediately before
+    // relaxation changes the pose, including on the last substep.
+    if (!useBias) {
+      this._updateArms(constraint);
+    }
 
     // Recompute the per-point push-out target from the live separation (folds the
     // position constraint into the velocity solve as a soft bias). With useBias

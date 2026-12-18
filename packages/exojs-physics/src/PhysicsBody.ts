@@ -475,6 +475,9 @@ export class PhysicsBody {
     if (this._deltaAngle !== 0) {
       this._deltaCos = Math.cos(this._deltaAngle);
       this._deltaSin = Math.sin(this._deltaAngle);
+    } else {
+      this._deltaCos = 1;
+      this._deltaSin = 0;
     }
   }
 
