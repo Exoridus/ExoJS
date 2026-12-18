@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createHeightfield3D, createTriangleMesh3D, PhysicsBody3D, PhysicsWorld3D, SphericalJoint3D } from '../../src/3d';
 import { Body } from '../../src/3d/Body';
 import { HybridCcd, type HybridWorldHost } from '../../src/3d/HybridCcd';
+import { certifiedBoxPrefix, createLocalSweepScratch } from '../../src/3d/HybridCcdBounds';
 import { SweptGroupPartition } from '../../src/3d/HybridCcdGroups';
 import { Vec } from '../../src/3d/math';
 import { FrozenBodyMotion } from '../../src/3d/Rotation';
@@ -52,6 +53,59 @@ describe('extended adversarial safety coverage (IV finalization)', () => {
     expect(striker.position.x).toBeLessThan(middle.position.x);
     expect(middle.position.x).toBeLessThan(end.position.x);
     expect(diag.heldStalls).toBe(0);
+  });
+
+  it('bounds a transient corner crossing even when both endpoint projections separate', () => {
+    const spin = Math.PI / (2 * dt);
+    const a = new Body({ shape: box(), angularVelocity: v(0, 0, spin) });
+    const b = new Body({ shape: box(), position: v(1.2) });
+    b.turn.set(0, 0, -spin);
+    const n = new Vec(1);
+    const scratch = createLocalSweepScratch();
+    const acceleration = (a.reach + b.reach) * spin ** 2;
+    const safe = certifiedBoxPrefix(a, b, n, 1.2, acceleration, 1.2, b.reach, dt, scratch);
+    const firstTouch = (Math.PI / 4 - Math.acos(1.2 / Math.SQRT2)) / spin;
+
+    expect(safe).toBeGreaterThan(0);
+    expect(safe).toBeLessThanOrEqual(firstTouch);
+    expect(certifiedBoxPrefix(a, b, n, 1, acceleration, 1, b.reach, dt, scratch)).toBe(0);
+  });
+
+  it('certifies shallow rotating box approaches on a two-triangle floor without stalling the world', () => {
+    const w = new PhysicsWorld3D({ gravity: v(0, -9.81), substeps: 4 });
+    const mesh = createTriangleMesh3D({
+      vertices: [-12, 0, -12, 12, 0, -12, 12, 0, 12, -12, 0, 12],
+      indices: [0, 2, 1, 0, 3, 2],
+    });
+    w.add(new PhysicsBody3D({ type: 'static', shape: mesh }));
+    const cubes = Array.from({ length: 12 }, (_, i) => {
+      const angle = (i * Math.PI * 2) / 12;
+      const x = Math.cos(angle);
+      const z = Math.sin(angle);
+
+      return w.add(
+        new PhysicsBody3D({
+          shape: box(0.25, 0.25, 0.25),
+          position: v(x * 3, 1.5 + (i % 3) * 0.8, z * 3),
+          linearVelocity: v(-x * 4, -8, -z * 4),
+          restitution: 0.3,
+        }),
+      );
+    });
+    let bottom = Infinity;
+
+    for (let frame = 0; frame < 180; frame++) {
+      w.step(dt);
+
+      for (const cube of cubes) {
+        bottom = Math.min(bottom, cube.bounds.min.y);
+      }
+    }
+
+    expect(bottom).toBeGreaterThan(-0.017354);
+    expect(internals(w)._hybridCcd.diagnostics.heldStalls).toBe(0);
+    expect(w.activeCount).toBe(0);
+    w.destroy();
   });
 
   it('handles grazing high-speed traversal across flat mesh seams without ghost snags or missed impact', () => {

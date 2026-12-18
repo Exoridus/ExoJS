@@ -12,12 +12,12 @@ import {
   ToiStatus,
 } from './ConservativeAdvancement';
 import { computeConvexDistance } from './ConvexDistance';
-import { DistanceStatus } from './ConvexSupport';
-import { createSupportShapeDesc, fillSupportFromHull, fillSupportTriangle, type SupportShapeDesc } from './ConvexSupport';
+import { createSupportShapeDesc, DistanceStatus, fillSupportFromHull, fillSupportTriangle, type SupportShapeDesc } from './ConvexSupport';
 import { type Aabb3D, overlaps } from './geometry';
 import {
   advanceStaticSphere,
   applyGuardedDisplacement,
+  certifiedBoxPrefix,
   createHybridDiagnostics,
   createLocalSweepScratch,
   createStaticSphereScratch,
@@ -754,7 +754,7 @@ export class HybridCcd {
     if (status === ToiStatus.uncertain || status === ToiStatus.maxIterations) {
       this.diagnostics.unresolvedFallbacks++;
 
-      return Math.min(safeLimit, ca.safeLowerBound);
+      return this._refineBoxPrefix(entryA, entryB, triIdx, tLimit, safeLimit, scale);
     }
 
     if (status === ToiStatus.initialOverlap) {
@@ -775,6 +775,57 @@ export class HybridCcd {
     return status === ToiStatus.proximity
       ? this._verifyProximityContact(host, a, b, x, y, entryA, entryB, motionA, motionB, triIdx, tLimit, safeLimit, scale)
       : 0;
+  }
+
+  private _refineBoxPrefix(
+    entryA: SweptBodyEntry | null,
+    entryB: SweptBodyEntry | null,
+    triIdx: number,
+    limit: number,
+    safeLimit: number,
+    scale: number,
+  ): number {
+    const fallback = Math.min(safeLimit, this._ca.safeLowerBound);
+    const first = entryA ?? entryB;
+    const second = entryA && entryB;
+
+    if (!first || (!second && triIdx < 0) || limit <= fallback) {
+      return fallback;
+    }
+
+    const x = first.body;
+    const y = second?.body;
+
+    // Only constant physical spin composed with constant split turn has
+    // the acceleration bound used below. Each box must rotate about its center.
+    if (!x.box || x.compound || x.inertiaClass !== 'isotropic' || (y && (!y.box || y.compound || y.inertiaClass !== 'isotropic'))) {
+      return fallback;
+    }
+
+    const n = this._surfaceOffset;
+    let distance: number;
+
+    if (y) {
+      n.set(this._ca.normalWorldX, this._ca.normalWorldY, this._ca.normalWorldZ).normalize();
+      distance = dot(n, this._tmpPosA.sub(y.centerOfMass, x.centerOfMass));
+    } else {
+      // The scan vertices are relative to the moving center. Use all
+      // three projections even when the computed normal is slightly tilted.
+      const { a, b, c } = this._scan;
+      n.cross(this._tmpPosA.sub(b, a), this._tmpPosB.sub(c, a)).normalize();
+
+      if (dot(n, a) < 0) {
+        n.scale(-1);
+      }
+
+      distance = Math.min(dot(n, a), dot(n, b), dot(n, c));
+    }
+
+    const acceleration =
+      first.frozen.maxAngularSpeed ** 2 * x.reach + (second ? second.frozen.maxAngularSpeed ** 2 * second.body.reach : 0);
+    const prefix = certifiedBoxPrefix(x, y, n, distance, acceleration, scale, this._shapeB.outerRadius, limit, this._localScratch);
+
+    return prefix === limit ? safeLimit : Math.max(fallback, prefix);
   }
 
   private _handleExactHit(a: Body, b: Body, x: Body | Child, y: Body | Child, triIdx: number, safeLimit: number): number {
@@ -914,7 +965,7 @@ export class HybridCcd {
 
     if (!this._confirmedAt(host, a, b, x, y, entryA, entryB, hi)) {
       // Separation at hi says nothing about the open interval.
-      return Math.min(safeLimit, lo);
+      return this._refineBoxPrefix(entryA, entryB, triIdx, tLimit, safeLimit, scale);
     }
 
     // Tighten only the verified upper endpoint. A missed probe never

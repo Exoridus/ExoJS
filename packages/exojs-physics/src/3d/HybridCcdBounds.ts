@@ -492,6 +492,63 @@ export const createLocalSweepScratch = (): LocalSweepScratch => {
   return { min, max, bounds: { min, max }, otherMin, otherMax, otherBounds: { min: otherMin, max: otherMax }, hits: [] };
 };
 
+/** Lower bound on collision-free time for centered boxes under constant physical and split spins. */
+export const certifiedBoxPrefix = (
+  x: Body,
+  y: Body | undefined,
+  n: Vec,
+  distance: number,
+  acceleration: number,
+  scale: number,
+  otherRadius: number,
+  limit: number,
+  scratch: LocalSweepScratch,
+): number => {
+  const vx = scratch.min.copy(x.linearVelocity).add(x.push);
+  const vy = y ? scratch.max.copy(y.linearVelocity).add(y.push) : zero;
+  const closing = dot(n, vx) - dot(n, vy);
+  const travel = limit * (len3(vx.x, vx.y, vx.z) + len3(vy.x, vy.y, vy.z));
+  const margin =
+    256 * Number.EPSILON * (Math.max(scale, travel) + x.reach + otherRadius + limit * Math.abs(closing) + acceleration * limit * limit);
+  const gap = distance - margin;
+
+  if (!(gap > x.project(n) + (y ? y.project(n) : 0))) {
+    return 0;
+  }
+
+  const j = scratch.otherMin.copy(x.angularVelocity).add(x.turn);
+  j.cross(n, j);
+  const k = scratch.otherMax;
+
+  if (y) {
+    k.copy(y.angularVelocity).add(y.turn);
+    k.cross(n, k);
+  }
+
+  // Each vertex projects to (n + t n x spin) dot r up to R (|w| + |turn|)^2 t^2 / 2.
+  // Support is convex in t, so positive lower gaps at both ends certify
+  // every intermediate pose. A failed bound never establishes an impact.
+  let lo = 0;
+  let hi = limit;
+
+  for (let i = 0; i < 48; i++) {
+    const t = i === 0 ? limit : (lo + hi) * 0.5;
+    const radius = x.project(scratch.min.copy(n).add(j, t)) + (y ? y.project(scratch.max.copy(n).add(k, t)) : 0);
+
+    if (gap > radius + t * (closing + 0.5 * acceleration * t)) {
+      if (t === limit) {
+        return limit;
+      }
+
+      lo = t;
+    } else {
+      hi = t;
+    }
+  }
+
+  return lo;
+};
+
 const pairTravelLimit = (intrinsicLimit: number, minT: number, otherThickness: number): number =>
   Math.min(intrinsicLimit, otherThickness < 0.12 ? Math.min(0.015, 0.08 * minT) : Infinity, 0.12 * otherThickness);
 
