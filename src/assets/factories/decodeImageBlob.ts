@@ -20,6 +20,19 @@ export const encodedImageBlob = (bytes: ArrayBuffer, mimeType?: string): Blob =>
   return new Blob([bytes], { type: mimeType ?? actual });
 };
 
+const validateDecodedImage = (image: ImageBitmap | HTMLImageElement, mimeType: string): ImageBitmap | HTMLImageElement => {
+  if (mimeType === 'image/jxl' && (image.width === 0 || image.height === 0)) {
+    // Some native decoders accept an incomplete codestream and return an empty surface.
+    if ('close' in image) {
+      image.close();
+    }
+
+    throw new Error('The native JPEG XL decoder returned an empty image.');
+  }
+
+  return image;
+};
+
 /**
  * Decodes an image blob, preferring `createImageBitmap` for its zero-copy
  * GPU-upload path and falling back to an `<img>` element where the environment
@@ -38,7 +51,7 @@ export const decodeImageBlob = async (
   try {
     if (typeof createImageBitmap === 'function') {
       try {
-        return await createImageBitmap(blob, mode === 'color' ? colorDecodeOptions : dataDecodeOptions);
+        return validateDecodedImage(await createImageBitmap(blob, mode === 'color' ? colorDecodeOptions : dataDecodeOptions), blob.type);
       } catch (error) {
         if (blob.type !== 'image/jxl' || mode === 'data' || typeof Image !== 'function') {
           throw error;
@@ -52,7 +65,7 @@ export const decodeImageBlob = async (
       );
     }
 
-    return await decodeImageElement(blob, objectUrls);
+    return validateDecodedImage(await decodeImageElement(blob, objectUrls), blob.type);
   } catch (error) {
     if (blob.type === 'image/jxl') {
       throw new AssetDecodeError({

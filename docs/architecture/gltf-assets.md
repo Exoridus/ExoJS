@@ -120,7 +120,9 @@ Skinning and morphing use the native GPU deformation path, with morph deltas app
 
 ## Images, color and sampling
 
-Core PNG/JPEG, `EXT_texture_webp` and `KHR_texture_basisu` images may use external URIs, base64 data URIs or GLB buffer views. Selected images pass a bounded header preflight before browser decode or Basis transcoding. It verifies the actual format, declared MIME type, dimensions and aggregate RGBA-plus-mip expansion. WebP material textures are static. The Loader uses the core PNG/JPEG source when an optional alternate decoder is unavailable. Invalid selected payloads fail with the image path. Required extensions fail if their decoder is unavailable.
+Core PNG/JPEG, `EXT_texture_webp`, `KHR_texture_basisu` and ecosystem `EXT_texture_avif` images may use external URIs, base64 data URIs or GLB buffer views. Selected images pass a bounded header preflight before browser decode or Basis transcoding. It verifies the actual format, declared MIME type, dimensions and aggregate RGBA-plus-mip expansion. WebP and AVIF material textures are static. The Loader uses the core PNG/JPEG source when an optional alternate decoder is unavailable. Invalid selected payloads fail with the image path. Required extensions fail if their decoder is unavailable.
+
+`EXT_texture_avif` follows glTF Transform's [texture source contract](https://github.com/donmccurdy/glTF-Transform/blob/b5fa6008ea213cd6acbdbce478920a7a80f3249a/packages/extensions/src/ext-texture-avif/texture-avif.ts). This is an ecosystem extension. Use core PNG/JPEG fallbacks when interoperability with other glTF loaders matters. JPEG XL is a standalone ExoJS texture format and remains outside the glTF importer.
 
 Basis KTX2 uses the existing native worker and the Loader's compressed-format profile, with RGBA fallback when no target is suitable. The importer validates the Basis profile, dimensions, straight alpha and the DFD's material-role color space. Basis textures use the authored mip chain, including partial chains. The renderer samples only the uploaded levels. Export the full chain for textures used with mipmapped samplers.
 
@@ -145,6 +147,8 @@ const environment = await scope.load({ type: modelType, source: 'models/environm
 ```
 
 The importer validates and budgets each decoded buffer view before the decoder runs, then uses the ordinary accessor and native geometry paths. It skips fallback-only buffers when the decoder is configured. Without a decoder, an optional extension uses the authored uncompressed views. Required meshopt fails before buffer acquisition. Applications own any decoder workers they configure. Cancellation abandons an in-flight result as soon as the decoder returns.
+
+The same decoder option enables experimental `KHR_meshopt_compression` against Khronos [release candidate revision 3e9dfff9](https://github.com/KhronosGroup/glTF/blob/3e9dfff91d52cd79fa0169e8453b7fdaca663fd8/extensions/2.0/Khronos/KHR_meshopt_compression/README.md). KHR accepts both attribute stream versions and the COLOR filter. Use a decoder that supports those features, such as meshoptimizer 1.1.1. EXT accepts version 0 attribute streams and its original filter set.
 
 ## Validation and admission limits
 
@@ -183,13 +187,13 @@ These downloads use the existing `BinaryAssetType` with its optional `maxBytes`.
 | glTF 2.0 JSON and GLB 2                 | Supported, including external, data-URI and embedded resources. Unknown GLB chunks are ignored after structural validation.                                                      |
 | Triangle lists, strips and fans         | Supported through native triangle geometry. Points and lines are rejected.                                                                                                       |
 | Metallic-roughness materials            | All five core texture roles, factors, alpha modes, alpha cutoff and double-sided state are supported.                                                                            |
-| Required extensions                     | Unlit, texture transform, mesh quantization, Basis KTX2, static WebP and EXT meshopt are recognized. Image and mesh compression depend on available decoders.                    |
+| Required extensions                     | Unlit, texture transform, mesh quantization, Basis KTX2, static WebP, EXT meshopt, ecosystem AVIF and experimental KHR meshopt are recognized. Decoder availability is checked.  |
 | Optional unknown extensions             | A diagnostic records that the core fallback is used. A valid core fallback must still exist.                                                                                     |
 | Skinning                                | Four or eight influences, independent poses, shared inverse binds and joint attachments. Higher influence sets are rejected.                                                     |
 | Morphs                                  | Position, normal and tangent deltas. Unsupported UV, color or custom target semantics are rejected.                                                                              |
 | Animation                               | Translation, rotation, scale and morph weights; STEP, LINEAR and CUBICSPLINE. Channels without a target node are reported and ignored.                                           |
 | Cameras                                 | Validated projection and node-reference metadata is retained. The model does not instantiate or select an application camera; referenced cameras produce an explicit diagnostic. |
-| Compression and alternate image formats | Basis KTX2, static WebP and opt-in EXT meshopt are supported. Required Draco, KHR meshopt and AVIF fail. Optional unsupported extensions can use authored core fallbacks.        |
+| Compression and alternate image formats | Basis KTX2, static WebP, ecosystem AVIF and opt-in EXT/KHR meshopt. Required Draco and unrecognized extensions fail. Optional unsupported extensions can use authored core data. |
 | Additional material extensions          | Clearcoat, transmission, volume, sheen and other unsupported required material extensions fail. Optional use retains only the core fallback.                                     |
 
 Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createSpatialAnimationController`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.

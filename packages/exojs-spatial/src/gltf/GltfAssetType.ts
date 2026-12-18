@@ -175,7 +175,7 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
       binarySourceCodec.decode(stored, { ...context, maxBytes: GLTF_LIMITS.bufferBytes + GLTF_LIMITS.sourceBytes }),
   };
 
-  /** Supply a decoder to import EXT_meshopt_compression geometry and animation data. */
+  /** Supply a decoder for EXT_meshopt_compression and experimental KHR_meshopt_compression buffer views. */
   public constructor(private readonly _meshopt: GltfMeshoptDecoder | null = null) {
     super();
   }

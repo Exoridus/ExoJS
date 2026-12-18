@@ -60,10 +60,16 @@ export const qualifyGltfTextureLifetime = async (backend: WebGl2Backend | WebGpu
         source: {
           json: {
             ...documentSource,
-            images: [{ uri }],
-            textures: [extension === undefined ? { source: 0 } : { extensions: { [extension]: { source: 0 } } }],
+            images: label === 'avif' ? [{ uri: png }, { uri }] : [{ uri }],
+            textures: [
+              extension === undefined
+                ? { source: 0 }
+                : label === 'avif'
+                  ? { source: 0, extensions: { [extension]: { source: 1 } } }
+                  : { extensions: { [extension]: { source: 0 } } },
+            ],
             extensionsUsed: ['KHR_materials_unlit', ...(extension === undefined ? [] : [extension])],
-            extensionsRequired: extension === undefined ? [] : [extension],
+            extensionsRequired: extension === undefined || label === 'avif' ? [] : [extension],
           },
           buffers: [buffer],
         },
@@ -123,7 +129,17 @@ export const qualifyGltfTextureLifetime = async (backend: WebGl2Backend | WebGpu
       expect(backend.stats.gpuMemoryBytes).toBeLessThan(residentBytes);
       idleBytes ??= backend.stats.gpuMemoryBytes;
       expect(backend.stats.gpuMemoryBytes).toBe(idleBytes);
-      console.info(JSON.stringify({ kind, label, importMs, sample, residentBytes, releasedBytes: backend.stats.gpuMemoryBytes }));
+      console.info(
+        JSON.stringify({
+          kind,
+          label,
+          image: model.textureDefinitions[0]?.sourceMimeType ?? 'core',
+          importMs,
+          sample,
+          residentBytes,
+          releasedBytes: backend.stats.gpuMemoryBytes,
+        }),
+      );
     }
   } finally {
     loader.destroy();

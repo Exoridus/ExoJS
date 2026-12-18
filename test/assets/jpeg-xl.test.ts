@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ImageAssetType, Loader, TextureAssetType } from '@codexo/exojs';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { probeAssetImageFormats } from '#assets/assetVariantCapabilities';
 import { determineMimeType } from '#assets/utils';
 
 const fixture = (name: string): ArrayBuffer =>
@@ -16,6 +17,14 @@ class Bitmap {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+test('the startup variant probe does not depend on image element events', async () => {
+  vi.stubGlobal('createImageBitmap', undefined);
+  const image = vi.fn();
+  vi.stubGlobal('Image', image);
+  expect(await probeAssetImageFormats()).toEqual(['png', 'jpg', 'jpeg', 'gif']);
+  expect(image).not.toHaveBeenCalled();
+});
 
 test.each(['color-lossy.jxl', 'alpha-lossless.jxl'])('sniffs and releases native %s through image and texture assets', async name => {
   const source = fixture(name);
@@ -37,6 +46,23 @@ test.each(['color-lossy.jxl', 'alpha-lossless.jxl'])('sniffs and releases native
     expect(texture.width).toBe(0);
     expect(first.close).toHaveBeenCalledOnce();
     expect(second.close).toHaveBeenCalledOnce();
+  } finally {
+    loader.destroy();
+  }
+});
+
+test('rejects and closes an empty surface returned by the native JPEG XL decoder', async () => {
+  const loader = new Loader();
+  const image = { width: 0, height: 0, close: vi.fn() };
+  vi.stubGlobal('Image', undefined);
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => image),
+  );
+
+  try {
+    await expect(loader.load({ type: TextureAssetType, source: fixture('color-lossy.jxl') })).rejects.toThrow('JPEG XL decoding failed');
+    expect(image.close).toHaveBeenCalledOnce();
   } finally {
     loader.destroy();
   }
