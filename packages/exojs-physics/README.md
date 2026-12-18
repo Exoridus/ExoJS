@@ -65,6 +65,14 @@ An inferred body keeps its selected world across inactivity. Removing the world 
 
 Active component bodies support joints. Removing a body or disabling its component unregisters its joints. Register the joints again after both endpoints return.
 
+## Contact materials
+
+Use `collider.setMaterial({ friction, staticFriction, restitution, rollingResistance, surfaceVelocity })` in 2D. Supply any subset or specify values at construction. Values are copied. The next collision pass wakes touching bodies after an edit and drops cached impulses. Surface velocity uses world pixels per second and only its tangential projection affects slip. Rolling resistance is a length in pixels. Its product with normal load caps the resisting torque on relative spin.
+
+Sticking accepts an unconstrained tangent impulse up to `staticFriction` times the normal impulse. Outside that bound the sliding cap uses `friction`. Set `staticFriction: null` to follow sliding friction. Coefficients and rolling lengths are nonnegative up to 10000, restitution is at most 1, and surface speed components have magnitude at most 10^12. Static friction must cover sliding friction.
+
+The default mix uses geometric mean for both friction coefficients and maximum for restitution and rolling resistance. Set `frictionCombine`, `restitutionCombine` or `rollingCombine` to override. Explicit rules take precedence in ascending order `geometricMean`, `average`, `min`, `max`. The discrete contact modifier runs last. Changing its friction replaces both friction coefficients. Bullet sweeps use the impacting pair's mixed restitution. Contact callbacks and friction use the discrete manifold.
+
 ## Planar queries
 
 `queryPoint`, `queryAabb`, `overlapShape`, `rayCast` and `rayCastAll` include sensors unless the filter sets `includeSensors: false`. Use `shapeCast` or `shapeCastAll` for translation at fixed orientation against the current poses. Shape casts ignore sensors by default and top-level `includeSensors` takes precedence over the filter. Cast hits own their normals and borrow collider and body references. Shape casts report a chain at most once. Earlier hits come first, with ties resolved by deepest starting overlap and then collider ID. Recursive `forEachAabbHit` calls throw. Other query methods can run in its callback.

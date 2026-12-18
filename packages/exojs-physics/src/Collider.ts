@@ -1,6 +1,7 @@
 import type { AabbLike, PointLike, SceneNode } from '@codexo/exojs';
 
 import { createAabb } from './Aabb';
+import { ContactMaterial, type MaterialOptions } from './ContactMaterial';
 import type { Transform } from './math';
 import { applyRotation, applyTransform, composeTransforms, createTransform } from './math';
 import type { PhysicsBody } from './PhysicsBody';
@@ -40,15 +41,13 @@ let aabbRevision = 0;
 export const currentAabbRevision = (): number => aabbRevision;
 
 /** Construction options for a collider. */
-export interface ColliderOptions {
+export interface ColliderOptions extends MaterialOptions {
   /** The collision geometry. */
   shape: AnyShape;
   /** Density (mass per px²) for the owning body's mass; ignored for static/kinematic. Default `1`. */
   density?: number;
-  /** Coulomb friction coefficient (used by the solver once dynamics ship). Default `0.2`. */
-  friction?: number;
-  /** Restitution / bounciness in `[0, 1]` (used by the solver once dynamics ship). Default `0`. */
-  restitution?: number;
+  /** Additional world-space surface motion, in pixels per second. Only tangential slip is affected. */
+  surfaceVelocity?: Readonly<PointLike>;
   /** When `true`, generates overlap events but no contact response. Default `false`. */
   isSensor?: boolean;
   /** Category/mask/group filter; partials merge over the defaults. */
@@ -108,8 +107,39 @@ export class Collider {
   public readonly localRotation: number;
 
   public density: number;
-  public friction: number;
-  public restitution: number;
+  private _properties: ContactMaterial;
+
+  /** @internal */
+  public get _material(): ContactMaterial {
+    return this._properties;
+  }
+
+  public get friction(): number {
+    return this._properties.friction;
+  }
+
+  public set friction(value: number) {
+    this.setMaterial({ friction: value });
+  }
+
+  public get restitution(): number {
+    return this._properties.restitution;
+  }
+
+  public set restitution(value: number) {
+    this.setMaterial({ restitution: value });
+  }
+
+  /** Copy material changes. Touching pairs restart without cached loads on the next collision pass. */
+  public setMaterial(options: MaterialOptions & Pick<ColliderOptions, 'surfaceVelocity'>): void {
+    if (this.destroyed) {
+      throw new Error('Collider is destroyed.');
+    }
+
+    this._properties = new ContactMaterial(options, 0.2, this._properties);
+    this._body?.wake();
+  }
+
   public isSensor: boolean;
   public readonly filter: CollisionFilter;
 
@@ -162,8 +192,7 @@ export class Collider {
     this.offsetY = options.offset?.y ?? 0;
     this.localRotation = options.rotation ?? 0;
     this.density = density;
-    this.friction = options.friction ?? 0.2;
-    this.restitution = options.restitution ?? 0;
+    this._properties = new ContactMaterial(options, 0.2);
     this.isSensor = options.isSensor ?? false;
     this.filter = resolveFilter(options.filter);
     this._localTransform = createTransform(this.offsetX, this.offsetY, this.localRotation);

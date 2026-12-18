@@ -1684,7 +1684,7 @@ export class PhysicsWorld implements BodyOwner {
           best.t = hit.t;
           best.normalX = hit.normalX;
           best.normalY = hit.normalY;
-          this._ccdRestitution = Math.max(collider.restitution, target.restitution);
+          this._ccdRestitution = collider._material.bounce(target._material);
           blocked = target;
         }
       }

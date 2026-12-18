@@ -7,6 +7,7 @@ export { PhysicsBinding, type PhysicsBindingOptions } from './binding/PhysicsBin
 export { CharacterMovementComponent, type CharacterMovementOptions } from './CharacterMovementComponent';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
+export type { MaterialCombine, MaterialOptions } from './ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
