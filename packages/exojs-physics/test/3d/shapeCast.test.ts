@@ -1,6 +1,7 @@
 import { createConvexHull3D, createHeightfield3D, createTriangleMesh3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
+import { Body } from '../../src/3d/Body';
 import { computeConvexDistance } from '../../src/3d/ConvexDistance';
 import { convexMetadata } from '../../src/3d/ConvexHull3D';
 import {
@@ -13,6 +14,9 @@ import {
   fillSupportSphere,
   type SupportShapeDesc,
 } from '../../src/3d/ConvexSupport';
+import { separatedDuringTranslation } from '../../src/3d/HybridCcdBounds';
+import { Vec } from '../../src/3d/math';
+import { ShapeCast } from '../../src/3d/ShapeCast';
 import { box, capsule, sphere, turnZ, v } from './fixtures';
 
 interface Vec3 {
@@ -138,6 +142,41 @@ const oracleLinearToi = (
 };
 
 describe('Production local-space ShapeCast qualification', () => {
+  it('only skips full casts when the current primitive supports exclude the entire translation', () => {
+    const rng = makeRng(2439);
+    const cast = new ShapeCast();
+    const n = new Vec();
+    const shapes = [sphere(), capsule(), box(0.08, 0.8, 0.2)];
+    let skips = 0;
+
+    for (let i = 0; i < 600; i++) {
+      const base = i % 2 ? 1e6 : 0;
+      const a = new Body({ shape: shapes[i % 3]!, position: v(base), rotation: randQuat(rng) });
+      const b = new Body({
+        shape: shapes[Math.floor(i / 3) % 3]!,
+        position: v(base + rng() * 1.5, rng() - 0.5, rng() - 0.5),
+        rotation: randQuat(rng),
+      });
+      const d = new Vec(rng() - 0.5, rng() - 0.5, rng() - 0.5);
+
+      if (separatedDuringTranslation(a, b, n, d)) {
+        skips++;
+        cast.begin(a, d);
+        cast.test(a, b, b, true);
+        expect(cast.take()).toBeNull();
+      }
+    }
+
+    expect(skips).toBeGreaterThan(50);
+    const a = new Body({ shape: sphere() });
+    const b = new Body({ shape: sphere(), position: v(1) });
+    expect(separatedDuringTranslation(a, b, n, new Vec(-0.001))).toBe(false);
+    expect(separatedDuringTranslation(a, b, n, new Vec(0.001))).toBe(false);
+    b.teleport(v(1.0001));
+    expect(separatedDuringTranslation(a, b, n, new Vec(0.001))).toBe(false);
+    expect(separatedDuringTranslation(a, b, n, new Vec(-0.001))).toBe(true);
+  });
+
   const hull16 = makeRandomHull(1337, 16, 0.7, 0.5, 0.6);
   const hull32 = makeRandomHull(4242, 32, 0.6, 0.8, 0.5);
   const thinPlate = makeRandomHull(777, 12, 2, 0.001, 2);

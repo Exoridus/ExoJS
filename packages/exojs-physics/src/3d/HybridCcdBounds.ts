@@ -51,6 +51,7 @@ export interface HybridWorldHost {
 export interface StaticSphereScratch {
   readonly cast: ShapeCast;
   readonly displacement: Vec;
+  readonly axis: Vec;
   readonly hits: number[];
   hit?: ShapeHit3D;
 }
@@ -58,6 +59,7 @@ export interface StaticSphereScratch {
 export const createStaticSphereScratch = (): StaticSphereScratch => ({
   cast: new ShapeCast(),
   displacement: new Vec(),
+  axis: new Vec(),
   hits: [],
 });
 
@@ -136,6 +138,42 @@ const len3 = (x: number, y: number, z: number): number => {
   return s < 1e150 ? Math.sqrt(s) : Math.hypot(x, y, z);
 };
 
+export const separatedDuringTranslation = (x: Hull, y: Hull, n: Vec, d: Vec): boolean => {
+  // Hull.project only gives full support for boxes, capsules and spheres.
+  if (x.meta || y.meta || x.surface || y.surface) {
+    return false;
+  }
+
+  const a = x.colliderPosition;
+  const b = y.colliderPosition;
+  n.sub(b, a);
+  const length = Math.sqrt(dot(n, n));
+
+  if (!(length > 0)) {
+    return false;
+  }
+
+  n.scale(1 / length);
+  const scale =
+    1 +
+    x.reach +
+    y.reach +
+    Math.abs(a.x) +
+    Math.abs(a.y) +
+    Math.abs(a.z) +
+    Math.abs(b.x) +
+    Math.abs(b.y) +
+    Math.abs(b.z) +
+    Math.abs(d.x) +
+    Math.abs(d.y) +
+    Math.abs(d.z);
+  const margin = 1e-7 + 128 * Number.EPSILON * scale;
+
+  // The axes stay fixed for a single pivot translation, so the worst
+  // projected gap occurs at one endpoint. Never reuse it after a move.
+  return length > x.project(n) + y.project(n) + Math.max(0, dot(n, d)) + margin;
+};
+
 const testTreeCandidates = (host: HybridWorldHost, scratch: StaticSphereScratch, b: Body, x: Body | Child, count: number): boolean => {
   const cast = scratch.cast;
   const hits = scratch.hits;
@@ -153,6 +191,10 @@ const testTreeCandidates = (host: HybridWorldHost, scratch: StaticSphereScratch,
       const y = j < 0 ? fixed : right![j]!;
 
       if (!y.sensor && overlaps(cast.bounds, y === fixed ? fixed.primaryBounds : y.bounds) && host.eligible(b, fixed, x, y)) {
+        if (separatedDuringTranslation(x, y, scratch.axis, scratch.displacement)) {
+          continue;
+        }
+
         cast.test(x, fixed, y, true);
 
         if (cast.hit !== null && cast.hit.fraction === 0) {
