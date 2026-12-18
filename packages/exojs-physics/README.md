@@ -73,6 +73,10 @@ Sticking accepts an unconstrained tangent impulse up to `staticFriction` times t
 
 The default mix uses geometric mean for both friction coefficients and maximum for restitution and rolling resistance. Set `frictionCombine`, `restitutionCombine` or `rollingCombine` to override. Explicit rules take precedence in ascending order `geometricMean`, `average`, `min`, `max`. The discrete contact modifier runs last. Changing its friction replaces both friction coefficients. Bullet sweeps use the impacting pair's mixed restitution. Contact callbacks and friction use the discrete manifold.
 
+## Planar character movement
+
+The character drives one kinematic movement component from the world's existing fixed tick. `KinematicMovementComponent.skinWidth` is a separation margin in pixels. The automatic margin shrinks for small bodies. The ground probe reaches twenty margins, enough to cover grazing backoff. The character sweeps initial overlap corrections before translating, and carries tangential surface velocity into a launch or a walk off an edge. Set `pushForce` on `CharacterMovementComponent` for one capped sideways impulse against a blocking dynamic body per tick. Its default is zero. This impulse does not move the character through the obstacle.
+
 ## Planar queries
 
 `queryPoint`, `queryAabb`, `overlapShape`, `rayCast` and `rayCastAll` include sensors unless the filter sets `includeSensors: false`. Use `shapeCast` or `shapeCastAll` for translation at fixed orientation against the current poses. Shape casts ignore sensors by default and top-level `includeSensors` takes precedence over the filter. Cast hits own their normals and borrow collider and body references. Shape casts report a chain at most once. Earlier hits come first, with ties resolved by deepest starting overlap and then collider ID. Recursive `forEachAabbHit` calls throw. Other query methods can run in its callback.

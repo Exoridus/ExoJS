@@ -1,8 +1,9 @@
 import { Component, type PointLike, Vector } from '@codexo/exojs';
 
 import type { Collider } from './Collider';
-import { contactOffset, createSlideResult, isCastable, KinematicMovementComponent, type SlideResult } from './KinematicMovementComponent';
+import { createSlideResult, isCastable, KinematicMovementComponent, minApproach, type SlideResult } from './KinematicMovementComponent';
 import type { PhysicsBody } from './PhysicsBody';
+import { shouldCollide } from './types';
 
 /** Construction options for {@link CharacterMovementComponent}. */
 export interface CharacterMovementOptions {
@@ -18,19 +19,13 @@ export interface CharacterMovementOptions {
   readonly maxSlopeAngle?: number;
   /** Tallest obstacle the character steps onto while walking, in world units. Default `0`. */
   readonly maxStepHeight?: number;
+  /** Maximum sideways force applied to a dynamic obstacle per step. Defaults to zero. */
+  readonly pushForce?: number;
   /** Fastest the character falls along `-up`, in world units per second. Default `Infinity`. */
   readonly maxFallSpeed?: number;
 }
 
 type SlideMode = 'walk' | 'snap' | 'air';
-
-/**
- * How far below the body the support probe reaches. A slide ends at most
- * `contactOffset / minApproach` (`0.1`) short of the surface that stopped it,
- * so twice that keeps a body that came to rest on its support counted as
- * standing without reaching surfaces it is visibly apart from.
- */
-const supportProbe = 0.2;
 
 /** Shortest motion worth casting; anything below is rounding. */
 const negligible = 1e-6;
@@ -103,6 +98,7 @@ export class CharacterMovementComponent extends Component {
   private _maxSlopeAngle = Math.PI / 4;
   private _minWalkableCos = Math.cos(Math.PI / 4);
   private _maxStepHeight = 0;
+  private readonly _pushForce: number;
   private _maxFallSpeed = Infinity;
 
   private _input = 0;
@@ -117,7 +113,6 @@ export class CharacterMovementComponent extends Component {
   private _grounded = false;
   private _groundCollider: Collider | null = null;
   private readonly _groundNormal = new Vector();
-  private _groundOverlap = 0;
   private _onWall = false;
   private _onCeiling = false;
   private readonly _wallNormal = new Vector();
@@ -164,6 +159,12 @@ export class CharacterMovementComponent extends Component {
 
     this.maxSlopeAngle = options.maxSlopeAngle ?? Math.PI / 4;
     this.maxStepHeight = options.maxStepHeight ?? 0;
+    this._pushForce = options.pushForce ?? 0;
+
+    if (!Number.isFinite(this._pushForce) || this._pushForce < 0) {
+      throw new RangeError('Expected a finite nonnegative push force.');
+    }
+
     this.maxFallSpeed = options.maxFallSpeed ?? Infinity;
   }
 
@@ -411,7 +412,7 @@ export class CharacterMovementComponent extends Component {
     const upY = this._up.y;
     const world = this.movement._commandWorld!;
 
-    if (!this._probed || this.movement.body._teleported) {
+    if (!this._probed || this.movement.body._teleported || this._groundCollider?.body._teleported === true) {
       this._probe();
     }
 
@@ -422,6 +423,7 @@ export class CharacterMovementComponent extends Component {
     const support = this._groundCollider;
     const input = this._inputEpoch === world._stepEpoch ? this._input : 0;
     const speed = input * this.movement.maxSpeed;
+    let belt = 0;
     const launching = this._launchPending;
 
     let carryX = 0;
@@ -429,6 +431,8 @@ export class CharacterMovementComponent extends Component {
 
     if (this._grounded && support !== null) {
       this._pointVelocity(support.body);
+      const material = support._material;
+      belt = material.vy * this._groundNormal.x - material.vx * this._groundNormal.y;
       carryX = this._carryX;
       carryY = this._carryY;
     }
@@ -441,15 +445,16 @@ export class CharacterMovementComponent extends Component {
     const result = this._walk;
 
     this._airborne = !this._grounded || launching;
+    this.movement._recover(this._scratch);
 
     if (!this._airborne) {
       this._freeX = 0;
       this._freeY = 0;
-      this._walkStep(speed * fixedDelta, carryX, carryY, fixedDelta);
+      this._walkStep((speed + belt) * fixedDelta, carryX, carryY, fixedDelta, belt);
     } else {
       if (launching) {
-        this._freeX = this._launchX + carryX;
-        this._freeY = this._launchY + carryY;
+        this._freeX = this._launchX + carryX - belt * this._groundNormal.y;
+        this._freeY = this._launchY + carryY + belt * this._groundNormal.x;
       }
 
       const gravityDelta = this.gravity * fixedDelta;
@@ -467,11 +472,48 @@ export class CharacterMovementComponent extends Component {
       const sideways = speed * fixedDelta;
 
       this._slideMode = 'air';
-      this.movement._slide(0, 0, this._freeX * fixedDelta - upY * sideways, this._freeY * fixedDelta + upX * sideways, this, null, result);
+      this.movement._slide(
+        this._scratch.x,
+        this._scratch.y,
+        this._freeX * fixedDelta - upY * sideways,
+        this._freeY * fixedDelta + upX * sideways,
+        this,
+        null,
+        result,
+      );
+    }
+
+    if (this._pushForce) {
+      this._push(result, speed + belt + carryY * upX - carryX * upY, fixedDelta);
     }
 
     this._velocity.set(result.x / fixedDelta, result.y / fixedDelta);
     this.movement._commit(result.x, result.y, fixedDelta, result.blocked, result.normalX, result.normalY);
+  }
+
+  private _push(result: SlideResult, speed: number, dt: number): void {
+    const body = result.target?.body;
+
+    if (!result.blocked || body?.type !== 'dynamic') {
+      return;
+    }
+
+    const rx = -this._up.y,
+      ry = this._up.x;
+    const normal = result.normalX * rx + result.normalY * ry;
+
+    if (Math.abs(normal) < this._minWalkableCos) {
+      return;
+    }
+
+    const relative = speed - body.linearVelocityX * rx - body.linearVelocityY * ry;
+
+    if (relative * normal >= 0) {
+      return;
+    }
+
+    const impulse = Math.sign(relative) * Math.min(this._pushForce * dt, Math.abs(relative) * body.mass);
+    body.applyImpulse(rx * impulse, ry * impulse);
   }
 
   /** @internal */
@@ -548,7 +590,7 @@ export class CharacterMovementComponent extends Component {
    * support where it stands before the step, which is where the walk is
    * relative to. Leaves the outcome in {@link _walk}.
    */
-  private _walkStep(distance: number, carryVelocityX: number, carryVelocityY: number, fixedDelta: number): void {
+  private _walkStep(distance: number, carryVelocityX: number, carryVelocityY: number, fixedDelta: number, belt: number): void {
     const movement = this.movement;
     const upX = this._up.x;
     const upY = this._up.y;
@@ -563,16 +605,9 @@ export class CharacterMovementComponent extends Component {
     // Exclude the whole support body, not only the support collider: the carry pass moves the character with that body, so a sibling collider (for example the platform's own wall ahead) must not stop the ride.
     exclude.push(support.body);
 
-    let startX = 0;
-    let startY = 0;
-
-    if (this._groundOverlap > 0) {
-      const depth = this._groundOverlap + contactOffset;
-
-      movement._sweep(0, 0, groundX * depth, groundY * depth, exclude, scratch);
-      startX = scratch.x;
+    const startX = scratch.x,
       startY = scratch.y;
-    }
+    const supportProbe = (2 * movement.skinWidth) / minApproach;
 
     // The ground's tangent, oriented like the right of `up`.
     const tangentX = -groundY;
@@ -605,8 +640,8 @@ export class CharacterMovementComponent extends Component {
       } else {
         // Walking off the support keeps its motion, like stepping off a
         // moving walkway would.
-        this._freeX = carryVelocityX;
-        this._freeY = carryVelocityY;
+        this._freeX = carryVelocityX + tangentX * belt;
+        this._freeY = carryVelocityY + tangentY * belt;
       }
     }
 
@@ -618,6 +653,7 @@ export class CharacterMovementComponent extends Component {
 
       if (scratch.blocked) {
         walk.blocked = true;
+        walk.target = scratch.target;
         walk.normalX = scratch.normalX;
         walk.normalY = scratch.normalY;
       }
@@ -646,7 +682,7 @@ export class CharacterMovementComponent extends Component {
     const riseY = step.y;
     const rise = (riseX - startX) * upX + (riseY - startY) * upY;
 
-    if (rise <= contactOffset) {
+    if (rise <= movement.skinWidth) {
       return false;
     }
 
@@ -668,7 +704,7 @@ export class CharacterMovementComponent extends Component {
       return false;
     }
 
-    const reach = rise + Math.abs(distance) * Math.tan(this._maxSlopeAngle) + supportProbe;
+    const reach = rise + Math.abs(distance) * Math.tan(this._maxSlopeAngle) + (2 * movement.skinWidth) / minApproach;
 
     movement._sweep(forwardX, forwardY, -upX * reach, -upY * reach, null, step);
 
@@ -696,6 +732,7 @@ export class CharacterMovementComponent extends Component {
     const upY = this._up.y;
 
     this._probed = true;
+    const supportProbe = (2 * this.movement.skinWidth) / minApproach;
 
     if (!body.attached || body.destroyed) {
       this._clearSupport();
@@ -734,7 +771,6 @@ export class CharacterMovementComponent extends Component {
     this._grounded = true;
     this._groundCollider = candidate;
     this._groundNormal.set(this._probeNormalX, this._probeNormalY);
-    this._groundOverlap = Math.max(0, this._probeDepth - supportProbe * this._probeAlong);
   }
 
   /** Velocity of `body`'s material point under the character, into {@link _carryX}/{@link _carryY}. */
@@ -750,14 +786,29 @@ export class CharacterMovementComponent extends Component {
   private _supportAlive(): boolean {
     const collider = this._groundCollider;
 
-    return collider !== null && !collider.destroyed && collider.body.attached && !collider.body.destroyed;
+    if (!collider || collider.destroyed || collider.isSensor || !collider.body.attached || collider.body.destroyed) {
+      return false;
+    }
+
+    const world = this.movement._commandWorld;
+
+    if (!world || !collider.body._isMemberOf(world)) {
+      return false;
+    }
+
+    for (const c of this.movement.body.colliders) {
+      if (isCastable(c) && shouldCollide(c.filter, collider.filter)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   private _clearSupport(): void {
     this._grounded = false;
     this._groundCollider = null;
     this._groundNormal.set(0, 0);
-    this._groundOverlap = 0;
   }
 
   /** @internal */

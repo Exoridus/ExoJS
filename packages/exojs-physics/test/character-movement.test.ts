@@ -1176,3 +1176,57 @@ describe('CharacterMovementComponent', () => {
     });
   });
 });
+
+it('carries a rider on a belt and keeps tangential motion after launch', async () => {
+  const { spawn, floor, frame } = await setup();
+  const belt = floor();
+  belt.setMaterial({ surfaceVelocity: { x: 120, y: -250 } });
+  const { character, body } = spawn();
+  frame(10);
+  expect(character.grounded).toBe(true);
+  expect(body.x).toBeCloseTo(20, 4);
+  character.launch({ x: 0, y: -300 });
+  frame();
+  expect(character.grounded).toBe(false);
+  expect(character.velocity.x).toBeCloseTo(120, 5);
+  expect(character.velocity.y).toBeCloseTo(-300 + 1600 * DT, 5);
+});
+
+it('drops support before transport when its mask changes', async () => {
+  const { spawn, floor, frame } = await setup();
+  const belt = floor();
+  belt.setMaterial({ surfaceVelocity: { x: 120, y: 0 } });
+  const { character, body } = spawn();
+  frame();
+  const x = body.x;
+  belt.filter.mask = 0;
+  expect(character.grounded).toBe(false);
+  frame();
+  expect(body.x).toBeCloseTo(x, 6);
+});
+
+it('recovers a wall overlap without lateral input', async () => {
+  const { spawn, world, frame } = await setup();
+  colliderAt(world, new BoxShape(10, 100), { x: 12, y: REST_Y });
+  const { body } = spawn({ gravity: 0 });
+  frame();
+  expect(body.x).toBeCloseTo(-1.01, 4);
+});
+
+it('applies at most one requested push impulse in a fixed interval', async () => {
+  const { spawn, world, frame } = await setup();
+  const target = colliderAt(world, new BoxShape(10, 80), { x: 14, y: REST_Y }, 0, 'dynamic').body;
+  const { controls } = spawn({ gravity: 0, pushForce: 600 });
+  controls.input = 1;
+  frame();
+  expect(target.linearVelocityX * target.mass).toBeCloseTo(600 * DT, 6);
+});
+
+it('scales the movement margin for miniature characters and validates overrides', async () => {
+  const { world } = await setup();
+  const physics = new PhysicsBodyComponent(world, { type: 'kinematic', colliders: [{ shape: new CircleShape(0.5) }] });
+  const movement = new KinematicMovementComponent(physics, { maxSpeed: 2 });
+  expect(movement.skinWidth).toBeCloseTo(0.001, 9);
+  expect(() => new KinematicMovementComponent({ maxSpeed: 2, skinWidth: 0 })).toThrow();
+  expect(() => new CharacterMovementComponent({ pushForce: -1 })).toThrow();
+});
