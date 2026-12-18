@@ -161,6 +161,7 @@ export class PhysicsWorld3D {
   }
 
   /** Connect two distinct live bodies in this world. At least one must be dynamic. */
+  public addJoint<T extends PhysicsJoint3D>(value: T): T;
   public addJoint(value: PhysicsJoint3D): PhysicsJoint3D {
     this._check();
     const joint = value as Joint;

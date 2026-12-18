@@ -1,6 +1,7 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
 import { AngularResponse, type Body } from './Body';
+import type { JointDrive3D } from './Joint3D';
 import { dot, Vec } from './math';
 import { rowDot } from './SoftStep';
 
@@ -66,11 +67,23 @@ export class Equation {
     }
   }
 
+  public drive(h: number, position: number, drive: JointDrive3D): void {
+    // Evaluate the spring at position + h * solvedSpeed, with the supplied target held fixed.
+    const d = drive.damping + h * drive.stiffness;
+    this.gamma = 1 / (h * d);
+    this.target = (drive.stiffness * (drive.position - position) + drive.damping * (drive.velocity ?? 0)) / d;
+    this._softMass();
+  }
+
   // Implicit spring with stiffness m_eff * omega^2 and damping 2*m_eff*zeta*omega.
   public soften(h: number, omega: number, zeta: number, error: number): void {
     const d = 2 * zeta + omega * h;
     this.gamma = this._mass / (h * omega * d);
     this.target = (-omega * error) / d;
+    this._softMass();
+  }
+
+  private _softMass(): void {
     const denominator = this._mass + this.gamma;
     const inv = denominator > 0 ? 1 / denominator : 0;
 
@@ -207,7 +220,8 @@ export class Equation {
       return true;
     }
 
-    const split = this.bias + physical - rowDot(this._jb, b.turn) + rowDot(this._ja, a.turn);
+    this.measure(a, b, true);
+    const split = this.bias + physical + this.error - this.target;
 
     return (split <= tolerance || this._split >= this.high) && (split >= -tolerance || this._split <= this.low);
   }
@@ -263,28 +277,18 @@ export class Equation {
   }
 
   private _solveSplit(a: Body, b: Body): void {
-    const speed = rowDot(this._jb, b.angularVelocity) - rowDot(this._ja, a.angularVelocity);
-    const pseudo = rowDot(this._jb, b.turn) - rowDot(this._ja, a.turn);
-    const splitNext = this._split + (this.bias - speed - pseudo) * this._invMass;
+    this.measure(a, b, false);
+    const physical = this.error;
+    this.measure(a, b, true);
+    const splitNext = this._split + (this.bias + physical + this.error - this.target) * this._invMass;
     const splitValue = Math.min(this.high, Math.max(this.low, splitNext));
     const splitDelta = splitValue - this._split;
 
     if (splitDelta !== 0 && Number.isFinite(splitDelta)) {
       this._split = splitValue;
 
-      if (a.invMass) {
-        a.turn.x -= this._ia.x * splitDelta;
-        a.turn.y -= this._ia.y * splitDelta;
-        a.turn.z -= this._ia.z * splitDelta;
-        a.split = true;
-      }
-
-      if (b.invMass) {
-        b.turn.x += this._ib.x * splitDelta;
-        b.turn.y += this._ib.y * splitDelta;
-        b.turn.z += this._ib.z * splitDelta;
-        b.split = true;
-      }
+      this.delta = splitDelta;
+      this.applyRigid(a, b, true);
     }
   }
 }

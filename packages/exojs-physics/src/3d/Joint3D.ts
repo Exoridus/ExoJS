@@ -16,11 +16,24 @@ export interface JointAnchors3D {
   collideConnected?: boolean;
 }
 
+/** Implicit position and velocity targets. Distances are meters and angles are unwrapped radians. */
+export interface JointDrive3D {
+  position: number;
+  /** Target speed in m/s or rad/s. Defaults to zero. */
+  velocity?: number;
+  /** Force or torque per unit position error. */
+  stiffness: number;
+  /** Force or torque per unit speed error. */
+  damping: number;
+  /** N for translation or N m for rotation. Zero releases the drive. */
+  maxForce: number;
+}
+
 /** Angular limits are radians about the initial relative pose. Slider limits are signed anchor separations in meters. */
 type JointOptions3D = JointAnchors3D &
   (
     | { type: 'fixed' | 'ball' }
-    | { type: 'distance'; length?: number }
+    | { type: 'distance'; length?: number; minLength?: number; maxLength?: number }
     | { type: 'spring'; length?: number; frequency: number; dampingRatio?: number }
     | {
         type: 'cone-twist';
@@ -86,7 +99,8 @@ export class Joint implements PhysicsJoint3D {
   private _max = Infinity;
   private _speed = 0;
   private _force = 0;
-  private _length = 0;
+  private _drive: JointDrive3D | undefined;
+  private _length: number | null = 0;
   private _previousStep = 0;
   private _angle = NaN;
   private _trackingTwist = false;
@@ -111,15 +125,13 @@ export class Joint implements PhysicsJoint3D {
       case 'fixed':
       case 'ball':
         break;
-      case 'spring':
       case 'distance':
+        this._distance(o);
+        break;
+      case 'spring':
         this._length = scalar(o.length ?? Math.sqrt(dot(this._delta, this._delta)), 0);
-
-        if (o.type === 'spring') {
-          this._omega = 2 * Math.PI * scalar(o.frequency, 1e-5, 1e6);
-          this._zeta = scalar(o.dampingRatio ?? 1, 0, 1e6);
-        }
-
+        this._omega = 2 * Math.PI * scalar(o.frequency, 1e-5, 1e6);
+        this._zeta = scalar(o.dampingRatio ?? 1, 0, 1e6);
         break;
       case 'cone-twist':
       case 'slider':
@@ -143,6 +155,29 @@ export class Joint implements PhysicsJoint3D {
       }
       default:
         throw new TypeError('Unknown joint type.');
+    }
+  }
+
+  private _distance(o: Options<'distance'>): void {
+    if (o.minLength === undefined && o.maxLength === undefined) {
+      this._length = scalar(o.length ?? Math.sqrt(dot(this._delta, this._delta)), 0);
+
+      return;
+    }
+
+    const min = scalar(o.minLength ?? 0, 0);
+    const max = o.maxLength === undefined ? Infinity : scalar(o.maxLength, 0);
+
+    if (o.length !== undefined || max < min) {
+      throw new RangeError('Expected an ordered distance interval without a fixed length.');
+    }
+
+    if (min === max) {
+      this._length = min;
+    } else {
+      this._min = min || -Infinity;
+      this._max = max;
+      this._length = null;
     }
   }
 
@@ -180,6 +215,13 @@ export class Joint implements PhysicsJoint3D {
   }
 
   public supports(gravity: Vec, scale: number): boolean {
+    if (this._length === null) {
+      const length = Math.sqrt(dot(this._delta, this._delta));
+      const pull = scale * dot(this._delta, gravity);
+
+      return (pull > 0 && length >= this._max - 1e-5) || (pull < 0 && length <= this._min + 1e-5);
+    }
+
     if (this.type !== 'slider') {
       return true;
     }
@@ -233,7 +275,36 @@ export class Joint implements PhysicsJoint3D {
     this.reset();
   }
 
+  public setDrive(drive: JointDrive3D): void {
+    const position = scalar(drive.position);
+    const velocity = scalar(drive.velocity ?? 0);
+    const stiffness = scalar(drive.stiffness, 0);
+    const damping = scalar(drive.damping, 0);
+    const maxForce = scalar(drive.maxForce, 0);
+
+    if (this._drive && !this.destroyed && maxForce && (stiffness || damping)) {
+      this.a.wake();
+      this.b.wake();
+      this._drive.position = position;
+      this._drive.velocity = this._speed = velocity;
+      this._drive.stiffness = stiffness;
+      this._drive.damping = damping;
+      this._drive.maxForce = this._force = maxForce;
+      this.driven = stiffness > 0 || velocity !== 0;
+
+      return;
+    }
+
+    this.setMotor(velocity, stiffness || damping ? maxForce : 0);
+
+    if (this._force) {
+      this._drive = { position, velocity, stiffness, damping, maxForce };
+      this.driven = stiffness > 0 || velocity !== 0;
+    }
+  }
+
   private _motor(speed: number, maxForce: number): void {
+    this._drive = undefined;
     this._speed = scalar(speed);
     this._force = scalar(maxForce, 0);
     this.driven = speed !== 0 && maxForce !== 0;
@@ -311,39 +382,7 @@ export class Joint implements PhysicsJoint3D {
     const k = -0.22 / h;
 
     if (this.type === 'distance' || this.type === 'spring') {
-      if (this._length === 0) {
-        // The distance gradient is singular at zero. Constrain each axis instead.
-        for (const axis of basis) {
-          const error = dot(axis, this._delta);
-          const row = this._row(axis, false, clamp(k * error, 10));
-
-          if (this._omega) {
-            row.soften(h, this._omega, this._zeta, error);
-          }
-        }
-
-        if (!this._omega) {
-          this._linearBilateral = this._count;
-          this._bilateral = this._count;
-        }
-
-        return;
-      }
-
-      const l = Math.sqrt(dot(this._delta, this._delta));
-
-      if (l > 1e-12) {
-        this._axis.copy(this._delta).scale(1 / l);
-      }
-
-      const row = this._row(this._axis, false, clamp(k * (l - this._length), 10));
-
-      if (this._omega) {
-        row.soften(h, this._omega, this._zeta, l - this._length);
-      } else {
-        this._linearBilateral = this._count;
-        this._bilateral = this._count;
-      }
+      this._prepareDistance(h, k);
 
       return;
     }
@@ -389,6 +428,48 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 
+  private _prepareDistance(h: number, k: number): void {
+    if (this._length === 0) {
+      // The distance gradient is singular at zero. Constrain each axis instead.
+      for (const axis of basis) {
+        const error = dot(axis, this._delta);
+        const row = this._row(axis, false, clamp(k * error, 10));
+
+        if (this._omega) {
+          row.soften(h, this._omega, this._zeta, error);
+        }
+      }
+
+      if (!this._omega) {
+        this._linearBilateral = this._count;
+        this._bilateral = this._count;
+      }
+
+      return;
+    }
+
+    const l = Math.sqrt(dot(this._delta, this._delta));
+
+    if (l > 1e-12) {
+      this._axis.copy(this._delta).scale(1 / l);
+    }
+
+    if (this._length === null) {
+      this._limits(this._axis, false, l, h, k);
+
+      return;
+    }
+
+    const row = this._row(this._axis, false, clamp(k * (l - this._length), 10));
+
+    if (this._omega) {
+      row.soften(h, this._omega, this._zeta, l - this._length);
+    } else {
+      this._linearBilateral = this._count;
+      this._bilateral = this._count;
+    }
+  }
+
   private _axial(h: number, k: number): void {
     const n = this._axis.rotate(this._local, this.a.rotation);
     const u = this._u.cross(n, Math.abs(n.x) < 0.8 ? x : y).normalize(),
@@ -423,6 +504,11 @@ export class Joint implements PhysicsJoint3D {
 
     if (this._force) {
       const motor = this._row(n, angular, this._speed);
+
+      if (this._drive) {
+        motor.drive(h, value, this._drive);
+      }
+
       motor.low = -this._force * h;
       motor.high = this._force * h;
     }
@@ -587,14 +673,12 @@ export class Joint implements PhysicsJoint3D {
 
       if (d > 0) {
         target = -d / h;
-      } else if (!angular) {
-        target = clamp(k * d, 10);
       }
 
       const row = this._row(n, angular, target);
       row.low = 0;
 
-      if (angular && d < 0) {
+      if (d < 0) {
         row.bias = clamp(k * d, 10);
       }
     }
@@ -605,14 +689,12 @@ export class Joint implements PhysicsJoint3D {
 
       if (d < 0) {
         target = -d / h;
-      } else if (!angular) {
-        target = clamp(k * d, 10);
       }
 
       const row = this._row(n, angular, target);
       row.high = 0;
 
-      if (angular && d > 0) {
+      if (d > 0) {
         row.bias = clamp(k * d, 10);
       }
     }
@@ -731,6 +813,10 @@ export class Joint implements PhysicsJoint3D {
     }
   }
 
+  private _targetLength(length: number): number {
+    return this._length ?? Math.max(this._min, Math.min(this._max, length));
+  }
+
   public projectPivot(h: number, guard?: (body: Body, dx: number, dy: number, dz: number) => void): void {
     const { a, b } = this;
 
@@ -744,15 +830,17 @@ export class Joint implements PhysicsJoint3D {
 
     if (this.type === 'slider') {
       const axis = this._axis.rotate(this._local, a.rotation);
-      this._delta.add(axis, -dot(this._delta, axis));
-    } else if (this._length) {
+      const position = dot(this._delta, axis);
+      this._delta.add(axis, -Math.max(this._min, Math.min(this._max, position)));
+    } else if (this._length !== 0) {
       const length = Math.sqrt(dot(this._delta, this._delta));
 
       if (!length) {
         return;
       }
 
-      this._delta.scale(1 - this._length / length);
+      const target = this._targetLength(length);
+      this._delta.scale(1 - target / length);
     }
 
     const length2 = dot(this._delta, this._delta);
@@ -816,7 +904,7 @@ export const SphericalJoint3D: new (options: JointAnchors3D) => SphericalJoint3D
   }
 };
 
-/** Pass `new DistanceJoint3D({ a, b, length })` to `world.addJoint`. Omit length to capture the initial anchor distance. */
+/** Omit length to capture the initial distance. Supply minLength or maxLength instead for slack between stops in meters. */
 export interface DistanceJoint3D extends PhysicsJoint3D {
   readonly type: 'distance';
 }
@@ -843,6 +931,8 @@ export const SpringJoint3D: new (options: Options<'spring'>) => SpringJoint3D = 
 /** Pass `new RevoluteJoint3D({ a, b, axis })` to `world.addJoint`. Optional min and max are angles in radians relative to the initial pose. */
 export interface RevoluteJoint3D extends PhysicsJoint3D {
   readonly type: 'hinge';
+  /** Replace the motor with an implicit drive relative to the creation angle. */
+  setDrive(drive: JointDrive3D): void;
 }
 export const RevoluteJoint3D: new (options: Options<'hinge' | 'slider'>) => RevoluteJoint3D = class extends Joint {
   declare public readonly type: 'hinge';
@@ -855,6 +945,8 @@ export const RevoluteJoint3D: new (options: Options<'hinge' | 'slider'>) => Revo
 /** Pass `new PrismaticJoint3D({ a, b, axis })` to `world.addJoint`. Optional min and max are signed anchor separations in meters. */
 export interface PrismaticJoint3D extends PhysicsJoint3D {
   readonly type: 'slider';
+  /** Replace the motor with an implicit drive along the slider axis. */
+  setDrive(drive: JointDrive3D): void;
 }
 export const PrismaticJoint3D: new (options: Options<'hinge' | 'slider'>) => PrismaticJoint3D = class extends Joint {
   declare public readonly type: 'slider';
