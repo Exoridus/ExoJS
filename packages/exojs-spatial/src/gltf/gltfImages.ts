@@ -1,8 +1,9 @@
 import { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from '@codexo/exojs';
 
+import { avifDimensions } from './gltfAvif';
 import { fail, GLTF_LIMITS } from './gltfData';
 
-export type GltfImageMime = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/ktx2';
+export type GltfImageMime = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/ktx2' | 'image/avif';
 
 export interface GltfImagePayload {
   readonly bytes: ArrayBuffer;
@@ -17,24 +18,28 @@ export interface GltfImagePayload {
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10] as const;
 const jpegFrameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
 
-const webpSupport = new WeakMap<typeof createImageBitmap, Promise<boolean>>();
+const rasterProbes = {
+  webp: 'UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=',
+  avif: 'AAAAHGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAHgAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgQAMAAAAABRpc3BlAAAAAAAAAAQAAAAEAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAmbWRhdBIACggYBH2CAhoNCDIQEAAAAAfIJStHAzeaiQ2e7w==',
+};
+const rasterSupport = new WeakMap<typeof createImageBitmap, Map<string, Promise<boolean>>>();
 
-export const supportsGltfWebp = (): Promise<boolean> => {
+export const supportsGltfRaster = (mimeType: 'image/webp' | 'image/avif'): Promise<boolean> => {
   if (typeof createImageBitmap !== 'function') {
     return Promise.resolve(false);
   }
 
   const decoder = createImageBitmap;
-  const cached = webpSupport.get(decoder);
+  const formats = rasterSupport.get(decoder) ?? new Map<string, Promise<boolean>>();
+  const cached = formats.get(mimeType);
 
   if (cached !== undefined) {
     return cached;
   }
 
-  // A 1x1 lossless WebP probes the same browser API that decodes material images.
-  const bytes = Uint8Array.from(atob('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='), char => char.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(mimeType === 'image/webp' ? rasterProbes.webp : rasterProbes.avif), char => char.charCodeAt(0));
   const result = Promise.resolve()
-    .then(() => decoder(new Blob([bytes], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
+    .then(() => decoder(new Blob([bytes], { type: mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))
     .then(
       bitmap => {
         bitmap.close();
@@ -43,7 +48,8 @@ export const supportsGltfWebp = (): Promise<boolean> => {
       },
       () => false,
     );
-  webpSupport.set(decoder, result);
+  formats.set(mimeType, result);
+  rasterSupport.set(decoder, formats);
 
   return result;
 };
@@ -204,6 +210,9 @@ export const readGltfImage = (source: ArrayBuffer, path: string, declaredMime?: 
   } else if (bytes.length >= 20 && view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57454250) {
     mimeType = 'image/webp';
     dimensions = webpDimensions(view, path);
+  } else if (bytes.length >= 16 && view.getUint32(4) === 0x66747970) {
+    mimeType = 'image/avif';
+    dimensions = avifDimensions(view, path);
   } else if (isKtx2(bytes)) {
     mimeType = 'image/ktx2';
     ktx2 = parseKtx2Descriptor(source, path);
@@ -213,7 +222,7 @@ export const readGltfImage = (source: ArrayBuffer, path: string, declaredMime?: 
       return fail(path, 'KHR_texture_basisu requires straight-alpha Basis data with dimensions divisible by four.');
     }
   } else {
-    return fail(path, 'image bytes must contain PNG, JPEG, WebP or Basis KTX2.', 'unsupported');
+    return fail(path, 'image bytes must contain PNG, JPEG, WebP, AVIF or Basis KTX2.', 'unsupported');
   }
 
   if (declaredMime !== undefined && declaredMime !== mimeType) {

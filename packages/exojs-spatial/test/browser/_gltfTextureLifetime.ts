@@ -22,6 +22,7 @@ export const qualifyGltfTextureLifetime = async (backend: WebGl2Backend | WebGpu
   const jsonUrl = new URL('../../../../examples/assets/models/BoxTextured.gltf', import.meta.url);
   const binUrl = new URL('../../../../examples/assets/models/BoxTextured0.bin', import.meta.url);
   const basisUrl = new URL('../../../../test/fixtures/basis/uastc-opaque-srgb.ktx2', import.meta.url);
+  const avifUrl = new URL('../../../../test/fixtures/modern-images/color.avif', import.meta.url);
   const documentSource = (await (await fetch(jsonUrl)).json()) as { materials: Array<Record<string, unknown>> };
   const buffer = await (await fetch(binUrl)).arrayBuffer();
   documentSource.materials[0]!.extensions = { KHR_materials_unlit: {} };
@@ -49,6 +50,7 @@ export const qualifyGltfTextureLifetime = async (backend: WebGl2Backend | WebGpu
     for (const [label, uri, extension] of [
       ['png', png, undefined],
       ['webp', webp, 'EXT_texture_webp'],
+      ['avif', avifUrl.href, 'EXT_texture_avif'],
       ['basis', basisUrl.href, 'KHR_texture_basisu'],
     ] as const) {
       const scope = loader.createScope();
@@ -79,7 +81,7 @@ export const qualifyGltfTextureLifetime = async (backend: WebGl2Backend | WebGpu
       expect(sample[0]).toBeGreaterThan(30);
       reference ??= sample;
       expect(Math.max(...sample.map((value, index) => Math.abs(value - reference![index]!)))).toBeLessThanOrEqual(
-        label === 'basis' ? 8 : 0,
+        label === 'basis' || label === 'avif' ? 8 : 0,
       );
 
       if ((import.meta as ImportMeta & { env: Record<string, unknown> }).env.VITE_EXOJS_CAPTURE_ASSET_FOUNDATION === '1') {

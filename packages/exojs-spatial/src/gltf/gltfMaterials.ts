@@ -27,9 +27,11 @@ import { type GltfImageMime, type GltfImagePayload, readGltfImage } from './gltf
 
 export const basisExtension = 'KHR_texture_basisu';
 export const webpExtension = 'EXT_texture_webp';
+export const avifExtension = 'EXT_texture_avif';
 const textureExtensions = [
   [basisExtension, 'image/ktx2'],
   [webpExtension, 'image/webp'],
+  [avifExtension, 'image/avif'],
 ] as const;
 
 export interface GltfSamplerDefinition {
@@ -337,7 +339,7 @@ export const loadGltfTextures = async (
       );
 
       if (
-        !['image/png', 'image/jpeg', 'image/webp', 'image/ktx2'].includes(decoded.mimeType) ||
+        !['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/ktx2'].includes(decoded.mimeType) ||
         (image.mimeType !== undefined && image.mimeType !== decoded.mimeType)
       ) {
         fail(`images[${index}].uri`, 'data URI MIME type must match a supported image format.');

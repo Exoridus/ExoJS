@@ -97,6 +97,7 @@ const supportedExtensions = new Set([
   'KHR_mesh_quantization',
   'KHR_texture_basisu',
   'EXT_texture_webp',
+  'EXT_texture_avif',
   'EXT_meshopt_compression',
   'KHR_meshopt_compression',
 ]);

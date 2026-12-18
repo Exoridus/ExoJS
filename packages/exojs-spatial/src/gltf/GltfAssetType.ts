@@ -25,8 +25,8 @@ import {
 } from './gltfData';
 import { type GltfTables, readGltfCameras, readGltfHierarchy, readGltfTables } from './gltfDocument';
 import { gltfFormat } from './gltfFormat';
-import { supportsGltfWebp } from './gltfImages';
-import { basisExtension, loadGltfTextures, readGltfMaterials, webpExtension } from './gltfMaterials';
+import { supportsGltfRaster } from './gltfImages';
+import { avifExtension, basisExtension, loadGltfTextures, readGltfMaterials, webpExtension } from './gltfMaterials';
 import { readGltfMeshes } from './gltfMeshes';
 import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
@@ -135,6 +135,28 @@ const hasFallbackData = (container: GltfContainer, tables: GltfTables, parent: n
   container.suppliedBuffers[parent] !== undefined ||
   (parent === 0 && container.binary !== undefined);
 
+const availableImages = async (tables: GltfTables): Promise<ReadonlySet<string>> => {
+  const supported = new Set<string>();
+
+  for (const [extension, mime] of [
+    [basisExtension, undefined],
+    [webpExtension, 'image/webp'],
+    [avifExtension, 'image/avif'],
+  ] as const) {
+    if (!tables.extensions.has(extension)) {
+      continue;
+    }
+
+    if (mime === undefined ? typeof Worker === 'function' : await supportsGltfRaster(mime)) {
+      supported.add(extension);
+    } else if (tables.requiredExtensions.has(extension)) {
+      fail('extensionsRequired', `required extension ${extension} has no decoder in this environment.`, 'unsupported');
+    }
+  }
+
+  return supported;
+};
+
 /**
  * Opt-in native glTF 2.0/GLB AssetType. Install on an extension or name it directly
  * in a Loader descriptor. All external buffers/images are Loader dependencies;
@@ -172,21 +194,7 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
           fail('extensionsRequired', `required extension ${requiredMeshopt} needs an installed meshopt decoder.`, 'unsupported');
         }
 
-        const supportedImages = new Set<string>();
-
-        if (tables.extensions.has(basisExtension) && typeof Worker === 'function') {
-          supportedImages.add(basisExtension);
-        }
-
-        if (tables.extensions.has(webpExtension) && (await supportsGltfWebp())) {
-          supportedImages.add(webpExtension);
-        }
-
-        for (const extension of [basisExtension, webpExtension]) {
-          if (tables.requiredExtensions.has(extension) && !supportedImages.has(extension)) {
-            fail('extensionsRequired', `required extension ${extension} has no decoder in this environment.`, 'unsupported');
-          }
-        }
+        const supportedImages = await availableImages(tables);
 
         const cameras = readGltfCameras(tables);
         const asset = container.json.asset as Readonly<Record<string, unknown>>;

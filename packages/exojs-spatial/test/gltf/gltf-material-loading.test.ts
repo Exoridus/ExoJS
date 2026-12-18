@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { ScaleModes, WrapModes } from '@codexo/exojs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
@@ -15,6 +19,9 @@ const png = Uint8Array.from(
 );
 const dataUri = (bytes: Uint8Array, mime = 'image/png'): string => `data:${mime};base64,${btoa(String.fromCharCode(...bytes))}`;
 const webp = Uint8Array.from(atob('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='), char => char.charCodeAt(0));
+const avif = Uint8Array.from(
+  readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../../test/fixtures/modern-images/color.avif')),
+);
 
 class GltfBitmap {
   public readonly width = 1;
@@ -76,17 +83,22 @@ afterEach(() => {
 });
 
 describe('glTF material and image ownership through native asset dependencies', () => {
-  test.each([true, false])('WebP support (%s) selects the correct source without fetching the other image', async supported => {
+  test.each([
+    [true, 'EXT_texture_webp', 'image/webp', webp],
+    [false, 'EXT_texture_webp', 'image/webp', webp],
+    [true, 'EXT_texture_avif', 'image/avif', avif],
+    [false, 'EXT_texture_avif', 'image/avif', avif],
+  ] as const)('native support %s for %s selects one image', async (supported, extension, mimeType, bytes) => {
     const source = materialSource();
-    (source.json.extensionsUsed as string[]).push('EXT_texture_webp');
-    (source.json.textures as JsonRecord[])[0]!.extensions = { EXT_texture_webp: { source: 1 } };
-    (source.json.images as JsonRecord[]).push({ uri: 'image.webp', mimeType: 'image/webp' });
-    const fetch = vi.fn(async () => new Response(webp));
+    (source.json.extensionsUsed as string[]).push(extension);
+    (source.json.textures as JsonRecord[])[0]!.extensions = { [extension]: { source: 1 } };
+    (source.json.images as JsonRecord[]).push({ uri: 'alternate-image', mimeType });
+    const fetch = vi.fn(async () => new Response(bytes));
     vi.stubGlobal('fetch', fetch);
     vi.stubGlobal('ImageBitmap', GltfBitmap);
     vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
-      if (!supported && blob.type === 'image/webp') {
-        throw new DOMException('WebP unavailable', 'NotSupportedError');
+      if (!supported && blob.type === mimeType) {
+        throw new DOMException('Alternate image unavailable', 'NotSupportedError');
       }
 
       return new GltfBitmap();
@@ -104,7 +116,7 @@ describe('glTF material and image ownership through native asset dependencies', 
     }
   });
 
-  test.each(['KHR_texture_basisu', 'EXT_texture_webp'])(
+  test.each(['KHR_texture_basisu', 'EXT_texture_webp', 'EXT_texture_avif'])(
     'rejects required %s before attempting image acquisition without a decoder',
     async extension => {
       const source = materialSource();
@@ -259,25 +271,35 @@ describe('glTF material and image ownership through native asset dependencies', 
     }
   });
 
-  test('loads embedded GLB image buffer views through the same native texture path', async () => {
+  test.each([
+    [png, 'image/png'],
+    [avif, 'image/avif'],
+  ] as const)('loads embedded GLB image buffer views with %s', async (encoded, mimeType) => {
     const decode = vi.fn(async () => new GltfBitmap());
     vi.stubGlobal('ImageBitmap', GltfBitmap);
     vi.stubGlobal('createImageBitmap', decode);
     const source = materialSource();
     const geometry = new Uint8Array(source.buffers[0]!);
-    const buffer = new Uint8Array(geometry.length + png.length);
+    const buffer = new Uint8Array(geometry.length + encoded.length);
     buffer.set(geometry);
-    buffer.set(png, geometry.length);
+    buffer.set(encoded, geometry.length);
     (source.json.buffers as JsonRecord[])[0]!.byteLength = buffer.byteLength;
-    (source.json.bufferViews as JsonRecord[]).push({ buffer: 0, byteOffset: geometry.length, byteLength: png.length });
-    source.json.images = [{ bufferView: 4, mimeType: 'image/png' }];
+    (source.json.bufferViews as JsonRecord[]).push({ buffer: 0, byteOffset: geometry.length, byteLength: encoded.length });
+    source.json.images = [{ bufferView: 4, mimeType }];
+
+    if (mimeType === 'image/avif') {
+      (source.json.extensionsUsed as string[]).push('EXT_texture_avif');
+      source.json.extensionsRequired = ['EXT_texture_avif'];
+      source.json.textures = [{ extensions: { EXT_texture_avif: { source: 0 } } }, { extensions: { EXT_texture_avif: { source: 0 } } }];
+    }
+
     const loader = createGltfLoader();
 
     try {
       const model = await loader.load({ type: GltfAssetType, source: glbBytes(source.json, buffer.buffer) });
       expect(model.imageDefinitions[0]!.bufferView).toBe(4);
       expect(model.textures).toHaveLength(2);
-      expect(decode).toHaveBeenCalledTimes(2);
+      expect(decode).toHaveBeenCalledTimes(mimeType === 'image/avif' ? 3 : 2);
     } finally {
       loader.destroy();
     }
@@ -388,6 +410,11 @@ describe('glTF material and image ownership through native asset dependencies', 
 });
 
 describe('bounded PNG/JPEG header preflight', () => {
+  test('bounds AVIF still image extents and rejects a truncated box', () => {
+    expect(readGltfImage(avif.buffer, 'avif')).toMatchObject({ width: 4, height: 4, mimeType: 'image/avif', decodedBytes: 84 });
+    expect(() => readGltfImage(avif.slice(0, -1).buffer, 'avif')).toThrow('containing range');
+    expect(() => readGltfImage(avif.buffer, 'avif', 'image/png')).toThrow('MIME');
+  });
   test('bounds a WebP frame and rejects a truncated RIFF before raster decoding', () => {
     expect(readGltfImage(webp.buffer, 'webp')).toMatchObject({ width: 1, height: 1, mimeType: 'image/webp', decodedBytes: 4 });
     expect(() => readGltfImage(webp.slice(0, -1).buffer, 'webp')).toThrow('RIFF length');
