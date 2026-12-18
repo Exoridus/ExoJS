@@ -86,7 +86,7 @@ export class DistanceJoint extends Joint {
   private _impulse = 0;
 
   public constructor(options: DistanceJointOptions) {
-    super(options.bodyA, options.bodyB, options.collideConnected);
+    super(options.bodyA, options.bodyB, options.collideConnected, options);
 
     const ax = options.anchorA?.x ?? options.bodyA.x;
     const ay = options.anchorA?.y ?? options.bodyA.y;

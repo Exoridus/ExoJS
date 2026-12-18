@@ -87,3 +87,42 @@ it('matches implicit rotation with a capped or released drive and changed timest
   w.step(h);
   expect(b.angularVelocity).toBeCloseTo(speed + (0.1 * h) / 2 / b.inertia, 8);
 });
+it.each([1, 4])('reports net support load once and allows callback reattachment with %i substeps', subStepCount => {
+  const w = new PhysicsWorld({ gravity: v(0, 100), subStepCount });
+  const a = w.add(new PhysicsBody({ type: 'static' }));
+  const b = w.add(body());
+  const options = { bodyA: a, bodyB: b, axes: { y: 'locked' } as const };
+  expect(() => new GenericJoint({ ...options, breakForce: -1 })).toThrow(RangeError);
+  const j = w.addJoint(new GenericJoint({ ...options, breakForce: 99 * b.mass }));
+  const loads: number[] = [];
+  w.onJointBreak.add(event => {
+    expect(w.joints).not.toContain(j);
+    expect(event.joint).toBe(j);
+    expect(event.torque).toBe(0);
+    loads.push(event.force);
+
+    if (loads.length === 1) {
+      w.addJoint(j);
+    }
+  });
+  w.step(1 / 60);
+  expect(loads).toHaveLength(1);
+  expect(loads[0]).toBeCloseTo(100 * b.mass, 8);
+  expect(w.joints).toContain(j);
+  w.step(1 / 60);
+  expect(loads).toHaveLength(2);
+  expect(w.joints).not.toContain(j);
+});
+
+it('measures the greater gear torque at the second endpoint', () => {
+  const w = new PhysicsWorld({ gravity: v(), subStepCount: 1 });
+  const a = w.add(body());
+  const b = w.add(body(20));
+  a.angularVelocity = 10;
+  const j = w.addJoint(new GearJoint({ bodyA: a, bodyB: b, ratio: 2, breakTorque: 3 * a.inertia * 60 }));
+  const loads: number[] = [];
+  w.onJointBreak.add(event => loads.push(event.torque));
+  w.step(1 / 60);
+  expect(loads[0]).toBeCloseTo(4 * b.inertia * 60, 8);
+  expect(w.joints).not.toContain(j);
+});

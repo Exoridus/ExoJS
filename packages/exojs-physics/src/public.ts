@@ -21,7 +21,7 @@ export {
   type PulleyJointOptions,
 } from './joints/AxisJoint';
 export { DistanceJoint, type DistanceJointOptions } from './joints/DistanceJoint';
-export { Joint, type JointOptions } from './joints/Joint';
+export { Joint, type JointBreakEvent, type JointOptions } from './joints/Joint';
 export { MouseJoint, type MouseJointOptions } from './joints/MouseJoint';
 export { PrismaticJoint, type PrismaticJointOptions } from './joints/PrismaticJoint';
 export { RevoluteJoint, type RevoluteJointOptions } from './joints/RevoluteJoint';

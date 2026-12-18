@@ -38,6 +38,10 @@ export const softConstraint = (hertz: number, dampingRatio: number, h: number): 
 
 /** Options every joint accepts, whatever it constrains. */
 export interface JointOptions {
+  /** Detach above this endpoint load, in mass times pixels per second squared. */
+  breakForce?: number;
+  /** Detach above this moment about either mass center, in mass times squared pixels per second squared. */
+  breakTorque?: number;
   /**
    * Whether the two bodies this joint connects also collide with each other.
    * Default `true`.
@@ -70,6 +74,88 @@ export interface JointOptions {
   collideConnected?: boolean;
 }
 
+/** Maximum dynamic endpoint loads in the substep that detached the joint. */
+export interface JointBreakEvent {
+  readonly joint: Joint;
+  readonly force: number;
+  readonly torque: number;
+}
+
+class EndpointLoad {
+  private _x = 0;
+  private _y = 0;
+  private _w = 0;
+  private _dx = 0;
+  private _dy = 0;
+  private _dw = 0;
+
+  public begin(body: PhysicsBody, warm: boolean): void {
+    if (warm) {
+      this._dx = this._dy = this._dw = 0;
+    }
+
+    this._x = body.linearVelocityX;
+    this._y = body.linearVelocityY;
+    this._w = body.angularVelocity;
+  }
+
+  public end(body: PhysicsBody): void {
+    this._dx += body.linearVelocityX - this._x;
+    this._dy += body.linearVelocityY - this._y;
+    this._dw += body.angularVelocity - this._w;
+  }
+
+  public linear(body: PhysicsBody): number {
+    return body.mass * Math.hypot(this._dx, this._dy);
+  }
+
+  public angular(body: PhysicsBody): number {
+    return body.inertia * Math.abs(this._dw);
+  }
+}
+
+const threshold = (value?: number): number => {
+  if (value === undefined) {
+    return Infinity;
+  }
+
+  if (!(value >= 0) || !Number.isFinite(value)) {
+    throw new RangeError('Expected a finite nonnegative joint break threshold.');
+  }
+
+  return value;
+};
+
+class JointLoad {
+  private readonly _a = new EndpointLoad();
+  private readonly _b = new EndpointLoad();
+  private readonly _force;
+  private readonly _torque;
+
+  public constructor(options: JointOptions) {
+    this._force = threshold(options.breakForce);
+    this._torque = threshold(options.breakTorque);
+  }
+
+  public begin(joint: Joint, warm: boolean): void {
+    this._a.begin(joint.bodyA, warm);
+    this._b.begin(joint.bodyB, warm);
+  }
+
+  public end(joint: Joint): void {
+    this._a.end(joint.bodyA);
+    this._b.end(joint.bodyB);
+  }
+
+  public finish(joint: Joint, h: number): JointBreakEvent | undefined {
+    // Sample the net reaction across warm start, bias and relaxation, excluding other joints and contacts.
+    const force = Math.max(this._a.linear(joint.bodyA), this._b.linear(joint.bodyB)) / h;
+    const torque = Math.max(this._a.angular(joint.bodyA), this._b.angular(joint.bodyB)) / h;
+
+    return force > this._force || torque > this._torque ? Object.freeze({ joint, force, torque }) : undefined;
+  }
+}
+
 /**
  * Base class for a two-body constraint solved alongside contacts in the
  * sub-step loop. Concrete joints (distance, revolute, weld) implement the
@@ -96,10 +182,17 @@ export abstract class Joint {
    */
   public _active = false;
 
-  protected constructor(bodyA: PhysicsBody, bodyB: PhysicsBody, collideConnected = true) {
+  /** @internal */
+  public readonly _load?: JointLoad;
+
+  protected constructor(bodyA: PhysicsBody, bodyB: PhysicsBody, collideConnected = true, options?: JointOptions) {
     this.bodyA = bodyA;
     this.bodyB = bodyB;
     this.collideConnected = collideConnected;
+
+    if (options && (options.breakForce !== undefined || options.breakTorque !== undefined)) {
+      this._load = new JointLoad(options);
+    }
   }
 
   /**
@@ -115,3 +208,32 @@ export abstract class Joint {
   /** @internal - one velocity pass; `useBias` is the soft-bias pass, `false` the relax pass. */
   public abstract _solve(useBias: boolean): void;
 }
+
+/** Build each joint's per-frame constraint data and collect the active ones (once per fixed step). */
+export const prepareJoints = (joints: readonly Joint[], active: Joint[], h: number, contactHertz: number, dampingRatio: number): void => {
+  // At twice the contact stiffness a joint is the harder constraint of the two,
+  // and the pair has to stay separable or the softer one is solved away.
+  const rigid = softConstraint(2 * contactHertz, dampingRatio, h);
+
+  active.length = 0;
+
+  for (const joint of joints) {
+    joint._prepare(h, rigid);
+
+    // Read after `_prepare` rather than derived from the body states before
+    // it because a joint may find nothing to solve while preparing (a slack rope
+    // limit) and clear the flag itself.
+    if (joint._active) {
+      active.push(joint);
+    }
+  }
+};
+
+/** Re-apply each active joint's accumulated impulse (each sub-step). */
+export const warmStartJoints = (active: readonly Joint[]): void => {
+  for (const joint of active) {
+    joint._load?.begin(joint, true);
+    joint._warmStart();
+    joint._load?.end(joint);
+  }
+};

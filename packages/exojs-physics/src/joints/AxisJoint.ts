@@ -210,7 +210,7 @@ abstract class AxisJoint extends Joint {
     options: Endpoints,
     protected readonly rows: Axis[],
   ) {
-    super(options.bodyA, options.bodyB, options.collideConnected);
+    super(options.bodyA, options.bodyB, options.collideConnected, options);
   }
 
   protected abstract updateRows(): void;

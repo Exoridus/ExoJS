@@ -18,7 +18,7 @@ import type { ContactSolvedEvent } from './ContactSolvedEvent';
 import { destroyWorldBodies } from './destroyWorldBodies';
 import { dispatchContactEvents } from './dispatchContactEvents';
 import type { CollisionEvent, SensorEvent } from './events';
-import { type Joint, softConstraint } from './joints/Joint';
+import { type Joint, type JointBreakEvent, prepareJoints, warmStartJoints } from './joints/Joint';
 import { MouseJoint } from './joints/MouseJoint';
 import type { BodyOwner } from './PhysicsBody';
 import { type PhysicsBody } from './PhysicsBody';
@@ -305,6 +305,8 @@ export class PhysicsWorld implements BodyOwner {
    * chain identity, exclusions and the per-substep impulse meaning.
    */
   public readonly onContactSolved = new Signal<[ContactSolvedEvent]>();
+  /** Fired after stepping for each overloaded joint already detached from this world. */
+  public readonly onJointBreak = new Signal<[JointBreakEvent]>();
   /** Fires when a collider enters a sensor. */
   public readonly onSensorEnter = new Signal<[SensorEvent]>();
   /** Fires when a collider leaves a sensor, including by leaving the world; see {@link onCollisionEnd}. */
@@ -368,6 +370,7 @@ export class PhysicsWorld implements BodyOwner {
    * empty and the sub-steps touch no joint at all.
    */
   private readonly _activeJoints: Joint[] = [];
+  private readonly _breaks: JointBreakEvent[] = [];
   /**
    * The bodies this fixed step's sub-steps integrate (non-static and awake),
    * collected once per step. Reused across steps; sleep state cannot change
@@ -696,16 +699,18 @@ export class PhysicsWorld implements BodyOwner {
 
   /** Remove a joint, waking both bodies so they respond to the lost constraint. Deferred when called inside a callback. */
   public removeJoint(joint: Joint): void {
-    this._defer(() => {
-      const index = this._joints.indexOf(joint);
+    this._defer(() => this._removeJoint(joint));
+  }
 
-      if (index !== -1) {
-        joint.bodyA.wake();
-        joint.bodyB.wake();
-        this._joints.splice(index, 1);
-        this._holdPairApart(joint, -1);
-      }
-    });
+  private _removeJoint(joint: Joint): void {
+    const index = this._joints.indexOf(joint);
+
+    if (index !== -1) {
+      joint.bodyA.wake();
+      joint.bodyB.wake();
+      this._joints.splice(index, 1);
+      this._holdPairApart(joint, -1);
+    }
   }
 
   /**
@@ -862,7 +867,7 @@ export class PhysicsWorld implements BodyOwner {
     this._backend.prepareSolve(h, contactHertz, dampingRatio);
 
     if (hasJoints) {
-      this._prepareJoints(h, contactHertz, dampingRatio);
+      prepareJoints(this._joints, this._activeJoints, h, contactHertz, dampingRatio);
     }
 
     if (hasBullets) {
@@ -886,7 +891,7 @@ export class PhysicsWorld implements BodyOwner {
       this._backend.warmStart();
 
       if (hasJoints) {
-        this._warmStartJoints();
+        warmStartJoints(this._activeJoints);
       }
 
       // Main soft-bias velocity solve, integrate positions (accumulating
@@ -895,7 +900,7 @@ export class PhysicsWorld implements BodyOwner {
       this._backend.solveVelocities(true);
 
       if (hasJoints) {
-        this._solveJoints(true);
+        this._solveJoints(true, h);
       }
 
       for (const body of stepped) {
@@ -905,7 +910,7 @@ export class PhysicsWorld implements BodyOwner {
       this._backend.solveVelocities(false);
 
       if (hasJoints) {
-        this._solveJoints(false);
+        this._solveJoints(false, h);
       }
     }
 
@@ -1209,6 +1214,8 @@ export class PhysicsWorld implements BodyOwner {
     this.onCollisionStart.destroy();
     this.onCollisionEnd.destroy();
     this.onContactSolved.destroy();
+    this.onJointBreak.destroy();
+    this._breaks.length = 0;
     this._solvedContacts.length = 0;
     this.onSensorEnter.destroy();
     this.onSensorExit.destroy();
@@ -1270,6 +1277,10 @@ export class PhysicsWorld implements BodyOwner {
     this._dispatching = true;
 
     try {
+      for (const event of this._breaks) {
+        this.onJointBreak.dispatch(event);
+      }
+
       dispatchContactEvents(this._backend.contactGraph, this);
 
       for (const event of this._solvedContacts) {
@@ -1277,6 +1288,7 @@ export class PhysicsWorld implements BodyOwner {
       }
     } finally {
       this._solvedContacts.length = 0;
+      this._breaks.length = 0;
       this._dispatching = false;
     }
   }
@@ -1471,38 +1483,29 @@ export class PhysicsWorld implements BodyOwner {
     return index;
   }
 
-  /** Build each joint's per-frame constraint data and collect the active ones (once per fixed step). */
-  private _prepareJoints(h: number, contactHertz: number, dampingRatio: number): void {
-    // Twice the contact stiffness: a joint is the harder constraint of the two,
-    // and the pair has to stay separable or the softer one is solved away.
-    const rigid = softConstraint(2 * contactHertz, dampingRatio, h);
-    const active = this._activeJoints;
+  /** One joint velocity pass over the active joints (each sub-step, after the contacts). */
+  private _solveJoints(useBias: boolean, h: number): void {
+    const start = this._breaks.length;
 
-    active.length = 0;
+    for (const joint of this._activeJoints) {
+      const load = joint._load;
+      load?.begin(joint, false);
+      joint._solve(useBias);
+      load?.end(joint);
 
-    for (const joint of this._joints) {
-      joint._prepare(h, rigid);
+      if (load && !useBias) {
+        const event = load.finish(joint, h);
 
-      // Read after `_prepare` rather than derived from the body states before
-      // it: a joint may find nothing to solve while preparing (a slack rope
-      // limit) and clear the flag itself.
-      if (joint._active) {
-        active.push(joint);
+        if (event) {
+          this._breaks.push(event);
+        }
       }
     }
-  }
 
-  /** Re-apply each active joint's accumulated impulse (each sub-step). */
-  private _warmStartJoints(): void {
-    for (const joint of this._activeJoints) {
-      joint._warmStart();
-    }
-  }
-
-  /** One joint velocity pass over the active joints (each sub-step, after the contacts). */
-  private _solveJoints(useBias: boolean): void {
-    for (const joint of this._activeJoints) {
-      joint._solve(useBias);
+    for (let i = start; i < this._breaks.length; i++) {
+      const joint = this._breaks[i]!.joint;
+      this._activeJoints.splice(this._activeJoints.indexOf(joint), 1);
+      this._removeJoint(joint);
     }
   }
 

@@ -96,7 +96,7 @@ export class PrismaticJoint extends Joint {
   private _upperImpulse = 0;
 
   public constructor(options: PrismaticJointOptions) {
-    super(options.bodyA, options.bodyB, options.collideConnected);
+    super(options.bodyA, options.bodyB, options.collideConnected, options);
 
     applyInverseTransform(options.bodyA.transform, options.anchor.x, options.anchor.y, scratch);
     this._localAnchorAx = scratch.x;
