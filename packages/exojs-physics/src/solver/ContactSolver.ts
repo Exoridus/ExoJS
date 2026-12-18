@@ -444,24 +444,27 @@ export class ContactSolver {
     }
   }
 
-  private _solveVelocityContact(constraint: ContactConstraint, useBias: boolean): void {
-    // Prepare initializes the arms. Only the drift immediately before
-    // relaxation changes the pose, including on the last substep.
-    if (!useBias) {
-      this._updateArms(constraint);
-    }
-
-    // Recompute the per-point push-out target from the live separation (folds the
-    // position constraint into the velocity solve as a soft bias). With useBias
-    // off (relax pass) the target is zero - the plain hard normal solve.
+  private _updateBias(constraint: ContactConstraint): void {
     for (let i = 0; i < constraint.pointCount; i++) {
       // Push out only the penetration beyond the slop, capped - leaving the slop
       // keeps the contact overlapping so the narrow phase does not drop it.
       const excess = -currentSeparation(constraint, i) - contactSlop;
-      const target = useBias && excess > 0 ? constraint.biasRate * excess : 0;
+      const target = excess > 0 ? constraint.biasRate * excess : 0;
 
       constraint.velocityBias[i] = Math.min(target, maxBiasVelocity);
       constraint.biasClamped[i] = target > maxBiasVelocity;
+    }
+  }
+
+  private _solveVelocityContact(constraint: ContactConstraint, useBias: boolean): void {
+    if (useBias) {
+      this._updateBias(constraint);
+    } else {
+      // Prepare initializes the arms. Only the drift immediately before
+      // relaxation changes the pose, including on the last substep.
+      this._updateArms(constraint);
+      constraint.velocityBias[0] = constraint.velocityBias[1] = 0;
+      constraint.biasClamped[0] = constraint.biasClamped[1] = false;
     }
 
     // Normal before friction (Box2D-v3 order): friction's Coulomb cone clamps to
