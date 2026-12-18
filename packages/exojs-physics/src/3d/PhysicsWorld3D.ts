@@ -1087,7 +1087,7 @@ export class PhysicsWorld3D {
 
     const ccd = (this._hybridCcd ??= new HybridCcd());
 
-    if (!ccd.tryIntegrateSubstep(host, active, h, last)) {
+    if (!ccd.tryIntegrateSubstep(host, active, h)) {
       for (let i = 0; i < active.length; i++) {
         const b = active[i]!;
 
