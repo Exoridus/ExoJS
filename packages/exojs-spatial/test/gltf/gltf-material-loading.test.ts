@@ -14,6 +14,7 @@ const png = Uint8Array.from(
   character => character.charCodeAt(0),
 );
 const dataUri = (bytes: Uint8Array, mime = 'image/png'): string => `data:${mime};base64,${btoa(String.fromCharCode(...bytes))}`;
+const webp = Uint8Array.from(atob('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='), char => char.charCodeAt(0));
 
 class GltfBitmap {
   public readonly width = 1;
@@ -75,6 +76,51 @@ afterEach(() => {
 });
 
 describe('glTF material and image ownership through native asset dependencies', () => {
+  test.each([true, false])('WebP support (%s) selects the correct source without fetching the other image', async supported => {
+    const source = materialSource();
+    (source.json.extensionsUsed as string[]).push('EXT_texture_webp');
+    (source.json.textures as JsonRecord[])[0]!.extensions = { EXT_texture_webp: { source: 1 } };
+    (source.json.images as JsonRecord[]).push({ uri: 'image.webp', mimeType: 'image/webp' });
+    const fetch = vi.fn(async () => new Response(webp));
+    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('ImageBitmap', GltfBitmap);
+    vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
+      if (!supported && blob.type === 'image/webp') {
+        throw new DOMException('WebP unavailable', 'NotSupportedError');
+      }
+
+      return new GltfBitmap();
+    });
+    const loader = createGltfLoader();
+
+    try {
+      const model = await loader.load({ type: GltfAssetType, source });
+      expect(model.textureDefinitions[0]!.source).toBe(supported ? 1 : 0);
+      expect(fetch).toHaveBeenCalledTimes(supported ? 1 : 0);
+      expect(model.materials[0]!.baseColorTexture?.texture.colorSpace).toBe('srgb');
+      expect(model.materials[0]!.normalTexture?.texture.colorSpace).toBe('none');
+    } finally {
+      loader.destroy();
+    }
+  });
+
+  test.each(['KHR_texture_basisu', 'EXT_texture_webp'])(
+    'rejects required %s before attempting image acquisition without a decoder',
+    async extension => {
+      const source = materialSource();
+      (source.json.extensionsUsed as string[]).push(extension);
+      source.json.extensionsRequired = [extension];
+      vi.stubGlobal('Worker', undefined);
+      vi.stubGlobal('createImageBitmap', undefined);
+      const loader = createGltfLoader();
+
+      try {
+        await expect(loader.load({ type: GltfAssetType, source })).rejects.toThrow(`required extension ${extension} has no decoder`);
+      } finally {
+        loader.destroy();
+      }
+    },
+  );
   test('external encoded-image limits reject a large declared response before reading or decoding it', async () => {
     const source = materialSource();
     source.json.images = [{ uri: 'images/oversized.png' }];
@@ -142,9 +188,9 @@ describe('glTF material and image ownership through native asset dependencies', 
             resourceKey: 'test/model',
             sourceKey: 'test/model',
             dependencies: scope,
-      retain: () => {
-        throw new Error('test context has no resident resource');
-      },
+            retain: () => {
+              throw new Error('test context has no resident resource');
+            },
           },
           budget,
         ),
@@ -274,7 +320,7 @@ describe('glTF material and image ownership through native asset dependencies', 
 
   test.each([
     ['image MIME mismatch', { uri: dataUri(png), mimeType: 'image/jpeg' }, 'MIME'],
-    ['unsupported core format', { uri: dataUri(new TextEncoder().encode('RIFFsomethingWEBP'), 'image/png') }, 'PNG or JPEG'],
+    ['unsupported core format', { uri: dataUri(new TextEncoder().encode('RIFFsomethingWEBP'), 'image/png') }, 'image bytes must contain'],
     ['oversized raster', { uri: dataUri(oversizedPng(16385, 1)) }, 'dimensions'],
   ])('rejects %s before invoking a browser image decoder', async (_label, image, message) => {
     const decode = vi.fn();
@@ -342,6 +388,10 @@ describe('glTF material and image ownership through native asset dependencies', 
 });
 
 describe('bounded PNG/JPEG header preflight', () => {
+  test('bounds a WebP frame and rejects a truncated RIFF before raster decoding', () => {
+    expect(readGltfImage(webp.buffer, 'webp')).toMatchObject({ width: 1, height: 1, mimeType: 'image/webp', decodedBytes: 4 });
+    expect(() => readGltfImage(webp.slice(0, -1).buffer, 'webp')).toThrow('RIFF length');
+  });
   test('accepts a PNG and a JPEG frame after metadata markers with exact dimensions', () => {
     expect(readGltfImage(png.buffer, 'png')).toMatchObject({ width: 1, height: 1, mimeType: 'image/png', decodedBytes: 4 });
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0, 4, 0, 0, 0xff, 0xc2, 0, 11, 8, 0, 2, 0, 3, 1, 1, 0x11, 0]);

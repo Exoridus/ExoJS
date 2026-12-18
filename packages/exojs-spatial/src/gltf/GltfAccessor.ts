@@ -442,21 +442,35 @@ export class GltfAccessor {
 
 /** Validate supplied buffer view ranges for standalone accessor inspection or model decoding. */
 export const readGltfBufferViews = (sources: readonly GltfRecord[], buffers: readonly ArrayBuffer[]): readonly GltfBufferView[] =>
-  sources.map((source, index) => {
-    const path = `bufferViews[${index}]`;
-    const buffer = reference(source.buffer, buffers, `${path}.buffer`);
-    const byteOffset = source.byteOffset === undefined ? 0 : integer(source.byteOffset, `${path}.byteOffset`);
-    const byteLength = integer(source.byteLength, `${path}.byteLength`, 1, GLTF_LIMITS.bufferBytes);
-    const byteStride = source.byteStride === undefined ? undefined : integer(source.byteStride, `${path}.byteStride`, 4, 252);
-    const target = source.target === undefined ? undefined : integer(source.target, `${path}.target`);
+  sources.map((source, index) => readGltfBufferView(source, index, buffers));
 
-    if (byteLength > buffer.byteLength - byteOffset || (byteStride !== undefined && byteStride % 4 !== 0)) {
-      fail(path, 'buffer view range or stride is invalid.');
-    }
+/** @internal */
+export const readGltfBufferView = (
+  source: GltfRecord,
+  index: number,
+  buffers: readonly ArrayBuffer[],
+  decoded?: Uint8Array,
+): GltfBufferView => {
+  const path = `bufferViews[${index}]`;
+  const buffer = reference(source.buffer, buffers, `${path}.buffer`);
+  const byteOffset = source.byteOffset === undefined ? 0 : integer(source.byteOffset, `${path}.byteOffset`);
+  const byteLength = integer(source.byteLength, `${path}.byteLength`, 1, GLTF_LIMITS.bufferBytes);
+  const byteStride = source.byteStride === undefined ? undefined : integer(source.byteStride, `${path}.byteStride`, 4, 252);
+  const target = source.target === undefined ? undefined : integer(source.target, `${path}.target`);
 
-    if (target !== undefined && target !== 34962 && target !== 34963) {
-      fail(`${path}.target`, 'expected ARRAY_BUFFER or ELEMENT_ARRAY_BUFFER.');
-    }
+  if (
+    (decoded === undefined ? byteLength > buffer.byteLength - byteOffset : byteLength !== decoded.byteLength) ||
+    (byteStride !== undefined && byteStride % 4 !== 0)
+  ) {
+    fail(path, 'buffer view range or stride is invalid.');
+  }
 
-    return { index, bytes: new DataView(buffer, byteOffset, byteLength), byteOffset, byteLength, byteStride, target, usage: undefined };
-  });
+  if (target !== undefined && target !== 34962 && target !== 34963) {
+    fail(`${path}.target`, 'expected ARRAY_BUFFER or ELEMENT_ARRAY_BUFFER.');
+  }
+
+  const bytes =
+    decoded === undefined ? new DataView(buffer, byteOffset, byteLength) : new DataView(decoded.buffer, decoded.byteOffset, byteLength);
+
+  return { index, bytes, byteOffset, byteLength, byteStride, target, usage: undefined };
+};

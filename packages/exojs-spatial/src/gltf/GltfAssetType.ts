@@ -9,14 +9,26 @@ import {
 
 import { resolveSpatialAssetSource } from '#assets/spatialAssetData';
 
-import { GltfAccessor, readGltfBufferViews } from './GltfAccessor';
+import { GltfAccessor, type GltfBufferView, readGltfBufferView } from './GltfAccessor';
 import { readGltfAnimations, readGltfSkins } from './gltfAnimationData';
 import { type GltfContainer, readBufferLength, readGltfContainer, readGltfDataUri, readUri } from './gltfContainer';
-import { checkAbort, DecodeBudget, fail, GLTF_LIMITS, type GltfSource, isGltfArrayBuffer, name, requireGltfValue } from './gltfData';
+import {
+  checkAbort,
+  DecodeBudget,
+  fail,
+  GLTF_LIMITS,
+  type GltfSource,
+  integer,
+  isGltfArrayBuffer,
+  name,
+  requireGltfValue,
+} from './gltfData';
 import { type GltfTables, readGltfCameras, readGltfHierarchy, readGltfTables } from './gltfDocument';
 import { gltfFormat } from './gltfFormat';
-import { loadGltfTextures, readGltfMaterials } from './gltfMaterials';
+import { supportsGltfWebp } from './gltfImages';
+import { basisExtension, loadGltfTextures, readGltfMaterials, webpExtension } from './gltfMaterials';
 import { readGltfMeshes } from './gltfMeshes';
+import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtension, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
 
 const loadBuffers = async (
@@ -24,26 +36,31 @@ const loadBuffers = async (
   tables: GltfTables,
   context: AssetFactoryContext,
   budget: DecodeBudget,
+  lengths: readonly number[],
+  needed: ReadonlySet<number> | undefined,
 ): Promise<readonly ArrayBuffer[]> => {
   let total = 0;
   const descriptions = tables.buffers.map((source, index) => {
     const path = `buffers[${index}]`;
-    const length = readBufferLength(source, path);
+    const length = requireGltfValue(lengths[index]);
+    const skip = needed?.has(index) === false && (index !== 0 || container.binary === undefined);
     total += length;
 
     if (total > GLTF_LIMITS.bufferBytes) {
       fail(path, 'aggregate buffer bytes exceed the model byte budget.', 'limit');
     }
 
-    budget.add(length, path);
+    if (!skip) {
+      budget.add(length, path);
+    }
     const uri = source.uri === undefined ? undefined : readUri(source.uri, `${path}.uri`);
     const supplied = container.suppliedBuffers[index];
 
-    if (supplied === undefined && uri === undefined && (index !== 0 || container.binary === undefined)) {
+    if (!skip && supplied === undefined && uri === undefined && (index !== 0 || container.binary === undefined)) {
       fail(path, 'buffer has neither supplied data, URI nor the first GLB BIN chunk.');
     }
 
-    return { path, length, uri, supplied };
+    return { path, length, uri, supplied, skip };
   });
 
   if (container.suppliedBuffers.length > tables.buffers.length) {
@@ -55,8 +72,12 @@ const loadBuffers = async (
   }
 
   return Promise.all(
-    descriptions.map(async ({ path, length, uri, supplied }, index) => {
+    descriptions.map(async ({ path, length, uri, supplied, skip }, index) => {
       checkAbort(context.signal);
+      if (skip) {
+        return new ArrayBuffer(0);
+      }
+
       let bytes: ArrayBuffer;
       let owned = false;
       const glb = supplied === undefined && uri === undefined && index === 0;
@@ -125,25 +146,71 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
       binarySourceCodec.decode(stored, { ...context, maxBytes: GLTF_LIMITS.bufferBytes + GLTF_LIMITS.sourceBytes }),
   };
 
+  /** Supply a decoder to import EXT_meshopt_compression geometry and animation data. */
+  public constructor(private readonly _meshopt: GltfMeshoptDecoder | undefined = undefined) {
+    super();
+  }
+
   public createFactory(): AssetFactory<GltfSource, GltfModel> {
     return {
       create: async (source, context) => {
         checkAbort(context.signal);
         const container = readGltfContainer(source);
         const tables = readGltfTables(container.json);
+        const meshopt = tables.extensions.has(meshoptExtension) && this._meshopt?.supported === true ? this._meshopt : undefined;
+
+        if (tables.requiredExtensions.has(meshoptExtension) && meshopt === undefined) {
+          fail('extensionsRequired', `required extension ${meshoptExtension} needs an installed meshopt decoder.`, 'unsupported');
+        }
+
+        const supportedImages = new Set<string>();
+
+        if (tables.extensions.has(basisExtension) && typeof Worker === 'function') {
+          supportedImages.add(basisExtension);
+        }
+
+        if (tables.extensions.has(webpExtension) && (await supportsGltfWebp())) {
+          supportedImages.add(webpExtension);
+        }
+
+        for (const extension of [basisExtension, webpExtension]) {
+          if (tables.requiredExtensions.has(extension) && !supportedImages.has(extension)) {
+            fail('extensionsRequired', `required extension ${extension} has no decoder in this environment.`, 'unsupported');
+          }
+        }
+
         const cameras = readGltfCameras(tables);
         const asset = container.json.asset as Readonly<Record<string, unknown>>;
         const copyright = name(asset.copyright, 'asset.copyright');
         const generator = name(asset.generator, 'asset.generator');
         const budget = new DecodeBudget();
-        const buffers = await loadBuffers(container, tables, context, budget);
-        const views = readGltfBufferViews(tables.bufferViews, buffers);
+        const lengths = tables.buffers.map((buffer, index) => readBufferLength(buffer, `buffers[${index}]`));
+        const compressed = meshopt === undefined ? [] : planMeshoptViews(tables, lengths, budget);
+        const needed = tables.extensions.has(meshoptExtension)
+          ? new Set(
+              tables.bufferViews.map(
+                (view, index) => compressed[index]?.buffer ?? integer(view.buffer, `bufferViews[${index}].buffer`, 0, lengths.length - 1),
+              ),
+            )
+          : undefined;
+
+        const buffers = await loadBuffers(container, tables, context, budget, lengths, needed);
+        const views: GltfBufferView[] = [];
+
+        for (const [index, view] of tables.bufferViews.entries()) {
+          const plan = compressed[index];
+          const decoded =
+            meshopt === undefined || plan === undefined
+              ? undefined
+              : await decodeMeshoptView(plan, buffers, meshopt, index, context.signal);
+          views.push(readGltfBufferView(view, index, buffers, decoded));
+        }
         const accessors = tables.accessors.map((accessor, index) => new GltfAccessor(accessor, views, `accessors[${index}]`, budget));
         const meshes = readGltfMeshes(tables, accessors);
         const hierarchy = readGltfHierarchy(tables, meshes);
         const skins = readGltfSkins(tables, hierarchy, meshes, accessors, budget);
         const animations = readGltfAnimations(tables, hierarchy, meshes, accessors, budget);
-        const materials = readGltfMaterials(tables, views, meshes);
+        const materials = readGltfMaterials(tables, views, meshes, supportedImages);
         const textures = await loadGltfTextures(materials, views, context, budget);
         checkAbort(context.signal);
 

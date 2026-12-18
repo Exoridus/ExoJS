@@ -23,7 +23,14 @@ import {
   tuple,
 } from './gltfData';
 import type { GltfMeshDefinition, GltfTables } from './gltfDocument';
-import { type GltfImagePayload, readGltfImage } from './gltfImages';
+import { type GltfImageMime, type GltfImagePayload, readGltfImage } from './gltfImages';
+
+export const basisExtension = 'KHR_texture_basisu';
+export const webpExtension = 'EXT_texture_webp';
+const textureExtensions = [
+  [basisExtension, 'image/ktx2'],
+  [webpExtension, 'image/webp'],
+] as const;
 
 export interface GltfSamplerDefinition {
   readonly minFilter: ScaleModes;
@@ -35,6 +42,8 @@ export interface GltfSamplerDefinition {
 export interface GltfTextureDefinition {
   readonly name: string;
   readonly source: number;
+  /** MIME selected by an image extension, or undefined for a core image. */
+  readonly sourceMimeType?: GltfImageMime;
   readonly sampler: GltfSamplerDefinition;
 }
 
@@ -144,6 +153,7 @@ export const readGltfMaterials = (
   tables: GltfTables,
   views: readonly GltfBufferView[],
   meshes: readonly GltfMeshDefinition[],
+  supportedImages: ReadonlySet<string> = new Set(),
 ): GltfMaterialData => {
   const samplers = tables.samplers.map((source, index) => samplerDefinition(source, `samplers[${index}]`));
   const defaultSampler = samplerDefinition({}, 'samplers.default');
@@ -157,11 +167,8 @@ export const readGltfMaterials = (
       fail(path, 'an image must have exactly one URI or bufferView.');
     }
 
-    if (
-      (mimeType !== undefined && mimeType !== 'image/png' && mimeType !== 'image/jpeg') ||
-      (bufferView !== undefined && mimeType === undefined)
-    ) {
-      fail(`${path}.mimeType`, 'core glTF images use PNG/JPEG, and buffer-view images require an explicit MIME type.', 'unsupported');
+    if ((mimeType !== undefined && typeof mimeType !== 'string') || (bufferView !== undefined && mimeType === undefined)) {
+      fail(`${path}.mimeType`, 'buffer-view images require an explicit MIME type.');
     }
 
     if (bufferView !== undefined) {
@@ -178,14 +185,35 @@ export const readGltfMaterials = (
   });
   const textures = tables.textures.map((source, index): GltfTextureDefinition => {
     const path = `textures[${index}]`;
+    const extensions = source.extensions === undefined ? {} : record(source.extensions, `${path}.extensions`);
+    const alternatives = textureExtensions.flatMap(([extension, mime]) => {
+      if (extensions[extension] === undefined) {
+        return [];
+      }
 
-    if (source.source === undefined) {
-      fail(`${path}.source`, 'a texture requires a supported core image source.', 'unsupported');
+      const extensionPath = `${path}.extensions.${extension}`;
+
+      if (!tables.extensions.has(extension)) {
+        fail(extensionPath, `${extension} must be listed in extensionsUsed.`);
+      }
+
+      const data = record(extensions[extension], extensionPath);
+      return [{ extension, mime, source: integer(data.source, `${extensionPath}.source`, 0, images.length - 1) }];
+    });
+    const core = optionalIndex(source.source, images.length, `${path}.source`);
+    const alternative =
+      alternatives.find(entry => tables.requiredExtensions.has(entry.extension)) ??
+      alternatives.find(entry => supportedImages.has(entry.extension));
+    const image = alternative?.source ?? core;
+
+    if (image === undefined || (core === undefined && !alternatives.some(entry => tables.requiredExtensions.has(entry.extension)))) {
+      fail(`${path}.source`, 'a texture requires a core image or a supported required image extension.', 'unsupported');
     }
 
     return Object.freeze({
       name: name(source.name, `${path}.name`),
-      source: integer(source.source, `${path}.source`, 0, images.length - 1),
+      source: requireGltfValue(image),
+      ...(alternative !== undefined && { sourceMimeType: alternative.mime }),
       sampler: source.sampler === undefined ? defaultSampler : reference(source.sampler, samplers, `${path}.sampler`),
     });
   });
@@ -267,7 +295,7 @@ export const loadGltfTextures = async (
   context: AssetFactoryContext,
   budget: DecodeBudget,
 ): Promise<ReadonlyMap<string, Texture>> => {
-  const required = new Map<string, { readonly image: number; readonly color: boolean }>();
+  const required = new Map<string, { readonly texture: GltfTextureDefinition; readonly color: boolean }>();
 
   for (const material of data.definitions) {
     for (const slot of slots) {
@@ -275,7 +303,7 @@ export const loadGltfTextures = async (
 
       if (info !== undefined) {
         required.set(textureKey(info.index, colorSlot(slot)), {
-          image: requireGltfValue(data.textures[info.index]).source,
+          texture: requireGltfValue(data.textures[info.index]),
           color: colorSlot(slot),
         });
       }
@@ -308,10 +336,10 @@ export const loadGltfTextures = async (
       );
 
       if (
-        !['image/png', 'image/jpeg'].includes(decoded.mimeType) ||
+        !['image/png', 'image/jpeg', 'image/webp', 'image/ktx2'].includes(decoded.mimeType) ||
         (image.mimeType !== undefined && image.mimeType !== decoded.mimeType)
       ) {
-        fail(`images[${index}].uri`, 'data URI MIME type must match a supported PNG/JPEG image.');
+        fail(`images[${index}].uri`, 'data URI MIME type must match a supported image format.');
       }
 
       budget.add(decoded.bytes.byteLength, `images[${index}]`);
@@ -342,7 +370,7 @@ export const loadGltfTextures = async (
     return payload;
   };
 
-  const imageIndices = [...new Set([...required.values()].map(request => request.image))];
+  const imageIndices = [...new Set([...required.values()].map(request => request.texture.source))];
   const sources = new Map<number, GltfImagePayload>();
 
   // Charge each acquired body before admitting the next one. Parallel reads
@@ -358,7 +386,20 @@ export const loadGltfTextures = async (
   // Validate every image and charge every distinct decoder/mip payload before
   // invoking any browser decode. Multiple samplers still share one image role.
   for (const [key, request] of required) {
-    const payload = requireGltfValue(sources.get(request.image));
+    const image = request.texture.source;
+    const payload = requireGltfValue(sources.get(image));
+    const mime = request.texture.sourceMimeType;
+
+    if (mime === undefined ? payload.mimeType !== 'image/png' && payload.mimeType !== 'image/jpeg' : payload.mimeType !== mime) {
+      fail(`images[${image}]`, `image format does not match ${mime ?? 'the core PNG/JPEG source'}.`);
+    }
+
+    if (
+      payload.ktx2 !== undefined &&
+      (payload.ktx2.dfd.colorPrimaries !== (request.color ? 1 : 0) || payload.ktx2.dfd.transferFunction !== (request.color ? 2 : 1))
+    ) {
+      fail(`images[${image}]`, 'Basis color primaries and transfer must match the material texture role.');
+    }
     const roles = decodeKeys.get(payload) ?? new Map<boolean, string>();
     let canonical = roles.get(request.color);
 
@@ -390,7 +431,7 @@ export const loadGltfTextures = async (
                 alphaMode: 'straight' as const,
                 premultiplyAlpha: false,
                 flipY: false,
-                generateMipMap: true,
+                generateMipMap: payload.ktx2 === undefined,
               },
             }),
           ] as const,

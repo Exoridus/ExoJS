@@ -10,6 +10,7 @@ import {
 } from './ktx2Profile';
 
 const headerBytes = 80;
+const identifier = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 const levelIndexEntryBytes = 24;
 const requiredDfdBytes = 28;
 const dfdBasicFormatVersion = 2;
@@ -529,13 +530,20 @@ const levelAlignmentFor = (vkFormat: number, scheme: number): number => {
   return vkFormat === 0 ? 16 : ktx2LevelAlignment(vkFormat);
 };
 
+/** Whether the bytes begin with the KTX2 file identifier. */
+export const isKtx2 = (bytes: Uint8Array): boolean => identifier.every((expected, index) => bytes[index] === expected);
+
 /**
- * Validates the KTX2 index and source profile before callers inspect level data.
+ * Validates the KTX2 header, index and supported source profile before callers inspect level data.
  *
  * The returned ranges alias the input buffer. Callers must finish format-specific
  * size checks before exposing the bytes to an upload path.
  */
 export const parseKtx2Descriptor = (buffer: ArrayBuffer, source: string): Ktx2Descriptor => {
+  if (!isKtx2(new Uint8Array(buffer))) {
+    return fail(source, 'file does not start with the KTX2 identifier.');
+  }
+
   if (buffer.byteLength < headerBytes) {
     return fail(source, `file is ${buffer.byteLength} bytes, too short to hold a header.`);
   }
