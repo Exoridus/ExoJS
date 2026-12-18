@@ -1,7 +1,7 @@
 import { CharacterController3D, createHeightfield3D, createTriangleMesh3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
-import { box, floor, turnZ, v } from './fixtures';
+import { box, floor, step, turnZ, v } from './fixtures';
 
 const player = (world: PhysicsWorld3D, x = 0, y = 1) =>
   new CharacterController3D(world, { radius: 0.3, halfHeight: 0.5, position: v(x, y), stepHeight: 0.25, snapDistance: 0.12 });
@@ -221,4 +221,77 @@ it('loses support when a platform child is removed even if its body survives', (
   w.step(1 / 60);
   c.move(v(0, -0.01), 1 / 60);
   expect(c.position.x).toBe(0);
+});
+
+it.each([0.01, 1, 100])('recovers a stationary capsule at scale %d and preserves small jumps', scale => {
+  const w = new PhysicsWorld3D();
+  w.add(new PhysicsBody3D({ type: 'static', shape: box(scale * 0.5, scale * 2, scale * 2) }));
+  w.add(new PhysicsBody3D({ type: 'static', shape: box(8 * scale, 0.5 * scale, 8 * scale), position: v(0, -0.5 * scale) }));
+  const c = new CharacterController3D(w, { radius: 0.3 * scale, halfHeight: 0.5 * scale, position: v(0.75 * scale, 0.8 * scale) });
+  c.move(v(), 1 / 60);
+  expect(c.position.x / scale).toBeGreaterThanOrEqual(0.8);
+  expect(c.stuck).toBe(false);
+  expect(c.grounded).toBe(true);
+  const y = c.position.y;
+  c.move(v(0, scale * 1e-6), 1 / 60);
+  expect(c.grounded).toBe(false);
+  expect((c.position.y - y) / scale).toBeCloseTo(1e-6, 10);
+});
+
+it('guards recovery against an opposing wall and reports trapped configurations', () => {
+  const w = new PhysicsWorld3D();
+  w.add(new PhysicsBody3D({ type: 'static', shape: box(0.5, 2, 2) }));
+  w.add(new PhysicsBody3D({ type: 'static', shape: box(0.005, 2, 2), position: v(1.065) }));
+  const c = player(w, 0.75);
+  c.move(v(), 1 / 60);
+  expect(c.stuck).toBe(true);
+  expect(c.position.x).toBeLessThanOrEqual(0.76);
+});
+
+it('drops filtered and teleported surfaces before applying support transport', () => {
+  const w = new PhysicsWorld3D();
+  const f = floor(w, 'kinematic');
+  const c = player(w);
+  c.move(v(0, -1), 1 / 60);
+  f.collider.setFilter({ mask: 0 });
+  expect(c.grounded).toBe(false);
+  f.setTarget(v(1, -0.5));
+  step(w, 1);
+  c.move(v(), 1 / 60);
+  expect(c.position.x).toBe(0);
+  f.collider.setFilter({ mask: -1 });
+  c.move(v(0, -0.01), 1 / 60);
+  f.teleport(v(2, -0.5));
+  c.move(v(), 1 / 60);
+  expect(c.position.x).toBe(0);
+});
+
+it('exposes transport on departure for explicit velocity inheritance, including belt motion', () => {
+  const w = new PhysicsWorld3D();
+  const f = floor(w, 'kinematic');
+  const c = player(w);
+  f.setMaterial({ surfaceVelocity: v(1, 5) });
+  c.move(v(0, -1), 1 / 60);
+  f.setTarget(v(0.05, -0.5));
+  step(w, 1);
+  c.move(v(0, 0.1), 1 / 60);
+  expect(c.grounded).toBe(false);
+  expect(c.supportVelocity.x).toBeCloseTo(4, 8);
+  expect(c.supportVelocity.y).toBeCloseTo(0, 8);
+  expect(c.velocity.x).toBeCloseTo(4, 8);
+  expect(c.velocity.y).toBeCloseTo(6, 8);
+  c.move(v(c.supportVelocity.x / 60), 1 / 60);
+  expect(c.position.x).toBeCloseTo(8 / 60, 8);
+  expect(c.supportVelocity.x).toBe(0);
+});
+
+it('resolves two orthogonal penetrating starts without a movement request', () => {
+  const w = new PhysicsWorld3D();
+  w.add(new PhysicsBody3D({ type: 'static', shape: box(0.5, 2, 2) }));
+  w.add(new PhysicsBody3D({ type: 'static', shape: box(2, 2, 0.5) }));
+  const c = new CharacterController3D(w, { radius: 0.3, halfHeight: 0.5, position: v(0.75, 0, 0.75) });
+  c.move(v(), 1 / 60);
+  expect(c.stuck).toBe(false);
+  expect(c.position.x).toBeGreaterThanOrEqual(0.8);
+  expect(c.position.z).toBeGreaterThanOrEqual(0.8);
 });

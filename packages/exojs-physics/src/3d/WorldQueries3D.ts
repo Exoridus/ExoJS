@@ -1,7 +1,7 @@
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
 import type { Body } from './Body';
-import { bits, type Child, signedGroup } from './Collider3D';
+import { bits, type Collider3D, signedGroup } from './Collider3D';
 import { Collision } from './Collision';
 import { type Aabb3D, Hull, overlaps } from './geometry';
 import { identity, validate, Vec, zero } from './math';
@@ -71,7 +71,7 @@ export class WorldQueries3D {
 
   private _sweepSolid(probe: Hull, d: Vector3Like, f?: QueryFilter3D, out?: ShapeHit3D, hits?: ShapeHit3D[]): ShapeHit3D | null {
     const cast = (this._sweep ??= new ShapeCast());
-    cast.begin(probe, d, out);
+    cast.begin(probe, d, out, false, f?.ignoreDepartingOverlap);
     const size = this._fixed.query(cast.bounds, this._hits, this._dynamic.query(cast.bounds, this._hits));
     const mask = queryMask(f);
 
@@ -87,7 +87,7 @@ export class WorldQueries3D {
       for (let j = -1; j < (children?.length ?? 0); j++) {
         const c = j < 0 ? b : children![j]!;
 
-        if (this._matches(c, mask, f)) {
+        if (matchesQuery(c, mask, f)) {
           cast.test(probe, b, c, f?.ignoreSeparating === true);
 
           if (hits) {
@@ -102,18 +102,6 @@ export class WorldQueries3D {
     }
 
     return cast.take();
-  }
-
-  private _matches(c: Body | Child, mask: number, f?: QueryFilter3D): boolean {
-    if (c.sensor && f?.includeSensors === false) {
-      return false;
-    }
-
-    if (c.group && c.group === f?.group) {
-      return c.group > 0;
-    }
-
-    return !!(mask & c.layer) && (f?.layer === undefined || !!(f.layer & c.mask));
   }
 
   /** Caller-owned hit. A solid containing the origin hits at zero with normal opposite the ray. */
@@ -147,7 +135,7 @@ export class WorldQueries3D {
       for (let j = -1; j < (children?.length ?? 0); j++) {
         const c = j < 0 ? b : children![j]!;
 
-        if (!this._matches(c, mask, f)) {
+        if (!matchesQuery(c, mask, f)) {
           continue;
         }
 
@@ -198,7 +186,7 @@ export class WorldQueries3D {
         const c = j < 0 ? b : children![j]!;
 
         if (
-          this._matches(c, mask, f) &&
+          matchesQuery(c, mask, f) &&
           (exact ? (this._collision ??= new Collision()).test(c, this._probe) : overlaps(bounds, c === b ? b.primaryBounds : c.bounds))
         ) {
           out.push(b);
@@ -210,3 +198,15 @@ export class WorldQueries3D {
     return out;
   }
 }
+
+export const matchesQuery = (c: Pick<Collider3D, 'sensor' | 'layer' | 'mask' | 'group'>, mask: number, f?: QueryFilter3D): boolean => {
+  if (c.sensor && f?.includeSensors === false) {
+    return false;
+  }
+
+  if (c.group && c.group === f?.group) {
+    return c.group > 0;
+  }
+
+  return !!(mask & c.layer) && (f?.layer === undefined || !!(f.layer & c.mask));
+};

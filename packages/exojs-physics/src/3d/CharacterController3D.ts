@@ -1,12 +1,13 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
 import type { Body } from './Body';
-import { bits, type Collider3D } from './Collider3D';
+import { bits, type Collider3D, signedGroup } from './Collider3D';
 import { dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
 import type { ShapeHit3D } from './ShapeCast';
 import type { QueryFilter3D, ShapeQuery3D } from './WorldOptions3D';
+import { matchesQuery } from './WorldQueries3D';
 
 /** Capsule dimensions are in meters. Position is the center of the capsule. Positive Y is up. */
 export interface CharacterOptions3D {
@@ -17,17 +18,25 @@ export interface CharacterOptions3D {
   maxSlope?: number;
   /** Maximum automatic step up, in meters. Zero disables stepping. */
   stepHeight?: number;
-  /** Maximum downward follow distance while grounded. Defaults to 5 cm. */
+  /** Maximum downward follow distance while grounded. Defaults to one sixth of the radius. */
   snapDistance?: number;
   /** Maximum horizontal pushing force on a dynamic obstacle. Defaults to zero. */
   pushForce?: number;
   layer?: number;
   mask?: number;
+  group?: number;
+  /** Separation margin in meters, at most a tenth of the capsule radius. */
+  skinWidth?: number;
 }
 
 /** Query-based, upright capsule. Call move once after each fixed step with the intended world displacement and the same step duration in seconds. */
 export class CharacterController3D {
   private readonly _position = new Vec();
+  private readonly _velocity = new Vec();
+  private readonly _carry = new Vec();
+  private readonly _correction = new Vec();
+  private _groundEpoch = 0;
+  private _blocked = false;
   private readonly _normal = new Vec();
   private readonly _query: ShapeQuery3D;
   private readonly _filter: QueryFilter3D;
@@ -62,18 +71,39 @@ export class CharacterController3D {
       halfHeight = scalar(options.halfHeight, 0, 1e6);
     this._radius = radius;
     this._bottom = radius + halfHeight;
-    this._skin = Math.min(1e-5, radius * 0.001);
+    this._skin = scalar(options.skinWidth ?? Math.max(1e-7, radius * 0.00002), 1e-8, radius * 0.1);
     this._cos = Math.cos(scalar(options.maxSlope ?? Math.PI / 4, 0, Math.PI / 2 - 1e-5)) - 1e-10;
     this._height = scalar(options.stepHeight ?? 0, 0, this._bottom * 2);
-    this._snap = scalar(options.snapDistance ?? 0.05, 0);
+    this._snap = scalar(options.snapDistance ?? radius / 6, 0);
     this._force = scalar(options.pushForce ?? 0, 0);
     this._query = { shape: { type: 'capsule', radius, halfHeight } };
-    this._filter = { mask: bits(options.mask ?? -1), layer: bits(options.layer ?? 1), includeSensors: false, ignoreSeparating: true };
+    this._filter = {
+      group: signedGroup(options.group ?? 0),
+      mask: bits(options.mask ?? -1),
+      layer: bits(options.layer ?? 1),
+      includeSensors: false,
+      ignoreSeparating: true,
+    };
     this.teleport(options.position ?? zero);
   }
 
   public get position(): V {
     return this._position;
+  }
+
+  /** Actual world displacement per second on the last move, including support motion and recovery. */
+  public get velocity(): V {
+    return this._velocity;
+  }
+
+  /** Requested support velocity during the last move. Includes the departure tick. */
+  public get supportVelocity(): V {
+    return this._carry;
+  }
+
+  /** True when the last move could not resolve a penetrating start. */
+  public get stuck(): boolean {
+    return this._blocked;
   }
 
   public get groundNormal(): V {
@@ -92,7 +122,13 @@ export class CharacterController3D {
     // IDs can repeat across worlds and a live body can acquire a new registration.
     const body = this._ground.body as Body;
 
-    return body.active && body.id === this._groundBodyId && this._world.bodies[body.index] === body ? body : null;
+    return body.active &&
+      body.id === this._groundBodyId &&
+      body.geometryEpoch === this._groundEpoch &&
+      this._world.bodies[body.index] === body &&
+      matchesQuery(this._ground, this._filter.mask!, this._filter)
+      ? body
+      : null;
   }
 
   public get ceiling(): boolean {
@@ -101,6 +137,9 @@ export class CharacterController3D {
 
   public teleport(p: V): void {
     this._position.copy(validate(p));
+    this._velocity.copy(zero);
+    this._carry.copy(zero);
+    this._blocked = false;
     this._ground = null;
     this._ceiling = false;
     this._normal.copy(zero);
@@ -124,17 +163,12 @@ export class CharacterController3D {
     const intent = this._direction.copy(validate(displacement));
     const support = this.groundBody;
     this._ceiling = false;
+    this._blocked = false;
+    this._velocity.copy(this._position);
+    this._carry.copy(zero);
 
-    if (support?.type === 'kinematic') {
-      const delta = this._travel.rotate(this._local, support.rotation).add(support.position).add(this._position, -1);
-      delta.y += this._bottom - this._radius;
-      this._filter.excludeBody = support;
-
-      try {
-        this._slide(delta, false, 0);
-      } finally {
-        delete this._filter.excludeBody;
-      }
+    if (support) {
+      this._ride(support as Body, seconds);
     }
 
     this._ground = null;
@@ -149,7 +183,55 @@ export class CharacterController3D {
     }
 
     this._slide(this._travel.copy(intent), !!support && intent.y <= 0, seconds);
-    this._land(support !== null && intent.y <= 0 ? this._snap : 0);
+
+    if (intent.y <= 0 && !this.stuck) {
+      this._land(support ? this._snap : 0);
+    }
+
+    this._velocity.sub(this._position, this._velocity).scale(1 / seconds);
+  }
+
+  private _ride(support: Body, seconds: number): void {
+    const delta = this._travel.rotate(this._local, support.rotation).add(support.position).add(this._position, -1);
+    delta.y += this._bottom - this._radius;
+    const material = support.material;
+    const belt = this._point.set(material.vx, material.vy, material.vz);
+    belt.add(this._normal, -dot(belt, this._normal));
+    this._carry
+      .copy(delta)
+      .scale(1 / seconds)
+      .add(belt);
+
+    if (dot(delta, delta) > 1e-20) {
+      this._filter.excludeBody = support;
+
+      try {
+        this._slide(delta, false, 0);
+      } finally {
+        delete this._filter.excludeBody;
+      }
+    }
+
+    // A belt is relative to its own geometry, including walls on the support body.
+    if (dot(belt, belt) > 0) {
+      this._slide(this._travel.copy(belt).scale(seconds), false, 0);
+    }
+  }
+
+  private _recover(depth: number, normal: Vec): boolean {
+    const distance = depth + this._skin;
+    const delta = this._correction.copy(normal).scale(distance);
+    this._filter.ignoreDepartingOverlap = true;
+
+    try {
+      const obstruction = this._cast(this._position, delta);
+      const allowed = obstruction ? Math.max(0, distance * obstruction.fraction - this._skin) : distance;
+      this._position.add(normal, allowed);
+
+      return allowed >= depth;
+    } finally {
+      this._filter.ignoreDepartingOverlap = false;
+    }
   }
 
   private _slide(d: Vec, canStep: boolean, pushSeconds: number): void {
@@ -158,10 +240,6 @@ export class CharacterController3D {
 
     for (let i = 0; i < 8; i++) {
       const len = Math.sqrt(dot(d, d));
-
-      if (len < 1e-10) {
-        break;
-      }
 
       const hit = this._cast(p, d);
 
@@ -178,8 +256,17 @@ export class CharacterController3D {
       }
 
       if (hit.depth > 0) {
-        p.add(n, Math.min(this._radius, hit.depth + this._skin));
+        if (!this._recover(hit.depth, n)) {
+          this._blocked = true;
+          break;
+        }
+
+        continue;
       } else {
+        if (len < 1e-10) {
+          break;
+        }
+
         p.add(d, Math.max(0, hit.fraction - this._skin / len));
         d.scale(1 - hit.fraction);
       }
@@ -345,6 +432,7 @@ export class CharacterController3D {
 
     if (this._ground) {
       this._groundBodyId = this._ground.body.id;
+      this._groundEpoch = (this._ground.body as Body).geometryEpoch;
       this._local.sub(this._position, this._ground.body.position);
       this._local.y -= this._bottom - this._radius;
       this._local.rotate(this._local, this._inverse.inverse(this._ground.body.rotation));

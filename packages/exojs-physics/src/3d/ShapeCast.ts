@@ -124,10 +124,12 @@ export class ShapeCast {
   };
   private _best = Infinity;
   private _continuous = false;
+  private _departing = false;
   public hit: ShapeHit3D | null = null;
   private _out: ShapeHit3D | undefined;
 
-  public begin(probe: Hull, d: V, out?: ShapeHit3D, continuous = false): void {
+  public begin(probe: Hull, d: V, out?: ShapeHit3D, continuous = false, departing = false): void {
+    this._departing = departing;
     this._continuous = continuous;
     const { min, max } = probe.bounds;
     this.bounds.min.set(min.x + Math.min(0, d.x), min.y + Math.min(0, d.y), min.z + Math.min(0, d.z));
@@ -196,6 +198,10 @@ export class ShapeCast {
     }
 
     if (this._continuous && speed * speed <= 1e-14 * dot(this._delta, this._delta)) {
+      return true;
+    }
+
+    if (this._departing && fraction === 0 && gap < 0 && speed <= 0) {
       return true;
     }
 

@@ -30,6 +30,7 @@ export interface QueryFilter3D {
   /** Skip this body and all its children. */ excludeBody?: PhysicsBody3D;
   /** Only include colliders whose mask accepts this layer. */ layer?: number;
   /** Ignore separating or tangential touching starts during a cast. */ ignoreSeparating?: boolean;
+  /** Skip penetrating starts for outward or tangential translations. */ ignoreDepartingOverlap?: boolean;
   mask?: number;
   /** Same signed override as a collider. */ group?: number;
   includeSensors?: boolean;
