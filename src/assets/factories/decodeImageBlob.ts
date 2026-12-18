@@ -1,3 +1,6 @@
+import { AssetDecodeError } from '#assets/AssetDecodeError';
+import { determineMimeType } from '#assets/utils';
+
 import type { ObjectUrlPool } from './ObjectUrlPool';
 
 /** Interpretation required from the browser decoder. @internal */
@@ -5,6 +8,17 @@ export type ImageDecodeMode = 'color' | 'data';
 
 const colorDecodeOptions: ImageBitmapOptions = Object.freeze({ colorSpaceConversion: 'default', premultiplyAlpha: 'none' });
 const dataDecodeOptions: ImageBitmapOptions = Object.freeze({ colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+
+/** Prepare encoded raster bytes for the platform decoder. @internal */
+export const encodedImageBlob = (bytes: ArrayBuffer, mimeType?: string): Blob => {
+  const actual = bytes.byteLength === 0 && mimeType !== undefined ? '' : determineMimeType(bytes);
+
+  if (mimeType !== undefined && (mimeType.toLowerCase() === 'image/jxl') !== (actual === 'image/jxl')) {
+    throw new AssetDecodeError({ message: 'JPEG XL image/jxl MIME type does not match the encoded signature.', assetType: 'image' });
+  }
+
+  return new Blob([bytes], { type: mimeType ?? actual });
+};
 
 /**
  * Decodes an image blob, preferring `createImageBitmap` for its zero-copy
@@ -16,21 +30,45 @@ const dataDecodeOptions: ImageBitmapOptions = Object.freeze({ colorSpaceConversi
  * for the lifetime of the document.
  * @internal
  */
-export const decodeImageBlob = (
+export const decodeImageBlob = async (
   blob: Blob,
   objectUrls: ObjectUrlPool,
   mode: ImageDecodeMode = 'color',
 ): Promise<ImageBitmap | HTMLImageElement> => {
-  if (typeof createImageBitmap === 'function') {
-    return createImageBitmap(blob, mode === 'color' ? colorDecodeOptions : dataDecodeOptions);
-  }
+  try {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        return await createImageBitmap(blob, mode === 'color' ? colorDecodeOptions : dataDecodeOptions);
+      } catch (error) {
+        if (blob.type !== 'image/jxl' || mode === 'data' || typeof Image !== 'function') {
+          throw error;
+        }
+      }
+    }
 
-  if (mode === 'data') {
-    return Promise.reject(
-      new TypeError(
+    if (mode === 'data') {
+      throw new TypeError(
         "Numeric image decoding requires createImageBitmap() with colorSpaceConversion: 'none' and premultiplyAlpha: 'none'. Use Texture.fromPixels() or KTX2 bytes instead.",
-      ),
-    );
+      );
+    }
+
+    return await decodeImageElement(blob, objectUrls);
+  } catch (error) {
+    if (blob.type === 'image/jxl') {
+      throw new AssetDecodeError({
+        message: 'JPEG XL decoding failed: this browser decoding API does not support JPEG XL or the image is invalid.',
+        assetType: 'image',
+        cause: error,
+      });
+    }
+
+    throw error;
+  }
+};
+
+const decodeImageElement = (blob: Blob, objectUrls: ObjectUrlPool): Promise<HTMLImageElement> => {
+  if (typeof Image !== 'function') {
+    return Promise.reject(new Error('No native image-element decoder is available.'));
   }
 
   const objectUrl = objectUrls.create(blob);

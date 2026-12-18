@@ -180,6 +180,7 @@ export interface ExtensionKindMap {
   webp: 'texture';
   avif: 'texture';
   avifs: 'texture';
+  jxl: 'texture';
   gif: 'texture';
   bmp: 'texture';
   ico: 'texture';

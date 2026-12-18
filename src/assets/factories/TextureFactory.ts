@@ -1,7 +1,6 @@
 import { AssetDecodeError } from '#assets/AssetDecodeError';
 import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
 import type { AssetReload, AssetReloadTransaction } from '#assets/AssetReload';
-import { determineMimeType } from '#assets/utils';
 import { animatedImageMime } from '#rendering/texture/animatedImageMime';
 import { CompressedTexture } from '#rendering/texture/CompressedTexture';
 import { ImageSequenceSource } from '#rendering/texture/ImageSequenceSource';
@@ -9,7 +8,7 @@ import { Texture } from '#rendering/texture/Texture';
 import type { SamplerOptions, TextureAlphaMode, TextureColorSpace, TextureOptions } from '#rendering/texture/TextureOptions';
 
 import { BasisKtx2Runtime } from './BasisKtx2Runtime';
-import { decodeImageBlob } from './decodeImageBlob';
+import { decodeImageBlob, encodedImageBlob } from './decodeImageBlob';
 import { decodeKtx2 } from './decodeKtx2';
 import { isKtx2 } from './ktx2';
 import { ObjectUrlPool } from './ObjectUrlPool';
@@ -104,7 +103,7 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
 
     validateColorSpaceConversion(colorSpaceConversion);
 
-    if (isKtx2(new Uint8Array(source))) {
+    if (isKtx2(new Uint8Array(source)) && mimeType?.toLowerCase() !== 'image/jxl') {
       const texture = await this._createFromKtx2(source, context, textureOptions);
       this._textures.add(texture);
 
@@ -115,7 +114,7 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
     // animated, and a file extension or MIME alone never settles that.
     const animated = animatedImageMime(source);
 
-    if (animated !== null) {
+    if (animated !== null && mimeType?.toLowerCase() !== 'image/jxl') {
       if (colorSpaceConversion === 'none') {
         throw new TypeError("Texture colorSpaceConversion: 'none' requires a static raster image.");
       }
@@ -148,7 +147,12 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
       return texture;
     }
 
-    const blob = new Blob([source], { type: mimeType ?? determineMimeType(source) });
+    return this._createRaster(source, context.options);
+  }
+
+  private async _createRaster(source: ArrayBuffer, options?: TextureAssetOptions): Promise<Texture> {
+    const { mimeType, textureOptions, colorSpaceConversion } = options ?? {};
+    const blob = encodedImageBlob(source, mimeType);
 
     const numeric = textureOptions?.colorSpace === 'none';
     const mode = numeric || colorSpaceConversion === 'none' ? 'data' : 'color';
