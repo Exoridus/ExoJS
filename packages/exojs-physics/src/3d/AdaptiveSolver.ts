@@ -1,4 +1,5 @@
 import type { Body } from './Body';
+import { ChainSolver } from './ChainSolver';
 import type { Joint } from './Joint3D';
 import type { Pair } from './Pair';
 import { solve } from './SoftStep';
@@ -41,6 +42,7 @@ export class AdaptiveSolver {
   };
 
   private _snap = new Float64Array(0);
+  private _chain?: ChainSolver;
 
   public resetDiagnostics(): void {
     const d = this.diagnostics;
@@ -59,6 +61,8 @@ export class AdaptiveSolver {
     if (!hasJoints && contacts.length === 0) {
       return;
     }
+
+    this._precondition(joints);
 
     if (!this.enabled || nominalIterations < MIN_ADAPTIVE_NOMINAL || this._hasDeepPenetration(contacts)) {
       solve(nominalIterations, joints, contacts);
@@ -99,6 +103,20 @@ export class AdaptiveSolver {
     }
 
     this._record(used, early, 0);
+  }
+
+  private _precondition(joints: Joint[] | undefined): void {
+    if (!joints || joints.length < 2) {
+      return;
+    }
+
+    for (let i = 0; i < joints.length; i++) {
+      const joint = joints[i]!;
+
+      if (joint.type === 'ball' && (joint.a.type === 'static' || joint.b.type === 'static')) {
+        (this._chain ??= new ChainSolver()).precondition(joint);
+      }
+    }
   }
 
   private _solvePass(joints: Joint[] | undefined, contacts: Pair[]): void {

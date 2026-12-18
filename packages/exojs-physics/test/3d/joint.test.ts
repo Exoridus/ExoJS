@@ -10,6 +10,7 @@ import {
 } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
+import type { Joint } from '../../src/3d/Joint3D';
 import { box, sphere, step, turnZ, v } from './fixtures';
 
 describe('Solver joints', () => {
@@ -176,6 +177,69 @@ it('keeps slow kinematic followers awake and free sliders accelerating', () => {
   expect(b.position.x).toBeCloseTo(0.04, 7);
   expect(slider.position.y).toBeCloseTo((-0.01 * 960 * 961) / (2 * 240 ** 2), 7);
 });
+
+it('preserves axial spin and total angular momentum when damping transverse tension modes', () => {
+  const shape = sphere(0.13);
+  const a = new PhysicsBody3D({ shape, angularVelocity: v(3, 5, 1) });
+  const b = new PhysicsBody3D({ shape, mass: 1000, position: v(0, -0.4), angularVelocity: v(-1, -3, 2) });
+  const joint = new SphericalJoint3D({ a, b, anchorA: v(0, -0.2), anchorB: v(0, 0.2) }) as Joint;
+  expect(b.inertia.x).toBe(b.inertia.y);
+  expect(b.inertia.y).toBe(b.inertia.z);
+  joint.prepare(1 / 240);
+  joint._rows[1]!._impulse = -41;
+  expect(joint.stabilizeTension()).toBe(false);
+  joint._rows[1]!._impulse = 41;
+  expect(joint.stabilizeTension()).toBe(true);
+  expect(a.angularVelocity.y).toBe(5);
+  expect(b.angularVelocity.y).toBe(-3);
+  expect(Math.abs(a.angularVelocity.x - b.angularVelocity.x)).toBeLessThan(4);
+  expect(Math.abs(a.angularVelocity.z - b.angularVelocity.z)).toBeLessThan(1);
+  expect(a.inertia.x * a.angularVelocity.x + b.inertia.x * b.angularVelocity.x).toBeCloseTo(3 * a.inertia.x - b.inertia.x, 12);
+  expect(a.inertia.z * a.angularVelocity.z + b.inertia.z * b.angularVelocity.z).toBeCloseTo(a.inertia.z + 2 * b.inertia.z, 12);
+});
+
+it.each([12, 50])('keeps %i spherical links connected under a 1000:1 swinging load', count => {
+  const w = new PhysicsWorld3D({ sleepTime: 1e6 });
+  const shape = sphere(0.13);
+  const links = [w.add(new PhysicsBody3D({ type: 'static', shape }))];
+
+  for (let i = 1; i <= count; i++) {
+    const a = links[i - 1]!;
+    const b = w.add(new PhysicsBody3D({ shape, position: v(0, -0.4 * i), mass: i === count ? 1000 : 1 }));
+    links.push(b);
+    const upper = v(0, -0.2);
+    const lower = v(0, 0.2);
+    w.addJoint(new SphericalJoint3D(i % 2 ? { a, b, anchorA: upper, anchorB: lower } : { a: b, b: a, anchorA: lower, anchorB: upper }));
+  }
+
+  const tip = links[count]!;
+  let worst = 0;
+  let peakSpeed = 0;
+
+  for (let frame = 0; frame < 240; frame++) {
+    if (frame % 30 === 0) {
+      tip.applyImpulse(v(frame % 60 === 0 ? -2 : 2));
+    }
+
+    w.step(1 / 60);
+    peakSpeed = Math.max(peakSpeed, Math.abs(tip.linearVelocity.y));
+
+    for (let i = 1; i <= count; i++) {
+      const a = links[i - 1]!;
+      const b = links[i]!;
+      const qa = a.rotation;
+      const qb = b.rotation;
+      const dx = a.position.x - b.position.x + 0.4 * (qa.z * qa.w + qb.z * qb.w);
+      const dy = a.position.y - b.position.y - 0.4 + 0.4 * (qa.z ** 2 + qb.z ** 2);
+      worst = Math.max(worst, Math.hypot(dx, dy));
+    }
+  }
+
+  expect(worst).toBeLessThan(1e-5);
+  expect(peakSpeed).toBeLessThan(0.001);
+  w.destroy();
+});
+
 it('bounds transient error in a hanging chain with a heavy terminal load', () => {
   const w = new PhysicsWorld3D();
   const a = w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.1) }));

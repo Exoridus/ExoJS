@@ -259,6 +259,14 @@ export const moments = (s: Shape3D, m: number): Vec => {
   // lies 3r/8 beyond the end, giving a 2h * 3r/8 cross term.
   const h = s.type === 'capsule' ? s.halfHeight : 0,
     r = s.radius;
+
+  if (h === 0) {
+    // Different product groupings can misclassify an exact sphere as axisymmetric.
+    const moment = 0.4 * m * r * r;
+
+    return new Vec(moment, moment, moment);
+  }
+
   const caps = (m * (2 * r)) / (3 * h + 2 * r),
     cylinder = m - caps;
   const side = cylinder * ((h * h) / 3 + (r * r) / 4) + caps * (0.4 * r * r + h * h + 0.75 * h * r);

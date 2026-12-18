@@ -78,7 +78,7 @@ export class Joint implements PhysicsJoint3D {
   private readonly _reference = new Rot();
   private readonly _rotation = new Rot();
   private readonly _inverse = new Rot();
-  private readonly _rows: Equation[] = [];
+  public readonly _rows: Equation[] = [];
   private _count = 0;
   private _bilateral = 0;
   private _linearBilateral = 0;
@@ -616,6 +616,36 @@ export class Joint implements PhysicsJoint3D {
         row.bias = clamp(k * d, 10);
       }
     }
+  }
+
+  public stabilizeTension(): boolean {
+    const { a, b, _rows: rows } = this;
+    const impulse = this._u.set(rows[0]!._impulse, rows[1]!._impulse, rows[2]!._impulse);
+    const ia = a.inverseMoments.x;
+    const ib = b.inverseMoments.x;
+    // h^2 times the transverse angular stiffness per inertia. Compression is not a restoring load.
+    const load = this._previousStep * (Math.max(0, -dot(this._ra, impulse)) * ia + Math.max(0, dot(this._rb, impulse)) * ib);
+
+    if (!(load > 1) || !Number.isFinite(load)) {
+      return false;
+    }
+
+    const axis = this._v.sub(this._ra, this._rb);
+    const lengthSq = dot(axis, axis);
+
+    if (!(lengthSq > 0)) {
+      return false;
+    }
+
+    // Equal and opposite implicit damping impulses preserve common rotation and axial spin.
+    const relative = this._error.sub(b.angularVelocity, a.angularVelocity);
+    axis.normalize();
+    relative.cross(axis, relative).cross(relative, axis);
+    const factor = load / (1 + load) / (ia + ib);
+    a.angularVelocity.add(relative, ia * factor);
+    b.angularVelocity.add(relative, -ib * factor);
+
+    return true;
   }
 
   public warm(): void {
