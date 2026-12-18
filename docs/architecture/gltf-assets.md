@@ -25,10 +25,10 @@ companion.playAnimation('Walk');
 hero.playAnimation('Run', { fade: 0.25 });
 hero.attach('RightHandSocket', new Node3D('held-object'));
 
-// Remove the borrowers before releasing their shared resource scope.
+// Live instances keep the model resident after the loading scope is gone.
+scope.destroy();
 hero.destroy();
 companion.destroy();
-scope.destroy();
 ```
 
 In this example, `world` is the application's spatial root. Register it once with its owning scene through `scene.attachComponentRoot(world)`, as the spatial showcase helper does. A model with clips attaches its native `AnimationController` to the instance during construction. The scene's existing component lifecycle then schedules it; do not also register the same controller manually. An instance outside a registered component tree can be driven explicitly through the existing `AnimationSystem` for offline evaluation or tests.
@@ -62,7 +62,7 @@ Naming `GltfAssetType` directly installs it and its typed dependencies on a fres
 | Controller and target | Independent playback, transition, layer and channel-binding state. Clip keys remain shared.                                                                                                    |
 | Texture dependencies  | Owned by normal Loader claims. Model materials borrow them; destroying a model does not directly destroy a texture another model still uses.                                                   |
 
-Destroy every instance before releasing its last required model scope. An instance does not create an implicit Loader claim. Releasing the last scope destroys the model's native resources; keeping a JavaScript reference to the model or an instance does not keep those resources resident.
+Live instances collectively hold one Loader claim on the model and its dependencies. The last instance releases that claim after tearing down its nodes. An ordinary JavaScript reference to the model does not hold a claim. Use `instance.destroy()` or destroy the owning hierarchy to release the instance. `Loader.destroy()` or explicitly calling `model.destroy()` permanently destroys the model and any remaining instances.
 
 Instance destruction attempts all owned cleanup, including source nodes or primitive nodes a caller detached from the hierarchy. A thrown destroy listener does not skip the remaining resources. Model destruction follows the same attempt-all policy. Both are idempotent. Scope cancellation propagates to pending document, buffer and image dependencies; completed dependencies from an ultimately failed load are released by ordinary Loader ownership.
 

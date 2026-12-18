@@ -58,7 +58,7 @@ const attachAnimator = (host: Node3D, controller: AnimationController): void => 
  * One model instance, itself an ordinary native Node3D. Its controller is an
  * attached native component, advanced by the existing scene animation lifecycle.
  * Destroying the instance releases its controller, poses and primitive nodes,
- * including nodes detached by the caller, while shared model resources survive.
+ * including nodes detached by the caller, and releases its model ownership.
  */
 export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D {
   public readonly nodes: readonly Node3D[];
@@ -89,9 +89,7 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
     this.morphWeights = morphWeights;
 
     try {
-      if (model.destroyed) {
-        throw new Error('Cannot instantiate a destroyed glTF model.');
-      }
+      model._trackInstance(this);
 
       for (const definition of model.nodes) {
         const node = new Node3D(definition.name || null);
@@ -320,6 +318,12 @@ export class GltfInstance<Schema extends GltfSchema = GltfSchema> extends Node3D
 
     try {
       super.destroy();
+    } catch (error) {
+      first ??= error;
+    }
+
+    try {
+      this.model._releaseInstance(this);
     } catch (error) {
       first ??= error;
     }

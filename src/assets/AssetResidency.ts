@@ -276,6 +276,19 @@ export class AssetResidency {
     this._refetchIfEvicted(asset);
   }
 
+  /** @internal */
+  public _retainResource(key: ResourceKey, resource: object, scope: LoaderScope): () => void {
+    const stored = this._resources.get(key);
+
+    if (this._destroyed || stored?.value !== resource) {
+      throw new Error('Can only retain the current resident asset result.');
+    }
+
+    this._claim(stored.asset, scope);
+
+    return () => scope.destroy();
+  }
+
   /**
    * Register an open load operation's stake in a key under `claimer`. The
    * scope holds the key while the participation is open; {@link _settleParticipation}

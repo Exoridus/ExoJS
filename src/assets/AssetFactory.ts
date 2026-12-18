@@ -24,10 +24,8 @@ export type AssetDependencyScope = Pick<LoaderScope, 'get' | 'load'>;
  * What a factory is told about the one resource it is building.
  *
  * There is deliberately no network, cache store or cache policy here. A factory
- * receives source data that has already been acquired and decoded, and its only
- * outward reach is {@link dependencies} - which acquires other ASSETS, never raw
- * bytes. Where those bytes came from, and whether they were served from a cache,
- * is not a factory's decision to make or to observe.
+ * receives acquired source data and may acquire other assets through
+ * {@link dependencies}. Acquisition and caching remain Loader decisions.
  * @advanced
  */
 export interface AssetFactoryContext<Options = undefined> {
@@ -61,6 +59,13 @@ export interface AssetFactoryContext<Options = undefined> {
   readonly sourceKey: SourceKey;
   /** Acquires assets this resource depends on, for as long as this resource lives. */
   readonly dependencies: AssetDependencyScope;
+  /**
+   * Claims this factory's resident result and its dependencies for a runtime
+   * consumer. Call after publication with that exact result. The returned
+   * release function is idempotent. Loader destruction ends all claims.
+   * @throws If the result is no longer resident or has not been published.
+   */
+  readonly retain: (resource: object) => () => void;
 }
 
 /**

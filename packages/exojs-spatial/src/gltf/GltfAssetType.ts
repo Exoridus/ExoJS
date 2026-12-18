@@ -160,6 +160,7 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
           budget,
           copyright,
           generator,
+          retain: context.retain,
         });
       },
       dispose: model => model.destroy(),

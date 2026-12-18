@@ -78,13 +78,33 @@ describe('unmodified Khronos BoxTextured external image fixture', () => {
       expect(material.baseColorTexture?.texture.height).toBe(bitmap.height);
       expect(decode).toHaveBeenCalledTimes(1);
       expect(decode.mock.calls[0]![1]).toEqual({ colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-      first.destroy();
       firstScope.destroy();
+      secondScope.destroy();
+      expect(model.destroyed).toBe(false);
+      expect(first.meshes[0]!.geometry.destroyed).toBe(false);
+      expect(bitmap.closes).toBe(0);
+      first.destroy();
+      first.destroy();
       expect(bitmap.closes).toBe(0);
       second.destroy();
-      secondScope.destroy();
+      expect(model.destroyed).toBe(true);
       expect(bitmap.closes).toBe(1);
       expect(loader.inspect()).toHaveLength(0);
+
+      const reacquired = loader.createScope();
+      const replacement = await reacquired.load(descriptor);
+      expect(replacement).not.toBe(model);
+      const live = replacement.instantiate();
+      const local = replacement.getMaterial('Texture').clone({ roughnessFactor: 0.25 });
+      live.meshes[0]!.material = local;
+      reacquired.destroy();
+      expect(local.destroyed).toBe(false);
+      loader.destroy();
+      expect(live.destroyed).toBe(true);
+      expect(replacement.destroyed).toBe(true);
+      expect(local.destroyed).toBe(false);
+      local.destroy();
+      expect(bitmap.closes).toBe(2);
     } finally {
       loader.destroy();
     }

@@ -450,6 +450,7 @@ export class AssetDecoder {
       // narrowing is what keeps release and teardown of the parent's scope out
       // of a factory's reach.
       dependencies: scope,
+      retain: this._loader._retainResource.bind(this._loader, asset.key),
     };
   }
 

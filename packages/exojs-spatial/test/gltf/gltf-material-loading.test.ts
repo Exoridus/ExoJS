@@ -142,6 +142,9 @@ describe('glTF material and image ownership through native asset dependencies', 
             resourceKey: 'test/model',
             sourceKey: 'test/model',
             dependencies: scope,
+      retain: () => {
+        throw new Error('test context has no resident resource');
+      },
           },
           budget,
         ),

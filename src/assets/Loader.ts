@@ -679,6 +679,11 @@ export class Loader {
     return new LoaderScope(this, 'scope', options?.name);
   }
 
+  /** @internal */
+  public _retainResource(key: ResourceKey, resource: object): () => void {
+    return this._residency._retainResource(key, resource, this.createScope({ name: 'runtime asset consumers' }));
+  }
+
   // -----------------------------------------------------------------------
   // Type registration
   // -----------------------------------------------------------------------
