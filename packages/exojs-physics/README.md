@@ -65,6 +65,12 @@ An inferred body keeps its selected world across inactivity. Removing the world 
 
 Active component bodies support joints. Removing a body or disabling its component unregisters its joints. Register the joints again after both endpoints return.
 
+## Planar mechanisms
+
+The 2D world uses pixels with positive Y down. `GenericJoint` takes `bodyA`, `bodyB`, optional body-local `anchorA` and `anchorB`, local frame angles `frameA` and `frameB`, and `axes` with optional `x`, `y` and `angle` entries. B's frame initially aligns with A unless supplied. Use `'free'` (default), `'locked'` (zero), or an object with optional `min`, `max` and `drive`. Drive targets use pixels or unwrapped radians. Call `setAxisDrive('angle', { position: 1, stiffness: 10, damping: 3, maxForce: 100 })` for an implicit angular drive. The cap is torque for angular motion. Pass `null` to release.
+
+`GearJoint` couples two body angles relative to the world, keeping `angleA + ratio * angleB` at its creation value. A positive ratio gives opposite directions. Add bearings separately to hold the shaft centers. `PulleyJoint` routes a tension-only cable through two fixed world points `guideA` and `guideB`. Its maximum length is the first anchor-to-guide distance plus `ratio` times the second, captured on construction unless `length` is supplied. The anchors are body-local. Use a positive ratio and length and keep the legs away from zero length, where their direction is undefined. These joints have two registered endpoints. The supports are fixed in the world.
+
 ## Observe contact response
 
 `world.onContactSolved` emits owned, frozen snapshots of solved discrete manifolds. Its points include incoming relative normal velocity before forces/warm starting, outgoing velocity after restitution, and the final normal/tangent warm-start accumulators. Velocities include angular motion at each contact point. Accumulators are the final substep values, not total impulse over the fixed step. Sensors, disabled/sleeping contacts and CCD-only impacts do not produce these observations.

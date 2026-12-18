@@ -10,6 +10,16 @@ export { Collider } from './Collider';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
+export {
+  type AxisConstraint,
+  GearJoint,
+  type GearJointOptions,
+  GenericJoint,
+  type GenericJointOptions,
+  type JointDrive,
+  PulleyJoint,
+  type PulleyJointOptions,
+} from './joints/AxisJoint';
 export { DistanceJoint, type DistanceJointOptions } from './joints/DistanceJoint';
 export { Joint, type JointOptions } from './joints/Joint';
 export { MouseJoint, type MouseJointOptions } from './joints/MouseJoint';
