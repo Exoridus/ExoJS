@@ -3,6 +3,7 @@ import type { Child, ColliderHandle } from './Collider3D';
 import type { Collision } from './Collision';
 import type { ShapeConditioning } from './CollisionStrategy';
 import { type Aabb3D, type Hull, overlaps } from './geometry';
+import type { Joint } from './Joint3D';
 import { dot, Vec, zero } from './math';
 import type { ContactScratch, Pair } from './Pair';
 import type { FrozenRotation } from './Rotation';
@@ -46,6 +47,7 @@ export interface HybridWorldHost {
   eligible(a: Body, b: Body, x: Body | Child, y: Body | Child): boolean;
   link(a: Body, b: Body, x: Body | Child, y: Body | Child): Pair;
   wake(b: Body): void;
+  prepareImpactJoint(joint: Joint, h: number): void;
 }
 
 export interface StaticSphereScratch {
@@ -314,6 +316,7 @@ export const createHybridWorldHost = (
   eligible: HybridWorldHost['eligible'],
   link: HybridWorldHost['link'],
   wake: HybridWorldHost['wake'],
+  prepareImpactJoint: HybridWorldHost['prepareImpactJoint'],
 ): HybridWorldHost => {
   const thinStaticMin = new Vec(Infinity, Infinity, Infinity);
   const thinStaticMax = new Vec(-Infinity, -Infinity, -Infinity);
@@ -337,6 +340,7 @@ export const createHybridWorldHost = (
     eligible,
     link,
     wake,
+    prepareImpactJoint,
   };
 };
 

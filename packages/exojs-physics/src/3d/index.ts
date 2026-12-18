@@ -8,6 +8,7 @@ export {
   ConeTwistJoint3D,
   DistanceJoint3D,
   type JointAnchors3D,
+  type JointBreakEvent3D,
   type JointDrive3D,
   type PhysicsJoint3D,
   PrismaticJoint3D,

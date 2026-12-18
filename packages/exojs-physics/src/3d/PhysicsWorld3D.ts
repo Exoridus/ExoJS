@@ -8,15 +8,16 @@ import { bits, Child } from './Collider3D';
 import { Collision } from './Collision';
 import { ContactRefresh } from './ContactRefresh';
 import { ConvexPairCacheStore, isConvexSatPair } from './ConvexCache';
+import { EventQueue } from './EventQueue';
 import { type Aabb3D, Hull, overlaps } from './geometry';
 import { createHybridWorldHost, HybridCcd, type HybridWorldHost, updateWorldConditioning } from './HybridCcd';
-import type { Joint, PhysicsJoint3D } from './Joint3D';
+import type { Joint, JointBreakEvent3D, PhysicsJoint3D } from './Joint3D';
 import { dot, identity, scalar, validate, Vec, zero } from './math';
 import { ContactScratch, Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import { type RayHit3D, RayQuery } from './RayQuery';
 import { ShapeCast, type ShapeHit3D } from './ShapeCast';
-import { dropJoint, prepareJoints, projectJoints, relax, releaseJoints } from './SoftStep';
+import { checkLoads, dropJoint, prepareJoints, projectJoints, relax, releaseJoints } from './SoftStep';
 import { Tree } from './Tree';
 import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
 
@@ -68,8 +69,9 @@ export class PhysicsWorld3D {
   private _sweep?: ShapeCast;
   private readonly _probe = new Hull();
   private readonly _ray = new RayQuery();
-  private readonly _listeners = new Set<(e: PhysicsEvent3D) => void>();
-  private readonly _events: PhysicsEvent3D[] = [];
+  private readonly _events = new EventQueue<PhysicsEvent3D>();
+  private readonly _breaks = new EventQueue<JointBreakEvent3D>();
+  private _breakable = 0;
   private readonly _sleepTime;
   private readonly _threshold;
   private readonly _profile;
@@ -172,6 +174,11 @@ export class PhysicsWorld3D {
     }
 
     joint.attach(j => this._disconnect(j));
+
+    if (joint.load) {
+      this._breakable++;
+    }
+
     (a.joints ??= []).push(joint);
     (b.joints ??= []).push(joint);
     this._jointRows ??= [];
@@ -210,19 +217,27 @@ export class PhysicsWorld3D {
     dropJoint(j.a.joints!, j);
     dropJoint(j.b.joints!, j);
 
+    if (j.load) {
+      this._breakable--;
+    }
+
     if (!this._destroyed) {
       this._wake(j.a);
       this._wake(j.b);
     }
   }
 
+  /** Receive one snapshot per broken attachment, after stepping and before collision callbacks. */
+  public onJointBreak(listener: (event: JointBreakEvent3D) => void): () => void {
+    this._check();
+
+    return this._breaks.subscribe(listener);
+  }
+
   public onEvent(listener: (event: PhysicsEvent3D) => void): () => void {
     this._check();
-    this._listeners.add(listener);
 
-    return () => {
-      this._listeners.delete(listener);
-    };
+    return this._events.subscribe(listener);
   }
 
   /** Visit borrowed contacts from the last collision pass. Mutations are disallowed during traversal. */
@@ -325,6 +340,10 @@ export class PhysicsWorld3D {
       for (let i = 0; i < this.substeps; i++) {
         this._refresh?.beginSubstep(i === 0, h);
         this._tick(h, i === this.substeps - 1);
+
+        if (this._breakable) {
+          checkLoads(this._jointRows!, h, this._breaks.pending);
+        }
       }
 
       this._convexCache?.pruneStale(this._outerStamp - 2);
@@ -332,7 +351,8 @@ export class PhysicsWorld3D {
       const start = this._time();
       this._sleep(seconds);
       m.islands = this._time() - start;
-      this._dispatch();
+      this._breaks.dispatch();
+      this._events.dispatch();
     } finally {
       this._busy = false;
     }
@@ -346,8 +366,8 @@ export class PhysicsWorld3D {
     this._check();
     this._destroyed = true;
     this._host?.systems.remove(this);
-    this._listeners.clear();
-    this._events.length = 0;
+    this._events.clear();
+    this._breaks.clear();
 
     while (this._live.length > 0) {
       this._live[this._live.length - 1]!.destroy();
@@ -744,10 +764,10 @@ export class PhysicsWorld3D {
   }
 
   private _emit(p: Pair, enter: boolean): void {
-    if (this._listeners.size > 0) {
+    if (this._events.observed) {
       const contact = enter ? 'collisionenter' : 'collisionexit';
       const trigger = enter ? 'triggerenter' : 'triggerexit';
-      this._events.push({
+      this._events.pending.push({
         colliderA: p.x.collider,
         colliderB: p.y.collider,
         a: p.a,
@@ -782,23 +802,6 @@ export class PhysicsWorld3D {
     }
 
     this._emit(p, false);
-  }
-
-  private _dispatch(): void {
-    if (this._events.length === 0) {
-      return;
-    }
-
-    const events = this._events.splice(0),
-      listeners = [...this._listeners];
-
-    for (const event of events) {
-      for (const listener of listeners) {
-        if (this._listeners.has(listener)) {
-          listener(event);
-        }
-      }
-    }
   }
 
   private _scan(a: Body): void {
@@ -1067,6 +1070,18 @@ export class PhysicsWorld3D {
       (a, b, x, y) => this._eligible(a, b, x, y),
       (a, b, x, y) => this._link(a, b, x, y),
       b => this._wake(b),
+      (joint, interval) => {
+        if (joint.stamp === this._stamp) {
+          joint.captureLoad();
+        } else {
+          // A sleeping constraint first reached by this impact missed nominal preparation.
+          joint.stamp = this._stamp;
+          this._jointRows!.push(joint);
+        }
+
+        joint.reset();
+        joint.prepare(interval);
+      },
     ));
 
     if (this._thinDirty) {

@@ -92,7 +92,6 @@ export const collectImpactIslandJoints = (pairs: readonly Pair[], joints: Joint[
       }
 
       if (!joints.includes(j)) {
-        j.refreshImpactPose();
         joints.push(j);
       }
 

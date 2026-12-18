@@ -1,5 +1,5 @@
 import type { Body } from './Body';
-import type { Joint } from './Joint3D';
+import type { Joint, JointBreakEvent3D } from './Joint3D';
 import type { Vec } from './math';
 import type { Pair } from './Pair';
 
@@ -29,6 +29,24 @@ export const releaseJoints = (list: Joint[] | undefined, destroy: boolean): void
       joint.detach();
     }
   }
+};
+
+export const checkLoads = (joints: Joint[], h: number, events: JointBreakEvent3D[]): void => {
+  let keep = 0;
+
+  for (let i = 0; i < joints.length; i++) {
+    const joint = joints[i]!;
+    const event = joint.load?.finish(joint, h);
+
+    if (event) {
+      joint.detach();
+      events.push(event);
+    } else {
+      joints[keep++] = joint;
+    }
+  }
+
+  joints.length = keep;
 };
 
 export const projectJoints = (

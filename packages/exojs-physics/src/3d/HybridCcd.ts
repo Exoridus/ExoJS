@@ -1050,6 +1050,11 @@ export class HybridCcd {
     }
 
     const joints = collectImpactIslandJoints(pairs, this._islandJoints, this._islandBodies, this._islandSeen);
+
+    for (const joint of joints) {
+      host.prepareImpactJoint(joint, h);
+    }
+
     const single = joints.length > 0 ? 8 : 4;
     const iters = pairs.length > 1 ? 24 : single;
 
@@ -1061,6 +1066,10 @@ export class HybridCcd {
       for (const joint of joints) {
         joint.solveImpactReaction();
       }
+    }
+
+    for (const joint of joints) {
+      joint.finishImpact();
     }
 
     this._invalidateAndEnrollIsland(host, entries, pairs);

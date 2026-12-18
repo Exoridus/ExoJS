@@ -14,6 +14,39 @@ export interface JointAnchors3D {
   anchorB?: V;
   /** Permit collision between connected bodies. Defaults to false. */
   collideConnected?: boolean;
+  /** Detach if the net pivot impulse divided by the substep duration exceeds this many N. */
+  breakForce?: number;
+  /** Detach above this direct angular load in N m, excluding the moment of pivot forces. */
+  breakTorque?: number;
+}
+
+/** Snapshot delivered after the outer step. The detached joint can be registered again. */
+export interface JointBreakEvent3D {
+  readonly joint: PhysicsJoint3D;
+  readonly force: number;
+  readonly torque: number;
+}
+
+class JointLoad {
+  public readonly linear = new Vec();
+  public readonly angular = new Vec();
+  private readonly _force;
+  private readonly _torque;
+
+  public constructor(options: JointAnchors3D) {
+    this._force = options.breakForce === undefined ? Infinity : scalar(options.breakForce, 0);
+    this._torque = options.breakTorque === undefined ? Infinity : scalar(options.breakTorque, 0);
+  }
+
+  public finish(joint: Joint, h: number): JointBreakEvent3D | undefined {
+    joint.captureLoad();
+    const force = Math.sqrt(dot(this.linear, this.linear)) / h;
+    const torque = Math.sqrt(dot(this.angular, this.angular)) / h;
+    this.linear.copy(zero);
+    this.angular.copy(zero);
+
+    return force > this._force || torque > this._torque ? { joint, force, torque } : undefined;
+  }
 }
 
 /** Implicit position and velocity targets. Distances are meters and angles are unwrapped radians. */
@@ -75,6 +108,7 @@ const assertEndpoints = (a: Body, b: Body): void => {
 export class Joint implements PhysicsJoint3D {
   public readonly type;
   public readonly collideConnected;
+  public readonly load?: JointLoad;
   public destroyed = false;
   public stamp = -1;
   public driven = false;
@@ -116,6 +150,11 @@ export class Joint implements PhysicsJoint3D {
     assertEndpoints(a, b);
     this.type = o.type;
     this.collideConnected = o.collideConnected ?? false;
+
+    if (o.breakForce !== undefined || o.breakTorque !== undefined) {
+      this.load = new JointLoad(o);
+    }
+
     this._anchorA.copy(validate(o.anchorA ?? zero));
     this._anchorB.copy(validate(o.anchorB ?? zero));
     this._reference.inverse(b.rotation).mul(this._reference, a.rotation);
@@ -646,6 +685,7 @@ export class Joint implements PhysicsJoint3D {
     row.prepare(this.a, this.b, future.normalize(), this._ra, this._rb, true, budget / h);
     row.high = 0;
     row.solve(this.a, this.b);
+    this.load?.angular.add(row._axis, row._impulse);
   }
 
   private _coneTwist(n: Vec, other: Vec, h: number, k: number, track: boolean): void {
@@ -794,10 +834,20 @@ export class Joint implements PhysicsJoint3D {
     this._rigid(false);
   }
 
-  /** Refresh world lever arms and inverse inertia responses at a fractional TOI pose. */
-  public refreshImpactPose(): void {
-    this._anchors();
-    this.refreshResponses();
+  public captureLoad(): void {
+    if (this.load) {
+      for (let i = 0; i < this._count; i++) {
+        const row = this._rows[i]!;
+        const sum = row._angular ? this.load.angular : this.load.linear;
+        sum.add(row._axis, row._impulse);
+      }
+    }
+  }
+
+  public finishImpact(): void {
+    // Impact reactions contribute to the load but cannot support the next substep.
+    this.captureLoad();
+    this.reset();
   }
 
   public coupleSplit(): void {
