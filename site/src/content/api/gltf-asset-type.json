@@ -85,7 +85,7 @@
             }
           ],
           "returnType": "GltfAssetType",
-          "description": "Supply a decoder to import EXT_meshopt_compression geometry and animation data."
+          "description": "Supply a decoder for EXT_meshopt_compression and experimental KHR_meshopt_compression buffer views."
         }
       ],
       "paragraphs": [],
