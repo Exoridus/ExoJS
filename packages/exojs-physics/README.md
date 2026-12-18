@@ -284,15 +284,21 @@ For a rope, pass `maxLength` to `DistanceJoint3D`. Add `minLength` for a lower s
 `PlanarJoint3D` permits motion in frame A's XY plane and rotation about Z. `CylindricalJoint3D` permits translation and rotation along Z. `UniversalJoint3D` holds the anchors together and keeps A's X axis perpendicular to B's Y axis. Supply `frameA` and `frameB` as local orientation quaternions. A defaults to identity and B defaults to initial alignment with A.
 
 ```ts
-const slide = world.addJoint(new GenericJoint3D({
-  a, b,
-  axes: {
-    x: { min: -0.5, max: 1 },
-    y: 'locked', z: 'locked',
-    rx: 'locked', ry: 'locked', rz: 'free',
-  },
-}))
-slide.setAxisDrive('x', { position: 0.8, stiffness: 300, damping: 20, maxForce: 50 })
+const slide = world.addJoint(
+  new GenericJoint3D({
+    a,
+    b,
+    axes: {
+      x: { min: -0.5, max: 1 },
+      y: 'locked',
+      z: 'locked',
+      rx: 'locked',
+      ry: 'locked',
+      rz: 'free',
+    },
+  }),
+);
+slide.setAxisDrive('x', { position: 0.8, stiffness: 300, damping: 20, maxForce: 50 });
 ```
 
 In `GenericJoint3D`, unspecified coordinates are free. Locks hold zero and equal bounds hold their common value. Translation is the anchor difference in A's frame. The angular coordinates are the components of the shortest rotation vector from frame A to B expressed in A. The three components are coupled and have a combined length at most pi. Avoid targets across the half-turn branch cut when using multiple angular axes. With just one unlocked rotation, the solver tracks its nearest turn continuously until a teleport or detachment. Keep each substep below a half turn. Pass `null` to `setAxisDrive` to release one drive while retaining the stops.
@@ -305,30 +311,42 @@ A cone-twist joint holds the anchors together and allows the axis to tip in any 
 
 ```ts
 import {
-  BodyType, BoxShape3D, CapsuleShape3D, Collider3D, ConeTwistJoint3D, PhysicsBody3D, PhysicsWorld3D,
+  BodyType,
+  BoxShape3D,
+  CapsuleShape3D,
+  Collider3D,
+  ConeTwistJoint3D,
+  PhysicsBody3D,
+  PhysicsWorld3D,
 } from '@codexo/exojs/physics/3d';
 
 const world = new PhysicsWorld3D();
-const torso = world.add(new PhysicsBody3D({
-  type: BodyType.Static,
-  colliders: [new Collider3D({ shape: new BoxShape3D({ x: 0.195, y: 0.205, z: 0.115 }) })],
-}));
-const arm = world.add(new PhysicsBody3D({
-  shape: new CapsuleShape3D(0.068, 0.117),
-  position: { x: 0.28, y: -0.005, z: 0 },
-  mass: 2.6,
-}));
+const torso = world.add(
+  new PhysicsBody3D({
+    type: BodyType.Static,
+    colliders: [new Collider3D({ shape: new BoxShape3D({ x: 0.195, y: 0.205, z: 0.115 }) })],
+  }),
+);
+const arm = world.add(
+  new PhysicsBody3D({
+    shape: new CapsuleShape3D(0.068, 0.117),
+    position: { x: 0.28, y: -0.005, z: 0 },
+    mass: 2.6,
+  }),
+);
 
-world.addJoint(new ConeTwistJoint3D({
-  a: torso,
-  b: arm,
-  anchorA: { x: 0.22, y: 0.14, z: 0 },
-  anchorB: { x: -0.06, y: 0.145, z: 0 },
-  axis: { x: 0, y: -1, z: 0 },
-  swing: Math.PI / 3,
-  min: -0.4,
-  max: 0.8,
-}));
+world.addJoint(
+  new ConeTwistJoint3D({
+    a: torso,
+    b: arm,
+    anchorA: { x: 0.22, y: 0.14, z: 0 },
+    anchorB: { x: -0.06, y: 0.145, z: 0 },
+    axis: { x: 0, y: -1, z: 0 },
+    swing: Math.PI / 3,
+    min: -0.4,
+    max: 0.8,
+  }),
+);
 ```
 
 For asymmetric swing use `swing: { direction: { x: 1, y: 0, z: 0 }, positive: 0.6, negative: 0.3, sidePositive: 0.4, sideNegative: 0.2 }` with an axis such as local Z. The first direction is projected perpendicular to the joint axis in A's frame. The second is the axis crossed with that direction. Limits describe deflection towards each direction. Omitted negative limits mirror the corresponding positive values. Each half-angle must be between 0.00001 and pi/2 - 0.00001 radians. For B's unit axis in this basis, the coupled stop is `hypot(x / tan(first), y / tan(side)) <= z` using the respective signed quadrant's angles. Behind the equator the split correction follows the current meridian. The projected overlay draws the actual rim. Use the scalar swing form for a locked or obtuse circular cone.
@@ -337,7 +355,7 @@ Twist is the signed rotation remaining after removing the shortest swing. Each o
 
 Zero swing acts like an undriven hinge. At pi the swing stop is disabled. For a single stop on a fully open cone, or during recovery past the midpoint toward opposition outside a bounded cone, the solver uses the principal twist in (-pi, pi]. Motion around the antipode can wind that coordinate without a full axial turn, so there is no continuous turn count for an open cone. Twist is undefined when the axes oppose each other. The solver suspends twist rows while cos(half the swing angle) is below 1e-5 and restarts from the current pose on exit. Like other velocity constraints, limits can overshoot under impact or with too few iterations.
 
-The [Ragdoll Lab](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/ragdoll-lab) combines seven sockets and four hinges per mannequin. Release starts simulation, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
+The [Ragdoll Lab](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/ragdoll-lab) combines seven sockets and four hinges per mannequin. Flex toggles the orange mannequin's knee and elbow drives. Release starts passive motion from rest, Impact drives the pair together, and Reset rebuilds the standing pose. Enable `PhysicsDebug3D.drawCones` to see the swing rim in cyan, twist interval in amber and moving axis and twist pointer in white. The arc shows one turn. Use binding alpha 1 to match the overlay.
 
 Connected bodies skip mutual contacts and sensors unless every joint between them specifies `collideConnected: true`. Disabling an endpoint suspends the joint. Destroying an endpoint destroys its joints. Use `world.removeJoint(joint)` to disconnect for later reuse or `joint.destroy()` to dispose of it. Active joint rows participate in the same impulse iterations and wake graph as contacts.
 
@@ -352,6 +370,8 @@ Create a `CharacterController3D` with its world, radius, halfHeight and center p
 An upright capsule follows the support's lower-cap reference point, including rotation, and adds tangential conveyor motion. Refiltering, removing or teleporting a support invalidates the old ride. Upward intent skips ground snap. Read `velocity` for actual displacement per second and `supportVelocity` for requested support transport, including the departure tick. For momentum inheritance copy the latter into your airborne velocity for subsequent ticks. Do not apply it twice on departure.
 
 Skin defaults to 0.00002 times radius with a 0.1 micrometer floor. Override `skinWidth` up to one tenth of the radius. Ground snap defaults to one sixth of the radius. The controller sweeps and projects the remaining intent against up to eight obstacles, supports walkable slopes and allows downhill slip on steeper ones. Step height and ground snap are in meters, maximum slope is in radians. A short leading-edge support test bridges the lip of a stair. Small bevels can also be walkable by the slope test. Even stationary moves try to separate initial overlaps. Recovery sweeps the correction against other obstacles, using `ignoreDepartingOverlap` for outward or tangential starts. A blocking obstacle sets `stuck`. Moving geometry can crush a capsule when the remaining space is too small. The application must handle those situations. Dynamic pushing applies one horizontal impulse per tick up to pushForce times the fixed interval, without two-way rigid-body coupling.
+
+The [Transfer Station](https://exoridus.github.io/ExoJS/en/playground/?example=spatial/transfer-station) carries a controller and a dynamic crate on a reversing belt. One driven hinge swings the closed four-bar linkage. Use Jump to leave the moving platform, Reload to replace both loads and Geometry to see the rigid colliders. The controller uses queries and has no collider in the debug view.
 
 ### Imported rest geometry
 
