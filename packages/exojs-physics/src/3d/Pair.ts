@@ -1,6 +1,8 @@
+import { coefficient } from '../ContactMaterial';
 import { AngularResponse, type Body } from './Body';
 import type { Child } from './Collider3D';
 import type { Manifold } from './Manifold';
+import type { ContactModifier3D } from './Material3D';
 import { clamp, Rot, squared, Vec, zero } from './math';
 import { rowDot } from './SoftStep';
 
@@ -78,6 +80,7 @@ class Contact {
 
 /** Reused between pairs during one world's contact preparation pass. */
 export class ContactScratch {
+  public modify?: (pair: Pair) => void;
   public readonly anchors = [new Vec(), new Vec(), new Vec(), new Vec()];
   public readonly tangent = new Vec();
   public readonly inverseA = new Rot();
@@ -122,8 +125,15 @@ export class Pair {
   public patches?: Pair[];
   public patchCount = 0;
   public readonly sensor;
-  private _friction: number;
-  private _restitution: number;
+  private _friction = 0;
+  private _static = 0;
+  private _torsion = 0;
+  private _resists = false;
+  private _rolling = 0;
+  private _roll?: Rolling;
+  private _restitution = 0;
+  private _beltT = 0;
+  private _beltU = 0;
 
   public constructor(
     public a: Body,
@@ -132,8 +142,80 @@ export class Pair {
     public y: Body | Child = b,
   ) {
     this.sensor = x.sensor || y.sensor;
-    this._friction = Math.sqrt(a.friction * b.friction);
-    this._restitution = Math.max(a.restitution, b.restitution);
+    this.mixMaterial();
+  }
+
+  public mixMaterial(): void {
+    const a = this.a.material,
+      b = this.b.material;
+    this._friction = a.sliding(b);
+    this._static = a.sticking(b);
+    this._torsion = a.torsion(b, this._friction);
+    this._resists = this._static > 0 || this._torsion > 0;
+    this._rolling = a.rolling(b);
+    this._restitution = a.bounce(b);
+  }
+
+  public modify(modifier: ContactModifier3D): void {
+    const oldFriction = this._friction,
+      oldStatic = this._static,
+      oldSpin = this._torsion,
+      oldBounce = this._restitution,
+      oldRoll = this._rolling;
+    const previousStep = this._previousStep;
+    this._previousStep = 0;
+    this.mixMaterial();
+    const context = {
+      bodyA: this.a.id,
+      bodyB: this.b.id,
+      colliderA: this.x.id,
+      colliderB: this.y.id,
+      normal: { x: this._next.x, y: this._next.y, z: this._next.z },
+      pointCount: this._length,
+      friction: this._friction,
+      staticFriction: this._static,
+      restitution: this._restitution,
+      rollingResistance: this._rolling,
+      torsionalFriction: this._torsion,
+    };
+    modifier(context);
+    const friction = coefficient(context.friction);
+    const sticking = coefficient(context.staticFriction);
+    const torsion = coefficient(context.torsionalFriction);
+    const rolling = coefficient(context.rollingResistance);
+    const bounce = coefficient(context.restitution, 1);
+
+    if (sticking < friction) {
+      throw new RangeError('Static friction must cover sliding friction.');
+    }
+
+    this._friction = friction;
+    this._static = sticking;
+    this._torsion = torsion;
+    this._rolling = rolling;
+    this._restitution = bounce;
+    this._resists = sticking > 0 || torsion > 0;
+
+    if (friction === oldFriction && sticking === oldStatic && torsion === oldSpin && rolling === oldRoll && bounce === oldBounce) {
+      this._previousStep = previousStep;
+    }
+  }
+
+  private _prepareSurface(): void {
+    const a = this.a.material,
+      b = this.b.material;
+    const dx = b.vx - a.vx,
+      dy = b.vy - a.vy,
+      dz = b.vz - a.vz;
+    const t = this.t,
+      u = this.u;
+    this._beltT = dx * t.x + dy * t.y + dz * t.z;
+    this._beltU = dx * u.x + dy * u.y + dz * u.z;
+
+    if (this._rolling) {
+      const roll = (this._roll ??= new Rolling());
+      roll.prepare(this);
+    }
   }
 
   /** Rebind a pooled transient speculative constraint with zero friction, restitution, or warm-start state. */
@@ -142,7 +224,8 @@ export class Pair {
     this.b = b;
     this.x = x;
     this.y = y;
-    this._friction = 0;
+    this._friction = this._rolling = this._static = this._torsion = 0;
+    this._resists = false;
     this._restitution = 0;
     this.count = 0;
     this.impact = false;
@@ -253,6 +336,7 @@ export class Pair {
 
   public prepare(h: number, threshold: number, scratch: ContactScratch): void {
     const { a, b, n, t, u } = this;
+    scratch.modify?.(this);
     const { anchors, tangent, weights, axis } = scratch;
     tangent.copy(t).scale(this._t.impulse).add(u, this._u.impulse);
     scratch.inverseA.inverse(this.rotationA);
@@ -323,6 +407,7 @@ export class Pair {
       }
     }
 
+    this._prepareSurface();
     this._frictionRows(reuse && matched, tangent, axis);
   }
 
@@ -338,7 +423,7 @@ export class Pair {
       spin.impulse = 0;
     }
 
-    if (!this.count || !this._friction) {
+    if (!this.count || !this._resists) {
       return;
     }
 
@@ -419,10 +504,19 @@ export class Pair {
       loaded ||= row.impulse > 0;
     }
 
-    if (!loaded || !this._friction) {
+    if (loaded && this._rolling) {
+      return false;
+    }
+
+    if (!loaded || !this._resists) {
       return true;
     }
 
+    return this._sticking(tolerance);
+  }
+
+  private _sticking(tolerance: number): boolean {
+    const { a, b, n } = this;
     // Sticking is sufficient. Keep the full budget for sliding and spinning patches.
     const vx =
       rowDot(b.linearVelocity, this.t) -
@@ -436,8 +530,8 @@ export class Pair {
       rowDot(a.angularVelocity, this._ua);
 
     return (
-      Math.abs(vx) <= tolerance &&
-      Math.abs(vy) <= tolerance &&
+      Math.abs(vx + this._beltT) <= tolerance &&
+      Math.abs(vy + this._beltU) <= tolerance &&
       (this.count < 2 || Math.abs(rowDot(b.angularVelocity, n) - rowDot(a.angularVelocity, n)) <= tolerance)
     );
   }
@@ -453,7 +547,11 @@ export class Pair {
         c.normal.prepare(a, b, c.r, c.s, n, c.ja, c.jb);
       }
 
-      if (this._friction && this.count) {
+      if (this._rolling) {
+        this._roll!.refresh(this);
+      }
+
+      if (this._resists && this.count) {
         this._frictionResponse();
       }
     }
@@ -515,6 +613,12 @@ export class Pair {
       b.turn.z += row.ib.z * delta;
       b.split = true;
     }
+  }
+
+  private _frictionScale(lengthSquared: number, load: number): number {
+    const cap = this._static * load;
+
+    return lengthSquared > cap * cap ? (this._friction * load) / Math.sqrt(lengthSquared) : 1;
   }
 
   public solve(biased: boolean): void {
@@ -593,7 +697,7 @@ export class Pair {
       }
     }
 
-    if (this._friction) {
+    if (this._resists) {
       const tx = this._t,
         ty = this._u;
       const t = this.t,
@@ -605,13 +709,13 @@ export class Pair {
       const dvx = vbx - vax,
         dvy = vby - vay,
         dvz = vbz - vaz;
-      const vx = dvx * t.x + dvy * t.y + dvz * t.z + (wbx * tb.x + wby * tb.y + wbz * tb.z) - (wax * ta.x + way * ta.y + waz * ta.z);
-      const vy = dvx * u.x + dvy * u.y + dvz * u.z + (wbx * ub.x + wby * ub.y + wbz * ub.z) - (wax * ua.x + way * ua.y + waz * ua.z);
+      const vx =
+        dvx * t.x + dvy * t.y + dvz * t.z + (wbx * tb.x + wby * tb.y + wbz * tb.z) - (wax * ta.x + way * ta.y + waz * ta.z) + this._beltT;
+      const vy =
+        dvx * u.x + dvy * u.y + dvz * u.z + (wbx * ub.x + wby * ub.y + wbz * ub.z) - (wax * ua.x + way * ua.y + waz * ua.z) + this._beltU;
       const x = tx.impulse - tx.mass * vx - this._cross * vy;
       const y = ty.impulse - ty.mass * vy - this._cross * vx;
-      const cap = this._friction * load,
-        len = x * x + y * y,
-        scale = len > cap * cap ? cap / Math.sqrt(len) : 1;
+      const scale = this._frictionScale(x * x + y * y, load);
       const dx = x * scale - tx.impulse;
       const dy = y * scale - ty.impulse;
       tx.impulse += dx;
@@ -639,8 +743,7 @@ export class Pair {
         // Sum the individual Coulomb torques. A point contact has no area.
         const spin = this._spin;
         const ds =
-          clamp(spin.impulse - spin.mass * ((wbx - wax) * nx + (wby - way) * ny + (wbz - waz) * nz), this._friction * moment) -
-          spin.impulse;
+          clamp(spin.impulse - spin.mass * ((wbx - wax) * nx + (wby - way) * ny + (wbz - waz) * nz), this._torsion * moment) - spin.impulse;
         spin.impulse += ds;
         wax -= spin.ia.x * ds;
         way -= spin.ia.y * ds;
@@ -668,5 +771,48 @@ export class Pair {
       wb.y = wby;
       wb.z = wbz;
     }
+
+    if (this._rolling) {
+      this._roll!.solve(this, this._rolling * load);
+    }
+  }
+}
+
+class Rolling {
+  private readonly _x = new Row();
+  private readonly _y = new Row();
+  private _mass = 0;
+
+  public prepare(p: Pair): void {
+    this._x.impulse = this._y.impulse = 0;
+    this.refresh(p);
+  }
+
+  public refresh(p: Pair): void {
+    const x = this._x,
+      y = this._y;
+    p.a.inverseRow(x.ia, p.t);
+    p.b.inverseRow(x.ib, p.t);
+    p.a.inverseRow(y.ia, p.u);
+    p.b.inverseRow(y.ib, p.u);
+    // The largest eigenvalue bounds the angular response for a projected gradient step.
+    const xx = x.ia.inverseMass + x.ib.inverseMass,
+      yy = y.ia.inverseMass + y.ib.inverseMass;
+    const xy = rowDot(p.t, y.ia) + rowDot(p.t, y.ib);
+    const bound = 0.5 * (xx + yy + Math.hypot(xx - yy, 2 * xy));
+    this._mass = bound > 0 ? 1 / bound : 0;
+  }
+
+  public solve(p: Pair, cap: number): void {
+    const a = p.a.angularVelocity,
+      b = p.b.angularVelocity;
+    const x = this._x.impulse - this._mass * (rowDot(b, p.t) - rowDot(a, p.t));
+    const y = this._y.impulse - this._mass * (rowDot(b, p.u) - rowDot(a, p.u));
+    const norm = Math.hypot(x, y);
+    const scale = norm > cap ? cap / norm : 1;
+    this._x.value = x * scale;
+    this._y.value = y * scale;
+    this._x.apply(p.a, p.b, zero);
+    this._y.apply(p.a, p.b, zero);
   }
 }

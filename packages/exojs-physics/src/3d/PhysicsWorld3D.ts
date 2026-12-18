@@ -80,6 +80,7 @@ export class PhysicsWorld3D {
   private _destroyed = false;
   private _busy = false;
   private _reading = false;
+  private _modifierError: { error: unknown } | undefined;
   private _host: SystemContext | null = null;
   private _unwatch: (() => void) | null = null;
   private _childId = 0;
@@ -111,6 +112,22 @@ export class PhysicsWorld3D {
     this._sleepTime = scalar(options.sleepTime ?? 0.5, 0);
     this._threshold = scalar(options.restitutionThreshold ?? 1, 0);
     this._profile = options.profile ?? false;
+    const modifier = options.contactModifier;
+
+    if (modifier) {
+      this._contactScratch.modify = pair => {
+        this._reading = true;
+
+        try {
+          pair.modify(modifier);
+        } catch (error) {
+          // Finish the interval with the unmodified material before propagating a callback error.
+          this._modifierError ??= { error };
+        } finally {
+          this._reading = false;
+        }
+      };
+    }
   }
 
   public get bodies(): readonly PhysicsBody3D[] {
@@ -271,6 +288,10 @@ export class PhysicsWorld3D {
   }
 
   public onDetach(): void {
+    if (this._reading) {
+      throw new Error('Cannot detach while visiting contacts.');
+    }
+
     this._unwatch?.();
     this._unwatch = null;
     this._host = null;
@@ -352,7 +373,12 @@ export class PhysicsWorld3D {
       m.islands = this._time() - start;
       this._breaks.dispatch();
       this._events.dispatch();
+
+      if (this._modifierError) {
+        throw this._modifierError.error;
+      }
     } finally {
+      this._modifierError = undefined;
       this._busy = false;
     }
   }
@@ -754,7 +780,10 @@ export class PhysicsWorld3D {
     const cache = isConvexSatPair(x, y) ? (this._convexCache ??= new ConvexPairCacheStore()).acquire(x, y, this._outerStamp) : undefined;
 
     if (!this._collision.test(x, y, cache)) {
-      this._refresh?.predict(a, b, x, y, this._constraints);
+      // A modifier can turn an inelastic approach into an elastic impact.
+      if (!this._contactScratch.modify) {
+        this._refresh?.predict(a, b, x, y, this._constraints);
+      }
 
       return;
     }

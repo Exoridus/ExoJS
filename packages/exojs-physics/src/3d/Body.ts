@@ -3,6 +3,7 @@ import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatia
 import { Child, type Collider3D, ColliderHandle, type ColliderOptions3D, Compound, moments } from './Collider3D';
 import { Hull } from './geometry';
 import type { Joint } from './Joint3D';
+import { Material3D, type MaterialOptions3D } from './Material3D';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
@@ -153,8 +154,32 @@ export class Body extends Hull implements PhysicsBody3D {
 
   public readonly inertia;
   public invMass: number;
-  public readonly friction;
-  public readonly restitution;
+  public material: Material3D;
+
+  public get friction(): number {
+    return this.material.friction;
+  }
+
+  public get restitution(): number {
+    return this.material.restitution;
+  }
+
+  public setMaterial(options: MaterialOptions3D): void {
+    const material = new Material3D(options, this.material);
+    this.invalidateContacts();
+    this.material = material;
+
+    for (const p of this.links.values()) {
+      p.mixMaterial();
+
+      if (p.patches) {
+        for (const patch of p.patches) {
+          patch.mixMaterial();
+        }
+      }
+    }
+  }
+
   public layer;
   public mask;
   public group;
@@ -272,8 +297,7 @@ export class Body extends Hull implements PhysicsBody3D {
     this.sensor = o.sensor ?? false;
     this.ccd = mode(o);
     this.allowSleep = o.allowSleep ?? true;
-    this.friction = scalar(o.friction ?? 0.5, 0, 1e4);
-    this.restitution = scalar(o.restitution ?? 0, 0, 1);
+    this.material = new Material3D(o);
     this.gravityScale = scalar(o.gravityScale ?? 1, -1e6, 1e6);
     this.linearDamping = scalar(o.linearDamping ?? 0, 0);
     this.angularDamping = scalar(o.angularDamping ?? 0, 0);

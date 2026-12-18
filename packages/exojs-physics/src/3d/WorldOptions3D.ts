@@ -2,6 +2,7 @@ import type { QuaternionLike, Vector3Like } from '@codexo/exojs/spatial';
 
 import type { Collider3D } from './Collider3D';
 import type { SolidShape3D } from './geometry';
+import type { ContactModifier3D } from './Material3D';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 
 /** SI units. Defaults to four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold. */
@@ -11,6 +12,8 @@ export interface WorldOptions3D {
   iterations?: number;
   sleepTime?: number;
   restitutionThreshold?: number;
+  /** Synchronously adjust confirmed solid patches before solving, including impacts. World mutations are forbidden. */
+  contactModifier?: ContactModifier3D;
   /** Collect CPU timings per fixed step in milliseconds. */
   profile?: boolean;
 }

@@ -20,7 +20,7 @@ export interface MaterialOptions {
 
 const modes = ['geometricMean', 'average', 'min', 'max'] as const;
 
-const rule = (mode: MaterialCombine | undefined, previous: number | undefined): number => {
+export const rule = (mode: MaterialCombine | undefined, previous: number | undefined): number => {
   if (mode === undefined) {
     return previous ?? -1;
   }
@@ -42,7 +42,7 @@ export const coefficient = (n: number, max = 1e4): number => {
   return n;
 };
 
-const mix = (a: number, b: number, mode: number, fallback: number): number => {
+export const mix = (a: number, b: number, mode: number, fallback: number): number => {
   switch (mode < 0 ? fallback : mode) {
     case 0:
       return Math.sqrt(a * b);

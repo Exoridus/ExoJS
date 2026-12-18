@@ -4,6 +4,7 @@ import type { BodyType } from '../types';
 import { Body } from './Body';
 import type { Collider3D, ColliderOptions3D } from './Collider3D';
 import type { Aabb3D, Shape3D } from './geometry';
+import type { MaterialOptions3D } from './Material3D';
 
 /** Primary collider and body options. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution. */
 export type BodyOptions3D = (
@@ -13,21 +14,21 @@ export type BodyOptions3D = (
       colliders: readonly Collider3D[];
       shape?: never;
     }
-) & {
-  type?: `${BodyType}`;
-  position?: Vector3Like;
-  rotation?: QuaternionLike;
-  linearVelocity?: Vector3Like;
-  angularVelocity?: Vector3Like;
-  gravityScale?: number;
-  linearDamping?: number;
-  angularDamping?: number;
-  friction?: number;
-  restitution?: number;
-  allowSleep?: boolean;
-  /** Sweep a single dynamic solid sphere against static geometry during each substep. */
-  ccd?: 'discrete' | 'static';
-};
+) &
+  MaterialOptions3D & {
+    type?: `${BodyType}`;
+    position?: Vector3Like;
+    rotation?: QuaternionLike;
+    linearVelocity?: Vector3Like;
+    angularVelocity?: Vector3Like;
+    gravityScale?: number;
+    linearDamping?: number;
+    angularDamping?: number;
+
+    allowSleep?: boolean;
+    /** Sweep a single dynamic solid sphere against static geometry during each substep. */
+    ccd?: 'discrete' | 'static';
+  };
 
 /** Construct with `new PhysicsBody3D({ shape })` or `new PhysicsBody3D({ colliders })`, then call `world.add(body)`. A body owns its colliders. Poses are borrowed read-only views. Velocities and impulses use world axes at the center of mass. */
 export interface PhysicsBody3D {
@@ -60,6 +61,8 @@ export interface PhysicsBody3D {
   readonly mass: number;
   /** Principal moments about the combined center of mass. */
   readonly inertia: Vector3Like;
+  /** Copy material changes to all colliders and wake touching bodies. */
+  setMaterial(options: MaterialOptions3D): void;
   setVelocity(linear: Vector3Like, angular?: Vector3Like): void;
   teleport(position: Vector3Like, rotation?: QuaternionLike): void;
   /** Reach a kinematic pose in the next fixed step, then stop. */

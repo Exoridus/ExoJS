@@ -1,3 +1,4 @@
+export type { MaterialCombine } from '../ContactMaterial';
 export { BodyType } from '../types';
 export { CharacterController3D, type CharacterOptions3D } from './CharacterController3D';
 export { Collider3D, type ColliderOptions3D } from './Collider3D';
@@ -28,6 +29,7 @@ export {
   SpringJoint3D,
   WeldJoint3D,
 } from './Joint3D';
+export type { ContactModifier3D, ContactModifierContext3D, MaterialOptions3D } from './Material3D';
 export { PhysicsBinding3D } from './PhysicsBinding3D';
 export { type BodyOptions3D, PhysicsBody3D } from './PhysicsBody3D';
 export * from './PhysicsWorld3D';
