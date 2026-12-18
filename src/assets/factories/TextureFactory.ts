@@ -57,6 +57,7 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
   // Only a bitmap this factory decoded may be closed: a texture's source can be
   // replaced by one its owner still draws from elsewhere.
   private readonly _decoded = new WeakSet<ImageBitmap>();
+  private readonly _textures = new WeakSet<Texture>();
   private _basis: BasisKtx2Runtime | undefined;
 
   public readonly reload: AssetReload<Texture> = {
@@ -104,7 +105,10 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
     validateColorSpaceConversion(colorSpaceConversion);
 
     if (isKtx2(new Uint8Array(source))) {
-      return this._createFromKtx2(source, context, textureOptions);
+      const texture = await this._createFromKtx2(source, context, textureOptions);
+      this._textures.add(texture);
+
+      return texture;
     }
 
     // Detect animation from bytes: .webp and .png can be either static or
@@ -139,6 +143,7 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
       const texture = new Texture(null, textureOptions);
 
       texture._attachFrameSource(sequence, true);
+      this._textures.add(texture);
 
       return texture;
     }
@@ -160,8 +165,14 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
     }
 
     texture._setDecodedImageSource(image, numeric ? 'none' : 'srgb');
+    this._textures.add(texture);
 
     return texture;
+  }
+
+  /** Whether this factory created the texture rather than borrowing it. @internal */
+  public _ownsTexture(texture: Texture): boolean {
+    return this._textures.has(texture);
   }
 
   /** Whether this factory still owns the bitmap's disposal. @internal */

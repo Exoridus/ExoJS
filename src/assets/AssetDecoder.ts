@@ -436,6 +436,9 @@ export class AssetDecoder {
 
   /** The context a factory sees for one request. */
   private _factoryContext(asset: CanonicalAsset, scope: LoaderScope, options: unknown, signal?: AbortSignal): AssetFactoryContext<unknown> {
+    const loader = this._loader;
+    const { key } = asset;
+
     return {
       ...(options !== undefined && options !== null && { options }),
       signal,
@@ -450,7 +453,7 @@ export class AssetDecoder {
       // narrowing is what keeps release and teardown of the parent's scope out
       // of a factory's reach.
       dependencies: scope,
-      retain: this._loader._retainResource.bind(this._loader, asset.key),
+      retain: resource => loader._retainResource(key, resource),
     };
   }
 

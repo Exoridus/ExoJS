@@ -84,8 +84,8 @@ export const svgType = new SvgAssetType();
  * icon whose exact size matters should be shipped as the single image it is
  * meant to be rather than as a multi-resolution container.
  *
- * Releasing the last claim closes the `ImageBitmap` the texture decoded, so a
- * `source` read from a loaded texture is valid only while that texture is held.
+ * Releasing the last claim retires the decoded texture payload and its GPU
+ * storage. A `source` read from a loaded texture is valid only while held.
  */
 export class TextureAssetType extends AssetType<ArrayBuffer, Texture, TextureAssetOptions> {
   public readonly id = 'texture';

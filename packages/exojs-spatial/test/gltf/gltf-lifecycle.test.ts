@@ -1,6 +1,8 @@
+import { Scene } from '@codexo/exojs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { GltfAssetType } from '#gltf/GltfAssetType';
+import { Node3D } from '#Node3D';
 
 import { createGltfLoader, fixtureBytes, fixtureSource, type JsonRecord, triangleSource } from './gltfTestData';
 
@@ -121,6 +123,37 @@ describe('glTF cancellation and failure disposal', () => {
       expect(second.meshes[0]!.destroyed).toBe(false);
       expect(() => first.destroy()).not.toThrow();
       second.destroy();
+    } finally {
+      loader.destroy();
+    }
+  });
+
+  test('tearing down an outgoing scene preserves a model used by the incoming scene', async () => {
+    const loader = createGltfLoader();
+    const scope = loader.createScope();
+    const outgoing = new Scene();
+    const incoming = new Scene();
+
+    try {
+      const model = await scope.load({ type: GltfAssetType, source: fixtureSource('SimpleSkin') });
+      const first = model.instantiate();
+      const second = model.instantiate();
+      const outgoingRoot = outgoing.track(new Node3D());
+      const incomingRoot = incoming.track(new Node3D());
+      outgoing.attachComponentRoot(outgoingRoot).addChild(first);
+      incoming.attachComponentRoot(incomingRoot).addChild(second);
+      scope.destroy();
+
+      outgoing._teardownInternals();
+      expect(first.destroyed).toBe(true);
+      expect(second.destroyed).toBe(false);
+      expect(second.meshes[0]!.geometry.destroyed).toBe(false);
+      expect(model.destroyed).toBe(false);
+
+      incoming._teardownInternals();
+      expect(second.destroyed).toBe(true);
+      expect(model.destroyed).toBe(true);
+      expect(loader.inspect()).toHaveLength(0);
     } finally {
       loader.destroy();
     }
