@@ -28,6 +28,10 @@ export interface JointBreakEvent3D {
 }
 
 class JointLoad {
+  public static create(o: JointAnchors3D): JointLoad | undefined {
+    return o.breakForce !== undefined || o.breakTorque !== undefined ? new JointLoad(o) : undefined;
+  }
+
   public readonly linear = new Vec();
   public readonly angular = new Vec();
   private readonly _force;
@@ -65,7 +69,7 @@ export interface JointDrive3D {
 /** Angular limits are radians about the initial relative pose. Slider limits are signed anchor separations in meters. */
 type JointOptions3D = JointAnchors3D &
   (
-    | { type: 'fixed' | 'ball' | 'generic' | 'planar' | 'cylindrical' | 'universal' }
+    | { type: 'fixed' | 'ball' | 'generic' | 'planar' | 'cylindrical' | 'universal' | 'gear' | 'pulley' }
     | { type: 'distance'; length?: number; minLength?: number; maxLength?: number }
     | { type: 'spring'; length?: number; frequency: number; dampingRatio?: number }
     | {
@@ -108,7 +112,7 @@ const assertEndpoints = (a: Body, b: Body): void => {
 export class Joint implements PhysicsJoint3D {
   public readonly type;
   public readonly collideConnected;
-  public readonly load?: JointLoad;
+  public readonly load: JointLoad | undefined;
   public destroyed = false;
   public stamp = -1;
   public driven = false;
@@ -151,10 +155,7 @@ export class Joint implements PhysicsJoint3D {
     this.type = o.type;
     this.collideConnected = o.collideConnected ?? false;
 
-    if (o.breakForce !== undefined || o.breakTorque !== undefined) {
-      this.load = new JointLoad(o);
-    }
-
+    this.load = JointLoad.create(o);
     this._anchorA.copy(validate(o.anchorA ?? zero));
     this._anchorB.copy(validate(o.anchorB ?? zero));
     this._reference.inverse(b.rotation).mul(this._reference, a.rotation);
@@ -167,6 +168,8 @@ export class Joint implements PhysicsJoint3D {
       case 'planar':
       case 'cylindrical':
       case 'universal':
+      case 'gear':
+      case 'pulley':
         break;
       case 'distance':
         this._distance(o);

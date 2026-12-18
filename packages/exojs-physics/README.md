@@ -257,6 +257,10 @@ Hinges (`RevoluteJoint3D`) and sliders (`PrismaticJoint3D`) take an axis local t
 
 For a rope, pass `maxLength` to `DistanceJoint3D`. Add `minLength` for a lower stop. The anchors move freely inside the interval. Missing bounds default to zero and infinity. Equal bounds give a rigid distance. Supplying `length` with either bound throws. An initially coincident pair uses the world X axis for lower-stop recovery until the separation defines a direction.
 
+`GearJoint3D` holds the sum of shaft A's twist and `ratio` times shaft B's twist relative to their creation poses. Supply nonzero world-space `axisA` and `axisB`, a signed ratio with magnitude at least 1e-12 and separate bearings. Positive ratios counter-rotate. Keep each shaft aligned to its bearing and rotate less than pi per substep. Turning a shaft end over end makes its twist undefined.
+
+`PulleyJoint3D` uses body-local anchors and two fixed world guides `guideA` and `guideB`. It limits the first leg length plus `ratio` times the second to `length` meters, defaulting to the initial weighted length. Both length and ratio must be at least 1e-12. The default ratio is one. Slack releases the cable. Keep the anchors away from their guides, where the cable direction is undefined. The cable constrains its endpoints and has no collision geometry. Both mechanisms use two bodies with world-fixed supports. Break thresholds apply to the more heavily loaded shaft or leg.
+
 `PlanarJoint3D` permits motion in frame A's XY plane and rotation about Z. `CylindricalJoint3D` permits translation and rotation along Z. `UniversalJoint3D` holds the anchors together and keeps A's X axis perpendicular to B's Y axis. Supply `frameA` and `frameB` as local orientation quaternions. A defaults to identity and B defaults to initial alignment with A.
 
 ```ts
