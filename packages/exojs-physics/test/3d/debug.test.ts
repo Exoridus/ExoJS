@@ -63,6 +63,27 @@ describe('PhysicsDebug3D', () => {
     expect(lines).not.toHaveBeenCalled();
   });
 
+  it('projects both signed radii of an elliptical swing rim', () => {
+    const { world, lines, overlay } = setup();
+    const shape = { type: 'sphere', radius: 0.1 } as const;
+    const a = world.add(new PhysicsBody3D({ shape }));
+    const b = world.add(new PhysicsBody3D({ shape }));
+    world.addJoint(
+      new ConeTwistJoint3D({
+        a,
+        b,
+        axis: { x: 0, y: 0, z: 1 },
+        swing: { direction: { x: 1, y: 0, z: 0 }, positive: 0.9, negative: 0.7, sidePositive: 0.3 },
+      }),
+    );
+    overlay.drawShapes = false;
+    overlay.drawCones = true;
+    overlay.draw();
+    const xs = lines.mock.calls.flatMap(([x, , endX]) => [x, endX]);
+    expect(Math.max(...xs)).toBeCloseTo(200 + 20 * 0.23 * Math.sin(0.9), 4);
+    expect(Math.min(...xs)).toBeCloseTo(200 - 20 * 0.23 * Math.sin(0.7), 4);
+  });
+
   it('uses the collider pose, not the body origin, in view-local pixels', () => {
     const { world, lines, overlay } = setup();
     const body = world.add(

@@ -8,6 +8,7 @@ import { dot, Rot, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { PhysicsWorld3D } from './PhysicsWorld3D';
 import { surfaceData } from './Surface3D';
+import type { SwingEllipse } from './SwingEllipse';
 
 /**
  * Project solver geometry onto a dedicated Graphics in view texture pixels.
@@ -113,7 +114,7 @@ export class PhysicsDebug3D {
     g.lineWidth = 1;
     g.lineColor.setHex(0x46edff);
     this._line(0, 0, 0, axis.x * 0.26, axis.y * 0.26, axis.z * 0.26);
-    this._arc(axis, 0.23 * Math.cos(swing), 0.23 * Math.sin(swing), -Math.PI, Math.PI);
+    this._arc(axis, 0.23 * Math.cos(swing), 0.23 * Math.sin(swing), -Math.PI, Math.PI, cone.ellipse);
     g.lineColor.setHex(0xffbb4a);
     this._arc(axis, 0, 0.12, Math.max(min, -Math.PI), Math.min(max, Math.PI));
     g.lineWidth = 2;
@@ -128,16 +129,22 @@ export class PhysicsDebug3D {
     g.lineWidth = 1;
   }
 
-  private _arc(axis: Vector3Like, height: number, radius: number, min: number, max: number): void {
+  private _arc(axis: Vector3Like, height: number, radius: number, min: number, max: number, ellipse?: SwingEllipse): void {
     const p = this._point;
 
     for (let i = 0; i <= 24; i++) {
       const { x, y, z } = p;
       const t = min + ((max - min) * i) / 24;
-      p.copy(axis)
-        .scale(height)
-        .add(this._u, radius * Math.cos(t))
-        .add(this._v, radius * Math.sin(t));
+
+      if (ellipse) {
+        ellipse.rim(axis, t, p);
+        p.scale(0.23);
+      } else {
+        p.copy(axis)
+          .scale(height)
+          .add(this._u, radius * Math.cos(t))
+          .add(this._v, radius * Math.sin(t));
+      }
 
       if (i > 0) {
         this._line(x, y, z, p.x, p.y, p.z);

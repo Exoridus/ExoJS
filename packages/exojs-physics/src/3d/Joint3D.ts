@@ -5,6 +5,7 @@ import { Block, Equation } from './JointBlock';
 import { clamp, dot, Rot, scalar, validate, Vec, zero } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 import { rowDot } from './SoftStep';
+import { SwingEllipse, type SwingEllipse3D } from './SwingEllipse';
 
 /** Local anchors are measured from the authored body origins. */
 export interface JointAnchors3D {
@@ -76,8 +77,8 @@ type JointOptions3D = JointAnchors3D &
         type: 'cone-twist';
         /** Nonzero axis local to A. B captures the coincident axis at creation. */
         axis: V;
-        /** Maximum swing from the axis in radians, from zero to pi. */
-        swing: number;
+        /** Circular swing in radians from zero to pi, or four acute elliptical limits. */
+        swing: number | SwingEllipse3D;
         /** Lower twist limit in radians relative to the creation pose. Omit for no lower stop. */
         min?: number;
         /** Upper twist limit in radians relative to the creation pose. Omit for no upper stop. */
@@ -97,6 +98,16 @@ export interface PhysicsJoint3D {
   setMotor(speed: number, maxForce: number): void;
   destroy(): void;
 }
+
+const swingLimit = (axis: V, swing: number | SwingEllipse3D): { swing: number; ellipse: SwingEllipse | undefined } => {
+  if (typeof swing === 'number') {
+    return { swing: scalar(swing, 0, Math.PI), ellipse: undefined };
+  }
+
+  const ellipse = new SwingEllipse(axis, swing);
+
+  return { swing: ellipse.max, ellipse };
+};
 
 const x = Object.freeze({ x: 1, y: 0, z: 0 });
 const y = Object.freeze({ x: 0, y: 1, z: 0 });
@@ -142,7 +153,7 @@ export class Joint implements PhysicsJoint3D {
   private _previousStep = 0;
   private _angle = NaN;
   private _trackingTwist = false;
-  public readonly cone?: { axis: V; anchor: V; reference: Rot; swing: number; min: number; max: number };
+  public readonly cone?: { axis: V; anchor: V; reference: Rot; ellipse: SwingEllipse | undefined; swing: number; min: number; max: number };
   private _omega = 0;
   private _zeta = 0;
 
@@ -187,7 +198,7 @@ export class Joint implements PhysicsJoint3D {
             axis: this._local,
             anchor: this._anchorA,
             reference: this._reference,
-            swing: scalar(o.swing, 0, Math.PI),
+            ...swingLimit(this._local, o.swing),
             min: this._min,
             max: this._max,
           };
@@ -641,13 +652,14 @@ export class Joint implements PhysicsJoint3D {
         axis.normalize();
       }
 
-      const d = Math.atan2(sin, cos) - swing;
+      const ellipse = this.cone!.ellipse;
+      const d = ellipse ? ellipse.prepare(n, other, this.a.rotation, axis, sin, cos) : Math.atan2(sin, cos) - swing;
       // Preserve continuous one-sided twist tracking across normal rim compliance,
       // dropping to pose twist only beyond the midpoint toward opposition.
       track = d <= 0.5 * (Math.PI - swing);
       const target = d < 0 ? -d / h : 0;
 
-      this._swingRemaining = -d;
+      this._swingRemaining = ellipse?.remaining ?? -d;
       const row = this._row(axis, true, target);
       row.high = 0;
 
@@ -684,7 +696,10 @@ export class Joint implements PhysicsJoint3D {
     const cross = this._delta.cross(n, other);
     const end = projection + (rowDot(n, other) - projection) * Math.cos(angle) - (rowDot(cross, future) * Math.sin(angle)) / speed;
 
-    if (end >= Math.cos(this.cone!.swing) - 1e-12 && h * h * transverse2 <= Math.PI * Math.PI) {
+    const cone = this.cone!;
+    const inside = cone.ellipse ? cone.ellipse.containsEnd(n, other, future, angle, speed, axial) : end >= Math.cos(cone.swing) - 1e-12;
+
+    if (inside && h * h * transverse2 <= Math.PI * Math.PI) {
       return;
     }
 
@@ -1028,7 +1043,7 @@ export const PrismaticJoint3D: new (options: Options<'hinge' | 'slider'>) => Pri
   }
 };
 
-/** Pass `new ConeTwistJoint3D({ a, b, axis, swing })` to `world.addJoint`. Set the swing cap in radians about a nonzero axis local to A. Optional min and max bound twist. */
+/** Pass `new ConeTwistJoint3D({ a, b, axis, swing })` to `world.addJoint`. Set the swing cap or elliptical limits about a nonzero axis local to A. Optional min and max bound twist. */
 export interface ConeTwistJoint3D extends PhysicsJoint3D {
   readonly type: 'cone-twist';
 }

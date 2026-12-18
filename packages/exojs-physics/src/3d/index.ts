@@ -42,4 +42,5 @@ export {
   type SurfaceShape3D,
   type TriangleMeshOptions3D,
 } from './Surface3D';
+export type { SwingEllipse3D } from './SwingEllipse';
 export type * from './WorldOptions3D';
