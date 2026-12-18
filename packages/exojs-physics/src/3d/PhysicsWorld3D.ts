@@ -6,7 +6,6 @@ import { AdaptiveSolver } from './AdaptiveSolver';
 import type { Body } from './Body';
 import { bits, Child } from './Collider3D';
 import { Collision } from './Collision';
-import type { ContactRecycling } from './ContactRecycling';
 import { ContactRefresh } from './ContactRefresh';
 import { ConvexPairCacheStore, isConvexSatPair } from './ConvexCache';
 import { type Aabb3D, Hull, overlaps } from './geometry';
@@ -63,7 +62,6 @@ export class PhysicsWorld3D {
   private _hybridHost?: HybridWorldHost;
   private _guardDisplacement?: (b: Body, dx: number, dy: number, dz: number) => void;
   private _refresh: ContactRefresh | undefined = new ContactRefresh();
-  private _recycling?: ContactRecycling;
   private _adaptive: AdaptiveSolver | undefined = new AdaptiveSolver();
   private _thinDirty = true;
   private readonly _contactScratch = new ContactScratch();
@@ -361,7 +359,6 @@ export class PhysicsWorld3D {
     this._convexCache?.clear();
     this._hybridCcd?.clear();
     this._refresh?.clear();
-    this._recycling?.clear();
     this._changed.length = this._hits.length = this._constraints.length = this._queue.length = 0;
   }
 
@@ -783,7 +780,6 @@ export class PhysicsWorld3D {
       this._pairs[p.index] = tail;
     }
 
-    this._recycling?.drop(p);
     this._emit(p, false);
   }
 
@@ -869,13 +865,6 @@ export class PhysicsWorld3D {
   }
 
   private _contact(a: Body, b: Body, x: Body | Child, y: Body | Child): void {
-    if (
-      this._refresh?.first === true &&
-      this._recycling?.tryRecycle(a, b, x, y, this._stamp, this._refresh.interval, this._contactScratch, this._constraints) === true
-    ) {
-      return;
-    }
-
     if (this._refresh?.reuse(a, b, x, y, this._stamp, this._contactScratch, this._constraints) === true) {
       return;
     }
@@ -958,7 +947,6 @@ export class PhysicsWorld3D {
       }
     } else {
       p.capture(this._collision);
-      this._recycling?.recordCapture(p, this._outerStamp, this._collision.count);
     }
 
     this._constraints.push(p);

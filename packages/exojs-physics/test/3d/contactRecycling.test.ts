@@ -1,23 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createTriangleMesh3D, PhysicsBody3D, PhysicsWorld3D } from '../../src/3d';
-import { ContactRecycling } from '../../src/3d/ContactRecycling';
 
 const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
-const attachRecycling = (world: PhysicsWorld3D, maxTicks = 4): ContactRecycling => {
-  const recycling = new ContactRecycling();
-  recycling.enabled = true;
-  recycling.maxRecycledTicks = maxTicks;
-  (world as unknown as { _recycling?: ContactRecycling })._recycling = recycling;
+const observe = (world: PhysicsWorld3D) =>
+  vi.spyOn((world as unknown as { _collision: { test: (...args: unknown[]) => boolean } })._collision, 'test');
 
-  return recycling;
-};
-
-describe('qualified cross-step contact recycling (Stage IV-C)', () => {
-  it('reuses stationary contacts across fixed ticks up to the bounded horizon and forces periodic exact verification', () => {
+describe('contact verification at fixed step boundaries', () => {
+  it('verifies a resting patch once per tick and transports it across substeps', () => {
     const world = new PhysicsWorld3D({ gravity: v(0, -9.81, 0), substeps: 4 });
-    const recycling = attachRecycling(world, 3);
     world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v(10, 0.5, 10) }, position: v(0, -0.5, 0) }));
     world.add(
       new PhysicsBody3D({
@@ -27,32 +19,27 @@ describe('qualified cross-step contact recycling (Stage IV-C)', () => {
       }),
     );
 
-    const testSpy = vi.spyOn((world as unknown as { _collision: { test: (...args: unknown[]) => boolean } })._collision, 'test');
+    const testSpy = observe(world);
+    const events: string[] = [];
+    world.onEvent(e => events.push(e.type));
 
     // Warm up 2 steps so the box settles into a stable 4-point patch.
     world.step(1 / 60);
     world.step(1 / 60);
     testSpy.mockClear();
-    recycling.resetDiagnostics();
 
     for (let i = 0; i < 8; i++) {
       world.step(1 / 60);
     }
 
-    const d = recycling.diagnostics;
-    expect(d.crossStepHits).toBeGreaterThanOrEqual(4);
-    expect(d.expiredByHorizon).toBeGreaterThanOrEqual(1);
-    // Bounded horizon (maxRecycledTicks = 3) guarantees exact verification runs at least once every 4 ticks.
-    expect(testSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
-    expect(testSpy.mock.calls.length).toBeLessThan(8);
+    expect(testSpy).toHaveBeenCalledTimes(8);
+    expect(events).toEqual(['collisionenter']);
   });
 
-  it('prevents accumulated drift by validating cumulative displacement against the ORIGINAL capture reference', () => {
+  it('regenerates sliding witnesses after each millimeter of motion', () => {
     const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
-    const recycling = attachRecycling(world, 20);
+    const testSpy = observe(world);
     world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v(10, 0.5, 10) }, position: v(0, -0.5, 0) }));
-    // Resting box gently sliding tangentially at 0.06 m/s -> 0.001 m per tick (1 mm/tick).
-    // If chained frame-to-frame, 1 mm < 2 mm would recycle forever; against ORIGINAL capture, it must invalidate after 2 ticks!
     const slider = world.add(
       new PhysicsBody3D({
         shape: { type: 'box', halfExtents: v(0.5, 0.5, 0.5) },
@@ -65,19 +52,20 @@ describe('qualified cross-step contact recycling (Stage IV-C)', () => {
     );
 
     world.step(1 / 60);
-    recycling.resetDiagnostics();
+    testSpy.mockClear();
 
     for (let i = 0; i < 6; i++) {
       world.step(1 / 60);
     }
 
     expect(slider.position.x).toBeGreaterThan(0.005);
-    expect(recycling.diagnostics.invalidatedByMotion).toBeGreaterThanOrEqual(2);
+    expect(testSpy).toHaveBeenCalledTimes(6);
   });
 
-  it('invalidates immediately on teleport, compound geometry edit, motion reversal, sensors, and surfaces', () => {
+  it('invalidates immediately on teleport, compound geometry edit, and motion reversal', () => {
     const world = new PhysicsWorld3D({ gravity: v(0, -9.81, 0), substeps: 2 });
-    const recycling = attachRecycling(world, 10);
+    const events: string[] = [];
+    world.onEvent(e => events.push(e.type));
     world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v(10, 0.5, 10) }, position: v(0, -0.5, 0) }));
     const box = world.add(
       new PhysicsBody3D({
@@ -90,25 +78,23 @@ describe('qualified cross-step contact recycling (Stage IV-C)', () => {
     world.step(1 / 60);
     world.step(1 / 60);
 
-    // 1. Teleport invalidates geometryEpoch & pair immediately.
     box.teleport(v(1, 0.5, 0));
     world.step(1 / 60);
     expect(box.position.x).toBeCloseTo(1, 3);
 
-    // 2. Compound edit invalidates geometryEpoch & mass frame.
     box.addCollider({ shape: { type: 'box', halfExtents: v(0.2, 0.2, 0.2) }, offset: v(0, 0.6, 0) });
     world.step(1 / 60);
     expect(box.colliders.length).toBe(2);
 
-    // 3. Upward separation velocity invalidates by motion (never delays contact exit).
-    recycling.resetDiagnostics();
+    events.length = 0;
     box.setVelocity(v(0, 2, 0));
     world.step(1 / 60);
-    expect(recycling.diagnostics.crossStepHits).toBe(0);
+    expect(events).toEqual(['collisionexit']);
+  });
 
-    // 4. Open surfaces (triangle mesh) are never cross-step recycled.
+  it('checks mesh contacts on each substep', () => {
     const wSurf = new PhysicsWorld3D({ gravity: v(0, -9.81, 0), substeps: 2 });
-    const surfRec = attachRecycling(wSurf, 10);
+    const testSpy = observe(wSurf);
     wSurf.add(
       new PhysicsBody3D({
         type: 'static',
@@ -124,12 +110,20 @@ describe('qualified cross-step contact recycling (Stage IV-C)', () => {
       wSurf.step(1 / 60);
     }
 
-    expect(surfRec.diagnostics.crossStepHits).toBe(0);
+    expect(testSpy).toHaveBeenCalledTimes(10);
   });
 
-  it('defaults to disabled in production worlds unless explicitly enabled', () => {
-    const world = new PhysicsWorld3D();
-    expect((world as unknown as { _recycling?: ContactRecycling })._recycling).toBeUndefined();
-    expect(new ContactRecycling().enabled).toBe(false);
+  it('ends a trigger episode when the body leaves without generating solver contacts', () => {
+    const world = new PhysicsWorld3D({ gravity: v() });
+    const shape = { type: 'sphere', radius: 0.5 } as const;
+    const events: string[] = [];
+    world.onEvent(e => events.push(e.type));
+    world.add(new PhysicsBody3D({ type: 'static', shape, sensor: true }));
+    const b = world.add(new PhysicsBody3D({ shape, position: v(0.99) }));
+    world.step(1 / 60);
+    b.setVelocity(v(2));
+    world.step(1 / 60);
+    expect(events).toEqual(['triggerenter', 'triggerexit']);
+    expect(b.linearVelocity.x).toBeCloseTo(2, 2);
   });
 });
