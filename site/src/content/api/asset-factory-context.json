@@ -1,16 +1,16 @@
 {
   "title": "AssetFactoryContext",
-  "description": "What a factory is told about the one resource it is building. There is deliberately no network, cache store or cache policy here. A factory receives source data that has already been acquired and decoded, and its only outward reach is dependencies - which acquires other ASSETS, never raw bytes. Where those bytes came from, and whether they were served from a cache, is not a factory's decision to make or to observe.",
+  "description": "What a factory is told about the one resource it is building. There is deliberately no network, cache store or cache policy here. A factory receives acquired source data and may acquire other assets through dependencies. Acquisition and caching remain Loader decisions.",
   "symbol": "AssetFactoryContext",
   "kind": "interface",
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 9,
+  "memberCount": 10,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 9,
+    "properties": 10,
     "events": 0
   },
   "sections": [
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "What a factory is told about the one resource it is building.",
-        "There is deliberately no network, cache store or cache policy here. A factory receives source data that has already been acquired and decoded, and its only outward reach is dependencies - which acquires other ASSETS, never raw bytes. Where those bytes came from, and whether they were served from a cache, is not a factory's decision to make or to observe."
+        "There is deliberately no network, cache store or cache policy here. A factory receives acquired source data and may acquire other assets through dependencies. Acquisition and caching remain Loader decisions."
       ],
       "importLine": "import { AssetFactoryContext } from '@codexo/exojs'",
       "sourceLink": null
@@ -141,6 +141,55 @@
           "params": [],
           "returnType": null,
           "description": "The identity of the resource being built."
+        },
+        {
+          "name": "retain",
+          "signature": "retain: (resource: object) => () => void",
+          "signatureTokens": [
+            {
+              "text": "retain",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "resource",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Claims this factory's resident result and its dependencies for a runtime consumer. Call after publication with that exact result. The returned release function is idempotent. Loader destruction ends all claims."
         },
         {
           "name": "signal",

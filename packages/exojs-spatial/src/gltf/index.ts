@@ -26,7 +26,7 @@ export type {
   GltfTextureDefinition,
   GltfTextureInfo,
 } from './gltfMaterials';
-export type { GltfAccessorMetadata, GltfPrimitiveMetadata, GltfSkinMetadata } from './gltfMetadata';
 export type { GltfMeshoptDecoder } from './gltfMeshopt';
+export type { GltfAccessorMetadata, GltfPrimitiveMetadata, GltfSkinMetadata } from './gltfMetadata';
 export { type GltfMesh, GltfModel, type GltfPrimitive } from './GltfModel';
 export type { GltfSchema } from './gltfSchema';

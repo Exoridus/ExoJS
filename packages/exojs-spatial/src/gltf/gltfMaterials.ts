@@ -198,6 +198,7 @@ export const readGltfMaterials = (
       }
 
       const data = record(extensions[extension], extensionPath);
+
       return [{ extension, mime, source: integer(data.source, `${extensionPath}.source`, 0, images.length - 1) }];
     });
     const core = optionalIndex(source.source, images.length, `${path}.source`);
@@ -400,6 +401,7 @@ export const loadGltfTextures = async (
     ) {
       fail(`images[${image}]`, 'Basis color primaries and transfer must match the material texture role.');
     }
+
     const roles = decodeKeys.get(payload) ?? new Map<boolean, string>();
     let canonical = roles.get(request.color);
 

@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/gltf",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 4,
     "events": 0
   },
   "sections": [
@@ -88,6 +88,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "sourceMimeType",
+          "signature": "sourceMimeType?: GltfImageMime",
+          "signatureTokens": [
+            {
+              "text": "sourceMimeType",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfImageMime",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "MIME selected by an image extension, or undefined for a core image."
         }
       ],
       "paragraphs": [],

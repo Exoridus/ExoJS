@@ -38,6 +38,7 @@ export const supportsGltfWebp = (): Promise<boolean> => {
     .then(
       bitmap => {
         bitmap.close();
+
         return true;
       },
       () => false,
@@ -45,6 +46,20 @@ export const supportsGltfWebp = (): Promise<boolean> => {
   webpSupport.set(decoder, result);
 
   return result;
+};
+
+const webpFrameDimensions = (view: DataView, start: number, length: number, lossless: boolean, path: string): readonly [number, number] => {
+  if (lossless && length >= 5 && view.getUint8(start) === 0x2f) {
+    const packed = view.getUint32(start + 1, true);
+
+    return [(packed & 0x3fff) + 1, ((packed >>> 14) & 0x3fff) + 1];
+  }
+
+  if (!lossless && length >= 10 && (view.getUint32(start + 2) & 0xffffff) === 0x9d012a) {
+    return [view.getUint16(start + 6, true) & 0x3fff, view.getUint16(start + 8, true) & 0x3fff];
+  }
+
+  return fail(path, 'WebP has an invalid frame header.');
 };
 
 const webpDimensions = (view: DataView, path: string): readonly [number, number] => {
@@ -82,14 +97,7 @@ const webpDimensions = (view: DataView, path: string): readonly [number, number]
         return fail(path, 'glTF WebP requires one image frame.');
       }
 
-      if (tag === 0x56503820 && length >= 10 && (view.getUint32(start + 2) & 0xffffff) === 0x9d012a) {
-        frame = [view.getUint16(start + 6, true) & 0x3fff, view.getUint16(start + 8, true) & 0x3fff];
-      } else if (tag === 0x5650384c && length >= 5 && view.getUint8(start) === 0x2f) {
-        const packed = view.getUint32(start + 1, true);
-        frame = [(packed & 0x3fff) + 1, ((packed >>> 14) & 0x3fff) + 1];
-      } else {
-        return fail(path, 'WebP has an invalid frame header.');
-      }
+      frame = webpFrameDimensions(view, start, length, tag === 0x5650384c, path);
     } else if (tag === 0x414e494d || tag === 0x414e4d46) {
       // ANIM or ANMF
       return fail(path, 'animated WebP is unsupported for glTF material textures.', 'unsupported');

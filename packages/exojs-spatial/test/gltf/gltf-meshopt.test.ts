@@ -12,7 +12,7 @@ const compressedBox = async () => {
   const fixture = fixtureSource('BoxInterleaved');
   const json = fixture.json as JsonRecord;
   const original = fixture.buffers![0]!;
-  const views = json.bufferViews as { buffer: number; byteOffset: number; byteLength: number; extensions?: object }[];
+  const views = json.bufferViews as Array<{ buffer: number; byteOffset: number; byteLength: number; extensions?: object }>;
   const indices = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(original, 576, 72), 36, 2, 'INDICES');
   const vertices = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(original, 0, 576), 24, 24, 'ATTRIBUTES', 0);
   const encoded = new Uint8Array(indices.length + vertices.length);

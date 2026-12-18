@@ -1,6 +1,6 @@
 {
   "title": "GltfModel",
-  "description": "Reusable native glTF resource. Definitions and animation sources are immutable; native geometry/material resources are shared and may be edited deliberately. Instances borrow them. Keep the Loader scope alive until all instances are destroyed. Destruction releases owned resources, never borrowed textures or nodes.",
+  "description": "Reusable native glTF resource. Definitions and animation sources are immutable; native geometry/material resources are shared and may be edited deliberately. Live instances keep the model and its dependencies resident. Destroy each instance when finished with it.",
   "symbol": "GltfModel",
   "kind": "class",
   "subsystem": "spatial",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Reusable native glTF resource. Definitions and animation sources are immutable; native geometry/material resources are shared and may be edited deliberately. Instances borrow them. Keep the Loader scope alive until all instances are destroyed. Destruction releases owned resources, never borrowed textures or nodes."
+        "Reusable native glTF resource. Definitions and animation sources are immutable; native geometry/material resources are shared and may be edited deliberately. Live instances keep the model and its dependencies resident. Destroy each instance when finished with it."
       ],
       "importLine": "import { GltfModel } from '@codexo/exojs/spatial/gltf'",
       "sourceLink": null
@@ -122,7 +122,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": ""
+          "description": "Permanently destroys this model and its live instances."
         },
         {
           "name": "getMaterial",

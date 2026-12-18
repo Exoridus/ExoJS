@@ -53,6 +53,7 @@ const loadBuffers = async (
     if (!skip) {
       budget.add(length, path);
     }
+
     const uri = source.uri === undefined ? undefined : readUri(source.uri, `${path}.uri`);
     const supplied = container.suppliedBuffers[index];
 
@@ -74,6 +75,7 @@ const loadBuffers = async (
   return Promise.all(
     descriptions.map(async ({ path, length, uri, supplied, skip }, index) => {
       checkAbort(context.signal);
+
       if (skip) {
         return new ArrayBuffer(0);
       }
@@ -147,7 +149,7 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
   };
 
   /** Supply a decoder to import EXT_meshopt_compression geometry and animation data. */
-  public constructor(private readonly _meshopt: GltfMeshoptDecoder | undefined = undefined) {
+  public constructor(private readonly _meshopt: GltfMeshoptDecoder | null = null) {
     super();
   }
 
@@ -205,6 +207,7 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
               : await decodeMeshoptView(plan, buffers, meshopt, index, context.signal);
           views.push(readGltfBufferView(view, index, buffers, decoded));
         }
+
         const accessors = tables.accessors.map((accessor, index) => new GltfAccessor(accessor, views, `accessors[${index}]`, budget));
         const meshes = readGltfMeshes(tables, accessors);
         const hierarchy = readGltfHierarchy(tables, meshes);

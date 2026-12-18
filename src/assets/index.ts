@@ -79,6 +79,7 @@ export type { ContainerReaderOptions } from './container/ContainerReader';
 export { ContainerReader } from './container/ContainerReader';
 export { coreAssetTypes } from './coreAssetTypes';
 export { DocumentCodec } from './DocumentCodec';
+export { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from './factories/ktx2Descriptor';
 export type {
   AssetIdentity,
   CacheAssetSourceOptions,
@@ -159,6 +160,5 @@ export type { BmFontAssetOptions } from '#assets/types/font';
 export { BmFontAssetType, bmFontType, FontAssetType, fontType } from '#assets/types/font';
 export { ImageAssetType, imageType, SvgAssetType, svgType } from '#assets/types/image';
 export { TextureAssetType, textureType } from '#assets/types/image';
-export { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from './factories/ktx2Descriptor';
 export { AudioStreamAssetType, audioStreamType, MusicAssetType, musicType, VideoAssetType, videoType } from '#assets/types/media';
 export { SoundAssetType, soundType } from '#assets/types/media';

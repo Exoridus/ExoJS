@@ -19,11 +19,40 @@ interface MeshoptView {
   readonly filter: string;
 }
 
+const meshoptCodec = (
+  mode: unknown,
+  filter: unknown,
+  stride: number,
+  count: number,
+  path: string,
+): Pick<MeshoptView, 'mode' | 'filter'> => {
+  if (mode !== 'ATTRIBUTES' && mode !== 'TRIANGLES' && mode !== 'INDICES') {
+    return fail(`${path}.mode`, 'expected ATTRIBUTES, TRIANGLES or INDICES.');
+  }
+
+  if (
+    (mode === 'ATTRIBUTES' ? stride % 4 !== 0 : (stride !== 2 && stride !== 4) || filter !== 'NONE') ||
+    (mode === 'TRIANGLES' && count % 3 !== 0)
+  ) {
+    fail(path, 'meshopt mode, stride, count and filter are inconsistent.');
+  }
+
+  if (filter !== 'NONE' && filter !== 'OCTAHEDRAL' && filter !== 'QUATERNION' && filter !== 'EXPONENTIAL') {
+    return fail(`${path}.filter`, 'unsupported EXT meshopt filter.');
+  }
+
+  if ((filter === 'OCTAHEDRAL' && stride !== 4 && stride !== 8) || (filter === 'QUATERNION' && stride !== 8)) {
+    fail(`${path}.filter`, 'filter and stride are inconsistent.');
+  }
+
+  return { mode, filter };
+};
+
 export const planMeshoptViews = (
   tables: GltfTables,
   bufferLengths: readonly number[],
   budget: DecodeBudget,
-): readonly (MeshoptView | undefined)[] => {
+): ReadonlyArray<MeshoptView | undefined> => {
   const fallbacks = new Set<number>();
 
   for (const [index, buffer] of tables.buffers.entries()) {
@@ -39,6 +68,7 @@ export const planMeshoptViews = (
     const path = `bufferViews[${index}]`;
     const parent = integer(view.buffer, `${path}.buffer`, 0, bufferLengths.length - 1);
     const data = view.extensions === undefined ? undefined : record(view.extensions, `${path}.extensions`)[meshoptExtension];
+
     if (data === undefined) {
       if (fallbacks.has(parent)) {
         fail(path, 'uncompressed view references a meshopt fallback-only buffer.');
@@ -54,8 +84,6 @@ export const planMeshoptViews = (
     const length = integer(source.byteLength, `${ext}.byteLength`, 1);
     const count = integer(source.count, `${ext}.count`, 1);
     const stride = integer(source.byteStride, `${ext}.byteStride`, 1, 256);
-    const mode = source.mode;
-    const filter = source.filter ?? 'NONE';
     const size = integer(view.byteLength, `${path}.byteLength`, 1);
     const start = integer(view.byteOffset ?? 0, `${path}.byteOffset`);
 
@@ -69,28 +97,9 @@ export const planMeshoptViews = (
       fail(ext, 'compressed or decoded byte range does not match the buffer declarations.');
     }
 
-    if (mode !== 'ATTRIBUTES' && mode !== 'TRIANGLES' && mode !== 'INDICES') {
-      return fail(`${ext}.mode`, 'expected ATTRIBUTES, TRIANGLES or INDICES.');
-    }
-
-    if (
-      (mode === 'ATTRIBUTES' ? stride % 4 !== 0 : (stride !== 2 && stride !== 4) || filter !== 'NONE') ||
-      (mode === 'TRIANGLES' && count % 3 !== 0)
-    ) {
-      fail(ext, 'meshopt mode, stride, count and filter are inconsistent.');
-    }
-
-    if (filter !== 'NONE' && filter !== 'OCTAHEDRAL' && filter !== 'QUATERNION' && filter !== 'EXPONENTIAL') {
-      return fail(`${ext}.filter`, 'unsupported EXT meshopt filter.');
-    }
-
-    if ((filter === 'OCTAHEDRAL' && stride !== 4 && stride !== 8) || (filter === 'QUATERNION' && stride !== 8)) {
-      fail(`${ext}.filter`, 'filter and stride are inconsistent.');
-    }
-
     budget.add(size, ext);
 
-    return { buffer, offset, length, count, stride, mode, filter };
+    return { buffer, offset, length, count, stride, ...meshoptCodec(source.mode, source.filter ?? 'NONE', stride, count, ext) };
   });
 };
 
@@ -115,10 +124,12 @@ export const decodeMeshoptView = async (
     bytes = await decoder.decodeGltfBufferAsync(view.count, view.stride, source, view.mode, view.filter);
   } catch (error) {
     checkAbort(signal);
+
     return fail(path, `meshopt decoder failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 
   checkAbort(signal);
+
   if (bytes.byteLength !== view.count * view.stride) {
     return fail(path, 'meshopt decoder returned an unexpected byte length.');
   }
