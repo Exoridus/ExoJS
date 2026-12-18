@@ -65,6 +65,10 @@ An inferred body keeps its selected world across inactivity. Removing the world 
 
 Active component bodies support joints. Removing a body or disabling its component unregisters its joints. Register the joints again after both endpoints return.
 
+## Planar queries
+
+`queryPoint`, `queryAabb`, `overlapShape`, `rayCast` and `rayCastAll` include sensors unless the filter sets `includeSensors: false`. Use `shapeCast` or `shapeCastAll` for translation at fixed orientation against the current poses. Shape casts ignore sensors by default and top-level `includeSensors` takes precedence over the filter. Cast hits own their normals and borrow collider and body references. Shape casts report a chain at most once. Earlier hits come first, with ties resolved by deepest starting overlap and then collider ID. Recursive `forEachAabbHit` calls throw. Other query methods can run in its callback.
+
 ## Planar mechanisms
 
 The 2D world uses pixels with positive Y down. `GenericJoint` takes `bodyA`, `bodyB`, optional body-local `anchorA` and `anchorB`, local frame angles `frameA` and `frameB`, and `axes` with optional `x`, `y` and `angle` entries. B's frame initially aligns with A unless supplied. Use `'free'` (default), `'locked'` (zero), or an object with optional `min`, `max` and `drive`. Drive targets use pixels or unwrapped radians. Call `setAxisDrive('angle', { position: 1, stiffness: 10, damping: 3, maxForce: 100 })` for an implicit angular drive. The cap is torque for angular motion. Pass `null` to release.

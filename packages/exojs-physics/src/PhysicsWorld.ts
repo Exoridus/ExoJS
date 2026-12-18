@@ -410,6 +410,7 @@ export class PhysicsWorld implements BodyOwner {
   private readonly _islandMinSleep: number[] = [];
   /** Pooled scratch for the CCD pass (per-pair sweep hit, best hit, swept AABB) - keeps the sweep allocation-free. */
   private readonly _ccdSweepHit: SweepHit = { t: 0, normalX: 0, normalY: 0 };
+  private _ccdRestitution = 0;
   private readonly _ccdBestHit: SweepHit = { t: 0, normalX: 0, normalY: 0 };
   private readonly _ccdSweptAabb: AabbLike = createAabb();
   /** Pooled result buffer for the CCD pass's broad-phase query (refilled per bullet collider). */
@@ -1109,6 +1110,18 @@ export class PhysicsWorld implements BodyOwner {
     return this._query.shapeCast(shape, position, displacement, options, out);
   }
 
+  /** One owned result per blocking collider, including at most one hit per chain. Ordered by fraction, deepest initial overlap and collider ID. */
+  public shapeCastAll(
+    shape: AnyShape,
+    position: Readonly<PointLike>,
+    displacement: Readonly<PointLike>,
+    options?: ShapeCastOptions,
+  ): ShapeCastHit[] {
+    this._assertAlive();
+
+    return this._query.shapeCastAll(shape, position, displacement, options);
+  }
+
   /** @internal - the query engine, for controllers that cast bodies through it. */
   public get _queries(): QueryEngine {
     return this._query;
@@ -1589,7 +1602,7 @@ export class PhysicsWorld implements BodyOwner {
         (body.linearVelocityX - other.linearVelocityX) * best.normalX + (body.linearVelocityY - other.linearVelocityY) * best.normalY;
 
       if (vn < 0) {
-        const restitution = vn < -ccdRestitutionThreshold ? Math.max(this._bulletRestitution(body), blocked.restitution) : 0;
+        const restitution = vn < -ccdRestitutionThreshold ? this._ccdRestitution : 0;
         const impulse = (-(1 + restitution) * vn) / (body.invMass + other.invMass);
 
         body.applyImpulse(impulse * best.normalX, impulse * best.normalY);
@@ -1671,25 +1684,13 @@ export class PhysicsWorld implements BodyOwner {
           best.t = hit.t;
           best.normalX = hit.normalX;
           best.normalY = hit.normalY;
+          this._ccdRestitution = Math.max(collider.restitution, target.restitution);
           blocked = target;
         }
       }
     }
 
     return blocked;
-  }
-
-  /** The highest restitution among a body's colliders (its CCD bounce factor). */
-  private _bulletRestitution(body: PhysicsBody): number {
-    let restitution = 0;
-
-    for (const collider of body.colliders) {
-      if (collider.restitution > restitution) {
-        restitution = collider.restitution;
-      }
-    }
-
-    return restitution;
   }
 
   /** Keep collection mutations out of the solver and event dispatch. */
