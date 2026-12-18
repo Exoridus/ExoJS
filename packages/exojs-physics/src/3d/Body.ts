@@ -1,6 +1,6 @@
 import type { QuaternionLike as Q, Vector3Like as V } from '@codexo/exojs/spatial';
 
-import { bits, Child, type Collider3D, ColliderHandle, type ColliderOptions3D, Compound, moments } from './Collider3D';
+import { Child, type Collider3D, ColliderHandle, type ColliderOptions3D, Compound, moments } from './Collider3D';
 import { Hull } from './geometry';
 import type { Joint } from './Joint3D';
 import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
@@ -155,8 +155,9 @@ export class Body extends Hull implements PhysicsBody3D {
   public invMass: number;
   public readonly friction;
   public readonly restitution;
-  public readonly layer;
-  public readonly mask;
+  public layer;
+  public mask;
+  public group;
   public readonly sensor;
   public readonly allowSleep;
   public readonly ccd;
@@ -265,8 +266,9 @@ export class Body extends Hull implements PhysicsBody3D {
     this.maxBodyAspect = this.aspectRatio;
     this.inertia = moments(this.shape, m);
     this._updateInverseMoments();
-    this.layer = bits(o.layer ?? 1);
-    this.mask = bits(o.mask ?? 0xffffffff);
+    this.layer = this._primary.layer;
+    this.mask = this._primary.mask;
+    this.group = this._primary.group;
     this.sensor = o.sensor ?? false;
     this.ccd = mode(o);
     this.allowSleep = o.allowSleep ?? true;
@@ -345,6 +347,11 @@ export class Body extends Hull implements PhysicsBody3D {
 
     this.minBodyThickness = minT;
     this.maxBodyAspect = maxA;
+    this.invalidateMotion();
+  }
+
+  public invalidateContacts(): void {
+    this._live().change(this, 'move');
     this.invalidateMotion();
   }
 

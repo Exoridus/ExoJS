@@ -28,6 +28,7 @@ export interface QueryFilter3D {
   /** Only include colliders whose mask accepts this layer. */ layer?: number;
   /** Ignore separating or tangential touching starts during a cast. */ ignoreSeparating?: boolean;
   mask?: number;
+  /** Same signed override as a collider. */ group?: number;
   includeSensors?: boolean;
 }
 /** A solid in world coordinates. Missing position or rotation means the origin or identity. */

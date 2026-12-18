@@ -7,7 +7,7 @@ import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 
-/** Collider in the body's authoring frame. Children inherit layer and mask defaults from the primary collider. */
+/** Collider in the body's authoring frame. Children inherit filter defaults from the primary collider. */
 export interface ColliderOptions3D {
   shape: Shape3D;
   offset?: Vector3Like;
@@ -16,6 +16,8 @@ export interface ColliderOptions3D {
   mass?: number;
   layer?: number;
   mask?: number;
+  /** Identical nonzero groups override both masks. Positive allows and negative denies. */
+  group?: number;
   sensor?: boolean;
 }
 
@@ -31,6 +33,9 @@ export interface Collider3D {
   readonly sensor: boolean;
   readonly layer: number;
   readonly mask: number;
+  readonly group: number;
+  /** Update only the specified fields. Active pairs are reconsidered on the next step. */
+  setFilter(filter: Pick<ColliderOptions3D, 'layer' | 'mask' | 'group'>): void;
   readonly destroyed: boolean;
   /** Remove an added child. The primary collider can only be removed by destroying the body. */
   destroy(): void;
@@ -44,13 +49,22 @@ export const bits = (n: number): number => {
   return scalar(n, -2147483648, 4294967295) >>> 0;
 };
 
+export const signedGroup = (n: number): number => {
+  if (!Number.isInteger(n)) {
+    throw new RangeError('Expected a signed 32-bit group.');
+  }
+
+  return scalar(n, -2147483648, 2147483647);
+};
+
 export class Child extends Hull {
   public readonly offset;
   public readonly localRotation;
   public readonly shape;
   public readonly mass;
-  public readonly layer;
-  public readonly mask;
+  public layer;
+  public mask;
+  public group;
   public readonly sensor;
   public readonly links = new Map<Body | Child, Pair>();
   public destroyed = false;
@@ -73,6 +87,7 @@ export class Child extends Hull {
     this.localRotation = new Rot().read(o.localRotation ?? identity);
     this.layer = bits(o.layer ?? body.layer);
     this.mask = bits(o.mask ?? body.mask);
+    this.group = signedGroup(o.group ?? body.group);
     this.sensor = o.sensor ?? false;
     this.mass = scalar(o.mass ?? (this.sensor ? 0 : 1), 0, 1e9);
   }
@@ -107,6 +122,7 @@ export class ColliderHandle implements Collider3D {
       ...(options.mass !== undefined && { mass: scalar(options.mass, 0, 1e9) }),
       ...(options.layer !== undefined && { layer: bits(options.layer) }),
       ...(options.mask !== undefined && { mask: bits(options.mask) }),
+      ...(options.group !== undefined && { group: signedGroup(options.group) }),
       ...(options.sensor !== undefined && { sensor: options.sensor }),
     };
   }
@@ -157,6 +173,43 @@ export class ColliderHandle implements Collider3D {
 
   public get mask(): number {
     return this.child?.mask ?? this._body?.mask ?? bits(this.options.mask ?? 0xffffffff);
+  }
+
+  public get group(): number {
+    return this.child?.group ?? this._body?.group ?? this.options.group ?? 0;
+  }
+
+  public setFilter(filter: Pick<ColliderOptions3D, 'layer' | 'mask' | 'group'>): void {
+    if (this.destroyed) {
+      throw new Error('Collider is destroyed.');
+    }
+
+    const layer = filter.layer === undefined ? undefined : bits(filter.layer);
+    const mask = filter.mask === undefined ? undefined : bits(filter.mask);
+    const group = filter.group === undefined ? undefined : signedGroup(filter.group);
+    const target = this.child ?? this._body ?? this.options;
+
+    if (
+      (layer === undefined || layer === target.layer) &&
+      (mask === undefined || mask === target.mask) &&
+      (group === undefined || group === target.group)
+    ) {
+      return;
+    }
+
+    this._body?.invalidateContacts();
+
+    if (layer !== undefined) {
+      target.layer = layer;
+    }
+
+    if (mask !== undefined) {
+      target.mask = mask;
+    }
+
+    if (group !== undefined) {
+      target.group = group;
+    }
   }
 
   public get sensor(): boolean {

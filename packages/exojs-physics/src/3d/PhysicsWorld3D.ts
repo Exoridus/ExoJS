@@ -4,22 +4,23 @@ import type { Vector3Like } from '@codexo/exojs/spatial';
 import { watchClockReset } from '../TimeStepper';
 import { AdaptiveSolver } from './AdaptiveSolver';
 import type { Body } from './Body';
-import { bits, Child } from './Collider3D';
+import { Child } from './Collider3D';
 import { Collision } from './Collision';
 import { ContactRefresh } from './ContactRefresh';
 import { ConvexPairCacheStore, isConvexSatPair } from './ConvexCache';
 import { EventQueue } from './EventQueue';
-import { type Aabb3D, Hull, overlaps } from './geometry';
+import { type Aabb3D, overlaps } from './geometry';
 import { createHybridWorldHost, HybridCcd, type HybridWorldHost, updateWorldConditioning } from './HybridCcd';
 import type { Joint, JointBreakEvent3D, PhysicsJoint3D } from './Joint3D';
-import { dot, identity, scalar, validate, Vec, zero } from './math';
+import { dot, scalar, validate, Vec, zero } from './math';
 import { ContactScratch, Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
-import { type RayHit3D, RayQuery } from './RayQuery';
-import { ShapeCast, type ShapeHit3D } from './ShapeCast';
+import type { RayHit3D } from './RayQuery';
+import type { ShapeHit3D } from './ShapeCast';
 import { checkLoads, dropJoint, prepareJoints, projectJoints, relax, releaseJoints } from './SoftStep';
 import { Tree } from './Tree';
 import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
+import { WorldQueries3D } from './WorldQueries3D';
 
 const count = (n: number): number => {
   if (!Number.isInteger(n)) {
@@ -66,9 +67,7 @@ export class PhysicsWorld3D {
   private _adaptive: AdaptiveSolver | undefined = new AdaptiveSolver();
   private _thinDirty = true;
   private readonly _contactScratch = new ContactScratch();
-  private _sweep?: ShapeCast;
-  private readonly _probe = new Hull();
-  private readonly _ray = new RayQuery();
+  private _queryState?: WorldQueries3D;
   private readonly _events = new EventQueue<PhysicsEvent3D>();
   private readonly _breaks = new EventQueue<JointBreakEvent3D>();
   private _breakable = 0;
@@ -383,161 +382,38 @@ export class PhysicsWorld3D {
     this._changed.length = this._hits.length = this._constraints.length = this._queue.length = 0;
   }
 
-  /** Overwrites the caller's array with exact AABB overlaps, in tree traversal order. */
-  public overlapAabb(bounds: Aabb3D, filter?: QueryFilter3D, out: PhysicsBody3D[] = []): PhysicsBody3D[] {
-    const a = validate(bounds.min),
-      b = validate(bounds.max);
+  private get _queries(): WorldQueries3D {
+    this._check();
 
-    if (a.x > b.x || a.y > b.y || a.z > b.z) {
-      throw new RangeError('Inverted bounds.');
-    }
-
-    return this._overlap(bounds, filter, out, false);
+    return (this._queryState ??= new WorldQueries3D(this._live, this._dynamic, this._fixed));
   }
 
-  public overlapShape(query: ShapeQuery3D, filter?: QueryFilter3D, out: PhysicsBody3D[] = []): PhysicsBody3D[] {
-    this._probe.read(query.shape, query.position ?? zero, query.rotation ?? identity);
+  /** Overwrites the caller's array with exact AABB overlaps, in tree traversal order. */
+  public overlapAabb(bounds: Aabb3D, filter?: QueryFilter3D, out?: PhysicsBody3D[]): PhysicsBody3D[] {
+    return this._queries.overlapAabb(bounds, filter, out);
+  }
 
-    return this._overlap(this._probe.bounds, filter, out, true);
+  public overlapShape(query: ShapeQuery3D, filter?: QueryFilter3D, out?: PhysicsBody3D[]): PhysicsBody3D[] {
+    return this._queries.overlapShape(query, filter, out);
   }
 
   /** Sweep a solid along a displacement at fixed orientation. Pass a previous result to reuse storage. */
   public castShape(query: ShapeQuery3D, translation: Vector3Like, filter?: QueryFilter3D, out?: ShapeHit3D): ShapeHit3D | null {
-    this._check();
-    this._probe.read(query.shape, query.position ?? zero, query.rotation ?? identity);
-
-    return this._sweepSolid(this._probe, validate(translation), filter, out);
+    return this._queries.castShape(query, translation, filter, out);
   }
 
-  private _sweepSolid(probe: Hull, d: Vector3Like, f?: QueryFilter3D, out?: ShapeHit3D): ShapeHit3D | null {
-    const cast = (this._sweep ??= new ShapeCast());
-    cast.begin(probe, d, out);
-    const size = this._fixed.query(cast.bounds, this._hits, this._dynamic.query(cast.bounds, this._hits));
-    const mask = bits(f?.mask ?? -1);
-
-    if (f?.layer !== undefined) {
-      bits(f.layer);
-    }
-
-    for (let i = 0; i < size; i++) {
-      const b = this._live[this._hits[i]!]!;
-
-      if (f?.excludeBody === b) {
-        continue;
-      }
-
-      const children = b.compound?.children;
-
-      for (let j = -1; j < (children?.length ?? 0); j++) {
-        const c = j < 0 ? b : children![j]!;
-
-        if (this._matches(c, mask, f)) {
-          cast.test(probe, b, c, f?.ignoreSeparating === true);
-        }
-      }
-    }
-
-    return cast.take();
-  }
-
-  private _matches(c: Body | Child, mask: number, f?: QueryFilter3D): boolean {
-    return !!(mask & c.layer) && (!c.sensor || f?.includeSensors !== false) && (f?.layer === undefined || !!(bits(f.layer) & c.mask));
+  /** One caller-owned hit per collider, earliest first. Deeper starting overlaps win ties, then lower body and collider IDs. */
+  public castShapeAll(query: ShapeQuery3D, translation: Vector3Like, filter?: QueryFilter3D): ShapeHit3D[] {
+    return this._queries.castShapeAll(query, translation, filter);
   }
 
   /** Caller-owned hit. A solid containing the origin hits at zero with normal opposite the ray. */
   public raycast(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D | null {
-    return this._cast(origin, direction, maxDistance, filter, null);
+    return this._queries.raycast(origin, direction, maxDistance, filter);
   }
 
   public raycastAll(origin: Vector3Like, direction: Vector3Like, maxDistance: number, filter?: QueryFilter3D): RayHit3D[] {
-    const hits: RayHit3D[] = [];
-    this._cast(origin, direction, maxDistance, filter, hits);
-
-    return hits.sort((a, b) => a.distance - b.distance || a.body.id - b.body.id);
-  }
-
-  private _cast(p: Vector3Like, d: Vector3Like, max: number, f: QueryFilter3D | undefined, out: RayHit3D[] | null): RayHit3D | null {
-    this._check();
-    const ray = this._ray,
-      mask = bits(f?.mask ?? -1);
-    ray.set(p, d, max);
-    const size = this._fixed.query(ray.bounds, this._hits, this._dynamic.query(ray.bounds, this._hits, 0, ray), ray);
-    let result: RayHit3D | null = null;
-
-    for (let i = 0; i < size; i++) {
-      const b = this._live[this._hits[i]!]!;
-
-      if (f?.excludeBody === b) {
-        continue;
-      }
-
-      const children = b.compound?.children;
-
-      for (let j = -1; j < (children?.length ?? 0); j++) {
-        const c = j < 0 ? b : children![j]!;
-
-        if (!this._matches(c, mask, f)) {
-          continue;
-        }
-
-        const distance = ray.intersect(c);
-
-        if (distance > max) {
-          continue;
-        }
-
-        if (!out && result && distance === max && result.body.id <= b.id) {
-          continue;
-        }
-
-        result = {
-          body: b,
-          collider: c.collider,
-          distance,
-          point: new Vec().copy(p).add(ray.direction, distance),
-          normal: new Vec().copy(ray.normal),
-        };
-
-        if (out) {
-          out.push(result);
-        } else {
-          max = distance;
-        }
-      }
-    }
-
-    return result;
-  }
-
-  private _overlap(bounds: Aabb3D, f: QueryFilter3D | undefined, out: PhysicsBody3D[], exact: boolean): PhysicsBody3D[] {
-    this._check();
-    const mask = bits(f?.mask ?? -1);
-    out.length = 0;
-    const size = this._fixed.query(bounds, this._hits, this._dynamic.query(bounds, this._hits));
-
-    for (let i = 0; i < size; i++) {
-      const b = this._live[this._hits[i]!]!;
-
-      if (f?.excludeBody === b) {
-        continue;
-      }
-
-      const children = b.compound?.children;
-
-      for (let j = -1; j < (children?.length ?? 0); j++) {
-        const c = j < 0 ? b : children![j]!;
-
-        if (
-          this._matches(c, mask, f) &&
-          (exact ? this._collision.test(c, this._probe) : overlaps(bounds, c === b ? b.primaryBounds : c.bounds))
-        ) {
-          out.push(b);
-          break;
-        }
-      }
-    }
-
-    return out;
+    return this._queries.raycastAll(origin, direction, maxDistance, filter);
   }
 
   private _check(): void {
@@ -848,7 +724,9 @@ export class PhysicsWorld3D {
       }
     }
 
-    return !!(x.mask & y.layer && y.mask & x.layer && (a.invMass || b.invMass || x.sensor || y.sensor));
+    const permitted = x.group && x.group === y.group ? x.group > 0 : (x.mask & y.layer) !== 0 && (y.mask & x.layer) !== 0;
+
+    return !!(permitted && (a.invMass || b.invMass || x.sensor || y.sensor));
   }
 
   private _children(a: Body, b: Body): void {

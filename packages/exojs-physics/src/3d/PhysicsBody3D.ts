@@ -56,6 +56,7 @@ export interface PhysicsBody3D {
   readonly sensor: boolean;
   readonly layer: number;
   readonly mask: number;
+  readonly group: number;
   readonly mass: number;
   /** Principal moments about the combined center of mass. */
   readonly inertia: Vector3Like;

@@ -140,6 +140,7 @@ export class ShapeCast {
 
   public take(): ShapeHit3D | null {
     const hit = this.hit;
+    this._best = Infinity;
     this.hit = null;
     this._out = undefined;
 
@@ -221,8 +222,16 @@ export class ShapeCast {
     py: number,
     pz: number,
   ): void {
-    if (fraction === this._best && this.hit && (fraction > 0 || this.hit.depth >= -gap)) {
-      return;
+    if (fraction === this._best && this.hit) {
+      const depth = fraction === 0 ? Math.max(0, -gap) : 0;
+      const previous = this.hit;
+
+      if (
+        previous.depth > depth ||
+        (previous.depth === depth && (this._continuous || previous.body.id < b.id || (previous.body === b && previous.collider.id <= c.id)))
+      ) {
+        return;
+      }
     }
 
     this._best = fraction;
