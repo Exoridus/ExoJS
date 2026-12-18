@@ -35,6 +35,8 @@ export interface GltfBufferView {
   readonly byteLength: number;
   readonly byteStride: number | undefined;
   readonly target: number | undefined;
+  /** @internal */
+  readonly approximateBounds?: true;
   usage: 'attribute' | 'indices' | 'animation' | 'skin' | 'image' | 'sparse' | undefined;
 }
 
@@ -431,7 +433,7 @@ export class GltfAccessor {
           const value = number(declared[component], `${this._path}.${label}`);
           const rounded = this.layout.componentType === 5126 ? Math.fround(value) : value;
 
-          if (rounded !== actual[component]) {
+          if (rounded !== actual[component] && this._view?.approximateBounds !== true && this._sparseValues?.approximateBounds !== true) {
             fail(`${this._path}.${label}`, 'declared bounds do not match accessor values.');
           }
         }
@@ -450,6 +452,7 @@ export const readGltfBufferView = (
   index: number,
   buffers: readonly ArrayBuffer[],
   decoded?: Uint8Array,
+  approximateBounds = false,
 ): GltfBufferView => {
   const path = `bufferViews[${index}]`;
   const buffer = reference(source.buffer, buffers, `${path}.buffer`);
@@ -472,5 +475,14 @@ export const readGltfBufferView = (
   const bytes =
     decoded === undefined ? new DataView(buffer, byteOffset, byteLength) : new DataView(decoded.buffer, decoded.byteOffset, byteLength);
 
-  return { index, bytes, byteOffset, byteLength, byteStride, target, usage: undefined };
+  return {
+    index,
+    bytes,
+    byteOffset,
+    byteLength,
+    byteStride,
+    target,
+    usage: undefined,
+    ...(approximateBounds && { approximateBounds: true }),
+  };
 };

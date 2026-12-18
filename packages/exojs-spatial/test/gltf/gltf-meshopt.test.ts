@@ -3,36 +3,41 @@ import { expect, test, vi } from 'vitest';
 
 import { GltfAssetType } from '#gltf/GltfAssetType';
 
-import { createGltfLoader, fixtureSource, glbBytes, type JsonRecord } from './gltfTestData';
+import { createGltfLoader, fixtureSource, glbBytes, type JsonRecord, triangleSource } from './gltfTestData';
 
 const extension = 'EXT_meshopt_compression';
+const khr = 'KHR_meshopt_compression';
 
-const compressedBox = async () => {
+const compressedBox = async (version: 0 | 1 = 0, name = extension) => {
   await MeshoptEncoder.ready;
   const fixture = fixtureSource('BoxInterleaved');
   const json = fixture.json as JsonRecord;
   const original = fixture.buffers![0]!;
   const views = json.bufferViews as Array<{ buffer: number; byteOffset: number; byteLength: number; extensions?: object }>;
   const indices = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(original, 576, 72), 36, 2, 'INDICES');
-  const vertices = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(original, 0, 576), 24, 24, 'ATTRIBUTES', 0);
+  const vertices = MeshoptEncoder.encodeGltfBuffer(new Uint8Array(original, 0, 576), 24, 24, 'ATTRIBUTES', version);
   const encoded = new Uint8Array(indices.length + vertices.length);
   encoded.set(indices);
   encoded.set(vertices, indices.length);
-  json.extensionsUsed = [extension];
-  json.extensionsRequired = [extension];
-  json.buffers = [{ byteLength: encoded.length }, { byteLength: original.byteLength, extensions: { [extension]: { fallback: true } } }];
+  json.extensionsUsed = [name];
+  json.extensionsRequired = [name];
+  json.buffers = [{ byteLength: encoded.length }, { byteLength: original.byteLength, extensions: { [name]: { fallback: true } } }];
   views[0]!.buffer = 1;
-  views[0]!.extensions = { [extension]: { buffer: 0, byteLength: indices.length, byteStride: 2, count: 36, mode: 'INDICES' } };
+  views[0]!.extensions = { [name]: { buffer: 0, byteLength: indices.length, byteStride: 2, count: 36, mode: 'INDICES' } };
   views[1]!.buffer = 1;
   views[1]!.extensions = {
-    [extension]: { buffer: 0, byteOffset: indices.length, byteLength: vertices.length, byteStride: 24, count: 24, mode: 'ATTRIBUTES' },
+    [name]: { buffer: 0, byteOffset: indices.length, byteLength: vertices.length, byteStride: 24, count: 24, mode: 'ATTRIBUTES' },
   };
 
   return { json, encoded, original };
 };
 
-test('decodes an interleaved Khronos mesh and indices from a required meshopt GLB without fallback bytes', async () => {
-  const { json, encoded } = await compressedBox();
+test.each([
+  [0, extension],
+  [0, khr],
+  [1, khr],
+] as const)('decodes interleaved geometry with meshopt version %s (%s)', async (version, name) => {
+  const { json, encoded } = await compressedBox(version, name);
   const loader = createGltfLoader();
   const type = new GltfAssetType(MeshoptDecoder);
 
@@ -42,6 +47,58 @@ test('decodes an interleaved Khronos mesh and indices from a required meshopt GL
     expect(compressed.accessors).toEqual(raw.accessors);
     expect(compressed.getMesh(0).primitives[0]!.geometry.vertices).toEqual(raw.getMesh(0).primitives[0]!.geometry.vertices);
     expect(compressed.getMesh(0).primitives[0]!.geometry.indices).toEqual(raw.getMesh(0).primitives[0]!.geometry.indices);
+  } finally {
+    loader.destroy();
+  }
+});
+
+test('rejects an EXT view with a KHR bitstream and rejects dual extension annotations', async () => {
+  const { json, encoded } = await compressedBox(1);
+  const loader = createGltfLoader();
+  const type = new GltfAssetType(MeshoptDecoder);
+
+  try {
+    await expect(loader.load({ type, source: glbBytes(json, encoded.buffer) })).rejects.toThrow('unsupported attribute bitstream');
+    (json.extensionsUsed as string[]).push(khr);
+    const views = json.bufferViews as Array<{ extensions: JsonRecord }>;
+    views[1]!.extensions[khr] = views[1]!.extensions[extension];
+    await expect(loader.load({ type, source: glbBytes(json, encoded.buffer) })).rejects.toThrow('cannot share');
+  } finally {
+    loader.destroy();
+  }
+});
+
+test('decodes the KHR COLOR filter and permits distinct authored fallback bounds', async () => {
+  await MeshoptEncoder.ready;
+  const source = triangleSource();
+  const rgba = new Float32Array([0.75, 0, 0, 1, 0.75, 0, 0, 1, 0.75, 0, 0, 1]);
+  const encoded = MeshoptEncoder.encodeGltfBuffer(MeshoptEncoder.encodeFilterColor(rgba, 3, 4, 8), 3, 4, 'ATTRIBUTES', 1);
+  const fallback = new Uint8Array([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255]);
+  source.buffers.push(Uint8Array.from(encoded).buffer, fallback.buffer);
+  (source.json.buffers as JsonRecord[]).push({ byteLength: encoded.length }, { byteLength: fallback.length });
+  (source.json.bufferViews as JsonRecord[]).push({
+    buffer: 2,
+    byteLength: fallback.length,
+    extensions: {
+      [khr]: { buffer: 1, byteLength: encoded.length, byteStride: 4, count: 3, mode: 'ATTRIBUTES', filter: 'COLOR' },
+    },
+  });
+  (source.json.accessors as JsonRecord[]).push({
+    bufferView: 4,
+    componentType: 5121,
+    normalized: true,
+    count: 3,
+    type: 'VEC4',
+    min: [255, 0, 0, 255],
+    max: [255, 0, 0, 255],
+  });
+  (source.json.meshes as Array<{ primitives: Array<{ attributes: JsonRecord }> }>)[0]!.primitives[0]!.attributes.COLOR_0 = 4;
+  source.json.extensionsUsed = [khr];
+  const loader = createGltfLoader();
+
+  try {
+    const model = await loader.load({ type: new GltfAssetType(MeshoptDecoder), source });
+    expect(model.getMesh(0).primitives[0]!.geometry.vertices[8]).toBeCloseTo(0.75, 1);
   } finally {
     loader.destroy();
   }

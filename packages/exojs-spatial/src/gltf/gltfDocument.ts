@@ -98,6 +98,7 @@ const supportedExtensions = new Set([
   'KHR_texture_basisu',
   'EXT_texture_webp',
   'EXT_meshopt_compression',
+  'KHR_meshopt_compression',
 ]);
 
 export const readGltfCameras = (tables: GltfTables): readonly GltfCameraDefinition[] =>

@@ -1,7 +1,10 @@
 import { checkAbort, type DecodeBudget, fail, integer, record, reference } from './gltfData';
 import type { GltfTables } from './gltfDocument';
 
-export const meshoptExtension = 'EXT_meshopt_compression';
+const extMeshopt = 'EXT_meshopt_compression';
+const khrMeshopt = 'KHR_meshopt_compression';
+export const meshoptExtensions = [extMeshopt, khrMeshopt] as const;
+type MeshoptExtension = (typeof meshoptExtensions)[number];
 
 /** Optional decoder. The application owns the module and any workers it configures. */
 export interface GltfMeshoptDecoder {
@@ -10,6 +13,7 @@ export interface GltfMeshoptDecoder {
 }
 
 interface MeshoptView {
+  readonly extension: MeshoptExtension;
   readonly buffer: number;
   readonly offset: number;
   readonly length: number;
@@ -19,12 +23,15 @@ interface MeshoptView {
   readonly filter: string;
 }
 
+export const permitsFallbackBounds = (view: MeshoptView | undefined): boolean => view?.extension === khrMeshopt && view.filter !== 'NONE';
+
 const meshoptCodec = (
   mode: unknown,
   filter: unknown,
   stride: number,
   count: number,
   path: string,
+  khr: boolean,
 ): Pick<MeshoptView, 'mode' | 'filter'> => {
   if (mode !== 'ATTRIBUTES' && mode !== 'TRIANGLES' && mode !== 'INDICES') {
     return fail(`${path}.mode`, 'expected ATTRIBUTES, TRIANGLES or INDICES.');
@@ -37,15 +44,30 @@ const meshoptCodec = (
     fail(path, 'meshopt mode, stride, count and filter are inconsistent.');
   }
 
-  if (filter !== 'NONE' && filter !== 'OCTAHEDRAL' && filter !== 'QUATERNION' && filter !== 'EXPONENTIAL') {
-    return fail(`${path}.filter`, 'unsupported EXT meshopt filter.');
+  if (filter !== 'NONE' && filter !== 'OCTAHEDRAL' && filter !== 'QUATERNION' && filter !== 'EXPONENTIAL' && !(khr && filter === 'COLOR')) {
+    return fail(`${path}.filter`, 'unsupported meshopt filter.');
   }
 
-  if ((filter === 'OCTAHEDRAL' && stride !== 4 && stride !== 8) || (filter === 'QUATERNION' && stride !== 8)) {
+  if ((['OCTAHEDRAL', 'COLOR'].includes(filter) && ![4, 8].includes(stride)) || (filter === 'QUATERNION' && stride !== 8)) {
     fail(`${path}.filter`, 'filter and stride are inconsistent.');
   }
 
   return { mode, filter };
+};
+
+const meshoptEntry = (extensions: unknown, path: string, tables: GltfTables): MeshoptExtension | undefined => {
+  if (extensions === undefined) {
+    return;
+  }
+
+  const entries = record(extensions, path);
+  const [first, second] = meshoptExtensions.filter(extension => entries[extension] !== undefined);
+
+  if (second !== undefined || (first !== undefined && !tables.extensions.has(first))) {
+    fail(path, 'meshopt extensions must be declared and EXT and KHR cannot share a buffer or buffer view.');
+  }
+
+  return first;
 };
 
 export const planMeshoptViews = (
@@ -53,32 +75,33 @@ export const planMeshoptViews = (
   bufferLengths: readonly number[],
   budget: DecodeBudget,
 ): ReadonlyArray<MeshoptView | undefined> => {
-  const fallbacks = new Set<number>();
+  const fallbacks = new Map<number, MeshoptExtension>();
 
   for (const [index, buffer] of tables.buffers.entries()) {
     const path = `buffers[${index}].extensions`;
-    const data = buffer.extensions === undefined ? undefined : record(buffer.extensions, path)[meshoptExtension];
+    const extension = meshoptEntry(buffer.extensions, path, tables);
 
-    if (data !== undefined && record(data, `${path}.${meshoptExtension}`).fallback === true) {
-      fallbacks.add(index);
+    if (extension !== undefined && record(record(buffer.extensions, path)[extension], `${path}.${extension}`).fallback === true) {
+      fallbacks.set(index, extension);
     }
   }
 
   return tables.bufferViews.map((view, index) => {
     const path = `bufferViews[${index}]`;
     const parent = integer(view.buffer, `${path}.buffer`, 0, bufferLengths.length - 1);
-    const data = view.extensions === undefined ? undefined : record(view.extensions, `${path}.extensions`)[meshoptExtension];
+    const extension = meshoptEntry(view.extensions, `${path}.extensions`, tables);
+    const fallback = fallbacks.get(parent);
 
-    if (data === undefined) {
-      if (fallbacks.has(parent)) {
-        fail(path, 'uncompressed view references a meshopt fallback-only buffer.');
-      }
+    if (fallback !== undefined && fallback !== extension) {
+      fail(path, 'view must use the meshopt extension of its fallback buffer.');
+    }
 
+    if (extension === undefined) {
       return;
     }
 
-    const ext = `${path}.extensions.${meshoptExtension}`;
-    const source = record(data, ext);
+    const ext = `${path}.extensions.${extension}`;
+    const source = record(record(view.extensions, `${path}.extensions`)[extension], ext);
     const buffer = integer(source.buffer, `${ext}.buffer`, 0, bufferLengths.length - 1);
     const offset = integer(source.byteOffset ?? 0, `${ext}.byteOffset`);
     const length = integer(source.byteLength, `${ext}.byteLength`, 1);
@@ -92,14 +115,22 @@ export const planMeshoptViews = (
       length > reference(buffer, bufferLengths, ext) - offset ||
       size > reference(parent, bufferLengths, path) - start ||
       size !== count * stride ||
-      (view.byteStride !== undefined && view.byteStride !== stride)
+      (extension === extMeshopt && view.byteStride !== undefined && view.byteStride !== stride)
     ) {
       fail(ext, 'compressed or decoded byte range does not match the buffer declarations.');
     }
 
     budget.add(size, ext);
 
-    return { buffer, offset, length, count, stride, ...meshoptCodec(source.mode, source.filter ?? 'NONE', stride, count, ext) };
+    return {
+      extension,
+      buffer,
+      offset,
+      length,
+      count,
+      stride,
+      ...meshoptCodec(source.mode, source.filter ?? 'NONE', stride, count, ext, extension === khrMeshopt),
+    };
   });
 };
 
@@ -111,11 +142,11 @@ export const decodeMeshoptView = async (
   signal?: AbortSignal,
 ): Promise<Uint8Array> => {
   checkAbort(signal);
-  const path = `bufferViews[${index}].extensions.${meshoptExtension}`;
+  const path = `bufferViews[${index}].extensions.${view.extension}`;
   const source = new Uint8Array(reference(view.buffer, buffers, path), view.offset, view.length);
 
-  if (view.mode === 'ATTRIBUTES' && source[0] !== 0xa0) {
-    return fail(path, 'EXT meshopt attribute views require bitstream version 0.');
+  if (view.mode === 'ATTRIBUTES' && source[0] !== 0xa0 && !(view.extension === khrMeshopt && source[0] === 0xa1)) {
+    return fail(path, `unsupported attribute bitstream version for ${view.extension}.`);
   }
 
   let bytes: Uint8Array;

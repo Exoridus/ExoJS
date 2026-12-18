@@ -28,7 +28,7 @@ import { gltfFormat } from './gltfFormat';
 import { supportsGltfWebp } from './gltfImages';
 import { basisExtension, loadGltfTextures, readGltfMaterials, webpExtension } from './gltfMaterials';
 import { readGltfMeshes } from './gltfMeshes';
-import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtension, planMeshoptViews } from './gltfMeshopt';
+import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
 
 const loadBuffers = async (
@@ -130,6 +130,11 @@ const loadBuffers = async (
   );
 };
 
+const hasFallbackData = (container: GltfContainer, tables: GltfTables, parent: number): boolean =>
+  tables.buffers[parent]?.uri !== undefined ||
+  container.suppliedBuffers[parent] !== undefined ||
+  (parent === 0 && container.binary !== undefined);
+
 /**
  * Opt-in native glTF 2.0/GLB AssetType. Install on an extension or name it directly
  * in a Loader descriptor. All external buffers/images are Loader dependencies;
@@ -159,10 +164,12 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
         checkAbort(context.signal);
         const container = readGltfContainer(source);
         const tables = readGltfTables(container.json);
-        const meshopt = tables.extensions.has(meshoptExtension) && this._meshopt?.supported === true ? this._meshopt : undefined;
+        const usesMeshopt = meshoptExtensions.some(extension => tables.extensions.has(extension));
+        const meshopt = usesMeshopt && this._meshopt?.supported === true ? this._meshopt : undefined;
+        const requiredMeshopt = meshoptExtensions.find(extension => tables.requiredExtensions.has(extension));
 
-        if (tables.requiredExtensions.has(meshoptExtension) && meshopt === undefined) {
-          fail('extensionsRequired', `required extension ${meshoptExtension} needs an installed meshopt decoder.`, 'unsupported');
+        if (requiredMeshopt !== undefined && meshopt === undefined) {
+          fail('extensionsRequired', `required extension ${requiredMeshopt} needs an installed meshopt decoder.`, 'unsupported');
         }
 
         const supportedImages = new Set<string>();
@@ -188,7 +195,7 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
         const budget = new DecodeBudget();
         const lengths = tables.buffers.map((buffer, index) => readBufferLength(buffer, `buffers[${index}]`));
         const compressed = meshopt === undefined ? [] : planMeshoptViews(tables, lengths, budget);
-        const needed = tables.extensions.has(meshoptExtension)
+        const needed = usesMeshopt
           ? new Set(
               tables.bufferViews.map(
                 (view, index) => compressed[index]?.buffer ?? integer(view.buffer, `bufferViews[${index}].buffer`, 0, lengths.length - 1),
@@ -205,7 +212,10 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
             meshopt === undefined || plan === undefined
               ? undefined
               : await decodeMeshoptView(plan, buffers, meshopt, index, context.signal);
-          views.push(readGltfBufferView(view, index, buffers, decoded));
+          const parent = view.buffer as number;
+          // Filtered KHR views may declare the bounds of their uncompressed fallback.
+          const approximate = permitsFallbackBounds(plan) && hasFallbackData(container, tables, parent);
+          views.push(readGltfBufferView(view, index, buffers, decoded, approximate));
         }
 
         const accessors = tables.accessors.map((accessor, index) => new GltfAccessor(accessor, views, `accessors[${index}]`, budget));
