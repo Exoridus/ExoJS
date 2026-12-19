@@ -58,6 +58,7 @@ export const decodeKtx2 = async (
     pixelWidth % 4 === 0 && pixelHeight % 4 === 0 ? formats : [],
     dfd.hasAlpha === true,
     dfd.transferFunction === 2,
+    descriptor,
   );
   let decodedBytes = 0;
   const extents = Array.from({ length: levelCount }, (_, index) => {

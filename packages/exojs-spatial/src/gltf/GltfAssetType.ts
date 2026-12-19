@@ -135,7 +135,7 @@ const hasFallbackData = (container: GltfContainer, tables: GltfTables, parent: n
   container.suppliedBuffers[parent] !== undefined ||
   (parent === 0 && container.binary !== undefined);
 
-const availableImages = async (tables: GltfTables): Promise<ReadonlySet<string>> => {
+const availableImages = async (tables: GltfTables, context: AssetFactoryContext): Promise<ReadonlySet<string>> => {
   const supported = new Set<string>();
 
   for (const [extension, mime] of [
@@ -147,10 +147,11 @@ const availableImages = async (tables: GltfTables): Promise<ReadonlySet<string>>
       continue;
     }
 
-    if (mime === undefined ? typeof Worker === 'function' : await supportsGltfRaster(mime)) {
+    if (mime === undefined ? (await context.supportsBasisKtx2?.()) === true : await supportsGltfRaster(mime)) {
       supported.add(extension);
     } else if (tables.requiredExtensions.has(extension)) {
-      fail('extensionsRequired', `required extension ${extension} has no decoder in this environment.`, 'unsupported');
+      const guidance = mime === undefined ? ' Enable module workers and allow the ExoJS worker script in the page policy.' : '';
+      fail('extensionsRequired', `required extension ${extension} has no decoder in this environment.${guidance}`, 'unsupported');
     }
   }
 
@@ -194,7 +195,7 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
           fail('extensionsRequired', `required extension ${requiredMeshopt} needs an installed meshopt decoder.`, 'unsupported');
         }
 
-        const supportedImages = await availableImages(tables);
+        const supportedImages = await availableImages(tables, context);
 
         const cameras = readGltfCameras(tables);
         const asset = container.json.asset as Readonly<Record<string, unknown>>;

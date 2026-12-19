@@ -59,6 +59,12 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
   private readonly _textures = new WeakSet<Texture>();
   private _basis: BasisKtx2Runtime | undefined;
 
+  public _supportsBasisKtx2(signal?: AbortSignal): Promise<boolean> {
+    this._basis ??= new BasisKtx2Runtime();
+
+    return this._basis.supportsTranscoding(signal);
+  }
+
   public readonly reload: AssetReload<Texture> = {
     prepare: (resources, candidate): AssetReloadTransaction => {
       const targets = [...new Set(resources)];

@@ -31,9 +31,62 @@ export class BasisKtx2Runtime {
   private _activeBytes = 0;
   private _queuedBytes = 0;
   private readonly _pending = new Map<number, PendingRequest>();
+  private readonly _startupWaiters = new Set<(error?: Error) => void>();
 
   /** The worker override is internal differential-qualification plumbing, not an asset-loading option. */
   public constructor(private readonly _createWorker?: () => Worker) {}
+
+  /** Tests this factory's actual module worker, sharing it with subsequent decodes. */
+  public async supportsTranscoding(signal?: AbortSignal): Promise<boolean> {
+    signal?.throwIfAborted();
+
+    if (this._destroyed !== undefined) {
+      throw this._destroyed;
+    }
+
+    if (this._ready) {
+      return true;
+    }
+
+    if (this._createWorker === undefined && typeof Worker !== 'function') {
+      return false;
+    }
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const done = (error?: Error): void => {
+          this._startupWaiters.delete(done);
+          signal?.removeEventListener('abort', abort);
+
+          if (error === undefined) {
+            resolve();
+          } else {
+            reject(error);
+          }
+        };
+
+        const abort = (): void => done(new DOMException('The operation was aborted.', 'AbortError'));
+
+        this._startupWaiters.add(done);
+        signal?.addEventListener('abort', abort, { once: true });
+
+        try {
+          this._initialize();
+        } catch (error) {
+          this._stop(error instanceof Error || error instanceof DOMException ? error : new Error(String(error)));
+        }
+      });
+    } catch (error) {
+      // Generic worker errors can indicate a broken script or build, so they must surface.
+      if (error instanceof DOMException && (error.name === 'SecurityError' || error.name === 'NotSupportedError')) {
+        return false;
+      }
+
+      throw error;
+    }
+
+    return true;
+  }
 
   public transcode(
     buffer: ArrayBuffer,
@@ -115,6 +168,10 @@ export class BasisKtx2Runtime {
       return;
     }
 
+    if (this._createWorker === undefined && typeof Worker !== 'function') {
+      throw new Error('Basis KTX2 requires an available module Worker.');
+    }
+
     const worker =
       this._createWorker?.() ??
       new Worker(new URL('basis/native/ktx2Native.worker.ts', import.meta.url), {
@@ -130,6 +187,11 @@ export class BasisKtx2Runtime {
 
       if (data.kind === 'ready') {
         this._ready = true;
+
+        for (const done of this._startupWaiters) {
+          done();
+        }
+
         this._drain();
       } else if (data.kind === 'fatal') {
         this._stop(new Error(data.message));
@@ -212,6 +274,10 @@ export class BasisKtx2Runtime {
     this._ready = false;
     this._activeId = undefined;
     this._activeBytes = 0;
+
+    for (const done of this._startupWaiters) {
+      done(error);
+    }
 
     for (const id of this._pending.keys()) {
       this._settle(id, error);

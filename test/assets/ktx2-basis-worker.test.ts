@@ -49,6 +49,39 @@ afterEach(() => {
 });
 
 describe('Basis worker lifecycle', () => {
+  test('the capability probe waits for the same worker that handles transcoding', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const runtime = new BasisKtx2Runtime();
+    const controller = new AbortController();
+    const cancelled = runtime.supportsTranscoding(controller.signal);
+    const supported = runtime.supportsTranscoding();
+    const request = run(runtime);
+
+    controller.abort();
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+    const worker = await ready();
+    expect(await supported).toBe(true);
+    expect(FakeWorker.instances).toHaveLength(1);
+    worker.reply({ kind: 'result', id: worker.messages.at(-1)!.id, levels: [] });
+    expect(await request).toEqual([]);
+    runtime.destroy();
+  });
+
+  test('worker construction policy denial is unavailable and broken worker startup is an error', async () => {
+    const blocked = new BasisKtx2Runtime(() => {
+      throw new DOMException('The page policy prohibits module workers.', 'SecurityError');
+    });
+    expect(await blocked.supportsTranscoding()).toBe(false);
+    blocked.destroy();
+
+    vi.stubGlobal('Worker', FakeWorker);
+    const broken = new BasisKtx2Runtime();
+    const supported = broken.supportsTranscoding();
+    FakeWorker.instances[0]!.reply({ kind: 'fatal', message: 'worker module failed' });
+    await expect(supported).rejects.toThrow('worker module failed');
+    broken.destroy();
+  });
+
   test('lazy initialization is shared and concurrent requests are processed in bounded order', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     const runtime = new BasisKtx2Runtime();

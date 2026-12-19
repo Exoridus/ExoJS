@@ -291,6 +291,16 @@ export const readGltfMaterials = (
 const colorSlot = (slot: TextureSlot): boolean => slot === 'baseColorTexture' || slot === 'emissiveTexture';
 const textureKey = (index: number, color: boolean): string => index + (color ? '/color' : '/data');
 
+const validateBasisRole = (dfd: NonNullable<GltfImagePayload['ktx2']>['dfd'], image: number, color: boolean, needsBlue: boolean): void => {
+  if (dfd.colorPrimaries !== (color ? 1 : 0) || dfd.transferFunction !== (color ? 2 : 1)) {
+    fail(`images[${image}]`, 'Basis color primaries and transfer must match the material texture role.');
+  }
+
+  if (needsBlue && (dfd.basisChannels === 'r' || dfd.basisChannels === 'rg')) {
+    fail(`images[${image}]`, 'this glTF material texture requires a Basis blue channel.');
+  }
+};
+
 /** Acquire ordinary Texture dependencies. The parent Loader scope owns cancellation, deduplication and final disposal. */
 export const loadGltfTextures = async (
   data: GltfMaterialData,
@@ -298,16 +308,18 @@ export const loadGltfTextures = async (
   context: AssetFactoryContext,
   budget: DecodeBudget,
 ): Promise<ReadonlyMap<string, Texture>> => {
-  const required = new Map<string, { readonly texture: GltfTextureDefinition; readonly color: boolean }>();
+  const required = new Map<string, { readonly texture: GltfTextureDefinition; readonly color: boolean; readonly needsBlue: boolean }>();
 
   for (const material of data.definitions) {
     for (const slot of slots) {
       const info = material[slot];
 
       if (info !== undefined) {
-        required.set(textureKey(info.index, colorSlot(slot)), {
+        const key = textureKey(info.index, colorSlot(slot));
+        required.set(key, {
           texture: requireGltfValue(data.textures[info.index]),
           color: colorSlot(slot),
+          needsBlue: slot !== 'occlusionTexture' || required.get(key)?.needsBlue === true,
         });
       }
     }
@@ -397,11 +409,8 @@ export const loadGltfTextures = async (
       fail(`images[${image}]`, `image format does not match ${mime ?? 'the core PNG/JPEG source'}.`);
     }
 
-    if (
-      payload.ktx2 !== undefined &&
-      (payload.ktx2.dfd.colorPrimaries !== (request.color ? 1 : 0) || payload.ktx2.dfd.transferFunction !== (request.color ? 2 : 1))
-    ) {
-      fail(`images[${image}]`, 'Basis color primaries and transfer must match the material texture role.');
+    if (payload.ktx2 !== undefined) {
+      validateBasisRole(payload.ktx2.dfd, image, request.color, request.needsBlue);
     }
 
     const roles = decodeKeys.get(payload) ?? new Map<boolean, string>();

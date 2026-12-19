@@ -31,6 +31,8 @@ export type AssetDependencyScope = Pick<LoaderScope, 'get' | 'load'>;
 export interface AssetFactoryContext<Options = undefined> {
   /** Backend-supported compressed formats, most preferred first. Absent before device initialization. */
   readonly textureFormats?: readonly CompressedTextureFormat[];
+  /** Checks the Loader's Basis KTX2 module worker. Unexpected startup failures reject. */
+  readonly supportsBasisKtx2?: () => Promise<boolean>;
   /** The options this request carried, as declared by the asset type. */
   readonly options?: Options;
   /**

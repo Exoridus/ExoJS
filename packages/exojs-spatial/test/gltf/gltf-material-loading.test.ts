@@ -83,6 +83,40 @@ afterEach(() => {
 });
 
 describe('glTF material and image ownership through native asset dependencies', () => {
+  test.each([false, true])('optional Basis uses core PNG when the module worker is unavailable (blocked=%s)', async blocked => {
+    const extension = 'KHR_texture_basisu';
+    const source = materialSource();
+    (source.json.extensionsUsed as string[]).push(extension);
+    (source.json.textures as JsonRecord[])[0]!.extensions = { [extension]: { source: 1 } };
+    (source.json.images as JsonRecord[]).push({ uri: 'alternate.ktx2', mimeType: 'image/ktx2' });
+    const fetch = vi.fn();
+    vi.stubGlobal(
+      'Worker',
+      blocked
+        ? class {
+            public constructor() {
+              throw new DOMException('Worker blocked by page policy', 'SecurityError');
+            }
+          }
+        : undefined,
+    );
+    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('ImageBitmap', GltfBitmap);
+    vi.stubGlobal('createImageBitmap', async () => new GltfBitmap());
+    const loader = createGltfLoader();
+
+    try {
+      const model = await loader.load({ type: GltfAssetType, source });
+      expect(model.textureDefinitions[0]!.source).toBe(0);
+      expect(fetch).not.toHaveBeenCalled();
+
+      const required = { ...source, json: { ...source.json, extensionsRequired: [extension] } };
+      await expect(loader.load({ type: GltfAssetType, source: required })).rejects.toThrow(/Enable module workers/);
+    } finally {
+      loader.destroy();
+    }
+  });
+
   test.each([
     [true, 'EXT_texture_webp', 'image/webp', webp],
     [false, 'EXT_texture_webp', 'image/webp', webp],

@@ -32,6 +32,7 @@ export const writeRgbaBlock = (
   alpha: number | undefined,
   books: Etc1sCodebooks,
   palette: Uint8Array,
+  greenSlice = false,
 ): void => {
   const blockWidth = Math.ceil(width / 4);
   const x = (block % blockWidth) * 4;
@@ -52,7 +53,7 @@ export const writeRgbaBlock = (
 
   if (alpha !== undefined) {
     for (let value = 0; value < 4; value++) {
-      palette[12 + value] = endpointColor(checkedValue(colors[alphaEndpoint + 1]), checkedValue(colors[alphaEndpoint + 3]), value);
+      palette[12 + value] = endpointColor(checkedValue(colors[alphaEndpoint]), checkedValue(colors[alphaEndpoint + 3]), value);
     }
   }
 
@@ -66,10 +67,11 @@ export const writeRgbaBlock = (
 
     for (let column = 0; column < columns; column++) {
       const color = ((values >>> (column * 2)) & 3) * 3;
+      const second = alpha === undefined ? 255 : checkedValue(palette[12 + ((alphaValues >>> (column * 2)) & 3)]);
       output[offset] = checkedValue(palette[color]);
-      output[offset + 1] = checkedValue(palette[color + 1]);
-      output[offset + 2] = checkedValue(palette[color + 2]);
-      output[offset + 3] = alpha === undefined ? 255 : checkedValue(palette[12 + ((alphaValues >>> (column * 2)) & 3)]);
+      output[offset + 1] = greenSlice ? second : checkedValue(palette[color + 1]);
+      output[offset + 2] = greenSlice ? 0 : checkedValue(palette[color + 2]);
+      output[offset + 3] = greenSlice ? 255 : second;
       offset += 4;
     }
   }

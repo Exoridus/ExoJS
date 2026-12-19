@@ -161,8 +161,8 @@ const writeBc7Alpha = (output: Uint8Array, offset: number, alpha: number, books:
     let mapping: number;
 
     if (alphaCount === 2) {
-      a0 = endpointColor(colors[alphaEndpoint + 1]!, alphaIntensity, alphaLow);
-      a1 = endpointColor(colors[alphaEndpoint + 1]!, alphaIntensity, alphaHigh);
+      a0 = endpointColor(base, alphaIntensity, alphaLow);
+      a1 = endpointColor(base, alphaIntensity, alphaHigh);
       mapping = 3 << (alphaHigh * 2);
     } else {
       const pair = bc7Alpha[(alphaIntensity * 32 + base) * 6 + selectorRange(alphaLow, alphaHigh)]!;
