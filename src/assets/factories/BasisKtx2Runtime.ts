@@ -1,3 +1,4 @@
+import basisWorkerUrl from './basis/native/ktx2Native.worker.ts?worker&url';
 import type { BasisTarget } from './basisTargets';
 import type { Ktx2Descriptor } from './ktx2Descriptor';
 
@@ -20,6 +21,10 @@ interface PendingRequest {
 
 const inputBudget = 256 * 1024 * 1024;
 const pendingLimit = 32;
+const startupDeadlineMs = 10_000;
+const policyEventGraceMs = 100;
+
+class BasisWorkerUnavailable extends Error {}
 
 /** Loader-owned, lazy Basis worker. Input buffers remain owned by the source cache. */
 export class BasisKtx2Runtime {
@@ -32,6 +37,7 @@ export class BasisKtx2Runtime {
   private _queuedBytes = 0;
   private readonly _pending = new Map<number, PendingRequest>();
   private readonly _startupWaiters = new Set<(error?: Error) => void>();
+  private _clearStartup: (() => void) | undefined;
 
   /** The worker override is internal differential-qualification plumbing, not an asset-loading option. */
   public constructor(private readonly _createWorker?: () => Worker) {}
@@ -65,7 +71,10 @@ export class BasisKtx2Runtime {
           }
         };
 
-        const abort = (): void => done(new DOMException('The operation was aborted.', 'AbortError'));
+        const abort = (): void => {
+          done(new DOMException('The operation was aborted.', 'AbortError'));
+          this._abandonStartup();
+        };
 
         this._startupWaiters.add(done);
         signal?.addEventListener('abort', abort, { once: true });
@@ -78,7 +87,7 @@ export class BasisKtx2Runtime {
       });
     } catch (error) {
       // Generic worker errors can indicate a broken script or build, so they must surface.
-      if (error instanceof DOMException && (error.name === 'SecurityError' || error.name === 'NotSupportedError')) {
+      if (error instanceof BasisWorkerUnavailable) {
         return false;
       }
 
@@ -119,6 +128,8 @@ export class BasisKtx2Runtime {
             this._stop(error instanceof Error ? error : new Error(String(error)));
           }
         }
+
+        this._abandonStartup();
       };
 
       this._pending.set(id, {
@@ -172,13 +183,26 @@ export class BasisKtx2Runtime {
       throw new Error('Basis KTX2 requires an available module Worker.');
     }
 
-    const worker =
-      this._createWorker?.() ??
-      new Worker(new URL('basis/native/ktx2Native.worker.ts', import.meta.url), {
-        type: 'module',
-        name: 'ExoJS Basis KTX2',
-      });
+    const url = new URL(basisWorkerUrl, import.meta.url);
+    let worker: Worker;
+
+    try {
+      worker =
+        this._createWorker?.() ??
+        new Worker(url, {
+          type: 'module',
+          name: 'ExoJS Basis KTX2',
+        });
+    } catch (error) {
+      if (error instanceof DOMException && (error.name === 'SecurityError' || error.name === 'NotSupportedError')) {
+        throw new BasisWorkerUnavailable('Basis module worker construction was denied.', { cause: error });
+      }
+
+      throw error;
+    }
+
     this._worker = worker;
+    this._watchStartup(worker, url.href);
 
     worker.onmessage = ({ data }: MessageEvent<{ kind: string; id: number; message: string; levels: Uint8Array[] }>) => {
       if (this._worker !== worker) {
@@ -186,6 +210,7 @@ export class BasisKtx2Runtime {
       }
 
       if (data.kind === 'ready') {
+        this._clearStartup?.();
         this._ready = true;
 
         for (const done of this._startupWaiters) {
@@ -203,14 +228,6 @@ export class BasisKtx2Runtime {
       }
     };
 
-    worker.onerror = event => {
-      event.preventDefault();
-
-      if (this._worker === worker) {
-        this._stop(new Error(event.message || 'Basis worker failed.'));
-      }
-    };
-
     worker.onmessageerror = () => {
       if (this._worker === worker) {
         this._stop(new Error('Basis worker message decoding failed.'));
@@ -218,6 +235,70 @@ export class BasisKtx2Runtime {
     };
 
     worker.postMessage({ kind: 'init' });
+  }
+
+  private _watchStartup(worker: Worker, url: string): void {
+    const owner = this._createWorker === undefined ? globalThis.document : undefined;
+
+    const stop = (error: Error): void => {
+      if (this._worker === worker) {
+        this._stop(error);
+      }
+    };
+
+    const deadline = setTimeout(() => {
+      stop(new Error(`Basis worker did not acknowledge startup within ${startupDeadlineMs} ms. Check the deployed worker artifact.`));
+    }, startupDeadlineMs);
+    let reportTimer: ReturnType<typeof setTimeout> | undefined;
+    let policyDenied = false;
+    const denied = (): void => stop(new BasisWorkerUnavailable('Basis module worker execution was denied by Content Security Policy.'));
+
+    const policyViolation = (event: SecurityPolicyViolationEvent): void => {
+      if (!event.isTrusted || event.disposition !== 'enforce' || event.effectiveDirective !== 'worker-src' || event.blockedURI !== url) {
+        return;
+      }
+
+      policyDenied = true;
+
+      if (reportTimer !== undefined) {
+        denied();
+      }
+    };
+
+    owner?.addEventListener('securitypolicyviolation', policyViolation);
+
+    this._clearStartup = () => {
+      owner?.removeEventListener('securitypolicyviolation', policyViolation);
+      clearTimeout(deadline);
+      clearTimeout(reportTimer);
+      this._clearStartup = undefined;
+    };
+
+    worker.onerror = event => {
+      event.preventDefault();
+
+      if (this._worker !== worker) {
+        return;
+      }
+
+      if (this._ready || owner === undefined || Boolean(event.message)) {
+        this._stop(new Error(event.message || 'Basis worker failed.'));
+      } else if (policyDenied) {
+        denied();
+      } else {
+        // The document violation and worker error are dispatched on separate task sources.
+        reportTimer ??= setTimeout(
+          () => stop(new Error('Basis worker script failed to start. Check the deployed worker artifact.')),
+          policyEventGraceMs,
+        );
+      }
+    };
+  }
+
+  private _abandonStartup(): void {
+    if (this._worker !== undefined && !this._ready && this._pending.size === 0 && this._startupWaiters.size === 0) {
+      this._stop(new DOMException('The operation was aborted.', 'AbortError'));
+    }
   }
 
   private _drain(): void {
@@ -269,8 +350,17 @@ export class BasisKtx2Runtime {
   }
 
   private _stop(error: Error): void {
-    this._worker?.terminate();
+    const worker = this._worker;
     this._worker = undefined;
+    this._clearStartup?.();
+
+    if (worker !== undefined) {
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.onmessageerror = null;
+      worker.terminate();
+    }
+
     this._ready = false;
     this._activeId = undefined;
     this._activeBytes = 0;

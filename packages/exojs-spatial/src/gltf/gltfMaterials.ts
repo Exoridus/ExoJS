@@ -92,6 +92,15 @@ export interface GltfMaterialData {
 const slots = ['baseColorTexture', 'metallicRoughnessTexture', 'normalTexture', 'occlusionTexture', 'emissiveTexture'] as const;
 type TextureSlot = (typeof slots)[number];
 
+export const usesBasisTexture = (data: GltfMaterialData): boolean =>
+  data.definitions.some(material =>
+    slots.some(slot => {
+      const info = material[slot];
+
+      return info !== undefined && data.textures[info.index]?.sourceMimeType === 'image/ktx2';
+    }),
+  );
+
 const unitTuple = (value: unknown, path: string, count: number, fallback: readonly number[]): readonly number[] => {
   const values = tuple(value, path, count, fallback);
 

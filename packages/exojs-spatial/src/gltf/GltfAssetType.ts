@@ -26,7 +26,7 @@ import {
 import { type GltfTables, readGltfCameras, readGltfHierarchy, readGltfTables } from './gltfDocument';
 import { gltfFormat } from './gltfFormat';
 import { supportsGltfRaster } from './gltfImages';
-import { avifExtension, basisExtension, loadGltfTextures, readGltfMaterials, webpExtension } from './gltfMaterials';
+import { avifExtension, basisExtension, loadGltfTextures, readGltfMaterials, usesBasisTexture, webpExtension } from './gltfMaterials';
 import { readGltfMeshes } from './gltfMeshes';
 import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
@@ -135,11 +135,22 @@ const hasFallbackData = (container: GltfContainer, tables: GltfTables, parent: n
   container.suppliedBuffers[parent] !== undefined ||
   (parent === 0 && container.binary !== undefined);
 
-const availableImages = async (tables: GltfTables, context: AssetFactoryContext): Promise<ReadonlySet<string>> => {
+const availableImages = async (tables: GltfTables, context: AssetFactoryContext): Promise<Set<string>> => {
   const supported = new Set<string>();
 
+  if (tables.requiredExtensions.has(basisExtension) && (await context.supportsBasisKtx2?.()) !== true) {
+    fail(
+      'extensionsRequired',
+      `required extension ${basisExtension} has no decoder in this environment. Enable module workers and allow the ExoJS worker script in the page policy.`,
+      'unsupported',
+    );
+  }
+
+  if (tables.extensions.has(basisExtension)) {
+    supported.add(basisExtension);
+  }
+
   for (const [extension, mime] of [
-    [basisExtension, undefined],
     [webpExtension, 'image/webp'],
     [avifExtension, 'image/avif'],
   ] as const) {
@@ -147,11 +158,10 @@ const availableImages = async (tables: GltfTables, context: AssetFactoryContext)
       continue;
     }
 
-    if (mime === undefined ? (await context.supportsBasisKtx2?.()) === true : await supportsGltfRaster(mime)) {
+    if (await supportsGltfRaster(mime)) {
       supported.add(extension);
     } else if (tables.requiredExtensions.has(extension)) {
-      const guidance = mime === undefined ? ' Enable module workers and allow the ExoJS worker script in the page policy.' : '';
-      fail('extensionsRequired', `required extension ${extension} has no decoder in this environment.${guidance}`, 'unsupported');
+      fail('extensionsRequired', `required extension ${extension} has no decoder in this environment.`, 'unsupported');
     }
   }
 
@@ -232,7 +242,17 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
         const hierarchy = readGltfHierarchy(tables, meshes);
         const skins = readGltfSkins(tables, hierarchy, meshes, accessors, budget);
         const animations = readGltfAnimations(tables, hierarchy, meshes, accessors, budget);
-        const materials = readGltfMaterials(tables, views, meshes, supportedImages);
+        let materials = readGltfMaterials(tables, views, meshes, supportedImages);
+
+        if (
+          !tables.requiredExtensions.has(basisExtension) &&
+          usesBasisTexture(materials) &&
+          (await context.supportsBasisKtx2?.()) !== true
+        ) {
+          supportedImages.delete(basisExtension);
+          materials = readGltfMaterials(tables, views, meshes, supportedImages);
+        }
+
         const textures = await loadGltfTextures(materials, views, context, budget);
         checkAbort(context.signal);
 

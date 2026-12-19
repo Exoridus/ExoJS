@@ -10,7 +10,7 @@ class FakeWorker {
   public messages: Array<{ kind: string; id?: number; buffer?: ArrayBuffer }> = [];
   public terminated = false;
 
-  public constructor() {
+  public constructor(public readonly url?: URL) {
     FakeWorker.instances.push(this);
   }
 
@@ -44,6 +44,7 @@ const ready = async (): Promise<FakeWorker> => {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   FakeWorker.instances = [];
 });
@@ -80,6 +81,32 @@ describe('Basis worker lifecycle', () => {
     FakeWorker.instances[0]!.reply({ kind: 'fatal', message: 'worker module failed' });
     await expect(supported).rejects.toThrow('worker module failed');
     broken.destroy();
+  });
+
+  test.each([false, true])('correlates an enforced worker denial when the policy event arrives first=%s', async policyFirst => {
+    vi.useFakeTimers();
+    vi.stubGlobal('Worker', FakeWorker);
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const runtime = new BasisKtx2Runtime();
+
+    try {
+      const supported = runtime.supportsTranscoding();
+      const worker = FakeWorker.instances[0]!;
+      const listener = add.mock.calls.find(([type]) => type === 'securitypolicyviolation')?.[1] as EventListener;
+      const policy = { isTrusted: true, disposition: 'enforce', effectiveDirective: 'worker-src', blockedURI: worker.url!.href };
+      const error = (): void => worker.onerror?.({ preventDefault() {} } as ErrorEvent);
+      (policyFirst ? () => listener(policy as SecurityPolicyViolationEvent) : error)();
+      await vi.advanceTimersByTimeAsync(25);
+      (policyFirst ? error : () => listener(policy as SecurityPolicyViolationEvent))();
+      expect(await supported).toBe(false);
+      expect(remove).toHaveBeenCalledWith('securitypolicyviolation', listener);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      runtime.destroy();
+      add.mockRestore();
+      remove.mockRestore();
+    }
   });
 
   test('lazy initialization is shared and concurrent requests are processed in bounded order', async () => {
@@ -123,10 +150,6 @@ describe('Basis worker lifecycle', () => {
     controller.abort();
     expect(await outcome).toMatchObject([{ status: 'rejected', reason: { name: 'AbortError' } }]);
 
-    if (!initialized) {
-      await ready();
-    }
-
     expect(worker.messages.filter(message => message.kind === 'transcode')).toHaveLength(initialized ? 1 : 0);
 
     if (initialized) {
@@ -134,10 +157,52 @@ describe('Basis worker lifecycle', () => {
     }
 
     const next = run(runtime);
-    await Promise.resolve();
-    worker.reply({ kind: 'result', id: worker.messages.at(-1)!.id, levels: [] });
+    const active = FakeWorker.instances.at(-1)!;
+    expect(worker.terminated).toBe(!initialized);
+    active.reply({ kind: 'ready' });
+    active.reply({ kind: 'result', id: active.messages.at(-1)!.id, levels: [] });
     expect(await next).toEqual([]);
     runtime.destroy();
+  });
+
+  test('bounds a shared startup and discards late notifications before retry', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('Worker', FakeWorker);
+    const runtime = new BasisKtx2Runtime();
+    const outcomes = Promise.allSettled([runtime.supportsTranscoding(), runtime.supportsTranscoding(), run(runtime)]);
+    const stalled = FakeWorker.instances[0]!;
+    const lateReady = stalled.onmessage!;
+    const lateError = stalled.onerror!;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await outcomes).toMatchObject(
+      Array.from({ length: 3 }, () => ({
+        status: 'rejected',
+        reason: { message: expect.stringMatching(/did not acknowledge startup/) },
+      })),
+    );
+    expect(stalled.terminated).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+
+    const next = runtime.supportsTranscoding();
+    const replacement = FakeWorker.instances[1]!;
+    lateReady({ data: { kind: 'ready' } } as MessageEvent);
+    lateError({ message: 'stale', preventDefault() {} } as ErrorEvent);
+    await vi.advanceTimersByTimeAsync(9999);
+    replacement.reply({ kind: 'ready' });
+    expect(await next).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+    runtime.destroy();
+  });
+
+  test('destroy settles a startup probe and clears its deadline', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('Worker', FakeWorker);
+    const runtime = new BasisKtx2Runtime();
+    const result = Promise.allSettled([runtime.supportsTranscoding()]);
+    runtime.destroy();
+    expect(await result).toMatchObject([{ status: 'rejected', reason: { message: expect.stringMatching(/destroyed/) } }]);
+    expect(FakeWorker.instances[0]!.terminated).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   test.each(['worker', 'message'])('propagates %s failure to every request and terminates', async mode => {

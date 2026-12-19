@@ -83,6 +83,27 @@ afterEach(() => {
 });
 
 describe('glTF material and image ownership through native asset dependencies', () => {
+  test('an unused optional Basis texture does not start the worker', async () => {
+    const extension = 'KHR_texture_basisu';
+    const source = materialSource();
+    (source.json.extensionsUsed as string[]).push(extension);
+    (source.json.images as JsonRecord[]).push({ uri: 'unused.ktx2', mimeType: 'image/ktx2' });
+    (source.json.textures as JsonRecord[]).push({ source: 0, extensions: { [extension]: { source: 1 } } });
+    const worker = vi.fn(class {});
+    vi.stubGlobal('Worker', worker);
+    vi.stubGlobal('ImageBitmap', GltfBitmap);
+    vi.stubGlobal('createImageBitmap', async () => new GltfBitmap());
+    const loader = createGltfLoader();
+
+    try {
+      const model = await loader.load({ type: GltfAssetType, source });
+      expect(model.materials[0]!.occlusionTexture?.texture.width).toBe(1);
+      expect(worker).not.toHaveBeenCalled();
+    } finally {
+      loader.destroy();
+    }
+  });
+
   test.each([false, true])('optional Basis uses core PNG when the module worker is unavailable (blocked=%s)', async blocked => {
     const extension = 'KHR_texture_basisu';
     const source = materialSource();
