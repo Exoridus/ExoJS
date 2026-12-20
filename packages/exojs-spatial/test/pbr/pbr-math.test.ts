@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { evaluatePbrBrdf, integratePbrBrdf, type PbrVector, srgbToLinear } from '#pbr/pbrMath';
+import { evaluatePbrBrdf, integratePbrBrdf, pbrSpecularAlbedo, pbrSpecularAlbedoAverage, type PbrVector, srgbToLinear } from '#pbr/pbrMath';
 
 describe('metallic-roughness numerical reference', () => {
   test('matches the glTF color example without applying an RGB transfer to alpha', () => {
@@ -73,5 +73,60 @@ describe('metallic-roughness numerical reference', () => {
     const rough = integratePbrBrdf(1, 1, 4096);
     expect(rough[0] + rough[1]).toBeGreaterThan(0.3);
     expect(rough[0] + rough[1]).toBeLessThan(0.32);
+  });
+
+  test('the specular albedo fit stays within 5% of the integrated single-scattering response', () => {
+    for (let i = 0; i <= 10; i++) {
+      for (let j = 0; j <= 10; j++) {
+        const nv = 0.05 + (0.95 * i) / 10;
+        const roughness = 0.045 + (0.955 * j) / 10;
+        const [scale, bias] = integratePbrBrdf(nv, roughness, 4096);
+        expect(Math.abs(pbrSpecularAlbedo(nv, roughness) / (scale + bias) - 1), `nv=${nv}, roughness=${roughness}`).toBeLessThanOrEqual(
+          0.05,
+        );
+      }
+    }
+  });
+
+  test('the albedo average is the cosine-weighted integral of the same fit', () => {
+    for (const roughness of [0.045, 0.3, 0.7, 1]) {
+      let average = 0;
+      const steps = 4096;
+
+      for (let index = 0; index < steps; index++) {
+        const nv = (index + 0.5) / steps;
+        average += (2 * nv * pbrSpecularAlbedo(Math.max(nv, 0.05), roughness)) / steps;
+      }
+
+      // The analytic average ignores the [0, 1] clamp, which only binds where the lobe vanishes.
+      expect(Math.abs(pbrSpecularAlbedoAverage(roughness) - average)).toBeLessThanOrEqual(0.01);
+    }
+  });
+
+  test('multiple scattering restores the energy of a rough white conductor', () => {
+    const rings = 128;
+    const slices = 128;
+    const normal: PbrVector = [0, 0, 1];
+
+    for (const roughness of [0.5, 0.75, 1]) {
+      for (const nv of [0.3, 0.7, 1]) {
+        const view: PbrVector = [Math.sqrt(1 - nv * nv), 0, nv];
+        let energy = 0;
+
+        for (let ring = 0; ring < rings; ring++) {
+          const radius = Math.sqrt((ring + 0.5) / rings);
+          const height = Math.sqrt(1 - radius * radius);
+
+          for (let slice = 0; slice < slices; slice++) {
+            const angle = (2 * Math.PI * (slice + 0.5)) / slices;
+            const light: PbrVector = [radius * Math.cos(angle), radius * Math.sin(angle), height];
+            energy += (evaluatePbrBrdf([1, 1, 1], 1, roughness, normal, view, light)[0] * Math.PI) / (rings * slices);
+          }
+        }
+
+        expect(energy, `roughness=${roughness}, NdotV=${nv}`).toBeGreaterThanOrEqual(0.96);
+        expect(energy).toBeLessThanOrEqual(1.015);
+      }
+    }
   });
 });

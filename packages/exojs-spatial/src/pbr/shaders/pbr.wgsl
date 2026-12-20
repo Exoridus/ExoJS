@@ -76,6 +76,34 @@ struct PbrDirectLight {
   diffuse: vec3<f32>,
 };
 
+fn pbrSpecularAlbedo(normalView: f32, roughness: f32) -> f32 {
+  let t = sqrt(clamp(normalView, 0.05, 1.0));
+  let r = clamp(roughness, 0.045, 1.0);
+  let p0 = 0.9925359 + r * (-0.8138384 + r * (2.917484 + r * (-2.737124 + r * 0.7632344)));
+  let p1 = 0.1555343 + r * (-0.6032058 + r * (-2.893775 + r * 2.059524));
+  let p2 = 0.003201073 + r * (2.0254 + r * (-1.542725));
+  let p3 = -0.1981641 + r * 0.2042054;
+  return clamp(p0 + t * (p1 + t * (p2 + t * (p3 + t * (-0.03472134)))), 0.0, 1.0);
+}
+
+fn pbrSpecularAlbedoAverage(roughness: f32) -> f32 {
+  let r = clamp(roughness, 0.045, 1.0);
+  return 0.9925359 + r * (-0.8138384 + r * (2.917484 + r * (-2.737124 + r * 0.7632344)))
+    + 0.8 * (0.1555343 + r * (-0.6032058 + r * (-2.893775 + r * 2.059524)))
+    + 0.6666667 * (0.003201073 + r * (2.0254 + r * (-1.542725)))
+    + 0.5714286 * (-0.1981641 + r * 0.2042054)
+    + 0.5 * (-0.03472134);
+}
+
+// Reciprocal multiple-scattering lobe (Kulla and Conty); mirrors pbrMath.ts.
+fn pbrMultipleScattering(nv: f32, nl: f32, roughness: f32, f0: vec3<f32>) -> vec3<f32> {
+  let average = pbrSpecularAlbedoAverage(roughness);
+  let averageFresnel = f0 + (vec3<f32>(1.0) - f0) / 21.0;
+  let fresnel = averageFresnel * averageFresnel * average / (vec3<f32>(1.0) - averageFresnel * (1.0 - average));
+  let lobe = (1.0 - pbrSpecularAlbedo(nv, roughness)) * (1.0 - pbrSpecularAlbedo(nl, roughness)) / (PBR_PI * max(1.0 - average, 1e-3));
+  return fresnel * lobe;
+}
+
 fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>, light: vec3<f32>) -> PbrDirectLight {
   let nl = max(dot(normal, light), 0.0);
   let nv = max(dot(normal, view), 1e-4);
@@ -93,7 +121,7 @@ fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, 
   let viewTransmission = (vec3<f32>(1.0) - f0) * (1.0 - pow(1.0 - nv, 5.0));
   let lightTransmission = (vec3<f32>(1.0) - f0) * (1.0 - pow(1.0 - nl, 5.0));
   let diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
-  return PbrDirectLight((diffuse + fresnel * (distribution * visibility)) * nl, diffuse * nl);
+  return PbrDirectLight((diffuse + fresnel * (distribution * visibility) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl, diffuse * nl);
 }
 
 fn pbrBilinear(source: texture_2d<f32>, uv: vec2<f32>, size: vec2<i32>, row: i32, longitudeWrap: bool) -> vec4<f32> {
@@ -138,8 +166,12 @@ fn pbrIndirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>
   let radiance = mix(pbrSpecularLevel(reflectedUv, first), pbrSpecularLevel(reflectedUv, last), fract(lod));
   let coefficients = pbrBilinear(tex7, vec2<f32>(max(dot(normal, view), 0.0), roughness), vec2<i32>(textureDimensions(tex7, 0)), 0, false).rg;
   let specularWeight = clamp(f0 * coefficients.x + coefficients.y, vec3<f32>(0.0), vec3<f32>(1.0));
-  let diffuse = base * (1.0 - metallic) * (vec3<f32>(1.0) - specularWeight) * irradiance / PBR_PI;
-  return (diffuse + radiance * specularWeight) * environment.y;
+  // Multiple scattering (Fdez-Aguera): the energy missing from the single-scattering split sum, lit by irradiance.
+  let missing = clamp(1.0 - coefficients.x - coefficients.y, 0.0, 1.0);
+  let averageFresnel = f0 + (vec3<f32>(1.0) - f0) / 21.0;
+  let multipleWeight = specularWeight * averageFresnel * missing / (vec3<f32>(1.0) - missing * averageFresnel);
+  let diffuse = base * (1.0 - metallic) * max(vec3<f32>(1.0) - specularWeight - multipleWeight, vec3<f32>(0.0)) * irradiance / PBR_PI;
+  return (diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI) * environment.y;
 }
 
 fn pbrShadow(in: VertexOutput, normal: vec3<f32>) -> f32 {
