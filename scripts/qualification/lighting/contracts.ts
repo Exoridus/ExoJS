@@ -27,6 +27,10 @@ export const lightingScenarios = [
   'direct-forward',
 ] as const;
 export type LightingScenario = (typeof lightingScenarios)[number];
+
+/** The 2D bundle runs Radiance and direct 2D renderers; every other scenario is spatial. */
+export const lightingScenarioKind = (scenario: LightingScenario): 'radiance' | 'spatial' =>
+  scenario.startsWith('radiance-') || scenario.startsWith('direct-') ? 'radiance' : 'spatial';
 export type LightingArm = 'baseline' | 'candidate' | 'direct' | 'ray-march' | 'visibility-bitmask';
 export interface LightingSettings {
   backend: 'webgl2' | 'webgpu';

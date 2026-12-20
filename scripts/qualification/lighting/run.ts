@@ -16,7 +16,7 @@ import { getVfxLaunchArgs, summarizeVfxSamples, verifyVfxAdapter } from '../vfx-
 import {
   type LightingArm,
   type LightingObservation,
-  type LightingScenario,
+  lightingScenarioKind,
   lightingScenarios,
   type LightingSettings,
   summarizeLighting,
@@ -269,9 +269,7 @@ const server = createServer((request, response) => {
     response.end();
   }
 });
-// Direct 2D renderers share the 2D bundle; their arms compare checkouts like Radiance.
-const kindOf = (scenario: LightingScenario): 'radiance' | 'spatial' =>
-  scenario.startsWith('radiance-') || scenario.startsWith('direct-') ? 'radiance' : 'spatial';
+const kindOf = lightingScenarioKind;
 
 try {
   report['candidate'] = provenance(candidate);
