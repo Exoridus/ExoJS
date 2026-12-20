@@ -238,7 +238,8 @@ export class BasisKtx2Runtime {
   }
 
   private _watchStartup(worker: Worker, url: string): void {
-    const owner = this._createWorker === undefined ? globalThis.document : undefined;
+    const realm = typeof document === 'undefined' ? globalThis : document;
+    const owner = this._createWorker === undefined && typeof realm.addEventListener === 'function' ? realm : undefined;
 
     const stop = (error: Error): void => {
       if (this._worker === worker) {
@@ -286,7 +287,7 @@ export class BasisKtx2Runtime {
       } else if (policyDenied) {
         denied();
       } else {
-        // The document violation and worker error are dispatched on separate task sources.
+        // The realm's policy violation and worker error are dispatched on separate task sources.
         reportTimer ??= setTimeout(
           () => stop(new Error('Basis worker script failed to start. Check the deployed worker artifact.')),
           policyEventGraceMs,

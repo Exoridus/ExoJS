@@ -126,6 +126,8 @@ Core PNG/JPEG, `EXT_texture_webp`, `KHR_texture_basisu` and ecosystem `EXT_textu
 
 Basis KTX2 uses the Loader's native module worker and compressed-format profile. Required Basis checks worker availability before loading asset dependencies. Optional Basis starts the worker only when a material needs a selected Basis source. A missing Worker API or a confirmed execution denial selects the authored core representation for optional Basis. Required Basis reports how to enable module workers and allow the script in the page policy.
 
+The startup probe listens for policy violations on the Loader's document or worker global scope. A browser that withholds usable policy evidence leaves an opaque startup failure as a diagnostic.
+
 Concurrent requests share a startup attempt. The worker has 10 seconds to acknowledge startup, allowing time to fetch and evaluate the module on a cold load. A missing script, an unresponsive worker or a malformed selected texture fails the import. Startup failure or cancellation of the last startup request releases the worker and allows the same Loader to retry.
 
 The importer accepts Red, Red-Green, RGB and RGBA layouts for ETC1S and UASTC. Red and Red-Green are numeric data. A core texture slot that samples blue requires an RGB or RGBA source. The ETC1S Red-Green second slice supplies green. Supported BC4/BC5 formats retain ETC1S single- or dual-channel compression. Otherwise these layouts use RGBA8. Numeric UASTC uses BC7 or ASTC where available and RGBA8 elsewhere. Color textures preserve sRGB and authored alpha. Basis textures sample their authored mip levels. Export the full chain for textures used with mipmapped samplers.

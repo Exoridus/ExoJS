@@ -83,11 +83,24 @@ describe('Basis worker lifecycle', () => {
     broken.destroy();
   });
 
-  test.each([false, true])('correlates an enforced worker denial when the policy event arrives first=%s', async policyFirst => {
+  test.each([
+    { realm: 'document', policyFirst: true },
+    { realm: 'document', policyFirst: false },
+    { realm: 'worker', policyFirst: true },
+    { realm: 'worker', policyFirst: false },
+  ])('correlates a denial in the $realm realm with policy event first=$policyFirst', async ({ realm, policyFirst }) => {
     vi.useFakeTimers();
     vi.stubGlobal('Worker', FakeWorker);
-    const add = vi.spyOn(document, 'addEventListener');
-    const remove = vi.spyOn(document, 'removeEventListener');
+    const target = realm === 'worker' ? new EventTarget() : document;
+    const add = vi.spyOn(target, 'addEventListener');
+    const remove = vi.spyOn(target, 'removeEventListener');
+
+    if (realm === 'worker') {
+      vi.stubGlobal('document', undefined);
+      vi.stubGlobal('addEventListener', target.addEventListener.bind(target));
+      vi.stubGlobal('removeEventListener', target.removeEventListener.bind(target));
+    }
+
     const runtime = new BasisKtx2Runtime();
 
     try {
