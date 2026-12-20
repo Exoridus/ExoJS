@@ -33,7 +33,7 @@ const view = scene.track(
 );
 ```
 
-This selects a candidate quality configuration, not a certified 2 ms preset. The hardware and motion acceptance procedure is separate. The default technique is projected screen-space hemisphere traversal. `visibility-bitmask` remains an explicitly experimental comparison. It walks each azimuth-uniform slice one capture texel per step up to the quality's step budget, reconstructs samples on the exact slice line from the texel's local plane, and joins consecutive samples of one surface into a continuous angular interval. In the independent numerical scenes its high profile stays within about 20% of the one-bounce reference at 1280 x 720 and contributes nothing through a captured closed blocker, but it does not meet the 5% acceptance gate.
+This selects a candidate quality configuration, not a certified 2 ms preset. The hardware and motion acceptance procedure is separate. The default technique is projected screen-space hemisphere traversal. `visibility-bitmask` remains an explicitly experimental comparison. It walks each azimuth-uniform slice one capture texel per step up to the quality's step budget, reconstructs samples on the exact slice line from the texel's depth, and joins consecutive samples of one surface into a continuous angular interval. In the independent numerical scenes its high profile stays within about 20% of the one-bounce reference at 1280 x 720 and contributes nothing through a captured closed blocker, but it does not meet the 5% acceptance gate.
 
 ## Native pass sequence
 

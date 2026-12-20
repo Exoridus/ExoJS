@@ -628,7 +628,7 @@ export const referenceProjectedRayModel = (
 /**
  * Boolean sectors and numerical angular integration avoid the production bit operations and closed form.
  * Mirrors the production traversal: one texel per step along the projected slice (capped by `steps`),
- * sample positions intersected with the texel's local plane on the exact slice line, a finite-thickness
+ * sample positions reconstructed on the exact slice line from the texel's depth, a finite-thickness
  * interval for every sample, and a continuous interval between consecutive samples of one surface.
  */
 export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y: number, quality: ReferenceQuality): ReferenceEstimate => {
@@ -729,12 +729,8 @@ export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y:
           continue;
         }
 
-        // The texel center lies off the slice line; its local plane gives the on-line surface point.
-        const near = referenceCameraPosition(snapshot.camera, sampleU, sampleV, hit.distance);
-        const line = subtract(referenceCameraPosition(snapshot.camera, sampleU, sampleV, hit.distance * 2), near);
-        const denominator = dot(line, hit.normal);
-        const offset = Math.abs(denominator) > 1e-6 ? dot(subtract(hit.position, near), hit.normal) / denominator : 0;
-        const position = Math.abs(offset) * Math.hypot(...line) <= quality.thickness ? add(near, scale(line, offset)) : near;
+        // Reconstruct on the exact slice line: a texel-center position lies off the slice plane.
+        const position = referenceCameraPosition(snapshot.camera, sampleU, sampleV, hit.distance);
         const delta = subtract(position, receiver.position);
         const distanceSquared = dot(delta, delta);
 

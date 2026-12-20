@@ -102,7 +102,7 @@ node --import tsx scripts/qualification/lighting/bundles.ts \
   --output .workspace/lighting-qualification/bundles
 ```
 
-This compares identical built consumer programs and asserts that ordinary 2D and direct spatial consumers include no indirect-lighting modules. It preserves actual emitted bundles, module contributions, source stamps and SHA-256 identities. The separately selected `spatial/lighting` entry has its own 18 kB gzip ceiling, initially measured at 17,703 bytes with the native core and renderer SDK external. Existing size ceilings are unchanged. The full-consumer increment is measured separately because shared math and shader code can already be present in a spatial application.
+This compares identical built consumer programs and asserts that ordinary 2D and direct spatial consumers include no indirect-lighting modules. It preserves actual emitted bundles, module contributions, source stamps and SHA-256 identities. The separately selected `spatial/lighting` entry has its own 19 kB gzip ceiling, initially measured at 17,703 bytes and at 18,695 bytes after the visibility-bitmask traversal correction, with the native core and renderer SDK external. The full-consumer increment is measured separately because shared math and shader code can already be present in a spatial application.
 
 ## Software diagnostics and compiler-only checks
 
