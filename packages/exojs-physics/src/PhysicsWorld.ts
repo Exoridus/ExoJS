@@ -18,14 +18,14 @@ import type { ContactSolvedEvent } from './ContactSolvedEvent';
 import { destroyWorldBodies } from './destroyWorldBodies';
 import { dispatchContactEvents } from './dispatchContactEvents';
 import type { CollisionEvent, SensorEvent } from './events';
-import { type Joint, softConstraint } from './joints/Joint';
+import { type Joint, type JointBreakEvent, prepareJoints, warmStartJoints } from './joints/Joint';
+import { MouseJoint } from './joints/MouseJoint';
 import type { BodyOwner } from './PhysicsBody';
 import { type PhysicsBody } from './PhysicsBody';
 import type { QueryFilter, RayHit, ShapeCastHit, ShapeCastOptions } from './query/QueryEngine';
 import { QueryEngine } from './query/QueryEngine';
 import type { AnyShape } from './shapes/AnyShape';
 import { sleepPenetrationTolerance, sleepPushOutProgressSpeed } from './solver/tolerances';
-import { TimeStepper } from './TimeStepper';
 import type { BodyType, CollisionFilter } from './types';
 import { shouldCollide } from './types';
 
@@ -157,16 +157,6 @@ export interface PhysicsWorldOptions {
   /** Gravity in px/s² (+Y down). Integrated each sub-step. Default `(0, 0)`. */
   gravity?: Readonly<PointLike>;
   /**
-   * Fixed timestep in seconds. Default `1 / 60`.
-   *
-   * A world registered as a system steps once per host fixed step and must
-   * use the host's duration - pass `app.fixedTimeStep`. A mismatch throws on
-   * the first step; see {@link PhysicsWorld.fixedUpdate}.
-   */
-  fixedDelta?: number;
-  /** Maximum fixed steps per `step` call (spiral-of-death guard). Default `8`. */
-  maxSubSteps?: number;
-  /**
    * TGS-Soft sub-steps per fixed step (the solver's stiffness scales with this,
    * not iteration count). Default `4`. Must be ≥ 1. Values below `2` visibly
    * degrade tall-stack stability (a 10-box tower jitters at `1`), so the default
@@ -190,20 +180,10 @@ export interface PhysicsWorldOptions {
    * to the latest one, which smooths motion when the fixed rate is below the
    * frame rate. Default `false`.
    *
-   * The blend factor comes from {@link frameAlphaSource}; a world registered
-   * as a system has to supply one.
+   * Hosted worlds use the application frame fraction. For standalone scheduling
+   * call {@link PhysicsWorld.interpolate} after stepping.
    */
   interpolation?: boolean;
-  /**
-   * Where interpolated bindings read their blend factor, in `[0, 1)`.
-   *
-   * Defaults to this world's own accumulator - correct when the world is driven
-   * with {@link PhysicsWorld.step}, which is what advances it. A world
-   * registered as a system is stepped by its host and has no fraction of its
-   * own: pass the host's, `() => app.frameAlpha`. Without one, a hosted world
-   * presents the latest step unsmoothed and development builds warn.
-   */
-  frameAlphaSource?: () => number;
   /** Linear speed at or below which a body is a sleep candidate, px/s. Default `5`. */
   sleepLinearVelocity?: number;
   /** Angular speed at or below which a body is a sleep candidate, rad/s. Default `0.06`. */
@@ -218,7 +198,7 @@ export interface PhysicsWorldOptions {
  */
 export interface AttachOptions {
   /** Simulation role of the created body. Default `'dynamic'`. */
-  type?: BodyType;
+  type?: `${BodyType}`;
   /** Initial world position of the body. Default the node's current WORLD position ({@link SceneNode.getWorldTransform}) at attach time. */
   position?: Readonly<PointLike>;
   /** Initial rotation (radians) of the body. Default the angle matching the node's current WORLD rotation at attach time, so the node keeps its orientation once the body syncs it. */
@@ -247,14 +227,10 @@ export interface AttachOptions {
 
 /**
  * The collision/query world: owns bodies, colliders, the detection backend,
- * bindings, the query engine and the fixed-step accumulator. Stepped by the
- * caller (commonly from a `Scene.update`): each fixed step runs broad- and
- * narrow-phase detection once, then sub-steps that integrate body velocities,
- * solve contacts and integrate positions; the step then fires immutable
- * contact/sensor events. Bound node transforms are not written per sub-step:
- * a manual step presents them once when it returns, while a hosted fixed
- * step defers to the variable update, which presents interpolated transforms. It holds
- * **no module-level state**, so any number of worlds run in isolation.
+ * bindings and the query engine. Register it with a scene to consume the
+ * application's fixed step or use {@link step} for standalone simulation.
+ * Interpolated bindings use the host's frame fraction in {@link update}, or
+ * the fraction supplied to {@link interpolate} for standalone presentation.
  *
  * The dynamics are a native, warm-started **TGS-Soft** solver (Box2D-v3 "soft
  * step"): each fixed step runs detection once, then several sub-steps, each
@@ -329,6 +305,8 @@ export class PhysicsWorld implements BodyOwner {
    * chain identity, exclusions and the per-substep impulse meaning.
    */
   public readonly onContactSolved = new Signal<[ContactSolvedEvent]>();
+  /** Fired after stepping for each overloaded joint already detached from this world. */
+  public readonly onJointBreak = new Signal<[JointBreakEvent]>();
   /** Fires when a collider enters a sensor. */
   public readonly onSensorEnter = new Signal<[SensorEvent]>();
   /** Fires when a collider leaves a sensor, including by leaving the world; see {@link onCollisionEnd}. */
@@ -336,8 +314,6 @@ export class PhysicsWorld implements BodyOwner {
 
   /** World gravity (px/s², +Y down). Integrated each sub-step. */
   public readonly gravity: Vector;
-  /** The fixed-step accumulator. */
-  public readonly timeStepper: TimeStepper;
   /** TGS-Soft sub-steps per fixed step. */
   public readonly subStepCount: number;
   /** Soft-contact stiffness in Hz. */
@@ -372,15 +348,8 @@ export class PhysicsWorld implements BodyOwner {
    */
   public interpolation: boolean;
 
-  /**
-   * Supplies the `[0, 1)` blend factor for interpolated bindings. Defaults to
-   * this world's own accumulator; point it at the host's own fraction
-   * (`() => app.frameAlpha`) when the world runs as a system, because
-   * {@link fixedUpdate} never advances the local accumulator. The default
-   * presents a hosted world's latest step as it stands.
-   */
-  public frameAlphaSource: () => number;
-
+  private _previousStep = 0;
+  private _simulating = false;
   private readonly _backend: PhysicsBackend = new NativePhysicsBackend();
   private readonly _bodies: PhysicsBody[] = [];
   private readonly _colliders: Collider[] = [];
@@ -401,6 +370,7 @@ export class PhysicsWorld implements BodyOwner {
    * empty and the sub-steps touch no joint at all.
    */
   private readonly _activeJoints: Joint[] = [];
+  private readonly _breaks: JointBreakEvent[] = [];
   /**
    * The bodies this fixed step's sub-steps integrate (non-static and awake),
    * collected once per step. Reused across steps; sleep state cannot change
@@ -431,16 +401,16 @@ export class PhysicsWorld implements BodyOwner {
    * second `remove` is a no-op.
    */
   private readonly _pendingBodyRemovals = new Set<PhysicsBody>();
-  /** Joints with a deferred registration queued; `remove` counts them as live. */
-  private readonly _pendingJoints = new Set<Joint>();
   /** Shape kinds already reported as unswept by this world; see {@link warnUnsweptBulletShape}. */
   private readonly _warnedUnsweptKinds = new Set<string>();
   /** Pooled union-find parent array for the per-step island pass (reused; sized to the body count). */
   private readonly _islandParent: number[] = [];
+  private readonly _islandSupported: boolean[] = [];
   /** Pooled per-island minimum sleep time, indexed by union-find root. */
   private readonly _islandMinSleep: number[] = [];
   /** Pooled scratch for the CCD pass (per-pair sweep hit, best hit, swept AABB) - keeps the sweep allocation-free. */
   private readonly _ccdSweepHit: SweepHit = { t: 0, normalX: 0, normalY: 0 };
+  private _ccdRestitution = 0;
   private readonly _ccdBestHit: SweepHit = { t: 0, normalX: 0, normalY: 0 };
   private readonly _ccdSweptAabb: AabbLike = createAabb();
   /** Pooled result buffer for the CCD pass's broad-phase query (refilled per bullet collider). */
@@ -481,11 +451,6 @@ export class PhysicsWorld implements BodyOwner {
 
   public constructor(options: PhysicsWorldOptions = {}) {
     this.gravity = new Vector(options.gravity?.x ?? 0, options.gravity?.y ?? 0);
-    this.timeStepper = new TimeStepper({
-      ...(options.fixedDelta !== undefined && { fixedDelta: options.fixedDelta }),
-      ...(options.maxSubSteps !== undefined && { maxSubSteps: options.maxSubSteps }),
-    });
-
     const subStepCount = options.subStepCount ?? 4;
 
     if (!Number.isInteger(subStepCount) || subStepCount < 1) {
@@ -501,7 +466,6 @@ export class PhysicsWorld implements BodyOwner {
     this.timeToSleep = options.timeToSleep ?? 0.5;
     this.contactModifier = options.contactModifier ?? null;
     this.interpolation = options.interpolation ?? false;
-    this.frameAlphaSource = options.frameAlphaSource ?? this.timeStepper._ownAlpha;
     this._query = new QueryEngine(this._detectionColliders, this._backend.spatialIndex);
     this._backend.contactGraph._useUncollidablePairs(this._uncollidableJointPairs);
   }
@@ -616,9 +580,9 @@ export class PhysicsWorld implements BodyOwner {
    * that dispatch ends cancels the removal, and calling `remove` again in the
    * meantime does nothing.
    *
-   * @throws if the body is destroyed, does not belong to this world, or is
-   *   constrained by a joint of this world (remove the joint first, or end the
-   *   body with {@link destroyBody}).
+   * Incident joints leave the world and can be registered again once both bodies return.
+   *
+   * @throws if the body is destroyed or belongs to a different world.
    */
   public remove(body: PhysicsBody): void {
     this._assertAlive();
@@ -633,12 +597,6 @@ export class PhysicsWorld implements BodyOwner {
 
     if (this._pendingBodyRemovals.has(body)) {
       return;
-    }
-
-    if (this._isJointed(body)) {
-      throw new Error(
-        'PhysicsWorld.remove: this body is constrained by a joint. Remove the joint with removeJoint() first, or end the body with destroyBody().',
-      );
     }
 
     this._pendingBodyRemovals.add(body);
@@ -695,12 +653,6 @@ export class PhysicsWorld implements BodyOwner {
   public addJoint<T extends Joint>(joint: T): T {
     this._assertAlive();
 
-    if (joint.bodyA._componentManaged || joint.bodyB._componentManaged) {
-      throw new Error(
-        'PhysicsWorld.addJoint: PhysicsBodyComponent-managed bodies do not support joints yet. Use a manually managed PhysicsBody for jointed bodies.',
-      );
-    }
-
     if (joint.bodyA === joint.bodyB) {
       throw new Error('PhysicsWorld.addJoint: a joint needs two different bodies.');
     }
@@ -709,21 +661,15 @@ export class PhysicsWorld implements BodyOwner {
       throw new Error('PhysicsWorld.addJoint: a joint cannot constrain a destroyed body.');
     }
 
-    if (joint.bodyA._wasRemoved || joint.bodyB._wasRemoved) {
-      throw new Error('PhysicsWorld.addJoint: a joint cannot constrain a body that was removed from its world. Add the body back first.');
+    if ((!joint.bodyA.attached && !(joint instanceof MouseJoint)) || !joint.bodyB.attached) {
+      throw new Error('PhysicsWorld.addJoint: both bodies must be registered before adding the joint.');
     }
 
     if (this._pendingBodyRemovals.has(joint.bodyA) || this._pendingBodyRemovals.has(joint.bodyB)) {
       throw new Error('PhysicsWorld.addJoint: a joint cannot constrain a body that is being removed from the world.');
     }
 
-    joint.bodyA.wake();
-    joint.bodyB.wake();
-
-    this._pendingJoints.add(joint);
     this._defer(() => {
-      this._pendingJoints.delete(joint);
-
       // Checked here rather than above: the bodies may legitimately be added in
       // the same dispatch as the joint, and the command queue is FIFO, so this
       // is the first point at which their membership is settled. A joint whose
@@ -741,6 +687,9 @@ export class PhysicsWorld implements BodyOwner {
       }
 
       if (!this._joints.includes(joint)) {
+        joint._resetImpulses();
+        joint.bodyA.wake();
+        joint.bodyB.wake();
         this._joints.push(joint);
         this._holdPairApart(joint, 1);
       }
@@ -751,17 +700,18 @@ export class PhysicsWorld implements BodyOwner {
 
   /** Remove a joint, waking both bodies so they respond to the lost constraint. Deferred when called inside a callback. */
   public removeJoint(joint: Joint): void {
-    joint.bodyA.wake();
-    joint.bodyB.wake();
+    this._defer(() => this._removeJoint(joint));
+  }
 
-    this._defer(() => {
-      const index = this._joints.indexOf(joint);
+  private _removeJoint(joint: Joint): void {
+    const index = this._joints.indexOf(joint);
 
-      if (index !== -1) {
-        this._joints.splice(index, 1);
-        this._holdPairApart(joint, -1);
-      }
-    });
+    if (index !== -1) {
+      joint.bodyA.wake();
+      joint.bodyB.wake();
+      this._joints.splice(index, 1);
+      this._holdPairApart(joint, -1);
+    }
   }
 
   /**
@@ -790,89 +740,54 @@ export class PhysicsWorld implements BodyOwner {
   // ── stepping ───────────────────────────────────────────────────────────
 
   /**
-   * Advance the world by `frameDeltaSeconds` on its own clock. Accumulates into
-   * fixed steps of {@link PhysicsWorldOptions.fixedDelta}; each fixed step runs
-   * detection once, then a TGS-Soft sub-step loop (integrate gravity, solve
-   * contacts with a soft bias, integrate positions, relax) and a restitution
-   * pass, then writes the accumulated motion into each body. Finally dispatches
-   * events and presents bound nodes.
-   *
-   * **In a scene, prefer registering the world as the scene's system instead**
-   * (`this.systems.add(world, { order: SystemOrder.Physics })`), so
-   * {@link fixedUpdate} steps it on the application's fixed-step clock. `step`
-   * is the manual path for a world with no host: pass any delta and the
-   * accumulator converts it into 0, 1 or several fixed steps, at most
-   * {@link PhysicsWorldOptions.maxSubSteps}, dropping the backlog beyond that.
-   * A world is driven one way or the other; a registered world that is also
-   * stepped by hand advances twice, which development builds report.
-   *
-   * The same sequence of deltas replays identically. `timeStepper.alpha`
-   * (`[0, 1)`) is the leftover fraction of a step after this call, which an
-   * interpolating world uses by default to place bound nodes.
-   * Calling `step` or `fixedUpdate` during event dispatch throws before changing
-   * the clock or simulation; callbacks may queue existing world commands.
+   * Advance an unregistered world by one simulation interval of 1 microsecond to 1 second.
+   * For variable frame durations use a separate TimeStepper and call this once per due step.
    */
-  public step(frameDeltaSeconds: number): void {
-    this._assertCanAdvance();
-
-    const steps = this.timeStepper.advance(frameDeltaSeconds);
-
-    if (steps > 0) {
-      const subStepCount = this.subStepCount;
-      const h = this.timeStepper.fixedDelta / subStepCount;
-      const gravityX = this.gravity.x;
-      const gravityY = this.gravity.y;
-      const contactHertz = this.contactHertz;
-      const dampingRatio = this.dampingRatio;
-      const hasJoints = this._joints.length > 0;
-      const hasBullets = this._hasBullets();
-
-      for (let step = 0; step < steps; step++) {
-        this._stepOnce(h, subStepCount, gravityX, gravityY, contactHertz, dampingRatio, hasJoints, hasBullets);
-
-        // Commands span this entire advance. Its final callbacks issue commands
-        // for the next advance, after the current commands have expired.
-        this._stepEpoch += step === steps - 1 ? 1 : 0;
-
-        this._dispatchEvents();
-      }
+  public step(seconds: number): void {
+    if (this._sceneMembership !== null) {
+      throw new Error('PhysicsWorld.step: a registered world is stepped by its host.');
     }
 
-    // `step` is called once per rendered frame, so presenting here is already
-    // the variable-rate slot an interpolated binding needs.
-    this._syncBindings();
-    this._drainCommands();
+    this._advance(seconds);
   }
 
-  /**
-   * Advance by exactly one fixed step on the host's clock. Called by the system
-   * registry the world is registered with (`scene.systems` or `app.systems`),
-   * once per host fixed step; the world's own accumulator is not involved.
-   *
-   * `step` must equal this world's {@link PhysicsWorldOptions.fixedDelta}:
-   * construct a hosted world with `fixedDelta: app.fixedTimeStep`. A step that
-   * differs by more than 1e-9 relative to fixedDelta, or is not a positive finite
-   * number, throws before anything in the world changes - no body, controller,
-   * contact or queued command is touched - because simulating `fixedDelta` per
-   * host step would run the world faster or slower than its host.
-   * Like {@link step}, rejects nested advancement during event dispatch.
-   */
+  /** Consume exactly one fixed interval from the system registry. */
   public fixedUpdate(step: Seconds): void {
+    if (this._sceneMembership === null) {
+      throw new Error('PhysicsWorld: use step(seconds) outside a system registry.');
+    }
+
+    this._advance(step);
+  }
+
+  private _advance(step: number): void {
     this._assertCanAdvance();
 
-    const subStepCount = this.subStepCount;
-    const h = this.timeStepper._hostStep(step) / subStepCount;
+    if (!(step >= 1e-6 && step <= 1)) {
+      throw new RangeError('PhysicsWorld: expected a simulation interval of 1 microsecond to 1 second.');
+    }
 
-    this._stepOnce(
-      h,
-      subStepCount,
-      this.gravity.x,
-      this.gravity.y,
-      this.contactHertz,
-      this.dampingRatio,
-      this._joints.length > 0,
-      this._hasBullets(),
-    );
+    // Cached loads are impulses for a particular sub-step duration.
+    if (step !== this._previousStep) {
+      for (const contact of this._backend.contactGraph.solidContacts) {
+        contact.normalImpulse.fill(0);
+        contact.tangentImpulse.fill(0);
+      }
+
+      for (const joint of this._joints) {
+        joint._resetImpulses();
+      }
+
+      this._previousStep = step;
+    }
+
+    this._simulating = true;
+
+    try {
+      this._stepOnce(step);
+    } finally {
+      this._simulating = false;
+    }
 
     this._stepEpoch++;
     this._dispatchEvents();
@@ -896,36 +811,40 @@ export class PhysicsWorld implements BodyOwner {
     this._assertAlive();
 
     if (this.interpolation) {
-      this._bindings.syncInterpolated(clampAlpha(this.timeStepper._readAlpha(this.frameAlphaSource)));
+      this.interpolate(this._sceneMembership?.frameAlpha ?? 1);
     }
   }
 
-  /** Present bound nodes, snapping or interpolating according to {@link interpolation}. */
-  private _syncBindings(): void {
-    if (this.interpolation) {
-      this._bindings.syncInterpolated(clampAlpha(this.frameAlphaSource()));
-    } else {
-      this._bindings.sync();
+  /** Place bound nodes between the two latest simulation states without changing the simulation. */
+  public interpolate(alpha: number): void {
+    this._assertAlive();
+    this._bindings.syncInterpolated(clampAlpha(alpha));
+  }
+
+  /** Collapse presentation history after resetting an external scheduler. */
+  public resetInterpolation(): void {
+    this._assertAlive();
+
+    for (const body of this._bodies) {
+      body._resetInterpolation();
     }
   }
 
-  private _stepOnce(
-    h: number,
-    subStepCount: number,
-    gravityX: number,
-    gravityY: number,
-    contactHertz: number,
-    dampingRatio: number,
-    hasJoints: boolean,
-    hasBullets: boolean,
-  ): void {
+  private _stepOnce(step: number): void {
+    const { subStepCount, contactHertz, dampingRatio } = this;
+    const h = step / subStepCount;
+    const gravityX = this.gravity.x;
+    const gravityY = this.gravity.y;
+    const hasJoints = this._joints.length > 0;
+    const hasBullets = this._hasBullets();
+
     this._bindings.syncNodeInputs();
     this._solvedContacts.length = 0;
 
     // Controllers cast against the geometry the previous step left behind and
     // only set velocities, so one index sync serves all of them and the step
     // below integrates exactly the motion they resolved.
-    const followers = this._stepControllers.length > 0 && this._runControllersBeforeStep();
+    const followers = this._stepControllers.length > 0 && this._runControllersBeforeStep(step);
 
     // Detection runs once per fixed step (collider geometry is already current
     // from the previous frame's finalize / attach / setTransform). TGS-Soft
@@ -943,13 +862,13 @@ export class PhysicsWorld implements BodyOwner {
     // set) and before the solver (so sleeping contacts are skipped, and a
     // sleeping island touched by an awake body is woken first).
     if (this.enableSleeping) {
-      this._updateSleeping(this.timeStepper.fixedDelta);
+      this._updateSleeping(step);
     }
 
     this._backend.prepareSolve(h, contactHertz, dampingRatio);
 
     if (hasJoints) {
-      this._prepareJoints(h, contactHertz, dampingRatio);
+      prepareJoints(this._joints, this._activeJoints, h, contactHertz, dampingRatio);
     }
 
     if (hasBullets) {
@@ -973,7 +892,7 @@ export class PhysicsWorld implements BodyOwner {
       this._backend.warmStart();
 
       if (hasJoints) {
-        this._warmStartJoints();
+        warmStartJoints(this._activeJoints);
       }
 
       // Main soft-bias velocity solve, integrate positions (accumulating
@@ -982,7 +901,7 @@ export class PhysicsWorld implements BodyOwner {
       this._backend.solveVelocities(true);
 
       if (hasJoints) {
-        this._solveJoints(true);
+        this._solveJoints(true, h);
       }
 
       for (const body of stepped) {
@@ -992,7 +911,7 @@ export class PhysicsWorld implements BodyOwner {
       this._backend.solveVelocities(false);
 
       if (hasJoints) {
-        this._solveJoints(false);
+        this._solveJoints(false, h);
       }
     }
 
@@ -1001,7 +920,7 @@ export class PhysicsWorld implements BodyOwner {
     this._backend.applyRestitution();
 
     if (this.onContactSolved.count > 0) {
-      this._backend.captureSolvedContacts(Time.seconds(this.timeStepper.fixedDelta), this._solvedContacts);
+      this._backend.captureSolvedContacts(Time.seconds(step), this._solvedContacts);
     }
 
     for (const body of stepped) {
@@ -1021,8 +940,7 @@ export class PhysicsWorld implements BodyOwner {
    * Resolves every controller's motion for the step about to run, the ones
    * that follow other bodies last. Returns whether any of them follows.
    */
-  private _runControllersBeforeStep(): boolean {
-    const fixedDelta = this.timeStepper.fixedDelta;
+  private _runControllersBeforeStep(fixedDelta: number): boolean {
     let followers = false;
 
     this._query._syncIndex();
@@ -1192,6 +1110,18 @@ export class PhysicsWorld implements BodyOwner {
     return this._query.shapeCast(shape, position, displacement, options, out);
   }
 
+  /** One owned result per blocking collider, including at most one hit per chain. Ordered by fraction, deepest initial overlap and collider ID. */
+  public shapeCastAll(
+    shape: AnyShape,
+    position: Readonly<PointLike>,
+    displacement: Readonly<PointLike>,
+    options?: ShapeCastOptions,
+  ): ShapeCastHit[] {
+    this._assertAlive();
+
+    return this._query.shapeCastAll(shape, position, displacement, options);
+  }
+
   /** @internal - the query engine, for controllers that cast bodies through it. */
   public get _queries(): QueryEngine {
     return this._query;
@@ -1221,10 +1151,20 @@ export class PhysicsWorld implements BodyOwner {
     this._sceneMembership = new SceneWorldMembership(context, this);
   }
 
+  /** Prevent blending across registration or scene activation boundaries. */
+  public onEnable(): void {
+    this.resetInterpolation();
+  }
+
   /** Releases automatically resolved bodies when the registry lets go of this world. */
   public onDetach(): void {
     const membership = this._sceneMembership;
     this._sceneMembership = null;
+
+    if (!this.destroyed) {
+      this.resetInterpolation();
+    }
+
     membership?.detach();
   }
 
@@ -1235,6 +1175,10 @@ export class PhysicsWorld implements BodyOwner {
    * If registered as a system, the destroyed world is removed from its registry.
    */
   public destroy(): void {
+    if (this._simulating) {
+      throw new Error('PhysicsWorld: cannot destroy a world during simulation.');
+    }
+
     if (this._destroyed) {
       return;
     }
@@ -1270,19 +1214,21 @@ export class PhysicsWorld implements BodyOwner {
     this._steppedBodies.length = 0;
     this._ccdCandidates.length = 0;
     this._islandParent.length = 0;
+    this._islandSupported.length = 0;
     this._islandMinSleep.length = 0;
     this._uncollidableJointPairs.clear();
     this._commands.length = 0;
     this._stepControllers.length = 0;
     this._pendingColliderRemovals.clear();
     this._pendingBodyRemovals.clear();
-    this._pendingJoints.clear();
     this._bindings.clear();
     this._query.clear();
     this._backend.destroy();
     this.onCollisionStart.destroy();
     this.onCollisionEnd.destroy();
     this.onContactSolved.destroy();
+    this.onJointBreak.destroy();
+    this._breaks.length = 0;
     this._solvedContacts.length = 0;
     this.onSensorEnter.destroy();
     this.onSensorExit.destroy();
@@ -1344,6 +1290,10 @@ export class PhysicsWorld implements BodyOwner {
     this._dispatching = true;
 
     try {
+      for (const event of this._breaks) {
+        this.onJointBreak.dispatch(event);
+      }
+
       dispatchContactEvents(this._backend.contactGraph, this);
 
       for (const event of this._solvedContacts) {
@@ -1351,6 +1301,7 @@ export class PhysicsWorld implements BodyOwner {
       }
     } finally {
       this._solvedContacts.length = 0;
+      this._breaks.length = 0;
       this._dispatching = false;
     }
   }
@@ -1391,6 +1342,7 @@ export class PhysicsWorld implements BodyOwner {
 
       body._islandIndex = i;
       parent[i] = i;
+      this._islandSupported[i] = false;
       minSleep[i] = Infinity;
 
       if (body.type === 'dynamic' && !body.isSleeping) {
@@ -1413,10 +1365,12 @@ export class PhysicsWorld implements BodyOwner {
       const bodyA = joint.bodyA;
       const bodyB = joint.bodyB;
 
-      if (joint.enabled && bodyA.type === 'dynamic' && bodyB.type === 'dynamic') {
-        this._union(bodyA._islandIndex, bodyB._islandIndex);
+      if (joint.enabled) {
+        this._connectIsland(bodyA, bodyB);
       }
     }
+
+    const gravity = this.gravity.x !== 0 || this.gravity.y !== 0;
 
     // Per-island minimum sleep time over its dynamic members.
     for (let i = 0; i < count; i++) {
@@ -1424,6 +1378,11 @@ export class PhysicsWorld implements BodyOwner {
 
       if (body.type === 'dynamic') {
         const root = this._find(i);
+
+        // At low acceleration free fall can stay below the speed threshold for the entire sleep delay.
+        if (gravity && body.gravityScale !== 0 && this._islandSupported[root] !== true) {
+          body._sleepTime = 0;
+        }
 
         if (body._sleepTime < minSleep[root]!) {
           minSleep[root] = body._sleepTime;
@@ -1472,12 +1431,12 @@ export class PhysicsWorld implements BodyOwner {
       const dynamicA = bodyA.type === 'dynamic';
       const dynamicB = bodyB.type === 'dynamic';
 
-      if (dynamicA && dynamicB) {
-        this._union(bodyA._islandIndex, bodyB._islandIndex);
-      } else if (dynamicA && isMovingBoundary(bodyB)) {
+      this._connectIsland(bodyA, bodyB);
+
+      if (dynamicA && !dynamicB && isMovingBoundary(bodyB)) {
         bodyA._sleepTime = 0;
         reset = true;
-      } else if (dynamicB && isMovingBoundary(bodyA)) {
+      } else if (dynamicB && !dynamicA && isMovingBoundary(bodyA)) {
         bodyB._sleepTime = 0;
         reset = true;
       }
@@ -1502,14 +1461,25 @@ export class PhysicsWorld implements BodyOwner {
   }
 
   /** Union-find union by lower index (deterministic roots). */
-  private _union(a: number, b: number): void {
-    const rootA = this._find(a);
-    const rootB = this._find(b);
+  private _connectIsland(a: PhysicsBody, b: PhysicsBody): void {
+    if (a.type !== 'dynamic' || b.type !== 'dynamic') {
+      const dynamic = a.type === 'dynamic' ? a : b;
 
-    if (rootA < rootB) {
-      this._islandParent[rootB] = rootA;
-    } else if (rootB < rootA) {
-      this._islandParent[rootA] = rootB;
+      if (dynamic.type === 'dynamic') {
+        this._islandSupported[this._find(dynamic._islandIndex)] = true;
+      }
+
+      return;
+    }
+
+    const rootA = this._find(a._islandIndex);
+    const rootB = this._find(b._islandIndex);
+    const parent = Math.min(rootA, rootB),
+      child = Math.max(rootA, rootB);
+    this._islandParent[child] = parent;
+
+    if (this._islandSupported[child] === true) {
+      this._islandSupported[parent] = true;
     }
   }
 
@@ -1526,38 +1496,29 @@ export class PhysicsWorld implements BodyOwner {
     return index;
   }
 
-  /** Build each joint's per-frame constraint data and collect the active ones (once per fixed step). */
-  private _prepareJoints(h: number, contactHertz: number, dampingRatio: number): void {
-    // Twice the contact stiffness: a joint is the harder constraint of the two,
-    // and the pair has to stay separable or the softer one is solved away.
-    const rigid = softConstraint(2 * contactHertz, dampingRatio, h);
-    const active = this._activeJoints;
+  /** One joint velocity pass over the active joints (each sub-step, after the contacts). */
+  private _solveJoints(useBias: boolean, h: number): void {
+    const start = this._breaks.length;
 
-    active.length = 0;
+    for (const joint of this._activeJoints) {
+      const load = joint._load;
+      load?.begin(joint, false);
+      joint._solve(useBias);
+      load?.end(joint);
 
-    for (const joint of this._joints) {
-      joint._prepare(h, rigid);
+      if (load && !useBias) {
+        const event = load.finish(joint, h);
 
-      // Read after `_prepare` rather than derived from the body states before
-      // it: a joint may find nothing to solve while preparing (a slack rope
-      // limit) and clear the flag itself.
-      if (joint._active) {
-        active.push(joint);
+        if (event) {
+          this._breaks.push(event);
+        }
       }
     }
-  }
 
-  /** Re-apply each active joint's accumulated impulse (each sub-step). */
-  private _warmStartJoints(): void {
-    for (const joint of this._activeJoints) {
-      joint._warmStart();
-    }
-  }
-
-  /** One joint velocity pass over the active joints (each sub-step, after the contacts). */
-  private _solveJoints(useBias: boolean): void {
-    for (const joint of this._activeJoints) {
-      joint._solve(useBias);
+    for (let i = start; i < this._breaks.length; i++) {
+      const joint = this._breaks[i]!.joint;
+      this._activeJoints.splice(this._activeJoints.indexOf(joint), 1);
+      this._removeJoint(joint);
     }
   }
 
@@ -1641,7 +1602,7 @@ export class PhysicsWorld implements BodyOwner {
         (body.linearVelocityX - other.linearVelocityX) * best.normalX + (body.linearVelocityY - other.linearVelocityY) * best.normalY;
 
       if (vn < 0) {
-        const restitution = vn < -ccdRestitutionThreshold ? Math.max(this._bulletRestitution(body), blocked.restitution) : 0;
+        const restitution = vn < -ccdRestitutionThreshold ? this._ccdRestitution : 0;
         const impulse = (-(1 + restitution) * vn) / (body.invMass + other.invMass);
 
         body.applyImpulse(impulse * best.normalX, impulse * best.normalY);
@@ -1723,6 +1684,7 @@ export class PhysicsWorld implements BodyOwner {
           best.t = hit.t;
           best.normalX = hit.normalX;
           best.normalY = hit.normalY;
+          this._ccdRestitution = collider._material.bounce(target._material);
           blocked = target;
         }
       }
@@ -1731,27 +1693,9 @@ export class PhysicsWorld implements BodyOwner {
     return blocked;
   }
 
-  /** The highest restitution among a body's colliders (its CCD bounce factor). */
-  private _bulletRestitution(body: PhysicsBody): number {
-    let restitution = 0;
-
-    for (const collider of body.colliders) {
-      if (collider.restitution > restitution) {
-        restitution = collider.restitution;
-      }
-    }
-
-    return restitution;
-  }
-
-  /**
-   * Run `command` now, or queue it while inside an event dispatch. The queue is
-   * drained once per `step`/`fixedUpdate` call, after every fixed step that call
-   * ran, so a command issued from a callback of a multi-step advance applies at
-   * the end of that advance rather than between its steps.
-   */
+  /** Keep collection mutations out of the solver and event dispatch. */
   private _defer(command: () => void): void {
-    if (this._dispatching) {
+    if (this._dispatching || this._simulating) {
       this._commands.push(command);
     } else {
       command();
@@ -1835,23 +1779,6 @@ export class PhysicsWorld implements BodyOwner {
     }
   }
 
-  /** Whether a live joint of this world constrains `body`. */
-  private _isJointed(body: PhysicsBody): boolean {
-    for (const joint of this._joints) {
-      if (joint.bodyA === body || joint.bodyB === body) {
-        return true;
-      }
-    }
-
-    for (const joint of this._pendingJoints) {
-      if (joint.bodyA === body || joint.bodyB === body) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   private _removeCollider(collider: Collider): void {
     assertDestructionOwner(collider.body, this);
 
@@ -1888,6 +1815,7 @@ export class PhysicsWorld implements BodyOwner {
 
   /** Take a body out of the world without destroying it; see {@link remove}. */
   private _detachBody(body: PhysicsBody): void {
+    this._removeJointsOf(body);
     const index = this._bodies.indexOf(body);
 
     if (index !== -1) {
@@ -1979,6 +1907,10 @@ export class PhysicsWorld implements BodyOwner {
     this._assertAlive();
 
     this._bindings.assertNotSamplingNodePose();
+
+    if (this._simulating) {
+      throw new Error('PhysicsWorld: cannot advance during simulation.');
+    }
 
     if (this._dispatching) {
       throw new Error('PhysicsWorld: cannot advance during event dispatch.');

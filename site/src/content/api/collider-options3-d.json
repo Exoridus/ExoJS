@@ -1,6 +1,6 @@
 {
   "title": "ColliderOptions3D",
-  "description": "Additional collider in the body's authoring frame. Layers and masks default to the primary collider's values.",
+  "description": "Collider in the body's authoring frame. Children inherit layer and mask defaults from the primary collider.",
   "symbol": "ColliderOptions3D",
   "kind": "interface",
   "subsystem": "physics",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Additional collider in the body's authoring frame. Layers and masks default to the primary collider's values."
+        "Collider in the body's authoring frame. Children inherit layer and mask defaults from the primary collider."
       ],
       "importLine": "import { ColliderOptions3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -126,7 +126,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Additive mass in kilograms. Defaults to one for solids and zero for sensors."
+          "description": "Mass in kilograms. Defaults to one, except added sensors default to zero. Primary mass must be positive."
         },
         {
           "name": "offset",

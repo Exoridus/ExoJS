@@ -7,20 +7,23 @@ import { dot, identity, Rot, scalar, validate, Vec, zero } from './math';
 import type { Pair } from './Pair';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 
-/** Additional collider in the body's authoring frame. Layers and masks default to the primary collider's values. */
+/** Collider in the body's authoring frame. Children inherit filter defaults from the primary collider. */
 export interface ColliderOptions3D {
   shape: Shape3D;
   offset?: Vector3Like;
   localRotation?: QuaternionLike;
-  /** Additive mass in kilograms. Defaults to one for solids and zero for sensors. */
+  /** Mass in kilograms. Defaults to one, except added sensors default to zero. Primary mass must be positive. */
   mass?: number;
   layer?: number;
   mask?: number;
+  /** Identical nonzero groups override both masks. Positive allows and negative denies. */
+  group?: number;
   sensor?: boolean;
 }
 
-/** Stable collider handle within one world. The primary collider lives as long as its body. */
-export interface PhysicsCollider3D {
+/** Construct with `new Collider3D({ shape })` and attach to one body. Body and world-space views require attachment. The primary collider lives as long as its body. */
+export interface Collider3D {
+  readonly attached: boolean;
   readonly body: PhysicsBody3D;
   readonly id: number;
   readonly shape: Shape3D;
@@ -30,6 +33,9 @@ export interface PhysicsCollider3D {
   readonly sensor: boolean;
   readonly layer: number;
   readonly mask: number;
+  readonly group: number;
+  /** Update only the specified fields. Active pairs are reconsidered on the next step. */
+  setFilter(filter: Pick<ColliderOptions3D, 'layer' | 'mask' | 'group'>): void;
   readonly destroyed: boolean;
   /** Remove an added child. The primary collider can only be removed by destroying the body. */
   destroy(): void;
@@ -43,20 +49,30 @@ export const bits = (n: number): number => {
   return scalar(n, -2147483648, 4294967295) >>> 0;
 };
 
-export class Child extends Hull implements PhysicsCollider3D {
+export const signedGroup = (n: number): number => {
+  if (!Number.isInteger(n)) {
+    throw new RangeError('Expected a signed 32-bit group.');
+  }
+
+  return scalar(n, -2147483648, 2147483647);
+};
+
+export class Child extends Hull {
   public readonly offset;
   public readonly localRotation;
   public readonly shape;
   public readonly mass;
-  public readonly layer;
-  public readonly mask;
+  public layer;
+  public mask;
+  public group;
   public readonly sensor;
   public readonly links = new Map<Body | Child, Pair>();
   public destroyed = false;
 
   public constructor(
     public readonly body: Body,
-    public readonly id: number,
+    public id: number,
+    public readonly collider: ColliderHandle,
     o: ColliderOptions3D,
   ) {
     super();
@@ -71,12 +87,9 @@ export class Child extends Hull implements PhysicsCollider3D {
     this.localRotation = new Rot().read(o.localRotation ?? identity);
     this.layer = bits(o.layer ?? body.layer);
     this.mask = bits(o.mask ?? body.mask);
+    this.group = signedGroup(o.group ?? body.group);
     this.sensor = o.sensor ?? false;
     this.mass = scalar(o.mass ?? (this.sensor ? 0 : 1), 0, 1e9);
-  }
-
-  public get collider(): PhysicsCollider3D {
-    return this;
   }
 
   public destroy(): void {
@@ -94,27 +107,129 @@ export class Child extends Hull implements PhysicsCollider3D {
   }
 }
 
-export const primary = (body: Body): PhysicsCollider3D => ({
-  body,
-  id: body.id,
-  shape: body.shape,
-  colliderPosition: body.colliderPosition,
-  colliderRotation: body.colliderRotation,
-  get bounds() {
-    return body.primaryBounds;
-  },
-  layer: body.layer,
-  mask: body.mask,
-  sensor: body.sensor,
-  get destroyed() {
-    return body.destroyed;
-  },
-  destroy(): void {
-    if (!body.destroyed) {
+export class ColliderHandle implements Collider3D {
+  public readonly options;
+  public readonly shape;
+  private _body?: Body;
+  public child?: Child;
+
+  public constructor(options: ColliderOptions3D) {
+    this.shape = shapeCopy(options.shape);
+    this.options = {
+      shape: this.shape,
+      ...(options.offset && { offset: new Vec().copy(validate(options.offset)) }),
+      ...(options.localRotation && { localRotation: new Rot().read(options.localRotation) }),
+      ...(options.mass !== undefined && { mass: scalar(options.mass, 0, 1e9) }),
+      ...(options.layer !== undefined && { layer: bits(options.layer) }),
+      ...(options.mask !== undefined && { mask: bits(options.mask) }),
+      ...(options.group !== undefined && { group: signedGroup(options.group) }),
+      ...(options.sensor !== undefined && { sensor: options.sensor }),
+    };
+  }
+
+  public get attached(): boolean {
+    return !!this._body;
+  }
+
+  public attach(body: Body, child?: Child): void {
+    if (this.attached) {
+      throw new Error('Collider already belongs to a body.');
+    }
+
+    this._body = body;
+
+    if (child) {
+      this.child = child;
+    }
+  }
+
+  public get body(): Body {
+    if (!this._body) {
+      throw new Error('Collider has no body.');
+    }
+
+    return this._body;
+  }
+
+  public get id(): number {
+    return this.child?.id ?? this._body?.id ?? 0;
+  }
+
+  public get bounds(): Aabb3D {
+    return this.child?.bounds ?? this.body.primaryBounds;
+  }
+
+  public get colliderPosition(): Vector3Like {
+    return (this.child ?? this.body).colliderPosition;
+  }
+
+  public get colliderRotation(): QuaternionLike {
+    return (this.child ?? this.body).colliderRotation;
+  }
+
+  public get layer(): number {
+    return this.child?.layer ?? this._body?.layer ?? bits(this.options.layer ?? 1);
+  }
+
+  public get mask(): number {
+    return this.child?.mask ?? this._body?.mask ?? bits(this.options.mask ?? 0xffffffff);
+  }
+
+  public get group(): number {
+    return this.child?.group ?? this._body?.group ?? this.options.group ?? 0;
+  }
+
+  public setFilter(filter: Pick<ColliderOptions3D, 'layer' | 'mask' | 'group'>): void {
+    if (this.destroyed) {
+      throw new Error('Collider is destroyed.');
+    }
+
+    const layer = filter.layer === undefined ? undefined : bits(filter.layer);
+    const mask = filter.mask === undefined ? undefined : bits(filter.mask);
+    const group = filter.group === undefined ? undefined : signedGroup(filter.group);
+    const target = this.child ?? this._body ?? this.options;
+
+    if (
+      (layer === undefined || layer === target.layer) &&
+      (mask === undefined || mask === target.mask) &&
+      (group === undefined || group === target.group)
+    ) {
+      return;
+    }
+
+    this._body?.invalidateContacts();
+
+    if (layer !== undefined) {
+      target.layer = layer;
+    }
+
+    if (mask !== undefined) {
+      target.mask = mask;
+    }
+
+    if (group !== undefined) {
+      target.group = group;
+    }
+  }
+
+  public get sensor(): boolean {
+    return this.options.sensor ?? false;
+  }
+
+  public get destroyed(): boolean {
+    return this.child?.destroyed ?? this._body?.destroyed ?? false;
+  }
+
+  public destroy(): void {
+    if (this.child) {
+      this.child.destroy();
+    } else if (!this.body.destroyed) {
       throw new Error('Cannot remove the primary collider.');
     }
-  },
-});
+  }
+}
+
+export const Collider3D: new (options: ColliderOptions3D) => Collider3D = ColliderHandle;
 
 export class Compound {
   public readonly center = new Vec();
@@ -131,7 +246,7 @@ export class Compound {
     b: Body,
     public readonly children: readonly Child[],
   ) {
-    this.colliders = Object.freeze([b.collider, ...children]);
+    this.colliders = Object.freeze([b.collider, ...children.map(child => child.collider)]);
     const parts = [b, ...children];
     const center = this.offset;
     let total = 0;
@@ -197,6 +312,14 @@ export const moments = (s: Shape3D, m: number): Vec => {
   // lies 3r/8 beyond the end, giving a 2h * 3r/8 cross term.
   const h = s.type === 'capsule' ? s.halfHeight : 0,
     r = s.radius;
+
+  if (h === 0) {
+    // Different product groupings can misclassify an exact sphere as axisymmetric.
+    const moment = 0.4 * m * r * r;
+
+    return new Vec(moment, moment, moment);
+  }
+
   const caps = (m * (2 * r)) / (3 * h + 2 * r),
     cylinder = m - caps;
   const side = cylinder * ((h * h) / 3 + (r * r) / 4) + caps * (0.4 * r * r + h * h + 0.75 * h * r);

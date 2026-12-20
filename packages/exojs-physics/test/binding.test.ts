@@ -1,4 +1,4 @@
-import { Container, Drawable, logger, type SceneNode, Time, Vector } from '@codexo/exojs';
+import { Container, Drawable, logger, type SceneNode, Vector } from '@codexo/exojs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NativePhysicsBackend } from '../src/backend/NativePhysicsBackend';
@@ -37,7 +37,7 @@ const fakeNode = (shearX = 0, shearY = 0): FakeNode => ({
 
 describe('SceneNode binding', () => {
   it('initializes a node-driven sensor against its simulated ancestor before the first step', () => {
-    const world = new PhysicsWorld({ interpolation: true, frameAlphaSource: () => 0 });
+    const world = new PhysicsWorld({ interpolation: true });
     const actor = new Container();
     const sensor = new Container().setPosition(5, 0);
     actor.addChild(sensor);
@@ -45,6 +45,7 @@ describe('SceneNode binding', () => {
     world.bind(parentBody, actor);
     parentBody.linearVelocityX = 120;
     world.step(1 / 60);
+    world.interpolate(0);
     expect(actor.x).toBe(0);
     expect(parentBody.x).toBeCloseTo(2);
     const sensorBody = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new BoxShape(10, 10), isSensor: true }] }));
@@ -70,11 +71,11 @@ describe('SceneNode binding', () => {
     const node = new SensorNode();
     const body = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new BoxShape(10, 10), isSensor: true }] }));
     world.bind(body, node, { authority: 'node' });
-    onRead = () => world.fixedUpdate(Time.seconds(1 / 60));
+    onRead = () => world.step(1 / 60);
 
-    expect(() => world.fixedUpdate(Time.seconds(1 / 60))).toThrow(/node pose/);
+    expect(() => world.step(1 / 60)).toThrow(/node pose/);
     node.setPosition(10, 10);
-    world.fixedUpdate(Time.seconds(1 / 60));
+    world.step(1 / 60);
     expect(body.x).toBe(10);
   });
 
@@ -241,7 +242,7 @@ describe('SceneNode binding: parent transforms', () => {
   });
 
   it.each([false, true])('syncs a bound ancestor first (interpolation: %s)', interpolation => {
-    const world = new PhysicsWorld({ interpolation, frameAlphaSource: () => 0.5 });
+    const world = new PhysicsWorld({ interpolation });
     const parent = new Container();
     const middle = new Container();
     const child = new Drawable();
@@ -252,6 +253,11 @@ describe('SceneNode binding: parent transforms', () => {
     parentBody.linearVelocityX = 600;
 
     world.step(1 / 60);
+
+    if (interpolation) {
+      world.interpolate(0.5);
+    }
+
     expect(parent.x).toBeCloseTo(interpolation ? 5 : 10);
     expect(child.getWorldTransform().x).toBeCloseTo(100);
     expect(() => world.bind(parentBody, child)).toThrow(/already bound/);

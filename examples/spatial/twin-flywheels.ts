@@ -9,7 +9,7 @@ import {
   type Seconds,
   Texture,
 } from '@codexo/exojs';
-import { type ConvexHull3D, createConvexHull3D, PhysicsBinding3D, type PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { type ConvexHull3D, createConvexHull3D, PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
 import {
   createBox3D,
@@ -196,12 +196,14 @@ class FlywheelScene extends SpatialShowcaseScene {
   }
 
   private deck(): void {
-    this.physics.createBody({
-      type: 'static',
-      shape: { type: 'box', halfExtents: { x: 8.1, y: 0.37, z: 4.05 } },
-      position: { x: 0, y: -0.37, z: 0 },
-      friction: 0.35,
-    });
+    this.physics.add(
+      new PhysicsBody3D({
+        type: 'static',
+        shape: { type: 'box', halfExtents: { x: 8.1, y: 0.37, z: 4.05 } },
+        position: { x: 0, y: -0.37, z: 0 },
+        friction: 0.35,
+      }),
+    );
     this.mesh(this.box, this.dark, 0, -0.37, 0).setScale(16.2, 0.74, 8.1);
     this.mesh(this.box, this.gold, 0, -0.17, 0).setScale(16.22, 0.045, 8.12);
     this.mesh(this.box, this.gold, 0, 0.005, 0).setScale(0.055, 0.018, 8.12);
@@ -233,7 +235,7 @@ class FlywheelScene extends SpatialShowcaseScene {
     const metal = this.colors[index]!,
       highlight = this.glints[index]!;
     // The frictionless hub transmits the weight to the stage without braking yaw.
-    const body = this.physics.createBody({ shape: hub, layer: 2, position: { x, y: 0.55, z: 0 }, mass: 1, friction: 0 });
+    const body = this.physics.add(new PhysicsBody3D({ shape: hub, layer: 2, position: { x, y: 0.55, z: 0 }, mass: 1, friction: 0 }));
     const base = this.mesh(this.hubMesh, this.gold, 0, 0, 0);
     this.mesh(this.drum, this.dark, 0, 0.28, 0, base).setScale(0.66, 0.34, 0.66);
     this.mesh(this.drum, highlight, 0, 0.38, 0, base).setScale(0.67, 0.055, 0.67);
@@ -299,14 +301,16 @@ class FlywheelScene extends SpatialShowcaseScene {
     for (const x of positions) {
       for (let i = 0; i < 6; i++) {
         const a = (i * tau) / 6;
-        const body = this.physics.createBody({
-          shape: crystal,
-          layer: 4,
-          mass: 0.6,
-          restitution: 0.45,
-          position: { x: x + 1.85 * Math.cos(a), y: 4.5 + 0.6 * (i % 3), z: 1.85 * Math.sin(a) },
-          angularVelocity: { x: 1.2, y: i, z: 0.2 },
-        });
+        const body = this.physics.add(
+          new PhysicsBody3D({
+            shape: crystal,
+            layer: 4,
+            mass: 0.6,
+            restitution: 0.45,
+            position: { x: x + 1.85 * Math.cos(a), y: 4.5 + 0.6 * (i % 3), z: 1.85 * Math.sin(a) },
+            angularVelocity: { x: 1.2, y: i, z: 0.2 },
+          }),
+        );
         this.stones.push(this.bind(body, this.mesh(this.gem, this.violet, 0, 0, 0)));
       }
     }
@@ -331,9 +335,15 @@ class FlywheelScene extends SpatialShowcaseScene {
     }
   }
 
+  public override fixedUpdate(step: Seconds): void {
+    if (this.playing) {
+      this.physics.step(step);
+    }
+  }
+
   protected override stepWorld(delta: number): void {
     this.cooldown = Math.max(0, this.cooldown - delta);
-    this.physics.advance(delta);
+    const alpha = !this.playing || this.showLines ? 1 : this.app.frameAlpha;
 
     for (const wheel of this.wheels) {
       // A free rotor can be knocked off the stage. Restore both for a fair retry.
@@ -343,7 +353,7 @@ class FlywheelScene extends SpatialShowcaseScene {
         return;
       }
 
-      wheel.binding.sync(this.showLines ? 1 : this.physics.alpha);
+      wheel.binding.sync(alpha);
     }
 
     for (let i = this.stones.length - 1; i >= 0; i--) {
@@ -353,7 +363,7 @@ class FlywheelScene extends SpatialShowcaseScene {
         this.remove(stone);
         this.stones.splice(i, 1);
       } else {
-        stone.binding.sync(this.showLines ? 1 : this.physics.alpha);
+        stone.binding.sync(alpha);
       }
     }
   }

@@ -21,7 +21,7 @@ A [`Joint`](/ExoJS/api/joint/) is a constraint between two bodies, solved alongs
   title="examples/guides/joints-and-dynamics/joint-lifecycle.ts"
 />
 
-The two bodies in this example were added with `world.add`. A `PhysicsBodyComponent` can leave its world when the component is disabled, its node is detached or its scene is retained, so the world rejects a joint on a component-managed body, including a mouse joint. For an authored hinge, use manually managed bodies, bind the artwork with `world.bind`, and remove the joint before calling `world.remove(body)`. If the body is ending permanently, `world.destroyBody(body)` also removes its joints.
+Active component bodies support joints. Removing a body or disabling its component unregisters its joints. Register the joints again after both endpoints return.
 
 Many joints take a `hertz` (and `dampingRatio`) pair: leaving `hertz` at `0` makes the constraint **rigid**, while `hertz > 0` turns it into a **damped spring** at that frequency. Anchors are given in **world space at construction** and stored body-locally, so they travel with the bodies afterwards.
 
@@ -220,7 +220,7 @@ Removal commands follow existing event deferral, and destroying the world stops 
 
 ## What the solver is built for
 
-ExoJS Physics ships **one** solver configuration, tuned for plausible, stable, cheap game physics. It is not a scientific integrator, and it does not grow a quality switch: the advanced options you already met — `subStepCount`, `contactHertz`, `dampingRatio`, `fixedDelta`, `enableSleeping`, `isBullet` — are the whole tuning surface. A world registered as a system takes its `fixedDelta` from the host, `app.fixedTimeStep`, rather than tuning it on its own.
+Configure simulation frequency with `app.fixedTimeStep` or the standalone `TimeStepper`. Within each tick, use `subStepCount`, `contactHertz`, `dampingRatio`, `enableSleeping` and `isBullet` to tune simulation behavior.
 
 That default has a shape worth knowing, because it decides whether a scene will look right or merely finite:
 

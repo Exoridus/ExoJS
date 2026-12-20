@@ -76,7 +76,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Maximum sub-steps consumed per advance call (spiral-of-death guard). Default 8. Must be ≥ 1."
+          "description": "Maximum whole steps consumed per advance call (spiral-of-death guard). Default 8. Must be ≥ 1."
         }
       ],
       "paragraphs": [],

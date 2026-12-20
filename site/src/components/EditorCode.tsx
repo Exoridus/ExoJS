@@ -140,6 +140,8 @@ const SHARED_LIB_FILES = [
   { path: 'examples/shared/terrain-noise.ts', virtualPath: 'file:///node_modules/@examples/terrain-noise/index.ts' },
   { path: 'examples/shared/graphics-lab.ts', virtualPath: 'file:///node_modules/@examples/graphics-lab/index.ts' },
   { path: 'examples/shared/spatial-showcase.ts', virtualPath: 'file:///node_modules/@examples/spatial-showcase/index.ts' },
+  { path: 'examples/shared/ragdoll.ts', virtualPath: 'file:///node_modules/@examples/ragdoll/index.ts' },
+  { path: 'examples/shared/transfer.ts', virtualPath: 'file:///node_modules/@examples/transfer/index.ts' },
   { path: 'examples/shared/wayfarer-animation.ts', virtualPath: 'file:///node_modules/@examples/wayfarer-animation/index.ts' },
   { path: 'examples/shared/advanced-lighting.ts', virtualPath: 'file:///node_modules/@examples/advanced-lighting/index.ts' },
   { path: 'examples/shared/radiance-showcase.ts', virtualPath: 'file:///node_modules/@examples/radiance-showcase/index.ts' },

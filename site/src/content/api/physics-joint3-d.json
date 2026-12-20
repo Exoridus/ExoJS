@@ -1,16 +1,16 @@
 {
   "title": "PhysicsJoint3D",
-  "description": "Owned by the world. Removing either endpoint also removes this joint.",
+  "description": "Construct with distinct endpoints, then call `world.addJoint(joint)`. Removing an endpoint detaches the joint. Destroying a registered endpoint destroys the joint.",
   "symbol": "PhysicsJoint3D",
   "kind": "interface",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 2,
-    "properties": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Owned by the world. Removing either endpoint also removes this joint."
+        "Construct with distinct endpoints, then call `world.addJoint(joint)`. Removing an endpoint detaches the joint. Destroying a registered endpoint destroys the joint."
       ],
       "importLine": "import { PhysicsJoint3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -156,6 +156,27 @@
           "description": ""
         },
         {
+          "name": "attached",
+          "signature": "attached: boolean",
+          "signatureTokens": [
+            {
+              "text": "attached",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "b",
           "signature": "b: PhysicsBody3D",
           "signatureTokens": [
@@ -199,7 +220,7 @@
         },
         {
           "name": "type",
-          "signature": "type: \"ball\" | \"distance\" | \"fixed\" | \"hinge\" | \"slider\" | \"spring\"",
+          "signature": "type: \"ball\" | \"cone-twist\" | \"distance\" | \"fixed\" | \"hinge\" | \"slider\" | \"spring\"",
           "signatureTokens": [
             {
               "text": "type",
@@ -211,6 +232,14 @@
             },
             {
               "text": "\"ball\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"cone-twist\"",
               "kind": "keyword"
             },
             {

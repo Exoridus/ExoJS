@@ -364,7 +364,7 @@ export class PhysicsDebugDraw extends DebugLayer {
   }
 }
 
-const colorForType = (type: BodyType): Color => {
+const colorForType = (type: `${BodyType}`): Color => {
   if (type === 'static') {
     return colorStatic;
   }
