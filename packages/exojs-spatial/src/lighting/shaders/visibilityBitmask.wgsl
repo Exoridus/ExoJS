@@ -119,6 +119,7 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
                 let delta = hitPos - position;
                 if (dot(delta, delta) < 1e-8 || dot(delta, delta) > radius * radius) { lastNormal = vec3<f32>(0.0); continue; }
                 let back = delta - view * thickness;
+                if (dot(back, back) < 1e-10) { lastNormal = vec3<f32>(0.0); continue; }
                 let front = atan2(dot(delta, tangent), dot(delta, view));
                 let rear = atan2(dot(back, tangent), dot(back, view));
                 let first = vbWrap(front - normalAngle);

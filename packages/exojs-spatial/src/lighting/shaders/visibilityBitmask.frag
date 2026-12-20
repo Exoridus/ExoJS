@@ -120,6 +120,7 @@ void main() {
                 vec3 delta = hitPos - position;
                 if (dot(delta, delta) < 1e-8 || dot(delta, delta) > radius * radius) { lastNormal = vec3(0.0); continue; }
                 vec3 back = delta - view * thickness;
+                if (dot(back, back) < 1e-10) { lastNormal = vec3(0.0); continue; }
                 float front = atan(dot(delta, tangent), dot(delta, view));
                 float rear = atan(dot(back, tangent), dot(back, view));
                 float first = vbWrap(front - normalAngle);

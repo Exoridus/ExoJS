@@ -643,6 +643,7 @@ export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y:
   const n = normalize(receiver.normal);
   const view = normalize(subtract(referenceCameraPosition(snapshot.camera, u, v, receiver.distance * 0.5), receiver.position));
   const sectorWidth = Math.PI / 32;
+  const { forward, right, up } = cameraBasis(snapshot.camera);
   const result = [0, 0, 0];
   let occupiedWeight = 0;
   let totalWeight = 0;
@@ -670,7 +671,15 @@ export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y:
     });
     totalWeight += weights.reduce((sum, weight) => sum + weight, 0);
     const occupied = Array.from({ length: 32 }, () => false);
-    const [tipU, tipV] = referenceProject(snapshot.camera, add(receiver.position, scale(tangent, quality.radius)));
+    // First-order projection of the tangent, as the shaders compute the slice reach.
+    const cameraDelta = subtract(receiver.position, snapshot.camera.eye);
+    const depth = dot(cameraDelta, forward);
+    const halfHeight =
+      snapshot.camera.projection === 'perspective' ? Math.tan(snapshot.camera.fovY * 0.5) * depth : snapshot.camera.orthoHeight * 0.5;
+    const correction = snapshot.camera.projection === 'perspective' ? dot(tangent, forward) / depth : 0;
+    const tipU =
+      u + (0.5 * quality.radius * (dot(tangent, right) - dot(cameraDelta, right) * correction)) / (halfHeight * snapshot.camera.aspect);
+    const tipV = v - (0.5 * quality.radius * (dot(tangent, up) - dot(cameraDelta, up) * correction)) / halfHeight;
     const span = Math.hypot((tipU - u) * snapshot.width, (tipV - v) * snapshot.height);
     const count = Math.max(1, Math.min(Math.ceil(span), quality.steps));
 
@@ -740,6 +749,12 @@ export const referenceBitmaskModel = (snapshot: ReferenceSnapshot, x: number, y:
         }
 
         const back = subtract(delta, scale(view, quality.thickness));
+
+        if (dot(back, back) < 1e-10) {
+          previous = null;
+          continue;
+        }
+
         const frontAngle = Math.atan2(dot(delta, tangent), dot(delta, view));
         const backAngle = Math.atan2(dot(back, tangent), dot(back, view));
         const first = wrap(frontAngle - normalAngle);
