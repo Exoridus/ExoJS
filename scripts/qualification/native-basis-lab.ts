@@ -52,6 +52,10 @@ await build({
       name: 'built-exojs',
       setup(builder) {
         builder.onResolve({ filter: /^@codexo\/exojs$/ }, () => ({ path: '/engine/exo.esm.js', external: true }));
+        builder.onResolve({ filter: /^#assets\/factories\/BasisKtx2Runtime$/ }, () => ({
+          path: '/engine/esm/assets/factories/BasisKtx2Runtime.js',
+          external: true,
+        }));
       },
     },
   ],

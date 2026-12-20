@@ -178,6 +178,33 @@ const loadOriginalMips = (buffer: ArrayBuffer, fixture: Fixture, signal: AbortSi
     }
   });
 
+const etc1sAlphaAsRgb = (buffer: ArrayBuffer, levelCount: number): ArrayBuffer => {
+  // Decode the AAA slice as opaque RGB so the WASM oracle exposes its red
+  // value. Its legacy RGBA32 path takes alpha from the green component.
+  const copy = buffer.slice(0);
+  const view = new DataView(copy);
+  const dfd = view.getUint32(48, true);
+  const dfdLength = view.getUint32(52, true) - 16;
+  view.setUint32(52, dfdLength, true);
+  view.setUint32(56, 0, true);
+  view.setUint32(60, 0, true);
+  view.setUint32(dfd, dfdLength, true);
+  view.setUint16(dfd + 10, dfdLength - 4, true);
+  view.setUint8(dfd + 21, 0);
+
+  const images = Number(view.getBigUint64(64, true)) + 20;
+
+  for (let level = 0; level < levelCount; level++) {
+    const offset = images + level * 20;
+    view.setUint32(offset + 4, view.getUint32(offset + 12, true), true);
+    view.setUint32(offset + 8, view.getUint32(offset + 16, true), true);
+    view.setUint32(offset + 12, 0, true);
+    view.setUint32(offset + 16, 0, true);
+  }
+
+  return copy;
+};
+
 const load = async (): Promise<void> => {
   const current = ++generation;
   controller?.abort();
@@ -258,21 +285,33 @@ const load = async (): Promise<void> => {
     );
     const nativeMs = performance.now() - startedNative;
     const startedReference = performance.now();
-    const referencePayload = await decodeKtx2(
-      buffer,
-      fixture.file,
-      formats,
-      (input, desc, target, abort) => reference.transcode(input, desc, target, abort),
-      signal,
-    );
+    const transcodeReference = reference.transcode.bind(reference);
+    const referencePayload = await decodeKtx2(buffer, fixture.file, formats, transcodeReference, signal);
+
+    if (referencePayload.kind === 'rgba8' && descriptor.universal === 'etc1s' && descriptor.dfd.basisChannels === 'rgba') {
+      const alphaInput = etc1sAlphaAsRgb(buffer, descriptor.levelCount);
+      const alpha = await decodeKtx2(alphaInput, fixture.file, [], transcodeReference, signal);
+
+      if (alpha.kind !== 'rgba8' || alpha.levels.length !== referencePayload.levels.length) {
+        throw new Error('Basis reference alpha did not decode all mip levels to RGBA8.');
+      }
+
+      for (const [level, { data }] of referencePayload.levels.entries()) {
+        const red = alpha.levels[level].data;
+
+        if (data.length !== red.length) {
+          throw new Error('Basis reference alpha mip size differs from the color mip size.');
+        }
+
+        for (let offset = 0; offset < data.length; offset += 4) {
+          data[offset + 3] = red[offset];
+        }
+      }
+    }
+
     const referenceMs = performance.now() - startedReference;
-    const rgba = await decodeKtx2(
-      buffer,
-      fixture.file,
-      [],
-      (input, desc, target, abort) => reference.transcode(input, desc, target, abort),
-      signal,
-    );
+    const rgba =
+      referencePayload.kind === 'rgba8' ? referencePayload : await decodeKtx2(buffer, fixture.file, [], transcodeReference, signal);
     const source = new Uint8Array(await (await fetch(`/corpus/${fixture.sourceFile}`, { signal })).arrayBuffer());
 
     if (current !== generation) {

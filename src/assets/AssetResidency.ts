@@ -20,7 +20,7 @@ import {
   reloadAsset,
 } from './assetReloadOperations';
 import { type AssetReferenceLookup, AssetRequestLog } from './AssetRequestLog';
-import { disposeAssetResource, prepareDirectTextureRetirement, retireAssetHandles } from './assetRetirement';
+import { disposeAssetResource, disposeDirectAssetResource, retireAssetHandles } from './assetRetirement';
 import { AssetScopeLifecycle, type ClaimEntry, type ClaimParticipation } from './AssetScopeLifecycle';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { CanonicalAsset, ResourceKey } from './canonicalKey';
@@ -276,6 +276,19 @@ export class AssetResidency {
     this._refetchIfEvicted(asset);
   }
 
+  /** @internal */
+  public _retainResource(key: ResourceKey, resource: object, scope: LoaderScope): () => void {
+    const stored = this._resources.get(key);
+
+    if (this._destroyed || stored?.value !== resource) {
+      throw new Error('Can only retain the current resident asset result.');
+    }
+
+    this._claim(stored.asset, scope);
+
+    return () => scope.destroy();
+  }
+
   /**
    * Register an open load operation's stake in a key under `claimer`. The
    * scope holds the key while the participation is open; {@link _settleParticipation}
@@ -471,7 +484,7 @@ export class AssetResidency {
       }
 
       this._dropQueuedBackground(key);
-      this._disposeResource(asset, stored, handles);
+      disposeAssetResource(asset, stored, this._typeRegistry, this._destroyed, handles);
 
       // Snapshot membership above: handles adopted during disposal already
       // belong to the replacement and must not be torn down by this eviction.
@@ -529,7 +542,6 @@ export class AssetResidency {
    */
   private _evictValueKey(asset: CanonicalAsset, stored: unknown): void {
     const dependencies = this._dependencyScopes.get(asset.key);
-    const retireTexture = prepareDirectTextureRetirement(stored, this._typeRegistry.getInstalled(asset.type)?.factory);
 
     this._resources.delete(asset.key);
     this._dependencyScopes.delete(asset.key);
@@ -547,12 +559,10 @@ export class AssetResidency {
     // branch above for the full reasoning; it applies verbatim here.
     this._inFlight.delete(asset.key);
 
-    this._disposeResource(asset, stored);
+    disposeDirectAssetResource(asset, stored, this._typeRegistry, this._destroyed);
 
     if (this._destroyed) {
       const error = new DOMException('Asset loader was destroyed.', 'AbortError');
-
-      retireTexture?.(error);
 
       for (const ref of this._refs.get(asset.key)?.refs ?? []) {
         ref._fail(error);
@@ -563,11 +573,6 @@ export class AssetResidency {
     if (dependencies !== undefined) {
       dependencies.destroy();
     }
-  }
-
-  /** Dispose a payload; final shutdown first releases GPU storage for every surviving texture handle. */
-  private _disposeResource(asset: CanonicalAsset, resource: unknown, handles?: Iterable<object>): void {
-    disposeAssetResource(asset, resource, this._typeRegistry, this._destroyed, handles);
   }
 
   /** Delay destructive reentry until a synchronous replacement has committed or rolled back. @internal */

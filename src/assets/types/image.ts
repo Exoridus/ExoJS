@@ -67,8 +67,8 @@ export const imageType = new ImageAssetType();
 export const svgType = new SvgAssetType();
 
 /**
- * GPU-ready {@link Texture}s decoded from PNG, APNG, JPG, WebP, AVIF, GIF, BMP
- * and ICO bytes, or from a KTX2 container holding a hardware-compressed payload.
+ * GPU-ready {@link Texture}s decoded from PNG, APNG, JPG, WebP, AVIF, GIF, BMP,
+ * ICO and JPEG XL bytes, or from a KTX2 container holding a hardware-compressed payload.
  *
  * One type covers both because the payload kind is a property of the bytes, not
  * of the asset: an {@link AssetVariantSet} rule may resolve one logical source to
@@ -78,18 +78,35 @@ export const svgType = new SvgAssetType();
  * Animated sources (APNG, animated WebP or GIF, and AVIF sequences) use the
  * texture's frame-source lifecycle. Explicit asset reload currently accepts
  * static payloads only; an active frame source must be reconstructed explicitly.
+ * JPEG XL uses the browser's native static raster decode. Use an asset variant
+ * for browsers without JPEG XL decoding. Numeric data requires ImageBitmap.
  *
  * An `.ico` file may hold several resolutions of one image. Which of them the
  * decode yields is the browser's choice and is not specified anywhere, so an
  * icon whose exact size matters should be shipped as the single image it is
  * meant to be rather than as a multi-resolution container.
  *
- * Releasing the last claim closes the `ImageBitmap` the texture decoded, so a
- * `source` read from a loaded texture is valid only while that texture is held.
+ * Releasing the last claim retires the decoded texture payload and its GPU
+ * storage. A `source` read from a loaded texture is valid only while held.
  */
 export class TextureAssetType extends AssetType<ArrayBuffer, Texture, TextureAssetOptions> {
   public readonly id = 'texture';
-  public override readonly extensions = ['png', 'apng', 'jpg', 'jpeg', 'jpe', 'jfif', 'webp', 'avif', 'avifs', 'gif', 'bmp', 'ico', 'ktx2'];
+  public override readonly extensions = [
+    'png',
+    'apng',
+    'jpg',
+    'jpeg',
+    'jpe',
+    'jfif',
+    'webp',
+    'avif',
+    'avifs',
+    'jxl',
+    'gif',
+    'bmp',
+    'ico',
+    'ktx2',
+  ];
   public override readonly leaf = textureSeamlessAdapter;
   public override readonly _token: AssetConstructor = Texture;
   public override readonly codec: AssetSourceCodec<ArrayBuffer> = binarySourceCodec;

@@ -1,0 +1,282 @@
+{
+  "title": "Ktx2Descriptor",
+  "description": "",
+  "symbol": "Ktx2Descriptor",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 10,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 10,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { Ktx2Descriptor } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "declaredLevelCount",
+          "signature": "declaredLevelCount: number",
+          "signatureTokens": [
+            {
+              "text": "declaredLevelCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Header levelCount verbatim; 0 asks the reader to generate mips."
+        },
+        {
+          "name": "dfd",
+          "signature": "dfd: Ktx2DfdDescriptor",
+          "signatureTokens": [
+            {
+              "text": "dfd",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Ktx2DfdDescriptor",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "levelCount",
+          "signature": "levelCount: number",
+          "signatureTokens": [
+            {
+              "text": "levelCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Level ranges actually present in the index: max(declaredLevelCount, 1)."
+        },
+        {
+          "name": "levels",
+          "signature": "levels: readonly Ktx2LevelRange[]",
+          "signatureTokens": [
+            {
+              "text": "levels",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Ktx2LevelRange",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "pixelHeight",
+          "signature": "pixelHeight: number",
+          "signatureTokens": [
+            {
+              "text": "pixelHeight",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "pixelWidth",
+          "signature": "pixelWidth: number",
+          "signatureTokens": [
+            {
+              "text": "pixelWidth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "supercompressionScheme",
+          "signature": "supercompressionScheme: number",
+          "signatureTokens": [
+            {
+              "text": "supercompressionScheme",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "typeSize",
+          "signature": "typeSize: number",
+          "signatureTokens": [
+            {
+              "text": "typeSize",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "universal",
+          "signature": "universal?: \"etc1s\" | \"uastc\"",
+          "signatureTokens": [
+            {
+              "text": "universal",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"etc1s\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"uastc\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "vkFormat",
+          "signature": "vkFormat: number",
+          "signatureTokens": [
+            {
+              "text": "vkFormat",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/factories/ktx2Descriptor.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/factories/ktx2Descriptor.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/factories/ktx2Descriptor.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/factories/ktx2Descriptor.ts"
+}

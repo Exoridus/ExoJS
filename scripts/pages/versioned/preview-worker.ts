@@ -65,6 +65,7 @@ const types = new Map([
   ['ico', 'image/x-icon'],
   ['webp', 'image/webp'],
   ['avif', 'image/avif'],
+  ['jxl', 'image/jxl'],
   ['woff2', 'font/woff2'],
   ['webm', 'video/webm'],
   ['mp4', 'video/mp4'],

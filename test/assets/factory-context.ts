@@ -30,6 +30,9 @@ export const factoryContext = <Options>(
     resourceKey: 'test-resource-key',
     sourceKey: 'test-source-key',
     dependencies,
+    retain: () => {
+      throw new Error('factoryContext: this test supplied no resident resource.');
+    },
     ...overrides,
   };
 };

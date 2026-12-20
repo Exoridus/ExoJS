@@ -13,6 +13,7 @@ import { build } from 'esbuild';
 
 import type { BasisKtx2Runtime } from '../../src/assets/factories/BasisKtx2Runtime.ts';
 import type { Ktx2Descriptor } from '../../src/assets/factories/ktx2Descriptor.ts';
+import { nodeBasisWorkerUrl } from './native-basis-node-build.ts';
 
 interface Fixture {
   readonly file: string;
@@ -230,6 +231,7 @@ await Promise.all([
   build({ ...buildOptions, entryPoints: ['scripts/qualification/native-basis-node-worker.ts'], outfile: bootstrap }),
   build({
     ...buildOptions,
+    plugins: [nodeBasisWorkerUrl],
     stdin: {
       contents:
         "export { BasisKtx2Runtime } from '#assets/factories/BasisKtx2Runtime'; export { parseKtx2Descriptor } from '#assets/factories/ktx2Descriptor';",

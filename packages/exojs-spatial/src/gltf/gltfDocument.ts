@@ -87,10 +87,20 @@ export interface GltfTables {
   readonly scenes: readonly GltfRecord[];
   readonly cameras: readonly GltfRecord[];
   readonly extensions: ReadonlySet<string>;
+  readonly requiredExtensions: ReadonlySet<string>;
   readonly diagnostics: GltfDiagnostic[];
 }
 
-const supportedExtensions = new Set(['KHR_materials_unlit', 'KHR_texture_transform', 'KHR_mesh_quantization']);
+const supportedExtensions = new Set([
+  'KHR_materials_unlit',
+  'KHR_texture_transform',
+  'KHR_mesh_quantization',
+  'KHR_texture_basisu',
+  'EXT_texture_webp',
+  'EXT_texture_avif',
+  'EXT_meshopt_compression',
+  'KHR_meshopt_compression',
+]);
 
 export const readGltfCameras = (tables: GltfTables): readonly GltfCameraDefinition[] =>
   Object.freeze(
@@ -191,6 +201,7 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
     scenes: records(json.scenes, 'scenes', 256),
     cameras: records(json.cameras, 'cameras', GLTF_LIMITS.nodes),
     extensions,
+    requiredExtensions: new Set(required),
     diagnostics,
   };
 };

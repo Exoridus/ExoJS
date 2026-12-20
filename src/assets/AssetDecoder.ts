@@ -15,10 +15,12 @@ import type { AssetSourceCodec, SourceCodecContext } from './AssetSourceCodec';
 import type { AnyAssetType, AssetRequest } from './AssetType';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import { type CanonicalAsset, canonicalizeSource, resolveAssetUrl, type SourceKey } from './canonicalKey';
+import { TextureFactory } from './factories/TextureFactory';
 import { fetchAsset } from './fetchAsset';
 import type { Loader } from './Loader';
 import type { LoaderScope } from './LoaderScope';
 import { isAbortError } from './SharedAbort';
+import { TextureAssetType } from './types/image';
 
 interface PendingDownload {
   readonly resource: AssetConstructor;
@@ -436,6 +438,9 @@ export class AssetDecoder {
 
   /** The context a factory sees for one request. */
   private _factoryContext(asset: CanonicalAsset, scope: LoaderScope, options: unknown, signal?: AbortSignal): AssetFactoryContext<unknown> {
+    const loader = this._loader;
+    const { key } = asset;
+
     return {
       ...(options !== undefined && options !== null && { options }),
       signal,
@@ -443,6 +448,11 @@ export class AssetDecoder {
       source: Object.hasOwn(asset, 'directSource') ? '' : asset.source,
       ...(asset.format !== undefined && { format: asset.format }),
       textureFormats: this._loader.variants.profile.textureFormats,
+      supportsBasisKtx2: () => {
+        const factory = this._typeRegistry._resolveReference(TextureAssetType)?.factory;
+
+        return factory instanceof TextureFactory ? factory._supportsBasisKtx2(signal) : Promise.resolve(false);
+      },
       locator: asset.locator,
       resourceKey: asset.key,
       sourceKey: asset.sourceKey,
@@ -450,6 +460,7 @@ export class AssetDecoder {
       // narrowing is what keeps release and teardown of the parent's scope out
       // of a factory's reach.
       dependencies: scope,
+      retain: resource => loader._retainResource(key, resource),
     };
   }
 

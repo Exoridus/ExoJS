@@ -679,6 +679,11 @@ export class Loader {
     return new LoaderScope(this, 'scope', options?.name);
   }
 
+  /** @internal */
+  public _retainResource(key: ResourceKey, resource: object): () => void {
+    return this._residency._retainResource(key, resource, this.createScope({ name: 'runtime asset consumers' }));
+  }
+
   // -----------------------------------------------------------------------
   // Type registration
   // -----------------------------------------------------------------------
@@ -931,7 +936,7 @@ export class Loader {
     // network earlier) is kept alive by this claim even though nothing stores it
     // again, and an entry nobody claims would otherwise be freed on arrival.
     for (const { asset } of unpacked) {
-      this._claim(asset, claimer);
+      this._residency._claim(asset, claimer);
     }
 
     // An entry whose canonical asset is already resident (or on its way from the
@@ -1461,14 +1466,14 @@ export class Loader {
 
     if (adapter !== undefined) {
       const handle = this._residency._getSeamless(canonical, adapter, options);
-      this._claim(canonical, claimer);
+      this._residency._claim(canonical, claimer);
 
       return handle;
     }
 
     if (this._typeRegistry.leafFor(type) === 'ref') {
       const ref = this._residency._getRef(canonical, options);
-      this._claim(canonical, claimer);
+      this._residency._claim(canonical, claimer);
 
       return ref;
     }
@@ -2073,16 +2078,6 @@ export class Loader {
   /** @internal */
   public get _ownershipRevision(): number {
     return this._residency._ownershipRevision;
-  }
-
-  /**
-   * Register a claim on a resource key under a claim scope (idempotent per
-   * scope). On an evicted key, kick a re-fetch into the existing, already
-   * re-armed handle so every dangling consumer heals in place.
-   * @internal
-   */
-  public _claim(asset: CanonicalAsset, claimer: LoaderScope): void {
-    this._residency._claim(asset, claimer);
   }
 
   /**

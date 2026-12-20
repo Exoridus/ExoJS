@@ -6,11 +6,11 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 26,
+  "memberCount": 27,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 26,
+    "properties": 27,
     "events": 0
   },
   "sections": [
@@ -315,6 +315,27 @@
             },
             {
               "text": "\"json\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "jxl",
+          "signature": "jxl: \"texture\"",
+          "signatureTokens": [
+            {
+              "text": "jxl",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"texture\"",
               "kind": "keyword"
             }
           ],

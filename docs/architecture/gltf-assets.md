@@ -25,13 +25,13 @@ companion.playAnimation('Walk');
 hero.playAnimation('Run', { fade: 0.25 });
 hero.attach('RightHandSocket', new Node3D('held-object'));
 
-// Remove the borrowers before releasing their shared resource scope.
+// Live instances keep the model resident after the loading scope is gone.
+scope.destroy();
 hero.destroy();
 companion.destroy();
-scope.destroy();
 ```
 
-In this example, `world` is the application's spatial root. Register it once with its owning scene through `scene.attachComponentRoot(world)`, as the spatial showcase helper does. A model with clips attaches its native `AnimationController` to the instance during construction. The scene's existing component lifecycle then schedules it; do not also register the same controller manually. An instance outside a registered component tree can be driven explicitly through the existing `AnimationSystem` for offline evaluation or tests.
+In this example, `world` is the application's spatial root. Register it once through `scene.attachComponentRoot(world)`, as the spatial showcase helper does. Use `scene.track(world)` if the scene also owns the root's destruction. A model with clips attaches its native `AnimationController` to the instance during construction. The scene's existing component lifecycle then schedules it. An instance outside a registered component tree can be driven explicitly through the existing `AnimationSystem` for offline evaluation or tests.
 
 Clips do not start automatically. `playAnimation` accepts a source index or unique authored name and ordinary native `AnimationPlayOptions`, including `fade`. `animator` is undefined for a model without clips. Otherwise the familiar controller controls pause, speed, seek, transitions, events and evaluation. `instantiate({ clock: 'fixed' })` selects the native fixed clock; frame is the default. glTF declares no looping policy, so imported clips default to one-shot playback. `instantiate({ loop: true })` configures every default controller state to loop through native state options, without changing shared clip data. Custom controllers can choose looping independently per state.
 
@@ -62,7 +62,7 @@ Naming `GltfAssetType` directly installs it and its typed dependencies on a fres
 | Controller and target | Independent playback, transition, layer and channel-binding state. Clip keys remain shared.                                                                                                    |
 | Texture dependencies  | Owned by normal Loader claims. Model materials borrow them; destroying a model does not directly destroy a texture another model still uses.                                                   |
 
-Destroy every instance before releasing its last required model scope. An instance does not create an implicit Loader claim. Releasing the last scope destroys the model's native resources; keeping a JavaScript reference to the model or an instance does not keep those resources resident.
+Live instances collectively hold one Loader claim on the model and its dependencies. The last instance releases that claim after tearing down its nodes. An ordinary JavaScript reference to the model does not hold a claim. Use `instance.destroy()` or destroy the owning hierarchy to release the instance. `Loader.destroy()` or explicitly calling `model.destroy()` permanently destroys the model and any remaining instances.
 
 Instance destruction attempts all owned cleanup, including source nodes or primitive nodes a caller detached from the hierarchy. A thrown destroy listener does not skip the remaining resources. Model destruction follows the same attempt-all policy. Both are idempotent. Scope cancellation propagates to pending document, buffer and image dependencies; completed dependencies from an ultimately failed load are released by ordinary Loader ownership.
 
@@ -120,7 +120,17 @@ Skinning and morphing use the native GPU deformation path, with morph deltas app
 
 ## Images, color and sampling
 
-Core glTF PNG and JPEG images may use external URIs, base64 data URIs or GLB buffer views. All referenced images pass a bounded PNG/JPEG header preflight before any browser image decoder runs. It verifies the actual format, declared MIME type, dimensions and aggregate RGBA-plus-mip expansion. The browser remains responsible for complete raster decoding.
+Core PNG/JPEG, `EXT_texture_webp`, `KHR_texture_basisu` and ecosystem `EXT_texture_avif` images may use external URIs, base64 data URIs or GLB buffer views. Selected images pass a bounded header preflight before browser decode or Basis transcoding. It verifies the actual format, declared MIME type, dimensions and aggregate RGBA-plus-mip expansion. WebP and AVIF material textures are static. The Loader uses the core PNG/JPEG source when an optional alternate decoder is unavailable. Invalid selected payloads fail with the image path. Required extensions fail if their decoder is unavailable.
+
+`EXT_texture_avif` follows glTF Transform's [texture source contract](https://github.com/donmccurdy/glTF-Transform/blob/b5fa6008ea213cd6acbdbce478920a7a80f3249a/packages/extensions/src/ext-texture-avif/texture-avif.ts). This is an ecosystem extension. Use core PNG/JPEG fallbacks when interoperability with other glTF loaders matters. JPEG XL is a standalone ExoJS texture format and remains outside the glTF importer.
+
+Basis KTX2 uses the Loader's native module worker and compressed-format profile. Required Basis checks worker availability before loading asset dependencies. Optional Basis starts the worker only when a material needs a selected Basis source. A missing Worker API or a confirmed execution denial selects the authored core representation for optional Basis. Required Basis reports how to enable module workers and allow the script in the page policy.
+
+The startup probe listens for policy violations on the Loader's document or worker global scope. A browser that withholds usable policy evidence leaves an opaque startup failure as a diagnostic.
+
+Concurrent requests share a startup attempt. The worker has 10 seconds to acknowledge startup, allowing time to fetch and evaluate the module on a cold load. A missing script, an unresponsive worker or a malformed selected texture fails the import. Startup failure or cancellation of the last startup request releases the worker and allows the same Loader to retry.
+
+The importer accepts Red, Red-Green, RGB and RGBA layouts for ETC1S and UASTC. Red and Red-Green are numeric data. A core texture slot that samples blue requires an RGB or RGBA source. The ETC1S Red-Green second slice supplies green. Supported BC4/BC5 formats retain ETC1S single- or dual-channel compression. Otherwise these layouts use RGBA8. Numeric UASTC uses BC7 or ASTC where available and RGBA8 elsewhere. Color textures preserve sRGB and authored alpha. Basis textures sample their authored mip levels. Export the full chain for textures used with mipmapped samplers.
 
 Color textures use sRGB storage; metallic/roughness, normal and occlusion textures use numeric storage. glTF vertex colors and material factors are linear. The browser is instructed to ignore embedded color-profile conversion, and decoded textures use straight alpha, no premultiplication and no vertical flip. One encoded image used in both color and numeric roles has two native decode identities. Different samplers using the same image and role share a decoded texture.
 
@@ -128,7 +138,23 @@ The narrow Core prerequisite is `TextureAssetOptions.colorSpaceConversion: 'none
 
 External images first become bounded native Binary assets, then native Texture assets over those acquired bytes. Models using the same external image under the same admission policy share the Binary resource and the role-specific decode. A separately loaded URL Texture uses its own URL decode identity; it is not the same resource as the glTF path's preflighted direct-byte Texture. There is no separate glTF texture cache.
 
-Each PBR binding preserves independent minification, magnification, S wrap and T wrap settings. Omitted sampler fields use linear mipmapped minification, linear magnification and repeat wrapping. Mip generation is requested. UV0 and UV1 are supported, including `KHR_texture_transform` offsets, rotation, scale and coordinate-set overrides. See [spatial PBR](spatial-pbr.md) for channel packing and alpha behavior.
+Each PBR binding preserves independent minification, magnification, S wrap and T wrap settings. Omitted sampler fields use linear mipmapped minification, linear magnification and repeat wrapping. Raster textures request mip generation. UV0 and UV1 are supported, including `KHR_texture_transform` offsets, rotation, scale and coordinate-set overrides. See [spatial PBR](spatial-pbr.md) for channel packing and alpha behavior.
+
+## Mesh compression
+
+For `EXT_meshopt_compression`, pass an application-owned decoder such as the `meshoptimizer` package's `MeshoptDecoder`. Configure the type on the Loader's first use of glTF, or install it through an extension before loading any glTF assets.
+
+```ts
+import { MeshoptDecoder } from 'meshoptimizer';
+import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+
+const modelType = new GltfAssetType(MeshoptDecoder);
+const environment = await scope.load({ type: modelType, source: 'models/environment.glb' });
+```
+
+The importer validates and budgets each decoded buffer view before the decoder runs, then uses the ordinary accessor and native geometry paths. It skips fallback-only buffers when the decoder is configured. Without a decoder, an optional extension uses the authored uncompressed views. Required meshopt fails before buffer acquisition. Applications own any decoder workers they configure. Cancellation abandons an in-flight result as soon as the decoder returns.
+
+The same decoder option enables experimental `KHR_meshopt_compression` against Khronos [release candidate revision 3e9dfff9](https://github.com/KhronosGroup/glTF/blob/3e9dfff91d52cd79fa0169e8453b7fdaca663fd8/extensions/2.0/Khronos/KHR_meshopt_compression/README.md). KHR accepts both attribute stream versions and the COLOR filter. Use a decoder that supports those features, such as meshoptimizer 1.1.1. EXT accepts version 0 attribute streams and its original filter set.
 
 ## Validation and admission limits
 
@@ -162,19 +188,19 @@ These downloads use the existing `BinaryAssetType` with its optional `maxBytes`.
 
 ## Supported and explicit unsupported features
 
-| Feature                                         | Behavior                                                                                                                                                                         |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| glTF 2.0 JSON and GLB 2                         | Supported, including external, data-URI and embedded resources. Unknown GLB chunks are ignored after structural validation.                                                      |
-| Triangle lists, strips and fans                 | Supported through native triangle geometry. Points and lines are rejected.                                                                                                       |
-| Metallic-roughness materials                    | All five core texture roles, factors, alpha modes, alpha cutoff and double-sided state are supported.                                                                            |
-| Required extensions                             | `KHR_materials_unlit`, `KHR_texture_transform` and `KHR_mesh_quantization` are supported. Other required extensions fail explicitly.                                             |
-| Optional unknown extensions                     | A diagnostic records that the core fallback is used. A valid core fallback must still exist.                                                                                     |
-| Skinning                                        | Four or eight influences, independent poses, shared inverse binds and joint attachments. Higher influence sets are rejected.                                                     |
-| Morphs                                          | Position, normal and tangent deltas. Unsupported UV, color or custom target semantics are rejected.                                                                              |
-| Animation                                       | Translation, rotation, scale and morph weights; STEP, LINEAR and CUBICSPLINE. Channels without a target node are reported and ignored.                                           |
-| Cameras                                         | Validated projection and node-reference metadata is retained. The model does not instantiate or select an application camera; referenced cameras produce an explicit diagnostic. |
-| Texture compression and alternate image formats | Draco, Meshopt, BasisU/KTX2, WebP and AVIF glTF extension paths are not implemented. Required use fails; optional extensions can use a valid core PNG/JPEG fallback.             |
-| Additional material extensions                  | Clearcoat, transmission, volume, sheen and other unsupported required material extensions fail. Optional use retains only the core fallback.                                     |
+| Feature                                 | Behavior                                                                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| glTF 2.0 JSON and GLB 2                 | Supported, including external, data-URI and embedded resources. Unknown GLB chunks are ignored after structural validation.                                                      |
+| Triangle lists, strips and fans         | Supported through native triangle geometry. Points and lines are rejected.                                                                                                       |
+| Metallic-roughness materials            | All five core texture roles, factors, alpha modes, alpha cutoff and double-sided state are supported.                                                                            |
+| Required extensions                     | Unlit, texture transform, mesh quantization, Basis KTX2, static WebP, EXT meshopt, ecosystem AVIF and experimental KHR meshopt are recognized. Decoder availability is checked.  |
+| Optional unknown extensions             | A diagnostic records that the core fallback is used. A valid core fallback must still exist.                                                                                     |
+| Skinning                                | Four or eight influences, independent poses, shared inverse binds and joint attachments. Higher influence sets are rejected.                                                     |
+| Morphs                                  | Position, normal and tangent deltas. Unsupported UV, color or custom target semantics are rejected.                                                                              |
+| Animation                               | Translation, rotation, scale and morph weights; STEP, LINEAR and CUBICSPLINE. Channels without a target node are reported and ignored.                                           |
+| Cameras                                 | Validated projection and node-reference metadata is retained. The model does not instantiate or select an application camera; referenced cameras produce an explicit diagnostic. |
+| Compression and alternate image formats | Basis KTX2, static WebP, ecosystem AVIF and opt-in EXT/KHR meshopt. Required Draco and unrecognized extensions fail. Optional unsupported extensions can use authored core data. |
+| Additional material extensions          | Clearcoat, transmission, volume, sheen and other unsupported required material extensions fail. Optional use retains only the core fallback.                                     |
 
 Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createSpatialAnimationController`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.
 

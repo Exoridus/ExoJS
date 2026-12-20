@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(): GltfAssetType",
+          "signature": "new(_meshopt?: GltfMeshoptDecoder | null): GltfAssetType",
           "signatureTokens": [
             {
               "text": "new",
@@ -39,6 +39,30 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "_meshopt",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GltfMeshoptDecoder",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
             },
             {
               "text": ")",
@@ -53,9 +77,15 @@
               "kind": "type"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "_meshopt",
+              "type": "GltfMeshoptDecoder | null",
+              "optional": true
+            }
+          ],
           "returnType": "GltfAssetType",
-          "description": ""
+          "description": "Supply a decoder for EXT_meshopt_compression and experimental KHR_meshopt_compression buffer views."
         }
       ],
       "paragraphs": [],

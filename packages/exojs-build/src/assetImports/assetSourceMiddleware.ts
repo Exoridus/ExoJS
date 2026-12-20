@@ -13,6 +13,7 @@ const MIME_TYPES: Readonly<Record<string, string>> = {
   jpeg: 'image/jpeg',
   webp: 'image/webp',
   avif: 'image/avif',
+  jxl: 'image/jxl',
   gif: 'image/gif',
   svg: 'image/svg+xml',
   ktx2: 'image/ktx2',

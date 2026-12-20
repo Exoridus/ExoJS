@@ -79,6 +79,7 @@ export type { ContainerReaderOptions } from './container/ContainerReader';
 export { ContainerReader } from './container/ContainerReader';
 export { coreAssetTypes } from './coreAssetTypes';
 export { DocumentCodec } from './DocumentCodec';
+export { isKtx2, type Ktx2Descriptor, parseKtx2Descriptor } from './factories/ktx2Descriptor';
 export type {
   AssetIdentity,
   CacheAssetSourceOptions,

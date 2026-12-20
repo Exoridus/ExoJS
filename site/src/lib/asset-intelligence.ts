@@ -102,7 +102,7 @@ export const localAssetSuggestions = (project: PlaygroundProject): AssetSuggesti
     }));
 
 export const assetMediaKind = (path: string): 'image' | 'audio' | 'video' | 'file' => {
-  if (/\.(png|jpe?g|gif|webp|avif|svg)$/i.test(path)) {
+  if (/\.(png|jpe?g|gif|webp|avif|jxl|svg)$/i.test(path)) {
     return 'image';
   }
 
