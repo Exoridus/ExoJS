@@ -12,6 +12,7 @@ out vec4 fragColor;
 const float VB_PI = 3.141592653589793;
 const float VB_HALF_PI = 1.5707963267948966;
 const float VB_SECTOR = 0.09817477042468103;
+const int VB_MAX_STEPS = 256;
 
 vec3 vbPosition(vec2 uv, float depth) {
     vec2 ndc = ((uv - uniforms.viewport.xy) / uniforms.viewport.zw) * 2.0 - 1.0;
@@ -38,6 +39,14 @@ uint vbRange(float low, float high) {
     if (count <= 0) { return 0u; }
     if (count == 32) { return 0xffffffffu; }
     return (0xffffffffu >> uint(32 - count)) << uint(start);
+}
+
+uint vbInterval(float first, float second) {
+    float low = min(first, second);
+    float high = max(first, second);
+    if (low > VB_HALF_PI) { low -= 2.0 * VB_PI; high -= 2.0 * VB_PI; }
+    if (high < -VB_HALF_PI) { low += 2.0 * VB_PI; high += 2.0 * VB_PI; }
+    return vbRange(clamp(low, -VB_HALF_PI, VB_HALF_PI), clamp(high, -VB_HALF_PI, VB_HALF_PI));
 }
 
 int vbFirstBit(uint bits) {
@@ -80,24 +89,28 @@ void main() {
     vec3 position = vbPosition(uv, surface.a);
     vec3 normal = normalize(surface.xyz);
     vec3 viewDirection = normalize(vbPosition(uv, max(surface.a * 0.5, 1e-5)) - position);
-    int sliceCount = int(clamp(uniforms.sampling.z, 1.0, 6.0));
-    int stepCount = int(clamp(uniforms.sampling.w, 1.0, 12.0));
+    int sliceCount = int(clamp(uniforms.sampling.z, 1.0, 8.0));
+    int stepCount = int(clamp(uniforms.sampling.w, 1.0, float(VB_MAX_STEPS)));
     float radius = uniforms.sampling.x;
     float thickness = uniforms.sampling.y;
     vec4 clipPosition = uniforms.viewProjection * vec4(position, 1.0);
+    // Slices are uniform in azimuth around the view direction, as the projected solid-angle decomposition requires.
+    vec3 screenX = vbPosition(uv + vec2(1.0 / dimensions.x, 0.0), surface.a) - position;
+    screenX -= viewDirection * dot(screenX, viewDirection);
+    if (dot(screenX, screenX) < 1e-14) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+    vec3 sliceX = normalize(screenX);
+    vec3 sliceY = cross(viewDirection, sliceX);
     vec3 incoming = vec3(0.0);
     float occupiedWeight = 0.0;
     float totalWeight = 0.0;
 
-    for (int slice = 0; slice < 6; slice++) {
+    for (int slice = 0; slice < 8; slice++) {
         if (slice >= sliceCount) { break; }
         float phi = (float(slice) + 0.5) * VB_PI / float(sliceCount);
-        vec2 screenDirection = vec2(cos(phi), sin(phi));
-        vec3 tangent = vbPosition(uv + screenDirection / dimensions, surface.a) - position;
-        tangent -= viewDirection * dot(tangent, viewDirection);
-        float tangentLength = length(tangent);
-        if (tangentLength < 1e-7) { continue; }
-        tangent /= tangentLength;
+        vec3 tangent = sliceX * cos(phi) + sliceY * sin(phi);
         float normalView = dot(normal, viewDirection);
         float normalTangent = dot(normal, tangent);
         float projectedLength = length(vec2(normalView, normalTangent));
@@ -109,38 +122,51 @@ void main() {
         totalWeight += projectedLength * (cos(weightAngle) + weightAngle * sin(weightAngle));
         vec4 clipTangent = uniforms.viewProjection * vec4(tangent, 0.0);
         vec2 uvRadius = 0.5 * radius * uniforms.viewport.zw * (clipTangent.xy * clipPosition.w - clipPosition.xy * clipTangent.w) / (clipPosition.w * clipPosition.w);
+        int count = clamp(int(ceil(length(uvRadius * dimensions))), 1, stepCount);
         uint occupied = 0u;
 
         for (int side = 0; side < 2; side++) {
             float direction = side == 0 ? 1.0 : -1.0;
-            for (int step = 0; step < 12; step++) {
-                if (step >= stepCount || occupied == 0xffffffffu) { break; }
-                float fraction = (float(step) + 1.0) / float(stepCount);
-                vec2 sampleUv = uv + uvRadius * (direction * fraction * fraction);
-                sampleUv = (floor(sampleUv * dimensions) + 0.5) / dimensions;
-                if (!vbInside(sampleUv)) { break; }
-                vec4 sampleSurface = textureLod(uTexture, sampleUv, 0.0);
-                if (sampleSurface.a <= 0.0) { continue; }
-                vec3 delta = vbPosition(sampleUv, sampleSurface.a) - position;
+            bool previousValid = false;
+            vec3 previousPosition = vec3(0.0);
+            vec3 previousNormal = vec3(0.0);
+            float previousAngle = 0.0;
+            for (int step = 1; step <= VB_MAX_STEPS; step++) {
+                if (step > count || occupied == 0xffffffffu) { break; }
+                vec2 lineUv = uv + uvRadius * (direction * float(step) / float(count));
+                if (!vbInside(lineUv)) { break; }
+                vec2 texelUv = (floor(lineUv * dimensions) + 0.5) / dimensions;
+                vec4 sampleSurface = textureLod(uTexture, texelUv, 0.0);
+                if (sampleSurface.a <= 0.0) { previousValid = false; continue; }
+                vec3 sampleNormal = normalize(sampleSurface.xyz);
+                // The texel center lies off the slice lineStep; its local plane gives the on-lineStep surface point.
+                vec3 linePosition = vbPosition(lineUv, sampleSurface.a);
+                vec3 lineStep = vbPosition(lineUv, sampleSurface.a * 2.0) - linePosition;
+                float denominator = dot(lineStep, sampleNormal);
+                float offset = abs(denominator) > 1e-6 ? dot(vbPosition(texelUv, sampleSurface.a) - linePosition, sampleNormal) / denominator : 0.0;
+                if (abs(offset) * length(lineStep) > thickness) { offset = 0.0; }
+                vec3 samplePosition = linePosition + lineStep * offset;
+                vec3 delta = samplePosition - position;
                 float distanceSquared = dot(delta, delta);
-                if (distanceSquared < 1e-8 || distanceSquared > radius * radius) { continue; }
+                if (distanceSquared < 1e-8 || distanceSquared > radius * radius) { previousValid = false; continue; }
                 vec3 back = delta - viewDirection * thickness;
-                if (dot(back, back) < 1e-10) { continue; }
                 float frontAngle = atan(dot(delta, tangent), dot(delta, viewDirection));
                 float backAngle = atan(dot(back, tangent), dot(back, viewDirection));
                 float first = vbWrap(frontAngle - normalAngle);
-                float second = first + vbWrap(backAngle - frontAngle);
-                float low = min(first, second);
-                float high = max(first, second);
-                if (low > VB_HALF_PI) { low -= 2.0 * VB_PI; high -= 2.0 * VB_PI; }
-                if (high < -VB_HALF_PI) { low += 2.0 * VB_PI; high += 2.0 * VB_PI; }
-                uint mask = vbRange(clamp(low, -VB_HALF_PI, VB_HALF_PI), clamp(high, -VB_HALF_PI, VB_HALF_PI));
+                uint mask = vbInterval(first, first + vbWrap(backAngle - frontAngle));
+                if (previousValid && dot(previousNormal, sampleNormal) > 0.95 && abs(dot(samplePosition - previousPosition, previousNormal)) <= thickness) {
+                    mask |= vbInterval(previousAngle, previousAngle + vbWrap(first - previousAngle));
+                }
+                previousValid = true;
+                previousPosition = samplePosition;
+                previousNormal = sampleNormal;
+                previousAngle = first;
                 uint fresh = mask & ~occupied;
                 occupied |= mask;
                 float weight = vbWeight(fresh, weightAngle, projectedLength);
                 occupiedWeight += weight;
-                if (weight > 0.0 && dot(sampleSurface.xyz, -delta) > 0.0) {
-                    incoming += textureLod(uRadiance, sampleUv, 0.0).rgb * weight;
+                if (weight > 0.0 && dot(sampleNormal, -delta) > 0.0) {
+                    incoming += textureLod(uRadiance, texelUv, 0.0).rgb * weight;
                 }
             }
         }
