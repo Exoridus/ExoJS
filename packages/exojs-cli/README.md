@@ -56,6 +56,7 @@ exo assets types
 exo assets types --watch
 exo assets types --check
 exo assets pack
+exo assets analyze --target mobile --json
 exo assets pack --target mobile --json
 exo assets pack --watch
 ```

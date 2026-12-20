@@ -168,18 +168,63 @@ The default non-strict mode preserves handwritten dynamic strings. Conservative 
 
 The default `copy` path preserves source bytes. `json` validates UTF-8 and JSON syntax, then removes only whitespace outside quoted strings. Original numeric and string tokens remain intact, including negative zero, large exponents and escaped characters. It uses the existing native data format and does not invent a second scene/material/animation serialization. Audio stays in its authored codec with its loop/channel/timing metadata untouched. There is no automatic lossy conversion, atlas generation, audio resampling, or mesh/skeleton redesign.
 
-`Ktx2AssetProcessor` invokes an installed Khronos KTX Software executable, through an argument vector without a shell. PNG sources are supported; JPEG, EXR, HDR and platform-native ASTC/BCn outputs are not advertised by this adapter. Optional encoders remain build dependencies and never enter browser bundles. KTX Software licensing and installation are documented in its [official repository](https://github.com/KhronosGroup/KTX-Software) and [tool reference](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html).
+### Production textures and models
 
-| KTX usage   | Default representation     | Transfer function and mip behavior                                                                     |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `color`     | UASTC quality 2            | Convert source transfer metadata to sRGB; build full mip chain.                                        |
-| `ui`        | Uncompressed RGB/RGBA KTX2 | sRGB output; no mip generation.                                                                        |
-| `pixel-art` | Uncompressed RGB/RGBA KTX2 | No resize, mip generation, or lossy codec allowed.                                                     |
-| `normal`    | UASTC quality 4            | Assign linear data interpretation; preserve RGB channel layout; no default mips or hidden X/Y swizzle. |
+Use `exo assets analyze --target mobile --json` to cook into the cache and inspect each logical key without publishing. Follow with `exo assets pack --target mobile --json` to reuse verified blobs and measure the actual pack sizes. To compare profiles, run each target against the same source tree. No processor rewrites its input.
 
-Explicit options are `codec: none|uastc|etc1s`, `colorSpace: srgb|linear`, `mipmaps`, codec-specific `quality`, downscale `scale`, and optional `zstd` level. Normal maps reject ETC1S and sRGB. Alpha presence, including PNG `tRNS`, determines RGB/RGBA output; alpha is not implicitly premultiplied. Input pixel count is limited to 64 million and pre-IDAT metadata to 16 MiB. The external process has an explicit timeout and bounded output capture. Actual quality remains a project decision and must be inspected with representative art.
+```ts
+import { defineConfig } from '@codexo/exojs-build';
 
-KTX 4.4.2 qualification runs eight recipes twice, validates all outputs with the independent official validator, checks transfer/mip metadata and repeated byte identity, and records the tool binary hash. See [the report](exopack-pipeline-qualification.md). Khronos documents cross-platform Basis encoding differences, so the cache includes platform, architecture, tool version and an explicit executable's content hash. It uses one encoder thread. No cross-platform deterministic ciphertext or Basis output guarantee is made.
+export default defineConfig({
+  assets: {
+    root: 'assets',
+    rules: [
+      { include: ['models/**/*.glb', 'models/**/*.gltf'], processor: 'gltf' },
+      { include: 'tiles/**/*.png', processor: 'ktx2', options: { usage: 'pixel-art' } },
+      { include: 'surface/**/*-orm.png', processor: 'ktx2', options: { usage: 'orm', zstd: 3 } },
+    ],
+    targets: {
+      mobile: {
+        rules: [{ include: 'models/**/*.glb', options: { preset: 'balanced', scale: 0.5 } }],
+        budgets: { cookedBytes: 64000000, estimatedGpuBytes: 128000000, triangles: 500000 },
+      },
+      desktop: { rules: [{ include: 'models/**/*.glb', options: { preset: 'high-quality' } }] },
+    },
+  },
+});
+```
+
+The default copy path needs no native tool. The `ktx2` processor requires [Khronos KTX Software](https://github.com/KhronosGroup/KTX-Software) 4.4.2 or newer on PATH. The adapter uses `ktx create` with one encoder thread. For JPEG, WebP, AVIF or JPEG XL input, install ImageMagick 7 with the corresponding delegate (`magick -version`). This path decodes frame zero to a private 8-bit PNG. Use static LDR images, preconvert unusual ICC profiles, and supply 8-bit PNG directly for exact data. Pin binaries in CI. The recipe includes platform, architecture, tool versions and hashes of explicitly configured executable paths. Cross-platform bit identity is not guaranteed. Run `node scripts/qualification/exopack-ktx.ts --ktx /path/to/ktx` for repeatability and validator checks.
+
+| Usage                                       | Default recipe                                                                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `color`                                     | Convert to sRGB and BT.709, UASTC quality 2, full mip chain.                                                                             |
+| `base-color`, `emissive`                    | Interpret samples as sRGB and BT.709 per glTF, UASTC with mips.                                                                          |
+| `normal`                                    | Linear RGB, no primaries, UASTC quality 4. Mips are opt-in. Filtering normalizes RGB and rejects alpha-bearing inputs. No X/Y repacking. |
+| `metallic`, `roughness`, `occlusion`, `orm` | Linear data, no primaries, UASTC and mips. Preserve authored lanes including R occlusion, G roughness and B metallic.                    |
+| `ui`, `transparent`                         | Straight sRGB RGBA8 without mips. Transparent edges require offline alpha-aware filtering before cooking.                                |
+| `pixel-art`                                 | sRGB RGBA8, no scaling, lossy codec or mips. Use nearest sampling at runtime.                                                            |
+| `data`, `alpha-mask`, `sdf`, `msdf`         | Linear RGBA8, no primaries, scaling, lossy codec or mips. Author threshold coverage and distance fields in the source.                   |
+
+Use `codec: 'none' | 'uastc' | 'etc1s'`, `colorSpace`, `mipmaps`, `quality` and `scale` within those constraints. Only UASTC supports optional `zstd`. ETC1S is for color. The runtime Basis transcoder is native TypeScript in a module worker. The offline encoders stay outside browser bundles. For small or flat sprites, compare against copying the PNG before adopting KTX2.
+
+### glTF recipes
+
+The `gltf` rule validates source and output with the Khronos validator and stores a single GLB under the original key (`spatial-gltf`). The default `compatibility` preset retains images and repacks equal binary payloads once. Add `meshopt: true` to losslessly compress eligible views when the encoded payload is smaller. `balanced` and `high-quality` enable meshopt and require both texture tools. Balanced uses ETC1S on opaque color and UASTC on data. High quality uses UASTC quality 4. Both generate mips. Scaling embedded images is explicit and must leave dimensions divisible by four.
+
+Only embedded PNG/JPEG images in recognized material slots are candidates. Masked and blended color, conflicting roles, external images and incompatible dimensions keep their original representation. Keep shared external images out of standalone KTX2 rules. External local buffers are embedded in the GLB and remain separate assets under conservative root inclusion. The pipeline tracks their hashes and group dependencies. No node joining, material merging, geometry simplification, hierarchy changes or animation rewriting occurs. Export without named buffers, buffer extras, optional meshopt fallback data or unknown extensions. Existing KHR meshopt and glTF AVIF require `experimental: true`. Neither is generated. Supply standard LDR sources without Draco or HDR Basis. The validator does not understand every extension. Inspect its warnings and run an import test on target devices.
+
+For a meshopt asset, install `meshoptimizer` in the consuming app and load with the spatial extension:
+
+```ts
+import { GltfAssetType } from '@codexo/exojs/spatial/gltf';
+import { MeshoptDecoder } from 'meshoptimizer';
+
+const type = new GltfAssetType(MeshoptDecoder);
+const model = await loader.load({ type, source: 'models/hero.glb' });
+```
+
+Reports separate measured source and cooked bytes, pack storage, cache status and elapsed time. The optional budgets above apply before pack publication, with target limits overriding individual project limits. Cooked bytes include every entry before pack compression. GPU and triangle totals cover analyzed processor outputs only. GPU estimates use RGBA8 (one source level for standalone images, full chains for glTF rasters), 16 bytes per 4x4 Basis target block per mip, and decoded non-image buffer views. Shared resources across models may count repeatedly. Pre-encoded images without validator dimensions are omitted. These are planning estimates, independent of actual device formats, upload staging, driver allocations and the Loader's decoded resource limit.
 
 Custom processing is deliberately small:
 

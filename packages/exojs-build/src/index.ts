@@ -1,4 +1,5 @@
 export {
+  type AssetBudgets,
   type AssetGroupConfig,
   type AssetPackagingConfig,
   type AssetPatterns,
@@ -105,6 +106,7 @@ export {
   verifyAssetPack,
 } from './assetPackTools.js';
 export {
+  type AssetCookDetails,
   type AssetCookReport,
   type AssetDeploymentManifest,
   AssetPipeline,
@@ -115,8 +117,10 @@ export {
   type CookedAsset,
 } from './AssetPipeline.js';
 export {
+  type AssetAnalysisReport,
   type AssetProcessor,
   type AssetProcessorContext,
+  type AssetStatistics,
   jsonAssetProcessor,
   ktx2Arguments,
   Ktx2AssetProcessor,
@@ -127,6 +131,7 @@ export { type AssetReloadPlugin, assetReloadPlugin, type AssetReloadPluginOption
 export { createDecoratorPlugin, type DecoratorPlugin } from './decoratorPlugin.js';
 export { exojs, type ExojsPlugin, type ExojsPluginOptions } from './exojs.js';
 export { type AssetPackNonceSequence, FileNonceSequence } from './FileNonceSequence.js';
+export { GltfAssetProcessor } from './GltfAssetProcessor.js';
 export type { AssetPackSigning, AssetPackVerificationOptions } from './packCrypto.js';
 export type { InlineSourcePlugin, PluginLoadContext, SourcePlugin } from './pluginTypes.js';
 export { createShaderPlugin, type ShaderPluginOptions } from './shaderPlugin.js';

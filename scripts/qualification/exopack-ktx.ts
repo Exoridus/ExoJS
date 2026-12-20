@@ -28,6 +28,24 @@ const scenarios: ReadonlyArray<{ name: string; source: string; options: Readonly
   { name: 'uastc-mips', source: 'test/fixtures/color-external/source.png', options: { usage: 'color', codec: 'uastc' } },
   { name: 'etc1s-mips', source: 'test/fixtures/color-external/source.png', options: { usage: 'color', codec: 'etc1s' } },
   { name: 'uastc-zstd', source: 'test/fixtures/color-external/source.png', options: { usage: 'color', codec: 'uastc', zstd: 3 } },
+  ...[
+    'base-color',
+    'emissive',
+    'normal',
+    'orm',
+    'roughness',
+    'metallic',
+    'occlusion',
+    'sdf',
+    'msdf',
+    'alpha-mask',
+    'data',
+    'transparent',
+  ].map(usage => ({
+    name: usage,
+    source: usage === 'normal' ? 'examples/assets/images/brick-arm.png' : 'test/fixtures/color-external/source.png',
+    options: { usage, ...(usage === 'normal' ? { mipmaps: true } : {}) },
+  })),
   { name: 'resolution-half', source: 'test/fixtures/color-external/source.png', options: { usage: 'ui', scale: 0.5 } },
 ];
 
@@ -75,6 +93,7 @@ for (const scenario of scenarios) {
     levels: bytes.readUInt32LE(40),
     vkFormat: bytes.readUInt32LE(12),
     supercompression: bytes.readUInt32LE(44),
+    primaries: bytes[dfd + 13],
     transferFunction: bytes[dfd + 14],
     alphaPremultiplied: ((bytes[dfd + 15] ?? 0) & 1) !== 0,
     sha256: createHash('sha256').update(bytes).digest('hex'),

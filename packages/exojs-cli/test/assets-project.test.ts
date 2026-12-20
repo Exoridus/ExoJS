@@ -204,3 +204,12 @@ describe('ExoPack project commands', () => {
     expect(readdirSync(work)).toEqual([]);
   });
 });
+
+test('analyzes without publishing and applies target budgets on warm cooks', async () => {
+  write('assets/a.json', { a: true });
+  write('exo.config.json', { assets: { types: false, targets: { small: { budgets: { cookedBytes: 1 } } } } });
+  expect(await runCli(['assets', 'analyze', '--json'])).toBe(0);
+  expect(console.log).toHaveBeenCalledWith(expect.stringContaining('"cacheMisses":1'));
+  expect(await runCli(['assets', 'analyze', '--target', 'small'])).toBe(1);
+  expect(existsSync(join(work, 'dist/assets'))).toBe(false);
+});
