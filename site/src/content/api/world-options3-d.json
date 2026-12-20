@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "contactModifier",
+          "signature": "contactModifier?: ContactModifier3D",
+          "signatureTokens": [
+            {
+              "text": "contactModifier",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ContactModifier3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Synchronously adjust confirmed solid patches before solving, including impacts. World mutations are forbidden."
+        },
         {
           "name": "gravity",
           "signature": "gravity?: Vector3Like",

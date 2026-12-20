@@ -1,6 +1,6 @@
 {
   "title": "ConeTwistJoint3D",
-  "description": "Pass `new ConeTwistJoint3D({ a, b, axis, swing })` to `world.addJoint`. Set the swing cap in radians about a nonzero axis local to A. Optional min and max bound twist.",
+  "description": "Pass `new ConeTwistJoint3D({ a, b, axis, swing })` to `world.addJoint`. Set the swing cap or elliptical limits about a nonzero axis local to A. Optional min and max bound twist.",
   "symbol": "ConeTwistJoint3D",
   "kind": "interface",
   "subsystem": "physics",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Pass `new ConeTwistJoint3D({ a, b, axis, swing })` to `world.addJoint`. Set the swing cap in radians about a nonzero axis local to A. Optional min and max bound twist."
+        "Pass `new ConeTwistJoint3D({ a, b, axis, swing })` to `world.addJoint`. Set the swing cap or elliptical limits about a nonzero axis local to A. Optional min and max bound twist."
       ],
       "importLine": "import { ConeTwistJoint3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null

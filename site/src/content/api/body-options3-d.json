@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "BodyOptions3D",
-          "signature": "ColliderOptions3D & { colliders?: never } | { colliders: readonly Collider3D[]; shape?: never } & { allowSleep?: boolean; angularDamping?: number; angularVelocity?: Vector3Like; ccd?: \"discrete\" | \"static\"; friction?: number; gravityScale?: number; linearDamping?: number; linearVelocity?: Vector3Like; position?: Vector3Like; restitution?: number; rotation?: QuaternionLike; type?: templateLiteral }",
+          "signature": "ColliderOptions3D & { colliders?: never } | { colliders: readonly Collider3D[]; shape?: never } & MaterialOptions3D & { allowSleep?: boolean; angularDamping?: number; angularVelocity?: Vector3Like; ccd?: \"discrete\" | \"static\"; gravityScale?: number; linearDamping?: number; linearVelocity?: Vector3Like; position?: Vector3Like; rotation?: QuaternionLike; type?: templateLiteral }",
           "signatureTokens": [
             {
               "text": "ColliderOptions3D",
@@ -119,6 +119,14 @@
             {
               "text": " }",
               "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MaterialOptions3D",
+              "kind": "type"
             },
             {
               "text": " & ",
@@ -217,26 +225,6 @@
               "kind": "punctuation"
             },
             {
-              "text": "friction",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
               "text": "gravityScale",
               "kind": "name"
             },
@@ -311,26 +299,6 @@
             {
               "text": "Vector3Like",
               "kind": "type"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "restitution",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
             },
             {
               "text": "; ",

@@ -6,12 +6,12 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 46,
+  "memberCount": 48,
   "counts": {
     "constructors": 1,
-    "methods": 25,
+    "methods": 26,
     "properties": 15,
-    "events": 5
+    "events": 6
   },
   "sections": [
     {
@@ -517,7 +517,7 @@
         },
         {
           "name": "forEachAabbHit",
-          "signature": "forEachAabbHit(bounds: AabbLike, filter: Partial<{ category: number; group: number; mask: number }> | undefined, callback: (collider: Collider) => void): void",
+          "signature": "forEachAabbHit(bounds: AabbLike, filter: QueryFilter | undefined, callback: (collider: Collider) => void): void",
           "signatureTokens": [
             {
               "text": "forEachAabbHit",
@@ -552,68 +552,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "Partial",
+              "text": "QueryFilter",
               "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "category",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "group",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "mask",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
             },
             {
               "text": " | ",
@@ -680,7 +620,7 @@
             },
             {
               "name": "filter",
-              "type": "Partial<{ category: number; group: number; mask: number }> | undefined",
+              "type": "QueryFilter | undefined",
               "optional": false
             },
             {
@@ -846,7 +786,7 @@
         },
         {
           "name": "overlapShape",
-          "signature": "overlapShape(shape: AnyShape, position: Readonly<PointLike>, filter?: Partial<{ category: number; group: number; mask: number }>, angle?: number): Collider[]",
+          "signature": "overlapShape(shape: AnyShape, position: Readonly<PointLike>, filter?: QueryFilter, angle?: number): Collider[]",
           "signatureTokens": [
             {
               "text": "overlapShape",
@@ -913,68 +853,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "Partial",
+              "text": "QueryFilter",
               "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "category",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "group",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "mask",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -1026,7 +906,7 @@
             },
             {
               "name": "filter",
-              "type": "Partial<{ category: number; group: number; mask: number }>",
+              "type": "QueryFilter",
               "optional": true
             },
             {
@@ -1040,7 +920,7 @@
         },
         {
           "name": "queryAabb",
-          "signature": "queryAabb(bounds: AabbLike, filter?: Partial<{ category: number; group: number; mask: number }>, out?: Collider[]): Collider[]",
+          "signature": "queryAabb(bounds: AabbLike, filter?: QueryFilter, out?: Collider[]): Collider[]",
           "signatureTokens": [
             {
               "text": "queryAabb",
@@ -1079,68 +959,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "Partial",
+              "text": "QueryFilter",
               "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "category",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "group",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "mask",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -1191,7 +1011,7 @@
             },
             {
               "name": "filter",
-              "type": "Partial<{ category: number; group: number; mask: number }>",
+              "type": "QueryFilter",
               "optional": true
             },
             {
@@ -1205,7 +1025,7 @@
         },
         {
           "name": "queryPoint",
-          "signature": "queryPoint(point: Readonly<PointLike>, filter?: Partial<{ category: number; group: number; mask: number }>): Collider[]",
+          "signature": "queryPoint(point: Readonly<PointLike>, filter?: QueryFilter): Collider[]",
           "signatureTokens": [
             {
               "text": "queryPoint",
@@ -1256,68 +1076,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "Partial",
+              "text": "QueryFilter",
               "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "category",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "group",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "mask",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -1344,7 +1104,7 @@
             },
             {
               "name": "filter",
-              "type": "Partial<{ category: number; group: number; mask: number }>",
+              "type": "QueryFilter",
               "optional": true
             }
           ],
@@ -1353,7 +1113,7 @@
         },
         {
           "name": "rayCast",
-          "signature": "rayCast(origin: Readonly<PointLike>, direction: Readonly<PointLike>, filter?: Partial<{ category: number; group: number; mask: number }>, maxDistance?: number): RayHit | null",
+          "signature": "rayCast(origin: Readonly<PointLike>, direction: Readonly<PointLike>, filter?: QueryFilter, maxDistance?: number): RayHit | null",
           "signatureTokens": [
             {
               "text": "rayCast",
@@ -1432,68 +1192,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "Partial",
+              "text": "QueryFilter",
               "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "category",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "group",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "mask",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -1549,7 +1249,7 @@
             },
             {
               "name": "filter",
-              "type": "Partial<{ category: number; group: number; mask: number }>",
+              "type": "QueryFilter",
               "optional": true
             },
             {
@@ -1563,7 +1263,7 @@
         },
         {
           "name": "rayCastAll",
-          "signature": "rayCastAll(origin: Readonly<PointLike>, direction: Readonly<PointLike>, filter?: Partial<{ category: number; group: number; mask: number }>, out?: RayHit[], maxDistance?: number): RayHit[]",
+          "signature": "rayCastAll(origin: Readonly<PointLike>, direction: Readonly<PointLike>, filter?: QueryFilter, out?: RayHit[], maxDistance?: number): RayHit[]",
           "signatureTokens": [
             {
               "text": "rayCastAll",
@@ -1642,68 +1342,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "Partial",
+              "text": "QueryFilter",
               "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "category",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "group",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "mask",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -1779,7 +1419,7 @@
             },
             {
               "name": "filter",
-              "type": "Partial<{ category: number; group: number; mask: number }>",
+              "type": "QueryFilter",
               "optional": true
             },
             {
@@ -2089,6 +1729,148 @@
           ],
           "returnType": "ShapeCastHit | null",
           "description": "Translates shape from position by displacement and returns the first collider in its way, or null when the whole motion is free. The cast is exact and translation-only, the same sweep PhysicsBody.isBullet relies on, so thin geometry cannot be skipped however long the motion is. Static, kinematic and dynamic colliders block alike, at their current placement. Sensors block only with ShapeCastOptions.includeSensors. Chains stay one-sided: a shape crossing a chain from its back face passes. A collider the shape already overlaps or touches at position is reported with ShapeCastHit.initialOverlap set and fraction 0 - but only when the displacement does not lead out of it, so a shape resting against a wall can still cast along it or away from it. With a zero displacement the cast reports the deepest such overlap, or null. Pass out to reuse a hit object; the cast then allocates nothing."
+        },
+        {
+          "name": "shapeCastAll",
+          "signature": "shapeCastAll(shape: AnyShape, position: Readonly<PointLike>, displacement: Readonly<PointLike>, options?: ShapeCastOptions): ShapeCastHit[]",
+          "signatureTokens": [
+            {
+              "text": "shapeCastAll",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shape",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnyShape",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "position",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "displacement",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCastOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCastHit",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "shape",
+              "type": "AnyShape",
+              "optional": false
+            },
+            {
+              "name": "position",
+              "type": "Readonly<PointLike>",
+              "optional": false
+            },
+            {
+              "name": "displacement",
+              "type": "Readonly<PointLike>",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ShapeCastOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "ShapeCastHit[]",
+          "description": "One owned result per blocking collider, including at most one hit per chain. Ordered by fraction, deepest initial overlap and collider ID."
         },
         {
           "name": "step",
@@ -2730,6 +2512,47 @@
           "params": [],
           "returnType": null,
           "description": "Observes solved discrete manifolds after collision/sensor events. Snapshots are captured only when subscribed at the end of the solve. Delivery uses current Signal membership: a listener added during collision dispatch can receive snapshots already captured for another observer. Removal commands use the same deferral as collision callbacks. Destroying the world stops remaining notifications. See ContactSolvedEvent for sampling phases, chain identity, exclusions and the per-substep impulse meaning."
+        },
+        {
+          "name": "onJointBreak",
+          "signature": "onJointBreak: Signal<[JointBreakEvent]>",
+          "signatureTokens": [
+            {
+              "text": "onJointBreak",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JointBreakEvent",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fired after stepping for each overloaded joint already detached from this world."
         },
         {
           "name": "onSensorEnter",

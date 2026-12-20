@@ -220,7 +220,7 @@
         },
         {
           "name": "type",
-          "signature": "type: \"ball\" | \"cone-twist\" | \"distance\" | \"fixed\" | \"hinge\" | \"slider\" | \"spring\"",
+          "signature": "type: \"ball\" | \"cone-twist\" | \"cylindrical\" | \"distance\" | \"fixed\" | \"gear\" | \"generic\" | \"hinge\" | \"planar\" | \"pulley\" | \"slider\" | \"spring\" | \"universal\"",
           "signatureTokens": [
             {
               "text": "type",
@@ -247,6 +247,14 @@
               "kind": "punctuation"
             },
             {
+              "text": "\"cylindrical\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "\"distance\"",
               "kind": "keyword"
             },
@@ -263,7 +271,39 @@
               "kind": "punctuation"
             },
             {
+              "text": "\"gear\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"generic\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "\"hinge\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"planar\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"pulley\"",
               "kind": "keyword"
             },
             {
@@ -280,6 +320,14 @@
             },
             {
               "text": "\"spring\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"universal\"",
               "kind": "keyword"
             }
           ],

@@ -6,10 +6,10 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 25,
+  "memberCount": 27,
   "counts": {
     "constructors": 1,
-    "methods": 18,
+    "methods": 20,
     "properties": 6,
     "events": 0
   },
@@ -137,7 +137,7 @@
         },
         {
           "name": "addJoint",
-          "signature": "addJoint(value: PhysicsJoint3D): PhysicsJoint3D",
+          "signature": "addJoint(value: T): T",
           "signatureTokens": [
             {
               "text": "addJoint",
@@ -156,7 +156,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "PhysicsJoint3D",
+              "text": "T",
               "kind": "type"
             },
             {
@@ -168,18 +168,18 @@
               "kind": "punctuation"
             },
             {
-              "text": "PhysicsJoint3D",
+              "text": "T",
               "kind": "type"
             }
           ],
           "params": [
             {
               "name": "value",
-              "type": "PhysicsJoint3D",
+              "type": "T",
               "optional": false
             }
           ],
-          "returnType": "PhysicsJoint3D",
+          "returnType": "T",
           "description": "Connect two distinct live bodies in this world. At least one must be dynamic."
         },
         {
@@ -307,6 +307,103 @@
           ],
           "returnType": "ShapeHit3D | null",
           "description": "Sweep a solid along a displacement at fixed orientation. Pass a previous result to reuse storage."
+        },
+        {
+          "name": "castShapeAll",
+          "signature": "castShapeAll(query: ShapeQuery3D, translation: Vector3Like, filter?: QueryFilter3D): ShapeHit3D[]",
+          "signatureTokens": [
+            {
+              "text": "castShapeAll",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "query",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeQuery3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "translation",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "filter",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "QueryFilter3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeHit3D",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "query",
+              "type": "ShapeQuery3D",
+              "optional": false
+            },
+            {
+              "name": "translation",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "filter",
+              "type": "QueryFilter3D",
+              "optional": true
+            }
+          ],
+          "returnType": "ShapeHit3D[]",
+          "description": "One caller-owned hit per collider, earliest first. Deeper starting overlaps win ties, then lower body and collider IDs."
         },
         {
           "name": "destroy",
@@ -694,6 +791,81 @@
           ],
           "returnType": "() => void",
           "description": ""
+        },
+        {
+          "name": "onJointBreak",
+          "signature": "onJointBreak(listener: (event: JointBreakEvent3D) => void): () => void",
+          "signatureTokens": [
+            {
+              "text": "onJointBreak",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "listener",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "event",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JointBreakEvent3D",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "listener",
+              "type": "(event: JointBreakEvent3D) => void",
+              "optional": false
+            }
+          ],
+          "returnType": "() => void",
+          "description": "Receive one snapshot per broken attachment, after stepping and before collision callbacks."
         },
         {
           "name": "overlapAabb",

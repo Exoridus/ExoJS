@@ -6,10 +6,10 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
-    "methods": 2,
+    "methods": 3,
     "properties": 5,
     "events": 0
   },
@@ -56,6 +56,53 @@
           "params": [],
           "returnType": "void",
           "description": ""
+        },
+        {
+          "name": "setDrive",
+          "signature": "setDrive(drive: JointDrive3D): void",
+          "signatureTokens": [
+            {
+              "text": "setDrive",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "drive",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JointDrive3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "drive",
+              "type": "JointDrive3D",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Replace the motor with an implicit drive relative to the creation angle."
         },
         {
           "name": "setMotor",

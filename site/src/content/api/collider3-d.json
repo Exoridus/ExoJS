@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 12,
+  "memberCount": 14,
   "counts": {
     "constructors": 0,
-    "methods": 1,
-    "properties": 11,
+    "methods": 2,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -56,6 +56,89 @@
           "params": [],
           "returnType": "void",
           "description": "Remove an added child. The primary collider can only be removed by destroying the body."
+        },
+        {
+          "name": "setFilter",
+          "signature": "setFilter(filter: Pick<ColliderOptions3D, \"group\" | \"layer\" | \"mask\">): void",
+          "signatureTokens": [
+            {
+              "text": "setFilter",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "filter",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pick",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColliderOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"group\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"layer\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"mask\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "filter",
+              "type": "Pick<ColliderOptions3D, \"group\" | \"layer\" | \"mask\">",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Update only the specified fields. Active pairs are reconsidered on the next step."
         }
       ],
       "paragraphs": [],
@@ -185,6 +268,27 @@
             },
             {
               "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "group",
+          "signature": "group: number",
+          "signatureTokens": [
+            {
+              "text": "group",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
               "kind": "keyword"
             }
           ],

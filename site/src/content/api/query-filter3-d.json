@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 5,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -52,6 +52,56 @@
           "params": [],
           "returnType": null,
           "description": "Skip this body and all its children."
+        },
+        {
+          "name": "group",
+          "signature": "group?: number",
+          "signatureTokens": [
+            {
+              "text": "group",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Same signed override as a collider."
+        },
+        {
+          "name": "ignoreDepartingOverlap",
+          "signature": "ignoreDepartingOverlap?: boolean",
+          "signatureTokens": [
+            {
+              "text": "ignoreDepartingOverlap",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Skip penetrating starts for outward or tangential translations."
         },
         {
           "name": "ignoreSeparating",

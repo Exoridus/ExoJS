@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 26,
+  "memberCount": 27,
   "counts": {
     "constructors": 2,
     "methods": 11,
-    "properties": 13,
+    "properties": 14,
     "events": 0
   },
   "sections": [
@@ -993,6 +993,27 @@
           "params": [],
           "returnType": null,
           "description": "The scene whose root or UI layer the component's node belongs to, or null while it belongs to none. A retained scene still counts."
+        },
+        {
+          "name": "skinWidth",
+          "signature": "skinWidth: number",
+          "signatureTokens": [
+            {
+              "text": "skinWidth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Current separation margin in world units."
         }
       ],
       "paragraphs": [],

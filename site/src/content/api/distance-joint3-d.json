@@ -1,6 +1,6 @@
 {
   "title": "DistanceJoint3D",
-  "description": "Pass `new DistanceJoint3D({ a, b, length })` to `world.addJoint`. Omit length to capture the initial anchor distance.",
+  "description": "Omit length to capture the initial distance. Supply minLength or maxLength instead for slack between stops in meters.",
   "symbol": "DistanceJoint3D",
   "kind": "interface",
   "subsystem": "physics",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Pass `new DistanceJoint3D({ a, b, length })` to `world.addJoint`. Omit length to capture the initial anchor distance."
+        "Omit length to capture the initial distance. Supply minLength or maxLength instead for slack between stops in meters."
       ],
       "importLine": "import { DistanceJoint3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
