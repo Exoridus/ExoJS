@@ -21,15 +21,21 @@ interface View {
   byteOffset?: number;
   byteLength: number;
   byteStride?: number;
-  extensions?: Record<
-    string,
-    { buffer: number; byteOffset?: number; byteLength: number; byteStride: number; mode: string; filter?: string; count: number }
-  >;
+  extensions?: Record<string, MeshoptView>;
+}
+interface MeshoptView {
+  buffer: number;
+  byteOffset?: number;
+  byteLength: number;
+  byteStride: number;
+  mode: string;
+  filter?: string;
+  count: number;
 }
 export interface Model {
   extensionsUsed?: string[];
   extensionsRequired?: string[];
-  meshes?: unknown[];
+  meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number } }> }>;
   materials?: Array<{
     alphaMode?: string;
     normalTexture?: Slot;
@@ -108,6 +114,13 @@ export const inspectModel = (
   const extensions = model.extensionsUsed ?? [];
 
   checkExtensions(model, extensions, context, diagnostics);
+
+  for (const [index, mesh] of (model.meshes ?? []).entries()) {
+    if (mesh.primitives.some(p => p.attributes.POSITION === undefined || (p.mode ?? 4) < 4)) {
+      throw new Error(`${context.key} meshes[${index}] requires triangle primitives with POSITION.`);
+    }
+  }
+
   const images = new Set(model.images?.map(image => image.bufferView));
   let estimatedGpuBytes = model.bufferViews?.reduce((sum, view, i) => sum + (images.has(i) ? 0 : view.byteLength), 0) ?? 0;
 
@@ -133,18 +146,42 @@ export const inspectModel = (
   };
 };
 
-export const textureRoles = (model: Model, diagnostics: string[]): Map<number, string> => {
+export interface BasisRole {
+  color: boolean;
+  needsBlue: boolean;
+}
+
+export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<number, string>; basisRoles: Map<number, BasisRole> } => {
   const roles = new Map<number, string>();
+  const basisRoles = new Map<number, BasisRole>();
 
   const add = (slot: Slot | undefined, usage: string): void => {
     if (!slot) {
       return;
     }
 
-    const image = model.textures?.[slot.index]?.source;
+    const texture = model.textures?.[slot.index];
+    const encoded = texture?.extensions?.[basis]?.source;
+
+    if (encoded !== undefined) {
+      const prior = basisRoles.get(encoded);
+      const color = usage === 'color' || usage === 'keep';
+
+      if (prior && color !== prior.color) {
+        throw new Error(`Basis images[${encoded}] has conflicting color and data roles.`);
+      }
+
+      basisRoles.set(encoded, { color, needsBlue: usage !== 'occlusion' || prior?.needsBlue === true });
+    }
+
+    const image = texture?.source;
 
     if (image === undefined) {
       return;
+    }
+
+    if (usage === 'occlusion') {
+      usage = 'orm';
     }
 
     const previous = roles.get(image);
@@ -162,11 +199,11 @@ export const textureRoles = (model: Model, diagnostics: string[]): Map<number, s
     add(pbr?.baseColorTexture, (material.alphaMode ?? 'OPAQUE') === 'OPAQUE' ? 'color' : 'keep');
     add(material.emissiveTexture, 'color');
     add(material.normalTexture, 'normal');
-    add(material.occlusionTexture, 'orm');
+    add(material.occlusionTexture, 'occlusion');
     add(pbr?.metallicRoughnessTexture, 'orm');
   }
 
-  return roles;
+  return { roles, basisRoles };
 };
 
 export const requireExtension = (model: Model, extension: string): void => {
@@ -233,7 +270,8 @@ export const packModel = async (
   converted: Map<number, Uint8Array>,
   compress: boolean,
 ): Promise<Buffer> => {
-  const { MeshoptEncoder, MeshoptDecoder } = await import('meshoptimizer');
+  const { MeshoptDecoder } = await import('meshoptimizer/decoder');
+  const { MeshoptEncoder } = await import('meshoptimizer/encoder');
 
   await MeshoptDecoder.ready;
 
@@ -272,7 +310,7 @@ export const packModel = async (
     return data;
   };
 
-  const encode = (view: View, index: number, data: Uint8Array): NonNullable<View['extensions']>[string] | undefined => {
+  const encode = (view: View, index: number, data: Uint8Array): MeshoptView | undefined => {
     const accessor = model.accessors?.find(a => a.bufferView === index);
 
     if (compress && accessor && !converted.has(index)) {
@@ -303,7 +341,7 @@ export const packModel = async (
   let fallback = 0;
   const ext = model.extensionsUsed?.includes('KHR_meshopt_compression') === true ? 'KHR_meshopt_compression' : meshopt;
 
-  const verifyStream = (view: View, index: number, encoded: NonNullable<View['extensions']>[string], stream: Uint8Array): void => {
+  const verifyStream = (view: View, index: number, encoded: MeshoptView, stream: Uint8Array): void => {
     if (model.extensionsRequired?.includes(ext) !== true) {
       throw new Error('Optional meshopt fallback data cannot safely be discarded.');
     }
@@ -320,6 +358,7 @@ export const packModel = async (
       throw new Error('Invalid meshopt decoded range.');
     }
 
+    checkCodec(encoded, view, stream, ext);
     const decoded = new Uint8Array(view.byteLength);
     MeshoptDecoder.decodeGltfBuffer(decoded, encoded.count, encoded.byteStride, stream, encoded.mode, encoded.filter);
     checkBounds(model, index, decoded);
@@ -402,4 +441,42 @@ const checkExtensions = (model: Model, extensions: string[], context: AssetProce
 
     throw new Error(`${context.key}: unsupported extension ${name}. Export a compatible source before cooking.`);
   }
+};
+
+const checkCodec = ({ mode, filter = 'NONE', byteStride, count }: MeshoptView, view: View, stream: Uint8Array, ext: string): void => {
+  const khr = ext === 'KHR_meshopt_compression';
+
+  if (!khr && view.byteStride !== undefined && view.byteStride !== byteStride) {
+    throw new Error('Meshopt stride mismatch.');
+  }
+
+  if (mode === 'ATTRIBUTES') {
+    if (stream[0] !== 0xa0 && !(khr && stream[0] === 0xa1)) {
+      throw new Error(`Unsupported meshopt attribute bitstream for ${ext}`);
+    }
+
+    if (validAttributeFilter(filter, byteStride, khr)) {
+      return;
+    }
+  } else if (filter === 'NONE' && [2, 4].includes(byteStride) && (mode === 'INDICES' || (mode === 'TRIANGLES' && count % 3 === 0))) {
+    return;
+  }
+
+  throw new Error(`Unsupported meshopt mode, filter or stride for ${ext}`);
+};
+
+const validAttributeFilter = (filter: string, stride: number, khr: boolean): boolean => {
+  if (stride % 4 !== 0) {
+    return false;
+  }
+
+  if (filter === 'OCTAHEDRAL' || (khr && filter === 'COLOR')) {
+    return stride === 4 || stride === 8;
+  }
+
+  if (filter === 'QUATERNION') {
+    return stride === 8;
+  }
+
+  return filter === 'NONE' || filter === 'EXPONENTIAL';
 };

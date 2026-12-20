@@ -89,6 +89,8 @@ export const jsonAssetProcessor: AssetProcessor = {
   },
 };
 
+export const ktxMagic = Buffer.from([171, 75, 84, 88, 32, 50, 48, 187, 13, 10, 26, 10]);
+
 export interface Ktx2ProcessorOptions {
   /** Installed Khronos KTX Software executable, default `ktx`. It is never invoked through a shell. */
   readonly executable?: string;
@@ -235,7 +237,7 @@ export class Ktx2AssetProcessor implements AssetProcessor {
     try {
       const { bytesRead } = await output.read(magic, 0, magic.length, 0);
 
-      if (bytesRead !== magic.length || !magic.subarray(0, 12).equals(Buffer.from([171, 75, 84, 88, 32, 50, 48, 187, 13, 10, 26, 10]))) {
+      if (bytesRead !== magic.length || !magic.subarray(0, 12).equals(ktxMagic)) {
         throw new Error(`KTX tool produced an invalid KTX2 header for "${context.key}".`);
       }
     } finally {

@@ -4,11 +4,13 @@ import {
   type AssetProcessor,
   type AssetProcessorContext,
   Ktx2AssetProcessor,
+  ktxMagic,
   type ProcessedAsset,
   textureStats,
 } from './assetProcessors.js';
 import {
   basis,
+  type BasisRole,
   external,
   inspectModel,
   type Model,
@@ -22,7 +24,7 @@ import {
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '1';
+  public readonly version = '2';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 
@@ -47,7 +49,7 @@ export class GltfAssetProcessor implements AssetProcessor {
       throw new TypeError(`Invalid gltf option: ${key}`);
     }
 
-    return `meshoptimizer@1.1.1;validator@2.0.0-dev.3.10;${
+    return `ktx2@${this.ktx.version};meshoptimizer@1.1.1;validator@2.0.0-dev.3.10;${
       options.preset === undefined || options.preset === 'compatibility' ? '' : await this.ktx.identity({}, 'jpeg')
     }`;
   }
@@ -58,11 +60,12 @@ export class GltfAssetProcessor implements AssetProcessor {
     const diagnostics: string[] = [];
     const info = await validate(bytes, context, 'source', diagnostics);
     const { model, binary } = readModel(bytes);
-    const source = inspectModel(model, context, info, diagnostics);
-    const roles = textureRoles(model, diagnostics);
+    const stats = inspectModel(model, context, info, diagnostics);
+    const { roles, basisRoles } = textureRoles(model, diagnostics);
     const converted = new Map<number, Uint8Array>();
     const buffers = await modelBuffers(model, binary, context);
-    await checkEncodedImages(context, model, buffers);
+    const encodedBytes = await checkEncodedImages(context, model, buffers, basisRoles);
+    const source = { ...stats, estimatedGpuBytes: stats.estimatedGpuBytes + encodedBytes };
     const preset = context.options.preset ?? 'compatibility';
     let estimatedGpuBytes = source.estimatedGpuBytes;
 
@@ -225,11 +228,19 @@ const setBasisImage = (model: Model, index: number, cooked: Buffer, converted: M
 };
 
 // The Khronos validator treats KTX2 as an unknown image type.
-const checkEncodedImages = async (ctx: AssetProcessorContext, model: Model, buffers: Uint8Array[]): Promise<void> => {
+const checkEncodedImages = async (
+  ctx: AssetProcessorContext,
+  model: Model,
+  buffers: Uint8Array[],
+  roles: ReadonlyMap<number, BasisRole>,
+): Promise<number> => {
+  const seen = new Set<number>();
+  let total = 0;
+
   for (const texture of model.textures ?? []) {
     const index = texture.extensions?.[basis]?.source;
 
-    if (index === undefined) {
+    if (index === undefined || seen.has(index)) {
       continue;
     }
 
@@ -239,19 +250,39 @@ const checkEncodedImages = async (ctx: AssetProcessorContext, model: Model, buff
       throw new Error('Invalid KHR_texture_basisu image index.');
     }
 
-    const bytes = image.uri !== undefined ? await external(ctx, image.uri) : await imageBytes(ctx, image, model, buffers);
+    seen.add(index);
+    const bytes = await imageBytes(ctx, image, model, buffers);
     const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const dfd = data.length >= 80 ? data.readUInt32LE(48) : 0;
+    total += basisBytes(index, data, roles.get(index));
+  }
 
-    if (
-      dfd < 80 ||
-      data.readUInt32LE(12) !== 0 ||
-      ![163, 166].includes(data[dfd + 12] ?? 0) ||
-      data[dfd + 15] !== 0 ||
-      data.readUInt32LE(20) % 4 !== 0 ||
-      data.readUInt32LE(24) % 4 !== 0
-    ) {
-      throw new Error(`Expected straight-alpha ETC1S or LDR UASTC in images[${index}].`);
+  return total;
+};
+
+const basisBytes = (index: number, data: Buffer, role: BasisRole | undefined): number => {
+  const dfd = data.length >= 80 ? data.readUInt32LE(48) : 0;
+
+  if (
+    !data.subarray(0, 12).equals(ktxMagic) ||
+    dfd < 80 ||
+    dfd + 32 > data.length ||
+    data.readUInt32LE(12) !== 0 ||
+    ![163, 166].includes(data[dfd + 12] ?? 0) ||
+    data[dfd + 15] !== 0 ||
+    data.readUInt32LE(20) % 4 !== 0 ||
+    data.readUInt32LE(24) % 4 !== 0
+  ) {
+    throw new Error(`Expected straight-alpha ETC1S or LDR UASTC in images[${index}].`);
+  }
+
+  if (role) {
+    const first = data.readUInt8(dfd + 31) & 15;
+    const blue = first === 0 || (data[dfd + 12] === 166 && first === 3);
+
+    if (data[dfd + 13] !== (role.color ? 1 : 0) || data[dfd + 14] !== (role.color ? 2 : 1) || (role.needsBlue && !blue)) {
+      throw new Error(`Basis images[${index}] does not match the material role.`);
     }
   }
+
+  return textureStats(data.readUInt32LE(20), data.readUInt32LE(24), data.readUInt32LE(40), true).estimatedGpuBytes;
 };

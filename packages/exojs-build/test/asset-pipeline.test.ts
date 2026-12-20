@@ -566,6 +566,51 @@ describe('semantic asset cooking', () => {
     write('assets/reload.glb', output);
     expect((await project.cook()).assets[1]?.contentHash).toBe(asset.contentHash);
   });
+  test('rejects point topology and EXT streams with a KHR bitstream header', async () => {
+    const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { meshes: Array<{ primitives: Array<{ mode: number }> }> };
+    source.meshes[0]!.primitives[0]!.mode = 0;
+    write('assets/Triangle.gltf', source);
+    write('assets/Triangle.bin', modelFile('Triangle.bin'));
+    const project = pipeline(config);
+    await expect(project.cook()).rejects.toThrow('triangle');
+    write('assets/Triangle.gltf', modelFile('Triangle.gltf'));
+    write('assets/hero.glb', modelFile('wayfarer.glb'));
+    const hero = (await project.cook()).assets.find(asset => asset.key === 'hero.glb')!;
+    const glb = readFileSync(hero.file);
+    const end = 20 + glb.readUInt32LE(12);
+    const model = JSON.parse(glb.toString('utf8', 20, end)) as {
+      bufferViews: Array<{ extensions?: { EXT_meshopt_compression?: { mode: string; byteOffset: number } } }>;
+    };
+    const stream = model.bufferViews.map(view => view.extensions?.EXT_meshopt_compression).find(view => view?.mode === 'ATTRIBUTES')!;
+    glb[end + 8 + stream.byteOffset] = 0xa1;
+    write('assets/hero.glb', glb);
+    await expect(project.cook()).rejects.toThrow('bitstream');
+  });
+
+  test('checks existing Basis against all material slots and counts authored mips', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
+    const key = 'KHR_texture_basisu';
+    const model = {
+      ...source,
+      extensionsUsed: [key],
+      extensionsRequired: [key],
+      images: [{ uri: 'color.ktx2' }],
+      textures: [{ extensions: { [key]: { source: 0 } } }],
+    };
+    write('assets/box.gltf', model);
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    write('assets/color.ktx2', readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2')));
+    const project = pipeline(config);
+    const box = (await project.cook()).assets.find(asset => asset.key === 'box.gltf')!;
+    expect(box.details.analysis?.cooked.estimatedGpuBytes).toBeGreaterThan(840);
+    source.materials[0]!.normalTexture = { index: 0 };
+    write('assets/box.gltf', model);
+    await expect(project.cook()).rejects.toThrow('conflicting color');
+    delete source.materials[0]!.pbrMetallicRoughness;
+    write('assets/box.gltf', model);
+    await expect(project.cook()).rejects.toThrow('material role');
+  });
+
   test('invalidates GLB and glTF recipes on a shared external edit and reports incompatible image roles', async () => {
     const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
     source.materials[0]!.occlusionTexture = { index: 0 };
