@@ -101,7 +101,35 @@ export const serveBuiltSite = (root: string, base: string): Promise<{ port: numb
         // cache is part of what the shell has to survive, and serving
         // `no-store` here would hide any regression that only shows up once
         // responses can be cached.
-        res.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=0, must-revalidate' });
+        const headers = { 'Content-Type': file.type, 'Cache-Control': 'public, max-age=0, must-revalidate' };
+
+        if (urlPath.endsWith('.exopack') && req.headers.range !== undefined) {
+          // ExoPack smoke must exercise the same bounded reads as a static host.
+          const range = /^bytes=(\d+)-(\d+)$/u.exec(req.headers.range);
+          const first = Number(range?.[1]);
+          const last = Number(range?.[2]);
+          const size = file.body.length;
+
+          if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first > last || last >= size) {
+            res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+
+            return;
+          }
+
+          const body = file.body.subarray(first, last + 1);
+          res
+            .writeHead(206, {
+              ...headers,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': body.length,
+              'Content-Range': `bytes ${first}-${last}/${size}`,
+            })
+            .end(body);
+
+          return;
+        }
+
+        res.writeHead(200, headers);
         res.end(file.body);
       })
       .catch((error: unknown) => {
