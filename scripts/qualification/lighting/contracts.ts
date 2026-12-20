@@ -23,6 +23,8 @@ export const lightingScenarios = [
   'radiance-geometry',
   'radiance-lights',
   'radiance-historical',
+  'direct-lightmap',
+  'direct-forward',
 ] as const;
 export type LightingScenario = (typeof lightingScenarios)[number];
 export type LightingArm = 'baseline' | 'candidate' | 'direct' | 'ray-march' | 'visibility-bitmask';

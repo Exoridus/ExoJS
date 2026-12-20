@@ -192,6 +192,8 @@ class RadianceRoomsBenchmark extends RadianceRoomsNextScene {
 }
 
 class HistoricalRadianceBenchmark extends RadianceTransportFixture {
+  declare public lighting: RadianceLighting;
+
   public constructor() {
     super({
       lights: settings.lights,
@@ -209,11 +211,37 @@ class HistoricalRadianceBenchmark extends RadianceTransportFixture {
   }
 }
 
+/** The historical 2D geometry under a direct renderer: light count scaling for Lightmap and Forward. */
+class DirectLightingBenchmark extends RadianceTransportFixture {
+  public constructor() {
+    super({
+      lights: settings.lights,
+      occluders: settings.occluders,
+      sprites: settings.sprites,
+      resolution: settings.resolutionScale,
+      probeSpacing,
+      motion: 'lights',
+      renderer: settings.scenario === 'direct-forward' ? 'forward' : 'lightmap',
+    });
+  }
+
+  public override init(): void {
+    super.init();
+    observation.metadata['workload'] = {
+      ...this.provenance,
+      outputResolution: [settings.width, settings.height],
+      timerScope: 'Complete application frame including scene draw, all lighting passes and final HDR composition',
+      gpuStageAvailability: 'WebGPU render-pass timestamps attribute passes by target; WebGL2 reports a full-frame TIME_ELAPSED query',
+    };
+    installMeasurement(this, undefined, undefined, () => ({ activeLights: this.lighting.activeLightCount }));
+  }
+}
+
 if (settings.arm !== 'baseline' && settings.arm !== 'candidate') {
   fail(new Error('Radiance qualification expects the baseline or candidate source arm.'));
 } else {
   const app = new Application({
-    scenes: { HistoricalRadianceBenchmark, RadianceRoomsBenchmark },
+    scenes: { DirectLightingBenchmark, HistoricalRadianceBenchmark, RadianceRoomsBenchmark },
     canvas: {
       width: settings.width,
       height: settings.height,
@@ -226,5 +254,10 @@ if (settings.arm !== 'baseline' && settings.arm !== 'candidate') {
     clearColor: Color.black,
     rendering: { color: { workingFormat: 'hdr', toneMapping: 'reinhard' }, webglAttributes: { antialias: false } },
   });
-  void start(app, settings.scenario === 'radiance-historical' ? HistoricalRadianceBenchmark : RadianceRoomsBenchmark).catch(fail);
+  const scene = settings.scenario.startsWith('direct-')
+    ? DirectLightingBenchmark
+    : settings.scenario === 'radiance-historical'
+      ? HistoricalRadianceBenchmark
+      : RadianceRoomsBenchmark;
+  void start(app, scene).catch(fail);
 }

@@ -82,6 +82,8 @@ The full Cartesian matrix is intentionally substantial. Split it by scenario/bac
 
 Spatial scenarios cover static interiors, independently changing lights, dynamic geometry, camera motion, an open outdoor clearing, HD-2D, combined VFX and multiple views. `outdoor-static` uses native terrain, vegetation, rocks, low terraces and three finite emissive patches; it is not the enclosed interior with a different name. The workload metadata records its minimum visual requirements and the same three direct lights across comparison arms.
 
+Direct 2D scenarios run the same source-derived geometry under `LightmapLighting` (`direct-lightmap`, light quads with shadows) and `ForwardLighting` (`direct-forward`, one shared `LitMaterial`, no shadows) with up to 256 lights. They are the light-count scaling evidence for deciding whether tiled or clustered light assignment is worth adding; Radiance cost is per probe and does not scale with light count the same way.
+
 Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, bounce, emission field, density medium, moving camera, moving geometry, moving lights and the recovered source-derived historical geometry. The surviving exact 24-box geometry and 2,000-sprite arrangement are reused, while the Radiance substitution and 144-box extension are labeled. This does not pretend to recover unavailable historical private recordings.
 
 ## Measurement boundaries

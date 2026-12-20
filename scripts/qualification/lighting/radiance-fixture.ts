@@ -1,5 +1,13 @@
 import { Color, Container, type RenderingContext, Scene, type Seconds, Sprite, Texture } from '@codexo/exojs';
-import { PointLight, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
+import {
+  ForwardLighting,
+  type Lighting,
+  LightmapLighting,
+  LitMaterial,
+  PointLight,
+  PolygonOccluder,
+  RadianceLighting,
+} from '@codexo/exojs/lighting';
 
 import {
   LIT_FIELD_SIZE,
@@ -20,6 +28,8 @@ export interface RadianceFixtureOptions {
   readonly resolution: number;
   readonly probeSpacing: number;
   readonly motion?: 'static' | 'lights' | 'geometry' | 'camera' | 'combined';
+  /** Renderer under test. Defaults to Radiance; Forward lights sprites through one shared LitMaterial and casts no shadows. */
+  readonly renderer?: 'radiance' | 'lightmap' | 'forward';
 }
 
 /**
@@ -47,7 +57,7 @@ const boxAt = (index: number, count: number): ReadonlyArray<{ x: number; y: numb
 
 /** Uses the surviving native bench's sprite pixels, placements, light lattice and radius verbatim. */
 export class RadianceTransportFixture extends Scene {
-  public lighting!: RadianceLighting;
+  public lighting!: Lighting;
   public readonly lights: PointLight[] = [];
   public updateMs = 0;
   public drawSubmissionMs = 0;
@@ -63,7 +73,8 @@ export class RadianceTransportFixture extends Scene {
     return {
       source: 'packages/exojs-bench/src/rendering/lighting.ts',
       spriteSource: 'packages/exojs-bench/src/rendering/sceneAssets.ts:createDistinctTextureCanvas(0, 1)',
-      originalRenderer: 'LightmapLighting; this qualification explicitly selects RadianceLighting',
+      originalRenderer: 'LightmapLighting',
+      renderer: this._options.renderer ?? 'radiance',
       fieldSizeWorldUnits: LIT_FIELD_SIZE,
       spriteSizeWorldUnits: LIT_SPRITE_SIZE,
       lightRadiusWorldUnits: LIT_LIGHT_RADIUS,
@@ -92,7 +103,22 @@ export class RadianceTransportFixture extends Scene {
   public override init(): void {
     const texture = this.track(new Texture(createDistinctTextureCanvas(0, 1)));
     const field = new Container();
+    const renderer = this._options.renderer ?? 'radiance';
+    const ambient = new Color(18, 18, 26);
     this.root.addChild(field);
+    this.lighting = this.systems.add(
+      renderer === 'forward'
+        ? new ForwardLighting({ ambient, maxLights: this._options.lights })
+        : renderer === 'lightmap'
+          ? new LightmapLighting({ ambient, lightResolution: this._options.resolution })
+          : new RadianceLighting({
+              ambient,
+              lightResolution: this._options.resolution,
+              probeSpacing: this._options.probeSpacing,
+              bounce: 0.5,
+            }),
+    );
+    const material = renderer === 'forward' ? this.track(new LitMaterial({ lighting: this.lighting })) : null;
 
     for (let index = 0; index < this._options.sprites; index++) {
       const placement = litSpriteAt(index, this._options.sprites);
@@ -100,17 +126,13 @@ export class RadianceTransportFixture extends Scene {
       sprite.width = LIT_SPRITE_SIZE;
       sprite.height = LIT_SPRITE_SIZE;
       sprite.setPosition(placement.x, placement.y);
+
+      if (material !== null) {
+        sprite.material = material;
+      }
+
       field.addChild(sprite);
     }
-
-    this.lighting = this.systems.add(
-      new RadianceLighting({
-        ambient: new Color(18, 18, 26),
-        lightResolution: this._options.resolution,
-        probeSpacing: this._options.probeSpacing,
-        bounce: 0.5,
-      }),
-    );
 
     for (let index = 0; index < this._options.lights; index++) {
       const placement = litLightAt(index);
@@ -121,7 +143,7 @@ export class RadianceTransportFixture extends Scene {
       this.lighting.add(lamp);
     }
 
-    for (let index = 0; index < this._options.occluders; index++) {
+    for (let index = 0; renderer !== 'forward' && index < this._options.occluders; index++) {
       // The surviving native benchmark's polygon boxes cast but do not draw.
       const node = new Container();
       this.root.addChild(node);
