@@ -284,7 +284,7 @@ describe('ExoPack block update tooling', () => {
     }
   });
 
-  test('reconstruction stays bound to authenticated metadata when the target path is atomically replaced', async () => {
+  test('reconstruction stays bound to authenticated metadata when the target path is replaced', async () => {
     const base = join(work, 'base.exopack');
     const target = join(work, 'target.exopack');
     const replacement = join(work, 'replacement.exopack');
@@ -304,6 +304,11 @@ describe('ExoPack block update tooling', () => {
       if (!replaced) {
         // The target's header, index and envelope have already been acquired.
         // Its open handle continues naming the intended inode after this swap.
+        // Windows permits renaming the open file but refuses to overwrite it.
+        if (process.platform === 'win32') {
+          renameSync(target, join(work, 'original.exopack'));
+        }
+
         renameSync(replacement, target);
         replaced = true;
       }

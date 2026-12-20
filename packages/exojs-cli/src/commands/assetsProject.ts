@@ -75,11 +75,39 @@ const report = (result: AssetDefinitionsReport | AssetPipelineBuildReport, json:
   }
 };
 
+const analyze = async (pipeline: AssetPipeline, json: boolean): Promise<number> => {
+  const { assets, cacheHits, cacheMisses, durationMs, sourceBytes, cookedBytes } = await pipeline.cook();
+  const details = assets.map(asset => asset.details);
+
+  if (json) {
+    console.log(JSON.stringify({ details, cacheHits, cacheMisses, durationMs, sourceBytes, cookedBytes }));
+  } else {
+    console.log(`${sourceBytes} -> ${cookedBytes} bytes, ${cacheHits} cached, ${cacheMisses} cooked in ${durationMs.toFixed(1)} ms`);
+
+    for (const item of details) {
+      const stats = item.analysis?.cooked;
+      console.log(`${item.key} ${item.sourceBytes} -> ${item.byteLength} bytes, ${item.durationMs.toFixed(1)} ms`);
+
+      if (stats) {
+        console.log(
+          `  Estimated GPU bytes ${item.analysis.source.estimatedGpuBytes} -> ${stats.estimatedGpuBytes}, triangles ${stats.triangles ?? 0}, materials ${stats.materials ?? 0}, textures ${stats.textures ?? 1}`,
+        );
+      }
+
+      for (const message of item.analysis?.diagnostics ?? []) {
+        console.log(`  ${message}`);
+      }
+    }
+  }
+
+  return 0;
+};
+
 /** Configuration-driven project operations, also reusable by a future exo dev/build command. */
-export const runProjectAssets = async (task: 'types' | 'pack', argv: readonly string[]): Promise<number> => {
+export const runProjectAssets = async (task: 'types' | 'pack' | 'analyze', argv: readonly string[]): Promise<number> => {
   const args = parseArgs(argv, OPTIONS);
 
-  if (args.positionals.length > 0 || (flag(args, 'check') && flag(args, 'watch')) || (task === 'pack' && flag(args, 'check'))) {
+  if (args.positionals.length > 0 || (flag(args, 'check') && (flag(args, 'watch') || task !== 'types'))) {
     throw new CliError(
       'Use --config for a project configuration. --check is only available for types and cannot be combined with --watch.',
     );
@@ -112,6 +140,14 @@ export const runProjectAssets = async (task: 'types' | 'pack', argv: readonly st
     const initial = await create();
 
     pipeline = initial.pipeline;
+
+    if (task === 'analyze') {
+      if (flag(args, 'watch')) {
+        throw new CliError('assets analyze does not support --watch or --check.');
+      }
+
+      return await analyze(pipeline, json);
+    }
 
     if (!flag(args, 'watch')) {
       const previous = text(args, 'previous', '');

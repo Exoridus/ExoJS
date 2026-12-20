@@ -1,4 +1,4 @@
-import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, posix, relative, resolve } from 'node:path';
 
 import {
@@ -9,7 +9,7 @@ import {
   type ResolvedAssetsConfig,
 } from './assetConfig.js';
 import { type AssetDescription, describeAsset, isAssetProblem } from './assetImports/analyzeAsset.js';
-import { assetPathForDeclaration } from './assetImports/assetImportModule.js';
+import { isDeclarationOutput } from './assetImports/assetImportModule.js';
 import type { AssetImportFormat } from './assetImports/contract.js';
 import { createFormatTable, type FormatTable } from './assetImports/formatTable.js';
 import { compareText } from './assetImports/schemaText.js';
@@ -131,7 +131,7 @@ const structuredDependencies = (key: string, value: unknown): string[] => {
     return [];
   }
 
-  if (key.endsWith('.gltf')) {
+  if (key.endsWith('.gltf') || key.endsWith('.glb')) {
     for (const field of ['buffers', 'images']) {
       for (const item of Array.isArray(data[field]) ? (data[field] as unknown[]) : []) {
         add(record(item)?.uri);
@@ -293,7 +293,7 @@ const collectCandidates = (
 
         if (
           generated.includes(file) ||
-          assetPathForDeclaration(file) !== undefined ||
+          isDeclarationOutput(file) ||
           isInsideAssetDirectory(config.output, file) ||
           (config.cache !== false && isInsideAssetDirectory(config.cache, file))
         ) {
@@ -353,6 +353,35 @@ const collectCandidates = (
 
 const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, config: ResolvedAssetsConfig): string[] => {
   const { key, file, sourceBytes } = candidate;
+
+  if (key.endsWith('.glb') && settings.processor === 'gltf') {
+    const fd = openSync(file, 'r');
+
+    try {
+      const header = Buffer.alloc(20);
+
+      if (readSync(fd, header) !== 20 || header.readUInt32LE(0) !== 0x46546c67 || header.readUInt32LE(16) !== 0x4e4f534a) {
+        throw new Error(`Invalid GLB header: ${key}`);
+      }
+
+      const size = header.readUInt32LE(12);
+
+      if (size > Math.min(config.maxSourceBytes, 32 * 1024 * 1024, sourceBytes - 20)) {
+        throw new Error(`Invalid or oversized GLB JSON chunk: ${key}`);
+      }
+
+      const bytes = Buffer.alloc(size);
+
+      if (readSync(fd, bytes) !== size) {
+        throw new Error(`Truncated GLB: ${key}`);
+      }
+
+      return structuredDependencies(key, JSON.parse(bytes.toString()) as unknown);
+    } finally {
+      closeSync(fd);
+    }
+  }
+
   const jsonMetadata =
     /\.(?:(?:spritesheet|aseprite|material3d|spatial|scene|prefab|material|animation|vfx|skeleton)\.json|gltf|tmj|tsj|tj|world|ldtk|ldtkl)$/.test(
       key,
@@ -362,7 +391,7 @@ const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, co
     return [];
   }
 
-  if (sourceBytes > Math.min(config.maxSourceBytes, 16 * 1024 * 1024)) {
+  if (sourceBytes > Math.min(config.maxSourceBytes, (settings.processor === 'gltf' ? 32 : 16) * 1024 * 1024)) {
     if (settings.dependencies === undefined) {
       throw new Error(
         `Asset "${key}" exceeds the 16 MiB dependency metadata limit. Supply explicit dependencies in its rule, or split the structured asset.`,
@@ -403,6 +432,10 @@ const describeCandidate = (
 
     const dependency = normalizeAssetKey(posix.normalize(posix.join(posix.dirname(key), reference)));
     const located = candidates.get(dependency);
+
+    if (settings.processor === 'gltf' && ruleFor(dependency, config.rules).processor === 'ktx2') {
+      throw new Error(`External glTF image ${dependency} must remain in its authored format. Exclude it from standalone KTX2 rules.`);
+    }
 
     if (located?.included !== true) {
       throw new Error(
@@ -499,7 +532,7 @@ const representation = (
     root,
     relativePath,
     sourceBytes,
-    type: settings.type ?? defaultEntry?.format.id ?? inferredType(key),
+    type: settings.type ?? defaultEntry?.format.id ?? (settings.processor === 'gltf' ? 'spatial-gltf' : inferredType(key)),
     format: settings.format ?? (posix.extname(key).slice(1).toLowerCase() || 'bin'),
     processor: settings.processor ?? 'copy',
     options: settings.options ?? {},

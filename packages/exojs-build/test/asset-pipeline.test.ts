@@ -524,3 +524,134 @@ const existsPath = (path: string): boolean => {
     return false;
   }
 };
+
+describe('semantic asset cooking', () => {
+  test.each(['data', 'msdf', 'sdf', 'alpha-mask'])('preserves %s values in the runtime RGBA8 profile', usage => {
+    const args = ktx2Arguments({ usage }, 2, 'original', 'result');
+    expect(args).toContain('R8G8B8A8_UNORM');
+    expect(args).toContain('none');
+    expect(args).not.toContain('--generate-mipmap');
+    expect(() => ktx2Arguments({ usage, codec: 'uastc' }, 2, 'a', 'b')).toThrow('preserves pixels');
+    expect(() => ktx2Arguments({ usage, zstd: 2 }, 2, 'a', 'b')).toThrow('UASTC');
+  });
+  test('keeps normal channels and prevents accidental alpha loss', () => {
+    expect(ktx2Arguments({ usage: 'normal', mipmaps: true }, 2, 'a', 'b')).toContain('--normalize');
+    expect(() => ktx2Arguments({ usage: 'normal', mipmaps: true }, 6, 'a', 'b')).toThrow('alpha');
+    expect(() => ktx2Arguments({ usage: 'transparent', mipmaps: true }, 6, 'a', 'b')).toThrow('alpha');
+    expect(() => ktx2Arguments({ usage: 'orm', colorSpace: 'srgb' }, 2, 'a', 'b')).toThrow('linear');
+  });
+  const modelFile = (name: string): Buffer => readFileSync(join(import.meta.dirname, '../../../examples/assets/models', name));
+  const config = { assets: { types: false, rules: [{ include: ['*.gltf', '*.glb'], processor: 'gltf', options: { meshopt: true } }] } };
+  test('validates, preserves graph and extras, compresses identical accessor bytes and reloads cached analysis', async () => {
+    const original = modelFile('wayfarer.glb');
+    write('assets/hero.glb', original);
+    const project = pipeline(config);
+    const cold = await project.cook();
+    const asset = cold.assets[0]!;
+    const output = readFileSync(asset.file);
+    const json = (data: Buffer): Record<string, unknown> =>
+      JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))) as Record<string, unknown>;
+    const before = json(original);
+    const after = json(output);
+
+    for (const key of ['nodes', 'scenes', 'skins', 'animations', 'meshes', 'materials', 'accessors']) {
+      expect(after[key]).toEqual(before[key]);
+    }
+
+    expect(after.extensionsRequired).toContain('EXT_meshopt_compression');
+    expect(output.length).toBeLessThan(original.length);
+    expect(asset.details.analysis?.cooked.triangles).toBe(8886);
+    expect((await project.cook()).assets[0]?.details).toMatchObject({ cacheHit: true, analysis: asset.details.analysis });
+    expect(readFileSync(join(work, 'assets/hero.glb')).equals(original)).toBe(true);
+    write('assets/reload.glb', output);
+    expect((await project.cook()).assets[1]?.contentHash).toBe(asset.contentHash);
+  });
+  test('rejects point topology and EXT streams with a KHR bitstream header', async () => {
+    const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { meshes: Array<{ primitives: Array<{ mode: number }> }> };
+    source.meshes[0]!.primitives[0]!.mode = 0;
+    write('assets/Triangle.gltf', source);
+    write('assets/Triangle.bin', modelFile('Triangle.bin'));
+    const project = pipeline(config);
+    await expect(project.cook()).rejects.toThrow('triangle');
+    write('assets/Triangle.gltf', modelFile('Triangle.gltf'));
+    write('assets/hero.glb', modelFile('wayfarer.glb'));
+    const hero = (await project.cook()).assets.find(asset => asset.key === 'hero.glb')!;
+    const glb = readFileSync(hero.file);
+    const end = 20 + glb.readUInt32LE(12);
+    const model = JSON.parse(glb.toString('utf8', 20, end)) as {
+      bufferViews: Array<{ extensions?: { EXT_meshopt_compression?: { mode: string; byteOffset: number } } }>;
+    };
+    const stream = model.bufferViews.map(view => view.extensions?.EXT_meshopt_compression).find(view => view?.mode === 'ATTRIBUTES')!;
+    glb[end + 8 + stream.byteOffset] = 0xa1;
+    write('assets/hero.glb', glb);
+    await expect(project.cook()).rejects.toThrow('bitstream');
+  });
+
+  test('checks existing Basis against all material slots and counts authored mips', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
+    const key = 'KHR_texture_basisu';
+    const model = {
+      ...source,
+      extensionsUsed: [key],
+      extensionsRequired: [key],
+      images: [{ uri: 'color.ktx2' }],
+      textures: [{ extensions: { [key]: { source: 0 } } }],
+    };
+    write('assets/box.gltf', model);
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    write('assets/color.ktx2', readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2')));
+    const project = pipeline(config);
+    const box = (await project.cook()).assets.find(asset => asset.key === 'box.gltf')!;
+    expect(box.details.analysis?.cooked.estimatedGpuBytes).toBeGreaterThan(840);
+    source.materials[0]!.normalTexture = { index: 0 };
+    write('assets/box.gltf', model);
+    await expect(project.cook()).rejects.toThrow('conflicting color');
+    delete source.materials[0]!.pbrMetallicRoughness;
+    write('assets/box.gltf', model);
+    await expect(project.cook()).rejects.toThrow('material role');
+  });
+
+  test('invalidates GLB and glTF recipes on a shared external edit and reports incompatible image roles', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
+    source.materials[0]!.occlusionTexture = { index: 0 };
+    write('assets/box.gltf', source);
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    write('assets/CesiumLogoFlat.png', modelFile('CesiumLogoFlat.png'));
+    const project = pipeline(config);
+    const first = (await project.cook()).assets.find(a => a.key === 'box.gltf')!;
+    expect(first.details.analysis?.diagnostics.join()).toContain('conflicting roles');
+    write('assets/copy.glb', readFileSync(first.file));
+    await project.cook();
+    write('assets/CesiumLogoFlat.png', readFileSync(join(import.meta.dirname, '../../../test/fixtures/color-external/source.png')));
+    expect((await project.cook()).cacheMisses).toBe(3);
+    await expect(pipeline({ assets: { ...config.assets, budgets: { triangles: 1 } } }).pack()).rejects.toThrow('triangles');
+  });
+  test('rejects invalid meshes and unsupported extensions before publication', async () => {
+    write('assets/bad.gltf', { asset: { version: '2.0' }, nodes: [{ mesh: 1 }] });
+    await expect(pipeline(config).cook()).rejects.toThrow('validation failed');
+    write('assets/bad.gltf', { asset: { version: '2.0' }, extensionsUsed: ['KHR_draco_mesh_compression'] });
+    await expect(pipeline(config).cook()).rejects.toThrow('KHR_draco_mesh_compression');
+  });
+});
+
+test('cancellation discards staged output and leaves the previous deployment intact', async () => {
+  write('assets/hero.bin', 'original');
+  const controller = new AbortController();
+  const created = pipeline({ assets: { types: false, rules: [{ include: 'hero.bin', processor: 'abort' }] } }, [
+    {
+      id: 'abort',
+      version: '1',
+      process(ctx) {
+        writeFileSync(ctx.output, 'partial');
+        controller.abort();
+
+        return { file: ctx.output, format: 'bin' };
+      },
+    },
+  ]);
+  const original = await pipeline({ assets: { types: false } }).pack();
+  const manifest = readFileSync(original.manifestPath);
+  await expect(created.pack({ signal: controller.signal })).rejects.toThrow();
+  expect(readFileSync(original.manifestPath)).toEqual(manifest);
+  expect(readdirSync(join(work, '.exo/cache/assets/blobs')).some(name => name.startsWith('.cook.'))).toBe(false);
+});

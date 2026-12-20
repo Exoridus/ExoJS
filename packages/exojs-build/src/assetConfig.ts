@@ -18,7 +18,7 @@ export interface AssetRootConfig {
 export interface AssetRuleConfig {
   readonly include: AssetPatterns;
   readonly exclude?: AssetPatterns;
-  /** `copy` (default), `json`, `ktx2`, or an explicitly supplied processor id. */
+  /** `copy` (default), `json`, `gltf`, `ktx2`, or an explicitly supplied processor id. */
   readonly processor?: string;
   readonly options?: Readonly<Record<string, unknown>>;
   readonly type?: string;
@@ -58,8 +58,30 @@ export interface AssetTypesConfig {
   readonly catalog?: string;
 }
 
+export interface AssetBudgets {
+  readonly cookedBytes?: number;
+  readonly estimatedGpuBytes?: number;
+  readonly triangles?: number;
+}
+
+const resolveBudgets = (value: AssetBudgets | undefined): AssetBudgets => {
+  if (value === undefined) {
+    return {};
+  }
+
+  const record = object(value, 'assets.budgets');
+  keys(record, ['cookedBytes', 'estimatedGpuBytes', 'triangles'], 'assets.budgets');
+
+  for (const [key, limit] of Object.entries(record)) {
+    integer(limit, 0, 0, Number.MAX_SAFE_INTEGER, `assets.budgets.${key}`);
+  }
+
+  return value;
+};
+
 /** A target changes representations while preserving logical identity. */
 export interface AssetTargetConfig {
+  readonly budgets?: AssetBudgets;
   /** Appended after common rules, so target rules take precedence. */
   readonly rules?: readonly AssetRuleConfig[];
   readonly output?: string;
@@ -68,6 +90,7 @@ export interface AssetTargetConfig {
 
 /** The canonical asset configuration shared by build tools and the CLI. */
 export interface AssetsConfig {
+  readonly budgets?: AssetBudgets;
   /** Shorthand for one root. Defaults to `./assets`. Mutually exclusive with roots. */
   readonly root?: string;
   readonly roots?: readonly AssetRootConfig[];
@@ -105,6 +128,7 @@ export interface ResolvedAssetRoot {
 }
 
 export interface ResolvedAssetsConfig {
+  readonly budgets: AssetBudgets;
   readonly projectRoot: string;
   readonly roots: readonly ResolvedAssetRoot[];
   readonly include: readonly string[];
@@ -359,7 +383,7 @@ const resolveTarget = (assets: AssetsConfig, target: string): AssetTargetConfig 
 
     for (const [name, settings] of Object.entries(assets.targets)) {
       normalizeAssetKey(name);
-      keys(object(settings, `assets.targets.${name}`), ['rules', 'output', 'pack'], `assets.targets.${name}`);
+      keys(object(settings, `assets.targets.${name}`), ['rules', 'output', 'pack', 'budgets'], `assets.targets.${name}`);
     }
   }
 
@@ -403,6 +427,7 @@ export const resolveAssetConfig = (config: ExoProjectConfig, projectRoot = proce
       'types',
       'cache',
       'targets',
+      'budgets',
       'concurrency',
       'maxSourceBytes',
     ],
@@ -416,6 +441,7 @@ export const resolveAssetConfig = (config: ExoProjectConfig, projectRoot = proce
 
   return {
     projectRoot: projectDirectory,
+    budgets: { ...resolveBudgets(assets.budgets), ...resolveBudgets(targetConfig?.budgets) },
     roots: resolveRoots(assets, projectDirectory),
     include: assetPatterns(assets.include, ['**/*']),
     exclude: assetPatterns(assets.exclude),

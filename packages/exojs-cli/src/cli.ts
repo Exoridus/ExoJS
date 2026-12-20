@@ -24,6 +24,7 @@ Commands:
   doctor [dir]           Check an installed project's environment
   assets init [dir]      Initialize asset configuration and generated definitions
   assets types          Generate/check/watch path types and typed import declarations
+  assets analyze        Cook and compare source, storage and estimated GPU usage
   assets pack           Discover, cook and incrementally package configured ExoPacks
   assets list|inspect   Inspect logical assets and their actual stored formats
   assets verify         Verify index authentication and all payloads
@@ -44,6 +45,7 @@ const COMMAND_USAGE = new Map<string, string>([
 ]);
 
 const SUBCOMMAND_USAGE = new Map<string, string>([
+  ['assets analyze', 'Usage: exo assets analyze [--config <file>] [--target <name>] [--formats <module>] [--json]'],
   ['assets pack', `${ASSETS_PROJECT_USAGE}\n\n${ASSETS_USAGE}`],
   ['assets types', `${ASSETS_PROJECT_TYPES_USAGE}\n\n${ASSETS_TYPES_USAGE}`],
   ['assets init', ASSETS_INIT_USAGE],
@@ -62,6 +64,10 @@ const runAssets = (argv: readonly string[]): number | Promise<number> => {
 
   if (subcommand === undefined) {
     throw new CliError('assets needs a subcommand', { hint: ASSETS_HINT });
+  }
+
+  if (subcommand === 'analyze') {
+    return runProjectAssets('analyze', argv.slice(1));
   }
 
   if (subcommand === 'pack') {

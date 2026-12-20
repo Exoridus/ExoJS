@@ -7,7 +7,7 @@ import { performance } from 'node:perf_hooks';
 
 import { type ExoProjectConfig, resolveAssetConfig, type ResolvedAssetsConfig } from './assetConfig.js';
 import { type AssetDiscovery, discoverAssets, type DiscoveredAsset, isInsideAssetDirectory, nativeAssetImports } from './assetDiscovery.js';
-import { assetPathForDeclaration } from './assetImports/assetImportModule.js';
+import { isDeclarationOutput } from './assetImports/assetImportModule.js';
 import type { AssetImportFormat } from './assetImports/contract.js';
 import {
   type AssetDefinitionsReport,
@@ -15,7 +15,14 @@ import {
   writeAssetFileIfChanged,
 } from './assetImports/projectAssetDefinitions.js';
 import { type AssetPackBuildOptions, type AssetPackBuildResult, type AssetPackInput, writeAssetPack } from './assetPack.js';
-import { type AssetProcessor, jsonAssetProcessor, Ktx2AssetProcessor, type ProcessedAsset } from './assetProcessors.js';
+import {
+  type AssetAnalysisReport,
+  type AssetProcessor,
+  jsonAssetProcessor,
+  Ktx2AssetProcessor,
+  type ProcessedAsset,
+} from './assetProcessors.js';
+import { GltfAssetProcessor } from './GltfAssetProcessor.js';
 
 /** Changing these contracts invalidates only cook-cache metadata, not content-addressed output blobs. */
 const PIPELINE_VERSION = 1;
@@ -30,7 +37,16 @@ export interface AssetPipelineOptions {
   readonly packOptions?: AssetPackBuildOptions;
 }
 
+export interface AssetCookDetails {
+  readonly key: string;
+  readonly sourceBytes: number;
+  readonly byteLength: number;
+  readonly cacheHit: boolean;
+  readonly durationMs: number;
+  readonly analysis?: AssetAnalysisReport;
+}
 export interface CookedAsset extends AssetPackInput {
+  readonly details: AssetCookDetails;
   readonly file: string;
   readonly group: string;
   readonly sourceHash: string;
@@ -68,6 +84,7 @@ export interface AssetDeploymentManifest {
 }
 
 export interface AssetPipelineBuildReport {
+  readonly details: readonly AssetCookDetails[];
   readonly manifest: AssetDeploymentManifest;
   readonly manifestPath: string;
   readonly packs: readonly AssetPackBuildResult[];
@@ -94,6 +111,7 @@ export interface AssetPipelineWatcher {
 }
 
 interface CookMetadata {
+  readonly analysis?: AssetAnalysisReport;
   readonly version: 1;
   readonly cacheKey: string;
   readonly contentHash: string;
@@ -211,7 +229,7 @@ export class AssetPipeline {
     ];
     this._packOptions = options.packOptions ?? {};
 
-    for (const processor of [jsonAssetProcessor, new Ktx2AssetProcessor(), ...(options.processors ?? [])]) {
+    for (const processor of [jsonAssetProcessor, new Ktx2AssetProcessor(), new GltfAssetProcessor(), ...(options.processors ?? [])]) {
       if (processor.id === '' || processor.id === 'copy' || processor.version === '') {
         throw new TypeError('A custom processor needs a non-empty id other than copy and an explicit version.');
       }
@@ -261,6 +279,7 @@ export class AssetPipeline {
     const assets = await mapBounded(discovery.assets, this.config.concurrency, async asset => {
       abort(signal);
 
+      const assetStarted = performance.now();
       const processor = asset.processor === 'copy' ? undefined : this._processors.get(asset.processor);
 
       if (asset.processor !== 'copy' && processor === undefined) {
@@ -281,7 +300,7 @@ export class AssetPipeline {
           dependencies: asset.dependencies.map(key => [key, sourceHashes.get(key) ?? null]),
           processor: processor?.id ?? 'copy',
           version: processor?.version ?? '1',
-          tool: (await processor?.identity?.()) ?? '',
+          tool: (await processor?.identity?.(asset.options, asset.format)) ?? '',
           format: asset.format,
           type: asset.type,
           options: asset.options,
@@ -298,6 +317,8 @@ export class AssetPipeline {
         metadata = undefined;
       }
 
+      const cacheHit = metadata !== undefined;
+
       if (metadata !== undefined) {
         cacheHits++;
       } else {
@@ -307,6 +328,14 @@ export class AssetPipeline {
       }
 
       return {
+        details: {
+          key: asset.key,
+          sourceBytes: asset.sourceBytes,
+          byteLength: metadata.byteLength,
+          cacheHit,
+          durationMs: performance.now() - assetStarted,
+          ...(metadata.analysis === undefined ? {} : { analysis: metadata.analysis }),
+        },
         key: asset.key,
         type: metadata.type,
         format: metadata.format,
@@ -323,13 +352,28 @@ export class AssetPipeline {
       } satisfies CookedAsset;
     });
 
+    const cookedBytes = assets.reduce((total, asset) => total + asset.byteLength, 0);
+    const totals = {
+      cookedBytes,
+      estimatedGpuBytes: assets.reduce((sum, a) => sum + (a.details.analysis?.cooked.estimatedGpuBytes ?? 0), 0),
+      triangles: assets.reduce((sum, a) => sum + (a.details.analysis?.cooked.triangles ?? 0), 0),
+    };
+
+    for (const key of ['cookedBytes', 'estimatedGpuBytes', 'triangles'] as const) {
+      const limit = this.config.budgets[key];
+
+      if (limit !== undefined && totals[key] > limit) {
+        throw new Error(`Asset budget exceeded for ${key}: ${totals[key]} > ${limit} (target ${this.config.target}).`);
+      }
+    }
+
     return {
       assets,
       discovery,
       cacheHits,
       cacheMisses,
       sourceBytes: discovery.assets.reduce((total, asset) => total + asset.sourceBytes, 0),
-      cookedBytes: assets.reduce((total, asset) => total + asset.byteLength, 0),
+      cookedBytes,
       durationMs: performance.now() - started,
     };
   }
@@ -427,6 +471,7 @@ export class AssetPipeline {
       manifestPath,
       packs,
       assets: cooked.assets.length,
+      details: cooked.assets.map(a => a.details),
       sourceBytes: cooked.sourceBytes,
       cookedBytes: cooked.cookedBytes,
       cacheHits: cooked.cacheHits,
@@ -505,7 +550,7 @@ export class AssetPipeline {
             const path = resolve(root.root, file);
 
             if (
-              assetPathForDeclaration(path) !== undefined ||
+              isDeclarationOutput(path) ||
               isInsideAssetDirectory(this.config.output, path) ||
               (this.config.cache !== false && isInsideAssetDirectory(this.config.cache, path)) ||
               (this.config.types !== false && (path === this.config.types.out || path === this.config.types.catalog))
@@ -713,6 +758,7 @@ export class AssetPipeline {
         cacheKey,
         contentHash,
         byteLength,
+        ...(output.analysis === undefined ? {} : { analysis: output.analysis }),
         format: output.format,
         type: output.type ?? asset.type,
         ...(output.options === undefined ? {} : { options: output.options }),

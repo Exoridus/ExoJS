@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { open, readFile } from 'node:fs/promises';
+import { open, readFile, rm, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 
 /** A cooker's source access is bounded and explicitly included in its cache identity. */
@@ -17,7 +17,26 @@ export interface AssetProcessorContext {
   readDependency(key: string): Promise<Uint8Array<ArrayBuffer>>;
 }
 
+export interface AssetStatistics {
+  readonly estimatedGpuBytes: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly levels?: number;
+  readonly vertices?: number;
+  readonly triangles?: number;
+  readonly meshes?: number;
+  readonly materials?: number;
+  readonly textures?: number;
+  readonly extensions?: readonly string[];
+}
+export interface AssetAnalysisReport {
+  readonly source: AssetStatistics;
+  readonly cooked: AssetStatistics;
+  readonly diagnostics: readonly string[];
+}
+
 export interface ProcessedAsset {
+  readonly analysis?: AssetAnalysisReport;
   readonly bytes?: Uint8Array | ArrayBuffer;
   readonly file?: string;
   readonly format: string;
@@ -31,7 +50,7 @@ export interface AssetProcessor {
   readonly id: string;
   readonly version: string;
   /** Include external tool versions/architecture here. No secret values may be returned. */
-  identity?(): string | Promise<string>;
+  identity?(options?: Readonly<Record<string, unknown>>, format?: string): string | Promise<string>;
   process(context: AssetProcessorContext): ProcessedAsset | Promise<ProcessedAsset>;
 }
 
@@ -70,27 +89,29 @@ export const jsonAssetProcessor: AssetProcessor = {
   },
 };
 
+export const ktxMagic = Buffer.from([171, 75, 84, 88, 32, 50, 48, 187, 13, 10, 26, 10]);
+
 export interface Ktx2ProcessorOptions {
   /** Installed Khronos KTX Software executable, default `ktx`. It is never invoked through a shell. */
   readonly executable?: string;
+  /** Optional ImageMagick 7 executable for non-PNG rasters. */
+  readonly magick?: string;
   /** Hard upper bound for one encoder invocation. Default 10 minutes. */
   readonly timeoutMs?: number;
 }
 
-/**
- * Optional PNG -> KTX2 cooking with Khronos KTX Software 4.4+.
- * Settings: usage=color|ui|pixel-art|normal, codec=none|uastc|etc1s,
- * colorSpace=srgb|linear, mipmaps, quality, scale and zstd.
- * Native normal maps retain their RGB layout; no implicit channel swizzle is used.
- */
+/** Offline LDR texture cooking. Non-PNG inputs additionally require ImageMagick 7. */
 export class Ktx2AssetProcessor implements AssetProcessor {
   public readonly id = 'ktx2';
-  public readonly version = '1';
+  public readonly version = '2';
+  private readonly _magick: string;
+  private _rasterIdentity?: Promise<string>;
   private readonly _executable: string;
   private readonly _timeoutMs: number;
   private _identity: Promise<string> | undefined;
 
   public constructor(options: Ktx2ProcessorOptions = {}) {
+    this._magick = options.magick ?? 'magick';
     this._executable = options.executable ?? 'ktx';
     this._timeoutMs = options.timeoutMs ?? 600_000;
 
@@ -99,10 +120,25 @@ export class Ktx2AssetProcessor implements AssetProcessor {
     }
   }
 
-  public identity(): Promise<string> {
+  public async identity(_options?: Readonly<Record<string, unknown>>, format = 'png'): Promise<string> {
     this._identity ??= this._identify();
+    const identity = await this._identity;
 
-    return this._identity;
+    if (format === 'png') {
+      return identity;
+    }
+
+    if (!['jpg', 'jpeg', 'webp', 'avif', 'jxl'].includes(format)) {
+      throw new Error('Expected PNG, JPEG, WebP, AVIF or JPEG XL.');
+    }
+
+    this._rasterIdentity ??= promisify(execFile)(this._magick, ['-version'], { timeout: 10000 })
+      .then(async ({ stdout }) => stdout + (await executableHash(this._magick)))
+      .catch((error: unknown) => {
+        throw new Error('Non-PNG cooking requires ImageMagick 7 with the corresponding decoder on PATH.', { cause: error });
+      });
+
+    return identity + (await this._rasterIdentity);
   }
 
   private async _identify(): Promise<string> {
@@ -118,17 +154,17 @@ export class Ktx2AssetProcessor implements AssetProcessor {
       version = `${stdout}${stderr}`.trim();
     } catch (error: unknown) {
       throw new Error(
-        'KTX Software is required by the ktx2 processor. Install Khronos KTX Software 4.4+ and put `ktx` on PATH, or supply an executable path.',
+        'KTX Software is required by the ktx2 processor. Install Khronos KTX Software 4.4.2+ and put `ktx` on PATH, or supply an executable path.',
         { cause: error },
       );
     }
 
-    const components = /\bv?(\d+)\.(\d+)\./.exec(version);
+    const components = /\bv?(\d+)\.(\d+)\.(\d+)/.exec(version);
     const major = Number(components?.[1] ?? 0);
     const minor = Number(components?.[2] ?? 0);
 
-    if (major < 4 || (major === 4 && minor < 4)) {
-      throw new Error(`Unsupported KTX tool version "${version}". This processor requires KTX Software 4.4+.`);
+    if (major < 4 || (major === 4 && (minor < 4 || (minor === 4 && Number(components?.[3]) < 2)))) {
+      throw new Error(`Unsupported KTX tool version "${version}". This processor requires KTX Software 4.4.2+.`);
     }
 
     // Native encoders document cross-platform differences; never reuse an incompatible cook.
@@ -136,12 +172,45 @@ export class Ktx2AssetProcessor implements AssetProcessor {
   }
 
   public async process(context: AssetProcessorContext): Promise<ProcessedAsset> {
-    await this.identity();
-
-    const colorType = await pngOutputColorType(context.file);
-    const args = ktx2Arguments(context.options, colorType, context.file, context.output);
+    await this.identity(context.options, context.format);
+    let sourceStats: AssetStatistics;
+    const raster = context.format !== 'png';
+    const original = `${context.output}.source`;
+    const input = raster ? `${context.output}.png` : context.file;
 
     try {
+      if (raster) {
+        const coder = context.format === 'jpg' ? 'jpeg' : context.format;
+        await writeFile(original, await context.read(), { flag: 'wx' });
+        await promisify(execFile)(
+          this._magick,
+          [
+            '-limit',
+            'width',
+            '16384',
+            '-limit',
+            'height',
+            '16384',
+            '-limit',
+            'disk',
+            '0',
+            `${coder}:${original}[0]`,
+            '-depth',
+            '8',
+            `PNG:${input}`,
+          ],
+          { timeout: this._timeoutMs, signal: context.signal },
+        );
+      }
+
+      const { colorType, width, height } = await pngOutputColorType(input);
+
+      if (raster && ['data', 'sdf', 'msdf', 'alpha-mask', 'pixel-art'].includes(String(context.options.usage))) {
+        throw new Error('Use an 8-bit PNG source for exact texels.');
+      }
+
+      sourceStats = textureStats(width, height, 1, false);
+      const args = ktx2Arguments(context.options, colorType, input, context.output);
       await promisify(execFile)(this._executable, args, {
         timeout: this._timeoutMs,
         maxBuffer: 256 * 1024,
@@ -151,23 +220,36 @@ export class Ktx2AssetProcessor implements AssetProcessor {
       const stderr = typeof error === 'object' && error !== null && 'stderr' in error ? error.stderr : undefined;
       const detail = typeof stderr === 'string' || Buffer.isBuffer(stderr) ? stderr.toString().trim().slice(0, 2048) : '';
 
+      if (!detail && error instanceof Error) {
+        throw error;
+      }
+
       throw new Error(`KTX cooking failed for "${context.key}".${detail === '' ? '' : ` ${detail}`}`, { cause: error });
+    } finally {
+      if (raster) {
+        await Promise.all([rm(original, { force: true }), rm(input, { force: true })]);
+      }
     }
 
     const output = await open(context.output, 'r');
-    const magic = new Uint8Array(12);
+    const magic = Buffer.alloc(80);
 
     try {
       const { bytesRead } = await output.read(magic, 0, magic.length, 0);
 
-      if (bytesRead !== 12 || !Buffer.from(magic).equals(Buffer.from([171, 75, 84, 88, 32, 50, 48, 187, 13, 10, 26, 10]))) {
+      if (bytesRead !== magic.length || !magic.subarray(0, 12).equals(ktxMagic)) {
         throw new Error(`KTX tool produced an invalid KTX2 header for "${context.key}".`);
       }
     } finally {
       await output.close();
     }
 
-    return { file: context.output, format: 'ktx2', type: 'texture' };
+    const width = magic.readUInt32LE(20);
+    const height = magic.readUInt32LE(24);
+    const levels = magic.readUInt32LE(40);
+    const cooked = textureStats(width, height, levels, magic.readUInt32LE(12) === 0);
+
+    return { file: context.output, format: 'ktx2', type: 'texture', analysis: { source: sourceStats, cooked, diagnostics: [] } };
   }
 }
 
@@ -183,7 +265,23 @@ const executableHash = async (executable: string): Promise<string> => {
     .digest('hex');
 };
 
-const pngOutputColorType = async (file: string): Promise<number> => {
+export const textureStats = (width: number, height: number, levels: number, compressed: boolean): AssetStatistics => {
+  let estimatedGpuBytes = 0;
+
+  if (levels < 1 || levels > 32 || width < 1 || height < 1) {
+    throw new Error('Invalid texture dimensions or mip count.');
+  }
+
+  for (let level = 0; level < levels; level++) {
+    const w = Math.max(1, Math.floor(width / 2 ** level));
+    const h = Math.max(1, Math.floor(height / 2 ** level));
+    estimatedGpuBytes += compressed ? Math.ceil(w / 4) * Math.ceil(h / 4) * 16 : w * h * 4;
+  }
+
+  return { width, height, levels, estimatedGpuBytes };
+};
+
+const pngOutputColorType = async (file: string): Promise<{ colorType: number; width: number; height: number }> => {
   const source = await open(file, 'r');
 
   try {
@@ -201,8 +299,12 @@ const pngOutputColorType = async (file: string): Promise<number> => {
       throw new Error('KTX cooking limits PNG sources to 64 million pixels. Use a specialized processor for larger textures.');
     }
 
+    if (header[24] === 16) {
+      throw new Error('Convert 16-bit PNG to an 8-bit runtime representation explicitly.');
+    }
+
     if (header[25] === 4 || header[25] === 6) {
-      return 6;
+      return { colorType: 6, width, height };
     }
 
     // tRNS can add transparency to grayscale, RGB and palette images. Inspect
@@ -220,11 +322,11 @@ const pngOutputColorType = async (file: string): Promise<number> => {
       const type = metadata.toString('ascii', 4, 8);
 
       if (type === 'tRNS') {
-        return 6;
+        return { colorType: 6, width, height };
       }
 
       if (type === 'IDAT') {
-        return 2;
+        return { colorType: 2, width, height };
       }
 
       offset += 12 + metadata.readUInt32BE(0);
@@ -246,8 +348,26 @@ const enumOption = <T extends string>(options: Readonly<Record<string, unknown>>
   return value as T;
 };
 
+const usages = [
+  'color',
+  'base-color',
+  'emissive',
+  'transparent',
+  'ui',
+  'pixel-art',
+  'normal',
+  'metallic',
+  'roughness',
+  'occlusion',
+  'orm',
+  'alpha-mask',
+  'data',
+  'sdf',
+  'msdf',
+] as const;
 interface KtxSettings {
-  readonly usage: 'color' | 'ui' | 'pixel-art' | 'normal';
+  readonly usage: (typeof usages)[number];
+  readonly data: boolean;
   readonly codec: 'none' | 'uastc' | 'etc1s';
   readonly colorSpace: 'srgb' | 'linear';
   readonly mipmaps: boolean;
@@ -262,24 +382,43 @@ const ktxSettings = (options: Readonly<Record<string, unknown>>): KtxSettings =>
     }
   }
 
-  const usage = enumOption(options, 'usage', ['color', 'ui', 'pixel-art', 'normal'], 'color');
-  const codec = enumOption(options, 'codec', ['none', 'uastc', 'etc1s'], usage === 'ui' || usage === 'pixel-art' ? 'none' : 'uastc');
-  const colorSpace = enumOption(options, 'colorSpace', ['srgb', 'linear'], usage === 'normal' ? 'linear' : 'srgb');
-  const mipmaps = options.mipmaps ?? usage === 'color';
+  const usage = enumOption(options, 'usage', usages, 'color');
+  const data = !['color', 'base-color', 'emissive', 'transparent', 'ui', 'pixel-art'].includes(usage);
+  const exact = ['pixel-art', 'data', 'sdf', 'msdf', 'alpha-mask'].includes(usage);
+  const codec = enumOption(
+    options,
+    'codec',
+    ['none', 'uastc', 'etc1s'],
+    exact || usage === 'ui' || usage === 'transparent' ? 'none' : 'uastc',
+  );
+  const colorSpace = enumOption(options, 'colorSpace', ['srgb', 'linear'], data ? 'linear' : 'srgb');
+  const mipmaps = options.mipmaps ?? (!exact && !['normal', 'ui', 'transparent'].includes(usage));
 
   if (typeof mipmaps !== 'boolean') {
     throw new TypeError('ktx2 mipmaps must be a boolean.');
   }
 
-  if (usage === 'normal' && (colorSpace !== 'linear' || codec === 'etc1s')) {
-    throw new TypeError('Normal maps require linear color and uncompressed or UASTC output.');
+  validateSettings({ usage, data, codec, colorSpace, mipmaps }, exact, options.scale !== undefined);
+
+  return { usage, data, codec, colorSpace, mipmaps };
+};
+
+const validateSettings = ({ usage, data, codec, colorSpace, mipmaps }: KtxSettings, exact: boolean, resize: boolean): void => {
+  if ((usage === 'base-color' || usage === 'emissive') && colorSpace !== 'srgb') {
+    throw new TypeError('Base color and emissive use sRGB transfer.');
   }
 
-  if (usage === 'pixel-art' && (codec !== 'none' || mipmaps || options.scale !== undefined)) {
-    throw new TypeError('The pixel-art preset preserves pixels: use uncompressed output, no mipmaps, and no scale.');
+  if (data && (colorSpace !== 'linear' || codec === 'etc1s')) {
+    throw new TypeError('Data maps require linear color and uncompressed or UASTC output.');
   }
 
-  return { usage, codec, colorSpace, mipmaps };
+  if (exact && (codec !== 'none' || mipmaps || resize)) {
+    throw new TypeError('This preset preserves pixels: use uncompressed output, no mipmaps, and no scale.');
+  }
+
+  if (usage === 'transparent' && (mipmaps || resize)) {
+    throw new TypeError('Transparent edges require authored alpha-aware filtering.');
+  }
 };
 
 const ktxEncoding = (settings: KtxSettings, options: Readonly<Record<string, unknown>>): string[] => {
@@ -316,13 +455,13 @@ const ktxExtra = (settings: KtxSettings, options: Readonly<Record<string, unknow
 
   if (options.zstd !== undefined) {
     if (
-      settings.codec === 'etc1s' ||
+      settings.codec !== 'uastc' ||
       typeof options.zstd !== 'number' ||
       !Number.isInteger(options.zstd) ||
       options.zstd < 1 ||
       options.zstd > 22
     ) {
-      throw new TypeError('ktx2 zstd must be 1..22 and cannot be combined with ETC1S.');
+      throw new TypeError('ktx2 zstd must be 1..22 and requires UASTC.');
     }
 
     args.push('--zstd', String(options.zstd));
@@ -344,19 +483,30 @@ export const ktx2Arguments = (
     throw new TypeError('Unsupported PNG color type.');
   }
 
-  const channels = pngColorType === 0 || pngColorType === 2 ? 'R8G8B8' : 'R8G8B8A8';
+  const assign = ['base-color', 'emissive', 'pixel-art'].includes(settings.usage);
+  const channels = settings.codec !== 'none' && (pngColorType === 0 || pngColorType === 2) ? 'R8G8B8' : 'R8G8B8A8';
   const args = [
     'create',
     '--format',
     `${channels}_${settings.colorSpace === 'srgb' ? 'SRGB' : 'UNORM'}`,
-    settings.usage === 'normal' ? '--assign-tf' : '--convert-tf',
+    settings.data || assign ? '--assign-tf' : '--convert-tf',
     settings.colorSpace,
     '--threads',
     '1',
   ];
 
-  if (settings.usage === 'normal') {
+  if (settings.data) {
     args.push('--assign-primaries', 'none');
+  } else {
+    args.push(assign ? '--assign-primaries' : '--convert-primaries', 'bt709');
+  }
+
+  if (settings.usage === 'normal' && (settings.mipmaps || options.scale !== undefined)) {
+    if (pngColorType === 4 || pngColorType === 6) {
+      throw new TypeError('Normal filtering requires RGB input because --normalize overwrites alpha.');
+    }
+
+    args.push('--normalize');
   }
 
   if (settings.mipmaps) {

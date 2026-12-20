@@ -96,7 +96,9 @@
     "test": "vitest run --root ../.. --project=exojs-build"
   },
   "dependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "1.1.1"
   },
   "devDependencies": {
     "rollup": "^4.63.4",

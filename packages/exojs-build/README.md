@@ -34,7 +34,7 @@ exo assets pack
 
 Every asset under the root is included by default, including dynamically addressed assets. Multiple roots can have explicit logical prefixes; ordered glob rules select processors and options, and groups assign each asset to one pack. `AssetPipeline` exposes `discover()`, `generateTypes()`, `cook()`, `pack()` and `watch()` for build scripts and future tooling. `pack()` publishes complete content-addressed pack files before atomically replacing `assets.manifest.json`.
 
-The default cook preserves source bytes. The JSON processor compacts existing JSON, and the optional `Ktx2AssetProcessor` invokes installed Khronos KTX Software for explicit PNG-to-KTX2 recipes. Cooking preserves the logical key and resource type: `textures/player.png` can contain KTX2 while the Loader still returns a texture. Processor caches incorporate source and dependency hashes, settings, processor/tool identity and relevant format versions.
+The default cook preserves source bytes. The JSON processor compacts existing JSON, and the optional `Ktx2AssetProcessor` invokes installed Khronos KTX Software for explicit semantic KTX2 recipes. ImageMagick 7 adds optional JPEG, WebP, AVIF and JPEG XL source conversion. The `gltf` processor validates and repacks models with optional meshopt and embedded texture conversion. Compare cache timings and GPU estimates with `exo assets analyze --json`. Cooking preserves the logical key and resource type: `textures/player.png` can contain KTX2 while the Loader still returns a texture. Processor caches incorporate source and dependency hashes, settings, processor/tool identity and relevant format versions.
 
 Use the same asset configuration with Vite for ordinary relative descriptor imports and logical source routing:
 
