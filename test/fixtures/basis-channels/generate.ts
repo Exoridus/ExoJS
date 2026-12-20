@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync, unlinkSync, rmdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ const fixtures = [
   ['rgb-data', 'R8G8B8_UNORM', 'linear', [126, 181, 235], [191, 142, 223]],
   ['rgb-color', 'R8G8B8_SRGB', 'srgb', [125, 69, 219], [47, 158, 103]],
   ['rgba', 'R8G8B8A8_SRGB', 'srgb', [100, 195, 68, 124], [201, 74, 182, 203]],
-];
+] as const;
 const temp = mkdtempSync(join(tmpdir(), 'exojs-ktx-channels-'));
 const raw = join(temp, 'pixels.raw');
 
@@ -54,9 +54,11 @@ try {
         // their ordinary positions. Tag their logical occupation without changing compressed bytes.
         const container = readFileSync(output);
         const channelType = container.readUInt32LE(48) + 31;
+
         if (container[channelType] !== 0) {
           throw new Error('Expected the encoder to tag its R8G8 input as UASTC_RGB.');
         }
+
         container[channelType] = 6;
         writeFileSync(output, container);
       }
