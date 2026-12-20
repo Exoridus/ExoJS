@@ -313,6 +313,7 @@ describe('AssetType factory boundary', () => {
       'signal',
       'source',
       'sourceKey',
+      'supportsBasisKtx2',
       'textureFormats',
     ]);
 
