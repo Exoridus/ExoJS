@@ -57,7 +57,18 @@ Native LitMaterial3D, UnlitMaterial3D and PbrMaterial3D can participate in opaqu
 
 Direct diffuse and emission provide GI source radiance. Capture excludes hemisphere ambient, environment radiance and previously gathered indirect light to avoid feedback. Unlit geometry can emit explicitly without contributing a diffuse receiver.
 
-The VFX session owns spatial particle simulation and geometry, ribbons, trails, transparent effects and spatial fields. Lighting consumes visible native material emission. A planar `FluidField` displayed through a cutout `Sprite3D` already follows that contract and can illuminate captured nearby surfaces. This is neither a 3D fluid simulation nor a volumetric density input. Transparent smoke, hidden fire, offscreen particles and particle populations do not acquire an implicit per-particle light. A future aggregated emission provider needs bounded spatial support and matching visibility; it must share the spatial/VFX owners rather than allocate a competing light/particle runtime.
+The VFX session owns spatial particle simulation and geometry, ribbons, trails, transparent effects and spatial fields. Lighting consumes visible native material emission. A planar `FluidField` displayed through a cutout `Sprite3D` already follows that contract and can illuminate captured nearby surfaces. This is neither a 3D fluid simulation nor a volumetric density input. Transparent smoke, hidden fire, offscreen particles and particle populations do not acquire an implicit per-particle light.
+
+### Emission ownership
+
+Emission crosses system boundaries through resources the owners already publish, never through a shared light or particle runtime:
+
+- **VFX** owns emitters, particles, trails and their parameters. It turns a population into emission by depositing it into a camera-independent `GpuField` (`ParticleFieldContribution`, or a device particle layer's field output). A `light` effect layer owns an analytic `PointLight` or `SpotLight` for one effect.
+- **Spatial** owns placement, visibility and scene integration: which drawables render, which opaque runs the capture repeats and which lights the view publishes.
+- **Lighting** owns emission evaluation and transport. In 2D it borrows the field through `FieldEmission`: Lightmap gathers it within a radius, Radiance integrates it along every cascade walk so occluders block it and media attenuate it. `channel: 'rgb'` carries per-particle color without additional fields. In 3D it reads material emission from the opaque capture.
+- **The renderer** owns pass execution, GPU resources and composition. The field deposit, the lighting passes and the final composition are ordinary passes of the existing frame; no pass reads pixels back.
+
+The boundary resource is the field: VFX writes it, Lighting reads it, and its `prepare` and publication order are the only coupling. The deposit trails the particle simulation by one frame when the field is consumed in the same frame it is written; that is the existing field contract. Aggregated particle emission for spatial views is not implemented: a screen-space capture cannot place emission that has no opaque depth, so it needs a world-space emission field with matching visibility before particles can light spatial surfaces.
 
 The advanced spatial session owns shared shadow caches, acceleration, light assignment and instance storage. This change borrows the existing shadow map and opaque runs. A future tiled/clustered implementation should publish its direct-light result to the same radiance contract. No duplicate visibility tree, shadow cache or many-light manager is added.
 
