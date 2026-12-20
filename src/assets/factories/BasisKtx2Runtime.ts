@@ -254,8 +254,10 @@ export class BasisKtx2Runtime {
     let policyDenied = false;
     const denied = (): void => stop(new BasisWorkerUnavailable('Basis module worker execution was denied by Content Security Policy.'));
 
-    const policyViolation = (event: SecurityPolicyViolationEvent): void => {
-      if (!event.isTrusted || event.disposition !== 'enforce' || event.effectiveDirective !== 'worker-src' || event.blockedURI !== url) {
+    const policyViolation: EventListener = event => {
+      const { isTrusted, disposition, effectiveDirective, blockedURI: blockedUrl } = event as SecurityPolicyViolationEvent;
+
+      if (!isTrusted || disposition !== 'enforce' || effectiveDirective !== 'worker-src' || blockedUrl !== url) {
         return;
       }
 
