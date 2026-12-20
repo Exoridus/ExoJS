@@ -128,6 +128,8 @@ class FrameJoint extends Joint {
     }
 
     const next = drive === null ? undefined : copyDrive(drive);
+    this.a.wake();
+    this.b.wake();
 
     if (!axis.drive || !next) {
       this.reset();
@@ -135,8 +137,6 @@ class FrameJoint extends Joint {
 
     axis.drive = next;
     this.driven = this._axes.some(item => item.drive !== undefined);
-    this.a.wake();
-    this.b.wake();
   }
 
   public override reset(discontinuous = false): void {

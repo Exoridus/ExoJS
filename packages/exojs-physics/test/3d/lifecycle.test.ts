@@ -5,6 +5,19 @@ import { describe, expect, it } from 'vitest';
 import { box, capsule, floor, sphere, step, turnZ, v } from './fixtures';
 
 describe('3D world and body ownership', () => {
+  it('releases impact scratch references before a swept body changes worlds', () => {
+    const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
+    const options = { shape: sphere(0.1), restitution: 1 };
+    const a = world.add(new PhysicsBody3D(options));
+    world.add(new PhysicsBody3D({ ...options, position: v(-2), linearVelocity: v(240) }));
+    world.step(1 / 60);
+    expect(a.linearVelocity.x).toBeGreaterThan(0);
+    world.remove(a);
+    expect(world).toMatchObject({
+      _hybridCcd: { _pool: [], _islandBodies: [], _islandSeen: new Set(), _best: { a: null, b: null, x: null, y: null } },
+    });
+  });
+
   it('does not retarget stale references across pool reuse or worlds', () => {
     const world = new PhysicsWorld3D();
     const other = new PhysicsWorld3D({ gravity: v() });

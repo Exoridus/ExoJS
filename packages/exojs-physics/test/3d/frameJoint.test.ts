@@ -20,6 +20,26 @@ const setup = () => {
   return { a, b, w };
 };
 
+it('leaves the drive unchanged when a contact modifier cannot edit a joint', () => {
+  let visited = false;
+  const w = new PhysicsWorld3D({
+    gravity: v(),
+    substeps: 1,
+    contactModifier() {
+      visited = true;
+      expect(() => joint.setAxisDrive('x', { position: 1, stiffness: 100, damping: 1, maxForce: 100 })).toThrow(/visiting contacts/);
+    },
+  });
+  const a = w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.1), mask: 0 }));
+  const b = w.add(new PhysicsBody3D({ shape: sphere(0.1), mask: 0 }));
+  const joint = w.addJoint(new GenericJoint3D({ a, b, axes: {} }));
+  w.add(new PhysicsBody3D({ type: 'static', shape: sphere(0.1), position: v(5) }));
+  w.add(new PhysicsBody3D({ shape: sphere(0.1), position: v(5.199) }));
+  w.step(1 / 60);
+  expect(visited).toBe(true);
+  expect(b.linearVelocity.x).toBe(0);
+});
+
 it('uses rotated local axes and decouples slack, locked and driven coordinates', () => {
   const { a, b, w } = setup();
   const j = w.addJoint(

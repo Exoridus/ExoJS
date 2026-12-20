@@ -4,6 +4,60 @@ import { expect, it } from 'vitest';
 const v = (x = 0, y = 0) => ({ x, y });
 const body = (x = 0, y = 0) => new PhysicsBody({ position: v(x, y), colliders: [{ shape: new BoxShape(1, 1) }] });
 
+it.each(['gear', 'slider', 'slack'])('keeps unsupported motion under low gravity awake for a %s joint', kind => {
+  const w = new PhysicsWorld({ gravity: v(0, 10) });
+  const bodyA = w.add(new PhysicsBody({ type: 'static' }));
+  const bodyB = w.add(body());
+
+  if (kind === 'gear') {
+    w.addJoint(new GearJoint({ bodyA, bodyB, ratio: 1 }));
+  } else if (kind === 'slider') {
+    w.addJoint(new GenericJoint({ bodyA, bodyB, axes: { x: 'locked' } }));
+  } else {
+    w.addJoint(new PulleyJoint({ bodyA, bodyB, guideA: v(10), guideB: v(0, -10), length: 100 }));
+  }
+
+  for (let i = 0; i < 240; i++) {
+    w.step(1 / 120);
+  }
+
+  expect(bodyB.linearVelocityY).toBeCloseTo(20, 7);
+});
+
+it('wakes a joint island when its kinematic boundary starts moving', () => {
+  const w = new PhysicsWorld({ gravity: v(0, 10) });
+  const a = w.add(new PhysicsBody({ type: 'kinematic' }));
+  const b = w.add(body());
+  w.addJoint(new GenericJoint({ bodyA: a, bodyB: b, axes: { x: 'locked', y: 'locked' } }));
+
+  for (let i = 0; i < 100; i++) {
+    w.step(1 / 120);
+  }
+
+  expect(b.isSleeping).toBe(true);
+  a.linearVelocityX = 2;
+
+  for (let i = 0; i < 120; i++) {
+    w.step(1 / 120);
+  }
+
+  expect(b.x).toBeCloseTo(2, 6);
+});
+
+it('keeps a slow velocity drive running below the sleep threshold', () => {
+  const w = new PhysicsWorld({ gravity: v() });
+  const bodyA = w.add(new PhysicsBody({ type: 'static' }));
+  const bodyB = w.add(body());
+  const drive = { position: 0, velocity: 4, stiffness: 0, damping: 100, maxForce: 100 };
+  w.addJoint(new GenericJoint({ bodyA, bodyB, axes: { x: { drive } } }));
+
+  for (let i = 0; i < 240; i++) {
+    w.step(1 / 120);
+  }
+
+  expect(bodyB.linearVelocityX).toBeCloseTo(4, 7);
+});
+
 it.each([1, 4])('transmits a signed rotation ratio without holding either origin, %i substeps', subStepCount => {
   const w = new PhysicsWorld({ gravity: v(), subStepCount });
   const a = w.add(body());

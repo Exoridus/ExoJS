@@ -81,6 +81,14 @@ class Axis {
   private _motor = 0;
   private _drive: JointDrive | undefined;
 
+  public get driven(): boolean {
+    return this._drive !== undefined && (this._drive.stiffness > 0 || this._drive.velocity !== 0);
+  }
+
+  public supports(pull: number): boolean {
+    return this._min === this._max || Math.abs(pull) < 1e-12 || (pull > 0 ? this.position >= this._max : this.position <= this._min);
+  }
+
   public constructor(config: AxisConstraint) {
     if (config === 'locked') {
       this._min = this._max = 0;
@@ -276,6 +284,21 @@ export class GenericJoint extends AxisJoint {
     this._frameB = finite(options.frameB ?? this.bodyA.angle + this._frameA - this.bodyB.angle);
     this.rows[2]!.aw = -1;
     this.rows[2]!.bw = 1;
+    this._driven = this.rows.some(row => row.driven);
+  }
+
+  public override _supportsGravity(body: PhysicsBody, gx: number, gy: number): boolean {
+    const scale = body === this.bodyA ? -body.gravityScale : body.gravityScale;
+
+    for (let i = 0; i < 2; i++) {
+      const axis = this.rows[i]!;
+
+      if (!axis.supports(scale * (gx * axis.bx + gy * axis.by))) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   /** Copy a new target or pass null to release the selected axis. */
@@ -288,6 +311,7 @@ export class GenericJoint extends AxisJoint {
     }
 
     row.setDrive(drive);
+    this._driven = this.rows.some(item => item.driven);
     this.bodyA.wake();
     this.bodyB.wake();
   }
@@ -330,6 +354,10 @@ export interface GearJointOptions extends Endpoints {
 export class GearJoint extends AxisJoint {
   private readonly _phase;
 
+  public override _supportsGravity(): boolean {
+    return false;
+  }
+
   public constructor(options: GearJointOptions) {
     const ratio = finite(options.ratio);
 
@@ -363,6 +391,13 @@ export interface PulleyJointOptions extends Anchors {
 
 /** A tension-only cable between two body anchors over two fixed world guides. */
 export class PulleyJoint extends AxisJoint {
+  public override _supportsGravity(body: PhysicsBody, gx: number, gy: number): boolean {
+    const axis = this.rows[0]!;
+    const pull = body === this.bodyA ? gx * axis.ax + gy * axis.ay : gx * axis.bx + gy * axis.by;
+
+    return pull * body.gravityScale > 0 && axis.supports(pull * body.gravityScale);
+  }
+
   private readonly _a;
   private readonly _b;
   private readonly _ax;

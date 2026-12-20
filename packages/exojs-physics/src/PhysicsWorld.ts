@@ -12,7 +12,7 @@ import { SceneWorldMembership } from './binding/SceneWorldMembership';
 import { authoredCollider, type Collider } from './Collider';
 import type { SweepHit } from './collision/sweep';
 import { canSweep, sweepProxies } from './collision/sweep';
-import { bodyPairKey, type ContactRecord } from './ContactGraph';
+import { bodyPairKey, type ContactRecord, surfaceSpeed } from './ContactGraph';
 import type { ContactModifier } from './ContactModifier';
 import type { ContactSolvedEvent } from './ContactSolvedEvent';
 import { destroyWorldBodies } from './destroyWorldBodies';
@@ -1326,13 +1326,7 @@ export class PhysicsWorld implements BodyOwner {
     const parent = this._islandParent;
     const minSleep = this._islandMinSleep;
     const timeToSleep = this.timeToSleep;
-    // Whether every dynamic body is already asleep. A sleeping body's timer is
-    // frozen at or above `timeToSleep` - the only thing that lowers it is
-    // `_unionContactIslands`, which wakes it in the same pass - and
-    // `timeToSleep` cannot be raised under it. So no island can hold a member
-    // below the threshold, every sleep decision below would come out as it
-    // already stands, and the pass has nothing left to do. Tracked while the
-    // loop below runs anyway.
+    // A settled world still needs to check moving boundaries and drives.
     let settled = true;
 
     // Assign dense indices, reset the union-find, and accumulate sleep timers for
@@ -1354,20 +1348,20 @@ export class PhysicsWorld implements BodyOwner {
     parent.length = count;
     minSleep.length = count;
 
-    // A contact that zeroes a sleep timer is the one way a fully settled world
-    // still has a wake decision to make, so it cancels the shortcut.
-    if (!this._unionContactIslands(dt) && settled) {
-      return;
-    }
+    settled = !this._unionContactIslands(dt) && settled;
 
     // Joints couple their two bodies into the same island (sleep/wake together).
     for (const joint of this._joints) {
-      const bodyA = joint.bodyA;
-      const bodyB = joint.bodyB;
+      const { bodyA, bodyB } = joint;
 
-      if (joint.enabled) {
-        this._connectIsland(bodyA, bodyB);
+      if (joint.enabled && (this._connectIsland(bodyA, bodyB, joint) || joint._driven)) {
+        bodyA._sleepTime = bodyB._sleepTime = 0;
+        settled = false;
       }
+    }
+
+    if (settled) {
+      return;
     }
 
     const gravity = this.gravity.x !== 0 || this.gravity.y !== 0;
@@ -1431,20 +1425,12 @@ export class PhysicsWorld implements BodyOwner {
       const dynamicA = bodyA.type === 'dynamic';
       const dynamicB = bodyB.type === 'dynamic';
 
-      this._connectIsland(bodyA, bodyB);
-
-      if (dynamicA && !dynamicB && isMovingBoundary(bodyB)) {
-        bodyA._sleepTime = 0;
-        reset = true;
-      } else if (dynamicB && !dynamicA && isMovingBoundary(bodyA)) {
-        bodyB._sleepTime = 0;
-        reset = true;
-      }
+      const moving = this._connectIsland(bodyA, bodyB) || (contact.staticFriction > 0 && surfaceSpeed(contact) !== 0);
 
       // Unresolved overlap only matters where there is a dynamic body to hold
       // awake; a static↔static pair reaches the contact set but has no sleep
       // decision to gate.
-      if ((dynamicA || dynamicB) && isUnresolved(contact, dt)) {
+      if ((dynamicA || dynamicB) && (moving || isUnresolved(contact, dt))) {
         if (dynamicA) {
           bodyA._sleepTime = 0;
         }
@@ -1460,16 +1446,20 @@ export class PhysicsWorld implements BodyOwner {
     return reset;
   }
 
-  /** Union-find union by lower index (deterministic roots). */
-  private _connectIsland(a: PhysicsBody, b: PhysicsBody): void {
+  /** Union by lower index and report motion at a prescribed boundary. */
+  private _connectIsland(a: PhysicsBody, b: PhysicsBody, joint?: Joint): boolean {
     if (a.type !== 'dynamic' || b.type !== 'dynamic') {
       const dynamic = a.type === 'dynamic' ? a : b;
 
-      if (dynamic.type === 'dynamic') {
+      if (dynamic.type !== 'dynamic') {
+        return false;
+      }
+
+      if (joint?._supportsGravity?.(dynamic, this.gravity.x, this.gravity.y) !== false) {
         this._islandSupported[this._find(dynamic._islandIndex)] = true;
       }
 
-      return;
+      return isMovingBoundary(dynamic === a ? b : a);
     }
 
     const rootA = this._find(a._islandIndex);
@@ -1481,6 +1471,8 @@ export class PhysicsWorld implements BodyOwner {
     if (this._islandSupported[child] === true) {
       this._islandSupported[parent] = true;
     }
+
+    return false;
   }
 
   /** Union-find find with path halving. */

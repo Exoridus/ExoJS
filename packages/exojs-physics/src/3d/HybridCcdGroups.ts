@@ -18,7 +18,7 @@ export const pairKey = (a: number, b: number): number | string => (a < ID_STRIDE
 export const triPairKey = (x: number, y: number, tri: number): number | string => {
   const t = tri + 1;
 
-  return x < TRI_ID_LIMIT && y < TRI_ID_LIMIT && t >= 0 && t < TRI_INDEX_LIMIT
+  return x >= 0 && x < TRI_ID_LIMIT && y >= 0 && y < TRI_ID_LIMIT && t >= 0 && t < TRI_INDEX_LIMIT
     ? (x * TRI_ID_LIMIT + y) * TRI_INDEX_LIMIT + t
     : `${x}:${y}:${tri}`;
 };

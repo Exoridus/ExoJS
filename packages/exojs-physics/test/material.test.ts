@@ -28,6 +28,14 @@ it.each([false, true])('combines explicit rules symmetrically in either order (%
   expect(values.slice(0, 2)).toEqual([0.8, 0.3]);
 });
 
+it('keeps a slow conveyor moving below the sleep threshold', () => {
+  const w = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });
+  floor(w).setMaterial({ surfaceVelocity: { x: 2, y: 0 } });
+  const b = box(w);
+  advance(w, 120);
+  expect(b.linearVelocityX).toBeCloseTo(2, 5);
+});
+
 it('wakes a resting load after a belt edit and ignores surface motion along the normal', () => {
   const w = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });
   const belt = floor(w),

@@ -11,6 +11,7 @@ import {
 } from '../../src/3d';
 import type { Body } from '../../src/3d/Body';
 import type { HybridCcd, HybridCcdDiagnostics } from '../../src/3d/HybridCcd';
+import { triPairKey } from '../../src/3d/HybridCcdGroups';
 
 const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
@@ -20,6 +21,28 @@ const getDiagnostics = (world: PhysicsWorld3D): HybridCcdDiagnostics | undefined
   (world as unknown as { _hybridCcd?: HybridCcd })._hybridCcd?.diagnostics;
 
 describe('automatic hybrid CCD and fractional TOI (Stage IV-A)', () => {
+  it('distinguishes signed child identities and adjacent triangles', () => {
+    expect(triPairKey(1, 131071, -1)).not.toBe(triPairKey(2, -1, -1));
+    expect(triPairKey(-131073, -1, -1)).not.toBe(triPairKey(-131073, -1, 0));
+  });
+
+  it('does not spend the solid impact budget crossing sensors', () => {
+    const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
+    const shape = { type: 'sphere', radius: 0.01 } as const;
+    const bullet = world.add(new PhysicsBody3D({ shape, linearVelocity: v(240), restitution: 1 }));
+    const other = world.add(new PhysicsBody3D({ shape, position: v(0, 20), linearVelocity: v(60) }));
+
+    for (let i = 1; i <= 16; i++) {
+      world.add(new PhysicsBody3D({ type: 'static', shape, sensor: true, position: v(i / 10) }));
+    }
+
+    world.add(new PhysicsBody3D({ type: 'static', shape, position: v(3), restitution: 1 }));
+    world.step(1 / 60);
+    expect(other.position.x).toBeCloseTo(1, 8);
+    expect(bullet.linearVelocity.x).toBeCloseTo(-240, 6);
+    expect(getDiagnostics(world)?.heldStalls).toBe(0);
+  });
+
   it('1. stops fast convex translation against a thin wall without manual ccd opt-in', () => {
     const world = new PhysicsWorld3D({ gravity: v(), substeps: 4 });
     world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v(0.002, 5, 5) }, position: v(0, 0, 0) }));

@@ -201,6 +201,10 @@ export class Pair {
     }
   }
 
+  public get driven(): boolean {
+    return this._static > 0 && (this._beltT !== 0 || this._beltU !== 0);
+  }
+
   private _prepareSurface(): void {
     const a = this.a.material,
       b = this.b.material;

@@ -95,7 +95,8 @@ export class PhysicsWorld3D {
       return --this._childId;
     },
     detach: (child: Child): void => {
-      this._hybridCcd?.invalidateCollider(child);
+      this._hybridCcd?.clear();
+      this._refresh?.clear();
       this._convexCache?.invalidateCollider(child);
 
       for (const p of child.links.values()) {
@@ -611,7 +612,9 @@ export class PhysicsWorld3D {
       this._notifyJoints(b, true, true);
     }
 
-    this._hybridCcd?.invalidateBody(b);
+    // Pooled sweeps and speculative pairs hold direct references across substeps.
+    this._hybridCcd?.clear();
+    this._refresh?.clear();
 
     if (b.active) {
       if (b.dirty >= 0) {
@@ -1105,6 +1108,10 @@ export class PhysicsWorld3D {
       }
 
       this._union(a, b);
+
+      if (p.driven) {
+        a.quiet = b.quiet = 0;
+      }
 
       for (let i = 0; i < p.count; i++) {
         if (p.points[i]!.depth > 0.006) {

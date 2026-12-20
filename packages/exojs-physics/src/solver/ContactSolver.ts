@@ -1,6 +1,6 @@
 import type { Seconds } from '@codexo/exojs';
 
-import type { ContactRecord } from '../ContactGraph';
+import { type ContactRecord, surfaceSpeed } from '../ContactGraph';
 import type { ContactSolvedEvent, SolvedContactPoint } from '../ContactSolvedEvent';
 import type { PhysicsBody } from '../PhysicsBody';
 import { contactSlop } from './tolerances';
@@ -195,7 +195,7 @@ export class ContactSolver {
       constraint.friction = contact.friction;
       const ma = contact.materialA,
         mb = contact.materialB;
-      constraint.surfaceSpeed = (mb.vx - ma.vx) * tx + (mb.vy - ma.vy) * ty;
+      constraint.surfaceSpeed = surfaceSpeed(contact);
       constraint.rolling = ma.rolling(mb);
       constraint.restitution = contact.restitution;
       constraint.pointCount = pointCount;

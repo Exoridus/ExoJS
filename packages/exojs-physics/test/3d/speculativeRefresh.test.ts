@@ -52,6 +52,8 @@ describe('speculative contacts and reduced collision refresh (Stage IV-B)', () =
     // Speculative velocity change invalidates motion epoch.
     expect(mover.motionEpoch).toBeGreaterThan(epochBefore);
     expect(getRefresh(world).diagnostics.speculativeEmitted).toBeGreaterThanOrEqual(1);
+    world.remove(mover);
+    expect(getRefresh(world)).toMatchObject({ _specPool: [] });
   });
 
   it('does not allow speculative contacts to form false support or sleep-graph edges', () => {

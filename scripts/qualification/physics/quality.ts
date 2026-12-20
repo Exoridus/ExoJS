@@ -143,7 +143,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
   const { PhysicsWorld3D, ConeTwistJoint3D, PhysicsBody3D, RevoluteJoint3D, SphericalJoint3D, WeldJoint3D } = mod3d;
   const { PhysicsWorld, PhysicsBody, BoxShape, RevoluteJoint } = mod2d;
 
-  // --- D-1: Multi-joint chain (ball & fixed) ---
+  // --- Multi-joint chain (ball & fixed) ---
   const runD1Chain = (j2Type: 'ball' | 'fixed') => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 24 });
     const shape = { type: 'sphere', radius: 0.25 } as const;
@@ -213,7 +213,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     };
   };
 
-  // --- D-1: Floor contact + fixed joint ---
+  // --- Floor contact + fixed joint ---
   const runD1FloorFixed = () => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 12 });
     world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(5, 0.5, 5) }, position: v3(0, -0.5, 0) }));
@@ -247,7 +247,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     return { maxAnchorErrM: maxErr, peakKeJ: peakKe, passed: maxErr < 1e-3 && peakKe < 0.05 };
   };
 
-  // --- D-1: Full ragdoll zero-g head limit recovery ---
+  // --- Full ragdoll zero-g head limit recovery ---
   const runD1RagdollHead = (keepPivot: boolean) => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 12 });
     const doll = createRagdoll(world, 0, mod3d);
@@ -289,7 +289,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     return { maxAnchorErrM: maxAnc, peakKeJ: peakKe, passed: maxAnc < 0.003 && peakKe < 0.05 };
   };
 
-  // --- D-2: Anisotropic misaligned hinge ---
+  // --- Anisotropic misaligned hinge ---
   const runD2AnisoHinge = (staticBase: boolean) => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 24 });
     const shape = { type: 'box', halfExtents: v3(1, 0.05, 0.05) } as const;
@@ -356,7 +356,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     return { maxOffAxisTiltRad: maxTilt, peakKeJ: peakKe, passed: staticBase ? maxTilt < 0.05 : maxTilt < 0.005 && peakKe < 0.005 };
   };
 
-  // --- D-3: Single offset joint finite-rotation sagitta ---
+  // --- Single offset joint finite-rotation sagitta ---
   const runD3Sagitta = () => {
     const world = new PhysicsWorld3D({ gravity: v3(), iterations: 24 });
     const shape = { type: 'sphere', radius: 0.25 } as const;
@@ -407,7 +407,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     };
   };
 
-  // --- M2: Missing gyroscopic integration ---
+  // --- Gyroscopic integration ---
   const runM2Baseline = () => {
     // 1. Anisotropic needle with hinge
     const wNeedle = new PhysicsWorld3D({ gravity: v3(), iterations: 24, substeps: 4 });
@@ -496,7 +496,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     };
   };
 
-  // --- M3: Tangential swing blind spot ---
+  // --- Tangential swing ---
   const runM3Baseline = () => {
     const probe = (initAngle: number) => {
       const world = new PhysicsWorld3D({ gravity: v3() });
@@ -519,7 +519,7 @@ export const runQualitySuite = (mod3d: Physics3DModule, mod2d: Physics2DModule):
     };
   };
 
-  // --- M4: 2-ragdoll 30s drift & sleep convergence (exact Remediation III independent review fixture) ---
+  // --- Two-ragdoll drift and sleep convergence over 30 seconds ---
   const runM4 = (withImpact: boolean) => {
     const world = new PhysicsWorld3D({ iterations: 24, substeps: 4 });
     world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25, 0) }));

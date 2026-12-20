@@ -3,6 +3,14 @@ import { expect, it } from 'vitest';
 
 import { box, floor, sphere, step, v } from './fixtures';
 
+it('keeps a slow conveyor moving below the sleep threshold', () => {
+  const w = new PhysicsWorld3D();
+  floor(w).setMaterial({ surfaceVelocity: v(0.02) });
+  const b = w.add(new PhysicsBody3D({ shape: box(0.5, 0.5, 0.5), position: v(0, 0.5) }));
+  step(w, 240);
+  expect(b.linearVelocity.x).toBeCloseTo(0.02, 4);
+});
+
 it('wakes a sleeping box and transfers only tangential belt speed after an edit', () => {
   const w = new PhysicsWorld3D();
   const belt = floor(w);

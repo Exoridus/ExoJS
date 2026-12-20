@@ -147,6 +147,9 @@ export class HybridCcd {
   }
 
   public clear(): void {
+    this._best.a = this._best.b = this._best.x = this._best.y = null;
+    this._islandBodies.length = this._islandJoints.length = this._impactPairs.length = 0;
+    this._islandSeen.clear();
     this._pool.length = 0;
     this._entries.length = 0;
     this._activeMap.clear();
@@ -156,18 +159,6 @@ export class HybridCcd {
     this._zeroResolved.clear();
     this._sensorsTriggered.clear();
     delete this._sphereScratch?.hit;
-  }
-
-  public invalidateBody(body: Body): void {
-    if (this._sphereScratch?.hit?.body === body) {
-      delete this._sphereScratch.hit;
-    }
-  }
-
-  public invalidateCollider(child: Child): void {
-    if (this._sphereScratch?.hit?.collider === child.collider) {
-      delete this._sphereScratch.hit;
-    }
   }
 
   public advanceSphere(host: HybridWorldHost, b: Body, h: number): void {
@@ -277,8 +268,10 @@ export class HybridCcd {
       // An impact is a velocity jump even when its right-hand interval
       // is empty. A shorter certified prefix never authorizes that jump.
       if (!this._invalidMotion && best.valid && best.tEvent <= safeLimit) {
-        impacts++;
-        this._resolveImpacts(host, entries, best, h);
+        // Each trigger is already excluded from subsequent queries in this substep.
+        if (this._resolveImpacts(host, entries, best, h)) {
+          impacts++;
+        }
       } else if (advanceDt) {
         prefixes++;
       } else {
@@ -387,7 +380,7 @@ export class HybridCcd {
       for (let k = 0; k < dynCount; k++) {
         const b = host.live[this._hits[k]!]!;
 
-        if (b !== eA.body) {
+        if (b !== eA.body && b.ccd !== 'static') {
           safeLimit = this._evaluateBodyPair(host, eA, this._activeMap.get(b) ?? null, b, remaining, safeLimit);
         }
       }
@@ -1036,7 +1029,7 @@ export class HybridCcd {
     m.point(0, hit.triIndex).set(hit.wx, hit.wy, hit.wz);
   }
 
-  private _resolveImpacts(host: HybridWorldHost, entries: SweptBodyEntry[], best: PendingImpact, h: number): void {
+  private _resolveImpacts(host: HybridWorldHost, entries: SweptBodyEntry[], best: PendingImpact, h: number): boolean {
     // All simultaneous restitution targets must see the same incoming state.
     const pairs = this._impactPairs;
     this._prepareImpact(host, best, h);
@@ -1046,7 +1039,7 @@ export class HybridCcd {
     }
 
     if (pairs.length === 0) {
-      return;
+      return false;
     }
 
     const joints = collectImpactIslandJoints(pairs, this._islandJoints, this._islandBodies, this._islandSeen);
@@ -1074,6 +1067,8 @@ export class HybridCcd {
 
     this._invalidateAndEnrollIsland(host, entries, pairs);
     pairs.length = 0;
+
+    return true;
   }
 
   private _prepareImpact(host: HybridWorldHost, hit: PendingImpact, h: number): void {
@@ -1120,7 +1115,11 @@ export class HybridCcd {
 
       if (body.invMass) {
         host.wake(body);
-        this._enrollBody(entries, body, true);
+
+        // A joint can reach a sphere that already consumed its whole static-only drift.
+        if (body.ccd !== 'static') {
+          this._enrollBody(entries, body, true);
+        }
       } else {
         const entry = this._activeMap.get(body);
 

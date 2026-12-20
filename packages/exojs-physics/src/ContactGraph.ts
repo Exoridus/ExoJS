@@ -572,6 +572,9 @@ const sortTail = <T>(items: T[], from: number, compare: (x: T, y: T) => number):
   items.push(...tail);
 };
 
+export const surfaceSpeed = ({ materialA, materialB, manifold }: ContactRecord): number =>
+  (materialB.vy - materialA.vy) * manifold.normalX - (materialB.vx - materialA.vx) * manifold.normalY;
+
 const setMaterial = (record: ContactRecord): void => {
   const a = record.ownerA._material;
   const b = record.ownerB._material;

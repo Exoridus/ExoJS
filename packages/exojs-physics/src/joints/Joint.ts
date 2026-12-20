@@ -173,6 +173,12 @@ export abstract class Joint {
   /** When `false`, the joint is skipped by the solver (but still tracked by the world). */
   public enabled = true;
 
+  /** @internal */
+  public _driven = false;
+
+  /** @internal */
+  public _supportsGravity?(body: PhysicsBody, gx: number, gy: number): boolean;
+
   /**
    * @internal - whether this joint solves this frame. Set in {@link _prepare}
    * (disabled, sleeping or two static bodies → `false`), and read by the world
