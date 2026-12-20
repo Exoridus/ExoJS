@@ -4,7 +4,7 @@ import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 import { Material3D } from '#Material3D';
 import type { SpatialSamplerOptions, SpatialTextureBindingSet, TransparencyMode } from '#spatialTypes';
 
-import type { PbrEnvironment } from './PbrEnvironment';
+import { acquirePbrBrdfLookup, type PbrEnvironment } from './PbrEnvironment';
 import { isPbrEnvironment } from './pbrEnvironmentIdentity';
 import { acquirePbrShader } from './pbrShaderSources';
 import type { PbrTextureBinding } from './PbrTextureBinding';
@@ -75,6 +75,8 @@ export class PbrMaterial3D extends Material3D {
   private readonly _subscriptions: Array<(() => void) | null> = Array.from({ length: 5 }, () => null);
   private readonly _releasePbrShader: () => void;
   private _releaseEnvironment: (() => void) | null = null;
+  /** The default split-sum lookup, borrowed while no environment supplies one; direct multiple scattering reads it. */
+  private _releaseBrdf: (() => void) | null = null;
   private _baseColorFactor: readonly [number, number, number, number];
   private _emissiveFactor: readonly [number, number, number];
   private _metallicFactor: number;
@@ -279,7 +281,19 @@ export class PbrMaterial3D extends Material3D {
 
     this._textures[5] = value?.irradianceTexture ?? this._neutral;
     this._textures[6] = value?.specularTexture ?? this._neutral;
-    this._textures[7] = value?.brdfTexture ?? this._neutral;
+
+    if (value === null) {
+      if (this._releaseBrdf === null) {
+        const brdf = acquirePbrBrdfLookup();
+        this._textures[7] = brdf.texture;
+        this._releaseBrdf = brdf.release;
+      }
+    } else {
+      this._releaseBrdf?.();
+      this._releaseBrdf = null;
+      this._textures[7] = value.brdfTexture;
+    }
+
     this._publishParameters();
   }
 
@@ -335,7 +349,13 @@ export class PbrMaterial3D extends Material3D {
 
     const errors: unknown[] = [];
 
-    for (const release of [() => super.destroy(), () => this._parameters.destroy(), this._releasePbrShader, this._releaseNeutral]) {
+    for (const release of [
+      () => super.destroy(),
+      () => this._parameters.destroy(),
+      this._releasePbrShader,
+      this._releaseNeutral,
+      () => this._releaseBrdf?.(),
+    ]) {
       try {
         release();
       } catch (error) {

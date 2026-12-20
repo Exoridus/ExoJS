@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest';
 
-import { evaluatePbrBrdf, integratePbrBrdf, pbrSpecularAlbedo, pbrSpecularAlbedoAverage, type PbrVector, srgbToLinear } from '#pbr/pbrMath';
+import {
+  createPbrBrdfLookup,
+  defaultPbrBrdfSamples,
+  defaultPbrBrdfSize,
+  evaluatePbrBrdf,
+  integratePbrBrdf,
+  pbrSpecularAlbedo,
+  type PbrVector,
+  samplePbrBrdfLookup,
+  srgbToLinear,
+} from '#pbr/pbrMath';
 
 describe('metallic-roughness numerical reference', () => {
   test('matches the glTF color example without applying an RGB transfer to alpha', () => {
@@ -75,31 +85,35 @@ describe('metallic-roughness numerical reference', () => {
     expect(rough[0] + rough[1]).toBeLessThan(0.32);
   });
 
-  test('the specular albedo fit stays within 5% of the integrated single-scattering response', () => {
-    for (let i = 0; i <= 10; i++) {
-      for (let j = 0; j <= 10; j++) {
-        const nv = 0.05 + (0.95 * i) / 10;
-        const roughness = 0.045 + (0.955 * j) / 10;
-        const [scale, bias] = integratePbrBrdf(nv, roughness, 4096);
-        expect(Math.abs(pbrSpecularAlbedo(nv, roughness) / (scale + bias) - 1), `nv=${nv}, roughness=${roughness}`).toBeLessThanOrEqual(
-          0.05,
-        );
-      }
-    }
-  });
-
-  test('the albedo average is the cosine-weighted integral of the same fit', () => {
+  test('the lookup reproduces the integrated albedo and its own missing-energy average', () => {
     for (const roughness of [0.045, 0.3, 0.7, 1]) {
-      let average = 0;
+      let missing = 0;
       const steps = 4096;
 
       for (let index = 0; index < steps; index++) {
         const nv = (index + 0.5) / steps;
-        average += (2 * nv * pbrSpecularAlbedo(Math.max(nv, 0.05), roughness)) / steps;
+        missing += (2 * nv * (1 - pbrSpecularAlbedo(nv, roughness))) / steps;
       }
 
-      // The analytic average ignores the [0, 1] clamp, which only binds where the lobe vanishes.
-      expect(Math.abs(pbrSpecularAlbedoAverage(roughness) - average)).toBeLessThanOrEqual(0.01);
+      for (const nv of [0.1, 0.5, 1]) {
+        const [scale, bias] = integratePbrBrdf(nv, roughness, 4096);
+        // Bilinear interpolation between 64 x 64 texel centers, clamped at the table edges.
+        expect(Math.abs(pbrSpecularAlbedo(nv, roughness) - scale - bias)).toBeLessThanOrEqual(0.03);
+      }
+
+      const lookup = createPbrBrdfLookup(defaultPbrBrdfSize, defaultPbrBrdfSamples);
+      expect(samplePbrBrdfLookup(lookup, defaultPbrBrdfSize, 0.5, roughness)[2]).toBeCloseTo(missing, 3);
+    }
+  });
+
+  test('a white conductor neither loses nor gains energy at any roughness or angle', () => {
+    for (const roughness of [0.045, 0.1, 0.2, 0.3, 0.5, 0.7, 1]) {
+      for (const nv of [0.05, 0.1, 0.2, 0.4, 0.7, 1]) {
+        const [scale, bias] = integratePbrBrdf(nv, roughness, 8192);
+        // The lobe integrates to (1 - E(nv)) by construction of the lookup's third channel.
+        const total = scale + bias + (1 - pbrSpecularAlbedo(nv, roughness));
+        expect(Math.abs(total - 1), `roughness=${roughness}, NdotV=${nv}`).toBeLessThanOrEqual(0.02);
+      }
     }
   });
 

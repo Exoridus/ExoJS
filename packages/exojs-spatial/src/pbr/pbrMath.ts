@@ -18,38 +18,79 @@ export const smithVisibility = (normalView: number, normalLight: number, alpha: 
   return 0.5 / Math.max(viewMask + lightMask, 1e-12);
 };
 
-/** Polynomial fit of the single-scattering GGX directional albedo; within 5% of {@link integratePbrBrdf}. */
-const albedoCoefficients = [
-  0.9925359, -0.8138384, 2.917484, -2.737124, 0.7632344, 0.1555343, -0.6032058, -2.893775, 2.059524, 0.003201073, 2.0254, -1.542725,
-  -0.1981641, 0.2042054, -0.03472134,
-] as const;
+/** Default split-sum lookup dimensions, shared by environments and materials without one. */
+export const defaultPbrBrdfSize = 64;
+export const defaultPbrBrdfSamples = 256;
 
-/** Directional albedo of the single-scattering specular lobe for a white conductor. */
-export const pbrSpecularAlbedo = (normalView: number, roughness: number): number => {
-  const c = albedoCoefficients;
-  const t = Math.sqrt(Math.min(Math.max(normalView, 0.05), 1));
-  const r = Math.min(Math.max(roughness, minimumPbrRoughness), 1);
-  const p0 = c[0] + r * (c[1] + r * (c[2] + r * (c[3] + r * c[4])));
-  const p1 = c[5] + r * (c[6] + r * (c[7] + r * c[8]));
-  const p2 = c[9] + r * (c[10] + r * c[11]);
-  const p3 = c[12] + r * c[13];
+let defaultLookup: Float32Array | null = null;
 
-  return Math.min(Math.max(p0 + t * (p1 + t * (p2 + t * (p3 + t * c[14]))), 0), 1);
+/**
+ * Split-sum lookup over `(NdotV, roughness)` texel centers: red and green are the scale and bias of
+ * {@link integratePbrBrdf}, blue is the cosine-weighted average of the single-scattering energy a white
+ * conductor misses at that roughness, integrated over the same interpolation the shaders sample.
+ */
+export const createPbrBrdfLookup = (size: number, sampleCount: number): Float32Array => {
+  const data = new Float32Array(size * size * 4);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const [scale, bias] = integratePbrBrdf((x + 0.5) / size, (y + 0.5) / size, sampleCount);
+      const offset = (y * size + x) * 4;
+      data[offset] = scale;
+      data[offset + 1] = bias;
+      data[offset + 3] = 1;
+    }
+
+    const steps = size * 16;
+    let missing = 0;
+
+    for (let step = 0; step < steps; step++) {
+      const normalView = (step + 0.5) / steps;
+      const [scale, bias] = lookupRow(data, size, y, normalView);
+      missing += (2 * normalView * (1 - scale - bias)) / steps;
+    }
+
+    for (let x = 0; x < size; x++) {
+      data[(y * size + x) * 4 + 2] = missing;
+    }
+  }
+
+  return data;
 };
 
-/** Cosine-weighted hemispherical average of {@link pbrSpecularAlbedo}, integrated from the same polynomial. */
-export const pbrSpecularAlbedoAverage = (roughness: number): number => {
-  const c = albedoCoefficients;
-  const r = Math.min(Math.max(roughness, minimumPbrRoughness), 1);
+/** Bilinear lookup with edge clamping, matching the shaders' `pbrBilinear` without wrapping. */
+export const samplePbrBrdfLookup = (data: Float32Array, size: number, normalView: number, roughness: number): [number, number, number] => {
+  const y = Math.min(Math.max(roughness, 0), 1) * size - 0.5;
+  const y0 = Math.floor(y);
+  const weight = y - y0;
+  const a = lookupRow(data, size, Math.min(Math.max(y0, 0), size - 1), normalView);
+  const b = lookupRow(data, size, Math.min(Math.max(y0 + 1, 0), size - 1), normalView);
 
-  return (
-    c[0] +
-    r * (c[1] + r * (c[2] + r * (c[3] + r * c[4]))) +
-    0.8 * (c[5] + r * (c[6] + r * (c[7] + r * c[8]))) +
-    (2 / 3) * (c[9] + r * (c[10] + r * c[11])) +
-    (4 / 7) * (c[12] + r * c[13]) +
-    0.5 * c[14]
-  );
+  return [a[0] + (b[0] - a[0]) * weight, a[1] + (b[1] - a[1]) * weight, a[2] + (b[2] - a[2]) * weight];
+};
+
+const lookupRow = (data: Float32Array, size: number, row: number, normalView: number): [number, number, number] => {
+  const x = Math.min(Math.max(normalView, 0), 1) * size - 0.5;
+  const x0 = Math.floor(x);
+  const weight = x - x0;
+  const a = (row * size + Math.min(Math.max(x0, 0), size - 1)) * 4;
+  const b = (row * size + Math.min(Math.max(x0 + 1, 0), size - 1)) * 4;
+
+  const mix = (channel: number): number => {
+    const first = data[a + channel] ?? 0;
+
+    return first + ((data[b + channel] ?? 0) - first) * weight;
+  };
+
+  return [mix(0), mix(1), mix(2)];
+};
+
+/** Single-scattering directional albedo of a white conductor, read from the default lookup. */
+export const pbrSpecularAlbedo = (normalView: number, roughness: number): number => {
+  defaultLookup ??= createPbrBrdfLookup(defaultPbrBrdfSize, defaultPbrBrdfSamples);
+  const [scale, bias] = samplePbrBrdfLookup(defaultLookup, defaultPbrBrdfSize, normalView, Math.max(roughness, minimumPbrRoughness));
+
+  return scale + bias;
 };
 
 /**
@@ -57,12 +98,13 @@ export const pbrSpecularAlbedoAverage = (roughness: number): number => {
  * microfacet lobe loses at high roughness. Returns the BRDF value per unit Fresnel-weighted reflectance.
  */
 const multipleScattering = (normalView: number, normalLight: number, roughness: number, reflectance: number): number => {
-  const average = pbrSpecularAlbedoAverage(roughness);
+  defaultLookup ??= createPbrBrdfLookup(defaultPbrBrdfSize, defaultPbrBrdfSamples);
+  const r = Math.max(roughness, minimumPbrRoughness);
+  const missing = Math.max(samplePbrBrdfLookup(defaultLookup, defaultPbrBrdfSize, normalView, r)[2], 1e-4);
   const averageFresnel = reflectance + (1 - reflectance) / 21;
-  const fresnel = (averageFresnel * averageFresnel * average) / (1 - averageFresnel * (1 - average));
+  const fresnel = (averageFresnel * averageFresnel * (1 - missing)) / (1 - averageFresnel * missing);
   const lobe =
-    ((1 - pbrSpecularAlbedo(normalView, roughness)) * (1 - pbrSpecularAlbedo(normalLight, roughness))) /
-    (Math.PI * Math.max(1 - average, 1e-3));
+    (Math.max(1 - pbrSpecularAlbedo(normalView, r), 0) * Math.max(1 - pbrSpecularAlbedo(normalLight, r), 0)) / (Math.PI * missing);
 
   return lobe * fresnel;
 };

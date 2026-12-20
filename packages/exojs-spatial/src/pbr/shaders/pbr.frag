@@ -83,32 +83,31 @@ vec3 pbrNormal(vec3 encoded, vec2 uvDx, vec2 uvDy, vec3 positionDx, vec3 positio
   return gl_FrontFacing ? normal : -normal;
 }
 
-float pbrSpecularAlbedo(float normalView, float roughness) {
-  float t = sqrt(clamp(normalView, 0.05, 1.0));
-  float r = clamp(roughness, 0.045, 1.0);
-  float p0 = 0.9925359 + r * (-0.8138384 + r * (2.917484 + r * (-2.737124 + r * 0.7632344)));
-  float p1 = 0.1555343 + r * (-0.6032058 + r * (-2.893775 + r * 2.059524));
-  float p2 = 0.003201073 + r * (2.0254 + r * (-1.542725));
-  float p3 = -0.1981641 + r * 0.2042054;
-  return clamp(p0 + t * (p1 + t * (p2 + t * (p3 + t * (-0.03472134)))), 0.0, 1.0);
+vec4 pbrBilinear(sampler2D source, vec2 uv, ivec2 size, int row, bool longitudeWrap) {
+  vec2 coordinate = uv * vec2(size) - 0.5;
+  ivec2 first = ivec2(floor(coordinate));
+  vec2 fraction = fract(coordinate);
+  int x0 = longitudeWrap ? ((first.x % size.x) + size.x) % size.x : clamp(first.x, 0, size.x - 1);
+  int x1 = longitudeWrap ? (x0 + 1) % size.x : clamp(first.x + 1, 0, size.x - 1);
+  int y0 = clamp(first.y, 0, size.y - 1) + row;
+  int y1 = clamp(first.y + 1, 0, size.y - 1) + row;
+  vec4 top = mix(texelFetch(source, ivec2(x0, y0), 0), texelFetch(source, ivec2(x1, y0), 0), fraction.x);
+  vec4 bottom = mix(texelFetch(source, ivec2(x0, y1), 0), texelFetch(source, ivec2(x1, y1), 0), fraction.x);
+  return mix(top, bottom, fraction.y);
 }
 
-float pbrSpecularAlbedoAverage(float roughness) {
-  float r = clamp(roughness, 0.045, 1.0);
-  return 0.9925359 + r * (-0.8138384 + r * (2.917484 + r * (-2.737124 + r * 0.7632344)))
-    + 0.8 * (0.1555343 + r * (-0.6032058 + r * (-2.893775 + r * 2.059524)))
-    + 0.6666667 * (0.003201073 + r * (2.0254 + r * (-1.542725)))
-    + 0.5714286 * (-0.1981641 + r * 0.2042054)
-    + 0.5 * (-0.03472134);
+vec3 pbrBrdfLookup(float normalView, float roughness) {
+  return pbrBilinear(u_textures[7], vec2(clamp(normalView, 0.0, 1.0), roughness), textureSize(u_textures[7], 0), 0, false).rgb;
 }
 
 // Reciprocal multiple-scattering lobe (Kulla and Conty); mirrors pbrMath.ts.
 vec3 pbrMultipleScattering(float nv, float nl, float roughness, vec3 f0) {
-  float average = pbrSpecularAlbedoAverage(roughness);
+  vec3 view = pbrBrdfLookup(nv, roughness);
+  vec2 light = pbrBrdfLookup(nl, roughness).rg;
+  float missing = max(view.b, 1e-4);
   vec3 averageFresnel = f0 + (vec3(1.0) - f0) / 21.0;
-  vec3 fresnel = averageFresnel * averageFresnel * average / (vec3(1.0) - averageFresnel * (1.0 - average));
-  float lobe = (1.0 - pbrSpecularAlbedo(nv, roughness)) * (1.0 - pbrSpecularAlbedo(nl, roughness)) / (PBR_PI * max(1.0 - average, 1e-3));
-  return fresnel * lobe;
+  vec3 fresnel = averageFresnel * averageFresnel * (1.0 - missing) / (vec3(1.0) - averageFresnel * missing);
+  return fresnel * (max(1.0 - view.r - view.g, 0.0) * max(1.0 - light.x - light.y, 0.0) / (PBR_PI * missing));
 }
 
 vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view, vec3 light, out vec3 diffuseRadiance) {
@@ -130,19 +129,6 @@ vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 vie
   vec3 diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
   diffuseRadiance = diffuse * nl;
   return (diffuse + fresnel * (distribution * visibility) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl;
-}
-
-vec4 pbrBilinear(sampler2D source, vec2 uv, ivec2 size, int row, bool longitudeWrap) {
-  vec2 coordinate = uv * vec2(size) - 0.5;
-  ivec2 first = ivec2(floor(coordinate));
-  vec2 fraction = fract(coordinate);
-  int x0 = longitudeWrap ? ((first.x % size.x) + size.x) % size.x : clamp(first.x, 0, size.x - 1);
-  int x1 = longitudeWrap ? (x0 + 1) % size.x : clamp(first.x + 1, 0, size.x - 1);
-  int y0 = clamp(first.y, 0, size.y - 1) + row;
-  int y1 = clamp(first.y + 1, 0, size.y - 1) + row;
-  vec4 top = mix(texelFetch(source, ivec2(x0, y0), 0), texelFetch(source, ivec2(x1, y0), 0), fraction.x);
-  vec4 bottom = mix(texelFetch(source, ivec2(x0, y1), 0), texelFetch(source, ivec2(x1, y1), 0), fraction.x);
-  return mix(top, bottom, fraction.y);
 }
 
 vec2 pbrEnvironmentUv(vec3 direction) {

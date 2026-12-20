@@ -76,32 +76,18 @@ struct PbrDirectLight {
   diffuse: vec3<f32>,
 };
 
-fn pbrSpecularAlbedo(normalView: f32, roughness: f32) -> f32 {
-  let t = sqrt(clamp(normalView, 0.05, 1.0));
-  let r = clamp(roughness, 0.045, 1.0);
-  let p0 = 0.9925359 + r * (-0.8138384 + r * (2.917484 + r * (-2.737124 + r * 0.7632344)));
-  let p1 = 0.1555343 + r * (-0.6032058 + r * (-2.893775 + r * 2.059524));
-  let p2 = 0.003201073 + r * (2.0254 + r * (-1.542725));
-  let p3 = -0.1981641 + r * 0.2042054;
-  return clamp(p0 + t * (p1 + t * (p2 + t * (p3 + t * (-0.03472134)))), 0.0, 1.0);
-}
-
-fn pbrSpecularAlbedoAverage(roughness: f32) -> f32 {
-  let r = clamp(roughness, 0.045, 1.0);
-  return 0.9925359 + r * (-0.8138384 + r * (2.917484 + r * (-2.737124 + r * 0.7632344)))
-    + 0.8 * (0.1555343 + r * (-0.6032058 + r * (-2.893775 + r * 2.059524)))
-    + 0.6666667 * (0.003201073 + r * (2.0254 + r * (-1.542725)))
-    + 0.5714286 * (-0.1981641 + r * 0.2042054)
-    + 0.5 * (-0.03472134);
+fn pbrBrdfLookup(normalView: f32, roughness: f32) -> vec3<f32> {
+  return pbrBilinear(tex7, vec2<f32>(clamp(normalView, 0.0, 1.0), roughness), vec2<i32>(textureDimensions(tex7, 0)), 0, false).rgb;
 }
 
 // Reciprocal multiple-scattering lobe (Kulla and Conty); mirrors pbrMath.ts.
 fn pbrMultipleScattering(nv: f32, nl: f32, roughness: f32, f0: vec3<f32>) -> vec3<f32> {
-  let average = pbrSpecularAlbedoAverage(roughness);
+  let view = pbrBrdfLookup(nv, roughness);
+  let light = pbrBrdfLookup(nl, roughness).rg;
+  let missing = max(view.b, 1e-4);
   let averageFresnel = f0 + (vec3<f32>(1.0) - f0) / 21.0;
-  let fresnel = averageFresnel * averageFresnel * average / (vec3<f32>(1.0) - averageFresnel * (1.0 - average));
-  let lobe = (1.0 - pbrSpecularAlbedo(nv, roughness)) * (1.0 - pbrSpecularAlbedo(nl, roughness)) / (PBR_PI * max(1.0 - average, 1e-3));
-  return fresnel * lobe;
+  let fresnel = averageFresnel * averageFresnel * (1.0 - missing) / (vec3<f32>(1.0) - averageFresnel * missing);
+  return fresnel * (max(1.0 - view.r - view.g, 0.0) * max(1.0 - light.x - light.y, 0.0) / (PBR_PI * missing));
 }
 
 fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>, light: vec3<f32>) -> PbrDirectLight {
