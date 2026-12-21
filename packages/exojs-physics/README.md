@@ -284,6 +284,11 @@ For a rope, pass `maxLength` to `DistanceJoint3D`. Add `minLength` for a lower s
 `PlanarJoint3D` permits motion in frame A's XY plane and rotation about Z. `CylindricalJoint3D` permits translation and rotation along Z. `UniversalJoint3D` holds the anchors together and keeps A's X axis perpendicular to B's Y axis. Supply `frameA` and `frameB` as local orientation quaternions. A defaults to identity and B defaults to initial alignment with A.
 
 ```ts
+import { GenericJoint3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+
+const world = new PhysicsWorld3D();
+const a = world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'sphere', radius: 0.1 } }));
+const b = world.add(new PhysicsBody3D({ shape: { type: 'sphere', radius: 0.1 }, position: { x: 0.3, y: 0, z: 0 } }));
 const slide = world.addJoint(
   new GenericJoint3D({
     a,
