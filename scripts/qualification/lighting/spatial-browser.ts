@@ -179,7 +179,7 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
         ? null
         : settings.arm === 'fixed-list'
           ? 'Direct shading only. CPU build packs the parameter texels and light records without binning; upload covers those texels and record rows; every lit fragment evaluates every light record (benchmark-only reference).'
-          : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; upload covers every used row; each lit fragment evaluates its cluster list. A view whose candidate cluster-light pairs exceed half of lights x clusters falls back to list mode (records only, every light per fragment); lightAssignment.listViews counts those views.',
+          : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; upload covers every used row; each lit fragment evaluates its cluster list. In the auto arm a view falls back to list mode (records only, every light per fragment) when its candidate cluster-light pairs exceed 0.125 of lights x clusters while it rebins on consecutive frames, or 0.75 otherwise; lightAssignment.listViews counts those views.',
       shadowResolution: 1024,
       temporalHistory: false,
       visibility: 'current opaque and cutout camera-visible surfaces only',

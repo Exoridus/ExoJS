@@ -16,22 +16,28 @@ export const spatialLightClusterCount = spatialLightGridWidth * spatialLightGrid
  */
 export const spatialLightsPerCluster = 256;
 /**
- * How a view assigns point lights: `auto` bins into clusters unless the view exceeds {@link spatialLightListThreshold};
+ * How a view assigns point lights: `auto` bins into clusters unless the view exceeds {@link spatialLightListThresholdMoving} or
+ * {@link spatialLightListThresholdStatic};
  * `clusters` and `list` force one mode (tests and qualification arms).
  */
 export type SpatialLightAssignmentMode = 'auto' | 'clusters' | 'list';
 /**
- * Per-view switch to list mode: when the candidate cluster-light pairs exceed this fraction of lights x clusters,
- * every fragment evaluates every light record instead of its cluster list, and no binning or index upload happens.
+ * List-mode switch of a view whose camera or lights changed on consecutive frames: when its candidate cluster-light
+ * pairs exceed this fraction of lights x clusters, every fragment evaluates every light record instead of its cluster
+ * list, and no binning, cluster headers or index lists are packed or uploaded.
  *
- * Measured on one desktop GPU (WebGPU, 1080p, 256 lights): with lights spread over the view the cluster lists cost
- * 0.22 ms against 1.13 ms for the full list, but when every light reaches every cluster they cost 1.69 ms against
- * 1.13 ms (about 1.5x per evaluated light for the index fetches), plus 4.6 ms of CPU binning and 3.5 MB of upload.
- * GPU break-even therefore lies near two thirds of the lights per cluster; binning and upload grow with the pair
- * count and favor the list earlier, so the switch is at one half. The fraction averages over clusters, not pixels,
- * and is not yet qualified on other GPUs.
+ * Rebinning every frame costs about 7.5 ns of CPU binning and packing per pair plus the upload, so the list wins
+ * early. Measured on one desktop GPU (RTX 5070 Ti, WebGPU, 1080p, 256 lights, moving camera): at 0.10 the clusters
+ * cost 0.37 ms GPU and 1.2 ms CPU per frame against 1.38 ms GPU and 0.5 ms CPU for the list; at 0.15 the list is
+ * cheaper (clusters 0.45 ms GPU, 1.6 ms CPU). Not yet qualified on other GPUs.
  */
-export const spatialLightListThreshold = 0.5;
+export const spatialLightListThresholdMoving = 0.125;
+/**
+ * List-mode switch of a view assigned once and then reused: without per-frame binning only shading cost counts.
+ * Measured as above with all inputs fixed per bin, cluster lists and the full list cost the same GPU time (1.39 and
+ * 1.38 ms) at 0.75.
+ */
+export const spatialLightListThresholdStatic = 0.75;
 const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 0, clusters: 1, list: 2 };
 /** RGBA32UI texels per row of the light assignment texture; within the WebGL2 minimum texture size. */
 export const spatialLightTextureWidth = 2048;
@@ -104,14 +110,18 @@ export class SpatialLightAssignment {
   private _sliceScale = 0;
   private _sliceBias = 0;
   private _rowMagnitude = 0;
+  private _changedLastCall = false;
+  private _moving = false;
+  private _listWhileMoving = false;
   private _translationMagnitude = 0;
 
   /**
    * Bin lights for a synchronized camera. Unchanged camera and light inputs keep the previous assignment. Dense
-   * views beyond {@link spatialLightListThreshold} use list mode in `auto`; the other modes force one path.
+   * views beyond the list-mode thresholds use list mode in `auto`; the other modes force one path. A view that
+   * switched to list mode only because it was moving is re-decided with the static threshold once it stops.
    */
   public assign(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode = 'auto'): void {
-    if (!this._captureInputs(camera, lights, mode)) {
+    if (!this._track(this._captureInputs(camera, lights, mode))) {
       return;
     }
 
@@ -159,7 +169,7 @@ export class SpatialLightAssignment {
     const candidates = this._boundLights(lights, projection, near, far);
     const assigned = this.assignedLights;
 
-    if (mode === 'auto' && candidates > spatialLightListThreshold * count * spatialLightClusterCount) {
+    if (mode === 'auto' && this._prefersList(candidates, count)) {
       this._packList(camera, lights, assigned, candidates);
 
       return;
@@ -232,6 +242,30 @@ export class SpatialLightAssignment {
     this.candidatePairs = candidates;
     this.listMode = false;
     this.version++;
+  }
+
+  /** Records whether inputs changed on consecutive calls; false when the previous assignment stays valid. */
+  private _track(changed: boolean): boolean {
+    this._moving = changed && this._changedLastCall;
+    this._changedLastCall = changed;
+    const revisit = this._listWhileMoving;
+    this._listWhileMoving = false;
+
+    return changed || revisit;
+  }
+
+  /** Decides list mode for `auto` and remembers when only the moving threshold chose it. */
+  private _prefersList(candidates: number, count: number): boolean {
+    const total = count * spatialLightClusterCount;
+    const staticList = candidates > spatialLightListThresholdStatic * total;
+
+    if (!this._moving || staticList) {
+      return staticList;
+    }
+
+    this._listWhileMoving = candidates > spatialLightListThresholdMoving * total;
+
+    return this._listWhileMoving;
   }
 
   /** Bounds every light, sets {@link assignedLights} and returns the candidate pairs the count pass will distribute. */

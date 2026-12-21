@@ -9,7 +9,8 @@ import {
   spatialLightGridDepth,
   spatialLightGridHeight,
   spatialLightGridWidth,
-  spatialLightListThreshold,
+  spatialLightListThresholdMoving,
+  spatialLightListThresholdStatic,
   spatialLightRecordTexel,
   spatialLightsPerCluster,
   spatialLightTextureWidth,
@@ -425,7 +426,8 @@ describe('spatial light assignment', () => {
       const lights = [...Array.from({ length: full }, covering), ...Array.from({ length: 10 - full }, (_, index) => small(index))];
       const assignment = new SpatialLightAssignment();
       assignment.assign(camera, lights);
-      const limit = spatialLightListThreshold * lights.length * spatialLightClusterCount;
+      // A fresh assignment has no previous change, so the static threshold decides.
+      const limit = spatialLightListThresholdStatic * lights.length * spatialLightClusterCount;
       expect(assignment.listMode).toBe(assignment.candidatePairs > limit);
       expect(assignment.candidatePairs).toBeGreaterThanOrEqual(full * spatialLightClusterCount);
       expect((assignment.data[6]! & 2) !== 0).toBe(assignment.listMode);
@@ -450,5 +452,29 @@ describe('spatial light assignment', () => {
     expect(forced.pairs).toBe(10 * spatialLightClusterCount);
     forced.assign(camera, dense);
     expect(forced.listMode).toBe(true);
+  });
+
+  it('uses the moving threshold while inputs change every call and re-decides once they settle', () => {
+    const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const covering = Array.from({ length: 3 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
+    const small = Array.from({ length: 7 }, (_, index) => new PointLight3D({ position: { x: index - 3, y: 0, z: -4 }, radius: 0.05 }));
+    const lights = [...covering, ...small];
+    const assignment = new SpatialLightAssignment();
+    assignment.assign(camera, lights);
+    const ratio = assignment.candidatePairs / (lights.length * spatialLightClusterCount);
+    expect(ratio).toBeGreaterThan(spatialLightListThresholdMoving);
+    expect(ratio).toBeLessThanOrEqual(spatialLightListThresholdStatic);
+    expect(assignment.listMode).toBe(false);
+
+    small[0]!.position.x += 0.01;
+    assignment.assign(camera, lights);
+    expect(assignment.listMode).toBe(true);
+
+    const version = assignment.version;
+    assignment.assign(camera, lights);
+    expect(assignment.listMode).toBe(false);
+    expect(assignment.version).toBe(version + 1);
+    assignment.assign(camera, lights);
+    expect(assignment.version).toBe(version + 1);
   });
 });
