@@ -40,6 +40,7 @@
       "@codexo/exojs/spatial/pbr": [],
       "@codexo/exojs/spatial/animation": [],
       "@codexo/exojs/spatial/lighting": [],
+      "@codexo/exojs/spatial/clustered-lights": [],
       "@codexo/exojs/vfx": []
     }
   },

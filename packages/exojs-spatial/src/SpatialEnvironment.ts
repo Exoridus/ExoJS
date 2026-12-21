@@ -144,7 +144,7 @@ export class SpatialEnvironment {
 
     if (this.pointLights.length > limit) {
       throw new RangeError(
-        limit === 8
+        this._lightAssignment === null
           ? 'SpatialEnvironment supports at most eight point lights; enableClusteredLights admits more.'
           : `SpatialEnvironment admits at most ${limit} point lights.`,
       );

@@ -56,6 +56,7 @@ const SUBPATHS = [
   'spatial',
   'physics/3d',
   'spatial/lighting',
+  'spatial/clustered-lights',
 ] as const;
 
 const importMap = Object.fromEntries([
@@ -88,6 +89,7 @@ const probeScript = `
     const {PhysicsDebug3D}=await import('@codexo/exojs/physics/3d/debug');
     report.imports.physics3D=typeof subpaths['physics/3d'].PhysicsWorld3D==='function' && typeof PhysicsDebug3D==='function';
     report.imports.spatialLighting = typeof subpaths['spatial/lighting'].ScreenSpaceLighting === 'function';
+    report.imports.spatialClusteredLights = typeof subpaths['spatial/clustered-lights'].enableClusteredLights === 'function';
 
     // Compiled JSX imports the runtime by its own specifier; the nodes it builds
     // must be the root entry's classes.
@@ -117,7 +119,7 @@ const html = `<!doctype html>
 </html>`;
 
 interface ProbeResult {
-  imports: { root?: boolean; physics3D?: boolean; spatialLighting?: boolean };
+  imports: { root?: boolean; physics3D?: boolean; spatialLighting?: boolean; spatialClusteredLights?: boolean };
   identity: Record<string, boolean | undefined>;
   worker: Record<string, { status: number; contentType: string }>;
   errors: string[];
@@ -204,6 +206,10 @@ const main = async (): Promise<void> => {
 
     if (!result.imports.spatialLighting) {
       failures.push('spatial/lighting import did not expose ScreenSpaceLighting');
+    }
+
+    if (!result.imports.spatialClusteredLights) {
+      failures.push('spatial/clustered-lights import did not expose enableClusteredLights');
     }
 
     for (const [name, ok] of Object.entries(result.identity)) {
