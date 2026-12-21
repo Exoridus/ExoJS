@@ -555,8 +555,8 @@ try {
                                 'Whole page lifetime including load and warmup, uninstrumented; sampling perturbs timing, so this is attribution, not a timing sample',
                             };
                           } catch (error) {
-                            cell.status = 'failed';
-                            cell.error = String(error);
+                            // Attribution only: a failed profile leaves the cell's timing result as it was.
+                            cell.cpuProfile = { error: String(error) };
                           } finally {
                             await profileContext.close();
                           }
