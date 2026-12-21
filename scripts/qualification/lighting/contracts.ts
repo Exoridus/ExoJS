@@ -7,6 +7,7 @@ export const lightingScenarios = [
   'interior-lights',
   'interior-geometry',
   'interior-camera',
+  'interior-many-lights',
   'outdoor-static',
   'hd2d-camera',
   'vfx-combined',
@@ -25,7 +26,10 @@ export const lightingScenarios = [
   'radiance-historical',
 ] as const;
 export type LightingScenario = (typeof lightingScenarios)[number];
-export type LightingArm = 'baseline' | 'candidate' | 'direct' | 'ray-march' | 'visibility-bitmask';
+/** Point-light placement of interior-many-lights; overlap is the clustered-assignment worst case. */
+export const lightLayouts = ['uniform', 'hotspot', 'overlap'] as const;
+export type LightLayout = (typeof lightLayouts)[number];
+export type LightingArm = 'baseline' | 'candidate' | 'direct' | 'ray-march' | 'visibility-bitmask' | 'fixed-list' | 'clustered';
 export interface LightingSettings {
   backend: 'webgl2' | 'webgpu';
   scenario: LightingScenario;
@@ -37,6 +41,7 @@ export interface LightingSettings {
   quality: 'low' | 'balanced' | 'high';
   resolutionScale: number;
   lights: number;
+  lightLayout: LightLayout;
   occluders: number;
   sprites: number;
   timing: boolean;
@@ -55,6 +60,19 @@ export interface LightingCpuSample {
   jsHeapUsedBytes: number | null;
   drawCalls: number;
   stagesMs: Record<string, number>;
+  /** Spatial light assignment metrics of the frame, summed over views (maxLightsPerCluster: maximum). */
+  lightAssignment?: LightAssignmentSample;
+}
+export interface LightAssignmentSample {
+  pointLights: number;
+  assignedLights: number;
+  clusterLightPairs: number;
+  maxLightsPerCluster: number;
+  occupiedClusters: number;
+  overflowPairs: number;
+  overflowClusters: number;
+  cpuMs: number;
+  uploadedBytes: number;
 }
 export interface LightingObservation {
   status: 'starting' | 'running' | 'draining' | 'complete' | 'failed';
@@ -86,6 +104,12 @@ export const summarizeLighting = (observation: LightingObservation): Record<stri
       summarizeVfxSamples(observation.gpuSamples.map(frame => frame.stagesMs[stage] ?? 0)),
     ]),
   ),
+  lightAssignmentCpuMs: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.cpuMs ?? null)),
+  clusterLightPairs: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.clusterLightPairs ?? null)),
+  maxLightsPerCluster: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.maxLightsPerCluster ?? null)),
+  occupiedClusters: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.occupiedClusters ?? null)),
+  lightAssignmentUploadedBytes: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.uploadedBytes ?? null)),
+  lightAssignmentOverflowPairs: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.overflowPairs ?? null)),
   persistentNativeGpuBytes: summarizeVfxSamples(observation.samples.map(frame => frame.nativeGpuMemoryBytes)),
   bufferUploadBytes: summarizeVfxSamples(observation.samples.map(frame => frame.bufferUploadBytes)),
   textureUploadBytes: summarizeVfxSamples(observation.samples.map(frame => frame.textureUploadBytes)),

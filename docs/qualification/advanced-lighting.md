@@ -84,6 +84,34 @@ Spatial scenarios cover static interiors, independently changing lights, dynamic
 
 Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, bounce, emission field, density medium, moving camera, moving geometry, moving lights and the recovered source-derived historical geometry. The surviving exact 24-box geometry and 2,000-sprite arrangement are reused, while the Radiance substitution and 144-box extension are labeled. This does not pretend to recover unavailable historical private recordings.
 
+## Clustered point lights
+
+The clustered point-light assignment is a renderer-internal prototype. The public `SpatialEnvironment` still admits eight point lights; `interior-many-lights` raises an internal admission limit to replace the interior's three lamps with `--lights` deterministic point lights (up to 4096) and orbits the camera, so the renderer rebuilds the assignment every frame. Screen-space GI is disabled in this scenario. The other spatial scenarios keep their three lamps.
+
+The scenario compares two arms with identical geometry, camera motion, shadows and light lists:
+
+- `fixed-list` is a benchmark-only reference shader that evaluates every packed light record for every fragment;
+- `clustered` is the built-in shading, which evaluates only the lights of the fragment's view cluster.
+
+Both arms read the same assignment texture, so their CPU build (`lightAssignment.cpuMs`) and upload (`lightAssignment.uploadedBytes`) are recorded per frame and identical by construction; the GPU shade difference appears in the direct opaque pass timings. `--light-layout` selects one placement per run and is recorded in each cell's settings and in `report.json`:
+
+- `uniform` (low overlap) spreads the lights on a grid over the floor, each radius reaching about two neighbours;
+- `hotspot` packs every light into a 1.6 m cube near the room centre, filling a few clusters beyond their 256-light bound;
+- `overlap` (high overlap) uses the uniform grid with radii covering the whole visible room, so every light reaches every cluster. This is the assignment worst case.
+
+```sh
+node --import tsx scripts/qualification/lighting/run.ts \
+  --scenarios interior-many-lights --backends webgl2,webgpu \
+  --resolutions 1920x1080 --lights 8,32,128,256 --light-layout uniform \
+  --repeats 3 --warmup 60 --frames 180 \
+  --expect-adapter "RTX 5070 Ti" \
+  --output .workspace/lighting-qualification/rtx5070ti-lights-uniform
+```
+
+Repeat with `overlap` (and optionally `hotspot`) into new directories. Every sample also records point lights, assigned lights, stored cluster-light pairs, the fullest cluster, occupied clusters, and dropped pairs and clusters. Dropped pairs are expected in `hotspot` and `overlap` above 256 lights; each full cluster keeps its highest intensity * radius^2 lights deterministically, the drops are reported, never hidden, and the renderer warns when they start. The fixed-list arm never drops lights, so it is also the visual reference for overflow.
+
+Mobile qualification of clustered point lights is pending. No mobile GPU, browser or power class has been measured, and desktop results do not qualify mobile performance or limits.
+
 ## Measurement boundaries
 
 WebGPU reports a unique asynchronous timestamp sample for each measured frame. Its full GPU queue span is bracketed by empty compute timestamp sentinels. It includes queued uploads, all render/compute work and inter-submit gaps, so it is a conservative queue latency rather than exclusive shader execution. The sentinels perturb submission and their buffer storage is reported. Per-render-pass sums attribute direct opaque/fog, shadows, surface capture, gather/AO, GI composition and remaining application/VFX/composition work; those sums exclude uploads and independent compute work. WebGL2 reports a disjoint-checked full-frame elapsed query; per-stage GPU attribution is unavailable there. Any disjoint invalidates the run.
