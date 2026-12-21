@@ -238,8 +238,15 @@ class DirectLightingBenchmark extends RadianceTransportFixture {
 
   public override init(): void {
     super.init();
+
+    if (settings.shadowFiller === 'gpu') {
+      // Internal switch of the lightmap backend; the GPU march is opt-in until its picture is accepted.
+      (this.lighting.backend as unknown as { shadowFiller: 'cpu' | 'gpu' }).shadowFiller = 'gpu';
+    }
+
     observation.metadata['workload'] = {
       ...this.provenance,
+      shadowFiller: settings.shadowFiller,
       outputResolution: [settings.width, settings.height],
       timerScope: 'Complete application frame including scene draw, all lighting passes and final HDR composition',
       gpuStageAvailability: 'WebGPU render-pass timestamps attribute passes by target; WebGL2 reports a full-frame TIME_ELAPSED query',

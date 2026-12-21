@@ -37,6 +37,7 @@ const { values } = parseArgs({
     scales: { type: 'string', default: '0.5' },
     lights: { type: 'string', default: '1,8,32' },
     occluders: { type: 'string', default: '24,144' },
+    'shadow-filler': { type: 'string', default: 'cpu' },
     sprites: { type: 'string', default: '2000' },
     repeats: { type: 'string', default: '3' },
     warmup: { type: 'string', default: '60' },
@@ -62,6 +63,7 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --scenarios all|${lightingScenarios.join(',')}
 --resolutions 1280x720,1920x1080,2560x1440 --qualities balanced,high --scales 0.5,1
 --lights 1,8,32 --occluders 24,144 --sprites 2000 --backends webgl2,webgpu
+--shadow-filler cpu|gpu           Lightmap shadow rows from the CPU walk or the experimental GPU march (default cpu)
   (direct-forward ignores occluders: Forward lighting casts no shadows;
    direct-transmission turns every Lightmap occluder into a colored transmission sheet
    and skips occluder counts above the 64-sheet limit)
@@ -125,6 +127,8 @@ assert(
 );
 const lights = values.lights.split(',').map(value => integer(value, 'lights', 1, 256));
 const occluders = values.occluders.split(',').map(value => integer(value, 'occluders', 1, 1024));
+const shadowFiller = values['shadow-filler'];
+assert(shadowFiller === 'cpu' || shadowFiller === 'gpu', 'Choose --shadow-filler cpu or gpu.');
 // One Lightmap accepts at most 64 transmission sheets (maxTransmissionSegments); larger counts would throw in the fixture.
 const casterCounts = (scenario: LightingScenario): number[] =>
   scenario === 'direct-transmission' ? occluders.filter(count => count <= 64) : occluders;
@@ -359,6 +363,7 @@ try {
                           lights: count,
                           occluders: casters,
                           sprites,
+                          shadowFiller,
                           warmup,
                           frames,
                           timing: true,
