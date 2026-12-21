@@ -125,6 +125,36 @@ export class PrismaticJoint extends Joint {
   }
 
   /** @internal */
+  public override _isDriven(): boolean {
+    return this.enableMotor && this.maxMotorForce > 0 && this.motorSpeed !== 0;
+  }
+
+  /** @internal */
+  public override _supportsGravity(body: PhysicsBody, gx: number, gy: number): boolean {
+    // Sleep is evaluated before preparation, including after a pose edit.
+    applyRotation(this.bodyA.transform, this._localAxisAx, this._localAxisAy, scratch);
+    const x = scratch.x;
+    const y = scratch.y;
+    const pull = (body === this.bodyA ? -body.gravityScale : body.gravityScale) * (gx * x + gy * y);
+
+    if (Math.abs(pull) < 1e-12) {
+      return true;
+    }
+
+    if (!this.enableLimit) {
+      return false;
+    }
+
+    applyTransform(this.bodyA.transform, this._localAnchorAx, this._localAnchorAy, scratch);
+    const ax = scratch.x;
+    const ay = scratch.y;
+    applyTransform(this.bodyB.transform, this._localAnchorBx, this._localAnchorBy, scratch);
+    const translation = (scratch.x - ax) * x + (scratch.y - ay) * y;
+
+    return pull > 0 ? translation >= this.upperTranslation : translation <= this.lowerTranslation;
+  }
+
+  /** @internal */
   public override _prepare(h: number, rigid: JointSoftness): void {
     const bodyA = this.bodyA;
     const bodyB = this.bodyB;

@@ -174,7 +174,7 @@ export abstract class Joint {
   public enabled = true;
 
   /** @internal */
-  public _driven = false;
+  public _isDriven?(): boolean;
 
   /** @internal */
   public _supportsGravity?(body: PhysicsBody, gx: number, gy: number): boolean;

@@ -284,7 +284,11 @@ export class GenericJoint extends AxisJoint {
     this._frameB = finite(options.frameB ?? this.bodyA.angle + this._frameA - this.bodyB.angle);
     this.rows[2]!.aw = -1;
     this.rows[2]!.bw = 1;
-    this._driven = this.rows.some(row => row.driven);
+  }
+
+  /** @internal */
+  public override _isDriven(): boolean {
+    return this.rows[0]!.driven || this.rows[1]!.driven || this.rows[2]!.driven;
   }
 
   public override _supportsGravity(body: PhysicsBody, gx: number, gy: number): boolean {
@@ -311,7 +315,6 @@ export class GenericJoint extends AxisJoint {
     }
 
     row.setDrive(drive);
-    this._driven = this.rows.some(item => item.driven);
     this.bodyA.wake();
     this.bodyB.wake();
   }

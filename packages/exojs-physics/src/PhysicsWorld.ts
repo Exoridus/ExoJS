@@ -1354,7 +1354,7 @@ export class PhysicsWorld implements BodyOwner {
     for (const joint of this._joints) {
       const { bodyA, bodyB } = joint;
 
-      if (joint.enabled && (this._connectIsland(bodyA, bodyB, joint) || joint._driven)) {
+      if (joint.enabled && (this._connectIsland(bodyA, bodyB, joint) || joint._isDriven?.() === true)) {
         bodyA._sleepTime = bodyB._sleepTime = 0;
         settled = false;
       }
