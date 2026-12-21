@@ -16,6 +16,7 @@ import { getVfxLaunchArgs, summarizeVfxSamples, verifyVfxAdapter } from '../vfx-
 import {
   type LightingArm,
   type LightingObservation,
+  type LightingScenario,
   lightingScenarioKind,
   lightingScenarios,
   type LightingSettings,
@@ -60,7 +61,8 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --resolutions 1280x720,1920x1080,2560x1440 --qualities balanced,high --scales 0.5,1
 --lights 1,8,32 --occluders 24,144 --sprites 2000 --backends webgl2,webgpu
   (direct-forward ignores occluders: Forward lighting casts no shadows;
-   direct-transmission turns every Lightmap occluder into a colored transmission sheet)
+   direct-transmission turns every Lightmap occluder into a colored transmission sheet
+   and skips occluder counts above the 64-sheet limit)
 --repeats 3 --warmup 60 --frames 180 --expect-adapter "RTX 5070 Ti"
 --software --source --allow-dirty   Explicit diagnostic only
 --compile-only                    Compile fixtures without launching a browser; diagnostic only
@@ -119,6 +121,14 @@ assert(
 );
 const lights = values.lights.split(',').map(value => integer(value, 'lights', 1, 256));
 const occluders = values.occluders.split(',').map(value => integer(value, 'occluders', 1, 1024));
+// One Lightmap accepts at most 64 transmission sheets (maxTransmissionSegments); larger counts would throw in the fixture.
+const casterCounts = (scenario: LightingScenario): number[] =>
+  scenario === 'direct-transmission' ? occluders.filter(count => count <= 64) : occluders;
+
+if (scenarios.includes('direct-transmission') && casterCounts('direct-transmission').length < occluders.length) {
+  console.log('direct-transmission skips occluder counts above the 64-sheet Lightmap limit.');
+}
+
 const sprites = integer(values.sprites, 'sprites', 0, 100000);
 const repeats = integer(values.repeats, 'repeats', 1, 20);
 const warmup = integer(values.warmup, 'warmup', 1, 3600);
@@ -317,7 +327,7 @@ try {
               for (const quality of qualities) {
                 for (const resolutionScale of scales) {
                   for (const count of spatial ? [3] : lights) {
-                    for (const casters of spatial ? [0] : occluders) {
+                    for (const casters of spatial ? [0] : casterCounts(scenario)) {
                       const arms: LightingArm[] = spatial
                         ? ['direct', 'ray-march', 'visibility-bitmask']
                         : baseline === null

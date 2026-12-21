@@ -101,9 +101,9 @@ Reports retain raw samples, medians, p95 and maxima. Negative differences are no
 One physical run on an RTX 5070 Ti (driver 621.47), Ryzen 7 3700X, headless Chromium 153.0.8010.12, Windows 11, 1920 x 1080 output, 2D lighting at resolution scale 0.5 unless stated, three repeats of 180 measured frames after 60 warmup frames. GPU figures are medians of per-repeat medians: WebGPU per-render-pass sums, WebGL2 full-frame elapsed queries. They describe this desktop adapter only; mobile cost is not inferred from them.
 
 - Direct light scaling (24 occluders, 2,000 sprites): Forward GPU time grows linearly with light count, about 3.7 µs per light on WebGPU and 4.6 µs on WebGL2 (0.94 and 1.18 ms at 256 lights). Lightmap stays below 0.61 ms GPU at 256 lights but becomes CPU bound: 6.0 ms CPU per frame on WebGPU and 3.7 ms on WebGL2 at 256 lights, against 1.5 and 1.1 ms with one light.
-- Radiance (8 and 32 lights, 24 and 144 boxes): the candidate matches the baseline within run-to-run noise. Cascade transport and merge take 89-96% of the WebGPU pass time, from 0.3 ms (low) to 6.4 ms (mixed, high); light count barely changes it, occluder count does. High-quality mixed scenes take 6.2-9.7 ms on WebGPU and 7.0-9.1 ms on WebGL2.
+- Radiance (8 and 32 lights, 24 and 144 boxes): the candidate matches the baseline within run-to-run noise. Cascade transport and merge take 89-96% of the WebGPU pass time, from 0.3 ms (low) to 6.4 ms of a 6.6 ms pass (mixed, high, 32 lights, 24 boxes); light count barely changes it, occluder count does. High-quality mixed scenes take 6.2-9.7 ms on WebGPU and 7.0-9.1 ms on WebGL2.
 - Spatial indirect lighting (1080p output): gather and ambient occlusion dominate every GI frame. WebGPU ray-march takes 5.0 ms (balanced) and 24-25 ms (high); the visibility bitmask takes 8.3-8.9 ms and 21-23 ms. Surface capture and composition stay near 0.1 ms each. The 2 ms objective is not met by either technique at these profiles.
-- Transmission (32 lights, 64 sheets): sheets add 0.03 ms GPU over the same opaque occluders at scale 0.5 and 0.11-0.19 ms at scale 1.
+- Transmission (32 lights, `--occluders 64`, so 64 sheets): sheets add 0.03 ms GPU over the same opaque occluders at scale 0.5 and 0.11-0.19 ms at scale 1.
 
 ## Optionality and package cost
 

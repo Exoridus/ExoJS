@@ -34,16 +34,16 @@ export interface RadianceFixtureOptions {
   readonly transmission?: boolean;
 }
 
-/**
- * Source-derived benchmark geometry. The original source fixes 24 boxes; any
- * other count is a documented lattice extension, not a recovered raw fixture.
- */
 const sheetColors: ReadonlyArray<readonly [number, number, number]> = [
   [1, 0.5, 0.25],
   [0.5, 1, 0.5],
   [0.25, 0.5, 1],
 ];
 
+/**
+ * Source-derived benchmark geometry. The original source fixes 24 boxes; any
+ * other count is a documented lattice extension, not a recovered raw fixture.
+ */
 const boxAt = (index: number, count: number): ReadonlyArray<{ x: number; y: number }> => {
   if (count === LIT_OCCLUDER_BOXES) {
     return litOccluderBox(index);
