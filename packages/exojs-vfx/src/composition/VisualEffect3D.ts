@@ -1,6 +1,6 @@
 import type { Texture } from '@codexo/exojs';
 
-import type { EffectParameterDeclarations } from './EffectDefinition';
+import type { CustomEffectLayer, EffectParameterDeclarations } from './EffectDefinition';
 import type { EffectTimelineEntry3D, VisualEffectDocument3D } from './EffectDefinition3D';
 import { freezeEffectDocument } from './effectDefinitionData';
 import { EffectFormatError } from './EffectFormatError';
@@ -75,7 +75,12 @@ export class VisualEffect3D<const D extends EffectParameterDeclarations = Effect
         );
       }
 
-      type.validate('data' in entry.layer ? entry.layer.data : (entry.layer as unknown as Record<string, unknown>));
+      // Only custom layers wrap their data; a built-in layer is validated whole, whatever keys it carries.
+      type.validate(
+        entry.layer.type.startsWith('custom:')
+          ? (entry.layer as CustomEffectLayer).data
+          : (entry.layer as unknown as Record<string, unknown>),
+      );
       analytic &&= type.analytic;
     }
 

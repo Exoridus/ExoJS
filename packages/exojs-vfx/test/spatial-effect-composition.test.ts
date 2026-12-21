@@ -517,6 +517,7 @@ describe('native spatial light effect adapter', () => {
     expect(() => lightEffect({ radius: 0 })).toThrow('radius');
     expect(() => lightEffect({ intensity: -1 })).toThrow('intensity');
     expect(() => lightEffect({ cone: 1 } as never)).toThrow();
+    expect(() => lightEffect({ radius: -5, data: { type: 'light3d', environment: 'scene' } } as never)).toThrow();
     expect(() => lightEffect({}, {})).toThrow('external');
     const instance = new VisualEffectInstance3D(lightEffect(), { resources: { scene: {} } });
     instance.update(0.1);
