@@ -49,6 +49,7 @@ const { values } = parseArgs({
     'allow-dirty': { type: 'boolean', default: false },
     'compile-only': { type: 'boolean', default: false },
     'record-motion': { type: 'boolean', default: false },
+    'cpu-profile': { type: 'boolean', default: false },
     headless: { type: 'boolean', default: false },
     help: { type: 'boolean', default: false },
   },
@@ -67,6 +68,8 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --software --source --allow-dirty   Explicit diagnostic only
 --compile-only                    Compile fixtures without launching a browser; diagnostic only
 --record-motion                   Additional uninstrumented video run per cell; not a timing sample
+--cpu-profile                     Additional uninstrumented V8 CPU-profiled run per cell (<id>.cpuprofile);
+                                  not a timing sample; summarize with cpu-profile-summary.ts
 --executable-path <chromium> --headless --output <new directory>
 
 Spatial arms share one scene: direct, ray-march, visibility-bitmask. The incremental
@@ -153,6 +156,7 @@ interface Cell {
   screenshotSha256: string | null;
   adapter: ReturnType<typeof verifyVfxAdapter> | null;
   motion: Record<string, unknown> | null;
+  cpuProfile: Record<string, unknown> | null;
 }
 const cells: Cell[] = [];
 const bundles = new Map<string, Uint8Array>();
@@ -367,6 +371,7 @@ try {
                           screenshotSha256: null,
                           adapter: null,
                           motion: null,
+                          cpuProfile: null,
                         };
                         cells.push(cell);
                         save();
@@ -497,6 +502,55 @@ try {
                             cell.status = 'failed';
                             cell.error = String(error);
                             await motionContext.close();
+                          }
+
+                          save();
+                        }
+
+                        if (values['cpu-profile'] && cell.status === 'passed') {
+                          const profileContext = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+                          const page = await profileContext.newPage();
+
+                          try {
+                            const session = await profileContext.newCDPSession(page);
+                            await session.send('Profiler.enable');
+                            await session.send('Profiler.setSamplingInterval', { interval: 100 });
+                            await page.addInitScript(
+                              settings => {
+                                (window as unknown as { __EXO_LIGHTING_SETTINGS__: LightingSettings }).__EXO_LIGHTING_SETTINGS__ = settings;
+                              },
+                              { ...settings, timing: false },
+                            );
+                            await session.send('Profiler.start');
+                            await page.goto(`http://127.0.0.1:${address.port}/?bundle=${bundle}`);
+                            await page.waitForFunction(
+                              () =>
+                                ['complete', 'failed'].includes(
+                                  (window as unknown as { __EXO_LIGHTING_RESULT__?: LightingObservation }).__EXO_LIGHTING_RESULT__
+                                    ?.status ?? '',
+                                ),
+                              undefined,
+                              { timeout },
+                            );
+                            const { profile } = await session.send('Profiler.stop');
+                            const result = await page.evaluate(
+                              () => (window as unknown as { __EXO_LIGHTING_RESULT__: LightingObservation }).__EXO_LIGHTING_RESULT__,
+                            );
+                            assert(result.status === 'complete', result.error ?? 'Profiled run incomplete');
+                            const path = join(output, `${id}.cpuprofile`);
+                            writeFileSync(path, JSON.stringify(profile));
+                            cell.cpuProfile = {
+                              file: path,
+                              sha256: hash(readFileSync(path)),
+                              samplingIntervalUs: 100,
+                              scope:
+                                'Whole page lifetime including load and warmup, uninstrumented; sampling perturbs timing, so this is attribution, not a timing sample',
+                            };
+                          } catch (error) {
+                            cell.status = 'failed';
+                            cell.error = String(error);
+                          } finally {
+                            await profileContext.close();
                           }
 
                           save();
