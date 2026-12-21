@@ -6,10 +6,10 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 21,
+  "memberCount": 22,
   "counts": {
     "constructors": 1,
-    "methods": 2,
+    "methods": 3,
     "properties": 18,
     "events": 0
   },
@@ -85,6 +85,81 @@
       "id": "methods",
       "title": "Methods",
       "members": [
+        {
+          "name": "setMaterial",
+          "signature": "setMaterial(options: MaterialOptions & Pick<ColliderOptions, \"surfaceVelocity\">): void",
+          "signatureTokens": [
+            {
+              "text": "setMaterial",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MaterialOptions",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pick",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColliderOptions",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"surfaceVelocity\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "MaterialOptions & Pick<ColliderOptions, \"surfaceVelocity\">",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Copy material changes. Touching pairs restart without cached loads on the next collision pass."
+        },
         {
           "name": "synchronize",
           "signature": "synchronize(bodyTransform: Transform): void",
@@ -292,27 +367,6 @@
           "description": ""
         },
         {
-          "name": "friction",
-          "signature": "friction: number",
-          "signatureTokens": [
-            {
-              "text": "friction",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
           "name": "isSensor",
           "signature": "isSensor: boolean",
           "signatureTokens": [
@@ -381,27 +435,6 @@
           "signatureTokens": [
             {
               "text": "offsetY",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "restitution",
-          "signature": "restitution: number",
-          "signatureTokens": [
-            {
-              "text": "restitution",
               "kind": "name"
             },
             {
@@ -514,6 +547,27 @@
           "description": "true after the owning world has destroyed this collider."
         },
         {
+          "name": "friction",
+          "signature": "friction: number",
+          "signatureTokens": [
+            {
+              "text": "friction",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "id",
           "signature": "id: number",
           "signatureTokens": [
@@ -566,6 +620,27 @@
           "params": [],
           "returnType": null,
           "description": "The collider's body-local transform (offset + local rotation)."
+        },
+        {
+          "name": "restitution",
+          "signature": "restitution: number",
+          "signatureTokens": [
+            {
+              "text": "restitution",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         },
         {
           "name": "worldCenter",

@@ -35,7 +35,7 @@ const validateRay = (origin: Readonly<PointLike>, direction: Readonly<PointLike>
 type SolverShape = Exclude<AnyShape, ChainShape>;
 
 /** A category/mask/group filter applied to a query. Omitting it matches everything. */
-export type QueryFilter = Partial<{ category: number; mask: number; group: number }>;
+export type QueryFilter = Partial<CollisionFilter> & { includeSensors?: boolean };
 
 /** A single ray-cast intersection. */
 export interface RayHit {
@@ -128,6 +128,12 @@ export const createCastState = (): CastState => ({
   penetration: 0,
 });
 
+const hasBits = (filter: QueryFilter): boolean =>
+  filter.category !== undefined || filter.mask !== undefined || filter.group !== undefined || filter.includeSensors === undefined;
+
+const compareCasts = (a: ShapeCastHit, b: ShapeCastHit): number =>
+  a.fraction - b.fraction || b.penetration - a.penetration || a.collider.id - b.collider.id;
+
 const noCastOptions: ShapeCastOptions = Object.freeze({});
 
 /**
@@ -176,6 +182,7 @@ export class QueryEngine {
    * may issue other queries, which normalise into their own records.
    */
   private readonly _forEachFilter: CollisionFilter = { ...defaultFilter };
+  private _visiting = false;
   private readonly _scratchAabb: AabbLike = createAabb();
   private readonly _castStart: CastProxy = createCastProxy();
   private readonly _castEnd: CastProxy = createCastProxy();
@@ -232,7 +239,7 @@ export class QueryEngine {
   /** Colliders containing `point`. Allocates a fresh array. */
   public queryPoint(point: Readonly<PointLike>, filter?: QueryFilter): Collider[] {
     const out: Collider[] = [];
-    const resolved = filter ? resolveFilter(filter) : null;
+    const resolved = filter && hasBits(filter) ? resolveFilter(filter) : null;
     const bounds = this._scratchAabb;
 
     bounds.minX = point.x;
@@ -243,7 +250,7 @@ export class QueryEngine {
     // A chain edge encloses no area, so a chain can never answer a point query
     // and no de-duplication is needed here.
     for (const collider of this._candidatesFor(bounds, this._scratchHits)) {
-      if (resolved && !shouldCollide(resolved, collider.filter)) {
+      if ((filter?.includeSensors === false && collider.isSensor) || (resolved && !shouldCollide(resolved, collider.filter))) {
         continue;
       }
 
@@ -259,12 +266,12 @@ export class QueryEngine {
   public queryAabb(bounds: AabbLike, filter?: QueryFilter, out?: Collider[]): Collider[] {
     const result = out ?? [];
     result.length = 0;
-    const resolved = filter ? resolveFilter(filter) : null;
+    const resolved = filter && hasBits(filter) ? resolveFilter(filter) : null;
 
     for (const collider of this._candidatesFor(bounds, this._scratchHits)) {
       const authored = authoredCollider(collider);
 
-      if (resolved && !shouldCollide(resolved, authored.filter)) {
+      if ((filter?.includeSensors === false && authored.isSensor) || (resolved && !shouldCollide(resolved, authored.filter))) {
         continue;
       }
 
@@ -280,37 +287,40 @@ export class QueryEngine {
    * Invoke `callback` for each collider whose AABB overlaps `bounds`. Allocation-free,
    * including when a filter is supplied: it is normalised into one reused record.
    *
-   * NOT re-entrant on itself: `callback` runs mid-traversal over a scratch
-   * buffer dedicated to this method, so it may safely call `queryPoint`,
-   * `queryAabb`, or `overlapShape` on this same `PhysicsWorld`/`QueryEngine`
-   * (they use a separate buffer and never invoke caller code mid-loop). It
-   * must NOT call `forEachAabbHit` again - directly or indirectly - on the
-   * same instance: the nested call would refill the same shared buffer this
-   * traversal is still iterating, silently truncating/corrupting it. This
-   * mirrors `DynamicAabbTree.query()`'s own non-reentrancy contract.
+   * Other query methods may run in the callback. Recursive traversal throws.
    */
   public forEachAabbHit(bounds: AabbLike, filter: QueryFilter | undefined, callback: (collider: Collider) => void): void {
-    const resolved = filter ? resolveFilterInto(filter, this._forEachFilter) : null;
-    const reported = this._scratchSeenForEach;
+    if (this._visiting) {
+      throw new Error('Recursive AABB traversal.');
+    }
 
-    reported.length = 0;
+    this._visiting = true;
 
-    for (const collider of this._candidatesFor(bounds, this._scratchHitsForEach)) {
-      const authored = authoredCollider(collider);
+    try {
+      const resolved = filter && hasBits(filter) ? resolveFilterInto(filter, this._forEachFilter) : null;
+      const reported = this._scratchSeenForEach;
 
-      if (resolved && !shouldCollide(resolved, authored.filter)) {
-        continue;
+      reported.length = 0;
+
+      for (const collider of this._candidatesFor(bounds, this._scratchHitsForEach)) {
+        const authored = authoredCollider(collider);
+
+        if ((filter?.includeSensors === false && authored.isSensor) || (resolved && !shouldCollide(resolved, authored.filter))) {
+          continue;
+        }
+
+        if (!aabbOverlap(collider.aabb, bounds) || alreadyReported(collider, authored, reported)) {
+          continue;
+        }
+
+        if (collider !== authored) {
+          reported.push(authored);
+        }
+
+        callback(authored);
       }
-
-      if (!aabbOverlap(collider.aabb, bounds) || alreadyReported(collider, authored, reported)) {
-        continue;
-      }
-
-      if (collider !== authored) {
-        reported.push(authored);
-      }
-
-      callback(authored);
+    } finally {
+      this._visiting = false;
     }
   }
 
@@ -320,20 +330,20 @@ export class QueryEngine {
 
     const dx = direction.x / length;
     const dy = direction.y / length;
-    const resolved = filter ? resolveFilter(filter) : null;
+    const resolved = filter && hasBits(filter) ? resolveFilter(filter) : null;
 
     let best: RayHit | null = null;
 
     const consider = (collider: Collider): void => {
       const authored = authoredCollider(collider);
 
-      if (resolved && !shouldCollide(resolved, authored.filter)) {
+      if ((filter?.includeSensors === false && authored.isSensor) || (resolved && !shouldCollide(resolved, authored.filter))) {
         return;
       }
 
       const hit = rayCastCollider(collider, origin.x, origin.y, dx, dy, best ? best.distance : maxDistance);
 
-      if (hit && (best === null || hit.distance < best.distance)) {
+      if (hit && (best === null || hit.distance < best.distance || (hit.distance === best.distance && authored.id < best.collider.id))) {
         hit.collider = authored;
         best = hit;
       }
@@ -363,14 +373,14 @@ export class QueryEngine {
 
     const dx = direction.x / length;
     const dy = direction.y / length;
-    const resolved = filter ? resolveFilter(filter) : null;
+    const resolved = filter && hasBits(filter) ? resolveFilter(filter) : null;
     const result = out ?? [];
     result.length = 0;
 
     const consider = (collider: Collider): void => {
       const authored = authoredCollider(collider);
 
-      if (resolved && !shouldCollide(resolved, authored.filter)) {
+      if ((filter?.includeSensors === false && authored.isSensor) || (resolved && !shouldCollide(resolved, authored.filter))) {
         return;
       }
 
@@ -391,7 +401,7 @@ export class QueryEngine {
       this._spatialIndex.rayCast(origin.x, origin.y, dx, dy, maxDistance, consider);
     }
 
-    result.sort((a, b) => a.distance - b.distance);
+    result.sort((a, b) => a.distance - b.distance || a.collider.id - b.collider.id);
 
     return result;
   }
@@ -407,13 +417,13 @@ export class QueryEngine {
   public overlapShape(shape: AnyShape, position: Readonly<PointLike>, filter?: QueryFilter, angle = 0): Collider[] {
     const proxies = queryProxies(shape, position.x, position.y, angle);
     const out: Collider[] = [];
-    const resolved = filter ? resolveFilter(filter) : null;
+    const resolved = filter && hasBits(filter) ? resolveFilter(filter) : null;
     const bounds = proxiesAabb(shape, proxies, this._scratchAabb);
 
     for (const collider of this._candidatesFor(bounds, this._scratchHits)) {
       const authored = authoredCollider(collider);
 
-      if (resolved && !shouldCollide(resolved, authored.filter)) {
+      if ((filter?.includeSensors === false && authored.isSensor) || (resolved && !shouldCollide(resolved, authored.filter))) {
         continue;
       }
 
@@ -440,9 +450,23 @@ export class QueryEngine {
     shape: AnyShape,
     position: Readonly<PointLike>,
     displacement: Readonly<PointLike>,
-    options: ShapeCastOptions = noCastOptions,
+    options?: ShapeCastOptions,
     out?: ShapeCastHit,
   ): ShapeCastHit | null {
+    if (!this._castShape(shape, position, displacement, options)) {
+      return null;
+    }
+
+    return castResult(this._castState, Math.hypot(displacement.x, displacement.y), out);
+  }
+
+  private _castShape(
+    shape: AnyShape,
+    position: Readonly<PointLike>,
+    displacement: Readonly<PointLike>,
+    options: ShapeCastOptions = noCastOptions,
+    all?: Map<Collider, ShapeCastHit>,
+  ): boolean {
     if (shape.type === 'segment' || shape.type === 'chain') {
       throw new TypeError(
         `PhysicsWorld.shapeCast: a ${shape.type} encloses no area and cannot be cast; cast a circle, capsule or polygon.`,
@@ -466,7 +490,7 @@ export class QueryEngine {
 
     let filter: CollisionFilter | null = null;
 
-    if (options.filter !== undefined) {
+    if (options.filter !== undefined && hasBits(options.filter)) {
       filter = this._castFilter;
       filter.category = options.filter.category ?? defaultFilter.category;
       filter.mask = options.filter.mask ?? defaultFilter.mask;
@@ -478,31 +502,30 @@ export class QueryEngine {
     const state = this._castState;
     const bounds = proxyAabb(shape, start, this._scratchAabb);
 
-    if (!this._castProxy(start, bounds, dx, dy, filter, options.includeSensors === true, null, options.exclude ?? null, state)) {
-      return null;
-    }
+    return this._castProxy(
+      start,
+      bounds,
+      dx,
+      dy,
+      filter,
+      (options.includeSensors ?? options.filter?.includeSensors) === true,
+      null,
+      options.exclude ?? null,
+      state,
+      all,
+    );
+  }
 
-    const target = state.target!;
-    const hit = out ?? {
-      collider: target,
-      body: target.body,
-      fraction: 0,
-      distance: 0,
-      normal: { x: 0, y: 0 },
-      initialOverlap: false,
-      penetration: 0,
-    };
+  public shapeCastAll(
+    shape: AnyShape,
+    position: Readonly<PointLike>,
+    displacement: Readonly<PointLike>,
+    options?: ShapeCastOptions,
+  ): ShapeCastHit[] {
+    const all = new Map<Collider, ShapeCastHit>();
+    this._castShape(shape, position, displacement, options, all);
 
-    hit.collider = target;
-    hit.body = target.body;
-    hit.fraction = state.fraction;
-    hit.distance = state.fraction * Math.hypot(dx, dy);
-    hit.normal.x = state.normalX;
-    hit.normal.y = state.normalY;
-    hit.initialOverlap = state.initialOverlap;
-    hit.penetration = state.penetration;
-
-    return hit;
+    return [...all.values()].sort(compareCasts);
   }
 
   /** @internal - bring the spatial index up to date with moved colliders before a run of {@link _castProxy} calls. */
@@ -599,6 +622,7 @@ export class QueryEngine {
     excludeBody: PhysicsBody | null,
     exclude: ReadonlyArray<PhysicsBody | Collider> | null,
     state: CastState,
+    all?: Map<Collider, ShapeCastHit>,
   ): boolean {
     const swept = this._castBounds;
 
@@ -635,19 +659,29 @@ export class QueryEngine {
         continue;
       }
 
-      if (aabbOverlap(bounds, candidate.aabb) && this._startContact(start, nudged, candidate, target, moving, dx, dy, state)) {
-        continue;
+      if (all) {
+        state.target = null;
+        state.fraction = Infinity;
+        state.penetration = 0;
+        state.initialOverlap = false;
       }
 
-      if (moving && state.fraction > 0 && sweepProxies(end, dx, dy, candidate, sweep) && sweep.t < state.fraction) {
+      const startsInside =
+        aabbOverlap(bounds, candidate.aabb) && this._startContact(start, nudged, candidate, target, moving, dx, dy, state);
+
+      if (!startsInside && moving && state.fraction > 0 && sweepProxies(end, dx, dy, candidate, sweep) && nearer(state, target, sweep.t)) {
         state.target = target;
         state.fraction = sweep.t;
         state.normalX = sweep.normalX;
         state.normalY = sweep.normalY;
       }
+
+      if (all) {
+        collectCast(all, state, length);
+      }
     }
 
-    return state.target !== null;
+    return all ? all.size > 0 : state.target !== null;
   }
 
   /**
@@ -1181,7 +1215,7 @@ const deepestPenetration = (manifold: Manifold): number => {
 
 /** Keeps the deepest starting overlap a cast has met so far. */
 const recordOverlap = (state: CastState, target: Collider, penetration: number, normalX: number, normalY: number): void => {
-  if (state.initialOverlap && penetration <= state.penetration) {
+  if (state.initialOverlap && (penetration < state.penetration || (penetration === state.penetration && !nearer(state, target, 0)))) {
     return;
   }
 
@@ -1191,4 +1225,44 @@ const recordOverlap = (state: CastState, target: Collider, penetration: number, 
   state.normalY = normalY;
   state.initialOverlap = true;
   state.penetration = penetration;
+};
+
+const nearer = (state: CastState, target: Collider, fraction: number): boolean =>
+  fraction < state.fraction || (fraction === state.fraction && state.target !== null && target.id < state.target.id);
+
+const castResult = (state: CastState, length: number, out?: ShapeCastHit): ShapeCastHit => {
+  const target = state.target!;
+  const hit = out ?? {
+    collider: target,
+    body: target.body,
+    fraction: 0,
+    distance: 0,
+    normal: { x: 0, y: 0 },
+    initialOverlap: false,
+    penetration: 0,
+  };
+
+  hit.collider = target;
+  hit.body = target.body;
+  hit.fraction = state.fraction;
+  hit.distance = state.fraction * length;
+  hit.normal.x = state.normalX;
+  hit.normal.y = state.normalY;
+  hit.initialOverlap = state.initialOverlap;
+  hit.penetration = state.penetration;
+
+  return hit;
+};
+
+const collectCast = (all: Map<Collider, ShapeCastHit>, state: CastState, length: number): void => {
+  if (!state.target) {
+    return;
+  }
+
+  const previous = all.get(state.target);
+  const hit = castResult(state, length);
+
+  if (!previous || compareCasts(hit, previous) < 0) {
+    all.set(state.target, hit);
+  }
 };

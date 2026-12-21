@@ -238,3 +238,36 @@ describe('PhysicsWorld.shapeCast', () => {
     expect(() => world.shapeCast(new CircleShape(5), { x: 0, y: 0 }, { x: 1, y: 0 }, { angle: Number.NaN })).toThrow(RangeError);
   });
 });
+
+it('collects independent hits ordered by fraction and respects sensor-only query options', () => {
+  const world = new PhysicsWorld();
+  const far = wallAt100(world);
+  const c = colliderAt(world, new CircleShape(10), { x: 50, y: 0 }, 0, 'static', { filter: { mask: 0 } });
+  const sensor = colliderAt(world, new CircleShape(10), { x: 50, y: 0 }, 0, 'static', { isSensor: true });
+  const shape = new CircleShape(5);
+  const p = { x: 0, y: 0 };
+  const d = { x: 200, y: 0 };
+  const all = world.shapeCastAll(shape, p, d, { includeSensors: true });
+  expect(all.map(h => h.collider)).toEqual([c, sensor, far]);
+  expect(world.shapeCast(shape, p, d, { includeSensors: true })).toEqual(all[0]);
+  expect(world.shapeCastAll(shape, p, d).map(h => h.collider)).toEqual([c, far]);
+  const filter = { includeSensors: false };
+  expect(world.rayCastAll(p, d, filter).map(h => h.collider)).toEqual([c, far]);
+  expect(world.queryPoint({ x: 50, y: 0 }, filter)).toEqual([c]);
+  expect(world.overlapShape(shape, { x: 50, y: 0 }, filter)).toEqual([c]);
+  expect(all[0]!.normal).not.toBe(all[1]!.normal);
+  expect(all.map(h => h.distance)).toEqual([35, 35, 95]);
+});
+
+it('collects one hit for a chain and protects traversal scratch after callback failure', () => {
+  const w = new PhysicsWorld();
+  const p = { x: 0, y: 0 };
+  const chain = colliderAt(w, new ChainShape(points(-100, 0, 0, 0, 100, 0)), p);
+  const sweep = (y: number) => w.shapeCastAll(new CircleShape(10), { x: 0, y }, { x: 0, y: -2 * y });
+  expect([...sweep(-30), ...sweep(30)].map(h => h.collider)).toEqual([chain]);
+  const bounds = { minX: -150, maxX: 150, minY: -5, maxY: 5 };
+  expect(() => w.forEachAabbHit(bounds, undefined, () => w.forEachAabbHit(bounds, undefined, () => undefined))).toThrow(/Recursive/);
+  const visited: number[] = [];
+  w.forEachAabbHit(bounds, undefined, c => visited.push(c.id));
+  expect(visited).toEqual([chain.id]);
+});

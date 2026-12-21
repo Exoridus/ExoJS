@@ -1,4 +1,4 @@
-import { createConvexHull3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { createConvexHull3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import type { Vector3Like } from '@codexo/exojs/spatial';
 import { describe, expect, it } from 'vitest';
 
@@ -22,7 +22,7 @@ describe('convex solid properties', () => {
     // At mass 20 the centroidal tensor has diagonal (39,30,15), upper triangle (2,3,6).
     // Multiplication by (2,-3,4) gives (84,-62,48). Cycle coordinates with a 120 degree local rotation.
     const world = new PhysicsWorld3D({ gravity: v() });
-    const body = world.createBody({ shape, mass: 20, localRotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 } });
+    const body = world.add(new PhysicsBody3D({ shape, mass: 20, localRotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 } }));
     body.applyAngularImpulse(v(48, 84, -62));
     expectVector(body.angularVelocity, v(4, 2, -3));
     expectVector(body.colliderPosition, v());
@@ -82,7 +82,7 @@ describe('convex solid properties', () => {
 
     expect(shape.vertices.length - directed.size / 2 + shape.faces.length).toBe(2);
 
-    const body = new PhysicsWorld3D().createBody({ shape, mass: 3 });
+    const body = new PhysicsWorld3D().add(new PhysicsBody3D({ shape, mass: 3 }));
     body.applyAngularImpulse(v(13, 10, 5));
     expectVector(body.angularVelocity, v(1, 1, 1));
   });

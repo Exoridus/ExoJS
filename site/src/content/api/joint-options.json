@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 1,
+  "memberCount": 3,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 1,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,56 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "breakForce",
+          "signature": "breakForce?: number",
+          "signatureTokens": [
+            {
+              "text": "breakForce",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Detach above this endpoint load, in mass times pixels per second squared."
+        },
+        {
+          "name": "breakTorque",
+          "signature": "breakTorque?: number",
+          "signatureTokens": [
+            {
+              "text": "breakTorque",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Detach above this moment about either mass center, in mass times squared pixels per second squared."
+        },
         {
           "name": "collideConnected",
           "signature": "collideConnected?: boolean",

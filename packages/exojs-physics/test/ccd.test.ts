@@ -47,7 +47,8 @@ describe('continuous collision (bullet mode)', () => {
     ball.angularVelocity = 6;
     world.step(FRAME);
 
-    world.step(FRAME * 1.5);
+    world.step(FRAME);
+    world.interpolate(0.5);
 
     expect(ball.x).toBeGreaterThan(190);
     expect(ball.x).toBeLessThan(200);
@@ -621,4 +622,13 @@ describe('swept SAT — exact tangency is not a blocking hit', () => {
     expect(hit.t).toBeGreaterThan(0);
     expect(hit.t).toBeLessThanOrEqual(1);
   });
+});
+
+it('uses only the impacting collider for a compound bullet bounce', () => {
+  const { world, ball } = fireAtWall(true);
+  ball.addCollider({ shape: new CircleShape(2), isSensor: true, restitution: 1 });
+  world.step(FRAME);
+  world.step(FRAME);
+  expect(ball.x).toBeLessThan(200);
+  expect(ball.linearVelocityX).toBeCloseTo(0, 8);
 });

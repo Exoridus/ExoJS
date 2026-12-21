@@ -24,7 +24,7 @@ class MaterialsPlaygroundScene extends Scene {
   private panel!: ReturnType<typeof demoPanel>;
 
   override init(): void {
-    this.world = this.systems.add(new PhysicsWorld({ gravity: { x: 0, y: 900 }, fixedDelta: this.app.fixedTimeStep }), {
+    this.world = this.systems.add(new PhysicsWorld({ gravity: { x: 0, y: 900 } }), {
       order: SystemOrder.Physics,
     });
     this.ground = this.track(new Graphics());

@@ -52,15 +52,26 @@ export const createSlideResult = (): SlideResult => ({ x: 0, y: 0, blocked: fals
 export interface KinematicMovementOptions {
   /** Speed in world units per second that a direction of length `1` moves at. */
   readonly maxSpeed: number;
+  /** Positive separation margin in pixels. Defaults to the smaller of 0.01 px and 0.1% of the smallest solid diameter or polygon area divided by its bounding diameter. */
+  readonly skinWidth?: number;
 }
 
-/**
- * Gap the movement keeps between its body and whatever stopped it. Ending a
- * step exactly in contact would make the next step's cast start out touching,
- * where floating-point noise decides whether the wall counts as overlapping.
- * @internal
- */
-export const contactOffset = 0.01;
+const automaticSkin = (body: PhysicsBody): number => {
+  let width = 0.01;
+
+  for (const collider of body.colliders) {
+    const shape = collider.shape;
+
+    if (collider.isSensor || shape.type === 'segment' || shape.type === 'chain') {
+      continue;
+    }
+
+    const thickness = shape.type === 'polygon' ? shape.massProperties.area / (2 * shape.boundingRadius) : 2 * shape.radius;
+    width = Math.min(width, 0.001 * thickness);
+  }
+
+  return Math.max(1e-7, width);
+};
 
 /**
  * Slide passes per step: the first contact, the wall slid along, and a corner
@@ -131,7 +142,14 @@ export class KinematicMovementComponent extends Component {
   /** @internal - the component that resolves this movement's steps instead of {@link move}, if any. */
   public _driver: MovementDriver | null = null;
 
+  private readonly _skin: number | undefined;
   private _maxSpeed = 0;
+
+  /** Current separation margin in world units. */
+  public get skinWidth(): number {
+    return this._skin ?? automaticSkin(this.body);
+  }
+
   private _directionX = 0;
   private _directionY = 0;
   private _commandEpoch = -1;
@@ -158,9 +176,15 @@ export class KinematicMovementComponent extends Component {
       this._explicitPhysics = physicsOrOptions;
       this._validateBody(physicsOrOptions.body);
       this.maxSpeed = options!.maxSpeed;
+      this._skin = options!.skinWidth;
     } else {
       this._explicitPhysics = null;
       this.maxSpeed = physicsOrOptions.maxSpeed;
+      this._skin = physicsOrOptions.skinWidth;
+    }
+
+    if (this._skin !== undefined && (!Number.isFinite(this._skin) || this._skin <= 0)) {
+      throw new RangeError('Expected positive finite skin width.');
     }
   }
 
@@ -247,11 +271,8 @@ export class KinematicMovementComponent extends Component {
    * and a raw difference vector moves at full speed. The last call before the
    * world advances wins.
    *
-   * `distance` caps how far the command travels in total. A
-   * `PhysicsWorld.step` call that runs several fixed steps applies the same
-   * command to each of them, so a command meant to end on a point - the last
-   * stretch to a destination - passes the distance to it and stops there
-   * instead of overshooting by the extra steps. Defaults to no cap.
+   * `distance` caps travel on this step. Submit a new command before
+   * each subsequent step to continue moving. Defaults to no cap.
    *
    * @throws RangeError for a non-finite direction or a negative or NaN distance.
    * @throws Error while a `CharacterMovementComponent` drives this movement.
@@ -469,7 +490,7 @@ export class KinematicMovementComponent extends Component {
         break;
       }
 
-      const travelled = travelFraction(best, remainingX, remainingY, length);
+      const travelled = travelFraction(best, remainingX, remainingY, length, this.skinWidth);
 
       out.blocked = true;
       out.target = best.target;
@@ -538,7 +559,7 @@ export class KinematicMovementComponent extends Component {
       return;
     }
 
-    const travelled = travelFraction(best, dx, dy, length);
+    const travelled = travelFraction(best, dx, dy, length, this.skinWidth);
 
     out.blocked = true;
     out.target = best.target;
@@ -582,6 +603,31 @@ export class KinematicMovementComponent extends Component {
     }
   }
 
+  /** @internal - sweep each separation correction against the remaining geometry. */
+  public _recover(out: SlideResult): void {
+    const body = this.body;
+    out.x = out.y = 0;
+
+    for (let i = 0; i < maxSlidePasses; i++) {
+      if (!this._castBody(body, out.x, out.y, 0, 0, null)) {
+        return;
+      }
+
+      const best = this._best;
+
+      if (best.penetration <= 0) {
+        return;
+      }
+
+      const depth = best.penetration + this.skinWidth;
+      this._sweep(out.x, out.y, best.normalX * depth, best.normalY * depth, null, out);
+
+      if (out.blocked) {
+        return;
+      }
+    }
+  }
+
   /** Casts every castable collider of the body and keeps the earliest contact in {@link _best}. */
   private _castBody(
     body: PhysicsBody,
@@ -604,7 +650,7 @@ export class KinematicMovementComponent extends Component {
         continue;
       }
 
-      if (cast.fraction < best.fraction || (cast.initialOverlap && !best.initialOverlap)) {
+      if (cast.fraction < best.fraction || (cast.initialOverlap && (!best.initialOverlap || cast.penetration > best.penetration))) {
         best.target = cast.target;
         best.fraction = cast.fraction;
         best.normalX = cast.normalX;
@@ -622,7 +668,7 @@ export class KinematicMovementComponent extends Component {
  * Fraction of `(dx, dy)` travelled before `hit`, backed off to keep the
  * contact offset along the hit normal.
  */
-const travelFraction = (hit: CastState, dx: number, dy: number, length: number): number => {
+const travelFraction = (hit: CastState, dx: number, dy: number, length: number, contactOffset: number): number => {
   if (hit.initialOverlap) {
     return 0;
   }

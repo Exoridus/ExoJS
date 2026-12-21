@@ -27,7 +27,7 @@ const createHitWindow = async () => {
     onError,
   } as unknown as Application;
   const scope = new SceneScope<void>(app, new Scene());
-  const world = scope.systems.add(new PhysicsWorld({ fixedDelta: step }), { order: SystemOrder.Physics });
+  const world = scope.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
   const target = world.add(
     new PhysicsBody({ type: 'static', position: { x: 156, y: 42 }, colliders: [{ shape: new CircleShape(20), filter: { category: 2 } }] }),
   );

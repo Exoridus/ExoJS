@@ -51,7 +51,7 @@
         },
         {
           "name": "collider",
-          "signature": "collider: PhysicsCollider3D",
+          "signature": "collider: Collider3D",
           "signatureTokens": [
             {
               "text": "collider",
@@ -62,7 +62,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "PhysicsCollider3D",
+              "text": "Collider3D",
               "kind": "type"
             }
           ],

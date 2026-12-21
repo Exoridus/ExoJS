@@ -206,7 +206,7 @@ class TilemapNavigationScene extends Scene {
   }
 
   override init(): void {
-    this.world = new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep });
+    this.world = new PhysicsWorld();
     this.systems.add(this.world, { order: SystemOrder.Physics });
     this.colliders = new TileColliderStreamer(this.world, this.layer);
     this.colliders.sync();

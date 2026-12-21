@@ -1,5 +1,6 @@
 import type { QuaternionLike, Vector3Like as V } from '@codexo/exojs/spatial';
 
+import { cookConvexMeta, type CookedConvexMeta } from './ConvexMetadata';
 import { Inertia } from './Inertia';
 import { dot, squared, validate, Vec } from './math';
 
@@ -259,7 +260,9 @@ const properties = (
   return { center, volume, ...tensor.principal() };
 };
 
-const cooked = new WeakSet<ConvexHull3D>();
+const cooked = new WeakMap<ConvexHull3D, CookedConvexMeta>();
+
+export const convexMetadata = (hull: ConvexHull3D): CookedConvexMeta => cooked.get(hull) ?? invalid();
 export const checkedHull = (s: ConvexHull3D): ConvexHull3D => (cooked.has(s) ? s : invalid());
 
 /** Cook a reusable solid before simulation. Duplicate, interior and coplanar face points are allowed. */
@@ -356,7 +359,7 @@ export const createConvexHull3D = (input: readonly V[]): ConvexHull3D => {
     inertia: Object.freeze(inertia),
     principalRotation: Object.freeze(principalRotation),
   });
-  cooked.add(result);
+  cooked.set(result, cookConvexMeta(result));
 
   return result;
 };
