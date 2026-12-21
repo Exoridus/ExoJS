@@ -69,6 +69,10 @@ export class WebGl2LightAssignmentTexture {
       if (lights.listMode) {
         // Only the parameter texels and the light records exist; the header and index texels are not packed.
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, lights.data, 0);
+      }
+
+      // A list without lights has no record rows to upload.
+      if (lights.listMode && lights.rows > recordRow) {
         gl.texSubImage2D(
           gl.TEXTURE_2D,
           0,
@@ -81,7 +85,7 @@ export class WebGl2LightAssignmentTexture {
           lights.data,
           recordRow * spatialLightTextureWidth * 4,
         );
-      } else {
+      } else if (!lights.listMode) {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, spatialLightTextureWidth, lights.rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, lights.data, 0);
       }
 
@@ -153,13 +157,17 @@ export class WebGpuLightAssignmentTexture {
     if (this._version !== lights.version) {
       if (lights.listMode) {
         device.queue.writeTexture({ texture: this._texture }, lights.data, { bytesPerRow }, [2, 1]);
+      }
+
+      // A list without lights has no record rows to upload.
+      if (lights.listMode && lights.rows > recordRow) {
         device.queue.writeTexture(
           { texture: this._texture, origin: [0, recordRow] },
           lights.data,
           { offset: recordRow * bytesPerRow, bytesPerRow },
           [spatialLightTextureWidth, lights.rows - recordRow],
         );
-      } else {
+      } else if (!lights.listMode) {
         device.queue.writeTexture({ texture: this._texture }, lights.data, { bytesPerRow }, [spatialLightTextureWidth, lights.rows]);
       }
 

@@ -110,9 +110,9 @@ export class SpatialLightAssignment {
   private _sliceScale = 0;
   private _sliceBias = 0;
   private _rowMagnitude = 0;
-  private _changedLastCall = false;
+  private readonly _tracks = new WeakMap<Camera3D, { inputs: Float64Array; changedLast: boolean; listWhileMoving: boolean }>();
+  private _current: { listWhileMoving: boolean } | null = null;
   private _moving = false;
-  private _listWhileMoving = false;
   private _translationMagnitude = 0;
 
   /**
@@ -121,7 +121,7 @@ export class SpatialLightAssignment {
    * switched to list mode only because it was moving is re-decided with the static threshold once it stops.
    */
   public assign(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode = 'auto'): void {
-    if (!this._track(this._captureInputs(camera, lights, mode))) {
+    if (!this._track(camera, this._captureInputs(camera, lights, mode))) {
       return;
     }
 
@@ -245,11 +245,36 @@ export class SpatialLightAssignment {
   }
 
   /** Records whether inputs changed on consecutive calls; false when the previous assignment stays valid. */
-  private _track(changed: boolean): boolean {
-    this._moving = changed && this._changedLastCall;
-    this._changedLastCall = changed;
-    const revisit = this._listWhileMoving;
-    this._listWhileMoving = false;
+  /**
+   * Records whether this camera's own inputs changed on its consecutive calls; false when the packed assignment is
+   * still the one for these inputs. Views sharing one assignment rebuild it on every call, so motion is tracked per
+   * camera rather than from the previous call.
+   */
+  private _track(camera: Camera3D, changed: boolean): boolean {
+    let track = this._tracks.get(camera);
+
+    if (track === undefined) {
+      track = { inputs: new Float64Array(0), changedLast: false, listWhileMoving: false };
+      this._tracks.set(camera, track);
+    }
+
+    const length = inputHeader + this._inputCount * 8;
+    let own = track.inputs.length !== length;
+
+    for (let index = 0; !own && index < length; index++) {
+      own = track.inputs[index] !== this._inputs[index];
+    }
+
+    if (own) {
+      track.inputs = track.inputs.length === length ? track.inputs : new Float64Array(length);
+      track.inputs.set(this._inputs.subarray(0, length));
+    }
+
+    this._moving = own && track.changedLast;
+    track.changedLast = own;
+    const revisit = track.listWhileMoving;
+    track.listWhileMoving = false;
+    this._current = track;
 
     return changed || revisit;
   }
@@ -263,9 +288,9 @@ export class SpatialLightAssignment {
       return staticList;
     }
 
-    this._listWhileMoving = candidates > spatialLightListThresholdMoving * total;
+    this._current!.listWhileMoving = candidates > spatialLightListThresholdMoving * total;
 
-    return this._listWhileMoving;
+    return this._current!.listWhileMoving;
   }
 
   /** Bounds every light, sets {@link assignedLights} and returns the candidate pairs the count pass will distribute. */

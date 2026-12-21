@@ -454,6 +454,23 @@ describe('spatial light assignment', () => {
     expect(forced.listMode).toBe(true);
   });
 
+  it('tracks motion per camera when several static views share one assignment', () => {
+    const first = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const second = cameras[0]!.create();
+    second.setOrbit(0.4, 0.3, 14, 0, 0, 0);
+    second.sync('webgl2', 16 / 9);
+    const covering = Array.from({ length: 3 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
+    const small = Array.from({ length: 7 }, (_, index) => new PointLight3D({ position: { x: index - 3, y: 0, z: -4 }, radius: 0.05 }));
+    const lights = [...covering, ...small];
+    const assignment = new SpatialLightAssignment();
+
+    for (let frame = 0; frame < 4; frame++) {
+      assignment.assign(first, lights);
+      expect(assignment.listMode).toBe(false);
+      assignment.assign(second, lights);
+    }
+  });
+
   it('uses the moving threshold while inputs change every call and re-decides once they settle', () => {
     const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
     const covering = Array.from({ length: 3 }, () => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 }));
