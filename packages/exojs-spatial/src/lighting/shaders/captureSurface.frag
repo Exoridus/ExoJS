@@ -2,6 +2,16 @@
 layout(location = 2) out vec4 outRadiance;
 layout(location = 3) out vec4 outShaded;
 
+vec3 captureSpatialPointLight(uint lightIndex, vec3 N) {
+  vec4 point = spatialLightPosition(lightIndex);
+  vec4 color = spatialLightColor(lightIndex);
+  vec3 delta = point.xyz - v_worldPos;
+  float distanceToLight = length(delta);
+  float attenuation = clamp(1.0 - distanceToLight / max(point.w, 0.001), 0.0, 1.0);
+  float cosine = max(dot(N, delta / max(distanceToLight, 1e-4)), 0.18);
+  return color.rgb * color.w * attenuation * attenuation * cosine;
+}
+
 void captureSpatialSurface() {
   shadeNativeColor();
   outShaded = outColor;
@@ -20,15 +30,14 @@ void captureSpatialSurface() {
     float shadow = (flags & 16) != 0 ? computeShadow(v_shadowCoord, N) : 1.0;
     vec3 incoming = u_sunColor.rgb * max(dot(N, normalize(u_sunDir.xyz)), 0.0) * u_sunDir.w * shadow;
     uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
-    for (uint entry = 0u; entry < lightCluster.y; entry++) {
-      uint lightIndex = spatialLightIndex(lightCluster, entry);
-      vec4 point = spatialLightPosition(lightIndex);
-      vec4 color = spatialLightColor(lightIndex);
-      vec3 delta = point.xyz - v_worldPos;
-      float distanceToLight = length(delta);
-      float attenuation = clamp(1.0 - distanceToLight / max(point.w, 0.001), 0.0, 1.0);
-      float cosine = max(dot(N, delta / max(distanceToLight, 1e-4)), 0.18);
-      incoming += color.rgb * color.w * attenuation * attenuation * cosine;
+    if (lightCluster.x == SPATIAL_LIGHT_LIST_MODE) {
+      for (uint lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
+        incoming += captureSpatialPointLight(lightIndex, N);
+      }
+    } else {
+      for (uint entry = 0u; entry < lightCluster.y; entry++) {
+        incoming += captureSpatialPointLight(spatialLightIndex(lightCluster, entry), N);
+      }
     }
     radiance += albedo * incoming;
   }

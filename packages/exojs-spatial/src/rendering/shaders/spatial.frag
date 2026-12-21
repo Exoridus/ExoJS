@@ -89,6 +89,17 @@ float computeShadow(vec4 shadowCoord, vec3 normal) {
   return mix(0.32, 1.0, lit / 9.0);
 }
 
+vec3 spatialPointLight(uint lightIndex, vec3 worldPos, vec3 N) {
+  vec4 lp = spatialLightPosition(lightIndex);
+  vec4 lc = spatialLightColor(lightIndex);
+  vec3 toL = lp.xyz - worldPos;
+  float dist = length(toL);
+  float atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
+  atten *= atten;
+  float pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
+  return lc.rgb * (lc.w * atten * pNdl);
+}
+
 void main() {
   int slot = int(v_meta.x + 0.5);
   int flags = int(v_meta.y + 0.5);
@@ -152,16 +163,15 @@ void main() {
     // Dynamic point lights
     uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
     vec3 pointContrib = vec3(0.0);
-    for (uint entry = 0u; entry < lightCluster.y; entry++) {
-      uint lightIndex = spatialLightIndex(lightCluster, entry);
-      vec4 lp = spatialLightPosition(lightIndex);
-      vec4 lc = spatialLightColor(lightIndex);
-      vec3 toL = lp.xyz - v_worldPos;
-      float dist = length(toL);
-      float atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
-      atten *= atten;
-      float pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
-      pointContrib += lc.rgb * (lc.w * atten * pNdl);
+    // List mode walks the light records directly, so the per-light loop carries no mode branch.
+    if (lightCluster.x == SPATIAL_LIGHT_LIST_MODE) {
+      for (uint lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
+        pointContrib += spatialPointLight(lightIndex, v_worldPos, N);
+      }
+    } else {
+      for (uint entry = 0u; entry < lightCluster.y; entry++) {
+        pointContrib += spatialPointLight(spatialLightIndex(lightCluster, entry), v_worldPos, N);
+      }
     }
 
     finalRgb = albedo * (ambient + diffuse + pointContrib) + specular + albedo * emissive;

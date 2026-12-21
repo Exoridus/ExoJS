@@ -1,5 +1,7 @@
 // Clustered point-light lookup; layout documented by the CPU SpatialLightAssignment.
 // Requires the spatialLights texture binding declared by the native spatial shader.
+const spatialLightListMode = 0xffffffffu;
+
 fn spatialLightTexel(index: u32) -> vec4<u32> {
   return textureLoad(spatialLights, vec2<u32>(index % 2048u, index / 2048u), 0);
 }
@@ -9,7 +11,7 @@ fn spatialLightTexel(index: u32) -> vec4<u32> {
 fn spatialLightCluster(worldPos: vec3<f32>, clipPos: vec4<f32>) -> vec2<u32> {
   let slicing = spatialLightTexel(1u);
   if ((slicing.z & 2u) != 0u) {
-    return vec2<u32>(0xffffffffu, (slicing.w - 4096u) / 2u);
+    return vec2<u32>(spatialLightListMode, (slicing.w - 4096u) / 2u);
   }
   let depthRow = bitcast<vec4<f32>>(spatialLightTexel(0u));
   let transform = bitcast<vec2<f32>>(slicing.xy);
@@ -21,10 +23,8 @@ fn spatialLightCluster(worldPos: vec3<f32>, clipPos: vec4<f32>) -> vec2<u32> {
   return spatialLightTexel(u32(2 + (slice * 9 + tile.y) * 16 + tile.x)).xy;
 }
 
+// Cluster lists only: list mode (x == spatialLightListMode) indexes the light records directly.
 fn spatialLightIndex(cluster: vec2<u32>, entry: u32) -> u32 {
-  if (cluster.x == 0xffffffffu) {
-    return entry;
-  }
   let word = cluster.x + entry;
   return spatialLightTexel(word >> 2u)[word & 3u];
 }

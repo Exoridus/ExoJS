@@ -236,6 +236,17 @@ fn computeShadow(shadowCoord: vec4<f32>, normal: vec3<f32>) -> f32 {
   return mix(0.32, 1.0, lit / 9.0);
 }
 
+fn spatialPointLight(lightIndex: u32, worldPos: vec3<f32>, N: vec3<f32>) -> vec3<f32> {
+  let lp = spatialLightPosition(lightIndex);
+  let lc = spatialLightColor(lightIndex);
+  let toL = lp.xyz - worldPos;
+  let dist = length(toL);
+  var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
+  atten = atten * atten;
+  let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
+  return lc.rgb * (lc.w * atten * pNdl);
+}
+
 fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f32> {
   let flags = i32(in.materialMeta.y + 0.5);
   let emissive = in.materialMeta.z;
@@ -269,16 +280,15 @@ fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f3
 
     let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
     var pointContrib = vec3<f32>(0.0);
-    for (var entry = 0u; entry < lightCluster.y; entry = entry + 1u) {
-      let lightIndex = spatialLightIndex(lightCluster, entry);
-      let lp = spatialLightPosition(lightIndex);
-      let lc = spatialLightColor(lightIndex);
-      let toL = lp.xyz - in.worldPos;
-      let dist = length(toL);
-      var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
-      atten = atten * atten;
-      let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
-      pointContrib = pointContrib + lc.rgb * (lc.w * atten * pNdl);
+    // List mode walks the light records directly, so the per-light loop carries no mode branch.
+    if (lightCluster.x == spatialLightListMode) {
+      for (var lightIndex = 0u; lightIndex < lightCluster.y; lightIndex = lightIndex + 1u) {
+        pointContrib = pointContrib + spatialPointLight(lightIndex, in.worldPos, N);
+      }
+    } else {
+      for (var entry = 0u; entry < lightCluster.y; entry = entry + 1u) {
+        pointContrib = pointContrib + spatialPointLight(spatialLightIndex(lightCluster, entry), in.worldPos, N);
+      }
     }
 
     finalRgb = albedo * (ambient + diffuse + pointContrib) + specular + albedo * emissive;

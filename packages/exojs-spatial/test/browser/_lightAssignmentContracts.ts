@@ -39,7 +39,7 @@ const environment = (lights: PointLight3D[]): SpatialEnvironment => {
 const legacyShader = (): SpatialShader => {
   const sources = createSpatialShaderSources();
   const fragment = sources.fragment.replace(
-    /uvec2 lightCluster = [^\n]*\n(\s*)vec3 pointContrib = vec3\(0\.0\);\n\s*for \(uint entry[^\n]*\n\s*uint lightIndex[^\n]*\n\s*vec4 lp = [^\n]*\n\s*vec4 lc = [^\n]*\n/,
+    /uvec2 lightCluster = [^\n]*\n(\s*)vec3 pointContrib = vec3\(0\.0\);\n[\s\S]*?\n\1\} else \{[\s\S]*?\n\1\}\n/,
     (_match, indent: string) =>
       `int lightCount = int(u_screenParams.z + 0.5);
 ${indent}vec3 pointContrib = vec3(0.0);
@@ -49,10 +49,17 @@ ${indent}    break;
 ${indent}  }
 ${indent}  vec4 lp = u_pointLightPos[i];
 ${indent}  vec4 lc = u_pointLightCol[i];
+${indent}  vec3 toL = lp.xyz - v_worldPos;
+${indent}  float dist = length(toL);
+${indent}  float atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
+${indent}  atten *= atten;
+${indent}  float pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
+${indent}  pointContrib += lc.rgb * (lc.w * atten * pNdl);
+${indent}}
 `,
   );
   const gpu = sources.gpu.replace(
-    /let lightCluster = [^\n]*\n(\s*)var pointContrib = vec3<f32>\(0\.0\);\n\s*for \(var entry[^\n]*\n\s*let lightIndex[^\n]*\n\s*let lp = [^\n]*\n\s*let lc = [^\n]*\n/,
+    /let lightCluster = [^\n]*\n(\s*)var pointContrib = vec3<f32>\(0\.0\);\n[\s\S]*?\n\1\} else \{[\s\S]*?\n\1\}\n/,
     (_match, indent: string) =>
       `let lightCount = i32(scene.screenParams.z + 0.5);
 ${indent}var pointContrib = vec3<f32>(0.0);
@@ -62,6 +69,13 @@ ${indent}    break;
 ${indent}  }
 ${indent}  let lp = scene.pointLightPos[i];
 ${indent}  let lc = scene.pointLightCol[i];
+${indent}  let toL = lp.xyz - in.worldPos;
+${indent}  let dist = length(toL);
+${indent}  var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
+${indent}  atten = atten * atten;
+${indent}  let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
+${indent}  pointContrib = pointContrib + lc.rgb * (lc.w * atten * pNdl);
+${indent}}
 `,
   );
   expect(fragment).not.toBe(sources.fragment);

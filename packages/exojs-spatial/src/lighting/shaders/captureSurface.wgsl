@@ -5,6 +5,16 @@ struct SurfaceOutput {
   @location(3) shaded: vec4<f32>,
 };
 
+fn captureSpatialPointLight(lightIndex: u32, worldPos: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
+  let point = spatialLightPosition(lightIndex);
+  let color = spatialLightColor(lightIndex);
+  let delta = point.xyz - worldPos;
+  let distanceToLight = length(delta);
+  let attenuation = clamp(1.0 - distanceToLight / max(point.w, 0.001), 0.0, 1.0);
+  let cosine = max(dot(normal, delta / max(distanceToLight, 1e-4)), 0.18);
+  return color.rgb * color.w * attenuation * attenuation * cosine;
+}
+
 @fragment
 fn surfaceFragmentMain(in: VertexOutput, @builtin(front_facing) frontFacing: bool) -> SurfaceOutput {
   let slot = i32(in.materialMeta.x + 0.5);
@@ -23,15 +33,14 @@ fn surfaceFragmentMain(in: VertexOutput, @builtin(front_facing) frontFacing: boo
     let shadow = select(1.0, computeShadow(in.shadowCoord, normal), (flags & 16) != 0);
     var incoming = scene.sunColor.rgb * max(dot(normal, normalize(scene.sunDir.xyz)), 0.0) * scene.sunDir.w * shadow;
     let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
-    for (var entry = 0u; entry < lightCluster.y; entry++) {
-      let lightIndex = spatialLightIndex(lightCluster, entry);
-      let point = spatialLightPosition(lightIndex);
-      let color = spatialLightColor(lightIndex);
-      let delta = point.xyz - in.worldPos;
-      let distanceToLight = length(delta);
-      let attenuation = clamp(1.0 - distanceToLight / max(point.w, 0.001), 0.0, 1.0);
-      let cosine = max(dot(normal, delta / max(distanceToLight, 1e-4)), 0.18);
-      incoming += color.rgb * color.w * attenuation * attenuation * cosine;
+    if (lightCluster.x == spatialLightListMode) {
+      for (var lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
+        incoming += captureSpatialPointLight(lightIndex, in.worldPos, normal);
+      }
+    } else {
+      for (var entry = 0u; entry < lightCluster.y; entry++) {
+        incoming += captureSpatialPointLight(spatialLightIndex(lightCluster, entry), in.worldPos, normal);
+      }
     }
     radiance += albedo * incoming;
   }

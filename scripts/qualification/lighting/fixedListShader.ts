@@ -20,27 +20,20 @@ const replaceOnce = (source: string, pattern: RegExp, replacement: string): stri
 
 /** Rewrite `createSpatialShaderSources()` output into the fixed-list reference. */
 export const createFixedListShaderSources = (sources: SpatialShaderSourceSet): SpatialShaderSourceSet => {
-  // The light records end where the index list begins: texel 4096 + 2 * count.
+  // The light records end where the index list begins: texel 4096 + 2 * count. Forcing the list branch lets the
+  // compiler drop the cluster loop, leaving a shader with a single loop over every record.
   let fragment = replaceOnce(
     sources.fragment,
     /uvec2\s+lightCluster\s*=\s*spatialLightCluster\([^;]*;/,
-    'uint lightCount = (spatialLightTexel(1u).w - 4096u) / 2u;',
+    'uvec2 lightCluster = uvec2(SPATIAL_LIGHT_LIST_MODE, (spatialLightTexel(1u).w - 4096u) / 2u);',
   );
-  fragment = replaceOnce(
-    fragment,
-    /for\s*\(\s*uint\s+entry\s*=\s*0u\s*;\s*entry\s*<\s*lightCluster\.y\s*;\s*entry\+\+\s*\)\s*\{\s*uint\s+lightIndex\s*=\s*spatialLightIndex\(\s*lightCluster\s*,\s*entry\s*\)\s*;/,
-    'for (uint lightIndex = 0u; lightIndex < lightCount; lightIndex++) {',
-  );
+  fragment = replaceOnce(fragment, /if\s*\(\s*lightCluster\.x\s*==\s*SPATIAL_LIGHT_LIST_MODE\s*\)/, 'if (true)');
   let gpu = replaceOnce(
     sources.gpu,
     /let\s+lightCluster\s*=\s*spatialLightCluster\([^;]*;/,
-    'let lightCount = (spatialLightTexel(1u).w - 4096u) / 2u;',
+    'let lightCluster = vec2<u32>(spatialLightListMode, (spatialLightTexel(1u).w - 4096u) / 2u);',
   );
-  gpu = replaceOnce(
-    gpu,
-    /for\s*\(\s*var\s+entry\s*=\s*0u\s*;\s*entry\s*<\s*lightCluster\.y\s*;\s*entry\s*=\s*entry\s*\+\s*1u\s*\)\s*\{\s*let\s+lightIndex\s*=\s*spatialLightIndex\(\s*lightCluster\s*,\s*entry\s*\)\s*;/,
-    'for (var lightIndex = 0u; lightIndex < lightCount; lightIndex = lightIndex + 1u) {',
-  );
+  gpu = replaceOnce(gpu, /if\s*\(\s*lightCluster\.x\s*==\s*spatialLightListMode\s*\)/, 'if (true)');
 
   return { vertex: sources.vertex, fragment, gpu };
 };
