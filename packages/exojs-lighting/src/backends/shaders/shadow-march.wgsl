@@ -18,6 +18,14 @@ fn clipAxis(origin: f32, direction: f32, reach: f32) -> vec2<f32> {
     return vec2<f32>(min(ends.x, ends.y), max(ends.x, ends.y));
 }
 
+// WebGPU writes the render target top-down, so clip +1 is the first row.
+fn maskBlocked(world: vec2<f32>) -> bool {
+    let clip = vec2<f32>(dot(uniforms.uToField.xy, world), dot(uniforms.uToField.zw, world)) + uniforms.uFieldOffset;
+    let uv = vec2<f32>(clip.x, -clip.y) * 0.5 + 0.5;
+
+    return all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0)) && textureSampleLevel(uTexture, uSampler, uv, 0.0).a > 0.5;
+}
+
 @fragment
 fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
     // One texel per bin, one row per light; see `shadow-march.frag`.
@@ -59,15 +67,25 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
             break;
         }
 
-        // WebGPU writes the render target top-down, so clip +1 is the first row.
-        let world = light.xy + direction * distance;
-        let clip = vec2<f32>(dot(uniforms.uToField.xy, world), dot(uniforms.uToField.zw, world)) + uniforms.uFieldOffset;
-        let uv = vec2<f32>(clip.x, -clip.y) * 0.5 + 0.5;
-
-        if (all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0)) && textureSampleLevel(uTexture, uSampler, uv, 0.0).a > 0.5) {
+        if (maskBlocked(light.xy + direction * distance)) {
             walked = distance;
 
             break;
+        }
+    }
+
+    // Bisect the last step; see `shadow-march.frag`.
+    if (walked < reach) {
+        var open = max(walked - uniforms.uStep, 0.0);
+
+        for (var split = 0; split < 4; split = split + 1) {
+            let middle = 0.5 * (open + walked);
+
+            if (maskBlocked(light.xy + direction * middle)) {
+                walked = middle;
+            } else {
+                open = middle;
+            }
         }
     }
 
