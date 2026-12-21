@@ -10,7 +10,12 @@ export const isProjectRuntimeCompatible = (engine: ProjectEngine, build: SiteBui
     return false;
   }
 
-  return engine.versionId === 'current' ? engine.sourceSha === build.sourceSha : engine.packageVersion === build.packageVersion;
+  return (
+    engine.packageVersion === build.packageVersion &&
+    (engine.versionId === 'current'
+      ? engine.sourceSha === build.sourceSha
+      : engine.sourceSha === build.sourceSha || engine.sourceSha === `v${build.packageVersion}`)
+  );
 };
 
 export const releaseArtifactHref = (version: string): string =>

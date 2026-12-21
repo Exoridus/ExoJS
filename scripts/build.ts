@@ -149,7 +149,10 @@ const basisWorkerUrls = (): Plugin => ({
       // `import.meta.url` is correct for every v0.20 ESM consumer, including
       // module scripts; the former script-tag variant that derived the URL
       // from `document.currentScript` left with the IIFE bundles.
-      code: code.replace('basis/native/ktx2Native.worker.ts', 'basis/ktx2.worker.js'),
+      code: code.replace(
+        "import basisWorkerUrl from './basis/native/ktx2Native.worker.ts?worker&url';",
+        "const basisWorkerUrl = new URL('basis/ktx2.worker.js', import.meta.url).href;",
+      ),
       map: {
         version: 3,
         sources: [id],
@@ -251,6 +254,7 @@ const modules = (): RolldownOptions => ({
     'src/debug/index.ts',
     'src/renderer-sdk.ts',
     'src/formats.ts',
+    'src/exopack.ts',
     'src/jsx/index.ts',
     'src/jsx/runtime.ts',
     'src/jsx/devRuntime.ts',

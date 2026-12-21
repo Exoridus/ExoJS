@@ -1,6 +1,6 @@
 import type { RenderingContext, Spatializable, Voice } from '@codexo/exojs';
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, Scene, type Seconds, Sound, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 // Orbit + attenuation tuned to the wide canvas so the readout reflects what you
@@ -38,7 +38,7 @@ class MovingSourceScene extends Scene {
     // The sustained engine makes panning and attenuation audible. The derived
     // Sound below reads .audioBuffer synchronously, so await load() instead
     // of the deferred get() (whose placeholder audioBuffer is null until fill).
-    const source = await this.loader.load(assets.soundSpaceEngine);
+    const source = await this.loader.load(assets.sounds.spaceEngine);
     this.sound = new Sound(source.audioBuffer);
     this.listener = { x: width / 2, y: height / 2 };
     app.audio.listener.target = this.listener;

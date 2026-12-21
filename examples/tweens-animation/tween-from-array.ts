@@ -1,5 +1,5 @@
 import { Application, Color, Ease, FixedResolutionCanvasSizing, Scene, Sprite, type Tween } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 // A closed loop of waypoints expressed as fractions of the canvas so the path
 // spreads across the wider 16:9 frame instead of staying in an 800×600 box.
@@ -23,7 +23,7 @@ class TweenFromArrayScene extends Scene {
     const { width, height } = app;
 
     this.waypoints = waypointFractions.map(({ fx, fy }) => ({ x: fx * width, y: fy * height }));
-    this.sprite = new Sprite(assets.ship.source).setAnchor(0.5).setPosition(this.waypoints[0].x, this.waypoints[0].y);
+    this.sprite = new Sprite(assets.textures.ship.source).setAnchor(0.5).setPosition(this.waypoints[0].x, this.waypoints[0].y);
     this.root.addChild(this.sprite);
     this.buildPath();
   }

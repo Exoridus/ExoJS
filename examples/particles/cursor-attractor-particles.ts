@@ -19,7 +19,7 @@ import {
   RateSpawn,
   RepelFromPoint,
 } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider, startExample } from '@examples/runtime';
 
 const controls = {
@@ -42,7 +42,7 @@ class CursorAttractorParticlesScene extends Scene {
   private height = 600;
 
   override async load(): Promise<void> {
-    this.particleTexture = await this.loader.load(assets.particleLight);
+    this.particleTexture = await this.loader.load(assets.textures.particleLight);
   }
 
   override init(): void {

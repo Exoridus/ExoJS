@@ -1,7 +1,9 @@
-import type { AnimationChannel, AnimationTarget } from '@codexo/exojs';
+import type { AnimationChannel, AnimationPose, AnimationTarget } from '@codexo/exojs';
 
 import { Quaternion } from '#math/Quaternion';
 import type { Node3D } from '#Node3D';
+
+import { QuaternionLayerBlending } from './quaternionBlending';
 
 type SpatialPoseValues = Float64Array & Record<0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9, number>;
 
@@ -21,7 +23,8 @@ const paths = [
 /**
  * Native AnimationPose target for a spatial transform. The ordinary animation
  * controller/system owns scheduling, state transitions and layering. Quaternion
- * values are normalized once after the complete pose, before controller events.
+ * groups are normalized during layer folding and when publishing the final pose,
+ * before controller events.
  * Register a controller with AnimationSystem using this explicit target. The
  * caller owns that controller and removes/destroys it with the borrowed node.
  */
@@ -30,6 +33,7 @@ export class SpatialAnimationTarget implements AnimationTarget {
   private readonly _values = new Float64Array(10) as SpatialPoseValues;
   private readonly _channels = new Map<string, AnimationChannel>();
   private readonly _rotation = new Quaternion();
+  private readonly _quaternionLayers = new QuaternionLayerBlending(/^rotation\.[xyzw]$/);
   /** Bit per pose value a source has bound; unbound components keep their other writers' values. */
   private _bound = 0;
 
@@ -74,6 +78,16 @@ export class SpatialAnimationTarget implements AnimationTarget {
     }
 
     return channel;
+  }
+
+  public animationLayerBlending(
+    pose: AnimationPose,
+    current: Float64Array,
+    values: Float64Array,
+    weights: Float64Array,
+    additive: boolean,
+  ): void {
+    this._quaternionLayers.apply(pose, current, values, weights, additive);
   }
 
   public animationApplied(): void {

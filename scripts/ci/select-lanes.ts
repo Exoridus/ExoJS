@@ -62,7 +62,7 @@ export interface EffectiveLanes {
 
 /** Runtime and tooling packages derive from the same dependency-free matrix as releases. */
 const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...RUNTIME_MODULES, ...INDEPENDENT_PACKAGES]
-  .filter(pkg => pkg.dir !== '.' && pkg.role !== 'content' && pkg.name !== 'create-exo-app')
+  .filter(pkg => pkg.dir !== '.' && pkg.name !== 'create-exo-app')
   .map(pkg => pkg.dir.slice('packages/'.length));
 
 /**
@@ -80,6 +80,13 @@ const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...RUNTIME_MODULES, ...INDEPENDE
  */
 const isDocPath = (file: string): boolean => /\.mdx?$/.test(file) || /(^|\/)LICENSE$/.test(file);
 
+/** Example sources imported directly by the required native lighting captures. */
+export const LIGHTING_VISUAL_INPUTS: ReadonlySet<string> = new Set([
+  'examples/shared/advanced-lighting.ts',
+  'examples/shared/radiance-showcase.ts',
+  'examples/shared/runtime.ts',
+]);
+
 /**
  * Engine area: core runtime code, shared root tooling, and runtime-package CODE.
  * Gates the unit/coverage, package-build-and-verify and browser lanes.
@@ -95,6 +102,10 @@ const isEnginePath = (file: string): boolean => {
 
   if (isDocPath(file)) {
     return false;
+  }
+
+  if (LIGHTING_VISUAL_INPUTS.has(file)) {
+    return true;
   }
 
   // Core engine source, in-repo tests (incl. the browser/perf suites that import
@@ -432,7 +443,7 @@ export const CHECKED_README_PATHS: readonly string[] = [
     'exojs-audio-fx',
     'exojs-pathfinding',
     'exojs-skeleton',
-    'exojs-demo-assets',
+    'exojs-assets',
   ].map(name => `packages/${name}/README.md`),
 ];
 
@@ -605,7 +616,7 @@ export const fullValidationReason = (raw: string): string | undefined => {
 
   const packageName = /^packages\/([^/]+)\//.exec(file)?.[1];
 
-  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-demo-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
+  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
     return `Package is absent from the release/workspace classification: ${packageName}`;
   }
 

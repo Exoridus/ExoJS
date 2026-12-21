@@ -10,7 +10,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Scenes and lifecycle
 
-An application is the long-lived host. A [`Scene`](/ExoJS/en/api/scene/) is a changeable activity inside it: a menu, level, cutscene, or editor view. Scene navigation keeps the application and canvas alive while changing the work they perform.
+An application is the long-lived host. A [`Scene`](/ExoJS/api/scene/) is a changeable activity inside it: a menu, level, cutscene, or editor view. Scene navigation keeps the application and canvas alive while changing the work they perform.
 
 Start with one scene. Split scenes when activities need distinct activation or teardown, not merely because a class has become long. Ordinary helper objects and containers are sufficient for organizing work within an activity.
 
@@ -43,7 +43,7 @@ Await essential assets in `load`, then build the scene in `init`. An acquisition
 
 <SourceSnippet source="examples/guides/loading-and-resources/basic-loading.ts" region="required-scene" language="ts" title="A scene with one required texture" />
 
-The sample expects `image/hero.png` below the loader's configured asset base path. See [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) for the distinction between an awaited resource and a placeholder.
+The sample expects `image/hero.png` below the loader's configured asset base path. See [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) for the distinction between an awaited resource and a placeholder.
 
 ## Rendering the scene
 
@@ -53,7 +53,7 @@ Override `draw` when the scene needs control over what is rendered - selected su
 
 <SourceSnippet source="examples/guides/scenes-and-lifecycle/game-scene.ts" region="draw-hook" language="ts" title="An override decides what is rendered" />
 
-`this.ui` is different: the scene's screen-fixed UI layer is rendered automatically above its world content, after `draw` and after the scene's systems, whether or not `draw` is overridden. Do not render it again from `draw`. Use [UI and widgets](/ExoJS/en/guide/runtime/ui-and-widgets/) for HUDs, forms, and focus handling.
+`this.ui` is different: the scene's screen-fixed UI layer is rendered automatically above its world content, after `draw` and after the scene's systems, whether or not `draw` is overridden. Do not render it again from `draw`. Use [UI and widgets](/ExoJS/guide/runtime/ui-and-widgets/) for HUDs, forms, and focus handling.
 
 <Callout type="info" title="Upgrading from releases with an empty default draw">
 Earlier releases left `Scene.draw` empty, so every scene had to render its root itself. A `draw` override that only calls `context.render(this.root)` is now redundant and can be deleted; overrides that render something else keep working unchanged. An override that calls `super.draw(context)` and then also renders `this.root` now renders the root twice - remove one of the two.
@@ -98,7 +98,7 @@ These are different operations:
 | Preserve a scene instance for later use | The director's retention and restoration API |
 | Animate the visual handoff | A scene transition supplied to navigation |
 
-Await navigation when subsequent work depends on its result, and handle a rejected navigation promise at the initiating boundary. A transition changes the presentation of the handoff; it does not remove loading or failure semantics. [Custom transitions](/ExoJS/en/guide/runtime/writing-your-own-transition/) explains the definition/session boundary when the built-in transitions are insufficient.
+Await navigation when subsequent work depends on its result, and handle a rejected navigation promise at the initiating boundary. A transition changes the presentation of the handoff; it does not remove loading or failure semantics. [Custom transitions](/ExoJS/guide/runtime/writing-your-own-transition/) explains the definition/session boundary when the built-in transitions are insufficient.
 
 Ordinary pause stops scene updates and scene systems while allowing the scene to draw. Scene-bound services also have availability policies. In particular, `this.tweens` is **scene-owned**, but its default `when: SceneAvailability.Always` continues during ordinary pause. Choose an active-only policy for gameplay motion and an always or paused policy deliberately for a pause interface.
 
@@ -152,9 +152,9 @@ Do not make `unload` the only place that releases partially initialized work: fa
 
 A navigation or preload cancelled while `load` is still pending aborts the same signal. Once `load` settles, such a scene is torn down without running `init` or `unload`; its `destroy` still runs, and so does the cleanup of everything it registered with its scene services.
 
-`app.destroy()` aborts the signal of every scene the application owns at once, including retained and preloaded ones, and waits a bounded grace period for their teardown. An `unload` that never settles does not keep the engine alive: the application is released without it and [`app.destroyOutcome`](/ExoJS/en/guide/runtime/application/#shutting-down) reports the shutdown as `forced`. Resolve pending teardown work when `lifecycleSignal` aborts rather than relying on that deadline.
+`app.destroy()` aborts the signal of every scene the application owns at once, including retained and preloaded ones, and waits a bounded grace period for their teardown. An `unload` that never settles does not keep the engine alive: the application is released without it and [`app.destroyOutcome`](/ExoJS/guide/runtime/application/#shutting-down) reports the shutdown as `forced`. Resolve pending teardown work when `lifecycleSignal` aborts rather than relying on that deadline.
 
-When a helper owns a shorter-lived scope, destroy the helper before its parent scene ends. Create child scopes only while their parent is live. [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) covers independent claims and nested lifetimes.
+When a helper owns a shorter-lived scope, destroy the helper before its parent scene ends. Create child scopes only while their parent is live. [Loading and resources](/ExoJS/guide/assets/loading-and-resources/) covers independent claims and nested lifetimes.
 
 ## Check the boundary first
 

@@ -92,6 +92,11 @@ export const extractSnippetRegion = (filePath: string, region: string): string =
     throw new Error(`[SourceSnippet] File not found: ${filePath}\n` + `  (resolved to: ${absolutePath})`);
   }
 
+  return extractSnippetRegionFromText(source, filePath, region);
+};
+
+/** Resolve a region from the exact selected source revision, without consulting the current checkout. */
+export const extractSnippetRegionFromText = (source: string, filePath: string, region: string): string => {
   const lines = source.split('\n');
 
   // Validate: no duplicate region names.

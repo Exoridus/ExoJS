@@ -417,56 +417,53 @@ const syncBundlerClientTypes = (): void => {
   console.log('[vendor:sync] Copied @codexo/exojs-build client declarations -> vendor/exojs-build/client.d.ts');
 };
 
-/**
- * Serves `@codexo/exojs-demo-assets` the way a consumer installs it: the
- * compiled catalog under `esm/` and the standard media under `media/`, so each
- * descriptor's `new URL('../media/...', import.meta.url)` resolves to a file
- * the site actually ships, plus the package's `manifest.json`. Only the
- * standard profile's media are copied; the extended media are not part of the
- * site.
- */
-const syncDemoAssets = (): void => {
-  const packageRoot = path.resolve(projectRoot, '..', 'packages', 'exojs-demo-assets');
+const syncAssetLibrary = (): void => {
+  const packageRoot = path.resolve(projectRoot, '..', 'packages', 'exojs-assets');
   const distDir = path.resolve(packageRoot, 'dist');
   const mediaDir = path.resolve(packageRoot, 'media');
 
   for (const required of [distDir, mediaDir]) {
     if (!fs.existsSync(required)) {
       throw new Error(
-        `[vendor:sync] @codexo/exojs-demo-assets is not built: ${required} is missing. ` +
-          'Build it first: pnpm --filter @codexo/exojs-demo-assets build',
+        `[vendor:sync] @codexo/exojs-assets is not built: ${required} is missing. ` +
+          'Build it first: pnpm --filter @codexo/exojs-assets build',
       );
     }
   }
 
-  const vendorDir = path.resolve(projectRoot, 'public', 'vendor', 'exojs-demo-assets');
+  const vendorDir = path.resolve(projectRoot, 'public', 'vendor', 'exojs-assets');
   fs.rmSync(vendorDir, { recursive: true, force: true });
   fs.mkdirSync(vendorDir, { recursive: true });
   fs.cpSync(distDir, path.resolve(vendorDir, 'esm'), { recursive: true });
   fs.cpSync(mediaDir, path.resolve(vendorDir, 'media'), { recursive: true });
   // The package exports its manifest (sizes, hashes, media metadata) as
-  // `@codexo/exojs-demo-assets/manifest.json`; the preview's import map
+  // `@codexo/exojs-assets/manifest.json`; the preview's import map
   // resolves that specifier here.
   fs.copyFileSync(path.resolve(packageRoot, 'manifest.json'), path.resolve(vendorDir, 'manifest.json'));
 
   const dtsFiles = collectDeclarationFiles(distDir);
   fs.writeFileSync(path.resolve(vendorDir, 'esm-typings.json'), `${JSON.stringify(dtsFiles, null, 2)}\n`, 'utf8');
 
-  const packageJson = JSON.parse(fs.readFileSync(path.resolve(packageRoot, 'package.json'), 'utf8')) as { version: string };
+  const packageJson = JSON.parse(fs.readFileSync(path.resolve(packageRoot, 'package.json'), 'utf8')) as {
+    version: string;
+    exports: Record<string, { types?: string } | string>;
+  };
   const registry: MonacoRegistry = {
-    packageJson: JSON.stringify({ name: '@codexo/exojs-demo-assets', version: packageJson.version, types: './dist/esm/index.d.ts' }),
-    subpathShims: [
-      {
-        virtualPath: 'file:///node_modules/@codexo/exojs-demo-assets/extended.d.ts',
-        content: "export * from './dist/esm/extended';\n",
-      },
-    ],
+    packageJson: JSON.stringify({ name: '@codexo/exojs-assets', version: packageJson.version, types: './dist/esm/index.d.ts' }),
+    subpathShims: Object.entries(packageJson.exports).flatMap(([name, entry]) =>
+      name === '.' || name === './vite' || typeof entry === 'string' || !entry.types
+        ? []
+        : [
+            {
+              virtualPath: `file:///node_modules/@codexo/exojs-assets/${name.slice(2)}.d.ts`,
+              content: `export * from './dist/esm/${entry.types.slice(7, -5)}';\n`,
+            },
+          ],
+    ),
   };
   fs.writeFileSync(path.resolve(vendorDir, 'monaco-registry.json'), `${JSON.stringify(registry, null, 2)}\n`, 'utf8');
 
-  console.log(
-    `[vendor:sync] Copied @codexo/exojs-demo-assets (${dtsFiles.length} declarations, standard media) -> vendor/exojs-demo-assets/`,
-  );
+  console.log(`[vendor:sync] Copied @codexo/exojs-assets (${dtsFiles.length} declarations and media) -> vendor/exojs-assets/`);
 };
 
 const syncVendor = (): void => {
@@ -573,7 +570,7 @@ const syncVendor = (): void => {
     );
   }
 
-  syncDemoAssets();
+  syncAssetLibrary();
 
   const fontDir = path.resolve(projectRoot, 'public', 'vendor', 'fonts');
 

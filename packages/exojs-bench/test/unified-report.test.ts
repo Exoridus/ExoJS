@@ -178,6 +178,37 @@ describe('unified result analysis', () => {
     expect(analyzeUnifiedSession(session).observations[0]?.cadence?.median).toBe(16.5);
   });
 
+  test('keeps CPU observations comparable when a GPU timer falls back to cadence', () => {
+    const cadence = changeResults(reportSession(), result => ({
+      ...result,
+      frameTimeSource: 'raf-cadence',
+      telemetry: {
+        ...result.telemetry!,
+        frameTimeSource: 'raf-cadence',
+        gpu: {
+          frameMs: [],
+          queueMs: [],
+          timing: {
+            source: 'none',
+            status: 'unavailable',
+            attemptedFrames: 0,
+            validFrames: 0,
+            invalidFrames: 0,
+            unresolvedFrames: 0,
+            skippedFrames: 0,
+          },
+        },
+      },
+    }));
+    const contradictory = changeResults(cadence, result => ({
+      ...result,
+      telemetry: { ...result.telemetry!, gpu: { ...result.telemetry!.gpu, frameMs: [0.2] } },
+    }));
+
+    expect(analyzeUnifiedSession(cadence).observations[0]).toMatchObject({ comparable: true, gpu: null, cadence: { median: 16.5 } });
+    expect(analyzeUnifiedSession(contradictory).observations[0]).toMatchObject({ comparable: false, gpu: null });
+  });
+
   test('retains query coverage and rejects disagreeing GPU source labels', () => {
     const partial = changeResults(reportSession(), result => ({
       ...result,

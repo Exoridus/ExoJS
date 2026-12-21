@@ -1,7 +1,6 @@
 import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
-import { determineMimeType } from '#assets/utils';
 
-import { decodeImageBlob } from './decodeImageBlob';
+import { decodeImageBlob, encodedImageBlob } from './decodeImageBlob';
 import { ObjectUrlPool } from './ObjectUrlPool';
 
 /** A decoded raster image: an {@link ImageBitmap} where the environment supports one. */
@@ -27,7 +26,7 @@ export class ImageFactory implements AssetFactory<ArrayBuffer, DecodedImage, Ima
   private readonly _decoded = new WeakSet<ImageBitmap>();
 
   public async create(source: ArrayBuffer, context: AssetFactoryContext<ImageAssetOptions>): Promise<DecodedImage> {
-    const blob = new Blob([source], { type: context.options?.mimeType ?? determineMimeType(source) });
+    const blob = encodedImageBlob(source, context.options?.mimeType);
     const image = await decodeImageBlob(blob, this._objectUrls, context.options?.colorSpace === 'none' ? 'data' : 'color');
 
     if (isClosable(image)) {

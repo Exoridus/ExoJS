@@ -5,10 +5,10 @@ import { pathToFileURL } from 'node:url';
 
 import { GATE_GROUPS, orderGates } from './gate-groups.ts';
 import { isRelatedEligible } from './related-tests.ts';
-import { CHECKED_README_PATHS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
+import { CHECKED_README_PATHS, LIGHTING_VISUAL_INPUTS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
 
 const ALL_GATES = orderGates(Object.values(GATE_GROUPS).flat());
-const ALL_BROWSER = ['webgl', 'webgpu', 'audio', 'tilemap'] as const;
+const ALL_BROWSER = ['webgl', 'webgpu', 'lighting-visual', 'audio', 'tilemap'] as const;
 const CORE_GATES = [
   'typecheck',
   'typecheck:test',
@@ -408,6 +408,12 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       siteUnits = true;
       policy.smoke = true;
       policy.needsDist = true;
+
+      if (LIGHTING_VISUAL_INPUTS.has(file)) {
+        siteOnlyUnits = false;
+        browsers.add('webgl');
+        browsers.add('webgpu');
+      }
     } else if (file.startsWith('site/')) {
       add(...SITE_GATES);
       policy.needsDist = true;
@@ -455,6 +461,10 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       nodeTests: true,
       relatedTests: false,
     };
+  }
+
+  if (browsers.has('webgl') || browsers.has('webgpu')) {
+    browsers.add('lighting-visual');
   }
 
   // Native audio covers core voices as well as worklets. Reuse the hosted

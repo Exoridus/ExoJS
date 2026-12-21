@@ -6,11 +6,11 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 2,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 2,
+    "properties": 4,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "format",
+          "signature": "format?: string",
+          "signatureTokens": [
+            {
+              "text": "format",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Actual stored format suffix, without a dot, when supplied by packed content."
+        },
         {
           "name": "locator",
           "signature": "locator: string",
@@ -48,6 +73,31 @@
           "params": [],
           "returnType": null,
           "description": "The canonical locator the representation was acquired from."
+        },
+        {
+          "name": "maxBytes",
+          "signature": "maxBytes?: number",
+          "signatureTokens": [
+            {
+              "text": "maxBytes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional hard admission limit selected by the asset type, in acquired bytes."
         },
         {
           "name": "signal",

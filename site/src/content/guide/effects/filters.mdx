@@ -9,9 +9,9 @@ import Callout from '../../../components/Callout.astro';
 
 # Filters
 
-A [`Filter`](/ExoJS/en/api/filter/) is a post-render effect applied to a single drawable's output. Every `RenderNode` — sprites, containers, graphics, meshes, text — carries a `filters` array. Each filter in that array transforms the node's rendered pixels before the result composites into the parent.
+A [`Filter`](/ExoJS/api/filter/) is a post-render effect applied to a single drawable's output. Every `RenderNode` — sprites, containers, graphics, meshes, text — carries a `filters` array. Each filter in that array transforms the node's rendered pixels before the result composites into the parent.
 
-Filters are the right tool for per-node visual effects: soften an avatar with blur, tint a background container, apply a CRT shader to a whole scene layer. They are not screen-wide post-processing — that belongs to [Post-processing](/ExoJS/en/guide/effects/post-processing/), which combines `RenderTexture` targets with filter chains. The relationship: a filter is the building block; post-processing is the composition technique.
+Filters are the right tool for per-node visual effects: soften an avatar with blur, tint a background container, apply a CRT shader to a whole scene layer. They are not screen-wide post-processing — that belongs to [Post-processing](/ExoJS/guide/effects/post-processing/), which combines `RenderTexture` targets with filter chains. The relationship: a filter is the building block; post-processing is the composition technique.
 
 <Callout type="info" title="Budget the capture and the effect">
 Filtering a node first captures its pixels. A colour matrix draws once, while a separable blur sweeps horizontally and vertically and bloom builds a chain of intermediate images. The number of filters alone cannot tell you the GPU cost.
@@ -34,7 +34,7 @@ sprite.filters = [blur, tint];
 
 Set `filters` to an empty array to clear the chain. Assigning a new array replaces the old one — you don't need to manually remove individual filters. An empty array means no extra render passes.
 
-The [Render pipeline debugging](/ExoJS/en/guide/debugging/debugging-and-inspection/) chapter covers pass-count inspection and reduction strategies.
+The [Render pipeline debugging](/ExoJS/guide/debugging/debugging-and-inspection/) chapter covers pass-count inspection and reduction strategies.
 
 <Callout type="debug" title="Find which node is spending passes">
 The `RenderPassInspector` groups filters and masks by node. Find the owning node there, bypass one effect, and compare draw-call counts or a GPU frame capture. A filter entry can issue several draws internally.
@@ -99,7 +99,7 @@ const linear = new ColorMatrixFilter(undefined, { colorSpace: 'linear-srgb' }).g
 
 A neutral matrix returns colour and alpha unchanged in either domain.
 
-For a plain per-drawable multiply, prefer [`Drawable.tint`](/ExoJS/en/guide/rendering/sprites/): it costs no render target at all. Reach for this filter when the transform is more than a multiply, or when it has to cover a whole subtree as one image.
+For a plain per-drawable multiply, prefer [`Drawable.tint`](/ExoJS/guide/rendering/sprites/): it costs no render target at all. Reach for this filter when the transform is more than a multiply, or when it has to cover a whole subtree as one image.
 
 ## CrtFilter
 
@@ -342,7 +342,7 @@ A filter transforms a drawable's rendered pixels — it operates on the 2D outpu
 - Use a `MeshMaterial` for per-vertex effects: displacement, custom lighting, procedural geometry.
 - Use both together: a `MeshMaterial` on the mesh, plus a filter on the mesh's parent container.
 
-Continue with [Custom mesh shaders](/ExoJS/en/guide/effects/custom-mesh-shaders/), which covers attaching a `MeshMaterial` in detail.
+Continue with [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/), which covers attaching a `MeshMaterial` in detail.
 
 ## Examples
 
@@ -368,4 +368,4 @@ The reflection captures the moving scene into a texture, flips it, and applies a
 
 ## Where to go next
 
-Continue with [Particles](/ExoJS/en/guide/effects/particles/), which covers the data-oriented particle system — spawn modules, update modules, distributions, and CPU/GPU auto-routing.
+Continue with [Particles](/ExoJS/guide/effects/particles/), which covers the data-oriented particle system — spawn modules, update modules, distributions, and CPU/GPU auto-routing.

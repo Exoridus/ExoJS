@@ -16,7 +16,7 @@ import {
   VectorAction,
   View,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, startExample } from '@examples/runtime';
 
 class SplitScreenScene extends Scene {
@@ -35,8 +35,8 @@ class SplitScreenScene extends Scene {
 
   override async load(): Promise<void> {
     this.characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      await this.loader.load(assets.platformerCharactersAtlas),
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      await this.loader.load(assets.atlases.platformerCharacters),
     );
   }
 

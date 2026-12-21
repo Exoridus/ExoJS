@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import type { Application, Button, Container, Label, RenderNode } from '@codexo/exojs';
+import { unzipSync } from 'fflate';
 import type * as Monaco from 'monaco-editor';
 import type { Browser, Frame, Page } from 'playwright';
 
@@ -19,6 +20,7 @@ type MonacoWindow = Window & { monaco?: typeof Monaco };
 interface WorkspaceTypeScriptWorker {
   getEmitOutput(uri: string): Promise<{ outputFiles: Array<{ name: string; text: string }> }>;
   getSemanticDiagnostics(uri: string): Promise<Array<{ code: number }>>;
+  getCompletionsAtPosition(uri: string, position: number): Promise<{ entries: Array<{ name: string }> } | undefined>;
 }
 
 interface TypeScriptLanguages {
@@ -151,7 +153,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
 
   try {
     const initial = performance.now();
-    await page.goto(new URL('en/playground/', baseUrl).href, { waitUntil: 'networkidle' });
+    await page.goto(new URL('playground/', baseUrl).href, { waitUntil: 'networkidle' });
     await page.locator('[data-gallery-example]').first().waitFor({ timeout: 60_000 });
     report.metrics.galleryReadyMs = performance.now() - initial;
     assert.equal(await page.locator('iframe').count(), 0, 'The gallery must not instantiate example runtimes.');
@@ -448,16 +450,45 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
 
     passed('Monaco resolves both skeleton subpaths through a relative module and preview and standalone tabs execute its native rig');
 
-    const media = resolve(import.meta.dirname, '../dist/vendor/exojs-demo-assets/media/images/space-ship-blue.png');
+    const media = resolve(import.meta.dirname, '../dist/vendor/exojs-assets/media/images/space-ship-blue.png');
     const chooser = page.waitForEvent('filechooser');
     await explorerAction(page, 'Import files');
     await (await chooser).setFiles(media);
     await explorer.getByTitle('public/assets/space-ship-blue.png', { exact: true }).waitFor();
     await explorer.getByTitle('src/main.ts', { exact: true }).click();
     const main = await sourceText(page);
+    const catalogSource = `${main}\nimport { assets } from '@codexo/exojs-assets';\nconst ship = assets.textures.ship;\nconsole.info('catalog-ship', ship.type);\n`;
+    await typeSource(page, catalogSource);
+    await waitForSourceDiagnostics(page, false);
+    const groups = await page.evaluate(async () => {
+      const api = (window as MonacoWindow).monaco!;
+      const model = api.editor.getEditors()[0].getModel()!;
+      const workerFactory = await (api.languages as unknown as TypeScriptLanguages).typescript.getTypeScriptWorker();
+      const worker = await workerFactory(model.uri);
+      const position = model.getValue().indexOf('assets.textures.ship') + 'assets.'.length;
+
+      return (await worker.getCompletionsAtPosition(model.uri.toString(), position))?.entries.map(entry => entry.name) ?? [];
+    });
+    assert(
+      groups.includes('textures') && groups.includes('tilemaps') && groups.includes('videos'),
+      `Asset categories: ${groups.join(', ')}`,
+    );
+    await page.evaluate(() => {
+      const editor = (window as MonacoWindow).monaco!.editor.getEditors()[0];
+      const model = editor.getModel()!;
+      editor.setPosition(model.getPositionAt(model.getValue().indexOf('assets.textures.ship') + 'assets.textures.sh'.length));
+      editor.setScrollLeft(0);
+      editor.focus();
+      editor.trigger('keyboard', 'editor.action.showHover', {});
+    });
+    await page.getByRole('img', { name: 'Ship', exact: true }).waitFor();
+    await shots('catalog-hover');
+    await page.keyboard.press('Escape');
+    passed('Monaco completes typed asset categories and shows the catalog thumbnail on hover');
+
     await typeSource(
       page,
-      `${main}\nconst localImage = new URL('/assets/space-ship-blue.png', import.meta.url);\nconsole.info('local-asset-bytes', (await (await fetch(localImage)).blob()).size);\n`,
+      `${catalogSource}\nconst localImage = new URL('/assets/space-ship-blue.png', import.meta.url);\nconsole.info('local-asset-bytes', (await (await fetch(localImage)).blob()).size);\n`,
     );
     await run(page);
     await page.getByRole('tab', { name: /^Console/ }).click();
@@ -468,7 +499,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     await editorAction(page, 'Insert asset');
     await page.getByRole('combobox', { name: 'Find asset' }).fill('spaceShipBlue');
     await page.getByRole('option', { name: /spaceShipBlue/ }).click();
-    await page.getByRole('img', { name: 'spaceShipBlue', exact: true }).waitFor();
+    await page.getByRole('img', { name: 'Space Ship Blue', exact: true }).waitFor();
     await page.keyboard.press('Escape');
     await page.getByRole('tab', { name: /^Assets/ }).click();
     await page.getByRole('img', { name: 'public/assets/space-ship-blue.png', exact: true }).waitFor();
@@ -482,7 +513,11 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     await editorAction(page, 'Export project');
     const archivePath = await (await downloaded).path();
     assert(archivePath, 'Export must provide a complete downloadable project.');
-    const archive = await importProjectArchive(new Blob([new Uint8Array(await readFile(archivePath))]));
+    const archiveBytes = new Uint8Array(await readFile(archivePath));
+    const exported = unzipSync(archiveBytes);
+    assert(exported['vendor/asset-media/images/ship.png'], 'The export should include the referenced catalog sprite.');
+    assert(!exported['vendor/asset-media/video/high-res.mp4'], 'The export should omit unreferenced catalog media.');
+    const archive = await importProjectArchive(new Blob([archiveBytes]));
     assert.equal(archive.files['src/widgets/message.ts'].kind, 'text');
     assert.equal(archive.files['public/assets/space-ship-blue.png'].kind, 'asset');
     const skeletonModule = archive.files[workspaceSkeletonPath];
@@ -496,7 +531,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     assert.equal(skeletonEntry.kind, 'text');
     assert(skeletonEntry.kind === 'text' && skeletonEntry.content.includes("import { createWorkspaceSkeleton } from './rigs/hero';"));
     assert.equal(archive.name, 'Workspace regression project');
-    passed('Export a reimportable project archive with all editable files and the local asset');
+    passed('Export a reimportable project archive with all editable files, local media and the selected catalog sprite');
 
     await explorer.getByTitle('src/widgets/Counter.tsx', { exact: true }).click();
     await page.evaluate(() => {

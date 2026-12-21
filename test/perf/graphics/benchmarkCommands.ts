@@ -1,6 +1,9 @@
 import type { BrowserCommandContext } from 'vitest/node';
 
+import { type GraphicsBrowserProfile, parseGraphicsBrowserProfile } from './browserProfile.ts';
+
 export interface GraphicsBenchmarkOptions {
+  readonly browserProfile: GraphicsBrowserProfile;
   readonly workload: string;
   readonly mode: 'cpu' | 'alloc' | 'gpu';
   readonly representation: 'ordinary-graphics' | 'compiled-snapshot';
@@ -38,6 +41,7 @@ export const getGraphicsBenchmarkOptions = (): GraphicsBenchmarkOptions => {
   }
 
   return {
+    browserProfile: parseGraphicsBrowserProfile(process.env['EXOJS_GRAPHICS_BROWSER_PROFILE']),
     workload: process.env['EXOJS_GRAPHICS_BENCH_WORKLOAD'] ?? 'small-ui',
     mode,
     representation,

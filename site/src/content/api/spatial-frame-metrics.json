@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 21,
+  "memberCount": 30,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 21,
+    "properties": 30,
     "events": 0
   },
   "sections": [
@@ -174,11 +174,116 @@
           "description": ""
         },
         {
+          "name": "gpuIndirectDrawCalls",
+          "signature": "gpuIndirectDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "gpuIndirectDrawCalls",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "gpuMemoryBytes",
           "signature": "gpuMemoryBytes: number",
           "signatureTokens": [
             {
               "text": "gpuMemoryBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuVisibilityDispatches",
+          "signature": "gpuVisibilityDispatches: number",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibilityDispatches",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuVisibilityInstances",
+          "signature": "gpuVisibilityInstances: number",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibilityInstances",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuVisibilityUploadedBytes",
+          "signature": "gpuVisibilityUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "gpuVisibilityUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "illuminationCaptureDrawCalls",
+          "signature": "illuminationCaptureDrawCalls: number",
+          "signatureTokens": [
+            {
+              "text": "illuminationCaptureDrawCalls",
               "kind": "name"
             },
             {
@@ -242,6 +347,48 @@
           "signatureTokens": [
             {
               "text": "orderUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "proceduralUploadedBytes",
+          "signature": "proceduralUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "proceduralUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Uploads issued by procedural node preparation/drawing; external simulation uploads stay in backend stats."
+        },
+        {
+          "name": "shadowCacheHits",
+          "signature": "shadowCacheHits: number",
+          "signatureTokens": [
+            {
+              "text": "shadowCacheHits",
               "kind": "name"
             },
             {
@@ -435,6 +582,56 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "visibilityCacheHits",
+          "signature": "visibilityCacheHits: number",
+          "signatureTokens": [
+            {
+              "text": "visibilityCacheHits",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "visibilityCounts",
+          "signature": "visibilityCounts: \"cpu\" | \"gpu-pending\"",
+          "signatureTokens": [
+            {
+              "text": "visibilityCounts",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"cpu\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"gpu-pending\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "CPU counts exclude populations whose visible count remains on the GPU."
         },
         {
           "name": "visibleInstances",

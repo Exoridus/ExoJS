@@ -20,7 +20,7 @@ A `Sprite` constructed from a path needs no explicit loader call when it joins a
 
 This program expects `public/assets/hero.png`; it mounts its canvas and makes it reachable with Tab. Click or tab to the canvas before using keyboard controls in later recipes.
 
-A `Texture(path)` or `Sound(path)` alone names a resource; construction does not fetch it. In particular, `audio.play(sound)` does not load a sound. Await `this.assets.load({ hero: 'hero.png', theme: 'theme.ogg' })` for scene-owned prerequisites or `app.assets.load(...)` for application-owned ones. Both return an awaitable `LoadingQueue` with progress and cancellation. [Migrating to path-based assets](/ExoJS/en/guide/assets/migrating-to-model-b-plus/) shows the before and after, ownership rules and custom asset types. The rest of this page covers the loader and scope APIs underneath, which stay available for streamed media, shared lifetimes, per-asset options and caching.
+A `Texture(path)` or `Sound(path)` alone names a resource; construction does not fetch it. In particular, `audio.play(sound)` does not load a sound. Await `this.assets.load({ hero: 'hero.png', theme: 'theme.ogg' })` for scene-owned prerequisites or `app.assets.load(...)` for application-owned ones. Both return an awaitable `LoadingQueue` with progress and cancellation. [Migrating to path-based assets](/ExoJS/guide/assets/migrating-to-model-b-plus/) shows the before and after, ownership rules and custom asset types. The rest of this page covers the loader and scope APIs underneath, which stay available for streamed media, shared lifetimes, per-asset options and caching.
 
 ## Operation, owner, and readiness
 
@@ -35,7 +35,7 @@ A `Texture(path)` or `Sound(path)` alone names a resource; construction does not
 | `scene.audio.play(sound)` | Owns the returned voice, not a sound asset claim. | Preload the sound and wait for audio unlock; unavailable playback may return an ended voice. |
 | Filter, lighting, mesh, or particle texture input | Each consumer has its own borrowed/owned resource contract. | Do not infer Sprite-style acquisition from a field named `texture`. |
 
-An acquired path handle binds to its first loader. Reuse the source path or passive descriptor in a second application to create a fresh handle there; do not share a bound handle across applications. See [Serialization and prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/#asset-readiness-by-serializer) for the corresponding per-serializer rules.
+An acquired path handle binds to its first loader. Reuse the source path or passive descriptor in a second application to create a fresh handle there; do not share a bound handle across applications. See [Serialization and prefabs](/ExoJS/guide/runtime/serialization-and-prefabs/#asset-readiness-by-serializer) for the corresponding per-serializer rules.
 
 <GuideDiagram kind="ownership" />
 
@@ -55,7 +55,7 @@ Load a resource before activating a scene when layout or gameplay needs its real
 
 <SourceSnippet source="examples/guides/loading-and-resources/basic-loading.ts" region="required-scene" language="ts" title="Required texture: await in load, build in init" />
 
-Place an image at `public/assets/image/hero.png` and configure `loader.basePath: 'assets/'` when starting this scene. `public` is a project directory, not part of the requested URL. Resolve deployment base paths as described in [Deployment](/ExoJS/en/guide/shipping/deployment/).
+Place an image at `public/assets/image/hero.png` and configure `loader.basePath: 'assets/'` when starting this scene. `public` is a project directory, not part of the requested URL. Resolve deployment base paths as described in [Deployment](/ExoJS/guide/shipping/deployment/).
 
 A registered literal suffix such as `.png` supplies the asset type. For a computed path, an ambiguous file name, or a type without a placeholder, name the type with a descriptor:
 
@@ -75,7 +75,7 @@ import { type AssetOwner, Texture } from '@codexo/exojs';
 export const loadHeightMap = (assets: AssetOwner) => assets.load({ type: Texture, source: 'terrain/height.png', textureOptions: { colorSpace: 'none' } });
 ```
 
-The [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/) chapter explains colour, data and alpha.
+The [Colour pipeline](/ExoJS/guide/rendering/color-pipeline/) chapter explains colour, data and alpha.
 
 ## Name a type, and sources that are not paths
 
@@ -143,7 +143,7 @@ Catching an error should lead to an intentional fallback or a retry UI, not an u
 | Pending queue cancellation | `queue.cancel()` rejects with `AbortError`, withdraws only this operation's stake, and does not report a loader failure. | Stop the loading UI; keep unrelated owners and already-settled scope claims. |
 | Sound not ready or audio locked | A `play` call may return an already-ended voice; it does not enqueue a sound load. | Await the asset separately and use an unlock-aware playback path. |
 
-Do not label every rejected load as cancelled. Cancellation only aborts the underlying request when no other owner still needs it. Cancelling an already-settled queue does not release the scope's successful claim. [The preload example](/ExoJS/en/playground/?version=current&example=application-scenes/explicit-preload) separates cancellation from load failure.
+Do not label every rejected load as cancelled. Cancellation only aborts the underlying request when no other owner still needs it. Cancelling an already-settled queue does not release the scope's successful claim. [The preload example](/ExoJS/playground/?version=current&example=application-scenes/explicit-preload) separates cancellation from load failure.
 
 `onLoadComplete` means the batch has **settled**, including failures; it is not proof that every asset succeeded. A loading screen can display progress while the awaited queue remains responsible for success or failure. Keep subscriptions owned and remove them when the loading UI ends.
 
@@ -161,7 +161,7 @@ Do not call `texture.destroy()` to release an asset that a loader scope owns. Ot
 
 ## Group and prefetch related assets
 
-Use an [asset catalog](/ExoJS/en/guide/assets/asset-catalogs/) for a named, typed group. `await scope.load(catalog)` resolves to a new map of finished values; the catalog's original leaves also become ready in place. These are related views of the same load, not the same returned object.
+Use an [asset catalog](/ExoJS/guide/assets/asset-catalogs/) for a named, typed group. `await scope.load(catalog)` resolves to a new map of finished values; the catalog's original leaves also become ready in place. These are related views of the same load, not the same returned object.
 
 Background priority is available on catalog and catalog-leaf loads:
 
@@ -189,21 +189,21 @@ The complete source exports `startGroupedLoading()`. Supply `public/assets/ui/lo
 
 ## Demo media for prototypes
 
-The playground examples load their textures, sounds, maps and videos from the optional `@codexo/exojs-demo-assets` package. Its catalog is a frozen object of ordinary descriptors, so the same calls apply: `this.loader.get(assets.ship)` claims a texture placeholder, and `await this.loader.load(assets.videoHighRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
+The playground examples load their textures, sounds, maps and videos from the workspace `@codexo/exojs-assets` library. Its catalog contains ordinary descriptors, so the same calls apply: `this.loader.get(assets.textures.ship)` claims a texture placeholder, and `await this.loader.load(assets.videos.highRes)` waits for a video. Importing the catalog or reading a property fetches nothing.
 
 ```ts
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 ```
 
 It is meant for prototypes and learning. A bundler that follows its `new URL(..., import.meta.url)` descriptors copies the whole standard set into a production build, and formats that reference sibling files (Tiled maps, LDtk projects, bitmap fonts) need the package's copy command; its README describes both.
 
-The [Asset Browser](/ExoJS/en/tools/asset-browser/) tool lists the whole standard set by type and previews each asset with these APIs. Every selection loads into a child scope of the scene, so browsing never keeps earlier media resident, and its Code button turns the current preview settings into a scene you can paste.
+The [Asset Browser](/ExoJS/tools/asset-browser/) tool lists the whole standard set by type and previews each asset with these APIs. Every selection loads into a child scope of the scene, so browsing never keeps earlier media resident, and its Code button turns the current preview settings into a scene you can paste.
 
 ## Residency is not offline storage
 
 A resident texture is a live runtime resource. A persistent cache holds source representations that can be decoded on a later visit. One does not imply the other. `cacheSource()` can warm configured source storage without constructing a resident resource, but it still acquires data, consumes storage, and follows the selected cache policy.
 
-Use [Offline and caching](/ExoJS/en/guide/assets/offline/) for persistence and connectivity, [Device variants](/ExoJS/en/guide/assets/device-variants/) for choosing a source before loading, and [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/) for level-owned scopes. Custom asset-type authors should continue with [Authoring extensions](/ExoJS/en/guide/debugging/authoring-extensions/), not add application-specific decoders to ordinary scene code.
+Use [Offline and caching](/ExoJS/guide/assets/offline/) for persistence and connectivity, [Device variants](/ExoJS/guide/assets/device-variants/) for choosing a source before loading, and [Worlds and level streaming](/ExoJS/guide/assets/worlds-and-spawning/) for level-owned scopes. Custom asset-type authors should continue with [Authoring extensions](/ExoJS/guide/debugging/authoring-extensions/), not add application-specific decoders to ordinary scene code.
 
 ## Reload an existing asset
 

@@ -43,7 +43,10 @@ export default defineConfig({
       name: 'exojs-site-build',
       hooks: {
         'astro:config:setup': ({ config }) => installSiteBaseLinks(config.markdown.processor, siteBuild.basePath),
-        'astro:build:done': ({ dir }) => writeProvisionalSiteBuild(fileURLToPath(dir), siteBuild),
+        'astro:build:done': ({ dir }) => {
+          const output = fileURLToPath(dir);
+          writeProvisionalSiteBuild(output, siteBuild);
+        },
       },
     },
     ...codecovIntegrations,
@@ -51,16 +54,7 @@ export default defineConfig({
   output: 'static',
   base: siteBuild.basePath,
   redirects: {
-    '/en/playground/tools': `${siteBuild.basePath}en/playground/`,
-    '/de/playground/tools': `${siteBuild.basePath}de/playground/`,
-  },
-  i18n: {
-    locales: ['en', 'de'],
-    defaultLocale: 'en',
-    routing: {
-      prefixDefaultLocale: true,
-      redirectToDefaultLocale: false,
-    },
+    '/playground/tools': `${siteBuild.basePath}playground/`,
   },
   markdown: {
     syntaxHighlight: 'shiki',
@@ -70,6 +64,8 @@ export default defineConfig({
   },
   build: {
     assets: '_astro',
+    // The static API reference repeats these styles across thousands of pages.
+    inlineStylesheets: 'never',
   },
   vite: {
     define: {

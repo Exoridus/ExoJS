@@ -10,7 +10,7 @@ import {
   Sprite,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { type DemoPanel, demoPanel, slider, type SliderSpec, startExample, toggle, type ToggleSpec } from '@examples/runtime';
 
 class RetroDisplayScene extends Scene {
@@ -21,12 +21,12 @@ class RetroDisplayScene extends Scene {
   private panel!: DemoPanel<{ crt: ToggleSpec; strength: SliderSpec; split: SliderSpec }>;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.uvGrid256);
+    await this.loader.load(assets.textures.uvGrid256);
   }
 
   override init(): void {
     const { width, height } = this.app;
-    this.background = new Sprite(this.loader.get(assets.uvGrid256)).setAnchor(0.5).setPosition(width / 2, height / 2);
+    this.background = new Sprite(this.loader.get(assets.textures.uvGrid256)).setAnchor(0.5).setPosition(width / 2, height / 2);
     this.background.width = width;
     this.background.height = height;
     this.title = new Text('SIGNAL LOST', { fillColor: Color.white, fontSize: 96, outlineColor: Color.black, outlineWidth: 1 });

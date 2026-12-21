@@ -24,7 +24,7 @@ import {
   type TileMapView,
   TileSet,
 } from '@codexo/exojs/tilemap';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, slider } from '@examples/runtime';
 import { fbm } from '@examples/terrain-noise';
 
@@ -96,7 +96,7 @@ class WorkerStreamedTerrainScene extends Scene {
   private panel!: ReturnType<typeof demoPanel>;
 
   override async load(): Promise<void> {
-    const tilesTexture = await this.loader.load(assets.mapPackTilesheet);
+    const tilesTexture = await this.loader.load(assets.textures.mapPackTilesheet);
     this.tileset = new TileSet({
       name: 'biomes',
       texture: new TextureRegion(tilesTexture, { x: 0, y: 0, width: tilesTexture.width, height: tilesTexture.height }),
@@ -119,8 +119,8 @@ class WorkerStreamedTerrainScene extends Scene {
     this.mapView = map.createView({ bands: { terrain: ['terrain'] } });
 
     const characters = new Spritesheet(
-      await this.loader.load(assets.platformerCharactersImage),
-      (await this.loader.load(assets.platformerCharactersAtlas)) as SpritesheetData,
+      await this.loader.load(assets.textures.platformerCharactersImage),
+      (await this.loader.load(assets.atlases.platformerCharacters)) as SpritesheetData,
     );
 
     this.explorer = characters.getFrameSprite('character_green_front').setAnchor(0.5);

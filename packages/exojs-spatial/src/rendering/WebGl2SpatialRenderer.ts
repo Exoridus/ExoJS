@@ -1,9 +1,11 @@
-import { MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
+import { DataTexture, MultiRenderTarget, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
 import { StencilAttachmentMode, type WebGl2Backend } from '@codexo/exojs/renderer-sdk';
 
 import type { Geometry3D } from '#Geometry3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
+import { spatialCaptureShader } from '#SpatialIllumination';
 import type { SpatialShader } from '#SpatialShader';
+import type { SpatialTextureBindingSet } from '#spatialTypes';
 import type { TextureArray3D } from '#TextureArray3D';
 
 import compositeFragment from './shaders/wboitComposite.frag';
@@ -12,6 +14,7 @@ import {
   accountDraw,
   type DrawMode,
   drawModeIndex,
+  drawSpatialNodes,
   instanceBytes,
   instanceFloats,
   instancesPerRow,
@@ -23,6 +26,7 @@ import {
   type SpatialFrame,
   type SpatialFrameMetrics,
 } from './spatialRendering';
+import { spatialSamplerKey } from './spatialSamplers';
 import { spatialShaderSources } from './spatialShaderSources';
 
 const vertexComponents = [3, 3, 2, 4] as const;
@@ -47,6 +51,7 @@ interface GlLayer {
   mainVersion: number;
   shadowVersion: number;
   dataVersion: number;
+  appearanceVersion: number;
   consumptionVersion: number;
   bytes: number;
 }
@@ -70,6 +75,7 @@ interface GlProgram {
 
 /** Backend specialization. All raw state changes are scoped by the native renderer SDK bridge. */
 export class WebGl2SpatialRenderer {
+  private readonly _samplers = new Map<number, WebGLSampler>();
   private readonly _geometries = new Map<Geometry3D, GlGeometry>();
   private readonly _layers = new Map<InstancedMesh3D, GlLayer>();
   private readonly _arrays = new Map<TextureArray3D, GlArray>();
@@ -87,6 +93,7 @@ export class WebGl2SpatialRenderer {
   private _weighted: MultiRenderTarget | null = null;
   private _indexedBlend: OES_draw_buffers_indexed | null = null;
   private _maxVertexAttributes = 0;
+  private _float32Filterable = false;
   private _initialized = false;
   private _ownedBytes = 0;
 
@@ -125,28 +132,33 @@ export class WebGl2SpatialRenderer {
       }
 
       if (frame.uniforms[35]! > 0) {
+        let shadowRecreated = false;
+
         if (this._shadow?.width !== frame.shadowMapSize) {
           this._shadow?.destroy();
           this._shadow = new RenderTexture(frame.shadowMapSize, frame.shadowMapSize, { depth: true });
+          shadowRecreated = true;
         }
 
-        const shadow = this._shadow;
-        this._backend.passCoordinator.withChildPass(
-          { target: shadow, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
-          () => {
-            gl.viewport(0, 0, shadow.width, shadow.height);
-            gl.disable(gl.SCISSOR_TEST);
-            gl.depthMask(true);
-            gl.colorMask(true, true, true, true);
-            gl.clearDepth(1);
-            gl.clearColor(0, 0, 0, 0);
-            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        if (frame.renderShadow || shadowRecreated) {
+          const shadow = this._shadow;
+          this._backend.passCoordinator.withChildPass(
+            { target: shadow, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+            () => {
+              gl.viewport(0, 0, shadow.width, shadow.height);
+              gl.disable(gl.SCISSOR_TEST);
+              gl.depthMask(true);
+              gl.colorMask(true, true, true, true);
+              gl.clearDepth(1);
+              gl.clearColor(0, 0, 0, 0);
+              gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-            for (const run of frame.shadow) {
-              this._draw(run, 'shadow', frame);
-            }
-          },
-        );
+              for (const run of frame.shadow) {
+                this._draw(run, 'shadow', frame);
+              }
+            },
+          );
+        }
       }
 
       this._backend.passCoordinator.withChildPass(
@@ -166,18 +178,75 @@ export class WebGl2SpatialRenderer {
             this._draw(run, 'opaque', frame);
           }
 
-          for (const run of frame.transparent) {
-            this._draw(run, 'transparent', frame);
+          if (frame.illumination === null) {
+            this._drawTransparent(frame);
           }
         },
       );
 
-      if (frame.wboit.length > 0) {
+      if (frame.illumination !== null) {
+        this._captureIllumination(frame);
+      } else if (frame.wboit.length > 0 || frame.proceduralWeighted) {
         this._drawWeighted(frame);
       }
 
       this._backend.resolveRenderTarget(frame.target);
     }, 16);
+
+    if (frame.illumination !== null) {
+      frame.illumination.compose(this._backend, frame.view, frame.target);
+      this._backend.withNativeState(() => {
+        if (frame.transparent.length > 0 || frame.procedural.length > 0) {
+          this._backend.passCoordinator.withChildPass(
+            { target: frame.target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+            () => {
+              this._viewport(frame);
+
+              this._drawTransparent(frame);
+            },
+          );
+        }
+
+        if (frame.wboit.length > 0 || frame.proceduralWeighted) {
+          this._drawWeighted(frame);
+        }
+
+        this._backend.resolveRenderTarget(frame.target);
+      }, 16);
+    }
+  }
+
+  private _drawTransparent(frame: SpatialFrame): void {
+    for (const run of frame.transparent) {
+      this._draw(run, 'transparent', frame);
+    }
+
+    if (frame.procedural.length > 0) {
+      drawSpatialNodes(frame, this._backend, frame.target, false, this._metrics);
+      this._backend.context.bindBufferBase(this._backend.context.UNIFORM_BUFFER, 0, this._uniform);
+    }
+  }
+
+  private _captureIllumination(frame: SpatialFrame): void {
+    const gl = this._backend.context;
+    const target = frame.illumination!.target;
+    this._backend.passCoordinator.withChildPass(
+      { target, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+      () => {
+        gl.disable(gl.SCISSOR_TEST);
+        gl.depthMask(true);
+        gl.colorMask(true, true, true, true);
+        gl.clearDepth(1);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        this._viewport(frame);
+
+        for (const run of frame.opaque) {
+          this._draw(run, 'capture', frame);
+        }
+      },
+    );
+    this._backend.resolveRenderTarget(target);
   }
 
   public disposeLayer(source: InstancedMesh3D): void {
@@ -214,10 +283,28 @@ export class WebGl2SpatialRenderer {
       this._disposeShader(shader);
     }
 
-    gl.deleteBuffer(this._uniform);
-    gl.deleteTexture(this._fallbackArray);
-    gl.deleteVertexArray(this._emptyVao);
-    gl.deleteProgram(this._composite);
+    for (const sampler of this._samplers.values()) {
+      gl.deleteSampler(sampler);
+    }
+
+    this._samplers.clear();
+
+    if (this._uniform !== null) {
+      gl.deleteBuffer(this._uniform);
+    }
+
+    if (this._fallbackArray !== null) {
+      gl.deleteTexture(this._fallbackArray);
+    }
+
+    if (this._emptyVao !== null) {
+      gl.deleteVertexArray(this._emptyVao);
+    }
+
+    if (this._composite !== null) {
+      gl.deleteProgram(this._composite);
+    }
+
     this._uniform = this._fallbackArray = this._emptyVao = this._composite = null;
     this._shadow?.destroy();
     this._weighted?.destroy();
@@ -230,10 +317,6 @@ export class WebGl2SpatialRenderer {
     this._initialized = false;
   }
 
-  public destroy(): void {
-    this.reset();
-  }
-
   private _initialize(gl: WebGL2RenderingContext): void {
     if (this._initialized) {
       return;
@@ -243,28 +326,35 @@ export class WebGl2SpatialRenderer {
       throw new Error('Spatial rendering requires a vertex texture unit and sixteen combined texture units.');
     }
 
-    this._maxVertexAttributes = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number;
-    this._indexedBlend = this._forceTwoPass ? null : (gl.getExtension('OES_draw_buffers_indexed') as OES_draw_buffers_indexed | null);
-    this._uniform = this._require(gl.createBuffer());
-    gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniform);
-    gl.bufferData(gl.UNIFORM_BUFFER, sceneUniformBytes, gl.DYNAMIC_DRAW);
-    this._allocate(sceneUniformBytes);
-    this._emptyVao = this._require(gl.createVertexArray());
-    this._fallbackArray = this._require(gl.createTexture());
-    this._backend.bindTexture(null, 14);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._fallbackArray);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    this._allocate(4);
-    this._backend.resourceAccounting.recordTextureUpload(4);
-    this._metrics.textureUploadedBytes += 4;
-    this._composite = this._link(compositeVertex, compositeFragment);
-    gl.useProgram(this._composite);
-    gl.uniform1i(gl.getUniformLocation(this._composite, 'u_accumTex'), 0);
-    gl.uniform1i(gl.getUniformLocation(this._composite, 'u_revealTex'), 1);
-    this._compositeSize = gl.getUniformLocation(this._composite, 'u_inverseSize');
-    this._initialized = true;
+    try {
+      this._maxVertexAttributes = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number;
+      this._float32Filterable = this._backend.getColorFormatCapabilities(TextureFormat.Rgba32F).filterable;
+      this._indexedBlend = this._forceTwoPass ? null : (gl.getExtension('OES_draw_buffers_indexed') as OES_draw_buffers_indexed | null);
+      this._uniform = this._require(gl.createBuffer());
+      gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniform);
+      gl.bufferData(gl.UNIFORM_BUFFER, sceneUniformBytes, gl.DYNAMIC_DRAW);
+      this._allocate(sceneUniformBytes);
+      this._emptyVao = this._require(gl.createVertexArray());
+      this._fallbackArray = this._require(gl.createTexture());
+      this._backend.bindTexture(null, 14);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._fallbackArray);
+      gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      this._allocate(4);
+      this._backend.resourceAccounting.recordTextureUpload(4);
+      this._metrics.textureUploadedBytes += 4;
+      this._composite = this._link(compositeVertex, compositeFragment);
+      gl.useProgram(this._composite);
+      gl.uniform1i(gl.getUniformLocation(this._composite, 'u_accumTex'), 0);
+      gl.uniform1i(gl.getUniformLocation(this._composite, 'u_revealTex'), 1);
+      this._compositeSize = gl.getUniformLocation(this._composite, 'u_inverseSize');
+      this._initialized = true;
+    } catch (error) {
+      this.reset();
+
+      throw error;
+    }
   }
 
   private _geometry(source: Geometry3D): GlGeometry {
@@ -280,29 +370,31 @@ export class WebGl2SpatialRenderer {
         bytes: 0,
         vertexBytes: 0,
         indexBytes: 0,
-        release: source.onDestroy.subscribe(() => this._disposeGeometry(source)),
+        release: source._isImmutable ? () => undefined : source.onDestroy.subscribe(() => this._disposeGeometry(source)),
       };
       this._geometries.set(source, resource);
     }
 
     if (resource.version !== source.version) {
+      const vertices = source._rawVertices;
+      const indices = source._rawIndices;
       gl.bindVertexArray(resource.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, resource.vertex);
 
-      if (resource.version < 0 || resource.vertexBytes !== source.vertices.byteLength) {
-        gl.bufferData(gl.ARRAY_BUFFER, source.vertices, gl.DYNAMIC_DRAW);
-        resource.vertexBytes = source.vertices.byteLength;
+      if (resource.version < 0 || resource.vertexBytes !== vertices.byteLength) {
+        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+        resource.vertexBytes = vertices.byteLength;
       } else {
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, source.vertices);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
       }
 
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, resource.index);
 
-      if (resource.version < 0 || resource.indexBytes !== source.indices.byteLength) {
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, source.indices, gl.DYNAMIC_DRAW);
-        resource.indexBytes = source.indices.byteLength;
+      if (resource.version < 0 || resource.indexBytes !== indices.byteLength) {
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.DYNAMIC_DRAW);
+        resource.indexBytes = indices.byteLength;
       } else {
-        gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, source.indices);
+        gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, indices);
       }
 
       const stride = source.stride;
@@ -323,7 +415,7 @@ export class WebGl2SpatialRenderer {
         gl.vertexAttribPointer(attribute.location, attribute.components, gl.FLOAT, false, stride, attribute.offset);
       }
 
-      const bytes = source.vertices.byteLength + source.indices.byteLength;
+      const bytes = vertices.byteLength + indices.byteLength;
       this._free(resource.bytes);
       this._allocate(bytes);
       resource.bytes = bytes;
@@ -339,7 +431,7 @@ export class WebGl2SpatialRenderer {
     const gl = this._backend.context;
     const source = prepared.source;
     const data = source.instanceData;
-    const version = source.dataVersion;
+    const version = source.recordVersion;
     const capacity = Math.max(instancesPerRow, Math.ceil(source.capacity / instancesPerRow) * instancesPerRow);
 
     if (instanceTextureWidth > this._backend.maxTextureSize || capacity / instancesPerRow > this._backend.maxTextureSize) {
@@ -358,6 +450,7 @@ export class WebGl2SpatialRenderer {
         mainVersion: -1,
         shadowVersion: -1,
         dataVersion: -1,
+        appearanceVersion: -1,
         consumptionVersion: -1,
         bytes: 0,
       };
@@ -380,20 +473,33 @@ export class WebGl2SpatialRenderer {
     }
 
     if (resource.dataVersion !== version) {
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       const full =
         resource.dataVersion < 0 || resource.consumptionVersion !== source.dirtyTracker.consumptionVersion || !source.dirtyTracker.hasDirty;
-      const dirty = source.dirtyTracker.consume(source.count);
+      const transformsOnly = !full && resource.appearanceVersion === source.appearanceVersion;
 
-      if (full && source.count > 0) {
+      if (full) {
+        source.dirtyTracker.clear();
         this._uploadInstanceRange(data, 0, source.count);
       } else {
-        for (let index = 0; index < dirty.count; index++) {
-          const range = dirty.ranges[index]!;
-          this._uploadInstanceRange(data, range.start, range.count);
+        for (;;) {
+          const dirty = source.dirtyTracker.consumeNext(source.count, 32);
+
+          if (dirty.count === 0) {
+            break;
+          }
+
+          for (let index = 0; index < dirty.count; index++) {
+            const range = dirty.ranges[index]!;
+            this._uploadInstanceRange(data, range.start, range.count, transformsOnly && range.count === 1);
+          }
         }
       }
 
       resource.dataVersion = version;
+      resource.appearanceVersion = source.appearanceVersion;
       resource.consumptionVersion = source.dirtyTracker.consumptionVersion;
     }
 
@@ -425,15 +531,17 @@ export class WebGl2SpatialRenderer {
     return resource;
   }
 
-  private _uploadInstanceRange(data: Float32Array, start: number, count: number): void {
+  private _uploadInstanceRange(data: Float32Array, start: number, count: number, transformOnly = false): void {
     if (count === 0) {
       return;
     }
 
-    const gl = this._backend.context;
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    if (transformOnly) {
+      this._uploadInstanceRectangle(data, start, 1, 1, 3);
+
+      return;
+    }
+
     let cursor = start;
     let remaining = count;
     const column = start % instancesPerRow;
@@ -459,15 +567,15 @@ export class WebGl2SpatialRenderer {
     }
   }
 
-  private _uploadInstanceRectangle(data: Float32Array, start: number, width: number, rows: number): void {
+  private _uploadInstanceRectangle(data: Float32Array, start: number, width: number, rows: number, texels = 6): void {
     const gl = this._backend.context;
-    const bytes = width * rows * instanceBytes;
+    const bytes = width * rows * texels * 16;
     gl.texSubImage2D(
       gl.TEXTURE_2D,
       0,
       (start % instancesPerRow) * 6,
       Math.floor(start / instancesPerRow),
-      width * 6,
+      width * texels,
       rows,
       gl.RGBA,
       gl.FLOAT,
@@ -600,7 +708,8 @@ export class WebGl2SpatialRenderer {
     const source = run.layer.source;
     const geometry = this._geometries.get(source.geometry)!;
     const layer = this._layers.get(source)!;
-    const program = this._programs.get(source.material.shader)!;
+    const shader = source.material.shader;
+    const program = mode === 'capture' ? this._program(spatialCaptureShader(frame.illumination!, shader)) : this._programs.get(shader)!;
     const textures = run.layer.textures;
     gl.useProgram(program.program);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
@@ -614,9 +723,7 @@ export class WebGl2SpatialRenderer {
     gl.uniform1i(program.opaque, this._masks[2]!);
     gl.uniform1i(program.flipY, this._masks[3]!);
 
-    for (let index = 0; index < 12; index++) {
-      this._backend.bindTexture(textures.textures[index] ?? Texture.white, index);
-    }
+    this._bindTextures(textures);
 
     this._backend.bindTexture(mode !== 'shadow' && frame.uniforms[35]! > 0 ? this._shadow!.depthTexture : Texture.white, 12);
     this._backend.bindTexture(mode === 'wboit' ? frame.target.depthTexture : Texture.white, 13);
@@ -625,6 +732,9 @@ export class WebGl2SpatialRenderer {
     this._backend.bindTexture(null, 15);
     gl.bindTexture(gl.TEXTURE_2D, layer.texture);
     gl.bindVertexArray(geometry.vao);
+
+    this._attributeDefaults(source.geometry, source.material.shader);
+
     gl.bindBuffer(gl.ARRAY_BUFFER, mode === 'shadow' ? layer.shadowOrder : layer.mainOrder);
     gl.enableVertexAttribArray(4);
     gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_INT, 4, run.first * 4);
@@ -660,12 +770,65 @@ export class WebGl2SpatialRenderer {
     gl.drawElementsInstanced(
       gl.TRIANGLES,
       source.geometry.indexCount,
-      source.geometry.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+      source.geometry._rawIndices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
       0,
       run.count,
     );
     accountDraw(this._metrics, mode);
     this._backend.stats.drawCalls++;
+
+    this._restoreSamplers(textures);
+  }
+
+  private _bindTextures(textures: SpatialTextureBindingSet): void {
+    const gl = this._backend.context;
+
+    for (let index = 0; index < 12; index++) {
+      const texture = textures.textures[index] ?? Texture.white;
+      this._backend.bindTexture(texture, index);
+      const options = textures.samplers?.[index];
+
+      if (options != null) {
+        const nonfilterable =
+          !this._float32Filterable &&
+          (texture instanceof DataTexture || texture instanceof RenderTexture) &&
+          (texture.format === TextureFormat.R32F || texture.format === TextureFormat.Rgba32F);
+        const key = spatialSamplerKey(options, nonfilterable);
+        let sampler = this._samplers.get(key);
+
+        if (sampler === undefined) {
+          sampler = this._require(gl.createSampler());
+          gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, options.minFilter);
+          gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, options.magFilter);
+          gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, options.wrapS);
+          gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, options.wrapT);
+          this._samplers.set(key, sampler);
+        }
+
+        gl.bindSampler(index, sampler);
+      }
+    }
+  }
+
+  private _attributeDefaults(geometry: Geometry3D, shader: SpatialShader | null): void {
+    const gl = this._backend.context;
+
+    for (const attribute of shader?.attributes ?? []) {
+      if (!geometry.attributes.some(value => value.location === attribute.location)) {
+        const values = attribute.defaultValue;
+        gl.vertexAttrib4f(attribute.location, values?.[0] ?? 0, values?.[1] ?? 0, values?.[2] ?? 0, values?.[3] ?? 0);
+      }
+    }
+  }
+
+  private _restoreSamplers(textures: SpatialTextureBindingSet): void {
+    if (textures.samplers !== undefined) {
+      for (let index = 0; index < textures.samplers.length; index++) {
+        if (textures.samplers[index] != null) {
+          this._backend.unbindMaterialSampler(index);
+        }
+      }
+    }
   }
 
   private _drawWeighted(frame: SpatialFrame): void {
@@ -703,6 +866,9 @@ export class WebGl2SpatialRenderer {
             for (const run of frame.wboit) {
               this._draw(run, 'wboit', frame);
             }
+
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
           } finally {
             indexed.disableiOES(gl.BLEND, 0);
             indexed.disableiOES(gl.BLEND, 1);
@@ -718,12 +884,18 @@ export class WebGl2SpatialRenderer {
               this._draw(run, 'wboit', frame);
             }
 
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
+
             gl.drawBuffers([gl.NONE, gl.COLOR_ATTACHMENT1]);
             gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
 
             for (const run of frame.wboit) {
               this._draw(run, 'wboit', frame);
             }
+
+            drawSpatialNodes(frame, this._backend, weighted, true, this._metrics);
+            gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
           } finally {
             gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
           }

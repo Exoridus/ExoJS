@@ -1,9 +1,9 @@
 // #region guide:pickup-feedback
 import { type Scene, SceneAvailability, type Text, type TweenRun } from '@codexo/exojs';
-import { demoAssets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 export const loadPickupFeedback = async (scene: Scene): Promise<(label: Text) => void> => {
-  const coin = await scene.loader.load(demoAssets.soundCoin);
+  const coin = await scene.loader.load(assets.sounds.coin);
   let pulse: TweenRun | undefined;
 
   return label => {

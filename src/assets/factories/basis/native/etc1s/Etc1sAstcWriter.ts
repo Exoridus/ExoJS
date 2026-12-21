@@ -25,7 +25,7 @@ export class Etc1sAstcWriter {
 
     if (alpha !== undefined && alphaCount === 1) {
       constantAlpha = endpointColor(
-        checkedValue(colors[alphaEndpoint + 1]),
+        checkedValue(colors[alphaEndpoint]),
         checkedValue(colors[alphaEndpoint + 3]),
         checkedValue(selectors[alphaSelector + 4]),
       );
@@ -104,7 +104,7 @@ export class Etc1sAstcWriter {
   private mapAlpha(indices: number, books: Etc1sCodebooks, btc: boolean): void {
     const endpoint = (indices & 0xffff) * 4;
     const selector = (indices >>> 16) * 7;
-    const base = checkedValue(books.endpoints[endpoint + 1]);
+    const base = checkedValue(books.endpoints[endpoint]);
     const intensity = checkedValue(books.endpoints[endpoint + 3]);
     const low = checkedValue(books.selectors[selector + 4]);
     const high = checkedValue(books.selectors[selector + 5]);

@@ -31,7 +31,7 @@ const ci = readWorkflow('ci.yml');
 const release = readWorkflow('release.yml');
 const deployPages = readWorkflow('deploy-pages.yml');
 
-const CANDIDATE_UPLOAD = 'site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}';
+const CANDIDATE_UPLOAD = '${{ steps.candidate.outputs.name }}';
 
 /** Everything between `<job>:` and the next top-level job key. */
 const jobBlock = (workflow: string, job: string) => {
@@ -64,6 +64,7 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads the built tree as a channel candidate, kept 90 days for a push', () => {
     expect(site).toContain('actions/upload-artifact@v7');
     expect(site).toContain(`name: ${CANDIDATE_UPLOAD}`);
+    expect(site).toContain('then prefix=ci-site');
     expect(site).toContain('path: site/dist/');
     expect(site).toContain("retention-days: ${{ github.event_name == 'push' && 90 || 1 }}");
     expect(site).toContain(`candidate: ${CANDIDATE_UPLOAD}`);
@@ -76,11 +77,13 @@ describe('site candidate production (ci.yml)', () => {
   it('uploads only after the site gate, the build and the candidate verification have passed', () => {
     const gateIndex = site.indexOf('pnpm gates site');
     const buildIndex = site.indexOf('pnpm site:build');
+    const captureIndex = site.indexOf('scripts/capture-gallery.ts --built-site dist --recipe featured');
     const verifyIndex = site.indexOf('node scripts/pages/channel-artifact.ts verify --dir site/dist');
-    const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: site-');
+    const uploadIndex = site.indexOf('actions/upload-artifact@v7\n        with:\n          name: ${{ steps.candidate.outputs.name }}');
     expect(gateIndex).toBeGreaterThan(-1);
     expect(buildIndex).toBeGreaterThan(gateIndex);
-    expect(verifyIndex).toBeGreaterThan(buildIndex);
+    expect(captureIndex).toBeGreaterThan(buildIndex);
+    expect(verifyIndex).toBeGreaterThan(captureIndex);
     expect(uploadIndex).toBeGreaterThan(verifyIndex);
   });
 
@@ -93,8 +96,10 @@ describe('site candidate production (ci.yml)', () => {
     expect(smoke.match(/actions\/download-artifact@/g)).toHaveLength(1);
     expect(smoke).toContain('name: ${{ needs.site.outputs.candidate }}');
     expect(smoke).toContain('path: site/dist');
-    expect(runScripts(smoke)).toEqual(['${{ matrix.run }}']);
-    expect(smoke).toMatch(/^ {6}- run: \$\{\{ matrix\.run \}\}\n\n/m);
+    const scripts = runScripts(smoke);
+    expect(scripts[0]).toBe('${{ matrix.run }}');
+    expect(scripts[1]).toContain('cmp "$out/still/poster.png" "$out/clip/poster.png"');
+    expect(smoke).toMatch(/^ {6}- env:\n {10}EXOJS_REQUIRE_GALLERY_CAPTURES: '1'\n {8}run: \$\{\{ matrix\.run \}\}\n\n/m);
     expect(smoke).not.toContain('continue-on-error:');
 
     for (const [index, entries] of smokePlans.entries()) {
@@ -131,7 +136,7 @@ describe('the required smoke verdict', () => {
 
   const verdictResult = (smoke: string | undefined, required = true) => {
     const needs: Record<string, { result: string }> = Object.fromEntries(
-      ['plan', 'gates', 'test', 'skip-budget', 'build', 'verify', 'site'].map(job => [job, { result: 'success' }]),
+      ['plan', 'gates', 'test', 'skip-budget', 'build', 'import-map', 'verify', 'site'].map(job => [job, { result: 'success' }]),
     );
 
     if (smoke !== undefined) {
@@ -171,10 +176,10 @@ describe('the required smoke verdict', () => {
 
 describe('site candidate production at a release (release.yml)', () => {
   it('builds Stable and uploads it under the tagged commit for the publisher', () => {
-    const prepare = jobBlock(release, 'prepare');
+    const prepare = jobBlock(release, 'site');
     expect(prepare).toContain('EXOJS_SITE_CHANNEL: stable');
-    expect(prepare).toContain('node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$RELEASE_SHA"');
-    expect(prepare).toContain('name: site-stable-${{ needs.trust.outputs.sha }}-${{ github.run_attempt }}');
+    expect(prepare).toContain('node scripts/pages/channel-artifact.ts verify --dir site/dist --channel stable --sha "$GITHUB_SHA"');
+    expect(prepare).toContain('name: site-stable-${{ github.sha }}-${{ github.run_attempt }}');
     expect(prepare).toContain('path: site/dist/');
     expect(prepare).toContain('retention-days: 90');
   });
@@ -183,24 +188,34 @@ describe('site candidate production at a release (release.yml)', () => {
 describe('Pages publisher (deploy-pages.yml)', () => {
   const compose = jobBlock(deployPages, 'compose');
   const deploy = jobBlock(deployPages, 'deploy');
+  const installReader = 'pnpm --filter @codexo/exojs install --frozen-lockfile --ignore-scripts';
 
   it('builds no source code of its own', () => {
-    for (const forbidden of ['pnpm', './.github/actions/setup', 'npm install', 'npx ', 'actions/download-artifact']) {
+    for (const forbidden of ['./.github/actions/setup', 'npm install', 'npx ', 'actions/download-artifact']) {
       expect(deployPages, `deploy-pages.yml must not use '${forbidden}'`).not.toContain(forbidden);
     }
+
+    expect(compose).toContain('run_install: false');
+    expect(runScripts(deployPages).filter(script => script.startsWith('pnpm '))).toEqual([installReader]);
+    expect(compose).toContain(
+      `- name: Install the archive reader dependencies\n        if: steps.select.outputs.deploy == 'true' && vars.VERSIONED_PAGES_ENABLED == 'true'\n        run: ${installReader}`,
+    );
   });
 
   it('runs only its own scripts from the trusted default-branch checkout, never a downloaded file', () => {
     expect(compose).toContain('ref: ${{ github.event.repository.default_branch }}');
     expect(compose).toContain('persist-credentials: false');
+    expect(compose).toContain("fetch-depth: ${{ vars.VERSIONED_PAGES_ENABLED == 'true' && '0' || '1' }}");
     expect(compose).toContain('/scripts/pages/');
     expect(deployPages.match(/actions\/checkout@/g)).toHaveLength(1);
 
     const scripts = runScripts(deployPages);
     expect(scripts.length).toBeGreaterThan(0);
 
-    for (const script of scripts) {
-      expect(script, 'every step runs a publisher script with node').toMatch(/^node scripts\/pages\/[a-z-]+\.ts\b/);
+    for (const script of scripts.filter(script => script !== installReader)) {
+      expect(script, 'every publisher step runs a trusted script with node').toMatch(
+        /^node scripts\/pages\/(?:[a-z-]+|versioned\/compose-deployment)\.ts\b/,
+      );
       // Event text must never be interpolated into a shell script.
       expect(script).not.toContain('${{');
     }

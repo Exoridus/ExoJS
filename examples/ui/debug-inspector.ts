@@ -11,12 +11,12 @@ import {
   Sprite,
   Stack,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
 // #region guide:debug-inspector
 class DebugInspectorScene extends Scene {
-  private readonly ship = new Sprite(assets.ship.source);
+  private readonly ship = new Sprite(assets.textures.ship.source);
   private elapsed = 0;
 
   override init(): void {

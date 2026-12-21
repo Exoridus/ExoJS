@@ -74,7 +74,7 @@ For a module script, copy a specific release's `dist/esm/` tree (or the Full Rel
 </script>
 ```
 
-Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see the [v0.20 migration guide](/ExoJS/en/guide/getting-started/migration-v020/) for the replacement patterns.
+Import maps require the page's scripts to be modules and the files to be served with a JavaScript MIME type. The classic-script bundles of earlier lines (`exo.iife.min.js`, `exo.full.iife.min.js` and the `Exo` global) are gone since v0.20; see the [v0.20 migration guide](/ExoJS/guide/getting-started/migration-v020/) for the replacement patterns.
 
 The debug bundle (`exo.debug.esm.js`) is external-Core and needs `@codexo/exojs` resolved to the same Core module, for example through the same import map. Keep the map, engine, debug module, and optional packages version-aligned. Avoid unversioned CDN URLs in a reproducible production deployment.
 
@@ -82,14 +82,14 @@ The debug bundle (`exo.debug.esm.js`) is external-Core and needs `@codexo/exojs`
 
 Test the application's actual capability requirements. Automatic backend selection does not supply a missing shader language, unsupported target format, or raw WebGPU implementation of your own code. Surface a useful startup or feature-disabled state instead of leaving a blank canvas.
 
-A Content Security Policy must permit the resources the application actually uses. Blob-backed workers and worklets require particular policy allowances; use [Typed worklets and workers](/ExoJS/en/guide/shipping/typed-worklets-and-workers/) for that boundary rather than adding broad allowances speculatively.
+A Content Security Policy must permit the resources the application actually uses. Blob-backed workers and worklets require particular policy allowances; use [Typed worklets and workers](/ExoJS/guide/shipping/typed-worklets-and-workers/) for that boundary rather than adding broad allowances speculatively.
 
-Audio needs a user-gesture path. Fonts and cross-origin media need successful requests and appropriate access. Persistent asset storage is not an application-shell service worker; [Offline and caching](/ExoJS/en/guide/assets/offline/) explains what the loader does and does not make available offline.
+Audio needs a user-gesture path. Fonts and cross-origin media need successful requests and appropriate access. Persistent asset storage is not an application-shell service worker; [Offline and caching](/ExoJS/guide/assets/offline/) explains what the loader does and does not make available offline.
 
 ## Final smoke test
 
 Visit the deployed URL with the intended subdirectory and reload it directly. Confirm that the canvas draws, responds to input, and resizes on representative devices. Check the Network panel for missing or unexpectedly repeated requests. For a failed atlas request, verify the path and the response body even if the status is `200`. Some hosts serve an HTML fallback for missing files. Include audio unlock, scene navigation, hidden-tab return, and unsupported optional capabilities when the game uses them.
 
-When embedding in a framework, let the host own its DOM and destroy the application when the host is permanently removed. Await asynchronous application teardown where the hosting API permits it, and handle its rejection at that boundary. See [React integration](/ExoJS/en/guide/integrations/react/) for the maintained React host.
+When embedding in a framework, let the host own its DOM and destroy the application when the host is permanently removed. Await asynchronous application teardown where the hosting API permits it, and handle its rejection at that boundary. See [React integration](/ExoJS/guide/integrations/react/) for the maintained React host.
 
-Use [Troubleshooting](/ExoJS/en/guide/shipping/troubleshooting/) for failures and [Performance](/ExoJS/en/guide/debugging/performance/) for measurements. Deployment is complete when the real hosted application works, not merely when a local build command exits successfully.
+Use [Troubleshooting](/ExoJS/guide/shipping/troubleshooting/) for failures and [Performance](/ExoJS/guide/debugging/performance/) for measurements. Deployment is complete when the real hosted application works, not merely when a local build command exits successfully.

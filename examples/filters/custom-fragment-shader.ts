@@ -11,10 +11,10 @@ import {
   Text,
   UniformType,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample, unitsPerCssPixel } from '@examples/runtime';
 
-const UV_GRID = assets.uvGrid256;
+const UV_GRID = assets.textures.uvGrid256;
 
 // The filter input is linear, premultiplied colour, and the fragment returns
 // colour in that same representation, so a shader that only moves samples

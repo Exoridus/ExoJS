@@ -10,7 +10,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Gamepad
 
-ExoJS manages gamepads through four stable slot mailboxes. Each slot is a [`Gamepad`](/ExoJS/en/api/gamepad/) instance that lives for the application's full lifetime — a physical controller moves in when connected, moves out when disconnected, and your listeners stay attached through both transitions. Address pads by slot (0–3, stable across reconnect) rather than by browser index (which the browser may reassign).
+ExoJS manages gamepads through four stable slot mailboxes. Each slot is a [`Gamepad`](/ExoJS/api/gamepad/) instance that lives for the application's full lifetime — a physical controller moves in when connected, moves out when disconnected, and your listeners stay attached through both transitions. Address pads by slot (0–3, stable across reconnect) rather than by browser index (which the browser may reassign).
 
 ## The four-slot model
 
@@ -84,7 +84,7 @@ When a compact shift occurs, `pad.onPadReassigned` fires on the receiving slot w
 
 ## Buttons
 
-The [`GamepadButton`](/ExoJS/en/api/gamepad-button/) namespace provides 24 named button channels. Buttons use cross-platform semantic names rather than per-console labels:
+The [`GamepadButton`](/ExoJS/api/gamepad-button/) namespace provides 24 named button channels. Buttons use cross-platform semantic names rather than per-console labels:
 
 ```ts
 import { Gamepad, GamepadButton } from '@codexo/exojs';
@@ -131,17 +131,17 @@ The buttons you usually reach for:
 | `LeftStick / RightStick` | Stick clicks (L3 / R3) — sprint |
 | `Select / Start` | Menu / pause buttons |
 
-The [`GamepadButton` API reference](/ExoJS/en/api/gamepad-button/) lists the full 24-button namespace including `Guide`, `Share`, `Capture`, `Touchpad`, and `Paddle1–Paddle4` for Elite/Edge/Steam Deck controllers.
+The [`GamepadButton` API reference](/ExoJS/api/gamepad-button/) lists the full 24-button namespace including `Guide`, `Share`, `Capture`, `Touchpad`, and `Paddle1–Paddle4` for Elite/Edge/Steam Deck controllers.
 
 <Callout type="invalid" title="Not every pad has every input">
 Paddles, a second stick, touchpads and rumble are all controller-specific — a detached Joy-Con has no right stick, a basic pad has no paddles or actuators. Gate optional inputs with `pad.hasChannel(channel)` and rumble with `pad.canVibrate` before wiring them, so absent hardware fails gracefully rather than silently.
 </Callout>
 
-For timing diagnostics, [`app.input.onCapture`](/ExoJS/en/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) reports changed gamepad channels together after each poll, with `timestampSource: 'observed'`. Poll time does not recover the physical switch time. A value changing from `0.4` to `0.7` is still held; keep gameplay press scoring on the native `onButtonDown` signal or an action's `tick` view instead of treating every positive capture as another press.
+For timing diagnostics, [`app.input.onCapture`](/ExoJS/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) reports changed gamepad channels together after each poll, with `timestampSource: 'observed'`. Poll time does not recover the physical switch time. A value changing from `0.4` to `0.7` is still held; keep gameplay press scoring on the native `onButtonDown` signal or an action's `tick` view instead of treating every positive capture as another press.
 
 ## Axes
 
-The [`GamepadAxis`](/ExoJS/en/api/gamepad-axis/) namespace provides both split-direction and aggregate signed channels:
+The [`GamepadAxis`](/ExoJS/api/gamepad-axis/) namespace provides both split-direction and aggregate signed channels:
 
 **Split-direction (0–1, "button-style"):**
 ```
@@ -313,4 +313,4 @@ Two players, each controlled by a separate gamepad slot or keyboard, with a came
 
 ## Where to go next
 
-Continue with [Chords and sequences](/ExoJS/en/guide/input/chords-and-sequences/), which covers `ChordAction` and `SequenceAction` — requiring several channels at once and recognizing ordered command patterns, across keyboard and gamepad alike. For unifying keyboard and gamepad behind intent-driven action names first, see [action mapping](/ExoJS/en/guide/input/keyboard-and-actions/) back in the keyboard chapter.
+Continue with [Chords and sequences](/ExoJS/guide/input/chords-and-sequences/), which covers `ChordAction` and `SequenceAction` — requiring several channels at once and recognizing ordered command patterns, across keyboard and gamepad alike. For unifying keyboard and gamepad behind intent-driven action names first, see [action mapping](/ExoJS/guide/input/keyboard-and-actions/) back in the keyboard chapter.

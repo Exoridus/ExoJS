@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { createSiteBuildManifest, SITE_BUILD_FILE } from '../../scripts/pages/site-manifest';
 import { CORE_BUNDLE_FILES, scanForbiddenContent, vendorDirFor, writeSiteServer } from '../../scripts/release/full-zip';
 import { LOCKSTEP_PACKAGES } from '../../scripts/release/lockstep-packages';
 
@@ -68,10 +69,20 @@ describe('scanForbiddenContent', () => {
     expect(hits.some(h => h.pattern === '@/ alias import')).toBe(true);
   });
 
-  it('flags a reserved @codexo/exojs-assets reference', () => {
-    write('examples/js/x.js', "import a from '@codexo/exojs-assets';\n");
-    const hits = scanForbiddenContent(tree);
-    expect(hits.some(h => h.pattern === '@codexo/exojs-assets reference')).toBe(true);
+  it('requires the site asset library for example imports and keeps it outside engine runtimes', () => {
+    write('examples/js/x.js', "import { ship } from '@codexo/exojs-assets/textures';\n");
+    expect(scanForbiddenContent(tree)).toEqual([{ file: 'examples/js/x.js', pattern: 'unresolved asset library reference' }]);
+
+    write('site/vendor/exojs-assets/esm/index.js', 'export {};\n');
+    write('site/vendor/exojs-assets/manifest.json', '{}');
+    expect(scanForbiddenContent(tree)).toEqual([]);
+
+    write('vendor/exojs/esm/index.js', "import { assets } from '@codexo/exojs-assets';\n");
+    write('examples/src/old.ts', "import { demoAssets } from '@codexo/exojs-demo-assets';\n");
+    expect(scanForbiddenContent(tree)).toEqual([
+      { file: 'vendor/exojs/esm/index.js', pattern: 'unresolved asset library reference' },
+      { file: 'examples/src/old.ts', pattern: 'obsolete asset package reference' },
+    ]);
   });
 
   it('flags a raw .ts runtime entrypoint shipped under vendor/', () => {
@@ -88,7 +99,21 @@ describe('scanForbiddenContent', () => {
 
 describe('writeSiteServer', () => {
   const buildSite = (base: string): void => {
-    write('index.html', `<script>const baseUrl = "${base}";</script>`);
+    write('index.html', '<!doctype html><title>ExoJS</title>');
+    write(
+      SITE_BUILD_FILE,
+      JSON.stringify(
+        createSiteBuildManifest(tree, {
+          channel: 'stable',
+          basePath: base,
+          sourceSha: 'a'.repeat(40),
+          packageVersion: '0.22.0',
+          assetProfile: 'standard',
+          createdAt: '2026-12-16T00:00:00.000Z',
+          localTest: base !== '/ExoJS/',
+        }),
+      ),
+    );
   };
 
   it('ships JavaScript, not the TypeScript template it is written in', () => {

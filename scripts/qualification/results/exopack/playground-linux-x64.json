@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Actual native example and Playground preview document using built packages. Chromium software WebGL2 functional and visual evidence; no physical GPU or timing qualification.",
+  "environment": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "buildSourceHash": "844e2ca900e67784a3f52a6fcf6c72f85f9e6694",
+  "artifacts": {
+    "dist/esm/index.js": "2b2eb4503c30c2a53ee6954d53314a6074d3ee8fd7d0089ac164e3bbf080c1f5",
+    "dist/esm/exopack.js": "3f262f9bd57052b3a94d064b0b62fcb2e5392ec680759d5a36dd98e4ea8e6f4d",
+    "packages/exojs-demo-assets/dist/index.js": "abf1b2632b0c0fbe9cfa4acdca199f2f32b17e40b602308a1022eb29d56bd55d",
+    "examples/shared/runtime.js": "69c9bd8234281ba29baa91796c7bb0fcabb466db40ee125bc1cd30d9bc6e41e0",
+    "examples/application-scenes/native-exopack.js": "b61b8bf67ef349c3c555039cdda326517c6bf88a34915102f12befdc6fdbeab3"
+  },
+  "checks": [
+    "Mount loads zero payload blocks; only the explicitly requested Amber scope is resident.",
+    "A native button loads Azure; two independent scopes hold one shared relay object.",
+    "Unmount preserves both regions and their two legitimate relay claims.",
+    "A native button reads 1 KiB of a 64 KiB asset using exactly one new 4 KiB block after unmount.",
+    "The shared relay continues rotating while its resources remain owned after unmount; video records the actual native scene.",
+    "Releasing one scope preserves the other; releasing the last owner frees the relay resource.",
+    "All container GETs use HTTP 206 ranges; no whole-container request or uncaught browser error."
+  ],
+  "observations": [
+    {
+      "phase": "initial",
+      "mounted": true,
+      "mountBlocks": 0,
+      "count": 5,
+      "stats": {
+        "sourceBytes": 16232,
+        "fetchedBlocks": 3,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 12288,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "amber": true,
+      "azure": false,
+      "shared": false,
+      "claims": 1,
+      "slice": 0,
+      "sliceReads": 0,
+      "sliceOffset": 0,
+      "resources": [
+        {
+          "aliases": ["regions/amber.json"],
+          "claims": 1
+        },
+        {
+          "aliases": ["shared/beacon.json"],
+          "claims": 1
+        }
+      ],
+      "backend": "webgl2"
+    },
+    {
+      "phase": "shared",
+      "mounted": true,
+      "mountBlocks": 0,
+      "count": 5,
+      "stats": {
+        "sourceBytes": 16232,
+        "fetchedBlocks": 3,
+        "persistentHits": 0,
+        "decodedHits": 3,
+        "decodedBytes": 12288,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "amber": true,
+      "azure": true,
+      "shared": true,
+      "claims": 2,
+      "slice": 0,
+      "sliceReads": 0,
+      "sliceOffset": 0,
+      "resources": [
+        {
+          "aliases": ["regions/amber.json"],
+          "claims": 1
+        },
+        {
+          "aliases": ["regions/azure.json"],
+          "claims": 1
+        },
+        {
+          "aliases": ["shared/beacon.json"],
+          "claims": 2
+        }
+      ],
+      "backend": "webgl2"
+    },
+    {
+      "phase": "unmounted",
+      "mounted": false,
+      "mountBlocks": 0,
+      "count": 5,
+      "stats": {
+        "sourceBytes": 16232,
+        "fetchedBlocks": 3,
+        "persistentHits": 0,
+        "decodedHits": 3,
+        "decodedBytes": 12288,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "amber": true,
+      "azure": true,
+      "shared": true,
+      "claims": 2,
+      "slice": 0,
+      "sliceReads": 0,
+      "sliceOffset": 0,
+      "resources": [
+        {
+          "aliases": ["regions/amber.json"],
+          "claims": 1
+        },
+        {
+          "aliases": ["regions/azure.json"],
+          "claims": 1
+        },
+        {
+          "aliases": ["shared/beacon.json"],
+          "claims": 2
+        }
+      ],
+      "backend": "webgl2"
+    },
+    {
+      "phase": "partial",
+      "mounted": false,
+      "mountBlocks": 0,
+      "count": 5,
+      "stats": {
+        "sourceBytes": 20328,
+        "fetchedBlocks": 4,
+        "persistentHits": 0,
+        "decodedHits": 3,
+        "decodedBytes": 16384,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "amber": true,
+      "azure": true,
+      "shared": true,
+      "claims": 2,
+      "slice": 1024,
+      "sliceReads": 1,
+      "sliceOffset": 4608,
+      "resources": [
+        {
+          "aliases": ["regions/amber.json"],
+          "claims": 1
+        },
+        {
+          "aliases": ["regions/azure.json"],
+          "claims": 1
+        },
+        {
+          "aliases": ["shared/beacon.json"],
+          "claims": 2
+        }
+      ],
+      "backend": "webgl2"
+    },
+    {
+      "phase": "released",
+      "mounted": false,
+      "mountBlocks": 0,
+      "count": 5,
+      "stats": {
+        "sourceBytes": 20328,
+        "fetchedBlocks": 4,
+        "persistentHits": 0,
+        "decodedHits": 3,
+        "decodedBytes": 16384,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "amber": false,
+      "azure": false,
+      "shared": false,
+      "claims": 0,
+      "slice": 1024,
+      "sliceReads": 1,
+      "sliceOffset": 4608,
+      "resources": [],
+      "backend": "webgl2"
+    }
+  ],
+  "errors": [],
+  "browser": "158.0.8127.0",
+  "video": "motion.webm",
+  "videoScope": "Observed native control sequence and rotating shared relay, without deterministic frame-count or physical-GPU claims.",
+  "sourceReportSha256": "c450283eec7d89a59071f5412ac8fce52893d311804fa2bd4b3a74c4964e9419",
+  "requestSummary": {
+    "total": 732,
+    "pack": [
+      {
+        "path": "/vendor/exojs-demo-assets/media/packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+        "range": "bytes=0-159",
+        "status": 206,
+        "bytes": 160
+      },
+      {
+        "path": "/vendor/exojs-demo-assets/media/packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+        "range": "bytes=82448-86231",
+        "status": 206,
+        "bytes": 3784
+      },
+      {
+        "path": "/vendor/exojs-demo-assets/media/packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+        "range": "bytes=160-4255",
+        "status": 206,
+        "bytes": 4096
+      },
+      {
+        "path": "/vendor/exojs-demo-assets/media/packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+        "range": "bytes=8352-12447",
+        "status": 206,
+        "bytes": 4096
+      },
+      {
+        "path": "/vendor/exojs-demo-assets/media/packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+        "range": "bytes=4256-8351",
+        "status": 206,
+        "bytes": 4096
+      },
+      {
+        "path": "/vendor/exojs-demo-assets/media/packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack",
+        "range": "bytes=12448-16543",
+        "status": 206,
+        "bytes": 4096
+      }
+    ]
+  },
+  "requestReportNote": "The complete browser-request report accompanies the separate untracked visual evidence archive; this summary retains every pack range."
+}

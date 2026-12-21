@@ -22,6 +22,9 @@ instance.destroy();
 The canonical `EffectTimeline` and declarative timeline array normalize into one versioned, validated document. Definitions are reusable; instances own playback, parameters, layer nodes and completion. The optional `VisualEffectSystem` integrates through `scene.systems`, without a mandatory Scene manager. Low-level `ParticleSystem` and field usage remain independent of composition.
 
 - [Composition, typed parameters and lifecycle](docs/composition.md)
+- [Native spatial composition and assets (next major)](docs/spatial-composition.md)
+- [Spatial VFX ownership and backend contracts](docs/spatial-integration.md)
+- [Source-grounded spatial VFX decisions](docs/spatial-research.md)
 - [Native VFX asset format and generated parameter types](docs/asset-format.md)
 - [Device-owned GPU populations, events, typed attributes and trails](../exojs-particles/docs/gpu-populations.md)
 - [Shared fields and bidirectional particle/fluid coupling](docs/particle-field-coupling.md)
@@ -188,7 +191,7 @@ Track owned resources with `Scene.track`, or destroy them explicitly. A presenta
 - `vfx/energy-shield`: several localized impacts and refractive reaction waves.
 - `vfx/fluid-playground`: interactive injection and separate density, temperature and velocity views.
 
-The examples use native scene geometry, shaders and native UI controls with no external art assets. The [engineering report](docs/engineering-report.md) records the implemented scope, qualification evidence and remaining limits.
+The examples use native scene geometry, shaders and native UI controls with no external art assets. See [Native VFX qualification](docs/qualification.md) for reproduction commands and supported measurements.
 
 ## License
 

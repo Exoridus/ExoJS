@@ -99,6 +99,26 @@ export class OnsetEvidenceRing {
     return this._select(index);
   }
 
+  /** Three consecutive attack intervals must support a local tempo correction. */
+  public supportsPeriod(period: number): boolean {
+    if (this.count < 4 || !(period > 0)) {
+      return false;
+    }
+
+    const length = this._samples.length;
+
+    for (let offset = 1; offset <= 3; offset++) {
+      const later = this._samples[(this._position - offset + length) % length]!;
+      const earlier = this._samples[(this._position - offset - 1 + length) % length]!;
+
+      if (Math.abs((later - earlier) / period - 1) > 0.05) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   public reset(): void {
     this.count = 0;
     this._position = 0;

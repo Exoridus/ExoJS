@@ -14,6 +14,8 @@ const targetBlockBytes = new Map<number, number>([
   [1, 16],
   [2, 8],
   [3, 16],
+  [4, 8],
+  [5, 16],
   [6, 16],
   [10, 16],
   [13, 64],
@@ -56,7 +58,17 @@ export class NativeBasisTranscoder {
 
     const blockBytes = targetBlockBytes.get(target);
 
-    if (blockBytes === undefined || (this.descriptor.dfd.hasAlpha === true && (target === 0 || target === 2))) {
+    const { dfd, universal } = this.descriptor;
+    const red = universal === 'etc1s' && dfd.basisChannels === 'r';
+    const redGreen = universal === 'etc1s' && dfd.basisChannels === 'rg';
+
+    if (
+      blockBytes === undefined ||
+      (dfd.hasAlpha === true && (target === 0 || target === 2)) ||
+      (target === 4 && !red) ||
+      (target === 5 && !redGreen) ||
+      (redGreen && target !== 5 && target !== 13)
+    ) {
       throw new Error('Basis target is unsupported or would discard authored alpha.');
     }
 

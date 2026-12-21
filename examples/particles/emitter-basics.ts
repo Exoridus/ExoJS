@@ -25,7 +25,7 @@ import {
   RateSpawn,
   ScaleOverLifetime,
 } from '@codexo/exojs/particles';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, slider, startExample } from '@examples/runtime';
 
 const controls = {
@@ -50,14 +50,16 @@ class EmitterBasicsScene extends Scene {
   private height = 600;
 
   override async load(): Promise<void> {
-    this.particleTexture = await this.loader.load(assets.particleFlame);
+    this.particleTexture = await this.loader.load(assets.textures.particleFlame);
   }
 
   override init(): void {
     this.system = new ParticleSystem(this.particleTexture, { capacity: 2000, simulation: 'cpu' });
     this.system.blendMode = BlendModes.Additive;
-    this.log = new Sprite(this.loader.get(assets.platformerTilesImage)).setTextureFrame(new Rectangle(585, 0, 64, 64)).setAnchor(0.5);
-    this.sparks = new ParticleSystem(this.loader.get(assets.particleSpark), { capacity: 100, simulation: 'cpu' });
+    this.log = new Sprite(this.loader.get(assets.textures.platformerTilesImage))
+      .setTextureFrame(new Rectangle(585, 0, 64, 64))
+      .setAnchor(0.5);
+    this.sparks = new ParticleSystem(this.loader.get(assets.textures.particleSpark), { capacity: 100, simulation: 'cpu' });
     this.sparks.blendMode = BlendModes.Additive;
     this.sparks.addSpawnModule(
       new RateSpawn({

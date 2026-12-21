@@ -91,12 +91,10 @@ describe('gallery discovery', () => {
   });
 
   it('keeps launch links scoped to the deployment and selected release', () => {
-    expect(buildGalleryExampleHref('filters/ripple.js', '0.19.2', 'de', '/ExoJS/next/')).toBe(
-      '/ExoJS/next/de/playground/#/0.19.2/filters/ripple',
-    );
-    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', 'current', 'en', '/ExoJS/')).toBe('/ExoJS/en/tools/asset-browser/');
-    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', '0.19.2', 'en', '/ExoJS/')).toBe(
-      '/ExoJS/en/playground/#/0.19.2/debug-layer/asset-browser',
+    expect(buildGalleryExampleHref('filters/ripple.js', '0.19.2', '/ExoJS/next/')).toBe('/ExoJS/next/playground/#/0.19.2/filters/ripple');
+    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', 'current', '/ExoJS/')).toBe('/ExoJS/tools/asset-browser/');
+    expect(buildGalleryExampleHref('debug-layer/asset-browser.js', '0.19.2', '/ExoJS/')).toBe(
+      '/ExoJS/playground/#/0.19.2/debug-layer/asset-browser',
     );
   });
 });

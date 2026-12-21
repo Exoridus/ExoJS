@@ -59,7 +59,7 @@ class PaletteWriter {
 const uniform = (count: number, width: number): number[] => Array.from({ length: count }, () => width);
 const colorLengths = uniform(32, 5);
 const intensityLengths = uniform(8, 3);
-const deltaLengths = uniform(256, 8);
+const deltaLengths = uniform(512, 9);
 const selectorLengths = uniform(16, 4);
 const predictionLengths = [...uniform(255, 0), 1];
 const selectorSets = [
@@ -81,7 +81,7 @@ const selectorSets = [
   [3, 2, 1, 0],
 ];
 
-const paletteStreams = (): { endpoints: Uint8Array; selectors: Uint8Array; tables: Uint8Array } => {
+const paletteStreams = (replicateAlphaRed: boolean): { endpoints: Uint8Array; selectors: Uint8Array; tables: Uint8Array } => {
   const endpointWriter = new PaletteWriter();
 
   for (let channel = 0; channel < 3; channel++) {
@@ -93,12 +93,15 @@ const paletteStreams = (): { endpoints: Uint8Array; selectors: Uint8Array; table
   const previous = [16, 16, 16];
   let previousIntensity = 0;
 
-  for (let endpoint = 0; endpoint < 256; endpoint++) {
-    const intensity = endpoint >>> 5;
+  for (let endpoint = 0; endpoint < 512; endpoint++) {
+    const intensity = (endpoint & 255) >>> 5;
     const color = endpoint & 31;
     endpointWriter.symbol(intensityLengths, (intensity - previousIntensity) & 7);
     previousIntensity = intensity;
-    const rgb = [color, (color * 13 + intensity * 3) & 31, (color * 7 + intensity * 11) & 31];
+    const rgb =
+      endpoint >= 256 && replicateAlphaRed
+        ? [color, color, color]
+        : [color, (color * 13 + intensity * 3) & 31, (color * 7 + intensity * 11) & 31];
 
     for (let channel = 0; channel < 3; channel++) {
       endpointWriter.symbol(colorLengths, (rgb[channel]! - previous[channel]!) & 31);
@@ -143,8 +146,8 @@ const imageStream = (alpha: boolean): Uint8Array => {
       writer.symbol(predictionLengths, 255); // Four endpoint deltas per 2x2 quadrant.
     }
 
-    const endpoint = alpha ? (block * 73 + 19) & 255 : block & 255;
-    writer.symbol(deltaLengths, (endpoint - previous) & 255);
+    const endpoint = alpha ? 256 + ((block * 73 + 19) & 255) : block & 255;
+    writer.symbol(deltaLengths, (endpoint - previous) & 511);
     previous = endpoint;
     writer.symbol(selectorLengths, (block >>> 8) ^ (alpha ? 15 : 0));
   }
@@ -152,11 +155,11 @@ const imageStream = (alpha: boolean): Uint8Array => {
   return writer.finish();
 };
 
-const paletteTexture = (alpha: boolean): Uint8Array<ArrayBuffer> => {
+const paletteTexture = (alpha: boolean, replicateAlphaRed = false): Uint8Array<ArrayBuffer> => {
   const template = Uint8Array.from(readFileSync(`test/fixtures/basis/etc1s-${alpha ? 'alpha' : 'opaque'}-linear.ktx2`));
   const original = new DataView(template.buffer);
   const dfd = template.subarray(original.getUint32(48, true), original.getUint32(48, true) + original.getUint32(52, true));
-  const streams = paletteStreams();
+  const streams = paletteStreams(replicateAlphaRed);
   const rgb = imageStream(false);
   const alphaBytes = alpha ? imageStream(true) : new Uint8Array();
   const globalOffset = Math.ceil((104 + dfd.length) / 8) * 8;
@@ -186,7 +189,7 @@ const paletteTexture = (alpha: boolean): Uint8Array<ArrayBuffer> => {
     view.setUint32(offset!, value!, true);
   }
 
-  view.setUint16(globalOffset, 256, true);
+  view.setUint16(globalOffset, 512, true);
   view.setUint16(globalOffset + 2, 16, true);
   view.setUint32(globalOffset + 4, streams.endpoints.length, true);
   view.setUint32(globalOffset + 8, streams.selectors.length, true);
@@ -214,7 +217,9 @@ describe('independent ETC1S target palette review', () => {
         /* Bound initialization independently of the production worker. */
       }
 
-      const expected = (await transcodeBasisReference(bytes, target))[0]!;
+      // Some reference targets read G from the AAA slice. Replicate its authored
+      // R into the unused channels to get the same logical alpha in that oracle.
+      const expected = (await transcodeBasisReference(alpha ? paletteTexture(true, true) : bytes, target))[0]!;
       const level = native.startLevel(0, target);
 
       while (!level.nextBatch(13)) {

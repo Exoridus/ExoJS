@@ -11,11 +11,15 @@
       "@codexo/exojs/jsx": ["../../../src/jsx/index.ts"],
       "@codexo/exojs/jsx-runtime": ["../../../src/jsx/runtime.ts"],
       "@codexo/exojs/jsx-dev-runtime": ["../../../src/jsx/devRuntime.ts"],
-      "@codexo/exojs-demo-assets": ["../../exojs-demo-assets/src/index.ts"],
-      "@codexo/exojs-demo-assets/extended": ["../../exojs-demo-assets/src/extended.ts"],
+      "@codexo/exojs-assets": ["../../exojs-assets/src/index.ts"],
+      "@codexo/exojs-assets/*": ["../../exojs-assets/src/generated/*.ts"],
+      "@codexo/exojs-assets/vite": ["../../exojs-assets/src/vite.ts"],
       "@codexo/exojs/tilemap": ["../../exojs-tilemap/src/index.ts"],
       "@codexo/exojs/particles": ["../../exojs-particles/src/index.ts"],
+      "@codexo/exojs/audio-fx/formats": ["../../exojs-audio-fx/src/formats.ts"],
       "@codexo/exojs/audio-fx": ["../../exojs-audio-fx/src/index.ts"],
+      "@codexo/exojs/physics/3d/debug": ["../../exojs-physics/src/3d/debug.ts"],
+      "@codexo/exojs/physics/3d": ["../../exojs-physics/src/3d/index.ts"],
       "@codexo/exojs/physics": ["../../exojs-physics/src/index.ts"],
       "@codexo/exojs/tilemap-physics": ["../../exojs-tilemap-physics/src/index.ts"],
       "@codexo/exojs/lighting": ["../../exojs-lighting/src/index.ts"],
@@ -31,7 +35,15 @@
       "@codexo/exojs-aseprite/binary": ["../../exojs-aseprite/src/binary.ts"],
       "@codexo/exojs-aseprite/formats": ["../../exojs-aseprite/src/formats.ts"],
       "@codexo/exojs-ldtk/formats": ["../../exojs-ldtk/src/formats.ts"],
-      "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"]
+      "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"],
+      "@codexo/exojs/exopack": ["../../../src/exopack.ts"],
+      "@codexo/exojs/spatial/gpu": ["../../exojs-spatial/src/gpu.ts"],
+      "@codexo/exojs/spatial/gltf": ["../../exojs-spatial/src/gltf/index.ts"],
+      "@codexo/exojs/spatial/pbr": ["../../exojs-spatial/src/pbr/index.ts"],
+      "@codexo/exojs/spatial/animation": ["../../exojs-spatial/src/animation/index.ts"],
+      "@codexo/exojs/spatial/gltf/formats": ["../../../packages/exojs-spatial/src/gltf/formats.ts"],
+      "@codexo/exojs/spatial/lighting": ["../../exojs-spatial/src/lighting/index.ts"],
+      "@examples/runtime": ["../../../examples/shared/runtime.ts"]
     }
   }
 }

@@ -77,6 +77,18 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['application'],
       },
       {
+        path: 'getting-started/ai-assisted-development',
+        kind: 'reference',
+        level: 'intro',
+        learningGoals: [
+          'Find Skills and public API information for the installed ExoJS version',
+          'Install and update ExoJS Skills in a compatible coding agent',
+        ],
+        prerequisites: ['getting-started/setup'],
+        examples: [],
+        apiLinks: [],
+      },
+      {
         path: 'getting-started/your-first-scene',
         kind: 'tutorial',
         level: 'intro',

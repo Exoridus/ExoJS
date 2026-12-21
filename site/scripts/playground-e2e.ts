@@ -258,7 +258,7 @@ const openPlayground = async (
   page.on('console', message => session.console.push({ type: message.type(), text: message.text() }));
   page.on('pageerror', error => session.pageErrors.push(error.message));
   await context.addInitScript({ content: "try { localStorage.setItem('exo-playground-layout', 'split'); } catch {}" });
-  await page.goto(`${origin}${base}/en/playground/?example=${encodeURIComponent(example)}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${origin}${base}/playground/?example=${encodeURIComponent(example)}`, { waitUntil: 'domcontentloaded' });
   await previewFrame(page);
 
   if (viewport.width >= 1120) {
@@ -752,28 +752,28 @@ interface CatalogEntry {
 }
 
 const readCatalog = (): CatalogEntry[] => {
-  const catalog = JSON.parse(readFileSync(resolve(repoRoot, 'packages', 'exojs-demo-assets', 'manifest.json'), 'utf8')) as {
-    entries: Array<CatalogEntry & { profile: string }>;
+  const catalog = JSON.parse(readFileSync(resolve(repoRoot, 'packages', 'exojs-assets', 'manifest.json'), 'utf8')) as {
+    entries: CatalogEntry[];
   };
 
-  return catalog.entries.filter(entry => entry.profile === 'standard');
+  return catalog.entries;
 };
 
 /** One asset of every preview kind, by the id the browser lists it under. */
 const REPRESENTATIVES = [
-  'ship',
-  'iconPlay',
+  'textures.ship',
+  'textures.iconPlay',
   'platformerCharacters',
   'keyboardMouseInputPrompts',
-  'harborPlazaMap',
-  'isometricLandscape',
-  'harborWorldProject',
-  'soundUiClick',
-  'uiSoundSprite',
-  'musicLofiRhodes',
-  'videoHighFps',
-  'fontKenneyFuture',
-  'fontKenneyBlocksFnt',
+  'tilemaps.harborPlazaMap',
+  'tilemaps.isometricLandscape',
+  'tilemaps.harborWorldProject',
+  'sounds.uiClick',
+  'sounds.uiSoundSprite',
+  'music.lofiRhodes',
+  'videos.highFps',
+  'fonts.kenneyFuture',
+  'fonts.kenneyBlocks',
 ];
 
 const openAssetBrowser = async (browser: Browser, origin: string, base: string): Promise<Session> => {
@@ -801,7 +801,7 @@ const openAssetBrowser = async (browser: Browser, origin: string, base: string):
       ),
     });
   });
-  await page.goto(`${origin}${base}/en/tools/asset-browser/?asset=ship`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${origin}${base}/tools/asset-browser/?asset=textures.ship`, { waitUntil: 'domcontentloaded' });
   const frame = await assetFrame(page);
 
   await frame.waitForFunction('globalThis.__assetBrowserApp?.state === "running" && globalThis.__assetBrowserScene.preview');
@@ -877,7 +877,7 @@ const widgetLabChecks = async (browser: Browser, origin: string, base: string): 
   });
 
   try {
-    await page.goto(`${origin}${base}/en/tools/widget-lab/`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${origin}${base}/tools/widget-lab/`, { waitUntil: 'domcontentloaded' });
     const frame = await previewFrame(page);
 
     await frame.waitForFunction('globalThis.__widgetLab?.widgets && globalThis.__EXAMPLE_RENDERER_STATUS__?.actual');
@@ -967,7 +967,9 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     );
     const total = tabs.reduce((sum, tab) => sum + Number(tab.split(' ').pop()), 0);
     const atlases = catalog.filter(
-      entry => entry.key.endsWith('Atlas') && catalog.some(other => other.key === entry.key.replace(/Atlas$/, 'Image')),
+      entry =>
+        (entry.category === 'atlases' && catalog.some(other => other.category === 'textures' && other.key === `${entry.key}Image`)) ||
+        (entry.category === 'animations' && entry.key === 'cinderAtlas'),
     ).length;
 
     assert(
@@ -1009,7 +1011,8 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
 
       const code = await frame.locator('section[aria-label="Code"] pre').innerText();
 
-      assert(code.includes(`assets.${id}`), `the snippet does not reference assets.${id}: ${code.slice(0, 200)}`);
+      const expected = id.includes('.') ? id : `textures.${id}Image`;
+      assert(code.includes(`assets.${expected}`), `the snippet does not reference assets.${expected}: ${code.slice(0, 200)}`);
       snippets.push(`// ${id}\n${code}`);
       await frame.getByRole('button', { name: 'Close', exact: true }).click();
 
@@ -1064,7 +1067,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   });
 
   await check('asset browser: texture filtering and zoom reach the snippet', async () => {
-    await selectAsset(frame, 'ship');
+    await selectAsset(frame, 'textures.ship');
     await waitFor(
       () => inspectorHeading(frame),
       text => text === 'Ship',
@@ -1163,13 +1166,13 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     try {
       const before = session.console.length;
 
-      await selectAsset(frame, 'videoHighRes');
+      await selectAsset(frame, 'videos.highRes');
       await waitFor(
         () => Promise.resolve(requested),
         value => value,
         'the held high-res video request',
       );
-      await selectAsset(frame, 'ship');
+      await selectAsset(frame, 'textures.ship');
       await waitFor(
         () => inspectorHeading(frame),
         text => text === 'Ship',
@@ -1194,14 +1197,14 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
       await selectAsset(frame, id, { trusted: false });
     }
 
-    await selectAsset(frame, 'ship');
+    await selectAsset(frame, 'textures.ship');
     await waitFor(
       () => inspectorHeading(frame),
       text => text === 'Ship',
       'the final selection',
     );
     await page.waitForTimeout(1500);
-    await selectAsset(frame, 'iconPlay');
+    await selectAsset(frame, 'textures.iconPlay');
     await waitFor(
       async () => (await residentRows(frame)).join(','),
       rows => rows.includes('play.svg'),
@@ -1219,7 +1222,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   });
 
   await check('asset browser: a double press of Play starts one voice and Stop stays harmless', async () => {
-    await selectAsset(frame, 'musicLofiRhodes');
+    await selectAsset(frame, 'music.lofiRhodes');
     await waitFor(
       () => inspectorHeading(frame),
       text => text === 'Lofi rhodes',
@@ -1243,7 +1246,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     const played = session.console.slice(before).filter(message => message.text.startsWith('Playing'));
 
     assert(played.length === 1, `${played.length} voices started`);
-    await selectAsset(frame, 'ship');
+    await selectAsset(frame, 'textures.ship');
   });
 
   await check('asset browser: leaving the tool while a load is in flight raises nothing', async () => {
@@ -1258,7 +1261,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     });
 
     try {
-      await selectAsset(frame, 'videoHighFps');
+      await selectAsset(frame, 'videos.highFps');
       await waitFor(
         () => Promise.resolve(requested),
         value => value,
@@ -1270,7 +1273,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
       await page.locator('nav[aria-label="Playground tools"]').getByRole('link', { name: 'Playground', exact: true }).click();
       await waitFor(
         () => Promise.resolve(page.url()),
-        url => new URL(url).pathname.endsWith('/en/playground/'),
+        url => new URL(url).pathname.endsWith('/playground/'),
         'navigation away from the tool',
       );
       await page.locator('[data-playground-gallery]').waitFor();
@@ -1301,7 +1304,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     const lockedFrame = await assetFrame(locked.page);
     const clickPlay = `[...document.querySelectorAll('[aria-label="Preview controls"] button')].find(button => button.textContent === 'Play').click()`;
 
-    await selectAsset(lockedFrame, 'soundUiClick', { trusted: false });
+    await selectAsset(lockedFrame, 'sounds.uiClick', { trusted: false });
     await lockedFrame.getByRole('button', { name: 'Play', exact: true }).waitFor();
     await lockedFrame.evaluate(clickPlay);
     await waitFor(
@@ -1309,7 +1312,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
       text => text.includes('Waiting for the browser to allow audio'),
       'the locked state',
     );
-    await selectAsset(lockedFrame, 'ship', { trusted: false });
+    await selectAsset(lockedFrame, 'textures.ship', { trusted: false });
     await waitFor(
       () => inspectorHeading(lockedFrame),
       text => text === 'Ship',
@@ -1325,7 +1328,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
     assert(!locked.console.some(message => message.text.startsWith('Playing')), 'a cancelled start played after the unlock');
 
     // The same path without the switch does start once audio is allowed.
-    await selectAsset(lockedFrame, 'soundUiClick', { trusted: false });
+    await selectAsset(lockedFrame, 'sounds.uiClick', { trusted: false });
     await lockedFrame.getByRole('button', { name: 'Play', exact: true }).waitFor();
     await lockedFrame.evaluate(clickPlay);
     await waitFor(
@@ -2432,18 +2435,16 @@ const audioBusChecks = async (browser: Browser, origin: string, base: string): P
 };
 
 const headerChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
-  await check('legacy example listing redirects to the localized Playground without JavaScript', async () => {
+  await check('legacy example listing redirects to the canonical Playground without JavaScript', async () => {
     const page = await browser.newPage({ javaScriptEnabled: false });
     watchPage(page);
 
     try {
-      for (const locale of ['en', 'de']) {
-        const playground = `${origin}${base}/${locale}/playground/`;
-        await page.goto(`${playground}tools/`);
-        await page.waitForURL(playground, { timeout: 5000 });
-        assert((await page.locator('html').getAttribute('lang')) === locale, `legacy listing lost the ${locale} locale`);
-        assert((await page.locator('[data-app-header]').boundingBox())?.y === 0, 'the site header has space above it');
-      }
+      const playground = `${origin}${base}/playground/`;
+      await page.goto(`${playground}tools/`);
+      await page.waitForURL(playground, { timeout: 5000 });
+      assert((await page.locator('html').getAttribute('lang')) === 'en', 'the Playground must declare English');
+      assert((await page.locator('[data-app-header]').boundingBox())?.y === 0, 'the site header has space above it');
     } catch (error) {
       await reportFailure(page, error);
 
@@ -2672,7 +2673,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
     watchPage(page);
 
     try {
-      await page.goto(`${origin}${base}/en/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${origin}${base}/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
       const frame = await previewFrame(page);
       await frame.waitForFunction('window.__EXAMPLE_RENDERER_STATUS__?.actual === "webgl2"');
       await frame.waitForFunction('document.documentElement.dataset.recoveryModuleComplete === "true"');
@@ -2758,7 +2759,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
     watchPage(page);
 
     try {
-      await page.goto(`${origin}${base}/en/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${origin}${base}/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
       const frame = await previewFrame(page);
       await page.locator('[data-run-status="error"]').waitFor();
       await frame.locator('body[data-preview-blanked]').waitFor();
@@ -2826,7 +2827,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       );
 
       try {
-        await page.goto(`${origin}${base}/en/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${origin}${base}/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
         await page.getByRole('heading', { name: 'Project unavailable', exact: true }).waitFor();
         assert((await page.locator('iframe').count()) === 0, 'A failed source load cannot leave an active preview');
         failSource = false;
@@ -2990,7 +2991,7 @@ const nativeControlChecks = async (browser: Browser, origin: string, base: strin
             body: source.replace(hook, `${hook} window.__controlProbe={scene,panel:handle,controls:options.controls};`),
           });
         });
-        await page.goto(`${origin}${base}/en/playground/?version=current&example=${path}`);
+        await page.goto(`${origin}${base}/playground/?version=current&example=${path}`);
         await page.waitForFunction("document.querySelector('iframe')?.contentWindow?.__controlProbe?.scene.state === 'active'");
         const frame = await previewFrame(page);
         const hit = await frame.evaluate<{ key?: string; expected: string | number | boolean; x: number; y: number }>(`(() => {
@@ -3428,7 +3429,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       });
 
       try {
-        await page.goto(`${origin}${base}/en/playground/?version=current&example=getting-started/hello-world`);
+        await page.goto(`${origin}${base}/playground/?version=current&example=getting-started/hello-world`);
         await page.getByRole('heading', { name: 'Project unavailable', exact: true }).waitFor();
         await captureReliability(page, `source-${failure}`);
         assert((await page.locator('iframe').count()) === 0, 'A transport failure is not executed');
@@ -3492,7 +3493,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     });
 
     try {
-      await page.goto(`${origin + base}/en/playground/?version=current&example=getting-started/hello-world`);
+      await page.goto(`${origin + base}/playground/?version=current&example=getting-started/hello-world`);
       await page.waitForFunction("document.querySelector('iframe')?.contentDocument?.querySelector('canvas')");
       assert(acquisitions.length === 0, `the deployed Playground acquired remote version dependencies: ${acquisitions.join(', ')}`);
       assert((await page.getByRole('combobox', { name: /version/i }).count()) === 0, 'a version selector remains');
@@ -3506,7 +3507,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     watchPage(page);
     let broken = true;
-    await page.route('**/vendor/exojs-demo-assets/esm/index.d.ts', async route => {
+    await page.route('**/vendor/exojs-assets/esm/index.d.ts', async route => {
       if (broken) {
         await route.abort('failed');
       } else {
@@ -3515,7 +3516,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     });
 
     try {
-      await page.goto(`${origin}${base}/en/playground/?version=current&example=getting-started/hello-world`);
+      await page.goto(`${origin}${base}/playground/?version=current&example=getting-started/hello-world`);
       await page.locator('[data-typings-status="error"]').waitFor();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       await typeEditorText(page, '\n// retained through type retry');
@@ -3558,7 +3559,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     });
 
     try {
-      await page.goto(`${origin}${base}/en/playground/?version=current&example=getting-started/hello-world`);
+      await page.goto(`${origin}${base}/playground/?version=current&example=getting-started/hello-world`);
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       await typeEditorText(page, '\n// memory-only working copy');
       await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
@@ -3641,7 +3642,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
 
     try {
       for (const version of ['unknown-version', '0.19.0']) {
-        await page.goto(`${origin + base}/en/playground/#/${version}/getting-started/hello-world`);
+        await page.goto(`${origin + base}/playground/#/${version}/getting-started/hello-world`);
         await page.getByRole('heading', { name: 'This Playground runs the deployed Engine' }).waitFor();
         assert(page.url().includes(version), 'historical URL was silently rewritten');
         assert((await page.locator('iframe').count()) === 0, 'historical source was run against the deployed runtime');
@@ -3656,7 +3657,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
         await page.getByRole('heading', { name: 'This Playground runs the deployed Engine' }).waitFor();
       }
 
-      await page.goto(`${origin + base}/en/playground/?version=current&example=unknown/not-an-example`);
+      await page.goto(`${origin + base}/playground/?version=current&example=unknown/not-an-example`);
       await page.getByRole('button', { name: 'Open starting example', exact: true }).waitFor();
       assert(page.url().includes('unknown'), 'unknown example URL was silently changed');
       assert((await page.locator('iframe').count()) === 0, 'unknown example silently started a different demo');

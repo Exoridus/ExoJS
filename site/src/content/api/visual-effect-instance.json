@@ -1,15 +1,15 @@
 {
   "title": "VisualEffectInstance",
-  "description": "Independent playback and native scene hierarchy. No particle, light or texture supplied by another owner is destroyed. Stateful playback advances in bounded substeps; analytic layers seek directly and `particles` layers seek by replay.",
+  "description": "Independent 2D playback, sharing scheduling and checkpoints with native spatial effects.",
   "symbol": "VisualEffectInstance",
   "kind": "class",
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 137,
+  "memberCount": 138,
   "counts": {
     "constructors": 1,
-    "methods": 64,
+    "methods": 65,
     "properties": 57,
     "events": 15
   },
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Independent playback and native scene hierarchy. No particle, light or texture supplied by another owner is destroyed. Stateful playback advances in bounded substeps; analytic layers seek directly and `particles` layers seek by replay."
+        "Independent 2D playback, sharing scheduling and checkpoints with native spatial effects."
       ],
       "importLine": "import { VisualEffectInstance } from '@codexo/exojs/vfx'",
       "sourceLink": null
@@ -976,7 +976,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Run the GPU work active layers do outside the scene draw, such as the field outputs of device particle layers. Call once per frame from Scene.draw with the pass's backend, before the fields' consumers render; deposits then trail the particle simulation by one frame."
+          "description": "Run active layers' GPU field work before their consumers render."
         },
         {
           "name": "find",
@@ -2393,7 +2393,7 @@
           ],
           "params": [],
           "returnType": "this",
-          "description": "Fresh native resources, identical seed, preserved current parameters, independent completion."
+          "description": "Fresh native resources, identical seed and current parameters, independent completion."
         },
         {
           "name": "resume",
@@ -2516,7 +2516,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Recreates the layers at time without dispatching cues, preserving a paused state. Analytic layers evaluate it directly. Stateful layers (particles, gpu-particles with a private population, and custom types whose replayable returns true) restore the nearest earlier checkpoint, or start from zero, and replay fixed 1/60-second updates with the current parameters, so the result is the simulated state of playback in 1/60-second updates at rate 1, not a moved clock. Device layers replay on the device their earlier layers ran on. Layers that share state (pooled gpu-particles) or cannot replay reject seek."
+          "description": "Reconstruct at time through analytic evaluation or bounded fixed-step replay, without cues."
         },
         {
           "name": "setChildIndex",
@@ -3248,7 +3248,7 @@
           ],
           "params": [],
           "returnType": "this",
-          "description": "Stop new emission and scheduled layers; existing particles drain naturally."
+          "description": "Stop new emission and scheduled layers; existing output drains naturally."
         },
         {
           "name": "swapChildren",
@@ -3317,6 +3317,53 @@
           ],
           "returnType": "this",
           "description": ""
+        },
+        {
+          "name": "trigger",
+          "signature": "trigger(event: string): number",
+          "signatureTokens": [
+            {
+              "text": "trigger",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "event",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "event",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Route a named input to active layers without moving the timeline. Returns the number that handled it."
         },
         {
           "name": "update",
@@ -3668,60 +3715,6 @@
           "params": [],
           "returnType": null,
           "description": "Optional human-readable identity for this node. Defaults to null. Purely a label the engine never interprets: useful for debugging, find-by-name lookups, prefab references, and as a stable key when merging serialized state back onto an existing tree. Not required to be unique."
-        },
-        {
-          "name": "parameters",
-          "signature": "parameters: EffectParameterValues<D>",
-          "signatureTokens": [
-            {
-              "text": "parameters",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "EffectParameterValues",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "D",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "seed",
-          "signature": "seed: number",
-          "signatureTokens": [
-            {
-              "text": "seed",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
         },
         {
           "name": "tabIndex",
@@ -4375,7 +4368,40 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The current run's terminal result. Replay creates a new run and promise."
+          "description": ""
+        },
+        {
+          "name": "parameters",
+          "signature": "parameters: EffectParameterValues<D>",
+          "signatureTokens": [
+            {
+              "text": "parameters",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectParameterValues",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         },
         {
           "name": "parent",
@@ -4547,6 +4573,27 @@
             {
               "text": "ObservableVector",
               "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "seed",
+          "signature": "seed: number",
+          "signatureTokens": [
+            {
+              "text": "seed",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             }
           ],
           "params": [],
@@ -4836,71 +4883,6 @@
       "title": "Events",
       "members": [
         {
-          "name": "onCue",
-          "signature": "onCue: Signal<[id: string, cycle: number]>",
-          "signatureTokens": [
-            {
-              "text": "onCue",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Signal",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "[",
-              "kind": "punctuation"
-            },
-            {
-              "text": "id",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": ", ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "cycle",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": "]",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Dispatches each document cue once per cycle when playback reaches it, with the cue id and the zero-based cycle. A seek dispatches nothing; cues after the seek time fire as playback reaches them."
-        },
-        {
           "name": "onBlur",
           "signature": "onBlur: Signal<[RenderNode]>",
           "signatureTokens": [
@@ -4981,6 +4963,71 @@
           "params": [],
           "returnType": null,
           "description": "Fired when a pointer requests a context menu over this node - right-click, or a long-press/touch gesture that has an attributable pointer. Bubbles like the other pointer events, so a scene-wide fallback can listen on an ancestor. Carries no native event - whether the browser's own menu appears is decided by ApplicationOptions.input.allowNativeContextMenu, independently of this. Requires an attributable pointer: a pointerless keyboard-only request (the context-menu key, or Shift+F10, with no pointer ever having touched the surface - see ContextMenuRequest's doc comment) has nothing to hit-test or bubble with, so it never reaches this per-node event. It only ever reaches the engine-wide, scene-graph-independent app.input.onContextMenu."
+        },
+        {
+          "name": "onCue",
+          "signature": "onCue: Signal<[id: string, cycle: number]>",
+          "signatureTokens": [
+            {
+              "text": "onCue",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "id",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "cycle",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A cue is dispatched once per cycle; seeking never dispatches cues."
         },
         {
           "name": "onDrag",

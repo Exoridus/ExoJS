@@ -7,12 +7,16 @@ import type { AssetLocator } from './canonicalKey';
 export interface SourceCodecContext {
   /** The canonical locator the representation was acquired from. */
   readonly locator: AssetLocator;
+  /** Actual stored format suffix, without a dot, when supplied by packed content. */
+  readonly format?: string;
   /**
    * Cancellation signal of the load this decode belongs to. Honour it in any
    * long-running decode; `undefined` means the caller started the load without
    * a cancellation channel.
    */
   readonly signal?: AbortSignal | undefined;
+  /** Optional hard admission limit selected by the asset type, in acquired bytes. */
+  readonly maxBytes?: number;
 }
 
 /**
@@ -58,11 +62,99 @@ export interface AssetSourceCodec<Source, Stored = Source> {
   decode(stored: Stored, context: SourceCodecContext): Promise<Source>;
 }
 
-/** Raw bytes, kept and handed on unchanged. */
+const binaryLimit = (maximum: number | undefined): number | undefined => {
+  if (maximum !== undefined && (!Number.isSafeInteger(maximum) || maximum < 0)) {
+    throw new TypeError('Binary asset maxBytes must be a nonnegative safe integer.');
+  }
+
+  return maximum;
+};
+
+const binaryLimitError = (maximum: number): RangeError => new RangeError(`Binary asset exceeds maxBytes (${maximum}).`);
+
+const checkBinaryBytes = (bytes: ArrayBuffer, context: SourceCodecContext): ArrayBuffer => {
+  context.signal?.throwIfAborted();
+  const maximum = binaryLimit(context.maxBytes);
+
+  if (maximum !== undefined && bytes.byteLength > maximum) {
+    throw binaryLimitError(maximum);
+  }
+
+  return bytes;
+};
+
+const readBinaryResponse = async (response: Response, context: SourceCodecContext): Promise<ArrayBuffer> => {
+  const maximum = binaryLimit(context.maxBytes);
+
+  if (maximum === undefined) {
+    return response.arrayBuffer();
+  }
+
+  context.signal?.throwIfAborted();
+  const declared = response.headers.get('content-length');
+
+  if (declared !== null && Number(declared) > maximum) {
+    await response.body?.cancel().catch(() => undefined);
+
+    throw binaryLimitError(maximum);
+  }
+
+  if (response.body === null) {
+    return new ArrayBuffer(0);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  const abort = (): void => {
+    void reader.cancel(context.signal?.reason).catch(() => undefined);
+  };
+
+  context.signal?.addEventListener('abort', abort, { once: true });
+
+  try {
+    for (;;) {
+      context.signal?.throwIfAborted();
+      const chunk = await reader.read();
+      context.signal?.throwIfAborted();
+
+      if (chunk.done) {
+        break;
+      }
+
+      if (chunk.value.byteLength > maximum - total) {
+        throw binaryLimitError(maximum);
+      }
+
+      chunks.push(chunk.value);
+      total += chunk.value.byteLength;
+    }
+  } catch (error) {
+    await reader.cancel(error).catch(() => undefined);
+
+    throw error;
+  } finally {
+    context.signal?.removeEventListener('abort', abort);
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return bytes.buffer;
+};
+
+/** Raw bytes, kept unchanged. An optional source-byte limit rejects before accumulating an oversized body. */
 export const binarySourceCodec: AssetSourceCodec<ArrayBuffer> = {
-  fromResponse: response => response.arrayBuffer(),
-  fromBytes: bytes => Promise.resolve(bytes),
-  decode: stored => Promise.resolve(stored),
+  fromResponse: readBinaryResponse,
+  fromBytes: (bytes, context) => Promise.resolve(checkBinaryBytes(bytes, context)),
+  decode: (stored, context) => Promise.resolve(checkBinaryBytes(stored, context)),
 };
 
 /** UTF-8 text, stored as text. */

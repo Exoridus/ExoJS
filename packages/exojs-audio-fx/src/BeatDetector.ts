@@ -11,7 +11,7 @@ import {
 
 import { AudioTap } from './AudioTap';
 import type { BeatAnalysisDiscontinuity } from './BeatAnalysisDiscontinuity';
-import type { BeatSchedule, UpcomingBeat } from './beatScheduleTypes';
+import type { BeatPrediction, BeatSchedule, UpcomingBeat } from './beatScheduleTypes';
 import type { ManualMeter, MeterEstimate } from './meterTypes';
 import { ReadyGate } from './ReadyGate';
 import beatDetectorWorkletSource from './worklets/beat-detector.worklet.ts?worklet';
@@ -155,7 +155,7 @@ export interface TimeSignature {
 
 export interface TempoCandidate {
   bpm: number;
-  /** Peak strength 0..1. */
+  /** Relative periodicity score; neither normalized nor a calibrated probability. */
   score: number;
 }
 
@@ -163,6 +163,17 @@ export interface BandEnergy {
   low: number;
   mid: number;
   high: number;
+}
+
+/** A rhythm-onset threshold crossing, independent of tempo or meter acquisition. */
+export interface OnsetInfo {
+  /** Interpolated novelty crossing on the audio-context clock; not a sample-exact acoustic onset. */
+  readonly audioTime: number;
+  /** Last sample processed when the crossing was recognized. */
+  readonly detectedAtAudioTime: number;
+  /** Adaptive novelty strength, not a probability. */
+  readonly strength: number;
+  readonly energy: number;
 }
 
 const workletName = 'exojs-beat-detector';
@@ -230,6 +241,8 @@ const acquiringConventionMeter: MeterEstimate = Object.freeze({ ...acquiringMete
 export class BeatDetector {
   // ---- Signals ----
   public readonly onBeat = new Signal<[BeatInfo]>();
+  /** Rhythm onset evidence, including crossings that never become estimated beats. */
+  public readonly onOnset = new Signal<[OnsetInfo]>();
   public readonly onTempoChange = new Signal<[number, number]>();
   public readonly onDownbeat = new Signal<[BeatInfo]>();
   public readonly onBarStart = new Signal<[BarInfo]>();
@@ -433,7 +446,19 @@ export class BeatDetector {
   }
 
   public get beatPhase(): number {
-    return this._predictionsValid() ? this._beatPhase : 0;
+    if (!this._predictionsValid()) {
+      return 0;
+    }
+
+    const period = this._scheduleBase?.pulsePeriodSeconds ?? 0;
+
+    if (period <= 0 || this._analysisTime <= 0) {
+      return this._beatPhase;
+    }
+
+    const phase = this._beatPhase + Math.max(0, getAudioContext().currentTime - this._analysisTime) / period;
+
+    return phase - Math.floor(phase);
   }
 
   /** Next predicted future beat on the audio-context clock, or 0 without a valid prediction. */
@@ -575,6 +600,53 @@ export class BeatDetector {
     return this._scheduleView;
   }
 
+  /** Tests a retained prediction or schedule against the current epoch, revision and expiry. */
+  public isPredictionCurrent(prediction: Pick<BeatPrediction, 'epoch' | 'revision' | 'validUntilAudioTime'>): boolean {
+    return (
+      this._predictionsValid() &&
+      prediction.epoch === this._epoch &&
+      prediction.revision === this._lookaheadRevision &&
+      prediction.validUntilAudioTime > getAudioContext().currentTime
+    );
+  }
+
+  /**
+   * Rounds forward on the estimated pulse grid. `division` is subdivisions per
+   * detected pulse, or 'bar' for a known anchored cycle. Revalidate the returned
+   * revision before using it: this prediction does not schedule audio or gameplay.
+   */
+  public quantize(audioTime: number, division: number | 'bar' = 1): BeatPrediction | null {
+    if (!Number.isFinite(audioTime) || (division !== 'bar' && (!Number.isSafeInteger(division) || division < 1 || division > 128))) {
+      throw new RangeError('Beat quantization requires a finite audio time and 1 through 128 subdivisions.');
+    }
+
+    const schedule = this.schedule;
+    const anchor = division === 'bar' ? schedule?.nextDownbeat : schedule?.beats[0];
+
+    if (!schedule || !anchor || schedule.pulsePeriodSeconds <= 0) {
+      return null;
+    }
+
+    const period = schedule.pulsePeriodSeconds * (division === 'bar' ? this._barLength : 1 / division);
+    const after = Math.max(audioTime, getAudioContext().currentTime);
+    const steps = Math.ceil((after - anchor.audioTime) / period);
+    const at = anchor.audioTime + steps * period;
+
+    if (at > schedule.horizonAudioTime || at < after - Number.EPSILON * Math.max(1, Math.abs(after))) {
+      return null;
+    }
+
+    return Object.freeze({
+      origin: 'estimated',
+      epoch: schedule.epoch,
+      revision: schedule.revision,
+      audioTime: at,
+      validUntilAudioTime: schedule.validUntilAudioTime,
+      status: schedule.status,
+      confidence: this.beatConfidence,
+    });
+  }
+
   /** Next predicted future bar start on the audio-context clock, or 0 when unavailable. */
   public get nextDownbeatTime(): number {
     if (this._nextDownbeatTime <= 0 || !this.meterKnown) {
@@ -625,7 +697,9 @@ export class BeatDetector {
       return 0;
     }
 
-    return this._beatPhase * (60 / this._tempo);
+    const period = this._scheduleBase?.pulsePeriodSeconds ?? 0;
+
+    return this.beatPhase * (period > 0 ? period : 60 / this._tempo);
   }
 
   /**
@@ -746,6 +820,7 @@ export class BeatDetector {
     this._workletNode = null;
     this._ready.abort();
     this.onBeat.clear();
+    this.onOnset.clear();
     this.onTempoChange.clear();
     this.onDownbeat.clear();
     this.onBarStart.clear();
@@ -912,6 +987,15 @@ export class BeatDetector {
 
         break;
       }
+
+      case 'onset':
+        this.onOnset.dispatch({
+          audioTime: message.audioTime as number,
+          detectedAtAudioTime: message.detectedAtAudioTime as number,
+          strength: message.strength as number,
+          energy: message.energy as number,
+        });
+        break;
 
       case 'tempoChange':
         this.onTempoChange.dispatch(message.newTempo as number, message.oldTempo as number);

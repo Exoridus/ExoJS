@@ -105,6 +105,60 @@ describe('native spatial animation through the existing controller and system', 
     node.destroy();
   });
 
+  test('a completed full turn fades to rest without cancelling opposite quaternion representations', () => {
+    const node = new Node3D();
+    const controller = new AnimationController({
+      target: new SpatialAnimationTarget(node),
+      states: {
+        spin: new QuaternionAnimationSource({
+          keys: [
+            [0, rotateY(0)],
+            [1, rotateY(Math.PI)],
+            [2, new Quaternion(0, 0, 0, -1)],
+          ],
+        }),
+      },
+    });
+
+    try {
+      controller.evaluate();
+      controller.seek(1).evaluate();
+      controller.seek(1.5).evaluate();
+      controller.seek(2).evaluate();
+      controller.setLayerWeight('base', 0, 1);
+      controller.update(0.5);
+      expect(Math.abs(node.rotation.w)).toBeCloseTo(1, 12);
+      expect(norm(node.rotation)).toBeCloseTo(1, 14);
+    } finally {
+      controller.destroy();
+      node.destroy();
+    }
+  });
+
+  test('a partial spatial rotation layer takes the short arc across the opposite signed half-turn', () => {
+    const node = new Node3D();
+    const controller = new AnimationController({
+      target: new SpatialAnimationTarget(node),
+      states: { left: new QuaternionAnimationSource({ keys: [[0, rotateY((170 * Math.PI) / 180)]], duration: 1 }) },
+      layers: {
+        upper: {
+          states: { right: new QuaternionAnimationSource({ keys: [[0, rotateY((-170 * Math.PI) / 180)]], duration: 1 }) },
+          initial: 'right',
+          weight: 0.5,
+        },
+      },
+    });
+
+    try {
+      controller.evaluate();
+      expect(Math.abs(node.rotation.y)).toBeCloseTo(1, 12);
+      expect(Math.abs(node.rotation.w)).toBeCloseTo(0, 12);
+    } finally {
+      controller.destroy();
+      node.destroy();
+    }
+  });
+
   test('ordinary position and scale clips use the same spatial target on the fixed clock', () => {
     const node = new Node3D();
     node.rotation.set(0, 0, 0, 1000);

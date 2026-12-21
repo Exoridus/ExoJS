@@ -334,7 +334,7 @@
         },
         {
           "name": "timeline",
-          "signature": "timeline: EffectTimeline<keyof D & string> | readonly EffectTimelineEntry<keyof D & string>[]",
+          "signature": "timeline: EffectTimeline<keyof D & string, EffectLayerDefinition, { x: number; y: number }> | readonly EffectTimelineEntry<keyof D & string>[]",
           "signatureTokens": [
             {
               "text": "timeline",
@@ -371,6 +371,54 @@
             {
               "text": "string",
               "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerDefinition",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
             },
             {
               "text": ">",

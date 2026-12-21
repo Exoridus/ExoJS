@@ -2,7 +2,7 @@ import { rewriteSiteHref, SOURCE_LINK_BASE } from '../src/lib/site-links.ts';
 
 /**
  * Guide and API sources link site pages through the Stable base
- * (`/ExoJS/en/guide/...`), the form `test/site/guide-prose-links.test.ts`
+ * (`/ExoJS/guide/...`), the form `test/site/guide-prose-links.test.ts`
  * validates. This Markdown syntax-tree plugin moves Markdown links,
  * definitions and images onto the base the build targets, before rendering,
  * so a Next build never links into Stable and no finished file is rewritten

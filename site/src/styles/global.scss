@@ -485,6 +485,8 @@ h4 :where(code) {
 // stylelint-enable selector-max-id
 
 .app-shell {
+  --site-context-height: 0px;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -495,6 +497,17 @@ h4 :where(code) {
 
 .app-shell__main {
   flex: 1;
+}
+
+.app-shell--viewport {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.app-shell--viewport > .app-shell__main {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .app-shell__footer {
@@ -514,5 +527,36 @@ h4 :where(code) {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
     // stylelint-enable declaration-no-important
+  }
+}
+
+.version-picker {
+  position: relative;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.version-picker summary {
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 6px;
+}
+
+.version-picker-links {
+  display: grid;
+  gap: 8px;
+  min-width: 180px;
+  padding: 12px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+}
+
+@media (width > 760px) {
+  .version-picker-links {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 51;
   }
 }

@@ -6,10 +6,10 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 45,
+  "memberCount": 46,
   "counts": {
     "constructors": 1,
-    "methods": 18,
+    "methods": 19,
     "properties": 24,
     "events": 2
   },
@@ -265,6 +265,53 @@
           "params": [],
           "returnType": "void",
           "description": "Called once on natural end or explicit BaseVoice.stop. Idempotent - subsequent calls are no-ops once _ended is set."
+        },
+        {
+          "name": "_initializeOptions",
+          "signature": "_initializeOptions(options: PlayOptions): void",
+          "signatureTokens": [
+            {
+              "text": "_initializeOptions",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PlayOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "PlayOptions",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Initialize an optional native source with the same routing order as built-in voices."
         },
         {
           "name": "_routeDirect",
@@ -987,7 +1034,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "The AudioBus this voice routes into. Reassign to reroute live."
         },
         {
           "name": "coneInnerAngle",
@@ -1104,7 +1151,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Concrete runtime inserts, in order, including pending and failed slots."
+          "description": "Ordered runtime effect instances; changing a source definition never edits these."
         },
         {
           "name": "effectsReady",
@@ -1137,7 +1184,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Resolves after the current inserts have initialized and are installed on this voice."
+          "description": "Current inserts fully initialized and installed on this voice, not only on a definition."
         },
         {
           "name": "elevation",
@@ -1384,7 +1431,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Stable post-volume, post-spatial, post-occlusion and post-insert tap, before the bus."
+          "description": "Stable post-volume/spatial/occlusion/insert signal, before bus processing. Throws until a deferred voice activates."
         },
         {
           "name": "refDistance",

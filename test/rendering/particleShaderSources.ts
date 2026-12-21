@@ -9,6 +9,9 @@ import { CurlNoise } from '../../packages/exojs-particles/src/modules/CurlNoise'
 import { MorphToShape } from '../../packages/exojs-particles/src/modules/MorphToShape';
 import { ParticleShape } from '../../packages/exojs-particles/src/sampling/ParticleShape';
 import { ShapeCorrespondence } from '../../packages/exojs-particles/src/sampling/ShapeCorrespondence';
+import { spatialParticleSimulationSource } from '../../packages/exojs-vfx/src/spatial/gpu/GpuParticlePopulation3D';
+import { distortionShaderSources3D } from '../../packages/exojs-vfx/src/spatial/optical/distortionShaderSources3D';
+import { createParticleShaderSources3D } from '../../packages/exojs-vfx/src/spatial/rendering/particleShaderSources3D';
 
 const source = new ParticleShape([0, 0, 10, 20]);
 const target = new ParticleShape([20, 10, 0, 0]);
@@ -48,7 +51,24 @@ export const particleGlShaderSources = programs.map(({ name, modules }) => ({
   source: composeParticleGlSource(modules.map(module => module.glsl())),
 }));
 
+export const spatialParticleGlShaderSources = [
+  { name: 'spatial-distortion', glsl: distortionShaderSources3D },
+  ...[false, true].map(weighted => {
+    const sources = createParticleShaderSources3D(weighted, false);
+
+    return { name: `spatial-particle-${weighted ? 'weighted' : 'additive'}`, glsl: { vertex: sources.vertex, fragment: sources.fragment } };
+  }),
+];
+
 export const particleWgslShaderSources = [
+  { name: 'spatial-distortion', source: distortionShaderSources3D.gpu },
+  { name: 'spatial-particle-device-population', source: spatialParticleSimulationSource() },
+  ...[false, true].flatMap(weighted =>
+    [false, true].map(mesh => ({
+      name: `spatial-particle-draw-${weighted ? 'weighted' : 'additive'}-${mesh ? 'mesh' : 'billboard'}`,
+      source: createParticleShaderSources3D(weighted, mesh).gpu,
+    })),
+  ),
   { name: 'particle-expiry', source: particleExpireWgsl },
   { name: 'particle-device-empty', source: composeParticlePopulationSource(new GpuParticleProgram({ stages: [{}] })) },
   { name: 'particle-device-events-and-attributes', source: composeParticlePopulationSource(deviceProgram) },

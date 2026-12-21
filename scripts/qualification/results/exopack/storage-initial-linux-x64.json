@@ -1,0 +1,891 @@
+{
+  "environment": {
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66",
+    "platform": "linux",
+    "architecture": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 9,
+    "memoryBytes": 10451402752,
+    "physicalGpu": false
+  },
+  "source": {
+    "scriptSha256": "93023208692eae7908329899b37a5571a59c89d2821ceff1cb08b5c8612675de",
+    "runtimeArtifacts": {
+      "sha256": "ef36585cee7843048eb4861081ea9f3dea98f56ba8e5917f4ced4d8590f4b17b",
+      "javaScriptFiles": 1270
+    },
+    "buildArtifacts": {
+      "sha256": "0ff1a9171c4637a4f65f93831969e46e95f847a334d44cc0034309126ed5f574",
+      "javaScriptFiles": 34
+    },
+    "artifactIdentityMethod": "SHA-256 of sorted relative JavaScript paths, NUL, exact file bytes, NUL; includes all transitive package modules.",
+    "generatedCatalogEntries": 100000,
+    "actualAssetEntries": 100003,
+    "rawBytes": 19625539,
+    "packBytes": 24066602,
+    "legacyBytes": 24517375
+  },
+  "builds": {
+    "initialBuildMs": 2191.02121,
+    "legacyBuildMs": 1489.7051909999996
+  },
+  "readers": [
+    {
+      "repeat": 0,
+      "kind": "exopack",
+      "count": 100003,
+      "fileBytes": 24066602,
+      "mountMs": 554.1721210000001,
+      "loaderMountMs": 209.96755200000007,
+      "metadataBytes": 14710362,
+      "metadataRequests": 2,
+      "retainedHeapBytes": 8816312,
+      "retainedBufferBytes": 14710226,
+      "loaderAdditionalHeapBytes": 16567872,
+      "lookups": 10000,
+      "lookupMs": 41.662348000000065,
+      "random100Ms": 147.6581819999999,
+      "randomBytes": 975627,
+      "partialMs": 6.726140999999643,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 239652,
+      "warmPartialMs": 0.08292200000005323,
+      "sequentialMs": 212.09456,
+      "sequentialDecodedBytes": 8388608,
+      "stats": {
+        "sourceBytes": 23354984,
+        "fetchedBlocks": 73,
+        "persistentHits": 0,
+        "decodedHits": 93,
+        "decodedBytes": 16555326,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "peakRssKiB": 284944,
+      "garbageCollections": [
+        {
+          "durationMs": 0.4201500006020069
+        },
+        {
+          "durationMs": 2.975966999307275
+        },
+        {
+          "durationMs": 16.30953999981284
+        },
+        {
+          "durationMs": 5.430955000221729
+        },
+        {
+          "durationMs": 2.7364670000970364
+        },
+        {
+          "durationMs": 12.072936999611557
+        },
+        {
+          "durationMs": 10.73882899992168
+        },
+        {
+          "durationMs": 19.917651999741793
+        },
+        {
+          "durationMs": 0.31370299961417913
+        },
+        {
+          "durationMs": 2.2494379999116063
+        },
+        {
+          "durationMs": 0.3474930003285408
+        },
+        {
+          "durationMs": 1.9051800007000566
+        },
+        {
+          "durationMs": 0.3251100005581975
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 0,
+      "kind": "exoa",
+      "count": 100003,
+      "fileBytes": 24517375,
+      "mountMs": 172.87097999999992,
+      "metadataBytes": 15173192,
+      "metadataRequests": 3,
+      "retainedHeapBytes": 20791552,
+      "retainedBufferBytes": -136,
+      "lookups": 10000,
+      "lookupMs": 5720.188612,
+      "random100Ms": 216.29857100000027,
+      "randomBytes": 1039215,
+      "partialMs": 102.8944590000001,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 7663783,
+      "partialDecodedBytes": 8388608,
+      "partialPolicy": "ExoA public reader materializes the complete asset before a caller can take a range",
+      "peakRssKiB": 255988,
+      "garbageCollections": [
+        {
+          "durationMs": 0.3396110003814101
+        },
+        {
+          "durationMs": 3.3731949999928474
+        },
+        {
+          "durationMs": 7.3192549999803305
+        },
+        {
+          "durationMs": 13.468493999913335
+        },
+        {
+          "durationMs": 1.4710780000314116
+        },
+        {
+          "durationMs": 2.666149999946356
+        },
+        {
+          "durationMs": 0.3445779997855425
+        },
+        {
+          "durationMs": 1.9681609999388456
+        },
+        {
+          "durationMs": 0.37615499924868345
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 0,
+      "kind": "loose-positional-files",
+      "count": 100000,
+      "random100Ms": 14.69922500000007,
+      "randomBytes": 10523,
+      "partialMs": 0.3763450000000148,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 4096,
+      "sequentialMs": 6.090200000000095,
+      "sequentialDecodedBytes": 8388608,
+      "peakRssKiB": 255988,
+      "methodology": "Actual loose filesystem files; no catalog mount, content verification, decoder or network. This is a local I/O lower bound, not a browser HTTP timing comparison."
+    },
+    {
+      "repeat": 1,
+      "kind": "exoa",
+      "count": 100003,
+      "fileBytes": 24517375,
+      "mountMs": 173.66409,
+      "metadataBytes": 15173192,
+      "metadataRequests": 3,
+      "retainedHeapBytes": 20789616,
+      "retainedBufferBytes": -136,
+      "lookups": 10000,
+      "lookupMs": 6254.705385,
+      "random100Ms": 173.4904179999994,
+      "randomBytes": 1039215,
+      "partialMs": 115.37968000000001,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 7663783,
+      "partialDecodedBytes": 8388608,
+      "partialPolicy": "ExoA public reader materializes the complete asset before a caller can take a range",
+      "peakRssKiB": 255988,
+      "garbageCollections": [
+        {
+          "durationMs": 0.4679299993440509
+        },
+        {
+          "durationMs": 2.5205769995227456
+        },
+        {
+          "durationMs": 7.38797300029546
+        },
+        {
+          "durationMs": 13.626817999407649
+        },
+        {
+          "durationMs": 1.3920319993048906
+        },
+        {
+          "durationMs": 3.0075730001553893
+        },
+        {
+          "durationMs": 0.35868799965828657
+        },
+        {
+          "durationMs": 1.8283949997276068
+        },
+        {
+          "durationMs": 0.3570760004222393
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 1,
+      "kind": "loose-positional-files",
+      "count": 100000,
+      "random100Ms": 18.146434,
+      "randomBytes": 10523,
+      "partialMs": 0.3878220000000283,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 4096,
+      "sequentialMs": 7.91380700000002,
+      "sequentialDecodedBytes": 8388608,
+      "peakRssKiB": 255988,
+      "methodology": "Actual loose filesystem files; no catalog mount, content verification, decoder or network. This is a local I/O lower bound, not a browser HTTP timing comparison."
+    },
+    {
+      "repeat": 1,
+      "kind": "exopack",
+      "count": 100003,
+      "fileBytes": 24066602,
+      "mountMs": 298.53405499999997,
+      "loaderMountMs": 205.22699,
+      "metadataBytes": 14710362,
+      "metadataRequests": 2,
+      "retainedHeapBytes": 8818112,
+      "retainedBufferBytes": 14710226,
+      "loaderAdditionalHeapBytes": 16568256,
+      "lookups": 10000,
+      "lookupMs": 36.97912100000008,
+      "random100Ms": 99.69790200000011,
+      "randomBytes": 975627,
+      "partialMs": 3.1194080000000213,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 239652,
+      "warmPartialMs": 0.06397500000002765,
+      "sequentialMs": 202.69252200000005,
+      "sequentialDecodedBytes": 8388608,
+      "stats": {
+        "sourceBytes": 23354984,
+        "fetchedBlocks": 73,
+        "persistentHits": 0,
+        "decodedHits": 93,
+        "decodedBytes": 16555326,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "peakRssKiB": 289740,
+      "garbageCollections": [
+        {
+          "durationMs": 0.41042499989271164
+        },
+        {
+          "durationMs": 2.7079039998352528
+        },
+        {
+          "durationMs": 1.3498109998181462
+        },
+        {
+          "durationMs": 6.572953999973834
+        },
+        {
+          "durationMs": 2.9175420003011823
+        },
+        {
+          "durationMs": 10.029222999699414
+        },
+        {
+          "durationMs": 8.90563500020653
+        },
+        {
+          "durationMs": 20.678514000028372
+        },
+        {
+          "durationMs": 0.3120600003749132
+        },
+        {
+          "durationMs": 2.070803999900818
+        },
+        {
+          "durationMs": 0.314172999933362
+        },
+        {
+          "durationMs": 1.7260250002145767
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 2,
+      "kind": "loose-positional-files",
+      "count": 100000,
+      "random100Ms": 21.489168999999947,
+      "randomBytes": 10523,
+      "partialMs": 0.41935799999998835,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 4096,
+      "sequentialMs": 5.907669000000055,
+      "sequentialDecodedBytes": 8388608,
+      "peakRssKiB": 255988,
+      "methodology": "Actual loose filesystem files; no catalog mount, content verification, decoder or network. This is a local I/O lower bound, not a browser HTTP timing comparison."
+    },
+    {
+      "repeat": 2,
+      "kind": "exopack",
+      "count": 100003,
+      "fileBytes": 24066602,
+      "mountMs": 282.908819,
+      "loaderMountMs": 132.1508970000001,
+      "metadataBytes": 14710362,
+      "metadataRequests": 2,
+      "retainedHeapBytes": 8821848,
+      "retainedBufferBytes": 14710226,
+      "loaderAdditionalHeapBytes": 16567288,
+      "lookups": 10000,
+      "lookupMs": 42.71278700000016,
+      "random100Ms": 130.4819359999999,
+      "randomBytes": 975627,
+      "partialMs": 3.02192500000001,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 239652,
+      "warmPartialMs": 0.08619700000008379,
+      "sequentialMs": 165.67454599999996,
+      "sequentialDecodedBytes": 8388608,
+      "stats": {
+        "sourceBytes": 23354984,
+        "fetchedBlocks": 73,
+        "persistentHits": 0,
+        "decodedHits": 93,
+        "decodedBytes": 16555326,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "peakRssKiB": 283864,
+      "garbageCollections": [
+        {
+          "durationMs": 0.3367369994521141
+        },
+        {
+          "durationMs": 4.488606999628246
+        },
+        {
+          "durationMs": 1.6258160006254911
+        },
+        {
+          "durationMs": 2.5107610002160072
+        },
+        {
+          "durationMs": 2.2600819999352098
+        },
+        {
+          "durationMs": 12.516652000136673
+        },
+        {
+          "durationMs": 10.613181000575423
+        },
+        {
+          "durationMs": 16.180321999825537
+        },
+        {
+          "durationMs": 0.32303600013256073
+        },
+        {
+          "durationMs": 2.7345110001042485
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 2,
+      "kind": "exoa",
+      "count": 100003,
+      "fileBytes": 24517375,
+      "mountMs": 154.40896399999997,
+      "metadataBytes": 15173192,
+      "metadataRequests": 3,
+      "retainedHeapBytes": 20791048,
+      "retainedBufferBytes": -136,
+      "lookups": 10000,
+      "lookupMs": 6078.50726,
+      "random100Ms": 206.3405760000005,
+      "randomBytes": 1039215,
+      "partialMs": 108.17134100000021,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 7663783,
+      "partialDecodedBytes": 8388608,
+      "partialPolicy": "ExoA public reader materializes the complete asset before a caller can take a range",
+      "peakRssKiB": 255988,
+      "garbageCollections": [
+        {
+          "durationMs": 0.3872699998319149
+        },
+        {
+          "durationMs": 2.3696630001068115
+        },
+        {
+          "durationMs": 12.12654700037092
+        },
+        {
+          "durationMs": 15.859099000692368
+        },
+        {
+          "durationMs": 5.898296000435948
+        },
+        {
+          "durationMs": 3.24382199998945
+        },
+        {
+          "durationMs": 0.2766880001872778
+        },
+        {
+          "durationMs": 1.8145650001242757
+        },
+        {
+          "durationMs": 0.3633360005915165
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 3,
+      "kind": "exopack",
+      "count": 100003,
+      "fileBytes": 24066602,
+      "mountMs": 267.97111299999995,
+      "loaderMountMs": 169.82513199999994,
+      "metadataBytes": 14710362,
+      "metadataRequests": 2,
+      "retainedHeapBytes": 8819920,
+      "retainedBufferBytes": 14710226,
+      "loaderAdditionalHeapBytes": 16565696,
+      "lookups": 10000,
+      "lookupMs": 38.534932000000026,
+      "random100Ms": 134.44946800000002,
+      "randomBytes": 975627,
+      "partialMs": 2.601214999999911,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 239652,
+      "warmPartialMs": 0.06005800000002637,
+      "sequentialMs": 166.19850599999995,
+      "sequentialDecodedBytes": 8388608,
+      "stats": {
+        "sourceBytes": 23354984,
+        "fetchedBlocks": 73,
+        "persistentHits": 0,
+        "decodedHits": 93,
+        "decodedBytes": 16555326,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "peakRssKiB": 289928,
+      "garbageCollections": [
+        {
+          "durationMs": 0.3413329999893904
+        },
+        {
+          "durationMs": 2.479905999265611
+        },
+        {
+          "durationMs": 1.616001999936998
+        },
+        {
+          "durationMs": 3.581729999743402
+        },
+        {
+          "durationMs": 2.870492000132799
+        },
+        {
+          "durationMs": 9.491073000244796
+        },
+        {
+          "durationMs": 14.13950499985367
+        },
+        {
+          "durationMs": 18.52634400036186
+        },
+        {
+          "durationMs": 0.32147399988025427
+        },
+        {
+          "durationMs": 2.9023500001057982
+        },
+        {
+          "durationMs": 0.32405799999833107
+        },
+        {
+          "durationMs": 2.235616000369191
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 3,
+      "kind": "exoa",
+      "count": 100003,
+      "fileBytes": 24517375,
+      "mountMs": 175.94013600000005,
+      "metadataBytes": 15173192,
+      "metadataRequests": 3,
+      "retainedHeapBytes": 20791024,
+      "retainedBufferBytes": -136,
+      "lookups": 10000,
+      "lookupMs": 6366.170411,
+      "random100Ms": 209.8817740000004,
+      "randomBytes": 1039215,
+      "partialMs": 104.83961,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 7663783,
+      "partialDecodedBytes": 8388608,
+      "partialPolicy": "ExoA public reader materializes the complete asset before a caller can take a range",
+      "peakRssKiB": 255988,
+      "garbageCollections": [
+        {
+          "durationMs": 0.34194499999284744
+        },
+        {
+          "durationMs": 2.681253000162542
+        },
+        {
+          "durationMs": 7.350716000422835
+        },
+        {
+          "durationMs": 15.170005000196397
+        },
+        {
+          "durationMs": 1.326266000047326
+        },
+        {
+          "durationMs": 13.788316000252962
+        },
+        {
+          "durationMs": 0.4549700003117323
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 3,
+      "kind": "loose-positional-files",
+      "count": 100000,
+      "random100Ms": 15.126803999999993,
+      "randomBytes": 10523,
+      "partialMs": 0.39978900000005524,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 4096,
+      "sequentialMs": 6.631759999999986,
+      "sequentialDecodedBytes": 8388608,
+      "peakRssKiB": 255988,
+      "methodology": "Actual loose filesystem files; no catalog mount, content verification, decoder or network. This is a local I/O lower bound, not a browser HTTP timing comparison."
+    },
+    {
+      "repeat": 4,
+      "kind": "exoa",
+      "count": 100003,
+      "fileBytes": 24517375,
+      "mountMs": 200.34034899999995,
+      "metadataBytes": 15173192,
+      "metadataRequests": 3,
+      "retainedHeapBytes": 20784000,
+      "retainedBufferBytes": -136,
+      "lookups": 10000,
+      "lookupMs": 6281.392277999999,
+      "random100Ms": 204.4926460000006,
+      "randomBytes": 1039215,
+      "partialMs": 104.79622500000005,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 7663783,
+      "partialDecodedBytes": 8388608,
+      "partialPolicy": "ExoA public reader materializes the complete asset before a caller can take a range",
+      "peakRssKiB": 255988,
+      "garbageCollections": [
+        {
+          "durationMs": 0.34031200036406517
+        },
+        {
+          "durationMs": 2.4028929993510246
+        },
+        {
+          "durationMs": 11.733551000244915
+        },
+        {
+          "durationMs": 15.251093999482691
+        },
+        {
+          "durationMs": 0.7517489995807409
+        },
+        {
+          "durationMs": 13.812355999834836
+        },
+        {
+          "durationMs": 0.3773870002478361
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    },
+    {
+      "repeat": 4,
+      "kind": "loose-positional-files",
+      "count": 100000,
+      "random100Ms": 22.47541000000001,
+      "randomBytes": 10523,
+      "partialMs": 0.302255999999943,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 4096,
+      "sequentialMs": 5.356518000000051,
+      "sequentialDecodedBytes": 8388608,
+      "peakRssKiB": 255988,
+      "methodology": "Actual loose filesystem files; no catalog mount, content verification, decoder or network. This is a local I/O lower bound, not a browser HTTP timing comparison."
+    },
+    {
+      "repeat": 4,
+      "kind": "exopack",
+      "count": 100003,
+      "fileBytes": 24066602,
+      "mountMs": 300.74173800000005,
+      "loaderMountMs": 143.18409299999996,
+      "metadataBytes": 14710362,
+      "metadataRequests": 2,
+      "retainedHeapBytes": 8823280,
+      "retainedBufferBytes": 14710226,
+      "loaderAdditionalHeapBytes": 16567216,
+      "lookups": 10000,
+      "lookupMs": 40.832477000000154,
+      "random100Ms": 264.9727929999999,
+      "randomBytes": 975627,
+      "partialMs": 3.1772550000000592,
+      "partialRequestedBytes": 4096,
+      "partialAcquiredBytes": 239652,
+      "warmPartialMs": 0.04994400000009591,
+      "sequentialMs": 124.6727679999999,
+      "sequentialDecodedBytes": 8388608,
+      "stats": {
+        "sourceBytes": 23354984,
+        "fetchedBlocks": 73,
+        "persistentHits": 0,
+        "decodedHits": 93,
+        "decodedBytes": 16555326,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      },
+      "peakRssKiB": 289956,
+      "garbageCollections": [
+        {
+          "durationMs": 0.3221150003373623
+        },
+        {
+          "durationMs": 2.6249000001698732
+        },
+        {
+          "durationMs": 1.4527019998058677
+        },
+        {
+          "durationMs": 2.7635340001434088
+        },
+        {
+          "durationMs": 2.67068799957633
+        },
+        {
+          "durationMs": 9.601076999679208
+        },
+        {
+          "durationMs": 5.615088999271393
+        },
+        {
+          "durationMs": 21.163705999962986
+        },
+        {
+          "durationMs": 16.522081000730395
+        },
+        {
+          "durationMs": 3.2547089997678995
+        }
+      ],
+      "memoryMethod": "forced GC before baseline/retained samples; GC list includes those explicit collections"
+    }
+  ],
+  "incremental": [
+    {
+      "layout": "compact",
+      "buildMs": 1946.5570309999994,
+      "reusedBlocks": 77,
+      "writtenBlocks": 1,
+      "diff": {
+        "addedAssets": 0,
+        "removedAssets": 0,
+        "changedAssets": ["catalog/050000.json"],
+        "unchangedAssets": 100002,
+        "reusedBytes": 9355945,
+        "missingBytes": 28,
+        "movedBlocks": 53
+      },
+      "physical": {
+        "changedPhysicalBytes": 18297275,
+        "changedRegions": 1390366,
+        "simulatedFixed1MiBReusedBytes": 0,
+        "simulatedFixed1MiBNewBytes": 24066746,
+        "previousBytes": 24066602,
+        "nextBytes": 24066746
+      }
+    },
+    {
+      "layout": "patch",
+      "buildMs": 1945.4546140000002,
+      "reusedBlocks": 77,
+      "writtenBlocks": 1,
+      "diff": {
+        "addedAssets": 0,
+        "removedAssets": 0,
+        "changedAssets": ["catalog/050000.json"],
+        "unchangedAssets": 100002,
+        "reusedBytes": 9355945,
+        "missingBytes": 28,
+        "movedBlocks": 0
+      },
+      "physical": {
+        "changedPhysicalBytes": 14710394,
+        "changedRegions": 5,
+        "simulatedFixed1MiBReusedBytes": 22020096,
+        "simulatedFixed1MiBNewBytes": 16756858,
+        "previousBytes": 24066602,
+        "nextBytes": 38776954
+      }
+    }
+  ],
+  "codecs": [
+    {
+      "workload": "geometry-f32-8MiB",
+      "measurements": [
+        {
+          "name": "none",
+          "sourceBytes": 8388608,
+          "storedBytes": 8388608,
+          "compressionMs": 0.017876999998406973,
+          "decompressionMs": 0.0076191999993170615
+        },
+        {
+          "name": "deflate-raw",
+          "sourceBytes": 8388608,
+          "storedBytes": 7663783,
+          "compressionMs": 192.8599299999987,
+          "decompressionMs": 45.56176580000029
+        },
+        {
+          "name": "zstandard-node-only",
+          "sourceBytes": 8388608,
+          "storedBytes": 7650644,
+          "compressionMs": 19.82009599999583,
+          "decompressionMs": 29.452179199999954
+        },
+        {
+          "name": "WebCrypto",
+          "sourceBytes": 8388608,
+          "encryptMs": 6.8739799999966635,
+          "decryptMs": 6.153115799999796,
+          "sha256Ms": 8.840567000000737
+        }
+      ]
+    },
+    {
+      "workload": "tiny-dungeon-png",
+      "measurements": [
+        {
+          "name": "none",
+          "sourceBytes": 5294,
+          "storedBytes": 5294,
+          "compressionMs": 0.0006409999987226911,
+          "decompressionMs": 0.0030945999998948535
+        },
+        {
+          "name": "deflate-raw",
+          "sourceBytes": 5294,
+          "storedBytes": 5273,
+          "compressionMs": 0.4274809999988065,
+          "decompressionMs": 0.03754539999936242
+        },
+        {
+          "name": "zstandard-node-only",
+          "sourceBytes": 5294,
+          "storedBytes": 5304,
+          "compressionMs": 0.14080799999646842,
+          "decompressionMs": 0.39339879999897676
+        },
+        {
+          "name": "WebCrypto",
+          "sourceBytes": 5294,
+          "encryptMs": 0.7108689999950002,
+          "decryptMs": 0.41913279999862424,
+          "sha256Ms": 0.5000293999997666
+        }
+      ]
+    },
+    {
+      "workload": "atmospheric-music-ogg",
+      "measurements": [
+        {
+          "name": "none",
+          "sourceBytes": 706029,
+          "storedBytes": 706029,
+          "compressionMs": 0.0003599999981815927,
+          "decompressionMs": 0.0011796000006143003
+        },
+        {
+          "name": "deflate-raw",
+          "sourceBytes": 706029,
+          "storedBytes": 697050,
+          "compressionMs": 27.63994300000195,
+          "decompressionMs": 3.98561320000008
+        },
+        {
+          "name": "zstandard-node-only",
+          "sourceBytes": 706029,
+          "storedBytes": 706056,
+          "compressionMs": 1.7631839999958174,
+          "decompressionMs": 0.8839152000000468
+        },
+        {
+          "name": "WebCrypto",
+          "sourceBytes": 706029,
+          "encryptMs": 0.7530419999966398,
+          "decryptMs": 0.37207539999944855,
+          "sha256Ms": 1.9926842000000762
+        }
+      ]
+    },
+    {
+      "workload": "structured-scenes-json",
+      "measurements": [
+        {
+          "name": "none",
+          "sourceBytes": 104225,
+          "storedBytes": 104225,
+          "compressionMs": 0.004356999997980893,
+          "decompressionMs": 0.002105199999641627
+        },
+        {
+          "name": "deflate-raw",
+          "sourceBytes": 104225,
+          "storedBytes": 9213,
+          "compressionMs": 0.6613570000045002,
+          "decompressionMs": 0.07406540000083624
+        },
+        {
+          "name": "zstandard-node-only",
+          "sourceBytes": 104225,
+          "storedBytes": 8884,
+          "compressionMs": 0.19839299999875948,
+          "decompressionMs": 0.09530279999889898
+        },
+        {
+          "name": "WebCrypto",
+          "sourceBytes": 104225,
+          "encryptMs": 0.19313499999407213,
+          "decryptMs": 0.10942159999976867,
+          "sha256Ms": 0.10739859999885085
+        }
+      ]
+    }
+  ],
+  "methodology": [
+    "Fresh Node process per reader cell; alternating order; raw samples retained without outlier removal.",
+    "Fresh reader caches, but OS filesystem pages may already be warm from writing the fixtures. These are not cold physical-storage measurements.",
+    "Local positional file reads exposed through Fetch Response range semantics; no network latency simulation. Real HTTP/browser qualification is a separate harness.",
+    "ExoPack mount verifies index hash and block acquisition verifies cryptographic hashes; existing ExoA behavior is not modified to equalize security work.",
+    "Loose baseline reads actual individual files for the same 100 selected assets and geometry. It has no network or asset verification and is an I/O lower bound, not an equivalent security/HTTP workload.",
+    "Reader startup and Loader mount are measured separately. Peak RSS includes runtime/import overhead; retained samples force GC explicitly.",
+    "Fixed1MiB distribution simulation is not measured SteamPipe output. It does not model Valve chunk matching, compression, encryption or local reconstruction scheduling.",
+    "Zstandard benchmark uses Node built-in zlib only; it is not an implemented browser ExoPack codec. No LZ4 runtime or custom decompression worker is shipped."
+  ]
+}

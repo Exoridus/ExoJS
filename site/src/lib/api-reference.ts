@@ -84,8 +84,9 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
     description: 'The @codexo/exojs-tiled package: load Tiled (.tmj or .tmx) tilemaps through the loader.',
   },
   physics: {
-    label: 'Physics (Core subpath)',
-    description: 'The @codexo/exojs/physics subpath: rigid bodies, colliders, joints, sleeping, CCD, queries, and the TGS-Soft solver.',
+    label: 'Physics (Core subpaths)',
+    description:
+      'Use @codexo/exojs/physics for 2D bodies, joints and CCD. The separate @codexo/exojs/physics/3d entry provides rigid bodies, primitive collisions, sensors and spatial queries.',
   },
   aseprite: {
     label: 'Aseprite (official extension)',
@@ -139,4 +140,4 @@ export const compactDescription = (value: string, maxLength = 140): string => {
   return `${normalized.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
 };
 
-export const toApiHref = (baseUrl: string, symbol: string, locale: 'en' | 'de' = 'en'): string => `${baseUrl}${locale}/api/${symbol}/`;
+export const toApiHref = (baseUrl: string, symbol: string): string => `${baseUrl}api/${symbol}/`;

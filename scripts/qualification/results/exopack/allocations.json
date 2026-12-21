@@ -1,0 +1,3638 @@
+{
+  "schema": 2,
+  "generatedAt": "2026-12-15T04:28:40.106Z",
+  "scope": "Sampled cumulative V8 heap allocation and phase memory/GC observations; not exact allocation counts, exact temporary bytes or runtime throughput.",
+  "environment": {
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66",
+    "platform": "linux",
+    "architecture": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 9
+  },
+  "source": {
+    "repositoryHead": "e2e5772788b1fbed6a534b582ec148edd9c84620",
+    "buildSourceHash": "844e2ca900e67784a3f52a6fcf6c72f85f9e6694",
+    "artifact": {
+      "sha256": "c43db8c5100cf8fa3a9dea5f1fcea7829a71d5474e63b0dbbe8baf24f95373dd",
+      "javaScriptFiles": 1270
+    },
+    "harness": {
+      "file": "scripts/qualification/exopack-allocations.ts",
+      "sha256": "41453d1c8ab7405a493bb20f1fdcd0d702bfdab3e512f2846238b910f99385e6"
+    },
+    "fixtureBuilder": {
+      "file": "scripts/qualification/exopack-performance.ts",
+      "sha256": "93023208692eae7908329899b37a5571a59c89d2821ceff1cb08b5c8612675de"
+    }
+  },
+  "fixture": {
+    "sha256": "d4db9bb35fb1d2df253d7a38d9fbb6b9ac97c39f672c208c1608cf000e7ddc32",
+    "bytes": 24066602,
+    "catalogEntries": 100000,
+    "totalEntries": 100003
+  },
+  "sampling": {
+    "samplingInterval": 32768,
+    "includeObjectsCollectedByMajorGC": true,
+    "includeObjectsCollectedByMinorGC": true
+  },
+  "repeats": 3,
+  "command": "node --expose-gc scripts/qualification/exopack-allocations.ts --file <initial.exopack> [--output results.json]",
+  "methodology": [
+    "Each phase/repetition uses a fresh Node process; runtime imports, Node Response/Headers priming and phase prerequisites are outside sampling.",
+    "The fixture transport is positional file reads wrapped in Fetch Response/Headers, as in the storage benchmark; it is not a real browser or network.",
+    "Metadata opening includes AssetPack construction. Loader mount includes Loader construction against an already opened pack.",
+    "Warm sparse reads repeat 100 prewarmed keys 10 times and assert zero source bytes. Large streaming begins with no acquired payload blocks.",
+    "Two explicit collections and event-loop turns precede each baseline and retained snapshot. The retained snapshot precedes inspector profile materialization.",
+    "Retained checkpoints are process-level observations with the sampler active; inspector bookkeeping and transport/runtime state are included.",
+    "V8 weighted sampling records estimate cumulative allocated heap bytes, including collected objects. Sample records are not object counts.",
+    "ArrayBuffer backing storage is not a cumulative V8 heap allocation metric. arrayBuffers is observed separately and is already included in external.",
+    "Memory readings are checkpoints, not continuous peaks; metrics must not be summed into a synthetic peak.",
+    "Sampled allocated bytes minus retained heap is not an exact temporary-allocation measure and is intentionally not reported as one.",
+    "Profiling and forced GC perturb timings and GC behavior. The reported operation duration is diagnostic; use the unprofiled storage benchmark for timing.",
+    "GC event durations are reported observations, not exact stop-the-world pauses, and must not be added to the enclosing workload duration.",
+    "Harness, transport, promises and profiler lifecycle allocations are included. No empty-control subtraction is applied."
+  ],
+  "references": [
+    "https://chromedevtools.github.io/devtools-protocol/tot/HeapProfiler/",
+    "https://nodejs.org/api/inspector.html",
+    "https://nodejs.org/api/process.html#processmemoryusage",
+    "https://nodejs.org/learn/diagnostics/memory/using-gc-traces"
+  ],
+  "collectedObjectProbe": {
+    "phase": "collected-object-probe",
+    "workload": {
+      "operations": 1024,
+      "returnedBytes": 0,
+      "checksum": 1023
+    },
+    "profiledWorkloadMs": 2.6209440000000086,
+    "memory": {
+      "before": {
+        "heapUsed": 26801056,
+        "arrayBuffers": 214459,
+        "external": 11159547,
+        "rss": 127303680
+      },
+      "afterOperation": {
+        "heapUsed": 35489776,
+        "arrayBuffers": 214459,
+        "external": 11159443,
+        "rss": 127434752
+      },
+      "afterForcedGc": {
+        "heapUsed": 26805528,
+        "arrayBuffers": 214459,
+        "external": 11159443,
+        "rss": 127434752
+      },
+      "retainedDelta": {
+        "heapUsed": 4472,
+        "arrayBuffers": 0,
+        "external": -104,
+        "rss": 131072
+      }
+    },
+    "forcedRetentionCollections": 2,
+    "garbageCollection": {
+      "workloadEvents": 0,
+      "workloadDurationMs": 0,
+      "forcedRetentionEvents": 2,
+      "forcedRetentionDurationMs": 11.463320000097156,
+      "events": [
+        {
+          "startTime": 687.541481,
+          "durationMs": 5.5918940007686615,
+          "kind": 4,
+          "flags": 4,
+          "startOffsetMs": 2.6687039999999342,
+          "stage": "forced-retention"
+        },
+        {
+          "startTime": 693.331597,
+          "durationMs": 5.871425999328494,
+          "kind": 4,
+          "flags": 4,
+          "startOffsetMs": 8.458819999999946,
+          "stage": "forced-retention"
+        }
+      ]
+    },
+    "sampling": {
+      "estimatedAllocatedHeapBytes": 7165824,
+      "callTreeEstimatedBytes": 8040912,
+      "sampleRecords": 217,
+      "callTreeNodes": 7,
+      "topSelfAllocationSites": [
+        {
+          "nodeId": 7,
+          "estimatedBytes": 8040912,
+          "functionName": "collectedObjectProbe",
+          "scriptId": "188",
+          "url": "scripts/qualification/exopack-allocations.ts",
+          "lineNumber": 156,
+          "columnNumber": 29
+        },
+        {
+          "nodeId": 1,
+          "estimatedBytes": 0,
+          "functionName": "(root)",
+          "scriptId": "0",
+          "url": "",
+          "lineNumber": -1,
+          "columnNumber": -1
+        },
+        {
+          "nodeId": 2,
+          "estimatedBytes": 0,
+          "functionName": "processImmediate",
+          "scriptId": "10",
+          "url": "node:internal/timers",
+          "lineNumber": 524,
+          "columnNumber": 27
+        },
+        {
+          "nodeId": 3,
+          "estimatedBytes": 0,
+          "functionName": "runNextTicks",
+          "scriptId": "32",
+          "url": "node:internal/process/task_queues",
+          "lineNumber": 62,
+          "columnNumber": 21
+        },
+        {
+          "nodeId": 4,
+          "estimatedBytes": 0,
+          "functionName": "",
+          "scriptId": "0",
+          "url": "",
+          "lineNumber": -1,
+          "columnNumber": -1
+        },
+        {
+          "nodeId": 5,
+          "estimatedBytes": 0,
+          "functionName": "profileWorkload",
+          "scriptId": "188",
+          "url": "scripts/qualification/exopack-allocations.ts",
+          "lineNumber": 171,
+          "columnNumber": 24
+        },
+        {
+          "nodeId": 6,
+          "estimatedBytes": 0,
+          "functionName": "",
+          "scriptId": "188",
+          "url": "scripts/qualification/exopack-allocations.ts",
+          "lineNumber": 305,
+          "columnNumber": 41
+        }
+      ]
+    },
+    "io": {
+      "acquiredBytes": 0,
+      "requests": 0
+    },
+    "packStats": null
+  },
+  "summaries": [
+    {
+      "phase": "metadata-open",
+      "estimatedAllocatedHeapBytes": {
+        "min": 129837080,
+        "median": 130451920,
+        "max": 130945176
+      },
+      "retainedHeapDeltaBytes": {
+        "min": 8309992,
+        "median": 8310576,
+        "max": 8310576
+      },
+      "retainedArrayBufferDeltaBytes": {
+        "min": 14710362,
+        "median": 14710362,
+        "max": 14710362
+      },
+      "workloadGcEvents": {
+        "min": 5,
+        "median": 5,
+        "max": 5
+      },
+      "workloadGcReportedDurationMs": {
+        "min": 9.214053003117442,
+        "median": 10.58738200366497,
+        "max": 16.750703001394868
+      }
+    },
+    {
+      "phase": "loader-mount",
+      "estimatedAllocatedHeapBytes": {
+        "min": 102349152,
+        "median": 103596056,
+        "max": 104337976
+      },
+      "retainedHeapDeltaBytes": {
+        "min": 16584376,
+        "median": 16584432,
+        "max": 16584640
+      },
+      "retainedArrayBufferDeltaBytes": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "workloadGcEvents": {
+        "min": 2,
+        "median": 2,
+        "max": 2
+      },
+      "workloadGcReportedDurationMs": {
+        "min": 7.265301000326872,
+        "median": 11.746588001027703,
+        "max": 12.71390400081873
+      }
+    },
+    {
+      "phase": "warm-sparse-reads",
+      "estimatedAllocatedHeapBytes": {
+        "min": 12551568,
+        "median": 13793624,
+        "max": 14538984
+      },
+      "retainedHeapDeltaBytes": {
+        "min": 109520,
+        "median": 128800,
+        "max": 129312
+      },
+      "retainedArrayBufferDeltaBytes": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "workloadGcEvents": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "workloadGcReportedDurationMs": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      }
+    },
+    {
+      "phase": "large-stream",
+      "estimatedAllocatedHeapBytes": {
+        "min": 4403648,
+        "median": 4573960,
+        "max": 4698560
+      },
+      "retainedHeapDeltaBytes": {
+        "min": 977704,
+        "median": 978120,
+        "max": 995408
+      },
+      "retainedArrayBufferDeltaBytes": {
+        "min": 8430360,
+        "median": 8430360,
+        "max": 8430360
+      },
+      "workloadGcEvents": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "workloadGcReportedDurationMs": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "repeat": 0,
+      "phase": "metadata-open",
+      "workload": {
+        "operations": 1,
+        "returnedBytes": 0,
+        "checksum": 100003
+      },
+      "profiledWorkloadMs": 561.176613,
+      "memory": {
+        "before": {
+          "heapUsed": 26799896,
+          "arrayBuffers": 214459,
+          "external": 11159547,
+          "rss": 127000576
+        },
+        "afterOperation": {
+          "heapUsed": 59136192,
+          "arrayBuffers": 29635183,
+          "external": 40617348,
+          "rss": 211132416
+        },
+        "afterForcedGc": {
+          "heapUsed": 35109888,
+          "arrayBuffers": 14924821,
+          "external": 25906986,
+          "rss": 193871872
+        },
+        "retainedDelta": {
+          "heapUsed": 8309992,
+          "arrayBuffers": 14710362,
+          "external": 14747439,
+          "rss": 66871296
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 5,
+        "workloadDurationMs": 10.58738200366497,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 19.31182400137186,
+        "events": [
+          {
+            "startTime": 942.340552,
+            "durationMs": 0.34197400137782097,
+            "kind": 8,
+            "flags": 0,
+            "startOffsetMs": 163.04932699999995,
+            "stage": "workload"
+          },
+          {
+            "startTime": 986.82449,
+            "durationMs": 2.42021800018847,
+            "kind": 4,
+            "flags": 40,
+            "startOffsetMs": 207.53326499999991,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1096.500638,
+            "durationMs": 2.635631000623107,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 317.2094129999999,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1224.207278,
+            "durationMs": 2.3719360008835793,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 444.91605300000003,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1292.962286,
+            "durationMs": 2.8176230005919933,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 513.6710609999999,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1340.571521,
+            "durationMs": 10.508607000112534,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 561.280296,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1353.107121,
+            "durationMs": 8.803217001259327,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 573.815896,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 129837080,
+        "callTreeEstimatedBytes": 129726424,
+        "sampleRecords": 3733,
+        "callTreeNodes": 115,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 101,
+            "estimatedBytes": 41681432,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 77,
+            "estimatedBytes": 24166192,
+            "functionName": "_validateAssets",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 206,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 91,
+            "estimatedBytes": 14866680,
+            "functionName": "Set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 108,
+            "estimatedBytes": 12392056,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 99,
+            "estimatedBytes": 12294072,
+            "functionName": "decode",
+            "scriptId": "50",
+            "url": "node:internal/encoding",
+            "lineNumber": 481,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 92,
+            "estimatedBytes": 10075728,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 95,
+            "estimatedBytes": 7383520,
+            "functionName": "set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 89,
+            "estimatedBytes": 983640,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 98,
+            "estimatedBytes": 950752,
+            "functionName": "_string",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 102,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 82,
+            "estimatedBytes": 688560,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 102,
+            "estimatedBytes": 426240,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 97,
+            "estimatedBytes": 393384,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 96,
+            "estimatedBytes": 360640,
+            "functionName": "packRange",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 48,
+            "columnNumber": 18
+          },
+          {
+            "nodeId": 90,
+            "estimatedBytes": 327840,
+            "functionName": "_validateAssetSpans",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 184,
+            "columnNumber": 20
+          },
+          {
+            "nodeId": 78,
+            "estimatedBytes": 296592,
+            "functionName": "normalizeAssetPackKey",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 33,
+            "columnNumber": 30
+          },
+          {
+            "nodeId": 84,
+            "estimatedBytes": 262600,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 115,
+            "estimatedBytes": 232296,
+            "functionName": "post",
+            "scriptId": "200",
+            "url": "node:inspector",
+            "lineNumber": 114,
+            "columnNumber": 6
+          },
+          {
+            "nodeId": 56,
+            "estimatedBytes": 134376,
+            "functionName": "compileForInternalLoader",
+            "scriptId": "6",
+            "url": "node:internal/bootstrap/realm",
+            "lineNumber": 382,
+            "columnNumber": 26
+          },
+          {
+            "nodeId": 86,
+            "estimatedBytes": 131136,
+            "functionName": "packRange",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 48,
+            "columnNumber": 18
+          },
+          {
+            "nodeId": 64,
+            "estimatedBytes": 99376,
+            "functionName": "createSupportedAlgorithms",
+            "scriptId": "134",
+            "url": "node:internal/crypto/util",
+            "lineNumber": 604,
+            "columnNumber": 34
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 14710362,
+        "requests": 2
+      },
+      "packStats": {
+        "sourceBytes": 14710362,
+        "fetchedBlocks": 0,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 0,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 0,
+      "phase": "loader-mount",
+      "workload": {
+        "operations": 1,
+        "returnedBytes": 0,
+        "checksum": 100003
+      },
+      "profiledWorkloadMs": 183.16812499999992,
+      "memory": {
+        "before": {
+          "heapUsed": 35096664,
+          "arrayBuffers": 14924821,
+          "external": 25906946,
+          "rss": 191954944
+        },
+        "afterOperation": {
+          "heapUsed": 78409584,
+          "arrayBuffers": 14924821,
+          "external": 25906954,
+          "rss": 206372864
+        },
+        "afterForcedGc": {
+          "heapUsed": 51681096,
+          "arrayBuffers": 14924821,
+          "external": 25906954,
+          "rss": 203952128
+        },
+        "retainedDelta": {
+          "heapUsed": 16584432,
+          "arrayBuffers": 0,
+          "external": 8,
+          "rss": 11997184
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 2,
+        "workloadDurationMs": 12.71390400081873,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 24.34319900162518,
+        "events": [
+          {
+            "startTime": 897.55965,
+            "durationMs": 3.652564000338316,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 42.016602000000034,
+            "stage": "workload"
+          },
+          {
+            "startTime": 931.235174,
+            "durationMs": 9.061340000480413,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 75.69212600000003,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1038.800034,
+            "durationMs": 13.538549000397325,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 183.2569860000001,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1052.674718,
+            "durationMs": 10.804650001227856,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 197.13166999999999,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 102349152,
+        "callTreeEstimatedBytes": 102212368,
+        "sampleRecords": 2857,
+        "callTreeNodes": 48,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 29,
+            "estimatedBytes": 37896312,
+            "functionName": "normalizeUrl",
+            "scriptId": "435",
+            "url": "dist/esm/assets/canonicalKey.js",
+            "lineNumber": 45,
+            "columnNumber": 21
+          },
+          {
+            "nodeId": 14,
+            "estimatedBytes": 17543104,
+            "functionName": "",
+            "scriptId": "438",
+            "url": "dist/esm/assets/assetPackMounts.js",
+            "lineNumber": 30,
+            "columnNumber": 29
+          },
+          {
+            "nodeId": 33,
+            "estimatedBytes": 15968680,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 36,
+            "estimatedBytes": 8531544,
+            "functionName": "join",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 39,
+            "estimatedBytes": 7326136,
+            "functionName": "set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 12,
+            "estimatedBytes": 5456664,
+            "functionName": "",
+            "scriptId": "438",
+            "url": "dist/esm/assets/assetPackMounts.js",
+            "lineNumber": 25,
+            "columnNumber": 27
+          },
+          {
+            "nodeId": 38,
+            "estimatedBytes": 4131280,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 30,
+            "estimatedBytes": 1246184,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 13,
+            "estimatedBytes": 800040,
+            "functionName": "map",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 32,
+            "estimatedBytes": 721248,
+            "functionName": "slice",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 31,
+            "estimatedBytes": 656064,
+            "functionName": "indexOf",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 35,
+            "estimatedBytes": 360576,
+            "functionName": "slice",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 37,
+            "estimatedBytes": 360576,
+            "functionName": "toLowerCase",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 34,
+            "estimatedBytes": 327792,
+            "functionName": "isAbsoluteSource",
+            "scriptId": "435",
+            "url": "dist/esm/assets/canonicalKey.js",
+            "lineNumber": 4,
+            "columnNumber": 25
+          },
+          {
+            "nodeId": 22,
+            "estimatedBytes": 164160,
+            "functionName": "push",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 18,
+            "estimatedBytes": 163920,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 23,
+            "estimatedBytes": 98368,
+            "functionName": "slice",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 19,
+            "estimatedBytes": 65568,
+            "functionName": "join",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 40,
+            "estimatedBytes": 33152,
+            "functionName": "observerCallback",
+            "scriptId": "114",
+            "url": "node:internal/perf/observe",
+            "lineNumber": 553,
+            "columnNumber": 25
+          },
+          {
+            "nodeId": 48,
+            "estimatedBytes": 33000,
+            "functionName": "post",
+            "scriptId": "200",
+            "url": "node:inspector",
+            "lineNumber": 114,
+            "columnNumber": 6
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 0,
+        "requests": 0
+      },
+      "packStats": {
+        "sourceBytes": 14710362,
+        "fetchedBlocks": 0,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 0,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 0,
+      "phase": "warm-sparse-reads",
+      "workload": {
+        "operations": 1000,
+        "returnedBytes": 105230,
+        "checksum": 123000
+      },
+      "profiledWorkloadMs": 62.81207499999982,
+      "memory": {
+        "before": {
+          "heapUsed": 52686376,
+          "arrayBuffers": 25408677,
+          "external": 36432174,
+          "rss": 216121344
+        },
+        "afterOperation": {
+          "heapUsed": 66366000,
+          "arrayBuffers": 25513907,
+          "external": 36569412,
+          "rss": 216252416
+        },
+        "afterForcedGc": {
+          "heapUsed": 52795896,
+          "arrayBuffers": 25408677,
+          "external": 36432214,
+          "rss": 216252416
+        },
+        "retainedDelta": {
+          "heapUsed": 109520,
+          "arrayBuffers": 0,
+          "external": 40,
+          "rss": 131072
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 0,
+        "workloadDurationMs": 0,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 24.9317760001868,
+        "events": [
+          {
+            "startTime": 1295.736142,
+            "durationMs": 12.003286000341177,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 62.88496199999986,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1307.948436,
+            "durationMs": 12.928489999845624,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 75.09725599999979,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 13793624,
+        "callTreeEstimatedBytes": 13790760,
+        "sampleRecords": 420,
+        "callTreeNodes": 79,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 29,
+            "estimatedBytes": 1049200,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 19,
+            "estimatedBytes": 852288,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 12,
+            "estimatedBytes": 755384,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 25,
+            "estimatedBytes": 754120,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 3,
+            "estimatedBytes": 624400,
+            "functionName": "read",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 104,
+            "columnNumber": 11
+          },
+          {
+            "nodeId": 8,
+            "estimatedBytes": 624400,
+            "functionName": "read",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 104,
+            "columnNumber": 11
+          },
+          {
+            "nodeId": 6,
+            "estimatedBytes": 622912,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 4,
+            "estimatedBytes": 591024,
+            "functionName": "verifyPackHash",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 24,
+            "columnNumber": 23
+          },
+          {
+            "nodeId": 32,
+            "estimatedBytes": 525280,
+            "functionName": "(V8 API)",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 41,
+            "estimatedBytes": 459208,
+            "functionName": "waitFor",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 8,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 24,
+            "estimatedBytes": 458928,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 38,
+            "estimatedBytes": 427184,
+            "functionName": "_parts",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 208,
+            "columnNumber": 14
+          },
+          {
+            "nodeId": 52,
+            "estimatedBytes": 393440,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 7,
+            "estimatedBytes": 361600,
+            "functionName": "",
+            "scriptId": "188",
+            "url": "scripts/qualification/exopack-allocations.ts",
+            "lineNumber": 305,
+            "columnNumber": 41
+          },
+          {
+            "nodeId": 15,
+            "estimatedBytes": 360816,
+            "functionName": "digestImpl",
+            "scriptId": "195",
+            "url": "node:internal/crypto/webcrypto",
+            "lineNumber": 153,
+            "columnNumber": 19
+          },
+          {
+            "nodeId": 51,
+            "estimatedBytes": 360624,
+            "functionName": "packHex",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 19,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 31,
+            "estimatedBytes": 328704,
+            "functionName": "_parts",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 208,
+            "columnNumber": 14
+          },
+          {
+            "nodeId": 10,
+            "estimatedBytes": 295568,
+            "functionName": "_parts",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 208,
+            "columnNumber": 14
+          },
+          {
+            "nodeId": 56,
+            "estimatedBytes": 262248,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 43,
+            "estimatedBytes": 229776,
+            "functionName": "_block",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 225,
+            "columnNumber": 13
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 0,
+        "requests": 0
+      },
+      "packStats": {
+        "sourceBytes": 15685989,
+        "fetchedBlocks": 40,
+        "persistentHits": 0,
+        "decodedHits": 1060,
+        "decodedBytes": 10483856,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 0,
+      "phase": "large-stream",
+      "workload": {
+        "operations": 64,
+        "returnedBytes": 8388608,
+        "checksum": 7832
+      },
+      "profiledWorkloadMs": 332.8609469999999,
+      "memory": {
+        "before": {
+          "heapUsed": 51678168,
+          "arrayBuffers": 14924821,
+          "external": 25906946,
+          "rss": 203837440
+        },
+        "afterOperation": {
+          "heapUsed": 56532720,
+          "arrayBuffers": 79763289,
+          "external": 90788906,
+          "rss": 255086592
+        },
+        "afterForcedGc": {
+          "heapUsed": 52655872,
+          "arrayBuffers": 23355181,
+          "external": 34378718,
+          "rss": 255086592
+        },
+        "retainedDelta": {
+          "heapUsed": 977704,
+          "arrayBuffers": 8430360,
+          "external": 8471772,
+          "rss": 51249152
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 0,
+        "workloadDurationMs": 0,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 32.4860030002892,
+        "events": [
+          {
+            "startTime": 1519.484763,
+            "durationMs": 18.125341000035405,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 333.5631619999999,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1537.986458,
+            "durationMs": 14.360662000253797,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 352.0648570000001,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 4403648,
+        "callTreeEstimatedBytes": 4402984,
+        "sampleRecords": 130,
+        "callTreeNodes": 281,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 281,
+            "estimatedBytes": 234488,
+            "functionName": "post",
+            "scriptId": "200",
+            "url": "node:inspector",
+            "lineNumber": 114,
+            "columnNumber": 6
+          },
+          {
+            "nodeId": 85,
+            "estimatedBytes": 196968,
+            "functionName": "withResolvers",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 87,
+            "estimatedBytes": 131424,
+            "functionName": "newReadableStreamFromStreamReadable",
+            "scriptId": "935",
+            "url": "node:internal/webstreams/adapters",
+            "lineNumber": 598,
+            "columnNumber": 44
+          },
+          {
+            "nodeId": 79,
+            "estimatedBytes": 131136,
+            "functionName": "wrappedFn",
+            "scriptId": "7",
+            "url": "node:internal/errors",
+            "lineNumber": 537,
+            "columnNumber": 20
+          },
+          {
+            "nodeId": 173,
+            "estimatedBytes": 98456,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 47,
+            "estimatedBytes": 98392,
+            "functionName": "processCallback",
+            "scriptId": "166",
+            "url": "node:zlib",
+            "lineNumber": 531,
+            "columnNumber": 24
+          },
+          {
+            "nodeId": 212,
+            "estimatedBytes": 98392,
+            "functionName": "",
+            "scriptId": "182",
+            "url": "node:internal/webstreams/readablestream",
+            "lineNumber": 900,
+            "columnNumber": 10
+          },
+          {
+            "nodeId": 146,
+            "estimatedBytes": 98368,
+            "functionName": "allocUnsafe",
+            "scriptId": "24",
+            "url": "node:buffer",
+            "lineNumber": 455,
+            "columnNumber": 41
+          },
+          {
+            "nodeId": 101,
+            "estimatedBytes": 98360,
+            "functionName": "readableStreamDefaultControllerPull",
+            "scriptId": "182",
+            "url": "node:internal/webstreams/readablestream",
+            "lineNumber": 2951,
+            "columnNumber": 44
+          },
+          {
+            "nodeId": 113,
+            "estimatedBytes": 98360,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 91,
+            "estimatedBytes": 98344,
+            "functionName": "_addListener",
+            "scriptId": "22",
+            "url": "node:events",
+            "lineNumber": 544,
+            "columnNumber": 21
+          },
+          {
+            "nodeId": 34,
+            "estimatedBytes": 66216,
+            "functionName": "newWritableStreamFromStreamWritable",
+            "scriptId": "935",
+            "url": "node:internal/webstreams/adapters",
+            "lineNumber": 324,
+            "columnNumber": 44
+          },
+          {
+            "nodeId": 82,
+            "estimatedBytes": 65800,
+            "functionName": "_inflate",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 359,
+            "columnNumber": 15
+          },
+          {
+            "nodeId": 97,
+            "estimatedBytes": 65664,
+            "functionName": "then",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 33,
+            "estimatedBytes": 65632,
+            "functionName": "newReadableWritablePairFromDuplex",
+            "scriptId": "935",
+            "url": "node:internal/webstreams/adapters",
+            "lineNumber": 811,
+            "columnNumber": 42
+          },
+          {
+            "nodeId": 192,
+            "estimatedBytes": 65624,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 210,
+            "estimatedBytes": 65624,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 152,
+            "estimatedBytes": 65624,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 86,
+            "estimatedBytes": 65600,
+            "functionName": "extractBody",
+            "scriptId": "89",
+            "url": "node:internal/deps/undici/undici",
+            "lineNumber": 6912,
+            "columnNumber": 24
+          },
+          {
+            "nodeId": 74,
+            "estimatedBytes": 65568,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 7668995,
+        "requests": 33
+      },
+      "packStats": {
+        "sourceBytes": 22379357,
+        "fetchedBlocks": 33,
+        "persistentHits": 0,
+        "decodedHits": 31,
+        "decodedBytes": 8430360,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 1,
+      "phase": "loader-mount",
+      "workload": {
+        "operations": 1,
+        "returnedBytes": 0,
+        "checksum": 100003
+      },
+      "profiledWorkloadMs": 149.7847660000001,
+      "memory": {
+        "before": {
+          "heapUsed": 35097064,
+          "arrayBuffers": 14924821,
+          "external": 25906946,
+          "rss": 193982464
+        },
+        "afterOperation": {
+          "heapUsed": 78473720,
+          "arrayBuffers": 14924821,
+          "external": 25906954,
+          "rss": 205910016
+        },
+        "afterForcedGc": {
+          "heapUsed": 51681440,
+          "arrayBuffers": 14924821,
+          "external": 25906954,
+          "rss": 203444224
+        },
+        "retainedDelta": {
+          "heapUsed": 16584376,
+          "arrayBuffers": 0,
+          "external": 8,
+          "rss": 9461760
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 2,
+        "workloadDurationMs": 7.265301000326872,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 28.327982001006603,
+        "events": [
+          {
+            "startTime": 906.012653,
+            "durationMs": 3.372953001409769,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 46.07679800000005,
+            "stage": "workload"
+          },
+          {
+            "startTime": 942.127093,
+            "durationMs": 3.892347998917103,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 82.191238,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1009.881008,
+            "durationMs": 15.52360500022769,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 149.945153,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1025.870009,
+            "durationMs": 12.804377000778913,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 165.93415400000004,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 104337976,
+        "callTreeEstimatedBytes": 104280704,
+        "sampleRecords": 2919,
+        "callTreeNodes": 40,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 25,
+            "estimatedBytes": 38554776,
+            "functionName": "normalizeUrl",
+            "scriptId": "435",
+            "url": "dist/esm/assets/canonicalKey.js",
+            "lineNumber": 45,
+            "columnNumber": 21
+          },
+          {
+            "nodeId": 14,
+            "estimatedBytes": 18100632,
+            "functionName": "",
+            "scriptId": "438",
+            "url": "dist/esm/assets/assetPackMounts.js",
+            "lineNumber": 30,
+            "columnNumber": 29
+          },
+          {
+            "nodeId": 27,
+            "estimatedBytes": 15376416,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 29,
+            "estimatedBytes": 9968192,
+            "functionName": "join",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 35,
+            "estimatedBytes": 7301688,
+            "functionName": "set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 12,
+            "estimatedBytes": 6178072,
+            "functionName": "",
+            "scriptId": "438",
+            "url": "dist/esm/assets/assetPackMounts.js",
+            "lineNumber": 25,
+            "columnNumber": 27
+          },
+          {
+            "nodeId": 34,
+            "estimatedBytes": 4295240,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 28,
+            "estimatedBytes": 1213160,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 13,
+            "estimatedBytes": 800040,
+            "functionName": "map",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 30,
+            "estimatedBytes": 623304,
+            "functionName": "indexOf",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 26,
+            "estimatedBytes": 557344,
+            "functionName": "slice",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 33,
+            "estimatedBytes": 360576,
+            "functionName": "slice",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 19,
+            "estimatedBytes": 196992,
+            "functionName": "push",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 32,
+            "estimatedBytes": 163896,
+            "functionName": "toLowerCase",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 18,
+            "estimatedBytes": 131160,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 31,
+            "estimatedBytes": 98352,
+            "functionName": "isAbsoluteSource",
+            "scriptId": "435",
+            "url": "dist/esm/assets/canonicalKey.js",
+            "lineNumber": 4,
+            "columnNumber": 25
+          },
+          {
+            "nodeId": 17,
+            "estimatedBytes": 65568,
+            "functionName": "normalizeUrl",
+            "scriptId": "435",
+            "url": "dist/esm/assets/canonicalKey.js",
+            "lineNumber": 45,
+            "columnNumber": 21
+          },
+          {
+            "nodeId": 38,
+            "estimatedBytes": 32832,
+            "functionName": "Map",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 21,
+            "estimatedBytes": 32832,
+            "functionName": "indexOf",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 11,
+            "estimatedBytes": 32832,
+            "functionName": "",
+            "scriptId": "439",
+            "url": "dist/esm/assets/AssetResidency.js",
+            "lineNumber": 27,
+            "columnNumber": 1
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 0,
+        "requests": 0
+      },
+      "packStats": {
+        "sourceBytes": 14710362,
+        "fetchedBlocks": 0,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 0,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 1,
+      "phase": "warm-sparse-reads",
+      "workload": {
+        "operations": 1000,
+        "returnedBytes": 105230,
+        "checksum": 123000
+      },
+      "profiledWorkloadMs": 69.33953699999984,
+      "memory": {
+        "before": {
+          "heapUsed": 52665656,
+          "arrayBuffers": 25408677,
+          "external": 36432174,
+          "rss": 219676672
+        },
+        "afterOperation": {
+          "heapUsed": 66323504,
+          "arrayBuffers": 25513907,
+          "external": 36569412,
+          "rss": 219807744
+        },
+        "afterForcedGc": {
+          "heapUsed": 52794456,
+          "arrayBuffers": 25408677,
+          "external": 36432214,
+          "rss": 219807744
+        },
+        "retainedDelta": {
+          "heapUsed": 128800,
+          "arrayBuffers": 0,
+          "external": 40,
+          "rss": 131072
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 0,
+        "workloadDurationMs": 0,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 23.0048749987036,
+        "events": [
+          {
+            "startTime": 1311.009523,
+            "durationMs": 10.754714999347925,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 69.41522799999984,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1322.014047,
+            "durationMs": 12.250159999355674,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 80.41975199999979,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 12551568,
+        "callTreeEstimatedBytes": 12514560,
+        "sampleRecords": 382,
+        "callTreeNodes": 82,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 29,
+            "estimatedBytes": 1213160,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 26,
+            "estimatedBytes": 885168,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 21,
+            "estimatedBytes": 689504,
+            "functionName": "read",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 104,
+            "columnNumber": 11
+          },
+          {
+            "nodeId": 33,
+            "estimatedBytes": 688392,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 32,
+            "estimatedBytes": 558448,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 58,
+            "estimatedBytes": 557328,
+            "functionName": "packHex",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 19,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 12,
+            "estimatedBytes": 460200,
+            "functionName": "read",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 104,
+            "columnNumber": 11
+          },
+          {
+            "nodeId": 19,
+            "estimatedBytes": 458976,
+            "functionName": "packHex",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 19,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 23,
+            "estimatedBytes": 393584,
+            "functionName": "waitFor",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 8,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 59,
+            "estimatedBytes": 393360,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 9,
+            "estimatedBytes": 361184,
+            "functionName": "(V8 API)",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 31,
+            "estimatedBytes": 361008,
+            "functionName": "verifyPackHash",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 24,
+            "columnNumber": 23
+          },
+          {
+            "nodeId": 20,
+            "estimatedBytes": 360680,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 25,
+            "estimatedBytes": 295368,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 24,
+            "estimatedBytes": 262704,
+            "functionName": "_parts",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 208,
+            "columnNumber": 14
+          },
+          {
+            "nodeId": 40,
+            "estimatedBytes": 262336,
+            "functionName": "digestImpl",
+            "scriptId": "195",
+            "url": "node:internal/crypto/webcrypto",
+            "lineNumber": 153,
+            "columnNumber": 19
+          },
+          {
+            "nodeId": 46,
+            "estimatedBytes": 262248,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 11,
+            "estimatedBytes": 230000,
+            "functionName": "",
+            "scriptId": "188",
+            "url": "scripts/qualification/exopack-allocations.ts",
+            "lineNumber": 305,
+            "columnNumber": 41
+          },
+          {
+            "nodeId": 15,
+            "estimatedBytes": 229792,
+            "functionName": "_block",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 225,
+            "columnNumber": 13
+          },
+          {
+            "nodeId": 14,
+            "estimatedBytes": 197200,
+            "functionName": "_parts",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 208,
+            "columnNumber": 14
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 0,
+        "requests": 0
+      },
+      "packStats": {
+        "sourceBytes": 15685989,
+        "fetchedBlocks": 40,
+        "persistentHits": 0,
+        "decodedHits": 1060,
+        "decodedBytes": 10483856,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 1,
+      "phase": "large-stream",
+      "workload": {
+        "operations": 64,
+        "returnedBytes": 8388608,
+        "checksum": 7832
+      },
+      "profiledWorkloadMs": 126.73397,
+      "memory": {
+        "before": {
+          "heapUsed": 51677664,
+          "arrayBuffers": 14924821,
+          "external": 25906946,
+          "rss": 203550720
+        },
+        "afterOperation": {
+          "heapUsed": 56536712,
+          "arrayBuffers": 79763289,
+          "external": 90788906,
+          "rss": 254668800
+        },
+        "afterForcedGc": {
+          "heapUsed": 52655784,
+          "arrayBuffers": 23355181,
+          "external": 34378718,
+          "rss": 254799872
+        },
+        "retainedDelta": {
+          "heapUsed": 978120,
+          "arrayBuffers": 8430360,
+          "external": 8471772,
+          "rss": 51249152
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 0,
+        "workloadDurationMs": 0,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 24.14041800238192,
+        "events": [
+          {
+            "startTime": 1052.227491,
+            "durationMs": 12.678641000762582,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 126.80077900000015,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1065.27817,
+            "durationMs": 11.461777001619339,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 139.8514580000001,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 4573960,
+        "callTreeEstimatedBytes": 4501400,
+        "sampleRecords": 134,
+        "callTreeNodes": 283,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 283,
+            "estimatedBytes": 430792,
+            "functionName": "post",
+            "scriptId": "200",
+            "url": "node:inspector",
+            "lineNumber": 114,
+            "columnNumber": 6
+          },
+          {
+            "nodeId": 33,
+            "estimatedBytes": 131648,
+            "functionName": "readableStreamPipeTo",
+            "scriptId": "182",
+            "url": "node:internal/webstreams/readablestream",
+            "lineNumber": 1599,
+            "columnNumber": 29
+          },
+          {
+            "nodeId": 130,
+            "estimatedBytes": 131400,
+            "functionName": "_inflate",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 359,
+            "columnNumber": 15
+          },
+          {
+            "nodeId": 185,
+            "estimatedBytes": 131400,
+            "functionName": "withResolvers",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 82,
+            "estimatedBytes": 131288,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 124,
+            "estimatedBytes": 98376,
+            "functionName": "(V8 API)",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 134,
+            "estimatedBytes": 98368,
+            "functionName": "wrappedFn",
+            "scriptId": "7",
+            "url": "node:internal/errors",
+            "lineNumber": 537,
+            "columnNumber": 20
+          },
+          {
+            "nodeId": 267,
+            "estimatedBytes": 98352,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 91,
+            "estimatedBytes": 65696,
+            "functionName": "read",
+            "scriptId": "219",
+            "url": "dist/esm/assets/pack/HttpAssetPackSource.js",
+            "lineNumber": 119,
+            "columnNumber": 11
+          },
+          {
+            "nodeId": 76,
+            "estimatedBytes": 65624,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 100,
+            "estimatedBytes": 65616,
+            "functionName": "nextTick",
+            "scriptId": "32",
+            "url": "node:internal/process/task_queues",
+            "lineNumber": 125,
+            "columnNumber": 17
+          },
+          {
+            "nodeId": 278,
+            "estimatedBytes": 65592,
+            "functionName": "deprecate",
+            "scriptId": "13",
+            "url": "node:internal/util",
+            "lineNumber": 176,
+            "columnNumber": 18
+          },
+          {
+            "nodeId": 142,
+            "estimatedBytes": 65584,
+            "functionName": "allocUnsafe",
+            "scriptId": "24",
+            "url": "node:buffer",
+            "lineNumber": 455,
+            "columnNumber": 41
+          },
+          {
+            "nodeId": 118,
+            "estimatedBytes": 65576,
+            "functionName": "",
+            "scriptId": "182",
+            "url": "node:internal/webstreams/readablestream",
+            "lineNumber": 904,
+            "columnNumber": 10
+          },
+          {
+            "nodeId": 114,
+            "estimatedBytes": 65568,
+            "functionName": "wrappedFn",
+            "scriptId": "7",
+            "url": "node:internal/errors",
+            "lineNumber": 537,
+            "columnNumber": 20
+          },
+          {
+            "nodeId": 101,
+            "estimatedBytes": 65568,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 102,
+            "estimatedBytes": 65568,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 136,
+            "estimatedBytes": 65568,
+            "functionName": "wrappedFn",
+            "scriptId": "7",
+            "url": "node:internal/errors",
+            "lineNumber": 537,
+            "columnNumber": 20
+          },
+          {
+            "nodeId": 60,
+            "estimatedBytes": 65568,
+            "functionName": "",
+            "scriptId": "89",
+            "url": "node:internal/deps/undici/undici",
+            "lineNumber": 5170,
+            "columnNumber": 13
+          },
+          {
+            "nodeId": 123,
+            "estimatedBytes": 65560,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 7668995,
+        "requests": 33
+      },
+      "packStats": {
+        "sourceBytes": 22379357,
+        "fetchedBlocks": 33,
+        "persistentHits": 0,
+        "decodedHits": 31,
+        "decodedBytes": 8430360,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 1,
+      "phase": "metadata-open",
+      "workload": {
+        "operations": 1,
+        "returnedBytes": 0,
+        "checksum": 100003
+      },
+      "profiledWorkloadMs": 307.63059,
+      "memory": {
+        "before": {
+          "heapUsed": 26799336,
+          "arrayBuffers": 214459,
+          "external": 11159547,
+          "rss": 126922752
+        },
+        "afterOperation": {
+          "heapUsed": 59306248,
+          "arrayBuffers": 29635183,
+          "external": 40617348,
+          "rss": 211361792
+        },
+        "afterForcedGc": {
+          "heapUsed": 35109912,
+          "arrayBuffers": 14924821,
+          "external": 25906986,
+          "rss": 193826816
+        },
+        "retainedDelta": {
+          "heapUsed": 8310576,
+          "arrayBuffers": 14710362,
+          "external": 14747439,
+          "rss": 66904064
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 5,
+        "workloadDurationMs": 9.214053003117442,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 20.006944999098778,
+        "events": [
+          {
+            "startTime": 642.380497,
+            "durationMs": 0.4035950005054474,
+            "kind": 8,
+            "flags": 0,
+            "startOffsetMs": 51.74536899999998,
+            "stage": "workload"
+          },
+          {
+            "startTime": 650.759109,
+            "durationMs": 1.7655629999935627,
+            "kind": 4,
+            "flags": 40,
+            "startOffsetMs": 60.12398099999996,
+            "stage": "workload"
+          },
+          {
+            "startTime": 738.424737,
+            "durationMs": 1.2244349997490644,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 147.78960900000004,
+            "stage": "workload"
+          },
+          {
+            "startTime": 797.023054,
+            "durationMs": 2.376834001392126,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 206.387926,
+            "stage": "workload"
+          },
+          {
+            "startTime": 859.770839,
+            "durationMs": 3.4436260014772415,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 269.135711,
+            "stage": "workload"
+          },
+          {
+            "startTime": 898.365065,
+            "durationMs": 10.897284999489784,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 307.72993699999995,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 910.308202,
+            "durationMs": 9.109659999608994,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 319.67307400000004,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 130451920,
+        "callTreeEstimatedBytes": 130266848,
+        "sampleRecords": 3755,
+        "callTreeNodes": 108,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 91,
+            "estimatedBytes": 40762488,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 66,
+            "estimatedBytes": 24822248,
+            "functionName": "_validateAssets",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 206,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 82,
+            "estimatedBytes": 16146336,
+            "functionName": "Set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 94,
+            "estimatedBytes": 12130032,
+            "functionName": "decode",
+            "scriptId": "50",
+            "url": "node:internal/encoding",
+            "lineNumber": 481,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 95,
+            "estimatedBytes": 12064200,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 85,
+            "estimatedBytes": 10535200,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 86,
+            "estimatedBytes": 7340392,
+            "functionName": "set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 90,
+            "estimatedBytes": 852384,
+            "functionName": "_string",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 102,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 74,
+            "estimatedBytes": 655760,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 88,
+            "estimatedBytes": 655680,
+            "functionName": "packRange",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 48,
+            "columnNumber": 18
+          },
+          {
+            "nodeId": 76,
+            "estimatedBytes": 622960,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 70,
+            "estimatedBytes": 459144,
+            "functionName": "normalizeAssetPackKey",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 33,
+            "columnNumber": 30
+          },
+          {
+            "nodeId": 69,
+            "estimatedBytes": 295360,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 87,
+            "estimatedBytes": 262272,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 81,
+            "estimatedBytes": 262272,
+            "functionName": "_validateAssetSpans",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 184,
+            "columnNumber": 20
+          },
+          {
+            "nodeId": 89,
+            "estimatedBytes": 262248,
+            "functionName": "getBigUint64",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 52,
+            "estimatedBytes": 164832,
+            "functionName": "createSupportedAlgorithms",
+            "scriptId": "134",
+            "url": "node:internal/crypto/util",
+            "lineNumber": 604,
+            "columnNumber": 34
+          },
+          {
+            "nodeId": 83,
+            "estimatedBytes": 163936,
+            "functionName": "decode",
+            "scriptId": "50",
+            "url": "node:internal/encoding",
+            "lineNumber": 481,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 108,
+            "estimatedBytes": 159128,
+            "functionName": "post",
+            "scriptId": "200",
+            "url": "node:inspector",
+            "lineNumber": 114,
+            "columnNumber": 6
+          },
+          {
+            "nodeId": 30,
+            "estimatedBytes": 131256,
+            "functionName": "createContext",
+            "scriptId": "931",
+            "url": "node:vm",
+            "lineNumber": 225,
+            "columnNumber": 22
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 14710362,
+        "requests": 2
+      },
+      "packStats": {
+        "sourceBytes": 14710362,
+        "fetchedBlocks": 0,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 0,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 2,
+      "phase": "warm-sparse-reads",
+      "workload": {
+        "operations": 1000,
+        "returnedBytes": 105230,
+        "checksum": 123000
+      },
+      "profiledWorkloadMs": 69.2087590000001,
+      "memory": {
+        "before": {
+          "heapUsed": 52664848,
+          "arrayBuffers": 25408677,
+          "external": 36432174,
+          "rss": 217661440
+        },
+        "afterOperation": {
+          "heapUsed": 66309360,
+          "arrayBuffers": 25513907,
+          "external": 36569412,
+          "rss": 217792512
+        },
+        "afterForcedGc": {
+          "heapUsed": 52794160,
+          "arrayBuffers": 25408677,
+          "external": 36432214,
+          "rss": 217792512
+        },
+        "retainedDelta": {
+          "heapUsed": 129312,
+          "arrayBuffers": 0,
+          "external": 40,
+          "rss": 131072
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 0,
+        "workloadDurationMs": 0,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 23.914625000208616,
+        "events": [
+          {
+            "startTime": 1124.174363,
+            "durationMs": 11.880224000662565,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 69.31600700000013,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1136.30699,
+            "durationMs": 12.034400999546051,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 81.44863400000008,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 14538984,
+        "callTreeEstimatedBytes": 14539912,
+        "sampleRecords": 443,
+        "callTreeNodes": 81,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 8,
+            "estimatedBytes": 1508240,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 7,
+            "estimatedBytes": 1212984,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 4,
+            "estimatedBytes": 887400,
+            "functionName": "read",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 104,
+            "columnNumber": 11
+          },
+          {
+            "nodeId": 15,
+            "estimatedBytes": 854000,
+            "functionName": "read",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 104,
+            "columnNumber": 11
+          },
+          {
+            "nodeId": 6,
+            "estimatedBytes": 591504,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 23,
+            "estimatedBytes": 590200,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 43,
+            "estimatedBytes": 557256,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 18,
+            "estimatedBytes": 492800,
+            "functionName": "_parts",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 208,
+            "columnNumber": 14
+          },
+          {
+            "nodeId": 46,
+            "estimatedBytes": 427272,
+            "functionName": "_parts",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 208,
+            "columnNumber": 14
+          },
+          {
+            "nodeId": 5,
+            "estimatedBytes": 427016,
+            "functionName": "verifyPackHash",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 24,
+            "columnNumber": 23
+          },
+          {
+            "nodeId": 12,
+            "estimatedBytes": 426192,
+            "functionName": "packHex",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 19,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 57,
+            "estimatedBytes": 426144,
+            "functionName": "toString",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 53,
+            "estimatedBytes": 393600,
+            "functionName": "entry",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 49,
+            "columnNumber": 6
+          },
+          {
+            "nodeId": 54,
+            "estimatedBytes": 393408,
+            "functionName": "packHex",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 19,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 17,
+            "estimatedBytes": 360888,
+            "functionName": "waitFor",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 8,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 55,
+            "estimatedBytes": 327880,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 33,
+            "estimatedBytes": 295504,
+            "functionName": "_block",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 225,
+            "columnNumber": 13
+          },
+          {
+            "nodeId": 2,
+            "estimatedBytes": 295432,
+            "functionName": "(V8 API)",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 11,
+            "estimatedBytes": 229744,
+            "functionName": "entry",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 49,
+            "columnNumber": 6
+          },
+          {
+            "nodeId": 29,
+            "estimatedBytes": 229744,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 0,
+        "requests": 0
+      },
+      "packStats": {
+        "sourceBytes": 15685989,
+        "fetchedBlocks": 40,
+        "persistentHits": 0,
+        "decodedHits": 1060,
+        "decodedBytes": 10483856,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 2,
+      "phase": "large-stream",
+      "workload": {
+        "operations": 64,
+        "returnedBytes": 8388608,
+        "checksum": 7832
+      },
+      "profiledWorkloadMs": 138.09208799999988,
+      "memory": {
+        "before": {
+          "heapUsed": 51677952,
+          "arrayBuffers": 14924821,
+          "external": 25906946,
+          "rss": 203538432
+        },
+        "afterOperation": {
+          "heapUsed": 56532552,
+          "arrayBuffers": 79763289,
+          "external": 90788906,
+          "rss": 254656512
+        },
+        "afterForcedGc": {
+          "heapUsed": 52673360,
+          "arrayBuffers": 23355181,
+          "external": 34378718,
+          "rss": 254787584
+        },
+        "retainedDelta": {
+          "heapUsed": 995408,
+          "arrayBuffers": 8430360,
+          "external": 8471772,
+          "rss": 51249152
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 0,
+        "workloadDurationMs": 0,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 24.345641000196338,
+        "events": [
+          {
+            "startTime": 1275.141682,
+            "durationMs": 12.671169999986887,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 138.19257599999992,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1288.341351,
+            "durationMs": 11.67447100020945,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 151.392245,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 4698560,
+        "callTreeEstimatedBytes": 4627144,
+        "sampleRecords": 139,
+        "callTreeNodes": 238,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 238,
+            "estimatedBytes": 221528,
+            "functionName": "post",
+            "scriptId": "200",
+            "url": "node:inspector",
+            "lineNumber": 114,
+            "columnNumber": 6
+          },
+          {
+            "nodeId": 193,
+            "estimatedBytes": 196880,
+            "functionName": "pushAsyncContext",
+            "scriptId": "11",
+            "url": "node:internal/async_hooks",
+            "lineNumber": 547,
+            "columnNumber": 25
+          },
+          {
+            "nodeId": 39,
+            "estimatedBytes": 164400,
+            "functionName": "_inflate",
+            "scriptId": "213",
+            "url": "dist/esm/assets/pack/AssetPack.js",
+            "lineNumber": 359,
+            "columnNumber": 15
+          },
+          {
+            "nodeId": 47,
+            "estimatedBytes": 164112,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 111,
+            "estimatedBytes": 164112,
+            "functionName": "Uint8Array",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 107,
+            "estimatedBytes": 164048,
+            "functionName": "pushAsyncContext",
+            "scriptId": "11",
+            "url": "node:internal/async_hooks",
+            "lineNumber": 547,
+            "columnNumber": 25
+          },
+          {
+            "nodeId": 120,
+            "estimatedBytes": 163960,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 112,
+            "estimatedBytes": 131160,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 81,
+            "estimatedBytes": 98584,
+            "functionName": "withResolvers",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 41,
+            "estimatedBytes": 98392,
+            "functionName": "processCallback",
+            "scriptId": "166",
+            "url": "node:zlib",
+            "lineNumber": 531,
+            "columnNumber": 24
+          },
+          {
+            "nodeId": 65,
+            "estimatedBytes": 98368,
+            "functionName": "hashPackBytes",
+            "scriptId": "221",
+            "url": "dist/esm/assets/pack/packSecurity.js",
+            "lineNumber": 17,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 17,
+            "estimatedBytes": 66536,
+            "functionName": "compileForInternalLoader",
+            "scriptId": "6",
+            "url": "node:internal/bootstrap/realm",
+            "lineNumber": 382,
+            "columnNumber": 26
+          },
+          {
+            "nodeId": 105,
+            "estimatedBytes": 66336,
+            "functionName": "",
+            "scriptId": "89",
+            "url": "node:internal/deps/undici/undici",
+            "lineNumber": 5170,
+            "columnNumber": 13
+          },
+          {
+            "nodeId": 186,
+            "estimatedBytes": 65776,
+            "functionName": "readableStreamPipeTo",
+            "scriptId": "182",
+            "url": "node:internal/webstreams/readablestream",
+            "lineNumber": 1599,
+            "columnNumber": 29
+          },
+          {
+            "nodeId": 19,
+            "estimatedBytes": 65760,
+            "functionName": "newReadableWritablePairFromDuplex",
+            "scriptId": "935",
+            "url": "node:internal/webstreams/adapters",
+            "lineNumber": 811,
+            "columnNumber": 42
+          },
+          {
+            "nodeId": 180,
+            "estimatedBytes": 65664,
+            "functionName": "createWritableStreamState",
+            "scriptId": "184",
+            "url": "node:internal/webstreams/writablestream",
+            "lineNumber": 621,
+            "columnNumber": 34
+          },
+          {
+            "nodeId": 10,
+            "estimatedBytes": 65584,
+            "functionName": "",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 21,
+            "estimatedBytes": 65576,
+            "functionName": "eos",
+            "scriptId": "97",
+            "url": "node:internal/streams/end-of-stream",
+            "lineNumber": 110,
+            "columnNumber": 12
+          },
+          {
+            "nodeId": 219,
+            "estimatedBytes": 65576,
+            "functionName": "(V8 API)",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 108,
+            "estimatedBytes": 65568,
+            "functionName": "allocUnsafe",
+            "scriptId": "24",
+            "url": "node:buffer",
+            "lineNumber": 455,
+            "columnNumber": 41
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 7668995,
+        "requests": 33
+      },
+      "packStats": {
+        "sourceBytes": 22379357,
+        "fetchedBlocks": 33,
+        "persistentHits": 0,
+        "decodedHits": 31,
+        "decodedBytes": 8430360,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 2,
+      "phase": "metadata-open",
+      "workload": {
+        "operations": 1,
+        "returnedBytes": 0,
+        "checksum": 100003
+      },
+      "profiledWorkloadMs": 435.5963549999999,
+      "memory": {
+        "before": {
+          "heapUsed": 26799256,
+          "arrayBuffers": 214459,
+          "external": 11159547,
+          "rss": 126783488
+        },
+        "afterOperation": {
+          "heapUsed": 59826552,
+          "arrayBuffers": 29635183,
+          "external": 40617348,
+          "rss": 211357696
+        },
+        "afterForcedGc": {
+          "heapUsed": 35109832,
+          "arrayBuffers": 14924821,
+          "external": 25906986,
+          "rss": 193839104
+        },
+        "retainedDelta": {
+          "heapUsed": 8310576,
+          "arrayBuffers": 14710362,
+          "external": 14747439,
+          "rss": 67055616
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 5,
+        "workloadDurationMs": 16.750703001394868,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 28.39084400050342,
+        "events": [
+          {
+            "startTime": 651.013468,
+            "durationMs": 0.36327600106596947,
+            "kind": 8,
+            "flags": 0,
+            "startOffsetMs": 45.83120399999996,
+            "stage": "workload"
+          },
+          {
+            "startTime": 661.783587,
+            "durationMs": 3.9340840000659227,
+            "kind": 4,
+            "flags": 40,
+            "startOffsetMs": 56.60132299999998,
+            "stage": "workload"
+          },
+          {
+            "startTime": 762.346759,
+            "durationMs": 2.249475998803973,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 157.164495,
+            "stage": "workload"
+          },
+          {
+            "startTime": 875.479833,
+            "durationMs": 7.110146000981331,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 270.29756899999995,
+            "stage": "workload"
+          },
+          {
+            "startTime": 974.597389,
+            "durationMs": 3.0937210004776716,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 369.415125,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1040.881681,
+            "durationMs": 17.27233299985528,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 435.69941700000004,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1059.863975,
+            "durationMs": 11.118511000648141,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 454.68171099999995,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 130945176,
+        "callTreeEstimatedBytes": 130782328,
+        "sampleRecords": 3767,
+        "callTreeNodes": 120,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 103,
+            "estimatedBytes": 41747056,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 80,
+            "estimatedBytes": 25281128,
+            "functionName": "_validateAssets",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 206,
+            "columnNumber": 16
+          },
+          {
+            "nodeId": 99,
+            "estimatedBytes": 14899624,
+            "functionName": "Set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 94,
+            "estimatedBytes": 11322896,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 110,
+            "estimatedBytes": 11146272,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 104,
+            "estimatedBytes": 11048352,
+            "functionName": "decode",
+            "scriptId": "50",
+            "url": "node:internal/encoding",
+            "lineNumber": 481,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 101,
+            "estimatedBytes": 7340392,
+            "functionName": "set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 102,
+            "estimatedBytes": 1278592,
+            "functionName": "_string",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 102,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 89,
+            "estimatedBytes": 819720,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 85,
+            "estimatedBytes": 819720,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 87,
+            "estimatedBytes": 557536,
+            "functionName": "normalizeAssetPackKey",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 33,
+            "columnNumber": 30
+          },
+          {
+            "nodeId": 98,
+            "estimatedBytes": 491776,
+            "functionName": "packRange",
+            "scriptId": "215",
+            "url": "dist/esm/assets/pack/packFormat.js",
+            "lineNumber": 48,
+            "columnNumber": 18
+          },
+          {
+            "nodeId": 106,
+            "estimatedBytes": 459040,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 97,
+            "estimatedBytes": 458952,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 86,
+            "estimatedBytes": 295360,
+            "functionName": "subarray",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 95,
+            "estimatedBytes": 295072,
+            "functionName": "_validateAssetSpans",
+            "scriptId": "214",
+            "url": "dist/esm/assets/pack/AssetPackIndex.js",
+            "lineNumber": 184,
+            "columnNumber": 20
+          },
+          {
+            "nodeId": 42,
+            "estimatedBytes": 237944,
+            "functionName": "createContext",
+            "scriptId": "931",
+            "url": "node:vm",
+            "lineNumber": 225,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 90,
+            "estimatedBytes": 196736,
+            "functionName": "decode",
+            "scriptId": "50",
+            "url": "node:internal/encoding",
+            "lineNumber": 481,
+            "columnNumber": 8
+          },
+          {
+            "nodeId": 109,
+            "estimatedBytes": 196680,
+            "functionName": "getBigUint64",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 120,
+            "estimatedBytes": 178136,
+            "functionName": "post",
+            "scriptId": "200",
+            "url": "node:inspector",
+            "lineNumber": 114,
+            "columnNumber": 6
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 14710362,
+        "requests": 2
+      },
+      "packStats": {
+        "sourceBytes": 14710362,
+        "fetchedBlocks": 0,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 0,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    },
+    {
+      "repeat": 2,
+      "phase": "loader-mount",
+      "workload": {
+        "operations": 1,
+        "returnedBytes": 0,
+        "checksum": 100003
+      },
+      "profiledWorkloadMs": 160.17001600000015,
+      "memory": {
+        "before": {
+          "heapUsed": 35096064,
+          "arrayBuffers": 14924821,
+          "external": 25906946,
+          "rss": 193228800
+        },
+        "afterOperation": {
+          "heapUsed": 78416232,
+          "arrayBuffers": 14924821,
+          "external": 25906954,
+          "rss": 205942784
+        },
+        "afterForcedGc": {
+          "heapUsed": 51680704,
+          "arrayBuffers": 14924821,
+          "external": 25906954,
+          "rss": 203673600
+        },
+        "retainedDelta": {
+          "heapUsed": 16584640,
+          "arrayBuffers": 0,
+          "external": 8,
+          "rss": 10444800
+        }
+      },
+      "forcedRetentionCollections": 2,
+      "garbageCollection": {
+        "workloadEvents": 2,
+        "workloadDurationMs": 11.746588001027703,
+        "forcedRetentionEvents": 2,
+        "forcedRetentionDurationMs": 27.46678699925542,
+        "events": [
+          {
+            "startTime": 1022.160487,
+            "durationMs": 4.868708001449704,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 44.778133000000025,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1061.008718,
+            "durationMs": 6.877879999577999,
+            "kind": 1,
+            "flags": 0,
+            "startOffsetMs": 83.62636400000008,
+            "stage": "workload"
+          },
+          {
+            "startTime": 1137.671646,
+            "durationMs": 15.201235000044107,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 160.28929200000005,
+            "stage": "forced-retention"
+          },
+          {
+            "startTime": 1153.338308,
+            "durationMs": 12.265551999211311,
+            "kind": 4,
+            "flags": 4,
+            "startOffsetMs": 175.95595400000013,
+            "stage": "forced-retention"
+          }
+        ]
+      },
+      "sampling": {
+        "estimatedAllocatedHeapBytes": 103596056,
+        "callTreeEstimatedBytes": 103538656,
+        "sampleRecords": 2895,
+        "callTreeNodes": 49,
+        "topSelfAllocationSites": [
+          {
+            "nodeId": 37,
+            "estimatedBytes": 37013496,
+            "functionName": "normalizeUrl",
+            "scriptId": "435",
+            "url": "dist/esm/assets/canonicalKey.js",
+            "lineNumber": 45,
+            "columnNumber": 21
+          },
+          {
+            "nodeId": 23,
+            "estimatedBytes": 18756880,
+            "functionName": "",
+            "scriptId": "438",
+            "url": "dist/esm/assets/assetPackMounts.js",
+            "lineNumber": 30,
+            "columnNumber": 29
+          },
+          {
+            "nodeId": 43,
+            "estimatedBytes": 15605544,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 38,
+            "estimatedBytes": 9183848,
+            "functionName": "join",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 47,
+            "estimatedBytes": 7376632,
+            "functionName": "set",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 21,
+            "estimatedBytes": 6473128,
+            "functionName": "",
+            "scriptId": "438",
+            "url": "dist/esm/assets/assetPackMounts.js",
+            "lineNumber": 25,
+            "columnNumber": 27
+          },
+          {
+            "nodeId": 46,
+            "estimatedBytes": 4623120,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 39,
+            "estimatedBytes": 917952,
+            "functionName": "slice",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 22,
+            "estimatedBytes": 800040,
+            "functionName": "map",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 40,
+            "estimatedBytes": 786920,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 45,
+            "estimatedBytes": 557640,
+            "functionName": "indexOf",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 44,
+            "estimatedBytes": 295032,
+            "functionName": "toLowerCase",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 42,
+            "estimatedBytes": 295032,
+            "functionName": "slice",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 29,
+            "estimatedBytes": 196720,
+            "functionName": "next",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 41,
+            "estimatedBytes": 65808,
+            "functionName": "isAbsoluteSource",
+            "scriptId": "435",
+            "url": "dist/esm/assets/canonicalKey.js",
+            "lineNumber": 4,
+            "columnNumber": 25
+          },
+          {
+            "nodeId": 31,
+            "estimatedBytes": 65584,
+            "functionName": "join",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 30,
+            "estimatedBytes": 65568,
+            "functionName": "split",
+            "scriptId": "0",
+            "url": "",
+            "lineNumber": -1,
+            "columnNumber": -1
+          },
+          {
+            "nodeId": 49,
+            "estimatedBytes": 33120,
+            "functionName": "memoryUsage",
+            "scriptId": "30",
+            "url": "node:internal/process/per_thread",
+            "lineNumber": 215,
+            "columnNumber": 22
+          },
+          {
+            "nodeId": 8,
+            "estimatedBytes": 32896,
+            "functionName": "",
+            "scriptId": "432",
+            "url": "dist/esm/assets/Loader.js",
+            "lineNumber": 84,
+            "columnNumber": 1
+          },
+          {
+            "nodeId": 20,
+            "estimatedBytes": 32832,
+            "functionName": "validateEventListenerOptions",
+            "scriptId": "60",
+            "url": "node:internal/event_target",
+            "lineNumber": 1105,
+            "columnNumber": 37
+          }
+        ]
+      },
+      "io": {
+        "acquiredBytes": 0,
+        "requests": 0
+      },
+      "packStats": {
+        "sourceBytes": 14710362,
+        "fetchedBlocks": 0,
+        "persistentHits": 0,
+        "decodedHits": 0,
+        "decodedBytes": 0,
+        "activeReads": 0,
+        "pendingBlocks": 0
+      }
+    }
+  ],
+  "detailReport": {
+    "file": "allocations-detail.json.gz",
+    "encoding": "gzip",
+    "compressionLevel": 9,
+    "gzipMtime": 0,
+    "sha256": "3f673516373a8cd4811c6af70d3526de9e50e8fffd2ce5a0c6e4fd1f3812a933",
+    "compressedBytes": 159924,
+    "uncompressedSha256": "88a792914398f09121732a3a995edc7a415352460ca3df2d823659afec446248",
+    "uncompressedBytes": 3639731,
+    "schema": 1
+  }
+}

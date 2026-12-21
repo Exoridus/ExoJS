@@ -24,7 +24,7 @@ A position needs a coordinate space. Most placement and camera bugs come from pa
 
 ## A camera describes the shot; a view presents it
 
-[`Camera2D`](/ExoJS/en/api/camera2-d/) owns center, size, rotation, zoom and the orthographic projection. It has no canvas or output target. A [`View`](/ExoJS/en/api/view/) combines a camera with a render root, a normalized viewport and an optional RenderTexture destination. Two Views can borrow the same camera while presenting it in different regions or targets.
+[`Camera2D`](/ExoJS/api/camera2-d/) owns center, size, rotation, zoom and the orthographic projection. It has no canvas or output target. A [`View`](/ExoJS/api/view/) combines a camera with a render root, a normalized viewport and an optional RenderTexture destination. Two Views can borrow the same camera while presenting it in different regions or targets.
 
 With center `(400, 300)` and size `(800, 600)`, an unrotated, unzoomed full-canvas view shows world coordinates from `(0, 0)` to `(800, 600)`. Move its center to scroll; change its zoom to show more or less world. `setZoom(2)` shows half the world extent at twice the apparent scale.
 
@@ -46,7 +46,7 @@ A camera can follow a plain object with world-space `x`/`y`, or a `SceneNode`. F
 
 `getGlobalTransform()` can stop at a retained render-group boundary and is not a universal synonym for world coordinates. `getWorldTransform()` composes the full chain. Its translation transforms the local origin; to obtain the node's position pivot, transform `node.origin` with that matrix. Public `contains`, `intersectsWith`, and `collidesWith` queries use world geometry, while render-group bounds/caches keep their own space.
 
-For a camera that combines smooth tracking, framing, bounds and shot transitions, Next provides [`CameraRig`](/ExoJS/en/api/camera-rig/) and [`CameraController`](/ExoJS/en/api/camera-controller/). A rig describes the target and behaviors; a controller evaluates that recipe and writes a Camera2D, accepted directly or through a View. Register the controller in `scene.systems` so it advances with the scene. The [camera-follow recipe](/ExoJS/en/guide/recipes/camera-follow-and-parallax/) supplies the working setup and connects its camera position to parallax.
+For a camera that combines smooth tracking, framing, bounds and shot transitions, Next provides [`CameraRig`](/ExoJS/api/camera-rig/) and [`CameraController`](/ExoJS/api/camera-controller/). A rig describes the target and behaviors; a controller evaluates that recipe and writes a Camera2D, accepted directly or through a View. Register the controller in `scene.systems` so it advances with the scene. The [camera-follow recipe](/ExoJS/guide/recipes/camera-follow-and-parallax/) supplies the working setup and connects its camera position to parallax.
 
 Only one active controller can own a camera, including across Views sharing it. While it does, the camera's legacy follow, bounds and shake advancement is suspended; configure those behaviors on the rig or controller. Independent cameras can have separate controllers. Target nodes still use their transformed local origin, so the same anchor and world-space rules apply.
 
@@ -96,7 +96,7 @@ Orbital Survey uses the Camera2D/View options API to switch between two and four
 
 For a global HUD, use `scene.ui` or render explicitly with `context.screenView`. For player-local HUDs, define each player's UI region deliberately instead of letting the last world viewport leak into the overlay.
 
-A minimap or picture-in-picture view follows the same model: choose a second camera and a smaller viewport, or render into an owned texture for later composition. A render texture adds a lifetime, resize policy, and sampling boundary; see [Render targets](/ExoJS/en/guide/rendering/render-targets/).
+A minimap or picture-in-picture view follows the same model: choose a second camera and a smaller viewport, or render into an owned texture for later composition. A render texture adds a lifetime, resize policy, and sampling boundary; see [Render targets](/ExoJS/guide/rendering/render-targets/).
 
 <ExamplePreview chapter="application-scenes" slug="picture-in-picture" />
 

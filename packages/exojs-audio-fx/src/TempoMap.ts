@@ -10,6 +10,8 @@ export interface TempoChange {
 
 /** Converts a piecewise-constant authored beat timeline, extending the end tempos in either direction. */
 export class TempoMap {
+  /** Immutable authored changes in quarter-note beats. */
+  public readonly changes: readonly TempoChange[];
   private readonly _segments: Array<{ beat: number; time: number; period: number }> = [];
 
   public constructor(changes: readonly TempoChange[]) {
@@ -34,6 +36,15 @@ export class TempoMap {
 
       this._segments.push({ beat, time, period });
     }
+
+    this.changes = Object.freeze(changes.map(change => Object.freeze({ ...change })));
+  }
+
+  /** Quarter notes per minute at an authored position. */
+  public tempoAt(beat: number): number {
+    const segment = this._segments[Math.max(0, lastAtOrBefore(this._segments, 'beat', finite(beat, 'Beat')))]!;
+
+    return 60 / segment.period;
   }
 
   /** Converts authored beats to seconds from chart zero. */

@@ -1,8 +1,8 @@
 import { Application, Color, FixedResolutionCanvasSizing, Prefab, Scene, Sprite, Text, Texture } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 
-const source = assets.spaceShipBlue.source;
+const source = assets.textures.spaceShipBlue.source;
 
 // A saved document with a typed texture reference.
 const savedDocument = {

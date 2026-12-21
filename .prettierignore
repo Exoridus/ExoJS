@@ -5,15 +5,17 @@ coverage
 # Asset data stays compact via pnpm assets:compact; licenses retain their original layout.
 examples/assets/**
 
+# Byte-exact upstream Khronos payloads; importer tests pin their source hashes.
+packages/exojs-spatial/test/gltf/fixtures/**/*.gltf
+
 # Generated Monaco type shims; their exact shape is pinned by a drift test.
 examples/shared/runtime.d.ts
 
-# Generated demo catalog sources and manifest; scripts/generate.ts owns their
+# Generated asset library sources and manifest; scripts/generate.ts owns their
 # exact shape and a drift test pins it.
-packages/exojs-demo-assets/src/catalog.generated.ts
-packages/exojs-demo-assets/src/standard.generated.ts
-packages/exojs-demo-assets/manifest.json
-packages/exojs-demo-assets/THIRD_PARTY_NOTICES.md
+packages/exojs-assets/src/generated/
+packages/exojs-assets/manifest.json
+packages/exojs-assets/THIRD_PARTY_NOTICES.md
 
 # Astro's generated cache, and the vendored bundles plus copied example catalog
 # the site serves - none of it authored here.

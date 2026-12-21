@@ -1,6 +1,6 @@
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, type Music, type RenderingContext, Scene, Text } from '@codexo/exojs';
 import { AudioAnalyser } from '@codexo/exojs/audio-fx';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 // Eight perceptual frequency bands spanning the audible range, from the lowest
@@ -36,7 +36,7 @@ class FrequencyBandsScene extends Scene {
   override async load(): Promise<void> {
     const app = this.app;
     // Music has no seamless adapter - await it explicitly.
-    const track = await this.loader.load(assets.musicGlitchMachine);
+    const track = await this.loader.load(assets.music.glitchMachine);
     this.music = track;
 
     this.analyser = new AudioAnalyser({ fftSize: 2048, smoothingTimeConstant: 0.75 });

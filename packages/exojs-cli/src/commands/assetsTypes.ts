@@ -10,6 +10,7 @@ import {
   generateAssetModule,
   listAssetFiles,
   nodeAssetFileSystem,
+  spatialAssetImports,
   syncAssetDeclarations,
 } from '@codexo/exojs-build';
 
@@ -69,6 +70,18 @@ const OPTIONS: OptionSpec = new Map([
 const BUILT_IN_FORMATS: ReadonlyArray<readonly [module: string, exports: readonly string[]]> = [
   ['@codexo/exojs/formats', ['soundSpritesImport', 'spritesheetImport']],
   ['@codexo/exojs/skeleton/formats', ['skeletonImport']],
+  [
+    '@codexo/exojs/audio-fx/formats',
+    [
+      'midiFileImport',
+      'audioInstrumentImport',
+      'audioInstrumentBankImport',
+      'sfzInstrumentImport',
+      'musicalSequenceImport',
+      'audioTimelineImport',
+      'beatMapImport',
+    ],
+  ],
   ['@codexo/exojs/vfx/formats', ['visualEffectImport']],
   ['@codexo/exojs-tiled/formats', ['tileMapImport', 'tileMapXmlImport']],
   ['@codexo/exojs-aseprite/formats', ['asepriteSheetImport', 'asepriteBinaryImport']],
@@ -121,6 +134,15 @@ export const loadAssetFormats = async (projectRoot: string, formatsModule?: stri
         formats.push(format);
       }
     }
+  }
+
+  try {
+    // Resolution only: spatial runtime modules need a browser, while these
+    // structural definitions import no renderer or application in Node.
+    require.resolve('@codexo/exojs/spatial');
+    formats.push(...spatialAssetImports);
+  } catch {
+    // Optional native spatial runtime is not installed in this project.
   }
 
   return formats;

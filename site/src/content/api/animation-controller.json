@@ -1130,7 +1130,7 @@
       "members": [
         {
           "name": "[componentHost]",
-          "signature": "[componentHost]: SceneNode",
+          "signature": "[componentHost]: ComponentNode",
           "signatureTokens": [
             {
               "text": "[componentHost]",
@@ -1141,7 +1141,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "SceneNode",
+              "text": "ComponentNode",
               "kind": "type"
             }
           ],

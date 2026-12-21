@@ -75,6 +75,17 @@ export class Mesh3D extends Node3D {
     }
   }
 
+  /** Material consumed by native preparation; specialized meshes may supply a borrowed-resource variant. */
+  public get renderMaterial(): Material3D {
+    return this._material;
+  }
+
+  /** Override when vertex deformation changes the authored geometry envelope. */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Keep virtual dispatch for specialized bounds without allocating a field on every mesh.
+  public get hasDeformedBounds(): boolean {
+    return false;
+  }
+
   /** Matrix used by the renderer. Spatial sprite sizing overrides it without modifying graph transforms. */
   public getRenderMatrix(out: Matrix4): Matrix4 {
     return out.copy(this.getWorldMatrix());
@@ -105,15 +116,21 @@ export class Mesh3D extends Node3D {
       throw new Error('Mesh3D requires live resources.');
     }
 
-    this._geometry.onChanged.add(this._resourceChanged);
-    this._geometry.onDestroy.add(this._resourceChanged);
+    if (!this._geometry._isImmutable) {
+      this._geometry.onChanged.add(this._resourceChanged);
+      this._geometry.onDestroy.add(this._resourceChanged);
+    }
+
     this._material.onChanged.add(this._resourceChanged);
     this._material.onDestroy.add(this._resourceChanged);
   }
 
   private _unobserve(): void {
-    this._geometry.onChanged.remove(this._resourceChanged);
-    this._geometry.onDestroy.remove(this._resourceChanged);
+    if (!this._geometry._isImmutable) {
+      this._geometry.onChanged.remove(this._resourceChanged);
+      this._geometry.onDestroy.remove(this._resourceChanged);
+    }
+
     this._material.onChanged.remove(this._resourceChanged);
     this._material.onDestroy.remove(this._resourceChanged);
   }

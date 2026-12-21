@@ -5,7 +5,16 @@ export { type BrowserTarget, type BrowserTargetReport, evaluateBrowserTargets } 
 export { runCli, USAGE } from './cli.js';
 export { CliError, type CliErrorOptions } from './CliError.js';
 export { readCliVersion } from './cliVersion.js';
+export { ASSETS_CONTENT_USAGE, runAssetsContent } from './commands/assetsContent.js';
 export { ASSETS_USAGE, runAssetsPack } from './commands/assetsPack.js';
+export {
+  ASSETS_INIT_USAGE,
+  ASSETS_PROJECT_TYPES_USAGE,
+  ASSETS_PROJECT_USAGE,
+  runAssetsInit,
+  runProjectAssets,
+} from './commands/assetsProject.js';
+export { ASSETS_KEYGEN_USAGE, runAssetsKeygen } from './commands/assetsSecurity.js';
 export {
   ASSETS_TYPES_USAGE,
   type AssetsTypesRunOptions,

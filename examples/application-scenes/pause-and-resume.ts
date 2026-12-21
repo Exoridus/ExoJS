@@ -9,7 +9,7 @@ import {
   Sprite,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 class PauseResumeScene extends Scene {
   private sprite!: Sprite;
@@ -19,7 +19,7 @@ class PauseResumeScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.sprite = new Sprite(assets.ship.source);
+    this.sprite = new Sprite(assets.textures.ship.source);
     this.sprite.setAnchor(0.5);
     this.sprite.setPosition(width / 2, height / 2);
 

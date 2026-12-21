@@ -1,5 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, Scene, ShaderFilter, Sprite, Text } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 
 const glsl = `#version 300 es
 precision mediump float; uniform float uProgress; in vec2 vUv; out vec4 fragColor;
@@ -30,7 +30,7 @@ class LoadingProgressWithShaderScene extends Scene {
     this.progress = { v: 0 };
     this.label = new Text('0%', { fillColor: Color.white, fontSize: 42, align: 'center' });
     this.label.setAnchor(0.5, 0.5).setPosition(width / 2, height / 2);
-    this.ring = new Sprite(assets.uvGrid256.source)
+    this.ring = new Sprite(assets.textures.uvGrid256.source)
       .setAnchor(0.5)
       .setScale(2.4)
       .setPosition(width / 2, height / 2);

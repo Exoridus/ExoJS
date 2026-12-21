@@ -6,10 +6,10 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 21,
+  "memberCount": 22,
   "counts": {
     "constructors": 0,
-    "methods": 14,
+    "methods": 15,
     "properties": 3,
     "events": 4
   },
@@ -653,6 +653,102 @@
             }
           ],
           "returnType": "LoadingQueue<InferLoadedMap<M>>",
+          "description": "Loads into this scope and returns an awaitable queue with progress and cancellation. Accepts a path whose suffix names its type, a handle (new Texture(path), a catalog leaf), an asset descriptor ({ type: Video, source: 'intro.mp4' }, { type: paletteType, source: 'sunset.json' }), or an array, tuple or named object of those. A group resolves to the same shape with every entry replaced by its loaded value, and handles heal in place as well. Named groups reserve type for descriptors. An Assets catalog resolves to a new map of its finished values. The claims belong to this scope, also when a fetch or decode fails and rejects the queue. Cancelling the queue withdraws only this load's pending stakes. Invalid input throws before any claim is made. With priority: LoadPriority.Background the fetches use the background queue and a later foreground request promotes them; types without a placeholder, such as streamed media, cannot load at background priority."
+        },
+        {
+          "name": "load",
+          "signature": "load(path: Path, options?: LoadOptions): LoadingQueue<ProjectAssetMap[Path]>",
+          "signatureTokens": [
+            {
+              "text": "load",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Path",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LoadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LoadingQueue",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ProjectAssetMap",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Path",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "Path",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "LoadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "LoadingQueue<ProjectAssetMap[Path]>",
           "description": "Loads into this scope and returns an awaitable queue with progress and cancellation. Accepts a path whose suffix names its type, a handle (new Texture(path), a catalog leaf), an asset descriptor ({ type: Video, source: 'intro.mp4' }, { type: paletteType, source: 'sunset.json' }), or an array, tuple or named object of those. A group resolves to the same shape with every entry replaced by its loaded value, and handles heal in place as well. Named groups reserve type for descriptors. An Assets catalog resolves to a new map of its finished values. The claims belong to this scope, also when a fetch or decode fails and rejects the queue. Cancelling the queue withdraws only this load's pending stakes. Invalid input throws before any claim is made. With priority: LoadPriority.Background the fetches use the background queue and a later foreground request promotes them; types without a placeholder, such as streamed media, cannot load at background priority."
         },
         {

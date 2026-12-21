@@ -6,4 +6,5 @@
 import { siteBuild } from '../lib/site-build-info';
 ---
 
+<meta name="exojs-site-base" content={siteBuild.basePath} />
 {siteBuild.channel === 'next' && <meta name="robots" content="noindex, nofollow" />}

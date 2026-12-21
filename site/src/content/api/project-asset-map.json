@@ -1,0 +1,41 @@
+{
+  "title": "ProjectAssetMap",
+  "description": "Project-generated logical paths and their resource types. Augment this interface in `@codexo/exojs`; it has no runtime representation.",
+  "symbol": "ProjectAssetMap",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Project-generated logical paths and their resource types. Augment this interface in `@codexo/exojs`; it has no runtime representation."
+      ],
+      "importLine": "import { ProjectAssetMap } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/assetLoadGroup.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/assetLoadGroup.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/assetLoadGroup.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/assetLoadGroup.ts"
+}

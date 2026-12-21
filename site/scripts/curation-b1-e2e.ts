@@ -95,7 +95,7 @@ const openExample = async (page: Page, slug: string, width: number, height: numb
 
     await route.fulfill({ response, body });
   });
-  await page.goto(`${values.host}/en/playground/?version=current&example=${slug}`);
+  await page.goto(`${values.host}/playground/?version=current&example=${slug}`);
   await page.waitForSelector('iframe[src*="preview.html"]', { timeout: 30_000 });
   await page.frameLocator('iframe[src*="preview.html"]').locator('.exo-demo-bar').waitFor({ timeout: 30_000 });
   const frame = page.frames().find(candidate => candidate.url().includes('preview.html'))!;

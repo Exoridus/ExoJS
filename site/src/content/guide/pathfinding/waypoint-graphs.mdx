@@ -10,7 +10,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 A grid answers "which cells may I stand on". That is the whole question in a top-down world and almost none of it in a sidescroller, where getting from one platform to the next is a *jump* with an impulse, a *fall* off a ledge, or a ladder — none of which is a property of a cell.
 
-[`WaypointGraph`](/ExoJS/en/api/waypoint-graph/) models that directly: nodes you place, edges you type, and a path that tells you which kind of move each step was.
+[`WaypointGraph`](/ExoJS/api/waypoint-graph/) models that directly: nodes you place, edges you type, and a path that tells you which kind of move each step was.
 
 ## Nodes and typed edges
 
@@ -36,7 +36,7 @@ Start the walk to the gap. When the actor reaches it, call `beginNextEdge()` aga
 
 `WaypointGraph<Move>` carries the payload type through to `result.edges[i].data`, so the controller reads a typed value rather than casting one.
 
-On Next, [`Spline2D`](/ExoJS/en/api/spline2-d/) describes a geometric path for a camera rail or an authored movement segment. It samples a curve; it does not search for a route, avoid obstacles or decide whether a jump is possible. Select the route with the navigation graph first. If you smooth part of that route with a spline, check that the resulting curve still fits the traversable space. The [camera recipe](/ExoJS/en/guide/recipes/camera-follow-and-parallax/) shows a curved landmark reveal where the path is authored deliberately.
+On Next, [`Spline2D`](/ExoJS/api/spline2-d/) describes a geometric path for a camera rail or an authored movement segment. It samples a curve; it does not search for a route, avoid obstacles or decide whether a jump is possible. Select the route with the navigation graph first. If you smooth part of that route with a spline, check that the resulting curve still fits the traversable space. The [camera recipe](/ExoJS/guide/recipes/camera-follow-and-parallax/) shows a curved landmark reveal where the path is authored deliberately.
 
 <Callout type="info" title="Authoring the graph">
 Nothing says the graph has to be written in code. A Tiled object layer of points and polylines with a `kind` property maps onto `addNode`/`addEdge` in a few lines, which keeps the level designer in the level editor.
@@ -65,7 +65,7 @@ An edge cheaper than the straight line between its ends — a zipline, a telepor
 
 ## Your own space
 
-Both built-in spaces implement one interface, [`NavigationSpace`](/ExoJS/en/api/navigation-space/), and so can your own — a room graph, a hex grid, a navmesh. Everything in the package works against it unchanged.
+Both built-in spaces implement one interface, [`NavigationSpace`](/ExoJS/api/navigation-space/), and so can your own — a room graph, a hex grid, a navmesh. Everything in the package works against it unchanged.
 
 <SourceSnippet
   source="examples/guides/pathfinding/custom-space.ts"

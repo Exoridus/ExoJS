@@ -9,7 +9,23 @@ import { BENCHMARK_HELP, parseBenchmarkOptions } from './unified/options';
 import { buildAcquisitionPlan, completePlan } from './unified/plan';
 
 const main = async (): Promise<void> => {
-  const options = parseBenchmarkOptions(process.argv.slice(2));
+  const args = process.argv.slice(2).filter(arg => arg !== '--');
+
+  if (args.some((arg, index) => arg === '--domain=physics3d' || (arg === '--domain' && args[index + 1] === 'physics3d'))) {
+    const { runPhysics3D } = await import('./physics3d/acquire');
+    await runPhysics3D(args);
+
+    return;
+  }
+
+  if (args.some((arg, index) => arg === '--domain=spatial' || (arg === '--domain' && args[index + 1] === 'spatial'))) {
+    const { runSpatial } = await import('./spatial/acquire');
+    await runSpatial(args);
+
+    return;
+  }
+
+  const options = parseBenchmarkOptions(args);
 
   if (options.help) {
     console.log(BENCHMARK_HELP);
@@ -47,7 +63,14 @@ const main = async (): Promise<void> => {
     const kind = (JSON.parse(readFileSync(path, 'utf8')) as { kind?: string }).kind;
     const out = resolve(options.out ?? dirname(path));
 
-    if (kind === 'exojs-historical-release') {
+    if (kind === 'exojs-competitive-spatial') {
+      if (options.baseline !== undefined) {
+        throw new Error('Spatial reports group frozen engine versions within each acquired campaign.');
+      }
+
+      const { writeSpatialReport } = await import('./spatial/evidence');
+      writeSpatialReport(path, out);
+    } else if (kind === 'exojs-historical-release') {
       if (options.baseline !== undefined) {
         throw new Error('Historical release imports retain their original comparison protocol; no current-policy baseline is inferred.');
       }
@@ -82,6 +105,27 @@ const main = async (): Promise<void> => {
 
   if (options.qualify !== undefined) {
     const kind = (JSON.parse(readFileSync(resolve(options.qualify), 'utf8')) as { kind?: string }).kind;
+
+    if (kind === 'exojs-competitive-spatial') {
+      const { inspectSpatial } = await import('./spatial/evidence');
+      const { status, rows } = inspectSpatial(resolve(options.qualify));
+      console.log(
+        JSON.stringify(
+          {
+            status,
+            cells: rows.length,
+            failures: rows
+              .filter(row => row.status === 'failed')
+              .map(row => ({ key: row.key, repeat: row.repetition, reason: 'reason' in row ? row.reason : null })),
+          },
+          null,
+          2,
+        ),
+      );
+      process.exitCode = status === 'admitted' ? 0 : 1;
+
+      return;
+    }
 
     if (kind === 'exojs-historical-release') {
       const { readHistoricalRelease } = await import('./historical/release');

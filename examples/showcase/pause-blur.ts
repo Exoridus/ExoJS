@@ -12,7 +12,7 @@ import {
   Sprite,
   type Tween,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
 const PAUSE_BLUR_STRENGTH = 3;
@@ -32,7 +32,7 @@ class GameScene extends Scene {
     const app = this.app;
     const { width, height } = app;
 
-    this.sprite = new Sprite(assets.ship.source)
+    this.sprite = new Sprite(assets.textures.ship.source)
       .setAnchor(0.5)
       .setScale(2)
       .setPosition(width * 0.72, height / 2);

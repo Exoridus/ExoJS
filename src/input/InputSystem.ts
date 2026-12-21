@@ -50,6 +50,9 @@ export interface ActionScopeHost {
   _updateScopes(sample: ActionSample): void;
 }
 
+/** One focused canvas per Document so multi-Application pages arbitrate keyboard focus even when DOM blur does not fire. */
+const focusedInputByDocument = new WeakMap<Document, WeakRef<InputSystem>>();
+
 /** One focused text transport's synchronous editing command handler. @internal */
 export interface TextEditKeyCapture {
   readonly owner: RenderNode;
@@ -964,6 +967,7 @@ export class InputSystem {
 
   public destroy(): void {
     this.removeEventListeners();
+    this._releaseDocumentFocus();
     this.gestureRecognizer.destroy();
 
     for (const pointer of this.pointers.values()) {
@@ -1749,11 +1753,39 @@ export class InputSystem {
     return this.canvasFocusedValue;
   }
 
+  private _releaseDocumentFocus(): void {
+    const doc = this._app.element?.ownerDocument ?? null;
+
+    if (doc !== null && focusedInputByDocument.get(doc)?.deref() === this) {
+      focusedInputByDocument.delete(doc);
+    }
+  }
+
   private _setCanvasFocused(focused: boolean): void {
     this.focusLentToTextInput = false;
 
     if (this.canvasFocusedValue === focused) {
       return;
+    }
+
+    const element = this._app.element;
+    const doc = element?.isConnected ? element.ownerDocument : null;
+
+    if (focused && doc !== null) {
+      const previous = focusedInputByDocument.get(doc)?.deref();
+
+      focusedInputByDocument.set(doc, new WeakRef(this));
+
+      if (previous !== undefined && previous !== this && previous.canvasFocusedValue) {
+        previous._setCanvasFocused(false);
+
+        // The previous canvas can move focus again from its blur callback.
+        if (focusedInputByDocument.get(doc)?.deref() !== this) {
+          return;
+        }
+      }
+    } else if (!focused) {
+      this._releaseDocumentFocus();
     }
 
     // Finish native focus publication before a capture observer can refocus.

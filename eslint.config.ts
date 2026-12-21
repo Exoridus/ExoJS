@@ -58,6 +58,7 @@ export default defineConfig([
       '**/*.min.*',
       'examples/**/*.js',
       'examples/assets/maps/*.tsx',
+      'packages/exojs-assets/src/generated/**',
       // Generated forwarder packages, pinned to their generator by
       // `legacy-shims:check`; no TypeScript program owns them.
       'packages/legacy/**',
@@ -938,7 +939,13 @@ export default defineConfig([
   // before entering either backend. The fixed uniform/instance records and
   // prepared resource caches below are indexed only within those bounds.
   {
-    files: ['packages/exojs-spatial/src/SpatialRenderer.ts', 'packages/exojs-spatial/src/rendering/**'],
+    files: [
+      'packages/exojs-spatial/src/SpatialRenderer.ts',
+      'packages/exojs-spatial/src/rendering/**',
+      // Optional lighting owns a fixed 64-float uniform block and four texture bindings.
+      'packages/exojs-spatial/src/lighting/ScreenSpaceLighting.ts',
+      'packages/exojs-spatial/src/lighting/LightingComposite.ts',
+    ],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
     },
@@ -1183,11 +1190,9 @@ export default defineConfig([
       'scripts/**/*.{ts,mts,cts}',
       'scripts/**/*.mjs',
       'packages/create-exo-app/bin/*.js',
-      // The demo-assets generators and archive/copy tooling are Node scripts
-      // that belong to no package TypeScript program (the package tsconfigs
-      // cover src/** only), so typed rules have nothing to serve for them.
-      'packages/exojs-demo-assets/scripts/*.ts',
-      'packages/exojs-demo-assets/bin/*.js',
+      // Asset generators and Vite hooks are Node tooling.
+      'packages/exojs-assets/scripts/*.ts',
+      'packages/exojs-assets/src/vite.ts',
     ],
   }),
 

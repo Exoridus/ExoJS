@@ -11,7 +11,7 @@ import {
   Scene,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { demoPanel, toggle } from '@examples/runtime';
 
 const cache = new AssetCache({
@@ -19,8 +19,8 @@ const cache = new AssetCache({
   policy: new ConnectivityPolicyResolver(),
 });
 
-const warmAsset = assets.genericInputPromptsAtlas;
-const coldAsset = assets.keyboardMouseInputPromptsAtlas;
+const warmAsset = assets.atlases.genericInputPrompts;
+const coldAsset = assets.atlases.keyboardMouseInputPrompts;
 
 class CachedAssetsScene extends Scene {
   private readonly backdrop = new Graphics();

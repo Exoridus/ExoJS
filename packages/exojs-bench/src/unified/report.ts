@@ -134,7 +134,12 @@ const observation = (
   const frameSource = rendering?.frameTimeSource ?? 'unavailable';
   const hardwareTimer = frameSource === 'webgl2-time-elapsed' || frameSource === 'webgpu-render-pass-timestamps';
   const gpuTiming = telemetry?.gpu.timing ?? null;
-  const gpuSourceMatches = telemetry?.frameTimeSource === frameSource && (gpuTiming === null || gpuTiming.source === frameSource);
+  const gpuSourceMatches =
+    telemetry !== undefined &&
+    telemetry.frameTimeSource === frameSource &&
+    (hardwareTimer
+      ? gpuTiming === null || gpuTiming.source === frameSource
+      : telemetry.gpu.frameMs.length === 0 && (gpuTiming?.validFrames ?? 0) === 0);
   const gpu = hardwareTimer && gpuSourceMatches ? summarize(telemetry?.gpu.frameMs, reasons, 'GPU') : null;
   const cadence = summarize(telemetry?.rafMs, reasons, 'rAF cadence');
   const queue = summarize(telemetry?.gpu.queueMs, reasons, 'Queue observation');

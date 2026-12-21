@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
 import { Etc1sTranscoder } from '#assets/factories/basis/native/etc1s/Etc1sTranscoder';
+import { NativeBasisTranscoder } from '#assets/factories/basis/native/NativeBasisTranscoder';
 import { parseKtx2Descriptor } from '#assets/factories/ktx2Descriptor';
 
 import { transcodeBasisReference } from './basis-reference';
@@ -17,6 +18,26 @@ const corpus = ['gradient', 'detail', 'pixel-art', 'atlas', 'normal', 'transpare
 });
 
 describe('native ETC1S differential conformance', () => {
+  test('uses the indexed Red and Green slice offsets when their file order is reversed', async () => {
+    const bytes = Uint8Array.from(readFileSync('test/fixtures/basis-channels/etc1s-rg.ktx2'));
+    const reference = await new NativeBasisTranscoder(bytes.buffer).transcode(13);
+    const header = new DataView(bytes.buffer);
+    const level = header.getUint32(80, true);
+    const imageDesc = header.getUint32(64, true) + 20;
+    const red = header.getUint32(imageDesc + 4, true);
+    const redLength = header.getUint32(imageDesc + 8, true);
+    const green = header.getUint32(imageDesc + 12, true);
+    const greenLength = header.getUint32(imageDesc + 16, true);
+    const redBytes = bytes.slice(level + red, level + red + redLength);
+    const greenBytes = bytes.slice(level + green, level + green + greenLength);
+    bytes.set(greenBytes, level);
+    bytes.set(redBytes, level + greenLength);
+    header.setUint32(imageDesc + 4, greenLength, true);
+    header.setUint32(imageDesc + 12, 0, true);
+
+    expect(await new NativeBasisTranscoder(bytes.buffer).transcode(13)).toEqual(reference);
+  });
+
   test.each(corpus)('$pattern corpus target $target is byte-exact', async ({ pattern, target }) => {
     const bytes = Uint8Array.from(readFileSync(`test/fixtures/basis-native/corpus/${pattern}-64x64-etc1s.ktx2`));
     const descriptor = parseKtx2Descriptor(bytes.buffer, pattern);

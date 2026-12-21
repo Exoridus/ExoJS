@@ -34,7 +34,7 @@ try {
           ),
         });
       });
-      await page.goto(`${values.host}/en/playground/?version=current&example=tweens-animation/frame-animation`);
+      await page.goto(`${values.host}/playground/?version=current&example=tweens-animation/frame-animation`);
       const status = page.locator('[data-renderer-phase]');
       await status.locator('visible=true').waitFor();
       await page.waitForFunction(() => document.querySelector('[data-renderer-phase]')?.getAttribute('data-renderer-phase') === 'active');

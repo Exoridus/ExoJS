@@ -1,6 +1,6 @@
 {
   "name": "@codexo/exojs-tiled",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Tiled map format asset extension for ExoJS.",
   "repository": {
     "type": "git",
@@ -44,7 +44,7 @@
     "test": "vitest run --root ../.. --project=exojs-tiled"
   },
   "peerDependencies": {
-    "@codexo/exojs": "0.21.x"
+    "@codexo/exojs": "0.22.x"
   },
   "devDependencies": {
     "@codexo/exojs": "workspace:*",

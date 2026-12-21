@@ -1,0 +1,11 @@
+{
+  "tarballSha256": "e9dea808b86725026577e4ae25418f480991cdb9b64ab7602f0cc5ed2fe1c6b1",
+  "generatorSha256": "b9e870df2a82e354869fd1be095e7c47cb9e23f8cb96f19d8ea278bb08e44ba6",
+  "currentBuiltGeneratorSha256": "b9e870df2a82e354869fd1be095e7c47cb9e23f8cb96f19d8ea278bb08e44ba6",
+  "engineDeclarationSha256": "b6b5f056ee4bec098f80f41138764aefa8173bc10d4c8b92dc2e192577a1025d",
+  "install": "Fresh npm tarball installed to isolated temporary prefix, then package directory replaced without pruning unrelated consumer packages.",
+  "coreTarballSha256": "159f2cafbdeaf0b4c740eff824ee32f435ad909fd18fcd9608b02d01c8fdf11e",
+  "coreDeclarationSha256": "b6b5f056ee4bec098f80f41138764aefa8173bc10d4c8b92dc2e192577a1025d",
+  "assetLoadGroupSha256": "f9ad5c076ce0c35fac4d6206312f9a9818630b092af4fc7d929ff5bc211fa0c0",
+  "builtAssetLoadGroupSha256": "f9ad5c076ce0c35fac4d6206312f9a9818630b092af4fc7d929ff5bc211fa0c0"
+}

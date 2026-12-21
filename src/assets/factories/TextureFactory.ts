@@ -1,7 +1,6 @@
 import { AssetDecodeError } from '#assets/AssetDecodeError';
 import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
 import type { AssetReload, AssetReloadTransaction } from '#assets/AssetReload';
-import { determineMimeType } from '#assets/utils';
 import { animatedImageMime } from '#rendering/texture/animatedImageMime';
 import { CompressedTexture } from '#rendering/texture/CompressedTexture';
 import { ImageSequenceSource } from '#rendering/texture/ImageSequenceSource';
@@ -9,7 +8,7 @@ import { Texture } from '#rendering/texture/Texture';
 import type { SamplerOptions, TextureAlphaMode, TextureColorSpace, TextureOptions } from '#rendering/texture/TextureOptions';
 
 import { BasisKtx2Runtime } from './BasisKtx2Runtime';
-import { decodeImageBlob } from './decodeImageBlob';
+import { decodeImageBlob, encodedImageBlob } from './decodeImageBlob';
 import { decodeKtx2 } from './decodeKtx2';
 import { isKtx2 } from './ktx2';
 import { ObjectUrlPool } from './ObjectUrlPool';
@@ -18,6 +17,13 @@ import { ObjectUrlPool } from './ObjectUrlPool';
 export interface TextureAssetOptions {
   /** MIME type for the intermediate blob. Inferred from the magic bytes when omitted. Ignored for a KTX2 payload. */
   mimeType?: string;
+  /**
+   * Ignore embedded PNG/JPEG color profiles while retaining the texture's declared
+   * color interpretation. Requires ImageBitmap support and a static image. Useful
+   * for formats such as glTF whose material, rather than the image profile,
+   * defines the transfer function. Source bytes and their cache remain shared.
+   */
+  colorSpaceConversion?: 'none';
   /**
    * Sampling and upload state forwarded to the {@link Texture} constructor; any
    * subset. A KTX2 payload keeps the transfer and alpha meaning its descriptor
@@ -28,6 +34,12 @@ export interface TextureAssetOptions {
    */
   textureOptions?: Partial<TextureOptions>;
 }
+
+const validateColorSpaceConversion = (value: unknown): void => {
+  if (value !== undefined && value !== 'none') {
+    throw new TypeError("Texture colorSpaceConversion must be 'none' when provided.");
+  }
+};
 
 /**
  * Decodes texture bytes into a GPU-ready {@link Texture}: raster image formats
@@ -44,7 +56,14 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
   // Only a bitmap this factory decoded may be closed: a texture's source can be
   // replaced by one its owner still draws from elsewhere.
   private readonly _decoded = new WeakSet<ImageBitmap>();
+  private readonly _textures = new WeakSet<Texture>();
   private _basis: BasisKtx2Runtime | undefined;
+
+  public _supportsBasisKtx2(signal?: AbortSignal): Promise<boolean> {
+    this._basis ??= new BasisKtx2Runtime();
+
+    return this._basis.supportsTranscoding(signal);
+  }
 
   public readonly reload: AssetReload<Texture> = {
     prepare: (resources, candidate): AssetReloadTransaction => {
@@ -86,17 +105,26 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
   };
 
   public async create(source: ArrayBuffer, context: AssetFactoryContext<TextureAssetOptions>): Promise<Texture> {
-    const { mimeType, textureOptions } = context.options ?? {};
+    const { mimeType, textureOptions, colorSpaceConversion } = context.options ?? {};
 
-    if (isKtx2(new Uint8Array(source))) {
-      return this._createFromKtx2(source, context, textureOptions);
+    validateColorSpaceConversion(colorSpaceConversion);
+
+    if (isKtx2(new Uint8Array(source)) && mimeType?.toLowerCase() !== 'image/jxl') {
+      const texture = await this._createFromKtx2(source, context, textureOptions);
+      this._textures.add(texture);
+
+      return texture;
     }
 
     // Detect animation from bytes: .webp and .png can be either static or
     // animated, and a file extension or MIME alone never settles that.
     const animated = animatedImageMime(source);
 
-    if (animated !== null) {
+    if (animated !== null && mimeType?.toLowerCase() !== 'image/jxl') {
+      if (colorSpaceConversion === 'none') {
+        throw new TypeError("Texture colorSpaceConversion: 'none' requires a static raster image.");
+      }
+
       if (textureOptions?.colorSpace === 'none') {
         throw new TypeError('Animated images are colour images; numeric decoding cannot preserve animation.');
       }
@@ -120,13 +148,25 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
       const texture = new Texture(null, textureOptions);
 
       texture._attachFrameSource(sequence, true);
+      this._textures.add(texture);
 
       return texture;
     }
 
-    const blob = new Blob([source], { type: mimeType ?? determineMimeType(source) });
+    return this._createRaster(source, context.options);
+  }
 
-    const mode = textureOptions?.colorSpace === 'none' ? 'data' : 'color';
+  private async _createRaster(source: ArrayBuffer, options?: TextureAssetOptions): Promise<Texture> {
+    const { mimeType, textureOptions, colorSpaceConversion } = options ?? {};
+    const blob = encodedImageBlob(source, mimeType);
+
+    const numeric = textureOptions?.colorSpace === 'none';
+    const mode = numeric || colorSpaceConversion === 'none' ? 'data' : 'color';
+
+    if (colorSpaceConversion === 'none' && typeof createImageBitmap !== 'function') {
+      throw new TypeError("Texture colorSpaceConversion: 'none' requires createImageBitmap() to preserve the encoded color values.");
+    }
+
     const image = await decodeImageBlob(blob, this._objectUrls, mode);
     const texture = new Texture(null, textureOptions);
 
@@ -134,9 +174,15 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
       this._decoded.add(image);
     }
 
-    texture._setDecodedImageSource(image, mode === 'data' ? 'none' : 'srgb');
+    texture._setDecodedImageSource(image, numeric ? 'none' : 'srgb');
+    this._textures.add(texture);
 
     return texture;
+  }
+
+  /** Whether this factory created the texture rather than borrowing it. @internal */
+  public _ownsTexture(texture: Texture): boolean {
+    return this._textures.has(texture);
   }
 
   /** Whether this factory still owns the bitmap's disposal. @internal */

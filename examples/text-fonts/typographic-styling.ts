@@ -10,7 +10,7 @@ import {
   Scene,
   Text,
 } from '@codexo/exojs';
-import { demoAssets as assets } from '@codexo/exojs-demo-assets';
+import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample } from '@examples/runtime';
 
 const paragraph =
@@ -42,7 +42,7 @@ class TextLayoutScene extends Scene {
   private disposed = false;
 
   override async load(): Promise<void> {
-    await this.loader.load(assets.fontKenneyFuture);
+    await this.loader.load(assets.fonts.kenneyFuture);
   }
 
   override init(): void {
@@ -122,7 +122,7 @@ class TextLayoutScene extends Scene {
       this.fontStatus = 'Loading missing font file...';
 
       try {
-        await this.loader.load({ type: 'font', source: `${assets.fontKenneyFuture.source}.missing`, family: 'Missing Example Font' });
+        await this.loader.load({ type: 'font', source: `${assets.fonts.kenneyFuture.source}.missing`, family: 'Missing Example Font' });
         this.fontStatus = 'Unexpectedly loaded missing file';
       } catch {
         if (this.disposed || request !== this.fontRequest) {

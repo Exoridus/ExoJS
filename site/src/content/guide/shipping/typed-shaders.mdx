@@ -33,7 +33,7 @@ Add its ambient declarations alongside the types your application already uses:
 }
 ```
 
-These declarations include the worker query as well. If the project already uses `vite/client`, the two declarations for `?worker` conflict. For shaders alone, use `createShaderPlugin()` and declare only the shader file imports in the project's own `.d.ts` file. The [Typed worklets and workers](/ExoJS/en/guide/shipping/typed-worklets-and-workers/) chapter explains the query types.
+These declarations include the worker query as well. If the project already uses `vite/client`, the two declarations for `?worker` conflict. For shaders alone, use `createShaderPlugin()` and declare only the shader file imports in the project's own `.d.ts` file. The [Typed worklets and workers](/ExoJS/guide/shipping/typed-worklets-and-workers/) chapter explains the query types.
 
 ## Keep backend counterparts together
 
@@ -52,7 +52,7 @@ const ripple = new ShaderFilter({
 });
 ```
 
-The imported strings must implement the filter's shader interface and matching uniforms. This fragment shows file organization, not the shader bodies. Use [Filters](/ExoJS/en/guide/effects/filters/) for the filter contract and [Custom mesh shaders](/ExoJS/en/guide/effects/custom-mesh-shaders/) for material attributes, transforms, and uniform schemas.
+The imported strings must implement the filter's shader interface and matching uniforms. This fragment shows file organization, not the shader bodies. Use [Filters](/ExoJS/guide/effects/filters/) for the filter contract and [Custom mesh shaders](/ExoJS/guide/effects/custom-mesh-shaders/) for material attributes, transforms, and uniform schemas.
 
 Providing both languages prevents a missing-backend implementation, but does not prove that the two programs produce the same image. Compile and exercise both paths, including the parameter values and texture formats the application will actually use.
 
@@ -74,4 +74,4 @@ Bare shader imports are claimed by the plugin. Imports with queries such as `?ra
 
 Importing source does not create a material, attach a filter, or manage GPU lifetime. Construct those objects at the appropriate application or scene boundary, update their parameters without reconstructing them every frame, and release caller-owned resources when that owner ends.
 
-Use the [rendering extension-point guide](/ExoJS/en/guide/debugging/custom-renderers/) when the required work cannot be expressed by a normal material or filter. Changing how source text reaches a shader API does not require a custom renderer.
+Use the [rendering extension-point guide](/ExoJS/guide/debugging/custom-renderers/) when the required work cannot be expressed by a normal material or filter. Changing how source text reaches a shader API does not require a custom renderer.

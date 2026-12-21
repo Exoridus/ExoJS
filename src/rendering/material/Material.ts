@@ -9,7 +9,7 @@ import type { UniformBlockRecord, UniformFields, UniformStructInput } from '#ren
 import type { UniformBlockDataRecord, UniformBlockInitialValues } from '#rendering/uniforms/uniformSchema';
 import { createUniformBlockData, uniformBlockRecord } from '#rendering/uniforms/uniformSchema';
 
-import { deriveBindKey, derivePipelineKey } from './MaterialKey';
+import { deriveBindKey, derivePipelineKey, releaseMaterialBindKeys } from './MaterialKey';
 
 /**
  * Value accepted by a material uniform on a shader source that declares no
@@ -117,8 +117,6 @@ export interface MaterialOptions<F extends UniformFields | undefined = undefined
   readonly sampler?: SamplerOptions | null;
 }
 
-let nextMaterialId = 1;
-
 /**
  * Subscribe `release` to the material's disposal once per renderer, keeping the
  * unsubscribe in `hooks` until the material is destroyed or the renderer drops it.
@@ -223,7 +221,6 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
   /** The declared uniform blocks in declaration order; empty on the raw path. @internal */
   public readonly _blocks: readonly UniformBlockData[];
 
-  private readonly _id: number;
   private readonly _disposeCallbacks = new Set<() => void>();
   private readonly _uniformValues: Record<string, UniformValue>;
   private _pipelineKey = 0;
@@ -290,7 +287,6 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
     });
     this.blendMode = options.blendMode ?? BlendModes.Normal;
     this.sampler = options.sampler ?? null;
-    this._id = nextMaterialId++;
   }
 
   /**
@@ -310,7 +306,7 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
 
   /** Immutable specialization state contributes only when the mutable blend state changes. */
   protected _derivePipelineKey(): number {
-    return derivePipelineKey(this.shader.id, this.blendMode);
+    return derivePipelineKey(this.shader, this.blendMode);
   }
 
   /**
@@ -329,7 +325,7 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
       sampler?.scaleMode !== this._bindKeyScaleMode ||
       sampler?.wrapMode !== this._bindKeyWrapMode
     ) {
-      this._bindKey = deriveBindKey(this._id, this._uniformValues, this._textureValues, sampler);
+      this._bindKey = deriveBindKey(this, this._uniformValues, this._textureValues, sampler);
       this._bindKeyDirty = false;
       this._bindKeySampler = sampler;
       this._bindKeyScaleMode = sampler?.scaleMode;
@@ -382,6 +378,8 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
    * typical usage is to drop the reference.
    */
   public destroy(): void {
+    releaseMaterialBindKeys(this);
+    this._bindKeyDirty = true;
     const callbacks = [...this._disposeCallbacks];
 
     this._disposeCallbacks.clear();

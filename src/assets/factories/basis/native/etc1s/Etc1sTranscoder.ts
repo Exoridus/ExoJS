@@ -55,23 +55,21 @@ export class Etc1sTranscoder {
       const rgbLength = view.getUint32(offset + 8, true);
       const alphaOffset = view.getUint32(offset + 12, true);
       const alphaLength = view.getUint32(offset + 16, true);
-      const hasAlpha = descriptor.dfd.hasAlpha === true;
+      const hasSecondSlice = descriptor.dfd.hasAlpha === true || descriptor.dfd.basisChannels === 'rg';
 
       if (
         flags !== 0 ||
         rgbLength === 0 ||
         rgbOffset + rgbLength > level.length ||
         level.offset + level.length > bytes.length ||
-        (hasAlpha
-          ? alphaLength === 0 || alphaOffset < rgbOffset + rgbLength || alphaOffset + alphaLength > level.length
-          : alphaOffset !== 0 || alphaLength !== 0)
+        (hasSecondSlice ? alphaLength === 0 || alphaOffset + alphaLength > level.length : alphaOffset !== 0 || alphaLength !== 0)
       ) {
         throw new Error('ETC1S image descriptors contain invalid or unsupported slices.');
       }
 
       return {
         rgb: bytes.subarray(level.offset + rgbOffset, level.offset + rgbOffset + rgbLength),
-        ...(hasAlpha ? { alpha: bytes.subarray(level.offset + alphaOffset, level.offset + alphaOffset + alphaLength) } : {}),
+        ...(hasSecondSlice ? { alpha: bytes.subarray(level.offset + alphaOffset, level.offset + alphaOffset + alphaLength) } : {}),
       };
     });
     const endpointOffset = globalOffset + imageBytes;
@@ -107,6 +105,7 @@ export class Etc1sTranscoder {
       slices.rgb,
       slices.alpha,
       this.books,
+      this.descriptor.dfd.basisChannels === 'rg',
     );
   }
 }

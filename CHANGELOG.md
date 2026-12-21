@@ -6,6 +6,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-15
+
+### Documentation
+
+- **Record final v0.22.0 parity and changelog.**
+
+### Changed
+
+- **BREAKING: Evolve the native 2D foundation for v0.22.** Drawables can parent nodes directly. `Camera2D` owns pose and projection. Custom renderers can use `getRenderTint()` for inherited color and opacity. Scene serialization writes version 5 and reads versions 4 and 5. ([#1286](https://github.com/Exoridus/ExoJS/pull/1286))
+
+### Added
+
+- **Integrate v0.22 runtime hardening, native Spatial content, lighting and VFX.** The opt-in Spatial entries add glTF and GLB import, reusable model resources, physically based materials, environment lighting, skinning, morph targets and animation blending. Spatial particles, trails and distortion share scene depth and color. The 2D radiance path reuses its transport index and uploads changed regions. Backend resources are isolated across applications and released on teardown. ([#1312](https://github.com/Exoridus/ExoJS/pull/1312))
+- **Integrate native Aseprite and Tiled XML formats.** ([#1293](https://github.com/Exoridus/ExoJS/pull/1293))
+- **Integrate shared asset format contracts.** ([#1292](https://github.com/Exoridus/ExoJS/pull/1292))
+- **Native 3D rendering and HD-2D production APIs.** ([#1291](https://github.com/Exoridus/ExoJS/pull/1291))
+- **V0.22 unified native VFX integration.** ([#1285](https://github.com/Exoridus/ExoJS/pull/1285))
+
+### Fixed
+
+- **Keep Radiance Rooms controls within the toolbar budget.** Pause and resume use a dedicated action alongside the four rendering controls. The Space shortcut follows native focus. ([#1315](https://github.com/Exoridus/ExoJS/pull/1315))
+- **Invalidate retained captures made during context loss.** ([#1296](https://github.com/Exoridus/ExoJS/pull/1296))
+- **Harden depth attachments and native renderer SDK.** ([#1290](https://github.com/Exoridus/ExoJS/pull/1290))
+- **V0.22 lifecycle, ownership and context-loss hardening.** ([#1288](https://github.com/Exoridus/ExoJS/pull/1288))
+- **Avoid quadratic Phaser teardown.** ([#1280](https://github.com/Exoridus/ExoJS/pull/1280))
+- **Reduce docs sidebar markup.** ([#1279](https://github.com/Exoridus/ExoJS/pull/1279))
+
+### Limitations
+
+- Optional Spatial diffuse illumination samples visible screen-space surfaces on supported views. Its coverage is limited to those samples, and depth-loaded views retain direct lighting. ([#1302](https://github.com/Exoridus/ExoJS/pull/1302))
+- Firefox WebGPU video upload and stress device-loss checks retain the known informational limitations from the runtime qualification. ([#1310](https://github.com/Exoridus/ExoJS/pull/1310))
+
+### Documentation
+
+- **Record Radiance correction and final browser parity.**
+- **Record changelog and browser parity for v0.22.0.**
+
 ## [0.21.0] - 2026-12-07
 
 ### Changed

@@ -8,6 +8,16 @@ interface FileType {
 
 const fileTypes: FileType[] = [
   {
+    mimeType: 'image/jxl',
+    pattern: [0xff, 0x0a],
+    mask: [0xff, 0xff],
+  },
+  {
+    mimeType: 'image/jxl',
+    pattern: [0, 0, 0, 12, 0x4a, 0x58, 0x4c, 0x20, 0x0d, 0x0a, 0x87, 0x0a],
+    mask: Array<number>(12).fill(0xff),
+  },
+  {
     mimeType: 'image/x-icon',
     pattern: [0x00, 0x00, 0x01, 0x00],
     mask: [0xff, 0xff, 0xff, 0xff],

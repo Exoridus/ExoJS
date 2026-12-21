@@ -72,26 +72,13 @@ describe('pre-push ref handling', () => {
     expect(hook).toContain('[ "$local_sha" = "$null_sha" ] && continue');
   });
 
-  it('keeps the tag trust path', () => {
-    expect(hook).toContain('refs/tags/*)');
-    expect(hook).toContain('node scripts/ci/trust.ts "$tag"');
-  });
-
-  it('passes the selected previous remote SHA to both static gates and test lanes', () => {
-    expect(hook).toContain('node scripts/ci/push-range.ts "$push_head_sha" "${push_base_sha:-$null_sha}"');
-    expect(hook).toContain('npm run gates -- affected-fast "$lane_base" "$push_head_sha"');
-    expect(hook).toContain('npm run gates -- affected-rest "$lane_base" "$push_head_sha"');
-    expect(hook).toContain('npm run lanes -- --run --tests-only --pre-push --base "$lane_base"');
-  });
-
-  it('runs the cheap gates before the dist rebuild, and the rest after it', () => {
-    const fast = hook.indexOf('affected-fast');
-    const rebuild = hook.indexOf('check-dist-fresh.ts --rebuild');
-    const rest = hook.indexOf('affected-rest');
-
-    expect(fast).toBeGreaterThan(-1);
-    expect(fast).toBeLessThan(rebuild);
-    expect(rebuild).toBeLessThan(rest);
+  it('routes version tags through the release workflow and limits branch pushes to static gates', () => {
+    expect(hook).toContain('refs/tags/v*)');
+    expect(hook).toContain('release tags are created by the protected Release workflow');
+    expect(hook).toContain('node scripts/ci/push-range.ts "$local_sha" "$remote_sha"');
+    expect(hook).toContain('npm run gates -- affected-fast "$lane_base" "$local_sha"');
+    expect(hook).not.toContain('check-dist-fresh.ts');
+    expect(hook).not.toContain('npm run lanes');
   });
 });
 

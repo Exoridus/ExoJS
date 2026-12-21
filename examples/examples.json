@@ -37,7 +37,7 @@
       "path": "application-scenes/scene-less-app.js",
       "language": "typescript",
       "title": "Scene-less App",
-      "description": "Run an Application with no Scene at all \u2014 a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
+      "description": "Run an Application with no Scene at all — a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
       "backend": "core",
       "tags": ["application", "systems"],
       "level": "intro"
@@ -121,6 +121,17 @@
       "tags": ["assets", "texture", "ownership", "sampling"],
       "level": "intermediate",
       "capabilities": ["keyboard"]
+    },
+    {
+      "slug": "native-exopack",
+      "path": "application-scenes/native-exopack.js",
+      "language": "typescript",
+      "title": "Native ExoPack Content",
+      "description": "Mount a real ExoPack, load island maps on demand, share one relay between scoped owners, and unmount without destroying held content. Read a large terrain asset in 1 KiB slices while observing actual block and byte counts.",
+      "backend": "core",
+      "tags": ["assets", "exopack", "streaming", "ownership"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
     },
     {
       "slug": "loading-transition",
@@ -475,6 +486,7 @@
     {
       "slug": "world-vs-screen-coords",
       "path": "application-scenes/world-vs-screen-coords.js",
+      "showcase": { "order": 6, "motif": "camera" },
       "language": "typescript",
       "title": "Camera Follow and Navigation",
       "description": "Move a target with WASD, arrows or a stick while View follows it; press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates.",
@@ -519,6 +531,7 @@
     {
       "slug": "frame-animation",
       "path": "tweens-animation/frame-animation.js",
+      "showcase": { "order": 4, "motif": "frames" },
       "language": "typescript",
       "title": "Sprite Animation",
       "description": "One loaded spritesheet character with adjustable FPS, Play/Pause and a live frame index. Space pauses or resumes.",
@@ -863,6 +876,7 @@
     {
       "slug": "crt-scanlines",
       "path": "filters/crt-scanlines.js",
+      "showcase": { "order": 2, "motif": "chroma" },
       "language": "typescript",
       "title": "Retro Display",
       "description": "Compare scanlines, grain and RGB separation with the original image. Turn CRT off to compare the original signal.",
@@ -961,7 +975,7 @@
       "path": "custom-renderers/custom-triangle-renderer.js",
       "language": "typescript",
       "title": "Custom Triangle Renderer",
-      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer \u2014 a minimal custom-renderer skeleton.",
+      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer — a minimal custom-renderer skeleton.",
       "backend": "advanced",
       "tags": ["rendering", "advanced", "custom", "webgpu"],
       "capabilities": ["webgpu"],
@@ -1174,6 +1188,7 @@
     {
       "slug": "many-lights",
       "path": "lighting/many-lights.js",
+      "showcase": { "order": 5, "motif": "lights", "hero": true },
       "language": "typescript",
       "title": "Normal-Mapped Lighting",
       "description": "Drag the large light marker across a normal-mapped floor, then vary the active light count from 1 to 48 with the slider and watch the draw-call readout stay flat; Resume first orbit releases the dragged light.",
@@ -1242,6 +1257,17 @@
       "tags": ["lighting", "shadows", "shader"],
       "capabilities": [],
       "level": "advanced"
+    },
+    {
+      "slug": "radiance-rooms-next",
+      "path": "lighting/radiance-rooms-next.js",
+      "language": "typescript",
+      "title": "Radiance Rooms / Next",
+      "description": "Explore native 2D colored bounce, raster silhouettes, thin vector walls, normal surfaces and live fire emission. Compare full and half field resolution explicitly, pause motion and inspect light, mask and normal buffers.",
+      "backend": "core",
+      "tags": ["lighting", "radiance", "normals", "vfx"],
+      "capabilities": ["keyboard"],
+      "level": "advanced"
     }
   ],
   "particles": [
@@ -1280,6 +1306,7 @@
     {
       "slug": "bonfire",
       "path": "particles/bonfire.js",
+      "showcase": { "order": 1, "motif": "particles" },
       "language": "typescript",
       "title": "Campfire",
       "description": "Adjust flame intensity and wind with the sliders while fire and smoke rise from a visible ring of logs and stones.",
@@ -1382,6 +1409,39 @@
   ],
   "audio": [
     {
+      "slug": "musical-timeline-studio",
+      "title": "Musical Timeline Studio",
+      "description": "Compose direct sample and instrument tracks, edit a sixteen-step phrase, seek, change tempo, mix adaptive layers on bar boundaries, trigger a synchronized stinger and score timestamped rhythm taps.",
+      "tags": ["audio", "music", "timeline", "adaptive", "rhythm"],
+      "path": "audio-fx/musical-timeline-studio.js",
+      "language": "typescript",
+      "backend": "core",
+      "capabilities": ["pointer", "audio", "keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "beat-intelligence-lab",
+      "title": "Beat Intelligence Laboratory",
+      "description": "Listen to generated difficult rhythms and compare authored references, causal beats and cancellable offline analysis. Inspect tempo alternatives, phase, meter uncertainty, onsets and prediction expiry.",
+      "tags": ["audio", "music", "analysis", "beat-map"],
+      "path": "audio-fx/beat-intelligence-lab.js",
+      "language": "typescript",
+      "backend": "core",
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "musical-light-garden",
+      "title": "The Harmonic Garden",
+      "description": "Explore a musical environment where a native audio timeline drives continuous light pulses, beat-triggered particles, spectral motion and bar-aligned intensity changes. Compare authored timing with the estimated live beat grid.",
+      "tags": ["audio", "music", "vfx", "lighting"],
+      "path": "audio-fx/musical-light-garden.js",
+      "language": "typescript",
+      "backend": "core",
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
       "slug": "play-sound",
       "path": "audio-basics/play-sound.js",
       "language": "typescript",
@@ -1468,6 +1528,17 @@
       "backend": "core",
       "tags": ["audio", "pitch", "microphone", "analysis"],
       "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "sample-instruments",
+      "path": "audio-fx/sample-instruments.js",
+      "language": "typescript",
+      "title": "Native Instrument Studio",
+      "description": "Play shared samples through single-sample, layered and deterministic variation instruments. Shape envelopes and expression, sustain notes, load a generated SFZ mapping and explicitly connect MIDI input.",
+      "backend": "core",
+      "tags": ["audio", "music", "soundbank", "rhythm"],
+      "capabilities": ["pointer", "keyboard", "audio"],
       "level": "intermediate"
     },
     {
@@ -1627,6 +1698,7 @@
     {
       "slug": "beat-sync-pulse",
       "path": "beat-detection/beat-sync-pulse.js",
+      "showcase": { "order": 3, "motif": "fft" },
       "language": "typescript",
       "title": "Beat and Tempo",
       "description": "A BeatDetector on the music bus pulses the ship and bursts particles on every detected beat while the tempo estimate and its confidence update continuously.",
@@ -1916,6 +1988,85 @@
   ],
   "spatial": [
     {
+      "slug": "retained-archipelago",
+      "path": "spatial/retained-archipelago.js",
+      "language": "typescript",
+      "title": "The Lantern Archipelago",
+      "description": "Explore 49 hierarchical districts with ordinary mesh parents, independently animated windmills and pixel keepers. Compare sparse and broad changes, inspect incremental preparation, and watch a synchronized map reuse the same directional shadow result.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "retention", "hierarchy", "multi-view", "shadows", "hd2d"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "gpu-crystal-dunes",
+      "path": "spatial/gpu-crystal-dunes.js",
+      "language": "typescript",
+      "title": "The Luminous Expanse",
+      "description": "Orbit a persistent landscape of 16,384 to 100,000 crystals. Compare native CPU visibility with optional WebGPU compute and indirect draws, inspect upload traffic, and cull distant districts without a rendering readback. WebGL2 uses the same scene through its native CPU path.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "instancing", "culling", "webgpu", "indirect"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "asset-gallery",
+      "path": "spatial/asset-gallery.js",
+      "language": "typescript",
+      "title": "Native Asset Gallery",
+      "description": "Load actual glTF and GLB files, inspect shared PBR materials, duplicate independent animated instances, and unload/reload each native Loader scope.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["3d", "gltf", "assets", "pbr", "animation"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "imported-character",
+      "path": "spatial/imported-character.js",
+      "language": "typescript",
+      "title": "Wayfarer Workshop - Animated Characters",
+      "description": "Direct an independently exported Blender character with native skeletal animation, motion crossfades, Smile and Blink morph layers, a hand attachment, and up to 97 independent poses sharing one model. Switch motion with 1-4, expressions with S/B, and crowd size with C.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "gltf", "animation", "skinning", "morph"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Original MIT artwork exported by Blender 4.3.2: 24 joints, four motion clips, two facial morph targets and five PBR materials.",
+        "Crowd members share immutable model resources and own independent native controllers and poses; displayed picking uses conservative posed bounds."
+      ]
+    },
+    {
+      "slug": "lantern-relay",
+      "path": "spatial/lantern-relay.js",
+      "language": "typescript",
+      "title": "Lantern Relay",
+      "description": "Follow an animated glTF courier through a PBR courtyard with a joint-mounted lantern, soft embers, heat distortion and an independent camera view. Toggle screen-space diffuse illumination while the scene runs.",
+      "backend": "core",
+      "tags": ["spatial", "gltf", "animation", "lighting", "vfx", "hd2d", "multi-view"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "material-environment",
+      "path": "spatial/material-environment.js",
+      "language": "typescript",
+      "title": "Material & Environment Studio",
+      "description": "Explore metallic and dielectric surfaces, normal maps, emissive accents, alpha coverage, and a shared HDR environment with live lighting controls.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "pbr", "materials", "environment"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": [
+        "Uses a native RGBA16F spatial target and HDR composition; requires renderable and filterable RGBA16F support.",
+        "The shared studio environment and surface textures are generated once from deterministic authored data."
+      ]
+    },
+    {
       "slug": "hd2d-adventure",
       "path": "spatial/hd2d-adventure.js",
       "language": "typescript",
@@ -1936,7 +2087,40 @@
       "backend": "core",
       "featured": true,
       "tags": ["spatial", "3d", "instancing", "picking", "multi-view"],
-      "capabilities": ["pointer"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "tide-runner",
+      "path": "spatial/tide-runner.js",
+      "language": "typescript",
+      "title": "Tide Runner",
+      "description": "Guide a capsule courier up a mesh ramp, climb the stairs and ride the ferry to a grassy heightfield. Reverse the windmill motor and toggle continuous collision detection to see a fast ball bounce or miss the thin plates.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "character", "joints", "ccd"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "twin-flywheels",
+      "path": "spatial/twin-flywheels.js",
+      "language": "typescript",
+      "title": "Twin Flywheels",
+      "description": "Compare two compound rotors with equal mass. Swap the radii of their convex crystal weights, apply equal angular impulses and watch the spin rates change. Drop a shower of gems or inspect the individual colliders.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "convex", "compound"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "cargo-shift",
+      "path": "spatial/cargo-shift.js",
+      "language": "typescript",
+      "title": "Cargo Shift",
+      "description": "Topple a freight pyramid, ride a moving lift and fire buoys through a sensor. Click to apply a local impulse, drop 240 more crates or inspect native 3D contacts, sleep and collision bounds.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "sensors", "raycast"],
+      "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },
     {
@@ -1948,11 +2132,101 @@
       "backend": "core",
       "featured": true,
       "tags": ["spatial", "3d", "physics", "vfx", "fluid"],
-      "capabilities": ["pointer"],
+      "capabilities": ["pointer", "keyboard"],
       "level": "advanced",
       "notes": [
         "The physics and fluid simulation are explicitly planar (XZ), not general 3D physics or volumetric fluid.",
         "Requires native renderable/filterable RGBA16F color targets on WebGL2 or WebGPU."
+      ]
+    },
+    {
+      "slug": "dynamic-interior-lighting",
+      "path": "spatial/dynamic-interior-lighting.js",
+      "language": "typescript",
+      "title": "The Chromatic Archive",
+      "description": "Compare direct and indirect diffuse illumination on moving emissive surfaces, thin walls and mirrored props. Switch deterministic gathering techniques and quality; orbit the camera to reveal screen-space limits.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
+      ]
+    },
+    {
+      "slug": "atmospheric-hd2d-lighting",
+      "path": "spatial/atmospheric-hd2d-lighting.js",
+      "language": "typescript",
+      "title": "The Lantern Courtyard",
+      "description": "Native meshes and a cutout pixel character share dynamic indirect illumination, ambient occlusion and atmospheric depth. Compare direct lighting, camera motion and internal lighting resolution.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
+      ]
+    },
+    {
+      "slug": "emissive-vfx-lighting",
+      "path": "spatial/emissive-vfx-lighting.js",
+      "language": "typescript",
+      "title": "The Ember Observatory",
+      "description": "A native GPU fire field on a spatial cutout surface contributes visible emission to screen-space indirect illumination. The field stays planar; hidden and transparent media are deliberately outside this approximation.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
+      ]
+    },
+    {
+      "slug": "spatial-stellar-morph",
+      "path": "vfx/spatial-stellar-morph.js",
+      "language": "typescript",
+      "title": "Stellar Morph - Spatial Transport",
+      "description": "Sample native crystal and torus surfaces into a reversible spatial particle morph. Begin with 16,384 particles, scale to 1,048,576, orbit through the stream and reverse without rebuilding correspondence. Native ribbons, depth-aware lens distortion, bloom and bounded point-light proxies share the scene.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "vfx", "particles", "morph", "gpu"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "The source meshes are static CPU-geometry snapshots. Their opacity crossfade complements the sampled particle transition; it is not continuous topology deformation.",
+        "The million-particle control is a workload choice, not a throughput guarantee. WebGL2 uses CPU simulation."
+      ]
+    },
+    {
+      "slug": "spatial-arcane-arena",
+      "path": "vfx/spatial-arcane-arena.js",
+      "language": "typescript",
+      "title": "Arcane Spatial Arena",
+      "description": "Direct 32, 128 or 512 emitters into one shared spatial particle population. Native primitive contacts drive bounded sub-emission beside persistent swept trails, electric ribbons and soft nova particles. Click for a depth-aware refractive shockwave, use Space to pause, or orbit through the action.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "vfx", "particles", "trails", "collision"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Contacts are bounded visual approximations, independent of gameplay physics. Capsule contact resolves endpoint penetration.",
+        "Diagnostic particle counts use one asynchronous read per second; simulation and rendering do not depend on these reads."
+      ]
+    },
+    {
+      "slug": "spatial-inferno",
+      "path": "vfx/spatial-inferno.js",
+      "language": "typescript",
+      "title": "Inferno - The Ember Vault",
+      "description": "Explore a fire-lit spatial chamber with rising GPU embers, soft smoke, depth-aware heat haze and two spatial slices borrowing one planar fluid presentation. Stoke the flames and compare particle-only and planar-field appearance. Two bounded light proxies illuminate the surrounding native geometry.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "vfx", "fire", "smoke", "fluid"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "The fluid simulation is explicitly two-dimensional. Crossed presentation slices and spatial particles approximate the atmosphere; this is not volumetric 3D combustion.",
+        "The optional planar field needs renderable/filterable RGBA16F textures. The spatial particle layers remain available without that field."
       ]
     }
   ]

@@ -120,7 +120,7 @@ export class MeshMaterial<
   }
 
   protected override _derivePipelineKey(): number {
-    return derivePipelineKey(this.shader.id, this.blendMode, this.writesDepth, this._blendModesDescriptor);
+    return derivePipelineKey(this.shader, this.blendMode, this.writesDepth, this._blendModesDescriptor);
   }
 
   /**

@@ -127,7 +127,17 @@ export class SpatialEnvironment {
   }
 
   private _validateAtmosphere(): void {
-    if (!(this.shadowExtent > 0) || !Number.isFinite(this.shadowExtent) || !Number.isFinite(this.shadowBias) || this.shadowBias < 0) {
+    if (
+      !(this.shadowExtent > 0) ||
+      !Number.isFinite(this.shadowExtent) ||
+      !Number.isFinite(this.shadowBias) ||
+      this.shadowBias < 0 ||
+      !(this.sun.shadowNear > 0) ||
+      !(this.sun.shadowFar > this.sun.shadowNear) ||
+      !Number.isFinite(this.sun.shadowFar) ||
+      !(this.sun.shadowDistance > 0) ||
+      !Number.isFinite(this.sun.shadowDistance)
+    ) {
       throw new RangeError('Invalid spatial shadow configuration.');
     }
 
