@@ -12,8 +12,7 @@ import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 
-import { benchmarkLockPath } from '../../../packages/exojs-bench/src/shared/benchmarkLock.ts';
-import { acquireValidationLock } from '../../lib/validation-lock.ts';
+import { acquireBenchmarkLease } from '../../../packages/exojs-bench/src/shared/benchmarkLock.ts';
 import { getVfxLaunchArgs, summarizeVfxSamples, verifyVfxAdapter } from '../vfx-performance-report.ts';
 import {
   type LightingArm,
@@ -289,10 +288,7 @@ const server = createServer((request, response) => {
 const kindOf = lightingScenarioKind;
 // Physical timings share the host with other benchmark owners: hold the machine-wide lease for the whole run
 // unless a parent process already holds it. Acquisition fails fast while another owner is measuring.
-const lease =
-  values.software || values['compile-only'] || process.env['EXOJS_BENCHMARK_LEASE'] !== undefined
-    ? null
-    : acquireValidationLock(benchmarkLockPath(), 'benchmark');
+const lease = values.software || values['compile-only'] ? null : acquireBenchmarkLease();
 
 if (lease !== null) {
   report['benchmarkLock'] = lease.path;
