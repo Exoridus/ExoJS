@@ -25,14 +25,6 @@ vec2 clipAxis(float origin, float direction, float reach) {
     return vec2(min(ends.x, ends.y), max(ends.x, ends.y));
 }
 
-// The mask is filtered, so its 0.5 contour lies between texel centres rather than on texel edges.
-bool maskBlocked(vec2 world) {
-    vec2 clip = vec2(dot(uniforms.uToField.xy, world), dot(uniforms.uToField.zw, world)) + uniforms.uFieldOffset;
-    vec2 uv = clip * 0.5 + 0.5;
-
-    return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) && texture(uTexture, uv).a > 0.5;
-}
-
 void main() {
     // Marched bins have no partial blocker or corner, so one texel holds the depth.
     int bin = int(floor(vUv.x * uniforms.uBins));
@@ -77,26 +69,14 @@ void main() {
 
         // Project the world-space sample independently of the clip interval.
         // WebGL2 writes the render target bottom-up, so clip -1 is the first row.
-        if (maskBlocked(light.xy + direction * distance)) {
+        vec2 world = light.xy + direction * distance;
+        vec2 clip = vec2(dot(uniforms.uToField.xy, world), dot(uniforms.uToField.zw, world)) + uniforms.uFieldOffset;
+        vec2 uv = clip * 0.5 + 0.5;
+
+        if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) && texture(uTexture, uv).a > 0.5) {
             walked = distance;
 
             break;
-        }
-    }
-
-    // The step only brackets the edge; bisecting the last step puts it within 1/16 of a texel, which keeps
-    // neighbouring bins from snapping to different whole steps.
-    if (walked < reach) {
-        float open = max(walked - uniforms.uStep, 0.0);
-
-        for (int split = 0; split < 4; split++) {
-            float middle = 0.5 * (open + walked);
-
-            if (maskBlocked(light.xy + direction * middle)) {
-                walked = middle;
-            } else {
-                open = middle;
-            }
         }
     }
 
