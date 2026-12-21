@@ -116,6 +116,88 @@ const walkReferences = (data: unknown, fields: readonly string[], native: boolea
   }
 };
 
+const xmlEntities = new Map([
+  ['amp', '&'],
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+]);
+
+const xmlAttribute = (value: string): string =>
+  value.replaceAll(
+    /&(?:#(\d+)|#x([0-9a-fA-F]+)|(amp|lt|gt|quot|apos));/g,
+    (match, decimal: string | undefined, hex: string | undefined, named: string | undefined) => {
+      if (named !== undefined) {
+        return xmlEntities.get(named) ?? match;
+      }
+
+      const codePoint = decimal !== undefined ? Number(decimal) : Number.parseInt(hex ?? '', 16);
+      const valid = Number.isInteger(codePoint) && codePoint > 0 && codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff);
+
+      return valid ? String.fromCodePoint(codePoint) : match;
+    },
+  );
+
+const xmlReferenceAttribute = new Map([
+  ['image', 'source'],
+  ['tileset', 'source'],
+  ['object', 'template'],
+]);
+
+/** Tiled XML references live in `source` on images/tilesets and `template` on object instances. */
+const xmlDependencies = (text: string): string[] => {
+  const found = new Set<string>();
+  const markup = text
+    .replaceAll(/<!--[\s\S]*?-->/g, '')
+    .replaceAll(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+    .replaceAll(/<\?[\s\S]*?\?>/g, '')
+    .replaceAll(/<!DOCTYPE[^>]*>/gi, '');
+
+  for (let index = markup.indexOf('<'); index !== -1; index = markup.indexOf('<', index + 1)) {
+    let quote: string | undefined;
+    let end = index + 1;
+
+    for (; end < markup.length; end++) {
+      const character = markup[end];
+
+      if (quote !== undefined) {
+        if (character === quote) {
+          quote = undefined;
+        }
+      } else if (character === '"' || character === "'") {
+        quote = character;
+      } else if (character === '>') {
+        break;
+      }
+    }
+
+    if (end >= markup.length) {
+      break;
+    }
+
+    const tag = markup.slice(index + 1, end);
+    const name = /^([A-Za-z_][\w.-]*)\b/.exec(tag)?.[1];
+    const attribute = xmlReferenceAttribute.get(name ?? '');
+
+    if (attribute === undefined) {
+      index = end;
+      continue;
+    }
+
+    const match = new RegExp(`(?:^|\\s)${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
+    const value = xmlAttribute(match?.[1] ?? match?.[2] ?? '');
+
+    if (value !== '' && !value.startsWith('data:')) {
+      found.add(value);
+    }
+
+    index = end;
+  }
+
+  return [...found];
+};
+
 const structuredDependencies = (key: string, value: unknown): string[] => {
   const found = new Set<string>();
 
@@ -382,12 +464,13 @@ const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, co
     }
   }
 
+  const xmlMetadata = /\.(?:tmx|tsx|tx)$/i.test(key);
   const jsonMetadata =
     /\.(?:(?:spritesheet|aseprite|material3d|spatial|scene|prefab|material|animation|vfx|skeleton)\.json|gltf|tmj|tsj|tj|world|ldtk|ldtkl)$/.test(
       key,
     );
 
-  if (!jsonMetadata) {
+  if (!jsonMetadata && !xmlMetadata) {
     return [];
   }
 
@@ -399,6 +482,10 @@ const inspectDependencies = (candidate: Candidate, settings: AssetRuleConfig, co
     }
 
     return [];
+  }
+
+  if (xmlMetadata) {
+    return xmlDependencies(readFileSync(file, 'utf8'));
   }
 
   let parsed: unknown;
