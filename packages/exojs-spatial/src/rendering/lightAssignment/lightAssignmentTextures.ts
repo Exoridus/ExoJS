@@ -1,9 +1,14 @@
 import type { WebGl2Backend } from '@codexo/exojs/renderer-sdk';
 
 import type { SpatialFrameMetrics } from '../spatialRendering';
-import { type SpatialLightAssignment, spatialLightTextureWidth } from './SpatialLightAssignment';
+import { type SpatialLightAssignment, spatialLightRecordTexel, spatialLightTextureWidth } from './SpatialLightAssignment';
 
 const bytesPerRow = spatialLightTextureWidth * 16;
+const recordRow = spatialLightRecordTexel / spatialLightTextureWidth;
+
+/** Records-only images upload the two parameter texels and the record rows; full images upload every used row. */
+const uploadBytes = (lights: SpatialLightAssignment): number =>
+  lights.recordsOnly ? 32 + (lights.rows - recordRow) * bytesPerRow : lights.rows * bytesPerRow;
 
 /** Native memory and upload accounting of the owning spatial renderer. */
 export interface LightAssignmentAccounting {
@@ -19,7 +24,11 @@ const recordUpload = (accounting: LightAssignmentAccounting, metrics: SpatialFra
   metrics.lightAssignmentUploadedBytes += bytes;
 };
 
-/** WebGL2 texture unit of the light assignment; units 0..15 hold the material, shadow, depth, array and instance textures. */
+/**
+ * WebGL2 texture unit of the light assignment. Units 0..15 hold the material, shadow, depth, array and instance
+ * textures; unit 16 is also Core's shared transform-buffer unit. Both bind through the backend's per-unit cache,
+ * so each rebinds its own texture before drawing and neither can be skipped by a stale cache entry.
+ */
 export const webGl2LightAssignmentUnit = 16;
 
 /** Grow-only WebGL2 copy of a {@link SpatialLightAssignment}, uploaded only when its version changes. */
@@ -56,16 +65,34 @@ export class WebGl2LightAssignmentTexture {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, spatialLightTextureWidth, lights.rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, lights.data, 0);
-      recordUpload(this._accounting, metrics, lights.rows * bytesPerRow);
+
+      if (lights.recordsOnly) {
+        // Only the parameter texels and the light records exist; the header and index texels are not packed.
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, lights.data, 0);
+        gl.texSubImage2D(
+          gl.TEXTURE_2D,
+          0,
+          0,
+          recordRow,
+          spatialLightTextureWidth,
+          lights.rows - recordRow,
+          gl.RGBA_INTEGER,
+          gl.UNSIGNED_INT,
+          lights.data,
+          recordRow * spatialLightTextureWidth * 4,
+        );
+      } else {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, spatialLightTextureWidth, lights.rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, lights.data, 0);
+      }
+
+      recordUpload(this._accounting, metrics, uploadBytes(lights));
       this._version = lights.version;
     }
   }
 
-  /** Bind to {@link webGl2LightAssignmentUnit} through the backend's unit cache. */
+  /** Bind to {@link webGl2LightAssignmentUnit} through the backend's per-unit cache. */
   public bind(backend: WebGl2Backend): void {
-    backend.bindTexture(null, webGl2LightAssignmentUnit);
-    backend.context.bindTexture(backend.context.TEXTURE_2D, this._texture);
+    backend.setActiveTextureUnit(webGl2LightAssignmentUnit).bindRawTexture(this._texture);
   }
 
   public reset(gl: WebGL2RenderingContext): void {
@@ -124,8 +151,19 @@ export class WebGpuLightAssignmentTexture {
     }
 
     if (this._version !== lights.version) {
-      device.queue.writeTexture({ texture: this._texture }, lights.data, { bytesPerRow }, [spatialLightTextureWidth, lights.rows]);
-      recordUpload(this._accounting, metrics, lights.rows * bytesPerRow);
+      if (lights.recordsOnly) {
+        device.queue.writeTexture({ texture: this._texture }, lights.data, { bytesPerRow }, [2, 1]);
+        device.queue.writeTexture(
+          { texture: this._texture, origin: [0, recordRow] },
+          lights.data,
+          { offset: recordRow * bytesPerRow, bytesPerRow },
+          [spatialLightTextureWidth, lights.rows - recordRow],
+        );
+      } else {
+        device.queue.writeTexture({ texture: this._texture }, lights.data, { bytesPerRow }, [spatialLightTextureWidth, lights.rows]);
+      }
+
+      recordUpload(this._accounting, metrics, uploadBytes(lights));
       this._version = lights.version;
     }
   }

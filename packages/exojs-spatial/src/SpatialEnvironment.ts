@@ -34,6 +34,11 @@ export class SpatialEnvironment {
    * clustered assignment beyond the public eight lights. At most {@link spatialLightAssignmentCapacity}.
    */
   public _pointLightLimit = 8;
+  /**
+   * @internal False packs only the light records, without cluster binning, for the benchmark-only fixed-list
+   * reference shader. Built-in shading needs binning and must not render with this disabled.
+   */
+  public _pointLightBinning = true;
 
   public get sunDirection(): Vector3 {
     return this.sun.direction;

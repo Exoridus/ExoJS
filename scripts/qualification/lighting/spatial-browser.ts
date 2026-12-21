@@ -118,6 +118,7 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       this.environment.pointLights.push(...createLights(settings.lights, settings.lightLayout));
 
       if (settings.arm === 'fixed-list') {
+        (this.environment as unknown as { _pointLightBinning: boolean })._pointLightBinning = false;
         this._useFixedListShading();
       }
     }
@@ -158,9 +159,11 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       thickness: 0.18,
       directPointLights: manyLights ? settings.lights : 3,
       lightLayout: manyLights ? settings.lightLayout : null,
-      pointLightArms: manyLights
-        ? 'Direct shading only. fixed-list evaluates every packed light record per fragment (benchmark-only reference); clustered reads the per-cluster lists. Both arms share the same CPU build and texture upload.'
-        : null,
+      pointLightArmWork: !manyLights
+        ? null
+        : settings.arm === 'fixed-list'
+          ? 'Direct shading only. CPU build packs the parameter texels and light records without binning; upload covers those texels and record rows; every lit fragment evaluates every light record (benchmark-only reference).'
+          : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; upload covers every used row; each lit fragment evaluates its cluster list.',
       shadowResolution: 1024,
       temporalHistory: false,
       visibility: 'current opaque and cutout camera-visible surfaces only',

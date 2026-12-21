@@ -23,7 +23,13 @@ export const spatialLightRecordTexel = 2 * spatialLightTextureWidth;
 const clusterHeaderTexel = 2;
 const sliceMargin = 1e-3;
 const ndcMargin = 1e-4;
-const inputHeader = 35;
+const inputHeader = 36;
+/**
+ * Bound on the shader's float32 error, in units of the largest summed magnitude of a view-space term. It covers
+ * f32 rounding of the packed matrix rows, of the interpolated world position (vertex transform and interpolation)
+ * and of the four-term dot products; the exact accumulation is below 8 ulp, doubled for headroom.
+ */
+const shaderErrorScale = 16 * 2 ** -24;
 
 /**
  * Renderer-internal CPU light assignment for one rendered view (the `cpu-clusters` profile), packed into one RGBA32UI
@@ -57,6 +63,11 @@ export class SpatialLightAssignment {
   public maxPerCluster = 0;
   /** Clusters storing at least one light. */
   public occupiedClusters = 0;
+  /**
+   * True when only the parameter texels and light records were packed (no binning, headers or index lists). Only
+   * the first two texels of row 0 and the rows from {@link spatialLightRecordTexel} on are meaningful then.
+   */
+  public recordsOnly = false;
   private _floats = new Float32Array(this.data.buffer, this.data.byteOffset, this.data.length);
   private _inputs = new Float64Array(inputHeader);
   private _inputCount = -1;
@@ -71,10 +82,21 @@ export class SpatialLightAssignment {
   private _perspective = true;
   private _sliceScale = 0;
   private _sliceBias = 0;
+  private _rowMagnitude = 0;
+  private _translationMagnitude = 0;
 
-  /** Bin lights for a synchronized camera. Unchanged camera and light inputs keep the previous assignment. */
-  public assign(camera: Camera3D, lights: readonly PointLight3D[]): void {
-    if (!this._captureInputs(camera, lights)) {
+  /**
+   * Bin lights for a synchronized camera. Unchanged camera and light inputs keep the previous assignment. Without
+   * `binning`, only the parameter texels and light records are packed, for the fixed-list benchmark reference.
+   */
+  public assign(camera: Camera3D, lights: readonly PointLight3D[], binning = true): void {
+    if (!this._captureInputs(camera, lights, binning)) {
+      return;
+    }
+
+    if (!binning) {
+      this._packRecordsOnly(camera, lights);
+
       return;
     }
 
@@ -85,6 +107,12 @@ export class SpatialLightAssignment {
     const near = camera.near;
     const scale = viewScale(view);
     const centers = this._centers;
+    this._rowMagnitude = Math.max(
+      Math.abs(view[0]!) + Math.abs(view[4]!) + Math.abs(view[8]!),
+      Math.abs(view[1]!) + Math.abs(view[5]!) + Math.abs(view[9]!),
+      Math.abs(view[2]!) + Math.abs(view[6]!) + Math.abs(view[10]!),
+    );
+    this._translationMagnitude = Math.max(Math.abs(view[12]!), Math.abs(view[13]!), Math.abs(view[14]!));
     let extent = -Infinity;
 
     for (let index = 0; index < count; index++) {
@@ -111,7 +139,7 @@ export class SpatialLightAssignment {
     counts.fill(0);
 
     for (let index = 0; index < count; index++) {
-      if (this._bound(index, projection, near, far)) {
+      if (this._bound(index, lights[index]!, projection, near, far)) {
         assigned++;
         this._visit(index * 6, -1, 0);
       }
@@ -140,15 +168,7 @@ export class SpatialLightAssignment {
     this.rows = Math.ceil((indexTexel + Math.ceil(entries / 4)) / spatialLightTextureWidth);
     this._reserve(this.rows * spatialLightTextureWidth * 4);
     const data = this.data;
-    const floats = this._floats;
-    floats[0] = view[2]!;
-    floats[1] = view[6]!;
-    floats[2] = view[10]!;
-    floats[3] = view[14]!;
-    floats[4] = sliceScale;
-    floats[5] = sliceBias;
-    data[6] = perspective ? 1 : 0;
-    data[7] = indexTexel;
+    this._packParameters(view, sliceScale, sliceBias, perspective, indexTexel);
 
     for (let cluster = 0; cluster < spatialLightClusterCount; cluster++) {
       const offset = (clusterHeaderTexel + cluster) * 4;
@@ -158,18 +178,11 @@ export class SpatialLightAssignment {
 
     for (let index = 0; index < count; index++) {
       const light = lights[index]!;
-      const offset = (spatialLightRecordTexel + index * 2) * 4;
       this._order[index] = index;
       this._priorities[index] = light.intensity * light.radius * light.radius;
-      floats[offset] = light.position.x;
-      floats[offset + 1] = light.position.y;
-      floats[offset + 2] = light.position.z;
-      floats[offset + 3] = light.radius;
-      floats[offset + 4] = light.color[0];
-      floats[offset + 5] = light.color[1];
-      floats[offset + 6] = light.color[2];
-      floats[offset + 7] = light.intensity;
     }
+
+    this._packRecords(lights);
 
     // Without overflow, ascending index order reproduces the unclustered summation order exactly.
     const order = overflow > 0 ? sortDepthIndices(this._order, this._orderScratch, this._priorities, count) : this._order;
@@ -188,11 +201,68 @@ export class SpatialLightAssignment {
     this.pairs = entries;
     this.maxPerCluster = largest;
     this.occupiedClusters = occupied;
+    this.recordsOnly = false;
     this.version++;
   }
 
-  /** Write a light's cluster box; returns false when its sphere misses the view volume. */
-  private _bound(index: number, projection: Float32Array | Float64Array | readonly number[], near: number, far: number): boolean {
+  private _packRecordsOnly(camera: Camera3D, lights: readonly PointLight3D[]): void {
+    const indexTexel = spatialLightRecordTexel + lights.length * 2;
+    this.rows = Math.ceil(indexTexel / spatialLightTextureWidth);
+    this._reserve(this.rows * spatialLightTextureWidth * 4);
+    this._packParameters(camera.viewMatrix.elements, 0, 0, camera.projection === 'perspective', indexTexel);
+    this._packRecords(lights);
+    this.overflow = this.overflowClusters = this.assignedLights = this.pairs = this.maxPerCluster = this.occupiedClusters = 0;
+    this.recordsOnly = true;
+    this.version++;
+  }
+
+  private _packParameters(
+    view: Float32Array | Float64Array | readonly number[],
+    sliceScale: number,
+    sliceBias: number,
+    perspective: boolean,
+    indexTexel: number,
+  ): void {
+    const floats = this._floats;
+    floats[0] = view[2]!;
+    floats[1] = view[6]!;
+    floats[2] = view[10]!;
+    floats[3] = view[14]!;
+    floats[4] = sliceScale;
+    floats[5] = sliceBias;
+    this.data[6] = perspective ? 1 : 0;
+    this.data[7] = indexTexel;
+  }
+
+  private _packRecords(lights: readonly PointLight3D[]): void {
+    const floats = this._floats;
+
+    for (let index = 0; index < lights.length; index++) {
+      const light = lights[index]!;
+      const offset = (spatialLightRecordTexel + index * 2) * 4;
+      floats[offset] = light.position.x;
+      floats[offset + 1] = light.position.y;
+      floats[offset + 2] = light.position.z;
+      floats[offset + 3] = light.radius;
+      floats[offset + 4] = light.color[0];
+      floats[offset + 5] = light.color[1];
+      floats[offset + 6] = light.color[2];
+      floats[offset + 7] = light.intensity;
+    }
+  }
+
+  /**
+   * Write a light's cluster box; returns false when its sphere misses the view volume. The box is widened by the
+   * float32 error the fragment lookup can make for points of this sphere, which grows with world-coordinate
+   * magnitude and, for perspective views, inversely with depth.
+   */
+  private _bound(
+    index: number,
+    light: PointLight3D,
+    projection: Float32Array | Float64Array | readonly number[],
+    near: number,
+    far: number,
+  ): boolean {
     const centers = this._centers;
     const boxes = this._boxes;
     const offset = index * 4;
@@ -229,10 +299,21 @@ export class SpatialLightAssignment {
       y1 = (projection[5]! * (cy * depth + spreadY)) / denominator - projection[9]!;
     }
 
-    const minX = Math.min(x0, x1) - ndcMargin;
-    const maxX = Math.max(x0, x1) + ndcMargin;
-    const minY = Math.min(y0, y1) - ndcMargin;
-    const maxY = Math.max(y0, y1) + ndcMargin;
+    const { x, y, z } = light.position;
+    const extent = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + light.radius;
+    // Largest absolute float32 error of a view-space depth or clip term for points of this sphere.
+    const error = shaderErrorScale * (this._rowMagnitude * extent + this._translationMagnitude);
+    const nearest = Math.max(depth - radius, near);
+    const lateral = Math.max(
+      Math.abs(projection[0]!) + Math.abs(projection[8]!) + Math.abs(projection[12]!),
+      Math.abs(projection[5]!) + Math.abs(projection[9]!) + Math.abs(projection[13]!),
+    );
+    // ndc = clip.xy / clip.w; |ndc| <= 2 for every point that can still select a tile.
+    const ndcError = this._perspective ? (error * (lateral + 2)) / nearest : error * lateral;
+    const minX = Math.min(x0, x1) - ndcMargin - ndcError;
+    const maxX = Math.max(x0, x1) + ndcMargin + ndcError;
+    const minY = Math.min(y0, y1) - ndcMargin - ndcError;
+    const maxY = Math.max(y0, y1) + ndcMargin + ndcError;
 
     if (maxX < -1 || minX > 1 || maxY < -1 || minY > 1) {
       return false;
@@ -242,16 +323,22 @@ export class SpatialLightAssignment {
     boxes[box + 1] = tile(maxX, spatialLightGridWidth);
     boxes[box + 2] = tile(minY, spatialLightGridHeight);
     boxes[box + 3] = tile(maxY, spatialLightGridHeight);
-    boxes[box + 4] = this._slice(Math.max(depth - radius, near), -sliceMargin);
-    boxes[box + 5] = this._slice(Math.min(depth + radius, far), sliceMargin);
+    boxes[box + 4] = this._slice(nearest, -1, error);
+    boxes[box + 5] = this._slice(Math.min(depth + radius, far), 1, error);
 
     return true;
   }
 
-  private _slice(depth: number, margin: number): number {
+  /** Slice of a depth, moved by its float32 lookup error in `direction`; `error` bounds the absolute depth error. */
+  private _slice(depth: number, direction: -1 | 1, error: number): number {
     const position = this._perspective ? Math.log(depth) : depth;
+    const scaled = position * this._sliceScale;
+    // Depth error maps through d(log z) = dz / z; the f32 log and the scale-and-bias add a few ulp of their terms.
+    const positionError = (this._perspective ? error / depth : error) * Math.abs(this._sliceScale);
+    const roundingError = shaderErrorScale * (Math.abs(scaled) + Math.abs(this._sliceBias));
+    const margin = sliceMargin + positionError + roundingError;
 
-    return clampIndex(Math.floor(position * this._sliceScale + this._sliceBias + margin), spatialLightGridDepth);
+    return clampIndex(Math.floor(scaled + this._sliceBias + direction * margin), spatialLightGridDepth);
   }
 
   /** Count (light < 0) or append a light to every cluster of a box until the cluster is full. */
@@ -282,7 +369,7 @@ export class SpatialLightAssignment {
     }
   }
 
-  private _captureInputs(camera: Camera3D, lights: readonly PointLight3D[]): boolean {
+  private _captureInputs(camera: Camera3D, lights: readonly PointLight3D[], binning: boolean): boolean {
     const count = lights.length;
 
     if (this._inputs.length < inputHeader + count * 8) {
@@ -310,6 +397,7 @@ export class SpatialLightAssignment {
     changed = swap(inputs, 32, camera.projection === 'perspective' ? 1 : 0) || changed;
     changed = swap(inputs, 33, camera.near) || changed;
     changed = swap(inputs, 34, camera.far) || changed;
+    changed = swap(inputs, 35, binning ? 1 : 0) || changed;
 
     for (let index = 0; index < count; index++) {
       const light = lights[index]!;

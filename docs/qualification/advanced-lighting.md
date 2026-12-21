@@ -90,10 +90,10 @@ The clustered point-light assignment is a renderer-internal prototype. The publi
 
 The scenario compares two arms with identical geometry, camera motion, shadows and light lists:
 
-- `fixed-list` is a benchmark-only reference shader that evaluates every packed light record for every fragment;
-- `clustered` is the built-in shading, which evaluates only the lights of the fragment's view cluster.
+- `fixed-list` is a benchmark-only reference: its CPU build packs only the parameter texels and light records, without binning, its upload covers only those texels, and every lit fragment evaluates every light record;
+- `clustered` is the built-in path: its CPU build bins lights into view clusters and packs headers, records and index lists, its upload covers every used row, and each lit fragment evaluates only its cluster's lights.
 
-Both arms read the same assignment texture, so their CPU build (`lightAssignment.cpuMs`) and upload (`lightAssignment.uploadedBytes`) are recorded per frame and identical by construction; the GPU shade difference appears in the direct opaque pass timings. `--light-layout` selects one placement per run and is recorded in each cell's settings and in `report.json`:
+Each sample records the arm's CPU build (`lightAssignment.cpuMs`) and upload (`lightAssignment.uploadedBytes`); the GPU shade difference appears in the direct opaque pass timings. Each cell's metadata states the work its arm performs. `--light-layout` selects one placement per run and is recorded in each cell's settings and in `report.json`:
 
 - `uniform` (low overlap) spreads the lights on a grid over the floor, each radius reaching about two neighbours;
 - `hotspot` packs every light into a 1.6 m cube near the room centre, filling a few clusters beyond their 256-light bound;
@@ -108,7 +108,7 @@ node --import tsx scripts/qualification/lighting/run.ts \
   --output .workspace/lighting-qualification/rtx5070ti-lights-uniform
 ```
 
-Repeat with `overlap` (and optionally `hotspot`) into new directories. Every sample also records point lights, assigned lights, stored cluster-light pairs, the fullest cluster, occupied clusters, and dropped pairs and clusters. Dropped pairs are expected in `hotspot` and `overlap` above 256 lights; each full cluster keeps its highest intensity * radius^2 lights deterministically, the drops are reported, never hidden, and the renderer warns when they start. The fixed-list arm never drops lights, so it is also the visual reference for overflow.
+Repeat with `overlap` (and optionally `hotspot`) into new directories. Every sample also records point lights, assigned lights, stored cluster-light pairs, the fullest cluster, occupied clusters, and dropped pairs and clusters. Dropped pairs are expected in `hotspot` and `overlap` above 256 lights; each full cluster keeps its highest intensity * radius^2 lights deterministically, the drops are reported, never hidden, and the renderer warns when they start. The fixed-list arm never drops lights, so it is also the visual reference for overflow; it reports zero cluster pairs.
 
 Mobile qualification of clustered point lights is pending. No mobile GPU, browser or power class has been measured, and desktop results do not qualify mobile performance or limits.
 

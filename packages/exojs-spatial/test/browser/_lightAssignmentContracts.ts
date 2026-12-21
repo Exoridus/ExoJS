@@ -249,11 +249,14 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
         const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
         const renderer = new SpatialRenderer(backend);
         const eye = camera();
-        const env = environment(grid(64, 0.7, 0.4, 1.3, 0.35));
+        const lights = grid(64, 0.7, 0.4, 1.3, 0.35);
+        const recordsOnly = environment(lights);
+        recordsOnly._pointLightBinning = false;
 
         try {
-          const expected = await render(backend, renderer, fixed, target, env, eye);
-          const observed = await render(backend, renderer, clustered, target, env, eye);
+          const expected = await render(backend, renderer, fixed, target, recordsOnly, eye);
+          const fixedMetrics = { ...renderer.metrics };
+          const observed = await render(backend, renderer, clustered, target, environment(lights), eye);
           let difference = 0;
 
           for (let index = 0; index < observed.length; index++) {
@@ -261,6 +264,11 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
           }
 
           expect(difference).toBeLessThanOrEqual(1 / 255);
+          // The fixed list packs no clusters and uploads only parameters and records; the clustered build adds both.
+          expect(fixedMetrics.clusterLightPairs).toBe(0);
+          expect(fixedMetrics.lightAssignmentUploadedBytes).toBe(32 + 2048 * 16);
+          expect(renderer.metrics.clusterLightPairs).toBeGreaterThan(64);
+          expect(renderer.metrics.lightAssignmentUploadedBytes).toBeGreaterThan(fixedMetrics.lightAssignmentUploadedBytes);
         } finally {
           for (const value of [renderer, clustered, fixed, clusteredMaterial, fixedMaterial, shader, geometry, target, eye]) {
             value.destroy();

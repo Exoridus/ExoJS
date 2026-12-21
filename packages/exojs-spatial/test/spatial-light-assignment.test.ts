@@ -298,4 +298,114 @@ describe('spatial light assignment', () => {
       expect({ field, retained: Reflect.get(assignment, field) === retained[index] }).toEqual({ field, retained: true });
     }
   });
+
+  it.each([
+    { name: 'perspective near 1e4', projection: 'perspective' as const, origin: 1e4 },
+    { name: 'perspective near 1e5', projection: 'perspective' as const, origin: 1e5 },
+    { name: 'orthographic near 1e5', projection: 'orthographic' as const, origin: 1e5 },
+  ])('covers the float32 fragment lookup at large world coordinates ($name)', ({ projection, origin }) => {
+    const f = Math.fround;
+    const next = random(17);
+    const eye = { x: origin * 0.7, y: origin * 0.2, z: -origin * 0.5 };
+    const camera = new Camera3D({
+      projection,
+      orthoHeight: 6,
+      fovY: 1.1,
+      position: eye,
+      target: { x: eye.x + 1, y: eye.y - 0.3, z: eye.z - 2 },
+      near: 0.05,
+      far: 200,
+    }).sync('webgpu', 16 / 9);
+    const forward = camera.forward;
+    const lights = Array.from({ length: 160 }, () => {
+      const distance = 0.06 + next() ** 3 * 30;
+      const radius = 0.01 + next() * Math.min(0.5, distance);
+
+      return new PointLight3D({
+        position: {
+          x: eye.x + forward.x * distance + (next() - 0.5) * distance,
+          y: eye.y + forward.y * distance + (next() - 0.5) * distance * 0.6,
+          z: eye.z + forward.z * distance + (next() - 0.5) * distance,
+        },
+        radius,
+      });
+    });
+    const assignment = new SpatialLightAssignment();
+    assignment.assign(camera, lights);
+    const clusters = decode(assignment);
+    const floats = new Float32Array(assignment.data.buffer, 0, 8);
+    const m = Float32Array.from(camera.viewProjectionMatrix.elements);
+    const row = (a: number, b: number, c: number, d: number, x: number, y: number, z: number): number =>
+      f(f(f(f(a * x) + f(b * y)) + f(c * z)) + d);
+
+    // Float32 emulation of spatialLightCluster, operation by operation.
+    const shaderCluster = (x: number, y: number, z: number): number => {
+      const depth = f(-row(floats[0]!, floats[1]!, floats[2]!, floats[3]!, x, y, z));
+      const position = assignment.data[6] !== 0 ? f(Math.log(Math.max(depth, 1e-30))) : depth;
+      const slice = Math.min(23, Math.max(0, Math.floor(f(f(position * floats[4]!) + floats[5]!))));
+      const w = row(m[3]!, m[7]!, m[11]!, m[15]!, x, y, z);
+      const ndcX = f(row(m[0]!, m[4]!, m[8]!, m[12]!, x, y, z) / w);
+      const ndcY = f(row(m[1]!, m[5]!, m[9]!, m[13]!, x, y, z) / w);
+      const tileX = Math.min(15, Math.max(0, Math.floor(f(f(f(ndcX * 0.5) + 0.5) * 16))));
+      const tileY = Math.min(8, Math.max(0, Math.floor(f(f(f(ndcY * 0.5) + 0.5) * 9))));
+
+      return (slice * 9 + tileY) * 16 + tileX;
+    };
+
+    let checked = 0;
+
+    for (const [index, light] of lights.entries()) {
+      for (let sample = 0; sample < 200; sample++) {
+        const u = next() * 2 - 1;
+        const v = next() * 2 - 1;
+        const w = next() * 2 - 1;
+        const length = Math.hypot(u, v, w);
+
+        if (length > 1 || length === 0) {
+          continue;
+        }
+
+        // Surface points sit on the box boundaries, where lookup error matters.
+        const distance = (sample % 2 === 0 ? 0.999 : Math.cbrt(next()) * 0.999) * light.radius;
+        const x = f(light.position.x + (u / length) * distance);
+        const y = f(light.position.y + (v / length) * distance);
+        const z = f(light.position.z + (w / length) * distance);
+
+        if (
+          Math.hypot(x - light.position.x, y - light.position.y, z - light.position.z) >= light.radius ||
+          !visible(camera, x, y, z, 'webgpu')
+        ) {
+          continue;
+        }
+
+        expect(clusters[shaderCluster(x, y, z)]!.has(index)).toBe(true);
+        checked++;
+      }
+    }
+
+    expect(checked).toBeGreaterThan(1000);
+  });
+
+  it('packs only parameters and light records without binning', () => {
+    const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
+    const lights = scatter(random(23), 40);
+    const assignment = new SpatialLightAssignment();
+    assignment.assign(camera, lights);
+    const binned = assignment.version;
+    assignment.assign(camera, lights, false);
+    expect(assignment.version).toBe(binned + 1);
+    expect(assignment.recordsOnly).toBe(true);
+    expect(assignment.data[7]).toBe(spatialLightRecordTexel + lights.length * 2);
+    expect(assignment.rows).toBe(Math.ceil((spatialLightRecordTexel + lights.length * 2) / spatialLightTextureWidth));
+    expect([assignment.pairs, assignment.assignedLights, assignment.occupiedClusters, assignment.overflow]).toEqual([0, 0, 0, 0]);
+    const records = new Float32Array(assignment.data.buffer, spatialLightRecordTexel * 16, lights.length * 8);
+    expect(Array.from(records.subarray(8, 12))).toEqual(
+      [lights[1]!.position.x, lights[1]!.position.y, lights[1]!.position.z, lights[1]!.radius].map(Math.fround),
+    );
+    assignment.assign(camera, lights, false);
+    expect(assignment.version).toBe(binned + 1);
+    assignment.assign(camera, lights);
+    expect(assignment.recordsOnly).toBe(false);
+    expect(assignment.pairs).toBeGreaterThan(0);
+  });
 });

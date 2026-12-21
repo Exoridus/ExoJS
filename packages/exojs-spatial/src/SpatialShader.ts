@@ -30,6 +30,7 @@ export interface SpatialShaderOptions {
 /**
  * Immutable, caller-owned spatial shader sources. Materials borrow this resource.
  * Destroy it after its final use to release each renderer's cached native programs and pipelines.
+ * Shaders see at most the first eight point lights of the environment, through the scene uniform block.
  */
 export class SpatialShader {
   public readonly id = nextShaderId++;
