@@ -26,10 +26,14 @@ export const lightingScenarios = [
   'radiance-historical',
 ] as const;
 export type LightingScenario = (typeof lightingScenarios)[number];
-/** Point-light placement of interior-many-lights; overlap is the clustered-assignment worst case. */
-export const lightLayouts = ['uniform', 'hotspot', 'overlap'] as const;
+/**
+ * Point-light placement of interior-many-lights; overlap is the clustered-assignment worst case, mixed-N makes N
+ * percent of the uniform lights cover the whole view, and pulse grows and shrinks every radius between uniform and
+ * overlap during the run.
+ */
+export const lightLayouts = ['uniform', 'hotspot', 'overlap', 'mixed-10', 'mixed-15', 'mixed-25', 'mixed-50', 'mixed-75', 'pulse'] as const;
 export type LightLayout = (typeof lightLayouts)[number];
-export type LightingArm = 'baseline' | 'candidate' | 'direct' | 'ray-march' | 'visibility-bitmask' | 'fixed-list' | 'clustered';
+export type LightingArm = 'baseline' | 'candidate' | 'direct' | 'ray-march' | 'visibility-bitmask' | 'fixed-list' | 'clustered' | 'auto';
 export interface LightingSettings {
   backend: 'webgl2' | 'webgpu';
   scenario: LightingScenario;
@@ -73,6 +77,7 @@ export interface LightAssignmentSample {
   overflowClusters: number;
   cpuMs: number;
   uploadedBytes: number;
+  listViews: number;
 }
 export interface LightingObservation {
   status: 'starting' | 'running' | 'draining' | 'complete' | 'failed';
@@ -109,6 +114,7 @@ export const summarizeLighting = (observation: LightingObservation): Record<stri
   maxLightsPerCluster: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.maxLightsPerCluster ?? null)),
   occupiedClusters: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.occupiedClusters ?? null)),
   lightAssignmentUploadedBytes: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.uploadedBytes ?? null)),
+  lightAssignmentListViews: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.listViews ?? null)),
   lightAssignmentOverflowPairs: summarizeVfxSamples(observation.samples.map(frame => frame.lightAssignment?.overflowPairs ?? null)),
   persistentNativeGpuBytes: summarizeVfxSamples(observation.samples.map(frame => frame.nativeGpuMemoryBytes)),
   bufferUploadBytes: summarizeVfxSamples(observation.samples.map(frame => frame.bufferUploadBytes)),

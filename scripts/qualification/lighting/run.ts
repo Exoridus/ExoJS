@@ -61,7 +61,7 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --scenarios all|${lightingScenarios.join(',')}
 --resolutions 1280x720,1920x1080,2560x1440 --qualities balanced,high --scales 0.5,1
 --lights 1,8,32 --occluders 24,144 --sprites 2000 --backends webgl2,webgpu
---light-layout uniform|hotspot|overlap  Point-light placement of interior-many-lights (default uniform)
+--light-layout ${lightLayouts.join('|')}  Point-light placement of interior-many-lights (default uniform)
 --repeats 3 --warmup 60 --frames 180 --expect-adapter "RTX 5070 Ti"
 --software --source --allow-dirty   Explicit diagnostic only
 --compile-only                    Compile fixtures without launching a browser; diagnostic only
@@ -328,7 +328,7 @@ try {
                     for (const casters of spatial ? [0] : occluders) {
                       const arms: LightingArm[] =
                         scenario === 'interior-many-lights'
-                          ? ['fixed-list', 'clustered']
+                          ? ['fixed-list', 'clustered', 'auto']
                           : spatial
                             ? ['direct', 'ray-march', 'visibility-bitmask']
                             : baseline === null

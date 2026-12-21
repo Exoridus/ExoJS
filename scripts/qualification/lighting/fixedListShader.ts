@@ -28,7 +28,7 @@ export const createFixedListShaderSources = (sources: SpatialShaderSourceSet): S
   );
   fragment = replaceOnce(
     fragment,
-    /for\s*\(\s*uint\s+entry\s*=\s*0u\s*;\s*entry\s*<\s*lightCluster\.y\s*;\s*entry\+\+\s*\)\s*\{\s*uint\s+lightIndex\s*=\s*spatialLightIndex\(\s*lightCluster\.x\s*\+\s*entry\s*\)\s*;/,
+    /for\s*\(\s*uint\s+entry\s*=\s*0u\s*;\s*entry\s*<\s*lightCluster\.y\s*;\s*entry\+\+\s*\)\s*\{\s*uint\s+lightIndex\s*=\s*spatialLightIndex\(\s*lightCluster\s*,\s*entry\s*\)\s*;/,
     'for (uint lightIndex = 0u; lightIndex < lightCount; lightIndex++) {',
   );
   let gpu = replaceOnce(
@@ -38,7 +38,7 @@ export const createFixedListShaderSources = (sources: SpatialShaderSourceSet): S
   );
   gpu = replaceOnce(
     gpu,
-    /for\s*\(\s*var\s+entry\s*=\s*0u\s*;\s*entry\s*<\s*lightCluster\.y\s*;\s*entry\s*=\s*entry\s*\+\s*1u\s*\)\s*\{\s*let\s+lightIndex\s*=\s*spatialLightIndex\(\s*lightCluster\.x\s*\+\s*entry\s*\)\s*;/,
+    /for\s*\(\s*var\s+entry\s*=\s*0u\s*;\s*entry\s*<\s*lightCluster\.y\s*;\s*entry\s*=\s*entry\s*\+\s*1u\s*\)\s*\{\s*let\s+lightIndex\s*=\s*spatialLightIndex\(\s*lightCluster\s*,\s*entry\s*\)\s*;/,
     'for (var lightIndex = 0u; lightIndex < lightCount; lightIndex = lightIndex + 1u) {',
   );
 
