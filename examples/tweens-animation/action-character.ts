@@ -524,7 +524,7 @@ class ActionCharacterScene extends Scene {
   }
 
   override init(): void {
-    const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    const world = this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     const level = new Graphics();
 
     level.fillColor = new Color(54, 66, 84);

@@ -2,15 +2,15 @@
   "title": "BodyOptions3D",
   "description": "Primary collider and body options. Defaults to a 1 kg dynamic body on layer 1, all layers enabled, friction 0.5 and zero restitution.",
   "symbol": "BodyOptions3D",
-  "kind": "interface",
+  "kind": "type",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 19,
+  "memberCount": 0,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 19,
+    "properties": 0,
     "events": 0
   },
   "sections": [
@@ -25,13 +25,117 @@
       "sourceLink": null
     },
     {
-      "id": "properties",
-      "title": "Properties",
+      "id": "definition",
+      "title": "Definition",
       "members": [
         {
-          "name": "allowSleep",
-          "signature": "allowSleep?: boolean",
+          "name": "BodyOptions3D",
+          "signature": "ColliderOptions3D & { colliders?: never } | { colliders: readonly Collider3D[]; shape?: never } & MaterialOptions3D & { allowSleep?: boolean; angularDamping?: number; angularVelocity?: Vector3Like; ccd?: \"discrete\" | \"static\"; gravityScale?: number; linearDamping?: number; linearVelocity?: Vector3Like; position?: Vector3Like; rotation?: QuaternionLike; type?: templateLiteral }",
           "signatureTokens": [
+            {
+              "text": "ColliderOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "colliders",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "colliders",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Collider3D",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shape",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MaterialOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
             {
               "text": "allowSleep",
               "kind": "name"
@@ -47,16 +151,11 @@
             {
               "text": "boolean",
               "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "angularDamping",
-          "signature": "angularDamping?: number",
-          "signatureTokens": [
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
             {
               "text": "angularDamping",
               "kind": "name"
@@ -72,16 +171,11 @@
             {
               "text": "number",
               "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "angularVelocity",
-          "signature": "angularVelocity?: Vector3Like",
-          "signatureTokens": [
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
             {
               "text": "angularVelocity",
               "kind": "name"
@@ -97,16 +191,11 @@
             {
               "text": "Vector3Like",
               "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "ccd",
-          "signature": "ccd?: \"discrete\" | \"static\"",
-          "signatureTokens": [
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
             {
               "text": "ccd",
               "kind": "name"
@@ -130,41 +219,11 @@
             {
               "text": "\"static\"",
               "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Sweep a single dynamic solid sphere against static geometry during each substep."
-        },
-        {
-          "name": "friction",
-          "signature": "friction?: number",
-          "signatureTokens": [
-            {
-              "text": "friction",
-              "kind": "name"
             },
             {
-              "text": "?",
+              "text": "; ",
               "kind": "punctuation"
             },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "gravityScale",
-          "signature": "gravityScale?: number",
-          "signatureTokens": [
             {
               "text": "gravityScale",
               "kind": "name"
@@ -180,41 +239,11 @@
             {
               "text": "number",
               "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "layer",
-          "signature": "layer?: number",
-          "signatureTokens": [
-            {
-              "text": "layer",
-              "kind": "name"
             },
             {
-              "text": "?",
+              "text": "; ",
               "kind": "punctuation"
             },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "linearDamping",
-          "signature": "linearDamping?: number",
-          "signatureTokens": [
             {
               "text": "linearDamping",
               "kind": "name"
@@ -230,16 +259,11 @@
             {
               "text": "number",
               "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "linearVelocity",
-          "signature": "linearVelocity?: Vector3Like",
-          "signatureTokens": [
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
             {
               "text": "linearVelocity",
               "kind": "name"
@@ -255,116 +279,11 @@
             {
               "text": "Vector3Like",
               "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "localRotation",
-          "signature": "localRotation?: QuaternionLike",
-          "signatureTokens": [
-            {
-              "text": "localRotation",
-              "kind": "name"
             },
             {
-              "text": "?",
+              "text": "; ",
               "kind": "punctuation"
             },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "QuaternionLike",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "mask",
-          "signature": "mask?: number",
-          "signatureTokens": [
-            {
-              "text": "mask",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "mass",
-          "signature": "mass?: number",
-          "signatureTokens": [
-            {
-              "text": "mass",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "offset",
-          "signature": "offset?: Vector3Like",
-          "signatureTokens": [
-            {
-              "text": "offset",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Vector3Like",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Primary collider center in the body frame."
-        },
-        {
-          "name": "position",
-          "signature": "position?: Vector3Like",
-          "signatureTokens": [
             {
               "text": "position",
               "kind": "name"
@@ -380,41 +299,11 @@
             {
               "text": "Vector3Like",
               "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "restitution",
-          "signature": "restitution?: number",
-          "signatureTokens": [
-            {
-              "text": "restitution",
-              "kind": "name"
             },
             {
-              "text": "?",
+              "text": "; ",
               "kind": "punctuation"
             },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "rotation",
-          "signature": "rotation?: QuaternionLike",
-          "signatureTokens": [
             {
               "text": "rotation",
               "kind": "name"
@@ -430,62 +319,11 @@
             {
               "text": "QuaternionLike",
               "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "sensor",
-          "signature": "sensor?: boolean",
-          "signatureTokens": [
-            {
-              "text": "sensor",
-              "kind": "name"
             },
             {
-              "text": "?",
+              "text": "; ",
               "kind": "punctuation"
             },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "boolean",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "shape",
-          "signature": "shape: Shape3D",
-          "signatureTokens": [
-            {
-              "text": "shape",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Shape3D",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "type",
-          "signature": "type?: \"dynamic\" | \"kinematic\" | \"static\"",
-          "signatureTokens": [
             {
               "text": "type",
               "kind": "name"
@@ -499,24 +337,12 @@
               "kind": "punctuation"
             },
             {
-              "text": "\"dynamic\"",
+              "text": "templateLiteral",
               "kind": "keyword"
             },
             {
-              "text": " | ",
+              "text": " }",
               "kind": "punctuation"
-            },
-            {
-              "text": "\"kinematic\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"static\"",
-              "kind": "keyword"
             }
           ],
           "params": [],

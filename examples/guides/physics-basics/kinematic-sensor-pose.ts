@@ -24,9 +24,7 @@ class SensorPoseScene extends Scene {
   override init(): void {
     const world = this.systems.add(
       new PhysicsWorld({
-        fixedDelta: this.app.fixedTimeStep,
         interpolation: true,
-        frameAlphaSource: () => this.app.frameAlpha,
       }),
       { order: SystemOrder.Physics },
     );

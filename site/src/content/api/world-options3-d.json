@@ -1,6 +1,6 @@
 {
   "title": "WorldOptions3D",
-  "description": "SI units. Defaults to 60 Hz with four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold.",
+  "description": "SI units. Defaults to four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold.",
   "symbol": "WorldOptions3D",
   "kind": "interface",
   "subsystem": "physics",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "SI units. Defaults to 60 Hz with four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold."
+        "SI units. Defaults to four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold."
       ],
       "importLine": "import { WorldOptions3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -29,11 +29,11 @@
       "title": "Properties",
       "members": [
         {
-          "name": "fixedDelta",
-          "signature": "fixedDelta?: number",
+          "name": "contactModifier",
+          "signature": "contactModifier?: ContactModifier3D",
           "signatureTokens": [
             {
-              "text": "fixedDelta",
+              "text": "contactModifier",
               "kind": "name"
             },
             {
@@ -45,13 +45,13 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
+              "text": "ContactModifier3D",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Synchronously adjust confirmed solid patches before solving, including impacts. World mutations are forbidden."
         },
         {
           "name": "gravity",
@@ -215,11 +215,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-physics/src/3d/PhysicsWorld3D.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsWorld3D.ts"
+        "label": "packages/exojs-physics/src/3d/WorldOptions3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/WorldOptions3D.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-physics/src/3d/PhysicsWorld3D.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/PhysicsWorld3D.ts"
+  "sourcePath": "packages/exojs-physics/src/3d/WorldOptions3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/WorldOptions3D.ts"
 }

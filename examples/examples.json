@@ -2102,6 +2102,28 @@
       "level": "advanced"
     },
     {
+      "slug": "ragdoll-lab",
+      "path": "spatial/ragdoll-lab.js",
+      "language": "typescript",
+      "title": "Ragdoll Lab",
+      "description": "Compare a passive mannequin with one driven at the knees and elbows. Launch them into each other and inspect the cone-twist limits.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "joints", "ragdoll"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "transfer-station",
+      "path": "spatial/transfer-station.js",
+      "language": "typescript",
+      "title": "Transfer Station",
+      "description": "Ride a conveyor carried by a four-bar linkage. Reverse the belt, jump from the moving deck and inspect the driven hinge and its stops.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "joints", "controller"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "twin-flywheels",
       "path": "spatial/twin-flywheels.js",
       "language": "typescript",

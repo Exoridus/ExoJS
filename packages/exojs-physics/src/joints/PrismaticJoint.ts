@@ -96,7 +96,7 @@ export class PrismaticJoint extends Joint {
   private _upperImpulse = 0;
 
   public constructor(options: PrismaticJointOptions) {
-    super(options.bodyA, options.bodyB, options.collideConnected);
+    super(options.bodyA, options.bodyB, options.collideConnected, options);
 
     applyInverseTransform(options.bodyA.transform, options.anchor.x, options.anchor.y, scratch);
     this._localAnchorAx = scratch.x;
@@ -122,6 +122,36 @@ export class PrismaticJoint extends Joint {
     this.enableLimit = options.enableLimit ?? false;
     this.lowerTranslation = options.lowerTranslation ?? 0;
     this.upperTranslation = options.upperTranslation ?? 0;
+  }
+
+  /** @internal */
+  public override _isDriven(): boolean {
+    return this.enableMotor && this.maxMotorForce > 0 && this.motorSpeed !== 0;
+  }
+
+  /** @internal */
+  public override _supportsGravity(body: PhysicsBody, gx: number, gy: number): boolean {
+    // Sleep is evaluated before preparation, including after a pose edit.
+    applyRotation(this.bodyA.transform, this._localAxisAx, this._localAxisAy, scratch);
+    const x = scratch.x;
+    const y = scratch.y;
+    const pull = (body === this.bodyA ? -body.gravityScale : body.gravityScale) * (gx * x + gy * y);
+
+    if (Math.abs(pull) < 1e-12) {
+      return true;
+    }
+
+    if (!this.enableLimit) {
+      return false;
+    }
+
+    applyTransform(this.bodyA.transform, this._localAnchorAx, this._localAnchorAy, scratch);
+    const ax = scratch.x;
+    const ay = scratch.y;
+    applyTransform(this.bodyB.transform, this._localAnchorBx, this._localAnchorBy, scratch);
+    const translation = (scratch.x - ax) * x + (scratch.y - ay) * y;
+
+    return pull > 0 ? translation >= this.upperTranslation : translation <= this.lowerTranslation;
   }
 
   /** @internal */
@@ -167,6 +197,15 @@ export class PrismaticJoint extends Joint {
       this._lowerImpulse = 0;
       this._upperImpulse = 0;
     }
+  }
+
+  /** @internal */
+  public override _resetImpulses(): void {
+    this._perpImpulse = 0;
+    this._angularImpulse = 0;
+    this._motorImpulse = 0;
+    this._lowerImpulse = 0;
+    this._upperImpulse = 0;
   }
 
   /** @internal */

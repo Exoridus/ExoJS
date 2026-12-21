@@ -1,5 +1,7 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
+import { ConvexSatScratch, writeRotationMatrix } from './ConvexSat';
+import { collideConvexTriangleLocal } from './ConvexTriangle';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { dot, squared, Vec } from './math';
@@ -40,6 +42,7 @@ export class SurfaceContacts {
   private readonly _scan = new SurfaceScan();
   private readonly _poly = new PolyContact();
   private readonly _tmp = new Manifold();
+  private _sat?: ConvexSatScratch;
   public readonly patches: Manifold[] = [];
   public count = 0;
 
@@ -48,9 +51,47 @@ export class SurfaceContacts {
     const surface = flip ? a : b,
       solid = flip ? b : a,
       origin = solid.colliderPosition;
-    const poly = this._poly,
-      scan = this._scan;
+    const scan = this._scan;
     this.count = 0;
+
+    if (solid.meta) {
+      const meta = solid.meta;
+      const scratch = (this._sat ??= new ConvexSatScratch());
+      writeRotationMatrix(solid.colliderRotation, scratch.f, 0);
+
+      for (const i of scan.candidates(surface, solid.bounds)) {
+        scan.triangle(surface, i, origin);
+        const m = this._tmp;
+        m.count = 0;
+
+        if (
+          !collideConvexTriangleLocal(
+            meta,
+            origin,
+            solid.colliderRotation,
+            scan.a,
+            scan.b,
+            scan.c,
+            surface.surface!.inactive[i]!,
+            scratch,
+            m,
+            true,
+          )
+        ) {
+          continue;
+        }
+
+        if (flip) {
+          m.normal.scale(-1);
+        }
+
+        this._merge(m, i);
+      }
+
+      return this.count > 0;
+    }
+
+    const poly = this._poly;
     poly.a.read(solid, origin);
 
     for (const i of scan.candidates(surface, solid.bounds)) {
@@ -69,13 +110,13 @@ export class SurfaceContacts {
         m.normal.scale(-1);
       }
 
-      this._merge(m);
+      this._merge(m, i);
     }
 
     return this.count > 0;
   }
 
-  private _merge(m: Manifold): void {
+  private _merge(m: Manifold, triangle: number): void {
     let j = 0;
 
     while (j < this.count && dot(this.patches[j]!.normal, m.normal) < 1 - 1e-8) {
@@ -91,12 +132,12 @@ export class SurfaceContacts {
     }
 
     for (let i = 0; i < m.count; i++) {
-      this._insert(p, m.points[i]!, m.depths[i]!);
+      this._insert(p, m.points[i]!, m.depths[i]!, triangle);
     }
   }
 
   // Prefer a wide support patch to a cluster of points from the first cell.
-  private _insert(p: Manifold, v: V, depth: number): void {
+  private _insert(p: Manifold, v: V, depth: number, triangle: number): void {
     let nearest = Infinity,
       replace = 0,
       low = Infinity;
@@ -123,10 +164,11 @@ export class SurfaceContacts {
     }
 
     if (p.count < 4) {
-      p.point(depth).copy(v);
+      p.point(depth, triangle).copy(v);
     } else if (nearest > low || depth > p.depths[replace]! + 1e-5) {
       p.points[replace]!.copy(v);
       p.depths[replace] = depth;
+      p.triangles[replace] = triangle;
     }
   }
 }

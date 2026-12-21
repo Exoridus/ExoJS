@@ -74,10 +74,15 @@ export class Vec {
   }
 }
 export class Rot {
-  public x = 0;
-  public y = 0;
-  public z = 0;
-  public w = 1;
+  // Seed double fields so V8 stores quaternion components unboxed from first write.
+  public x = -0;
+  public y = -0;
+  public z = -0;
+  public w = -0;
+
+  public constructor() {
+    this.w = 1;
+  }
 
   public set(x: number, y: number, z: number, w: number): this {
     this.x = x;

@@ -53,9 +53,7 @@ class SpriteFollowsBodyScene extends Scene {
     this.world = this.systems.add(
       new PhysicsWorld({
         gravity: { x: 0, y: 1400 },
-        fixedDelta: this.app.fixedTimeStep,
         interpolation: true,
-        frameAlphaSource: () => this.app.frameAlpha,
       }),
       { order: SystemOrder.Physics },
     );

@@ -1,4 +1,4 @@
-import { type PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
 import { Body } from '../../src/3d/Body';
@@ -86,7 +86,7 @@ describe('3D queries', () => {
     const tree = new Tree();
     const random = fixture(491);
     const bodies = Array.from({ length: 128 }, (_, i) => {
-      const body = new Body(null, i + 1, { shape: box(), position: random.point(6) });
+      const body = new Body({ shape: box(), position: random.point(6) });
       body.index = i;
       tree.move(body);
 
@@ -121,7 +121,7 @@ describe('3D queries', () => {
       const position = random.point(6);
       const angle = random.angle();
       const shape = shapes[i % 3];
-      const body = world.createBody({ type: i % 2 ? 'static' : 'dynamic', position, rotation: turnZ(angle), shape });
+      const body = world.add(new PhysicsBody3D({ type: i % 2 ? 'static' : 'dynamic', position, rotation: turnZ(angle), shape }));
 
       return { body, dist: distance(shape, position, angle) };
     });
@@ -163,11 +163,13 @@ describe('3D queries', () => {
     const world = new PhysicsWorld3D({ gravity: v() });
     const random = fixture(455);
     const bodies = Array.from({ length: 1000 }, (_, i) =>
-      world.createBody({
-        shape: sphere(0.4),
-        position: random.point(15),
-        type: i % 3 === 0 ? 'static' : i % 3 === 1 ? 'dynamic' : 'kinematic',
-      }),
+      world.add(
+        new PhysicsBody3D({
+          shape: sphere(0.4),
+          position: random.point(15),
+          type: i % 3 === 0 ? 'static' : i % 3 === 1 ? 'dynamic' : 'kinematic',
+        }),
+      ),
     );
     const out: PhysicsBody3D[] = [];
 
@@ -201,8 +203,8 @@ describe('3D queries', () => {
 
   it('keeps query output independent and filters sensors and high layer bits', () => {
     const world = new PhysicsWorld3D();
-    const sensor = world.createBody({ shape: sphere(), sensor: true, layer: 0x80000000, position: v(2) });
-    const solid = world.createBody({ shape: box(), layer: 2, position: v(4) });
+    const sensor = world.add(new PhysicsBody3D({ shape: sphere(), sensor: true, layer: 0x80000000, position: v(2) }));
+    const solid = world.add(new PhysicsBody3D({ shape: box(), layer: 2, position: v(4) }));
     const hits = world.raycastAll(v(), v(1), 5);
     expect(world.raycast(v(), v(1), 5, { includeSensors: false })?.body).toBe(solid);
     expect(world.raycast(v(), v(1), 5, { mask: 2 })?.body).toBe(solid);
@@ -216,14 +218,16 @@ describe('3D queries', () => {
 
   it('applies body rotation to local offsets and composes local collider rotations', () => {
     const world = new PhysicsWorld3D();
-    const body = world.createBody({
-      type: 'static',
-      shape: capsule(0.2, 1),
-      offset: v(2),
-      rotation: turnZ(Math.PI / 2),
-      localRotation: turnZ(-Math.PI / 2),
-      position: v(5, 3),
-    });
+    const body = world.add(
+      new PhysicsBody3D({
+        type: 'static',
+        shape: capsule(0.2, 1),
+        offset: v(2),
+        rotation: turnZ(Math.PI / 2),
+        localRotation: turnZ(-Math.PI / 2),
+        position: v(5, 3),
+      }),
+    );
     expect(body.colliderPosition.x).toBeCloseTo(5, 10);
     expect(body.colliderPosition.y).toBeCloseTo(5, 10);
     expect(world.raycast(v(5), v(0, 1), 10)?.distance).toBeCloseTo(3.8, 9);
@@ -234,7 +238,7 @@ describe('3D queries', () => {
   it('preserves sub-metre granularity far from the origin', () => {
     const world = new PhysicsWorld3D();
     const far = 1e8;
-    const body = world.createBody({ shape: sphere(0.25), position: v(far + 0.5, far, far) });
+    const body = world.add(new PhysicsBody3D({ shape: sphere(0.25), position: v(far + 0.5, far, far) }));
     expect(world.raycast(v(far, far, far), v(1), 1)?.distance).toBeCloseTo(0.25, 7);
     expect(world.overlapShape({ shape: sphere(0.24), position: v(far, far, far) })).toHaveLength(0);
     expect(world.overlapShape({ shape: sphere(0.26), position: v(far, far, far) })).toEqual([body]);
@@ -268,7 +272,7 @@ it('agrees with convex distance minimization for skew boxes and capsule segments
   const distB = distance(b, v(), 0);
 
   for (const shape of [a, round]) {
-    const body = world.createBody({ shape, type: 'static' });
+    const body = world.add(new PhysicsBody3D({ shape, type: 'static' }));
 
     for (let i = 0; i < 96; i++) {
       const alpha = random.angle();
@@ -303,10 +307,10 @@ it('agrees with convex distance minimization for skew boxes and capsule segments
 
 it('treats a zero shaft as a sphere and finds grazing contacts on nearly parallel shafts', () => {
   const world = new PhysicsWorld3D();
-  const body = world.createBody({ shape: capsule(0.25, 0), position: v(0, 0, 1) });
+  const body = world.add(new PhysicsBody3D({ shape: capsule(0.25, 0), position: v(0, 0, 1) }));
   expect(world.raycast(v(), v(0, 0, 1), 2)?.distance).toBeCloseTo(0.75, 8);
   body.destroy();
-  const shaft = world.createBody({ shape: capsule(0.25, 4) });
+  const shaft = world.add(new PhysicsBody3D({ shape: capsule(0.25, 4) }));
   const pose = { shape: capsule(0.25, 4), rotation: turnZ(1e-8) };
   expect(world.overlapShape({ ...pose, position: v(0.5 - 1e-5, 1) })).toEqual([shaft]);
   expect(world.overlapShape({ ...pose, position: v(0.5 + 1e-5, 1) })).toHaveLength(0);
@@ -315,7 +319,7 @@ it('treats a zero shaft as a sphere and finds grazing contacts on nearly paralle
 it('keeps a tip contact when nearly parallel shaft directions round to a unit dot product', () => {
   const world = new PhysicsWorld3D();
   const shape = capsule(0.25, 4);
-  const a = world.createBody({ shape });
+  const a = world.add(new PhysicsBody3D({ shape }));
   // Center separation is .50000002, but at +4 the axis separation is only .49999998.
   const pose = { shape, position: v(0.50000002), rotation: turnZ(1e-8) };
   expect(world.overlapShape(pose)).toEqual([a]);
@@ -323,7 +327,7 @@ it('keeps a tip contact when nearly parallel shaft directions round to a unit do
 
 it('preserves a distant capsule shaft radius without producing an undefined normal', () => {
   const world = new PhysicsWorld3D();
-  world.createBody({ shape: capsule(0.25, 0.5), position: v(1e8) });
+  world.add(new PhysicsBody3D({ shape: capsule(0.25, 0.5), position: v(1e8) }));
   const hit = world.raycast(v(), v(1), 1e8);
   expect(hit?.distance).toBeCloseTo(1e8 - 0.25, 6);
   expect(hit?.normal.x).toBeCloseTo(-1, 7);
@@ -332,22 +336,22 @@ it('preserves a distant capsule shaft radius without producing an undefined norm
 it('detects an interior shaft crossing even if both almost parallel capsule tips are separated', () => {
   const world = new PhysicsWorld3D();
   const shape = capsule(0.000001, 10);
-  const a = world.createBody({ shape });
+  const a = world.add(new PhysicsBody3D({ shape }));
   expect(world.overlapShape({ shape, rotation: turnZ(1e-6) })).toEqual([a]);
 });
 
 it('resolves a crossing with a squared sine below machine epsilon', () => {
   const w = new PhysicsWorld3D();
   const shape = capsule(0.000001, 1000);
-  const b = w.createBody({ shape, type: 'static' });
+  const b = w.add(new PhysicsBody3D({ shape, type: 'static' }));
   expect(w.overlapShape({ shape, rotation: turnZ(1e-8), position: v(0.000003) })).toEqual([b]);
 });
 it('keeps both AABB endpoints conservative across a binary exponent boundary', () => {
   const w = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
-  const b = w.createBody({ shape: sphere(), position: v(2 ** 30 - 0.3), linearVelocity: v(0.000004), allowSleep: false });
+  const b = w.add(new PhysicsBody3D({ shape: sphere(), position: v(2 ** 30 - 0.3), linearVelocity: v(0.000004), allowSleep: false }));
 
   for (let i = 0; i < 1000; i++) {
-    w.step();
+    w.step(1 / 60);
   }
 
   expect(w.overlapShape({ shape: sphere(), position: v(b.position.x + 0.99996) })).toEqual([b]);

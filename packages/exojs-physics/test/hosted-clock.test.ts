@@ -9,8 +9,11 @@ import {
   Scene,
   type Seconds,
   SystemOrder,
+  SystemRegistry,
   Time,
 } from '@codexo/exojs';
+import { PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { Node3D } from '@codexo/exojs/spatial';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -21,13 +24,14 @@ import {
   PhysicsBodyComponent,
   PhysicsWorld,
   type PhysicsWorldOptions,
+  TimeStepper,
 } from '../src/index';
 import { colliderAt } from './support';
 
 /**
  * A world hosted by a real Application frame loop: one world step per host
  * fixed step, at the host's duration, with presentation that never feeds back
- * into the simulation. A world stepped by hand keeps its own accumulator.
+ * into the simulation. A world stepped by hand uses an external accumulator.
  */
 
 vi.mock('../../../src/rendering/OutputTransform', async importOriginal => {
@@ -167,7 +171,7 @@ afterEach(async () => {
 
 /** A scene-owned world, registered once as the scene's physics system. */
 const sceneWorld =
-  (options: (app: Application) => PhysicsWorldOptions = app => ({ fixedDelta: app.fixedTimeStep })): Configure =>
+  (options: (app: Application) => PhysicsWorldOptions = () => ({})): Configure =>
   (scene, app) => {
     scene.world = new PhysicsWorld(options(app));
     scene.systems.add(scene.world, { order: SystemOrder.Physics });
@@ -222,11 +226,8 @@ describe('a world hosted on a matching clock', () => {
     expect(movement.body.x).toBeCloseTo(90 * simulated, 6);
   });
 
-  it.each([30, 50, 60, 120, 144])('accepts a world built with the literal 1 / %i on a host configured with the same rate', async hz => {
-    const rig = await host(
-      hz,
-      sceneWorld(() => ({ fixedDelta: 1 / hz })),
-    );
+  it.each([30, 50, 60, 120, 144])('consumes the host interval at %i Hz without duplicate configuration', async hz => {
+    const rig = await host(hz, sceneWorld());
 
     for (let i = 0; i < 10; i++) {
       rig.frame(1000 / hz);
@@ -263,40 +264,11 @@ describe('a world hosted on a matching clock', () => {
   });
 });
 
-describe('a world on a mismatched host clock', () => {
-  it.each([
-    [120, 1 / 60],
-    [30, 1 / 60],
-    [60, 1 / 50],
-  ])('is refused on a %i Hz host with fixedDelta %d before anything moves', async (hz, fixedDelta) => {
-    let body!: PhysicsBody;
-    let movement!: KinematicMovementComponent;
-    const rig = await host(hz, (scene, app) => {
-      sceneWorld(() => ({ fixedDelta }))(scene, app);
-      body = coaster(scene.world, 60);
-      movement = walker(scene, 90);
-    });
-    const contacts: unknown[] = [];
-
-    rig.scene.world.onCollisionStart.add(event => contacts.push(event));
-    colliderAt(rig.scene.world, new BoxShape(20, 20), { x: 0, y: 0 });
-
-    rig.frame(1000 / hz);
-
-    expect(rig.errors).toHaveLength(1);
-    expect(rig.errors[0]!.message).toMatch(/fixedDelta/);
-    expect(rig.scene.world._stepEpoch).toBe(0);
-    expect(body.x).toBe(0);
-    expect(body.linearVelocityX).toBe(60);
-    expect(movement.body.x).toBe(0);
-    expect(movement.body.linearVelocityX).toBe(0);
-    expect(contacts).toEqual([]);
-  });
-
-  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1 / 60, (1 / 60) * (1 + 2e-9)])(
+describe('a world on the host clock', () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1 / 60])(
     'refuses a host step of %d without changing existing simulation or pending commands',
     step => {
-      const world = new PhysicsWorld();
+      const world = new SystemRegistry().add(new PhysicsWorld());
       const body = coaster(world, 1);
       const node = new Container();
 
@@ -324,7 +296,6 @@ describe('a world on a mismatched host clock', () => {
         sleepTime: body._sleepTime,
         sleeping: body.isSleeping,
         epoch: world._stepEpoch,
-        accumulator: world.timeStepper.accumulator,
         nodeX: node.x,
         nodeY: node.y,
       });
@@ -348,48 +319,23 @@ describe('a world on a mismatched host clock', () => {
       world.destroy();
     },
   );
-
-  it.each([
-    [1 / 60, 1 / 60],
-    [1 / 60, (1 / 60) * (1 + 0.5e-9)],
-    [1 / 60, (1 / 60) * (1 - 0.5e-9)],
-    [1e9, 1e9 + 1],
-    [1e9, 1e9 - 1],
-  ])('accepts fixedDelta %d and host step %d, preserving the configured duration', (fixedDelta, step) => {
-    // At 1e9 seconds the 1e-9 relative boundary is exactly one second:
-    // both the threshold and the subtraction are representable without rounding.
-    const world = new PhysicsWorld({ fixedDelta, enableSleeping: false });
-    const body = coaster(world, 1 / fixedDelta);
-    const beforeStep = vi.fn();
-
-    world._addStepController({ _followsOthers: false, _beforeStep: beforeStep, _afterStep: vi.fn() });
-    world.fixedUpdate(Time.seconds(step));
-
-    expect(world._stepEpoch).toBe(1);
-    expect(world.timeStepper.fixedDelta).toBe(fixedDelta);
-    expect(beforeStep).toHaveBeenCalledExactlyOnceWith(fixedDelta);
-    expect(body.x).toBeCloseTo(1, 10);
-    world.destroy();
-  });
-
-  it.each([1e9 + 1.25, 1e9 - 1.25])('rejects host step %d clearly outside the exact relative boundary', step => {
-    const world = new PhysicsWorld({ fixedDelta: 1e9 });
-    const body = coaster(world, 1e-9);
-
-    expect(() => world.fixedUpdate(Time.seconds(step))).toThrow(/fixedDelta/);
-    expect(world._stepEpoch).toBe(0);
-    expect(body.x).toBe(0);
-    world.destroy();
-  });
 });
 
 describe('a world stepped by hand', () => {
-  it('keeps its own accumulator and rate inside a scene on a different host clock', async () => {
+  it('uses an external accumulator and rate inside a scene on a different host clock', async () => {
     let body!: PhysicsBody;
-    const world = new PhysicsWorld({ fixedDelta: 1 / 50, maxSubSteps: 3 });
+    const world = new PhysicsWorld();
+    const clock = new TimeStepper({ fixedDelta: 1 / 50, maxSubSteps: 3 });
     const rig = await host(60, scene => {
       body = coaster(world, 50);
-      scene.onUpdate = delta => world.step(delta);
+
+      scene.onUpdate = delta => {
+        for (let remaining = clock.advance(delta); remaining > 0; remaining--) {
+          world.step(clock.fixedDelta);
+        }
+
+        world.interpolate(clock.alpha);
+      };
     });
     const warn = vi.spyOn(logger, 'warn');
 
@@ -405,7 +351,7 @@ describe('a world stepped by hand', () => {
     rig.frame(100);
 
     expect(body.x).toBeCloseTo(13, 6);
-    expect(world.timeStepper.accumulator).toBeLessThan(world.timeStepper.fixedDelta);
+    expect(clock.accumulator).toBeLessThan(clock.fixedDelta);
     expect(warn).not.toHaveBeenCalled();
 
     world.destroy();
@@ -413,63 +359,19 @@ describe('a world stepped by hand', () => {
 });
 
 describe('a world with two drivers', () => {
-  it('warns once when a scene-hosted world is also stepped by hand', async () => {
-    const warn = vi.spyOn(logger, 'warn');
-    const rig = await host(60, (scene, app) => {
-      sceneWorld()(scene, app);
-      scene.onUpdate = delta => scene.world.step(delta);
-    });
-
-    for (let i = 0; i < 10; i++) {
-      rig.frame(STEP_60);
-    }
-
-    const calls = warn.mock.calls.filter(([message]) => /step\(\)/.test(String(message)));
-
-    expect(calls).toHaveLength(1);
-    expect(String(calls[0]![0])).toMatch(/PhysicsWorld/);
-  });
-
-  it.each([0, -1 / 60, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
-    'keeps hosted presentation and diagnostics unchanged after a no-op manual step of %d',
-    delta => {
-      const warn = vi.spyOn(logger, 'warn');
-      const world = new PhysicsWorld({ interpolation: true });
-      const body = coaster(world, 600);
-      const node = new Container();
-
-      world.bind(body, node);
-      world.fixedUpdate(Time.seconds(1 / 60));
-      world.update(Time.seconds(0));
-      warn.mockClear();
-
-      world.step(delta);
-
-      expect(world._stepEpoch).toBe(1);
-      expect(body.x).toBeCloseTo(10, 6);
-      expect(node.x).toBeCloseTo(body.x, 6);
-      expect(world.timeStepper.accumulator).toBe(0);
-
-      world.fixedUpdate(Time.seconds(1 / 60));
-      world.update(Time.seconds(0));
-
-      expect(world._stepEpoch).toBe(2);
-      expect(node.x).toBeCloseTo(body.x, 6);
-      expect(warn).not.toHaveBeenCalled();
-      world.destroy();
-    },
-  );
-
-  it('does not warn when a world changes driver once', () => {
-    const warn = vi.spyOn(logger, 'warn');
-    const world = new PhysicsWorld();
-
-    world.step(1 / 60);
-    world.step(1 / 60);
-    world.fixedUpdate(Time.seconds(1 / 60));
-    world.fixedUpdate(Time.seconds(1 / 60));
-
-    expect(warn).not.toHaveBeenCalled();
+  it('rejects manual steps while hosted and resets snapshots on detach', async () => {
+    const rig = await host(60, sceneWorld());
+    const world = rig.scene.world;
+    const body = coaster(world, 60);
+    rig.frame(STEP_60);
+    expect(() => world.step(1 / 60)).toThrow(/registered/);
+    expect(body.x).toBeCloseTo(1, 6);
+    rig.scene.systems.remove(world);
+    expect(() => world.fixedUpdate(Time.seconds(1 / 60))).toThrow(/step/);
+    expect(body.previousX).toBe(body.x);
+    world.step(1 / 30);
+    expect(body.x).toBeCloseTo(3, 6);
+    world.destroy();
   });
 
   it('rejects registering one world with both the application and its scene', async () => {
@@ -506,11 +408,7 @@ describe('presentation alpha', () => {
   };
 
   it('places bound nodes by the host alpha without moving bodies, contacts or the step count', async () => {
-    const { rig, body, node } = await presented(app => ({
-      fixedDelta: app.fixedTimeStep,
-      interpolation: true,
-      frameAlphaSource: () => app.frameAlpha,
-    }));
+    const { rig, body, node } = await presented(() => ({ interpolation: true }));
     const world = rig.scene.world;
     const sample = () => ({ x: body.x, previous: body.previousX, epoch: world._stepEpoch, node: node.x, alpha: rig.app.frameAlpha });
 
@@ -557,31 +455,27 @@ describe('presentation alpha', () => {
     expect(rig.errors).toEqual([]);
   });
 
-  it('presents the latest step, and warns once, when a hosted world interpolates without an alpha source', async () => {
-    const warn = vi.spyOn(logger, 'warn');
-    const { rig, body, node } = await presented(app => ({ fixedDelta: app.fixedTimeStep, interpolation: true }));
-
-    rig.frame(STEP_60 * 1.5);
-    rig.frame(STEP_60);
-
-    expect(rig.scene.world._stepEpoch).toBe(2);
-    expect(node.x).toBeCloseTo(body.x, 6);
-    expect(warn.mock.calls.filter(([message]) => /frameAlphaSource/.test(String(message)))).toHaveLength(1);
-  });
-
-  it('interpolates a world stepped by hand from its own accumulator', async () => {
+  it('interpolates a world stepped by hand from an external accumulator', async () => {
+    const clock = new TimeStepper();
     const world = new PhysicsWorld({ interpolation: true });
     const body = coaster(world, 600);
     const node = new Container();
     const rig = await host(60, scene => {
       world.bind(body, node);
       scene.addChild(node);
-      scene.onUpdate = delta => world.step(delta);
+
+      scene.onUpdate = delta => {
+        for (let remaining = clock.advance(delta); remaining > 0; remaining--) {
+          world.step(clock.fixedDelta);
+        }
+
+        world.interpolate(clock.alpha);
+      };
     });
 
     rig.frame(STEP_60 * 1.5);
 
-    expect(world.timeStepper.alpha).toBeCloseTo(0.5, 6);
+    expect(clock.alpha).toBeCloseTo(0.5, 6);
     expect(node.x).toBeCloseTo(body.previousX + 5, 6);
 
     world.destroy();
@@ -594,7 +488,7 @@ describe('scene world and application world', () => {
     let body!: PhysicsBody;
     let issued = false;
     const rig = await host(60, (scene, app) => {
-      scene.world = new PhysicsWorld({ fixedDelta: app.fixedTimeStep });
+      scene.world = new PhysicsWorld();
       register(scene.world, scene, app);
       body = scene.world.add(new PhysicsBody({ type: 'dynamic', position: { x: 0, y: 0 }, colliders: [{ shape: new BoxShape(10, 10) }] }));
 
@@ -647,7 +541,7 @@ describe('tick input into a scene world', () => {
     const node = new Container();
     const applied: number[] = [];
     const rig = await host(hz, (scene, app) => {
-      sceneWorld(() => ({ fixedDelta: app.fixedTimeStep, interpolation: true, frameAlphaSource: () => app.frameAlpha }))(scene, app);
+      sceneWorld(() => ({ interpolation: true }))(scene, app);
       controls = scene.inputs.attach(new ActionMap({ jump: new ButtonAction(Keyboard.Space) }));
       body = scene.world.add(new PhysicsBody({ type: 'dynamic', position: { x: 0, y: 0 }, colliders: [{ shape: new BoxShape(10, 10) }] }));
       scene.world.bind(body, node);
@@ -710,11 +604,35 @@ describe('tick input into a scene world', () => {
 });
 
 describe('pause and retention', () => {
+  it('uses the host fraction in 3D and drops stale poses before the first resumed tick', async () => {
+    const node = new Node3D();
+    let body!: PhysicsBody3D;
+    const rig = await host(50, (scene, app) => {
+      const world = scene.systems.add(new PhysicsWorld3D({ gravity: { x: 0, y: 0, z: 0 } }));
+      body = world.add(new PhysicsBody3D({ shape: { type: 'sphere', radius: 1 }, linearVelocity: { x: 50, y: 0, z: 0 } }));
+      const binding = new PhysicsBinding3D(body, node);
+      scene.onUpdate = () => binding.sync(app.frameAlpha);
+    });
+
+    rig.frame(35);
+    expect(body.position.x).toBeCloseTo(1, 10);
+    expect(node.position.x).toBeCloseTo(0.75, 10);
+    rig.app.scenes.pause();
+    rig.frame(10);
+    expect(node.position.x).toBeCloseTo(0.75, 10);
+    rig.app.scenes.resume();
+    rig.frame(1);
+    expect(body.position.x).toBeCloseTo(1, 10);
+    expect(node.position.x).toBeCloseTo(1, 10);
+    expect(rig.errors).toEqual([]);
+    node.destroy();
+  });
+
   it('a paused scene holds its world, presentation included, and resumes without a catch-up burst', async () => {
     let body!: PhysicsBody;
     const node = new Container();
     const rig = await host(60, (scene, app) => {
-      sceneWorld(() => ({ fixedDelta: app.fixedTimeStep, interpolation: true, frameAlphaSource: () => app.frameAlpha }))(scene, app);
+      sceneWorld(() => ({ interpolation: true }))(scene, app);
       body = coaster(scene.world, 600);
       scene.world.bind(body, node);
       scene.addChild(node);
@@ -733,6 +651,9 @@ describe('pause and retention', () => {
     expect({ x: body.x, epoch: world._stepEpoch, node: node.x }).toEqual(held);
 
     rig.app.scenes.resume();
+    rig.frame(0);
+    expect(body.previousX).toBe(held.x);
+    expect(node.x).toBe(held.x);
 
     const hostBefore = rig.hostSteps();
 
@@ -796,4 +717,18 @@ describe('ownership', () => {
     expect(component.body.destroyed).toBe(true);
     expect(rig.errors).toEqual([]);
   });
+});
+
+it('keeps unsupported bodies falling below the sleep speed at 120 Hz', () => {
+  const world = new PhysicsWorld({ gravity: { x: 0, y: 10 } });
+  const body = world.add(new PhysicsBody({ colliders: [{ shape: new BoxShape(1, 1) }] }));
+
+  for (let i = 0; i < 240; i++) {
+    world.step(1 / 120);
+  }
+
+  expect(body.isSleeping).toBe(false);
+  expect(body.linearVelocityY).toBeCloseTo(20, 9);
+  // Semi-implicit Euler advances position using the end velocity of each substep.
+  expect(body.y).toBeCloseTo(20 + 10 / (120 * world.subStepCount), 9);
 });

@@ -1,4 +1,4 @@
-import { createConvexHull3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { createConvexHull3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import type { Vector3Like } from '@codexo/exojs/spatial';
 import { describe, expect, it } from 'vitest';
 
@@ -13,7 +13,7 @@ const expectVector = (actual: Vector3Like, expected: Vector3Like, digits = 8): v
 describe('compound mass and ownership', () => {
   it('accumulates products of inertia about the weighted center in a rotated body', () => {
     const world = new PhysicsWorld3D({ gravity: v() });
-    const body = world.createBody({ shape: sphere(), mass: 1, position: v(10), rotation: turnZ(Math.PI / 2) });
+    const body = world.add(new PhysicsBody3D({ shape: sphere(), mass: 1, position: v(10), rotation: turnZ(Math.PI / 2) }));
     const offset = v(4, 4);
     body.addCollider({ shape: sphere(), mass: 3, offset });
     offset.x = 1234;
@@ -32,7 +32,7 @@ describe('compound mass and ownership', () => {
   });
 
   it('rotates the child tensor before applying the parallel-axis shift', () => {
-    const body = new PhysicsWorld3D().createBody({ shape: sphere() });
+    const body = new PhysicsWorld3D().add(new PhysicsBody3D({ shape: sphere() }));
     const child = body.addCollider({ shape: box(1, 2, 3), mass: 3, offset: v(4), localRotation: turnZ(Math.PI / 2) });
     // Rotating the box exchanges 13 and 10. Translation adds 12 to the two transverse moments.
     body.applyAngularImpulse(v(10.1, 25.1, 17.1));
@@ -51,7 +51,7 @@ describe('compound mass and ownership', () => {
   it('combines an off-axis hull tensor with a sphere without inventing self contacts', () => {
     const world = new PhysicsWorld3D({ gravity: v() });
     const hull = createConvexHull3D([v(), v(2), v(0, 4), v(0, 0, 6)]);
-    const body = world.createBody({ shape: sphere() });
+    const body = world.add(new PhysicsBody3D({ shape: sphere() }));
     const collider = body.addCollider({ shape: hull, mass: 20, localRotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 } });
     expect(collider.shape).toBe(hull);
     // The translated simplex integral in hullMass plus 0.1 times the identity from the sphere.
@@ -59,13 +59,13 @@ describe('compound mass and ownership', () => {
     expectVector(body.angularVelocity, v(4, 2, -3));
     const events: string[] = [];
     world.onEvent(e => events.push(e.type));
-    world.step();
+    world.step(1 / 60);
     expect(events).toHaveLength(0);
   });
 
   it('preserves the velocity field on edits and rejects invalid additions before waking', () => {
     const world = new PhysicsWorld3D({ gravity: v() });
-    const body = world.createBody({ shape: sphere(), offset: v(-1), linearVelocity: v(3), angularVelocity: v(0, 0, 2) });
+    const body = world.add(new PhysicsBody3D({ shape: sphere(), offset: v(-1), linearVelocity: v(3), angularVelocity: v(0, 0, 2) }));
     const child = body.addCollider({ shape: sphere(), offset: v(1) });
     expectVector(body.centerOfMass, v());
     expectVector(body.linearVelocity, v(3, 2));
@@ -92,13 +92,13 @@ describe('compound mass and ownership', () => {
 
   it('keeps independent sensor identities and defers callback removal exits', () => {
     const world = new PhysicsWorld3D({ gravity: v() });
-    const body = world.createBody({ shape: sphere() });
+    const body = world.add(new PhysicsBody3D({ shape: sphere() }));
     const first = body.addCollider({ shape: sphere(), offset: v(4), sensor: true, layer: 8 });
     const second = body.addCollider({ shape: sphere(), offset: v(4), sensor: true, layer: 8 });
     body.addCollider({ shape: sphere(), offset: v(4), sensor: true, layer: 4 });
     expect(body.mass).toBe(1);
     expectVector(body.centerOfMass, v());
-    const other = world.createBody({ shape: sphere(), position: v(4), type: 'static', mask: 8 });
+    const other = world.add(new PhysicsBody3D({ shape: sphere(), position: v(4), type: 'static', mask: 8 }));
     const entered: number[] = [],
       exited: number[] = [];
     world.onEvent(event => {
@@ -117,7 +117,7 @@ describe('compound mass and ownership', () => {
         exited.push(event.colliderA.id);
       }
     });
-    world.step();
+    world.step(1 / 60);
     expect(entered.sort()).toEqual([first.id, second.id].sort());
     expect(exited).toHaveLength(0);
     step(world, 90);
@@ -125,17 +125,17 @@ describe('compound mass and ownership', () => {
     expect(entered).toHaveLength(2);
     expect(exited).toEqual([first.id]);
     second.destroy();
-    world.step();
+    world.step(1 / 60);
     expect(exited).toEqual([first.id, second.id]);
   });
 });
 
 it.each([0, 2])('uses the composite center as the contact arm origin when striking the sphere at y = %i', y => {
   const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
-  const body = world.createBody({ shape: sphere(), friction: 0, restitution: 1, linearVelocity: v(21 / 11) });
+  const body = world.add(new PhysicsBody3D({ shape: sphere(), friction: 0, restitution: 1, linearVelocity: v(21 / 11) }));
   body.addCollider({ shape: sphere(), offset: v(0, 2) });
-  world.createBody({ type: 'static', shape: box(), friction: 0, restitution: 1, position: v(1, y) });
-  world.step();
+  world.add(new PhysicsBody3D({ type: 'static', shape: box(), friction: 0, restitution: 1, position: v(1, y) }));
+  world.step(1 / 60);
   // Izz = 2.2, lever = +/-1, effective inverse mass = 1/2 + 1/2.2 = 21/22.
   // Normal impulse 4 N s reduces translation by 2 m/s.
   expectVector(body.linearVelocity, v(-1 / 11));
@@ -144,9 +144,9 @@ it.each([0, 2])('uses the composite center as the contact arm origin when striki
 
 it('wakes resting passengers when a secondary static support is removed', () => {
   const world = new PhysicsWorld3D();
-  const floor = world.createBody({ type: 'static', shape: box(), position: v(-10, -0.5) });
+  const floor = world.add(new PhysicsBody3D({ type: 'static', shape: box(), position: v(-10, -0.5) }));
   const support = floor.addCollider({ shape: box(3, 0.5, 3), offset: v(10) });
-  const passenger = world.createBody({ shape: box(), position: v(0, 0.5) });
+  const passenger = world.add(new PhysicsBody3D({ shape: box(), position: v(0, 0.5) }));
   step(world, 180);
   expect(passenger.sleeping).toBe(true);
   support.destroy();
@@ -157,7 +157,7 @@ it('wakes resting passengers when a secondary static support is removed', () => 
 
 it('preserves the assembly when removing its only transverse support would make the inertia singular', () => {
   const world = new PhysicsWorld3D();
-  const body = world.createBody({ shape: sphere() });
+  const body = world.add(new PhysicsBody3D({ shape: sphere() }));
   const transverse = body.addCollider({ shape: sphere(), offset: v(0, 1e4) });
   const distant = body.addCollider({ shape: sphere(), offset: v(1e7) });
   expect(() => transverse.destroy()).toThrow();
@@ -172,7 +172,7 @@ it('preserves the assembly when removing its only transverse support would make 
 
 it('refuses child identity exhaustion without disturbing the last valid collider', () => {
   const world = new PhysicsWorld3D();
-  const body = world.createBody({ shape: sphere() });
+  const body = world.add(new PhysicsBody3D({ shape: sphere() }));
   Reflect.set(world, '_childId', Number.MIN_SAFE_INTEGER + 1);
   const last = body.addCollider({ shape: sphere(), offset: v(2), layer: 2 });
   expect(last.id).toBe(Number.MIN_SAFE_INTEGER);

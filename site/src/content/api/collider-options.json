@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 14,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 8,
+    "properties": 14,
     "events": 0
   },
   "sections": [
@@ -113,7 +113,32 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Coulomb friction coefficient (used by the solver once dynamics ship). Default 0.2."
+          "description": "Sliding coefficient. Defaults to 0.2 in 2D and 0.5 in 3D."
+        },
+        {
+          "name": "frictionCombine",
+          "signature": "frictionCombine?: MaterialCombine",
+          "signatureTokens": [
+            {
+              "text": "frictionCombine",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MaterialCombine",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Applies to both friction coefficients. Defaults to geometric mean."
         },
         {
           "name": "isSensor",
@@ -200,7 +225,82 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Restitution / bounciness in [0, 1] (used by the solver once dynamics ship). Default 0."
+          "description": "Fraction of closing speed restored, between zero and one."
+        },
+        {
+          "name": "restitutionCombine",
+          "signature": "restitutionCombine?: MaterialCombine",
+          "signatureTokens": [
+            {
+              "text": "restitutionCombine",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MaterialCombine",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Defaults to maximum."
+        },
+        {
+          "name": "rollingCombine",
+          "signature": "rollingCombine?: MaterialCombine",
+          "signatureTokens": [
+            {
+              "text": "rollingCombine",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MaterialCombine",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Defaults to maximum."
+        },
+        {
+          "name": "rollingResistance",
+          "signature": "rollingResistance?: number",
+          "signatureTokens": [
+            {
+              "text": "rollingResistance",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum rolling torque divided by normal force, in world length units."
         },
         {
           "name": "rotation",
@@ -247,6 +347,76 @@
           "params": [],
           "returnType": null,
           "description": "The collision geometry."
+        },
+        {
+          "name": "staticFriction",
+          "signature": "staticFriction?: null | number",
+          "signatureTokens": [
+            {
+              "text": "staticFriction",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Sticking coefficient, at least friction. Null tracks friction (default)."
+        },
+        {
+          "name": "surfaceVelocity",
+          "signature": "surfaceVelocity?: Readonly<PointLike>",
+          "signatureTokens": [
+            {
+              "text": "surfaceVelocity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Additional world-space surface motion, in pixels per second. Only tangential slip is affected."
         }
       ],
       "paragraphs": [],

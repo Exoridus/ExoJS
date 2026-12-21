@@ -14,9 +14,10 @@ import {
   cookGeometry3D,
   createHeightfield3D,
   PhysicsBinding3D,
-  type PhysicsBody3D,
+  PhysicsBody3D,
   type PhysicsJoint3D,
   PhysicsWorld3D,
+  RevoluteJoint3D,
 } from '@codexo/exojs/physics/3d';
 import {
   createBox3D,
@@ -75,7 +76,6 @@ class TideRunnerScene extends SpatialShowcaseScene {
   private green!: Material3D;
   private light!: Material3D;
   private tick = 0;
-  private pending = 0;
   private stage = 0;
   private automatic = true;
   private jumping = false;
@@ -176,7 +176,9 @@ class TideRunnerScene extends SpatialShowcaseScene {
     }
 
     // A striped harbor light marks the start.
-    this.physics.createBody({ type: 'static', position: v(-9.2, 1.65, -1.32), shape: { type: 'capsule', radius: 0.77, halfHeight: 1.33 } });
+    this.physics.add(
+      new PhysicsBody3D({ type: 'static', position: v(-9.2, 1.65, -1.32), shape: { type: 'capsule', radius: 0.77, halfHeight: 1.33 } }),
+    );
     const light = this.geometry(createCylinder3D(0.81, 0.5, 3.3, 16));
     this.mesh(light, this.cream, -9.2, 1.65, -1.32);
 
@@ -192,7 +194,7 @@ class TideRunnerScene extends SpatialShowcaseScene {
 
   private pier(x: number, y: number, width: number): void {
     const height = y + 1.48;
-    this.physics.createBody({ type: 'static', shape: box(width, height, 4), position: v(x, y - height / 2, 0) });
+    this.physics.add(new PhysicsBody3D({ type: 'static', shape: box(width, height, 4), position: v(x, y - height / 2, 0) }));
     this.slab(this.navy, x, y - height / 2 - 0.11, 0, width, height - 0.22, 4);
     this.slab(this.cream, x, y - 0.11, 0, width, 0.22, 4.04);
     this.slab(this.orange, x, y - 0.43, 0, width, 0.12, 4.02);
@@ -201,7 +203,7 @@ class TideRunnerScene extends SpatialShowcaseScene {
   private route(): void {
     this.pier(-8.5, 0, 3);
     const slope = this.geometry(createTerrainGrid3D(3, 4, 6, 2, x => 0.5 + x / 3));
-    this.physics.createBody({ type: 'static', position: v(-5.5, 0, 0), shape: cookGeometry3D(slope) });
+    this.physics.add(new PhysicsBody3D({ type: 'static', position: v(-5.5, 0, 0), shape: cookGeometry3D(slope) }));
     this.mesh(slope, this.gold, -5.5, 0, 0);
 
     for (const z of [-1.76, 1.76]) {
@@ -237,7 +239,7 @@ class TideRunnerScene extends SpatialShowcaseScene {
 
     this.ferry = this.track(
       new PhysicsBinding3D(
-        this.physics.createBody({ type: 'kinematic', shape: box(3, 0.48, 3.7), position: v(4.48, level - 0.24, 0) }),
+        this.physics.add(new PhysicsBody3D({ type: 'kinematic', shape: box(3, 0.48, 3.7), position: v(4.48, level - 0.24, 0) })),
         deck,
       ),
     );
@@ -246,13 +248,15 @@ class TideRunnerScene extends SpatialShowcaseScene {
     // Grid samples and render vertices use the same spacing, origin and diagonal.
     const hill = (x: number, z: number) => 0.44 * Math.cos((x * Math.PI) / 4) * Math.cos((z * Math.PI) / 4);
     const heights = Array.from({ length: 81 }, (_, i) => hill((i % 9) * 0.5 - 2, Math.floor(i / 9) * 0.5 - 2));
-    this.physics.createBody({
-      type: 'static',
-      position: v(6, level, -2),
-      shape: createHeightfield3D({ columns: 9, rows: 9, spacingX: 0.5, spacingZ: 0.5, heights }),
-    });
+    this.physics.add(
+      new PhysicsBody3D({
+        type: 'static',
+        position: v(6, level, -2),
+        shape: createHeightfield3D({ columns: 9, rows: 9, spacingX: 0.5, spacingZ: 0.5, heights }),
+      }),
+    );
     this.mesh(this.geometry(createTerrainGrid3D(4, 4, 8, 8, hill)), this.green, 8, level, 0);
-    this.physics.createBody({ type: 'static', position: v(8, 0.24, 0), shape: box(4, 3.51, 4) });
+    this.physics.add(new PhysicsBody3D({ type: 'static', position: v(8, 0.24, 0), shape: box(4, 3.51, 4) }));
     this.slab(this.navy, 8, 0.24, 0, 4, 3.51, 4);
     this.slab(this.cream, 8, level - 0.15, 0, 4.04, 0.27, 4.04);
 
@@ -263,11 +267,13 @@ class TideRunnerScene extends SpatialShowcaseScene {
 
   private windmill(): void {
     const position = v(8, 4.35, -1.63);
-    this.physics.createBody({ type: 'static', position: v(8, 3, -2.24), shape: { type: 'capsule', radius: 0.34, halfHeight: 1.35 } });
-    const a = this.physics.createBody({ type: 'static', position, shape: { type: 'sphere', radius: 0.15 } });
-    const b = this.physics.createBody({ position, shape: box(3.55, 0.32, 0.16), mass: 0.6 });
+    this.physics.add(
+      new PhysicsBody3D({ type: 'static', position: v(8, 3, -2.24), shape: { type: 'capsule', radius: 0.34, halfHeight: 1.35 } }),
+    );
+    const a = this.physics.add(new PhysicsBody3D({ type: 'static', position, shape: { type: 'sphere', radius: 0.15 } }));
+    const b = this.physics.add(new PhysicsBody3D({ position, shape: box(3.55, 0.32, 0.16), mass: 0.6 }));
     b.addCollider({ shape: box(0.32, 3.55, 0.16), mass: 0.6 });
-    this.motor = this.physics.createJoint({ type: 'hinge', a, b, axis: v(0, 0, 1), motorSpeed: this.speed, maxForce: 12 });
+    this.motor = this.physics.addJoint(new RevoluteJoint3D({ a, b, axis: v(0, 0, 1), motorSpeed: this.speed, maxForce: 12 }));
     this.mesh(this.geometry(createCylinder3D(0.45, 0.26, 3.1, 12)), this.cream, 8, 3.02, -2.24);
     const blades = new Node3D();
     this.spatialRoot.addChild(blades);
@@ -289,7 +295,9 @@ class TideRunnerScene extends SpatialShowcaseScene {
     this.slab(this.light, 0, 0.29, lane.z, 13.75, 0.035, 0.09);
 
     for (const x of [-6.875, 6.875]) {
-      this.physics.createBody({ type: 'static', shape: box(0.04, 1, 1), position: v(x, lane.y, lane.z), layer: 2, restitution: 1 });
+      this.physics.add(
+        new PhysicsBody3D({ type: 'static', shape: box(0.04, 1, 1), position: v(x, lane.y, lane.z), layer: 2, restitution: 1 }),
+      );
       this.slab(this.orange, x, lane.y, lane.z, 0.04, 1, 1);
       this.slab(this.gold, x, 1.07, lane.z, 0.15, 0.14, 1.08);
       this.slab(this.navy, x, -0.49, lane.z, 0.36, 1.6, 0.86);
@@ -313,15 +321,17 @@ class TideRunnerScene extends SpatialShowcaseScene {
     this.reflections = 0;
     this.escaped = false;
     // Each substep covers 55 cm. The discrete samples straddle both 4 cm plates.
-    this.ball = this.physics.createBody({
-      shape: { type: 'sphere', radius: 0.18 },
-      position: lane,
-      layer: 2,
-      mask: 2,
-      gravityScale: 0,
-      linearVelocity: v(66, 0, 0),
-      ccd: continuous ? 'static' : 'discrete',
-    });
+    this.ball = this.physics.add(
+      new PhysicsBody3D({
+        shape: { type: 'sphere', radius: 0.18 },
+        position: lane,
+        layer: 2,
+        mask: 2,
+        gravityScale: 0,
+        linearVelocity: v(66, 0, 0),
+        ccd: continuous ? 'static' : 'discrete',
+      }),
+    );
 
     for (const node of this.trail) {
       node.position.x = 0;
@@ -367,12 +377,15 @@ class TideRunnerScene extends SpatialShowcaseScene {
     this.robot.position.copy(this.pilot.position);
   }
 
-  private fixed(): void {
-    const dt = this.physics.fixedDelta;
+  public override fixedUpdate(dt: Seconds): void {
+    if (!this.playing) {
+      return;
+    }
+
     const phase = (this.tick++ + 240) % 480;
     const progress = Math.max(0, Math.min(1, (phase < 240 ? phase - 100 : 480 - phase) / 140));
     this.ferry.body.setTarget(this.ferryTarget.set(1.52 + 2.96 * progress, level - 0.24, 0));
-    this.physics.step();
+    this.physics.step(dt);
     const move = this.actions.move.value;
     let dx = move.x;
     const x = this.pilot.position.x;
@@ -416,7 +429,7 @@ class TideRunnerScene extends SpatialShowcaseScene {
       this.vertical -= 13 * dt;
     }
 
-    this.pilot.move(this.displacement.set(dx * 4.3 * dt, this.vertical * dt, move.y * 4.3 * dt));
+    this.pilot.move(this.displacement.set(dx * 4.3 * dt, this.vertical * dt, move.y * 4.3 * dt), dt);
 
     if (this.pilot.ceiling) {
       this.vertical = Math.min(this.vertical, 0);
@@ -442,14 +455,7 @@ class TideRunnerScene extends SpatialShowcaseScene {
     this.trail[0]!.position.x = this.ball.position.x;
   }
 
-  protected override stepWorld(delta: number): void {
-    this.pending += delta;
-
-    while (this.pending >= this.physics.fixedDelta) {
-      this.fixed();
-      this.pending -= this.physics.fixedDelta;
-    }
-
+  protected override stepWorld(): void {
     this.ferry.sync();
     this.mill.sync();
     this.robot.position.copy(this.pilot.position);

@@ -7,11 +7,22 @@ export { PhysicsBinding, type PhysicsBindingOptions } from './binding/PhysicsBin
 export { CharacterMovementComponent, type CharacterMovementOptions } from './CharacterMovementComponent';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
+export type { MaterialCombine, MaterialOptions } from './ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
+export {
+  type AxisConstraint,
+  GearJoint,
+  type GearJointOptions,
+  GenericJoint,
+  type GenericJointOptions,
+  type JointDrive,
+  PulleyJoint,
+  type PulleyJointOptions,
+} from './joints/AxisJoint';
 export { DistanceJoint, type DistanceJointOptions } from './joints/DistanceJoint';
-export { Joint, type JointOptions } from './joints/Joint';
+export { Joint, type JointBreakEvent, type JointOptions } from './joints/Joint';
 export { MouseJoint, type MouseJointOptions } from './joints/MouseJoint';
 export { PrismaticJoint, type PrismaticJointOptions } from './joints/PrismaticJoint';
 export { RevoluteJoint, type RevoluteJointOptions } from './joints/RevoluteJoint';
@@ -37,5 +48,5 @@ export type { ShapeMassProperties, ShapeType } from './shapes/Shape';
 export { Shape } from './shapes/Shape';
 export type { TimeStepperOptions } from './TimeStepper';
 export { TimeStepper } from './TimeStepper';
-export type { BodyType, CollisionFilter } from './types';
+export { BodyType, type CollisionFilter } from './types';
 export { defaultFilter, shouldCollide } from './types';

@@ -82,7 +82,7 @@ export class RevoluteJoint extends Joint {
   private _upperImpulse = 0;
 
   public constructor(options: RevoluteJointOptions) {
-    super(options.bodyA, options.bodyB, options.collideConnected);
+    super(options.bodyA, options.bodyB, options.collideConnected, options);
 
     applyInverseTransform(options.bodyA.transform, options.anchor.x, options.anchor.y, scratch);
     this._localAnchorAx = scratch.x;
@@ -164,6 +164,15 @@ export class RevoluteJoint extends Joint {
       this._massScale = rigid.massScale;
       this._impulseScale = rigid.impulseScale;
     }
+  }
+
+  /** @internal */
+  public override _resetImpulses(): void {
+    this._impulseX = 0;
+    this._impulseY = 0;
+    this._motorImpulse = 0;
+    this._lowerImpulse = 0;
+    this._upperImpulse = 0;
   }
 
   /** @internal */

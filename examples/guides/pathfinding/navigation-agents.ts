@@ -92,7 +92,7 @@ class CrowdScene extends Scene {
   public override init(): void {
     const planningOptions: NavigationSchedulerOptions = { maxQueriesPerStep: 14 };
     this.systems.add(new NavigationScheduler(planningOptions), { order: SystemOrder.Physics - 1 });
-    const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep, gravity: { x: 0, y: 0 } }), {
+    const world = this.systems.add(new PhysicsWorld({ gravity: { x: 0, y: 0 } }), {
       order: SystemOrder.Physics,
     });
     const grid = new GridSpace(64, 48, { cellSize: 16 });

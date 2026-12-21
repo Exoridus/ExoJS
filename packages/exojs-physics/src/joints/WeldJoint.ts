@@ -86,7 +86,7 @@ export class WeldJoint extends Joint {
   private _impulseAngle = 0;
 
   public constructor(options: WeldJointOptions) {
-    super(options.bodyA, options.bodyB, options.collideConnected);
+    super(options.bodyA, options.bodyB, options.collideConnected, options);
 
     const ax = options.anchor?.x ?? (options.bodyA.x + options.bodyB.x) / 2;
     const ay = options.anchor?.y ?? (options.bodyA.y + options.bodyB.y) / 2;
@@ -135,6 +135,13 @@ export class WeldJoint extends Joint {
 
     computeSoftFactors(this.linearHertz, this.dampingRatio, h, rigid, this._linear);
     computeSoftFactors(this.angularHertz, this.dampingRatio, h, rigid, this._angular);
+  }
+
+  /** @internal */
+  public override _resetImpulses(): void {
+    this._impulseX = 0;
+    this._impulseY = 0;
+    this._impulseAngle = 0;
   }
 
   /** @internal */

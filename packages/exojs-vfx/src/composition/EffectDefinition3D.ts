@@ -62,7 +62,25 @@ export interface ParticleEffectLayer3D {
   readonly events?: Readonly<Record<string, number>>;
 }
 
-export type EffectLayerDefinition3D = ParticleEffectLayer3D | CustomEffectLayer;
+/**
+ * A PointLight3D owned by the playing instance. It shines at the layer's world position while the
+ * layer's window is open and joins the borrowed SpatialEnvironment named by `environment`, so that
+ * environment's point-light rules apply. `opacity` scales the authored intensity, `radius` sets the
+ * light radius and `tint` its color.
+ */
+export interface LightEffectLayer3D {
+  readonly type: 'light3d';
+  /** Name of an external resource: the SpatialEnvironment the light joins while it shines. */
+  readonly environment: string;
+  /** sRGB hex color, converted to the light's linear color. Default `#ffffff`. */
+  readonly tint?: string;
+  /** In `[0, 10000]`. Default `1`. */
+  readonly intensity?: number;
+  /** World units, positive. Default `5`. */
+  readonly radius?: number;
+}
+
+export type EffectLayerDefinition3D = ParticleEffectLayer3D | LightEffectLayer3D | CustomEffectLayer;
 
 /** Explicit spatial offsets; no optional Z coordinate is added to the 2D timeline. */
 export interface EffectTimelineEntry3D<K extends string = string> extends Omit<

@@ -4,7 +4,7 @@ import { CircleShape, Collider, PhysicsBodyComponent, PhysicsWorld } from '@code
 // #region guide:body-component
 class ArenaScene extends Scene {
   public override init(): void {
-    this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep, gravity: { x: 0, y: 980 } }), {
+    this.systems.add(new PhysicsWorld({ gravity: { x: 0, y: 980 } }), {
       order: SystemOrder.Physics,
     });
 

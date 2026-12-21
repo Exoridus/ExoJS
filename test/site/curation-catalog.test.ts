@@ -106,6 +106,8 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/cargo-shift.ts',
         'examples/spatial/tide-runner.ts',
         'examples/spatial/twin-flywheels.ts',
+        'examples/spatial/ragdoll-lab.ts',
+        'examples/spatial/transfer-station.ts',
         'examples/spatial/physics-vfx-arena.ts',
         'examples/audio-fx/sample-instruments.ts',
         'examples/audio-fx/musical-timeline-studio.ts',

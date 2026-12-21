@@ -2,10 +2,10 @@ import type { PointLike } from '@codexo/exojs';
 
 import { applyInverseTransform, applyTransform } from '../math';
 import { PhysicsBody } from '../PhysicsBody';
-import { Joint, type JointSoftness } from './Joint';
+import { Joint, type JointOptions, type JointSoftness } from './Joint';
 
 /** Construction options for a {@link MouseJoint}. */
-export interface MouseJointOptions {
+export interface MouseJointOptions extends Pick<JointOptions, 'breakForce' | 'breakTorque'> {
   /** The body to drag. */
   body: PhysicsBody;
   /** World point to pull the body toward - also the grab point on the body at creation. */
@@ -58,7 +58,7 @@ export class MouseJoint extends Joint {
     // Single-body constraint: a private static ground stands in for bodyA so the
     // island/solver machinery (which assumes two bodies) sees a static anchor that
     // it never integrates, unions or mutates.
-    super(new PhysicsBody({ type: 'static', position: options.target }), options.body);
+    super(new PhysicsBody({ type: 'static', position: options.target }), options.body, true, options);
 
     applyInverseTransform(options.body.transform, options.target.x, options.target.y, scratch);
     this._localAnchorX = scratch.x;
@@ -161,6 +161,12 @@ export class MouseJoint extends Joint {
     this._biasRate = omega / a1;
     this._massScale = a2 * a3;
     this._impulseScale = a3;
+  }
+
+  /** @internal */
+  public override _resetImpulses(): void {
+    this._impulseX = 0;
+    this._impulseY = 0;
   }
 
   /** @internal */

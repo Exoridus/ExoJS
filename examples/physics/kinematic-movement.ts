@@ -49,7 +49,7 @@ class KinematicMovementScene extends Scene {
   private hud!: ReturnType<typeof mountControls>;
 
   override init(): void {
-    this.world = new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep });
+    this.world = new PhysicsWorld();
     this.systems.add(this.world, { order: SystemOrder.Physics });
     this.inputs.attach(this.controls);
 

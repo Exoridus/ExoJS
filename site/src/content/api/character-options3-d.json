@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 9,
+  "memberCount": 11,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 9,
+    "properties": 11,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "group",
+          "signature": "group?: number",
+          "signatureTokens": [
+            {
+              "text": "group",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
         {
           "name": "halfHeight",
           "signature": "halfHeight: number",
@@ -196,6 +221,31 @@
           "description": ""
         },
         {
+          "name": "skinWidth",
+          "signature": "skinWidth?: number",
+          "signatureTokens": [
+            {
+              "text": "skinWidth",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Separation margin in meters, at most a tenth of the capsule radius."
+        },
+        {
           "name": "snapDistance",
           "signature": "snapDistance?: number",
           "signatureTokens": [
@@ -218,7 +268,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Maximum downward follow distance while grounded. Defaults to 5 cm."
+          "description": "Maximum downward follow distance while grounded. Defaults to one sixth of the radius."
         },
         {
           "name": "stepHeight",

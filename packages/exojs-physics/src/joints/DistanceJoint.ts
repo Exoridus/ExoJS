@@ -86,7 +86,7 @@ export class DistanceJoint extends Joint {
   private _impulse = 0;
 
   public constructor(options: DistanceJointOptions) {
-    super(options.bodyA, options.bodyB, options.collideConnected);
+    super(options.bodyA, options.bodyB, options.collideConnected, options);
 
     const ax = options.anchorA?.x ?? options.bodyA.x;
     const ay = options.anchorA?.y ?? options.bodyA.y;
@@ -180,6 +180,11 @@ export class DistanceJoint extends Joint {
       this._massScale = rigid.massScale;
       this._impulseScale = rigid.impulseScale;
     }
+  }
+
+  /** @internal */
+  public override _resetImpulses(): void {
+    this._impulse = 0;
   }
 
   /** @internal */

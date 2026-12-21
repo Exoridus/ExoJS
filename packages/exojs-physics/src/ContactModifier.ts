@@ -1,5 +1,6 @@
 import type { Collider } from './Collider';
 import type { ContactRecord } from './ContactGraph';
+import { coefficient } from './ContactMaterial';
 import type { PhysicsBody } from './PhysicsBody';
 
 /**
@@ -110,6 +111,14 @@ export class MutableContactModifierContext implements ContactModifierContext {
 
   /** Write the (possibly modified) controls back onto the bound record. */
   public flush(record: ContactRecord): void {
+    coefficient(this.friction);
+    coefficient(this.restitution, 1);
+
+    if (this.friction !== record.friction) {
+      record.staticFriction = this.friction;
+      record.tangentImpulse[0] = record.tangentImpulse[1] = 0;
+    }
+
     record.enabled = this.enabled;
     record.friction = this.friction;
     record.restitution = this.restitution;

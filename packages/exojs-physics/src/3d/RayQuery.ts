@@ -1,6 +1,6 @@
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
-import type { PhysicsCollider3D } from './Collider3D';
+import type { Collider3D } from './Collider3D';
 import type { Aabb3D, Hull } from './geometry';
 import { clamp, dot, scalar, validate, Vec } from './math';
 import type { PhysicsBody3D } from './PhysicsBody3D';
@@ -9,7 +9,7 @@ import { SurfaceRay } from './SurfaceContact';
 /** Caller-owned world-space point and unit normal. Distance is in meters regardless of input direction length. */
 export interface RayHit3D {
   readonly body: PhysicsBody3D;
-  readonly collider: PhysicsCollider3D;
+  readonly collider: Collider3D;
   readonly point: Vector3Like;
   readonly normal: Vector3Like;
   readonly distance: number;

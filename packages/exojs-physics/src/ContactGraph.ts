@@ -3,6 +3,7 @@ import type { Collider } from './Collider';
 import { authoredCollider } from './Collider';
 import { Manifold } from './collision/Manifold';
 import { collide, testOverlap } from './collision/narrowphase';
+import type { ContactMaterial } from './ContactMaterial';
 import type { ContactModifier } from './ContactModifier';
 import { MutableContactModifierContext } from './ContactModifier';
 import type { CollisionEvent, ContactPoint, SensorEvent } from './events';
@@ -36,6 +37,9 @@ export interface ContactRecord {
   enabled: boolean;
   /** Per-step Coulomb friction, re-derived from the two colliders each pass. */
   friction: number;
+  staticFriction: number;
+  materialA: ContactMaterial;
+  materialB: ContactMaterial;
   /** Per-step restitution, re-derived from the two colliders each pass. */
   restitution: number;
   /** Persistent manifold (solid contacts), refreshed each pass by the narrow phase. */
@@ -197,8 +201,7 @@ export class ContactGraph {
           // pass, so a modifier that skipped a contact last step does not leak
           // into this one.
           record.enabled = true;
-          record.friction = Math.sqrt(ownerA.friction * ownerB.friction);
-          record.restitution = Math.max(ownerA.restitution, ownerB.restitution);
+          setMaterial(record);
           warmStartMatch(record);
           this.solidContacts.push(record);
         }
@@ -439,6 +442,9 @@ const createRecord = (a: Collider, b: Collider, ownerA: Collider, ownerB: Collid
   seen: true,
   enabled: true,
   friction: 0,
+  staticFriction: 0,
+  materialA: ownerA._material,
+  materialB: ownerB._material,
   restitution: 0,
   manifold: new Manifold(),
   normalImpulse: [0, 0],
@@ -564,4 +570,31 @@ const sortTail = <T>(items: T[], from: number, compare: (x: T, y: T) => number):
 
   tail.sort(compare);
   items.push(...tail);
+};
+
+export const surfaceSpeed = ({ materialA, materialB, manifold }: ContactRecord): number =>
+  (materialB.vy - materialA.vy) * manifold.normalX - (materialB.vx - materialA.vx) * manifold.normalY;
+
+const setMaterial = (record: ContactRecord): void => {
+  const a = record.ownerA._material;
+  const b = record.ownerB._material;
+
+  if (record.materialA !== a || record.materialB !== b) {
+    record.materialA = a;
+    record.materialB = b;
+    record.ownerA.body.wake();
+    record.ownerB.body.wake();
+    record.normalImpulse[0] = record.normalImpulse[1] = 0;
+    record.tangentImpulse[0] = record.tangentImpulse[1] = 0;
+  }
+
+  const friction = a.sliding(b);
+
+  if (record.friction !== friction) {
+    record.tangentImpulse[0] = record.tangentImpulse[1] = 0;
+  }
+
+  record.friction = friction;
+  record.staticFriction = a.staticFriction === null && b.staticFriction === null ? record.friction : a.sticking(b);
+  record.restitution = a.bounce(b);
 };

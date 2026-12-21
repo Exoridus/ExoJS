@@ -5,10 +5,8 @@ class GameScene extends Scene {
   // #region guide:frame-alpha
   override init(): void {
     const world = new PhysicsWorld({
-      fixedDelta: this.app.fixedTimeStep,
       gravity: { x: 0, y: 980 },
       interpolation: true,
-      frameAlphaSource: () => this.app.frameAlpha,
     });
     const hero = new Graphics();
 
