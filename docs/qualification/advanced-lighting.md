@@ -88,16 +88,19 @@ Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, boun
 
 The clustered point-light assignment is a renderer-internal prototype. The public `SpatialEnvironment` still admits eight point lights; `interior-many-lights` raises an internal admission limit to replace the interior's three lamps with `--lights` deterministic point lights (up to 4096) and orbits the camera, so the renderer rebuilds the assignment every frame. Screen-space GI is disabled in this scenario. The other spatial scenarios keep their three lamps.
 
-The scenario compares two arms with identical geometry, camera motion, shadows and light lists:
+The scenario compares three arms with identical geometry, camera motion, shadows and light lists:
 
 - `fixed-list` is a benchmark-only reference: its CPU build packs only the parameter texels and light records, without binning, its upload covers only those texels, and every lit fragment evaluates every light record;
-- `clustered` is the built-in path: its CPU build bins lights into view clusters and packs headers, records and index lists, its upload covers every used row, and each lit fragment evaluates only its cluster's lights.
+- `clustered` forces cluster lists: its CPU build bins lights into view clusters and packs headers, records and index lists, its upload covers every used row, and each lit fragment evaluates only its cluster's lights;
+- `auto` is the built-in selection: per view it counts the cluster-light pairs the light bounds produce and uses list mode (records only, every light per fragment, built-in shaders) above 0.125 of lights x clusters when the view rebins on consecutive frames, or above 0.75 when its assignment is reused. `lightAssignment.listViews` counts list-mode views.
 
 Each sample records the arm's CPU build (`lightAssignment.cpuMs`) and upload (`lightAssignment.uploadedBytes`); the GPU shade difference appears in the direct opaque pass timings. Each cell's metadata states the work its arm performs. `--light-layout` selects one placement per run and is recorded in each cell's settings and in `report.json`:
 
 - `uniform` (low overlap) spreads the lights on a grid over the floor, each radius reaching about two neighbours;
 - `hotspot` packs every light into a 1.6 m cube near the room centre, filling a few clusters beyond their 256-light bound;
-- `overlap` (high overlap) uses the uniform grid with radii covering the whole visible room, so every light reaches every cluster. This is the assignment worst case.
+- `overlap` (high overlap) uses the uniform grid with radii covering the whole visible room, so every light reaches every cluster. This is the assignment worst case;
+- `mixed-10`, `mixed-15`, `mixed-25`, `mixed-50` and `mixed-75` give that share of the uniform lights the covering radius, which sweeps the pair ratio between the two;
+- `pulse` grows every radius from the uniform size to full coverage and back during the timed frames, so the selection crosses its threshold in both directions.
 
 ```sh
 node --import tsx scripts/qualification/lighting/run.ts \
@@ -109,6 +112,22 @@ node --import tsx scripts/qualification/lighting/run.ts \
 ```
 
 Repeat with `overlap` (and optionally `hotspot`) into new directories. Every sample also records point lights, assigned lights, stored cluster-light pairs, the fullest cluster, occupied clusters, and dropped pairs and clusters. Dropped pairs are expected in `hotspot` and `overlap` above 256 lights; each full cluster keeps its highest intensity * radius^2 lights deterministically, the drops are reported, never hidden, and the renderer warns when they start. The fixed-list arm never drops lights, so it is also the visual reference for overflow; it reports zero cluster pairs.
+
+### Desktop result and selection thresholds
+
+RTX 5070 Ti, driver 621.47, headless Chromium, 1920x1080, moving camera, 3 repeats x 180 frames, WebGPU render-pass sums (median of repeat medians). WebGL2 reports only whole-frame spans, which jump between about 0.2 and 6 ms between cells; it was measured at the decision boundary only and agrees in direction.
+
+| Layout, 256 lights | Pair ratio | Clusters GPU / CPU frame | List (built-in) GPU / CPU frame |
+| ------------------ | ---------- | ------------------------ | ------------------------------- |
+| uniform            | 0.002      | 0.23 / 0.6 ms            | 1.38 / 0.5 ms (fixed-list 1.13) |
+| hotspot            | 0.014      | 1.08 / 0.7 ms            | 1.38 / 0.5 ms                   |
+| mixed-10           | 0.10       | 0.37 / 1.2 ms            | 1.38 / 0.5 ms                   |
+| mixed-15           | 0.15       | 0.45 / 1.5 ms            | 1.38 / 0.5 ms                   |
+| mixed-25           | 0.25       | 0.61 / 2.2 ms            | 1.38 / 0.5 ms                   |
+| mixed-75           | 0.75       | 1.39 / 5.3 ms            | 1.38 / 0.5 ms                   |
+| overlap            | 1.0        | 1.78 / 6.8 ms            | 1.38 / 0.5 ms                   |
+
+Rebinning costs about 7.5 ns of CPU per cluster-light pair per frame (binning, packing and upload calls), so a moving view breaks even between 0.10 and 0.15; a view whose assignment is reused pays only shading, which breaks even at 0.75. The `auto` arm matched the cheaper arm in every layout, and `pulse` switches modes without failed frames. Up to 16 uniform lights both paths cost the same GPU time (0.12 to 0.15 ms). Built-in list mode shades about 22% slower than the `fixed-list` reference shader at 256 lights, because the shared light loop keeps the cluster index path; the thresholds are derived with the built-in path.
 
 Mobile qualification of clustered point lights is pending. No mobile GPU, browser or power class has been measured, and desktop results do not qualify mobile performance or limits.
 
