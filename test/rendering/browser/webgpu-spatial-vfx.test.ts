@@ -345,6 +345,8 @@ test('real device loss releases checkpoints and rejects reinitialization before 
     particles.initialize(backend);
     particles.emit(2);
     particles.update(0);
+    // SwiftShader can defer GPUDevice.lost until the submitted queue settles; drain it before provoking loss.
+    await backend.device.queue.onSubmittedWorkDone();
     const checkpoint = particles.captureCheckpoint();
     const lost = new Promise<void>(resolve => backend.onDeviceLost.subscribe(() => resolve(), { once: true }));
     let platformLost = false;
