@@ -61,6 +61,7 @@ import { type Browser, type BrowserContext, chromium, firefox, type Frame, type 
 
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { serveBuiltSite } from './serve-built-site.ts';
+import { formatHarnessDiagnostics, type HarnessFacts } from './smoke-diagnostics.ts';
 import { selectSmokeShard } from './smoke-shard.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -724,6 +725,103 @@ const createContextPool = (browser: Browser, colorScheme: 'light' | 'dark', forc
   };
 };
 
+let activeExamples = 0;
+
+/** Resolves to `fallback` instead of waiting when a probe hangs, so diagnostics never stall a failed run. */
+const bounded = async <T>(probe: Promise<T>, fallback: T, ms = 1500): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    return await Promise.race([probe, new Promise<T>(resolveTimeout => (timer = setTimeout(() => resolveTimeout(fallback), ms)))]);
+  } catch {
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+interface RealmProbe {
+  responsive: boolean;
+  frames: number | null;
+  readyState: string | null;
+  exists: boolean | null;
+}
+
+/** Counts animation frames the realm presents over 500 ms; a blocked main thread never answers. */
+const probeRealm = async (realm: Page | Frame, selector: string): Promise<RealmProbe> => {
+  const unresponsive: RealmProbe = { responsive: false, frames: null, readyState: null, exists: null };
+
+  return bounded(
+    realm
+      .evaluate(async (target): Promise<{ frames: number; readyState: string; exists: boolean }> => {
+        let frames = 0;
+        const end = performance.now() + 500;
+
+        await new Promise<void>(done => {
+          const tick = (): void => {
+            frames += 1;
+
+            if (performance.now() < end) {
+              requestAnimationFrame(tick);
+            } else {
+              done();
+            }
+          };
+
+          requestAnimationFrame(tick);
+        });
+
+        return { frames, readyState: document.readyState, exists: document.querySelector(target) !== null };
+      }, selector)
+      .then(
+        value => ({ responsive: true, ...value }),
+        () => unresponsive,
+      ),
+    unresponsive,
+    2000,
+  );
+};
+
+const collectHarnessFacts = async (
+  page: Page,
+  phase: string,
+  phaseElapsedMs: number,
+  crashed: boolean,
+  consoleMessages: readonly string[],
+  pageErrors: readonly string[],
+): Promise<HarnessFacts> => {
+  const closed = page.isClosed();
+  const previewFrame = closed
+    ? undefined
+    : page.frames().find(frame => frame !== page.mainFrame() && frame.url().includes('/preview.html'));
+  const [shell, preview] = closed
+    ? [null, null]
+    : await Promise.all([probeRealm(page, 'iframe'), previewFrame ? probeRealm(previewFrame, 'canvas') : null]);
+
+  return {
+    phase,
+    phaseElapsedMs,
+    activeExamples,
+    pageCrashed: crashed,
+    pageClosed: closed,
+    shell: {
+      responsive: shell?.responsive ?? false,
+      frames: shell?.frames ?? null,
+      readyState: shell?.readyState ?? null,
+      iframeExists: shell?.exists ?? null,
+    },
+    preview: {
+      reachable: previewFrame !== undefined,
+      responsive: preview?.responsive ?? false,
+      frames: preview?.frames ?? null,
+      readyState: preview?.readyState ?? null,
+      canvasExists: preview?.exists ?? null,
+    },
+    console: consoleMessages.slice(-5),
+    pageErrors: pageErrors.slice(-5),
+  };
+};
+
 const runExample = async (
   pool: ContextPool,
   baseUrl: string,
@@ -772,6 +870,19 @@ const runExample = async (
 
   const context = await pool.acquire(entry.capabilities?.includes('touch') ?? false);
   const page = await context.newPage();
+  activeExamples += 1;
+  let phase = 'navigate';
+  let phaseStartedAt = performance.now();
+  let crashed = false;
+
+  const enterPhase = (name: string): void => {
+    phase = name;
+    phaseStartedAt = performance.now();
+  };
+
+  page.on('crash', () => {
+    crashed = true;
+  });
   const pageErrors: string[] = [];
   const consoleMessages: string[] = [];
   const failedRequests: string[] = [];
@@ -820,7 +931,9 @@ const runExample = async (
     const url = `${baseUrl}${SITE_BASE}/playground/?example=${encodeURIComponent(slug)}&no-cache=${index}`;
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
 
+    enterPhase('mount');
     const previewFrame = await waitForPreviewCanvas(page, timeoutMs);
+    enterPhase('settle');
     const mountedAt = performance.now();
 
     // Let async load()/init() settle so deferred rejections surface too. Keep
@@ -837,6 +950,7 @@ const runExample = async (
       await holdInput(previewFrame);
     }
 
+    enterPhase('verdict');
     const { shell, preview } = await collectErrors(page, pageErrors);
     result.shellErrors = shell.map(oneLine);
 
@@ -988,7 +1102,18 @@ const runExample = async (
   } catch (error) {
     result.status = 'failed';
     result.note = oneLine(`harness error: ${error instanceof Error ? error.message : String(error)}`);
+
+    const facts = await collectHarnessFacts(page, phase, performance.now() - phaseStartedAt, crashed, consoleMessages, pageErrors);
+
+    result.note = oneLine(`${result.note} || ${formatHarnessDiagnostics(facts)}`);
+    await mkdir(artifactDir, { recursive: true }).catch(() => undefined);
+    await writeFile(
+      join(artifactDir, `${entry.path.replaceAll('/', '__')}${attempt === 'retry' ? '.retry' : ''}.harness.json`),
+      `${JSON.stringify({ ...facts, console: consoleMessages.slice(-20), requests: failedRequests.slice(-20) }, null, 2)}\n`,
+      'utf8',
+    ).catch(() => undefined);
   } finally {
+    activeExamples -= 1;
     // The page, never the context: the context is pooled and its warm caches are
     // what the next example in this worker starts from.
     await page.close();
