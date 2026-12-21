@@ -222,6 +222,7 @@ class DirectLightingBenchmark extends RadianceTransportFixture {
       probeSpacing,
       motion: 'lights',
       renderer: settings.scenario === 'direct-forward' ? 'forward' : 'lightmap',
+      transmission: settings.scenario === 'direct-transmission',
     });
   }
 

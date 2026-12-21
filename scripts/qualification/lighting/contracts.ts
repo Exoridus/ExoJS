@@ -25,6 +25,7 @@ export const lightingScenarios = [
   'radiance-historical',
   'direct-lightmap',
   'direct-forward',
+  'direct-transmission',
 ] as const;
 export type LightingScenario = (typeof lightingScenarios)[number];
 

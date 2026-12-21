@@ -59,7 +59,8 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --scenarios all|${lightingScenarios.join(',')}
 --resolutions 1280x720,1920x1080,2560x1440 --qualities balanced,high --scales 0.5,1
 --lights 1,8,32 --occluders 24,144 --sprites 2000 --backends webgl2,webgpu
-  (direct-forward ignores occluders: Forward lighting casts no shadows)
+  (direct-forward ignores occluders: Forward lighting casts no shadows;
+   direct-transmission turns every Lightmap occluder into a colored transmission sheet)
 --repeats 3 --warmup 60 --frames 180 --expect-adapter "RTX 5070 Ti"
 --software --source --allow-dirty   Explicit diagnostic only
 --compile-only                    Compile fixtures without launching a browser; diagnostic only

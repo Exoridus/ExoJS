@@ -30,12 +30,20 @@ export interface RadianceFixtureOptions {
   readonly motion?: 'static' | 'lights' | 'geometry' | 'camera' | 'combined';
   /** Renderer under test. Defaults to Radiance; Forward lights sprites through one shared LitMaterial and casts no shadows. */
   readonly renderer?: 'radiance' | 'lightmap' | 'forward';
+  /** Lightmap only: every occluder becomes a colored transmission sheet across its box diagonal instead of an opaque box. */
+  readonly transmission?: boolean;
 }
 
 /**
  * Source-derived benchmark geometry. The original source fixes 24 boxes; any
  * other count is a documented lattice extension, not a recovered raw fixture.
  */
+const sheetColors: ReadonlyArray<readonly [number, number, number]> = [
+  [1, 0.5, 0.25],
+  [0.5, 1, 0.5],
+  [0.25, 0.5, 1],
+];
+
 const boxAt = (index: number, count: number): ReadonlyArray<{ x: number; y: number }> => {
   if (count === LIT_OCCLUDER_BOXES) {
     return litOccluderBox(index);
@@ -148,7 +156,12 @@ export class RadianceTransportFixture extends Scene {
       const node = new Container();
       this.root.addChild(node);
       this._boxes.push(node);
-      this.lighting.occludeFrom(new PolygonOccluder(boxAt(index, this._options.occluders), { node }));
+      const points = boxAt(index, this._options.occluders);
+      this.lighting.occludeFrom(
+        this._options.transmission
+          ? new PolygonOccluder([points[0]!, points[2]!], { node, closed: false, transmission: sheetColors[index % 3] })
+          : new PolygonOccluder(points, { node }),
+      );
     }
 
     this.setFrame(0);
