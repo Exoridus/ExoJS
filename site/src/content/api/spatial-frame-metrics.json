@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 38,
+  "memberCount": 39,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 38,
+    "properties": 39,
     "events": 0
   },
   "sections": [
@@ -382,6 +382,27 @@
           "params": [],
           "returnType": null,
           "description": "CPU milliseconds spent binning and packing point lights this frame, including unchanged-input checks."
+        },
+        {
+          "name": "lightAssignmentListViews",
+          "signature": "lightAssignmentListViews: number",
+          "signatureTokens": [
+            {
+              "text": "lightAssignmentListViews",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Views this frame whose lights overlapped too densely for cluster lists, so every fragment evaluated every light instead. Their cluster metrics are zero and they never overflow."
         },
         {
           "name": "lightAssignmentOverflow",
