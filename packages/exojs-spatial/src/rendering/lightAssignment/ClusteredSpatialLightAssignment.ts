@@ -1,11 +1,9 @@
 import type { Camera3D } from '#Camera3D';
 import type { PointLight3D } from '#PointLight3D';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
-import type { SpatialEnvironment } from '#SpatialEnvironment';
 
 import {
   SpatialLightAssignment,
-  spatialLightAssignmentCapacity,
   type SpatialLightAssignmentMode,
   spatialLightInputHeader,
   spatialLightRecordTexel,
@@ -52,8 +50,8 @@ const shaderErrorScale = 16 * 2 ** -24;
 /**
  * Light assignment with view clusters (the `cpu-clusters` profile): binds every light to a 16 x 9 x 24 cluster grid
  * of the view and packs per-cluster index lists, or falls back to list mode where clusters do not pay off.
- * Renderers use it only for environments passed to {@link enableClusteredSpatialLights}, so applications that never
- * call it do not bundle the binning.
+ * Renderers use it only for environments passed to enableClusteredLights
+ * (`@codexo/exojs/spatial/clustered-lights`), so applications that never call it do not bundle the binning.
  */
 export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
   private _centers = new Float64Array(0);
@@ -402,16 +400,6 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     }
   }
 }
-
-/**
- * @internal Lets renderers assign the environment's point lights to view clusters and admits up to `capacity` point
- * lights. Used by tests and qualification fixtures; the public environment keeps its eight-light limit until
- * clustered lights become public API.
- */
-export const enableClusteredSpatialLights = (environment: SpatialEnvironment, capacity = spatialLightAssignmentCapacity): void => {
-  environment._lightAssignment = ClusteredSpatialLightAssignment;
-  environment._pointLightLimit = capacity;
-};
 
 const tile = (ndc: number, tiles: number): number => clampIndex(Math.floor((ndc * 0.5 + 0.5) * tiles), tiles);
 

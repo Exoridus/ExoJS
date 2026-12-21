@@ -1,5 +1,6 @@
 import { Color, Container, type Texture, Time } from '@codexo/exojs';
 import { Matrix4, Node3D, PointLight3D, SpatialEnvironment, Vector3 } from '@codexo/exojs/spatial';
+import { enableClusteredLights } from '@codexo/exojs/spatial/clustered-lights';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import type { CustomEffectLayer } from '../src/composition/EffectDefinition';
@@ -482,6 +483,32 @@ describe('native spatial light effect adapter', () => {
         },
       ],
     });
+
+  test('admits effect lights beyond eight only in an environment with clustered lights', () => {
+    const plain = new SpatialEnvironment();
+    const clustered = new SpatialEnvironment();
+    enableClusteredLights(clustered, { maxPointLights: 16 });
+    const instances = [plain, clustered].flatMap(environment =>
+      Array.from(
+        { length: 12 },
+        (_, index) => new VisualEffectInstance3D(lightEffect(), { position: { x: index, y: 0, z: 0 }, resources: { scene: environment } }),
+      ),
+    );
+
+    for (const instance of instances) {
+      instance.update(0.1);
+    }
+
+    expect([plain.pointLights.length, clustered.pointLights.length]).toEqual([12, 12]);
+    expect(() => plain.validate()).toThrow(/enableClusteredLights/);
+    expect(() => clustered.validate()).not.toThrow();
+
+    for (const instance of instances) {
+      instance.destroy();
+    }
+
+    expect([plain.pointLights.length, clustered.pointLights.length]).toEqual([0, 0]);
+  });
 
   test('shines in the borrowed environment at the layer world position only while its window is open', () => {
     const environment = new SpatialEnvironment();

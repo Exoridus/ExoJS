@@ -19,7 +19,10 @@ const validateColor = (color: readonly number[]): void => {
   }
 };
 
-/** Lightweight linear-light environment. Up to eight point lights complement one shadowed directional light. */
+/**
+ * Lightweight linear-light environment. Up to eight point lights complement one shadowed directional light;
+ * enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more.
+ */
 export class SpatialEnvironment {
   public readonly sun = new DirectionalLight3D();
   public ambientIntensity = 0.5;
@@ -30,14 +33,11 @@ export class SpatialEnvironment {
   public fogEnd = 56;
   public fogDensity = 0;
   public readonly pointLights: PointLight3D[] = [];
-  /**
-   * @internal Point-light admission limit, raised only by tests and qualification fixtures that exercise the
-   * clustered assignment beyond the public eight lights. At most {@link spatialLightAssignmentCapacity}.
-   */
+  /** @internal Point-light admission limit; raised by enableClusteredLights. At most 4096. */
   public _pointLightLimit = 8;
   /** @internal Forces cluster or list assignment for tests and qualification arms; built-in rendering uses auto. */
   public _pointLightAssignment: SpatialLightAssignmentMode = 'auto';
-  /** @internal Assignment the renderer uses for this environment; set by enableClusteredSpatialLights, list-only otherwise. */
+  /** @internal Assignment the renderer uses for this environment; set by enableClusteredLights, list-only otherwise. */
   public _lightAssignment: (new () => SpatialLightAssignment) | null = null;
 
   public get sunDirection(): Vector3 {
@@ -145,7 +145,7 @@ export class SpatialEnvironment {
     if (this.pointLights.length > limit) {
       throw new RangeError(
         limit === 8
-          ? 'SpatialEnvironment supports at most eight point lights.'
+          ? 'SpatialEnvironment supports at most eight point lights; enableClusteredLights admits more.'
           : `SpatialEnvironment admits at most ${limit} point lights.`,
       );
     }

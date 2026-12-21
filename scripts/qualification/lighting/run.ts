@@ -202,6 +202,7 @@ const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'radiance' |
     '/renderer-sdk': 'src/renderer-sdk.ts',
     '/spatial': 'packages/exojs-spatial/src/index.ts',
     '/spatial/lighting': 'packages/exojs-spatial/src/lighting/index.ts',
+    '/spatial/clustered-lights': 'packages/exojs-spatial/src/clustered-lights/index.ts',
     '/lighting': 'packages/exojs-lighting/src/index.ts',
     '/vfx': 'packages/exojs-vfx/src/index.ts',
     '/particles': 'packages/exojs-particles/src/index.ts',
@@ -237,9 +238,7 @@ const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'radiance' |
           '@codexo/exojs-vfx-source',
           '@codexo/exojs-particles-source',
         ]
-      : // Fixtures reach internal spatial modules (the clustered light opt-in) by source path; their own imports resolve
-        // through the package's source condition.
-        ['@codexo/exojs-spatial-source'],
+      : [],
     define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
     loader: { '.vert': 'text', '.frag': 'text', '.wgsl': 'text' },
     logLevel: 'silent',

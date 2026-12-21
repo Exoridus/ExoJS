@@ -202,6 +202,11 @@
       "types": "./dist/esm/spatial/lighting/index.d.ts",
       "import": "./dist/esm/spatial/lighting/index.js",
       "default": "./dist/esm/spatial/lighting/index.js"
+    },
+    "./spatial/clustered-lights": {
+      "types": "./dist/esm/spatial/clustered-lights/index.d.ts",
+      "import": "./dist/esm/spatial/clustered-lights/index.js",
+      "default": "./dist/esm/spatial/clustered-lights/index.js"
     }
   },
   "imports": {
@@ -422,7 +427,7 @@
     {
       "name": "@codexo/exojs/spatial (all)",
       "path": "dist/esm/spatial/index.js",
-      "limit": "62.7 KB",
+      "limit": "65.9 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -448,7 +453,7 @@
       "name": "@codexo/exojs/spatial (rendering)",
       "path": "dist/esm/spatial/index.js",
       "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
-      "limit": "52.8 KB",
+      "limit": "56.1 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -474,7 +479,19 @@
     {
       "name": "@codexo/exojs/spatial/lighting",
       "path": "dist/esm/spatial/lighting/index.js",
-      "limit": "18.7 KB",
+      "limit": "19.8 KB",
+      "gzip": true,
+      "ignore": [
+        "../../index.js",
+        "../../../index.js",
+        "../../renderer-sdk.js",
+        "../../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/spatial/clustered-lights",
+      "path": "dist/esm/spatial/clustered-lights/index.js",
+      "limit": "3.2 KB",
       "gzip": true,
       "ignore": [
         "../../index.js",

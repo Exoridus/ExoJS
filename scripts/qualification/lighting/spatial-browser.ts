@@ -8,11 +8,10 @@ import {
   SpatialShader,
   SpatialView,
 } from '@codexo/exojs/spatial';
+import { enableClusteredLights } from '@codexo/exojs/spatial/clustered-lights';
 import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 
 import { AdvancedLightingScene } from '../../../examples/shared/advanced-lighting.ts';
-// Internal on purpose: the public environment keeps eight point lights, so the clustered opt-in has no package export.
-import { enableClusteredSpatialLights } from '../../../packages/exojs-spatial/src/rendering/lightAssignment/ClusteredSpatialLightAssignment.ts';
 import { fail, installMeasurement, observation, settings, start } from './browser-common.ts';
 import type { LightingSettings } from './contracts.ts';
 import { createFixedListShaderSources } from './fixedListShader.ts';
@@ -129,7 +128,7 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       if (settings.arm === 'list-only') {
         (this.environment as unknown as { _pointLightLimit: number })._pointLightLimit = Math.max(8, settings.lights);
       } else {
-        enableClusteredSpatialLights(this.environment, Math.max(8, settings.lights));
+        enableClusteredLights(this.environment, { maxPointLights: Math.max(8, settings.lights) });
       }
 
       this.environment.pointLights.length = 0;

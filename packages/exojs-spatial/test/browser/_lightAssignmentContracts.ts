@@ -3,6 +3,7 @@ import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { describe, expect, test, vi } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
+import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
 import { createQuad3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { ScreenSpaceLighting } from '#lighting/ScreenSpaceLighting';
@@ -10,7 +11,6 @@ import { Material3D } from '#Material3D';
 import { Ray3 } from '#math/Ray3';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import { PointLight3D } from '#PointLight3D';
-import { enableClusteredSpatialLights } from '#rendering/lightAssignment/ClusteredSpatialLightAssignment';
 import { createSpatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
@@ -32,7 +32,7 @@ const environment = (lights: PointLight3D[], clustered = true): SpatialEnvironme
   env.fogDensity = 0;
 
   if (clustered) {
-    enableClusteredSpatialLights(env, Math.max(8, lights.length));
+    enableClusteredLights(env, { maxPointLights: Math.max(8, lights.length) });
   }
 
   env.pointLights.push(...lights);

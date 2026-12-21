@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
+import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
 import type { ClipDepthMode } from '#math/Matrix4';
 import { PointLight3D } from '#PointLight3D';
 import {
   ClusteredSpatialLightAssignment,
-  enableClusteredSpatialLights,
   spatialLightClusterCount,
   spatialLightGridDepth,
   spatialLightGridHeight,
@@ -514,11 +514,34 @@ describe('spatial light assignment', () => {
     expect(assignment.version).toBe(version);
   });
 
-  it('enables the clustered assignment per environment', () => {
+  it('enables the clustered assignment per environment and validates its capacity', () => {
     const environment = new SpatialEnvironment();
     expect(environment._lightAssignment).toBeNull();
-    enableClusteredSpatialLights(environment, 64);
+    enableClusteredLights(environment, { maxPointLights: 64 });
     expect(environment._lightAssignment).toBe(ClusteredSpatialLightAssignment);
     expect(environment._pointLightLimit).toBe(64);
+    enableClusteredLights(environment);
+    expect(environment._pointLightLimit).toBe(4096);
+
+    for (const maxPointLights of [7, 4097, 12.5, Number.NaN]) {
+      expect(() => enableClusteredLights(environment, { maxPointLights })).toThrow(RangeError);
+    }
+
+    environment.pointLights.push(...Array.from({ length: 10 }, () => new PointLight3D()));
+    expect(() => enableClusteredLights(environment, { maxPointLights: 9 })).toThrow(RangeError);
+    expect(environment._pointLightLimit).toBe(4096);
+  });
+
+  it('admits more than eight point lights only after the opt-in', () => {
+    const lights = Array.from({ length: 12 }, () => new PointLight3D());
+    const plain = new SpatialEnvironment();
+    plain.pointLights.push(...lights);
+    expect(() => plain.validate()).toThrow(/enableClusteredLights/);
+    const clustered = new SpatialEnvironment();
+    enableClusteredLights(clustered, { maxPointLights: 12 });
+    clustered.pointLights.push(...lights);
+    expect(() => clustered.validate()).not.toThrow();
+    clustered.pointLights.push(new PointLight3D());
+    expect(() => clustered.validate()).toThrow(/at most 12 point lights/);
   });
 });

@@ -86,7 +86,7 @@ Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, boun
 
 ## Clustered point lights
 
-The clustered point-light assignment is a renderer-internal prototype. The public `SpatialEnvironment` still admits eight point lights; `interior-many-lights` raises an internal admission limit to replace the interior's three lamps with `--lights` deterministic point lights (up to 4096) and orbits the camera, so the renderer rebuilds the assignment every frame. Screen-space GI is disabled in this scenario. The other spatial scenarios keep their three lamps.
+The public `SpatialEnvironment` admits eight point lights unless `enableClusteredLights` raises its capacity; `interior-many-lights` enables it (the `list-only` arm raises only the internal admission limit) to replace the interior's three lamps with `--lights` deterministic point lights (up to 4096) and orbits the camera, so the renderer rebuilds the assignment every frame. Screen-space GI is disabled in this scenario. The other spatial scenarios keep their three lamps.
 
 The scenario compares three arms with identical geometry, camera motion, shadows and light lists:
 
@@ -132,7 +132,7 @@ Rebinning costs about 7.5 ns of CPU per cluster-light pair per frame (binning, p
 
 ### Optional clustered assignment
 
-Cluster binning lives in its own module and is used only for environments passed to the internal `enableClusteredSpatialLights`; the public `SpatialEnvironment` keeps eight point lights and has no export for it, so the published `@codexo/exojs/spatial` build does not contain the binning. The qualification fixture imports it by source path. Bundles of four spatial examples (esbuild, production) contain no binning bytes; a minimal application that enables it adds 1.95 kB gzip.
+Cluster binning lives in its own module and is used only for environments passed to `enableClusteredLights` from `@codexo/exojs/spatial/clustered-lights` (capacity 8 to 4096 point lights, default 4096). Without that call an environment keeps eight point lights and applications do not bundle the binning; the subpath itself measures 3.04 kB gzip. Bundles of four spatial examples (esbuild, production) contain no binning bytes; a minimal application that enables it adds 1.95 kB gzip.
 
 WebGPU, 1080p, uniform layout, moving camera: `list-only` 0.110 / 0.130 / 0.169 / 1.322 ms at 4 / 8 / 16 / 256 lights against `auto` 0.114 / 0.131 / 0.142 / 0.218 ms. Up to eight lights the default path is as fast as clusters; from about 16 lights clusters pay off.
 
