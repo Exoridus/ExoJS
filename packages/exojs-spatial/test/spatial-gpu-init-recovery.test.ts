@@ -49,6 +49,7 @@ import { gpuSpatialVisibility } from '#gpu';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Frustum } from '#math/Frustum';
 import { Matrix4 } from '#math/Matrix4';
+import { SpatialLightAssignment } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { PreparedLayer, sceneUniformFloats, type SpatialFrame, type SpatialFrameMetrics } from '#rendering/spatialRendering';
 import { SpatialShadowCache } from '#rendering/SpatialShadowCache';
 import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
@@ -87,6 +88,14 @@ const createMetrics = (): SpatialFrameMetrics => ({
   cachedShaders: 0,
   cachedPipelines: 0,
   transparencyFallback: 'none',
+  lightAssignmentOverflow: 0,
+  lightAssignmentOverflowClusters: 0,
+  assignedLights: 0,
+  clusterLightPairs: 0,
+  maxLightsPerCluster: 0,
+  occupiedClusters: 0,
+  lightAssignmentCpuMs: 0,
+  lightAssignmentUploadedBytes: 0,
 });
 
 interface MockGpuHarness {
@@ -287,6 +296,9 @@ const createMockWebGpuHarness = (limitOverrides: Partial<GPUSupportedLimits> = {
   return harness;
 };
 
+const emptyLights = new SpatialLightAssignment();
+emptyLights.assign(new Camera3D().sync(), []);
+
 const emptyFrame = (target: RenderTexture, layers: PreparedLayer[] = []): SpatialFrame => ({
   view: { camera: new Camera3D(), viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: null },
   target,
@@ -306,6 +318,7 @@ const emptyFrame = (target: RenderTexture, layers: PreparedLayer[] = []): Spatia
   mainFrustum: new Frustum(),
   shadowFrustum: new Frustum(),
   renderShadow: false,
+  lights: emptyLights,
 });
 
 describe('WebGpuSpatialRenderer initialization, admission and failure rollback', () => {

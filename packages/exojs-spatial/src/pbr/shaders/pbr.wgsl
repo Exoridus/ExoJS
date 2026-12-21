@@ -189,10 +189,11 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: b
     let sun = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, light);
     finalRgb = sun.color * scene.sunColor.rgb * (scene.sunDir.w * shadow);
     if (capture) { diffuseRadiance = sun.diffuse * scene.sunColor.rgb * (scene.sunDir.w * shadow); }
-    for (var index = 0; index < 8; index++) {
-      if (index >= i32(scene.screenParams.z + 0.5)) { break; }
-      let point = scene.pointLightPos[index];
-      let color = scene.pointLightCol[index];
+    let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
+    for (var entry = 0u; entry < lightCluster.y; entry++) {
+      let lightIndex = spatialLightIndex(lightCluster.x + entry);
+      let point = spatialLightPosition(lightIndex);
+      let color = spatialLightColor(lightIndex);
       let delta = point.xyz - in.worldPos;
       let distance = length(delta);
       let attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);

@@ -14,7 +14,7 @@ layout(std140) uniform SpatialSceneUniforms {
   vec4 u_skyAmbient;
   vec4 u_groundAmbient;
   vec4 u_fogColor;
-  vec4 u_screenParams;   // xy = invScreenSize, z = numPointLights, w = useTextureArray
+  vec4 u_screenParams;   // xy = invScreenSize, z = min(pointLights, 8), w = useTextureArray
   vec4 u_pointLightPos[8];
   vec4 u_pointLightCol[8];
 };
@@ -150,14 +150,12 @@ void main() {
     vec3 specular = u_sunColor.rgb * spec;
 
     // Dynamic point lights
-    int lightCount = int(u_screenParams.z + 0.5);
+    uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
     vec3 pointContrib = vec3(0.0);
-    for (int i = 0; i < 8; i++) {
-      if (i >= lightCount) {
-        break;
-      }
-      vec4 lp = u_pointLightPos[i];
-      vec4 lc = u_pointLightCol[i];
+    for (uint entry = 0u; entry < lightCluster.y; entry++) {
+      uint lightIndex = spatialLightIndex(lightCluster.x + entry);
+      vec4 lp = spatialLightPosition(lightIndex);
+      vec4 lc = spatialLightColor(lightIndex);
       vec3 toL = lp.xyz - v_worldPos;
       float dist = length(toL);
       float atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);

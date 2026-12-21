@@ -1,14 +1,19 @@
 import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
 
+import lights from './lightAssignment/shaders/spatialLights.frag';
+import gpuLights from './lightAssignment/shaders/spatialLights.wgsl';
 import fragment from './shaders/spatial.frag';
 import vertex from './shaders/spatial.vert';
 import gpu from './shaders/spatial.wgsl';
 
+/** @internal Clustered point-light lookup shared by the built-in GLSL fragment shaders. */
+export const spatialLightSourceGlsl = lights;
+
 /** Complete native shader sources. Copies are strings; customize before constructing an immutable SpatialShader. */
 export const spatialShaderSources = Object.freeze({
   vertex,
-  fragment: spliceGlslPrologue(fragment, colorShaderSourcesGlsl),
-  gpu: `${colorShaderSourcesWgsl}\n${gpu}`,
+  fragment: spliceGlslPrologue(spliceGlslPrologue(fragment, colorShaderSourcesGlsl), lights),
+  gpu: `${colorShaderSourcesWgsl}\n${gpuLights}\n${gpu}`,
 });
 
 /**

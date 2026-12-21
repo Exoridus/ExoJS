@@ -22,13 +22,16 @@ fn surfaceFragmentMain(in: VertexOutput, @builtin(front_facing) frontFacing: boo
   if (!unlit) {
     let shadow = select(1.0, computeShadow(in.shadowCoord, normal), (flags & 16) != 0);
     var incoming = scene.sunColor.rgb * max(dot(normal, normalize(scene.sunDir.xyz)), 0.0) * scene.sunDir.w * shadow;
-    for (var i = 0; i < 8; i++) {
-      if (i >= i32(scene.screenParams.z + 0.5)) { break; }
-      let delta = scene.pointLightPos[i].xyz - in.worldPos;
+    let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
+    for (var entry = 0u; entry < lightCluster.y; entry++) {
+      let lightIndex = spatialLightIndex(lightCluster.x + entry);
+      let point = spatialLightPosition(lightIndex);
+      let color = spatialLightColor(lightIndex);
+      let delta = point.xyz - in.worldPos;
       let distanceToLight = length(delta);
-      let attenuation = clamp(1.0 - distanceToLight / max(scene.pointLightPos[i].w, 0.001), 0.0, 1.0);
+      let attenuation = clamp(1.0 - distanceToLight / max(point.w, 0.001), 0.0, 1.0);
       let cosine = max(dot(normal, delta / max(distanceToLight, 1e-4)), 0.18);
-      incoming += scene.pointLightCol[i].rgb * scene.pointLightCol[i].w * attenuation * attenuation * cosine;
+      incoming += color.rgb * color.w * attenuation * attenuation * cosine;
     }
     radiance += albedo * incoming;
   }

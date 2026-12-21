@@ -1,0 +1,354 @@
+import { Color, logger, RenderTexture, TextureFormat } from '@codexo/exojs';
+import { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { describe, expect, test, vi } from 'vitest';
+
+import { Camera3D } from '#Camera3D';
+import { createQuad3D } from '#geometryPrimitives';
+import { InstancedMesh3D } from '#InstancedMesh3D';
+import { ScreenSpaceLighting } from '#lighting/ScreenSpaceLighting';
+import { Material3D } from '#Material3D';
+import { Ray3 } from '#math/Ray3';
+import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
+import { PointLight3D } from '#PointLight3D';
+import { createSpatialShaderSources } from '#rendering/spatialShaderSources';
+import { SpatialEnvironment } from '#SpatialEnvironment';
+import { SpatialRenderer } from '#SpatialRenderer';
+import { SpatialShader } from '#SpatialShader';
+
+import { createFixedListShaderSources } from '../../../../scripts/qualification/lighting/fixedListShader';
+
+type NativeBackend = WebGl2Backend | WebGpuBackend;
+const size = 64;
+
+const camera = (): Camera3D =>
+  new Camera3D({ fovY: 1, position: { x: 0.4, y: -0.3, z: 5 }, target: { x: 0, y: 0, z: 0 }, near: 0.1, far: 30 }).sync('webgl2', 1);
+
+const environment = (lights: PointLight3D[]): SpatialEnvironment => {
+  const env = new SpatialEnvironment();
+  env.shadowEnabled = false;
+  env.sunIntensity = 0;
+  env.ambientIntensity = 0;
+  env.fogDensity = 0;
+  env._pointLightLimit = Math.max(8, lights.length);
+  env.pointLights.push(...lights);
+
+  return env;
+};
+
+/** The pre-clustering forward loop over the scene block's first eight lights. */
+const legacyShader = (): SpatialShader => {
+  const sources = createSpatialShaderSources();
+  const fragment = sources.fragment.replace(
+    /uvec2 lightCluster = [^\n]*\n(\s*)vec3 pointContrib = vec3\(0\.0\);\n\s*for \(uint entry[^\n]*\n\s*uint lightIndex[^\n]*\n\s*vec4 lp = [^\n]*\n\s*vec4 lc = [^\n]*\n/,
+    (_match, indent: string) =>
+      `int lightCount = int(u_screenParams.z + 0.5);
+${indent}vec3 pointContrib = vec3(0.0);
+${indent}for (int i = 0; i < 8; i++) {
+${indent}  if (i >= lightCount) {
+${indent}    break;
+${indent}  }
+${indent}  vec4 lp = u_pointLightPos[i];
+${indent}  vec4 lc = u_pointLightCol[i];
+`,
+  );
+  const gpu = sources.gpu.replace(
+    /let lightCluster = [^\n]*\n(\s*)var pointContrib = vec3<f32>\(0\.0\);\n\s*for \(var entry[^\n]*\n\s*let lightIndex[^\n]*\n\s*let lp = [^\n]*\n\s*let lc = [^\n]*\n/,
+    (_match, indent: string) =>
+      `let lightCount = i32(scene.screenParams.z + 0.5);
+${indent}var pointContrib = vec3<f32>(0.0);
+${indent}for (var i = 0; i < 8; i = i + 1) {
+${indent}  if (i >= lightCount) {
+${indent}    break;
+${indent}  }
+${indent}  let lp = scene.pointLightPos[i];
+${indent}  let lc = scene.pointLightCol[i];
+`,
+  );
+  expect(fragment).not.toBe(sources.fragment);
+  expect(gpu).not.toBe(sources.gpu);
+
+  return new SpatialShader({ vertex: sources.vertex, fragment, gpu, label: 'legacy-point-lights' });
+};
+
+/** CPU evaluation of the built-in diffuse point-light term on the plane z = 0 with a white albedo. */
+const expectedRadiance = (eye: Camera3D, lights: readonly PointLight3D[], x: number, y: number): number[] => {
+  const ray = eye.screenToRay(x + 0.5, y + 0.5, size, size, new Ray3());
+  const t = -ray.origin.z / ray.direction.z;
+  const point = [ray.origin.x + ray.direction.x * t, ray.origin.y + ray.direction.y * t, 0];
+  const sum = [0, 0, 0];
+
+  for (const light of lights) {
+    const toLight = [light.position.x - point[0]!, light.position.y - point[1]!, light.position.z - point[2]!];
+    const distance = Math.hypot(toLight[0]!, toLight[1]!, toLight[2]!);
+    const falloff = Math.min(1, Math.max(0, 1 - distance / Math.max(light.radius, 0.001)));
+    const cosine = Math.max(toLight[2]! / Math.max(distance, 1e-4), 0.18);
+
+    for (let channel = 0; channel < 3; channel++) {
+      sum[channel]! += light.color[channel]! * (light.intensity * falloff * falloff * cosine);
+    }
+  }
+
+  return sum;
+};
+
+const grid = (count: number, spacing: number, z: number, radius: number, intensity: number): PointLight3D[] => {
+  const side = Math.ceil(Math.sqrt(count));
+
+  return Array.from(
+    { length: count },
+    (_, index) =>
+      new PointLight3D({
+        position: { x: ((index % side) - (side - 1) / 2) * spacing, y: (Math.floor(index / side) - (side - 1) / 2) * spacing, z },
+        color: [0.4 + (index % 3) * 0.3, 0.3 + (index % 5) * 0.15, 1 - (index % 4) * 0.2],
+        radius,
+        intensity,
+      }),
+  );
+};
+
+export const lightAssignmentContracts = (name: string, create: (size: number) => Promise<NativeBackend>, available = true): void => {
+  describe.skipIf(!available)(`${name} clustered spatial point lights`, () => {
+    const run = async (body: (backend: NativeBackend) => Promise<void>): Promise<void> => {
+      const backend = await create(size);
+
+      if (backend instanceof WebGpuBackend) {
+        backend.device.pushErrorScope('validation');
+      }
+
+      try {
+        await body(backend);
+
+        if (backend instanceof WebGl2Backend) {
+          expect(backend.context.getError()).toBe(backend.context.NO_ERROR);
+        } else {
+          expect(await backend.device.popErrorScope()).toBeNull();
+        }
+      } finally {
+        backend.destroy();
+      }
+    };
+
+    const render = async (
+      backend: NativeBackend,
+      renderer: SpatialRenderer,
+      layer: InstancedMesh3D,
+      target: RenderTexture,
+      env: SpatialEnvironment,
+      eye: Camera3D,
+      illumination: ScreenSpaceLighting | null = null,
+    ): Promise<Float32Array> => {
+      renderer.resetFrameMetrics();
+      renderer.renderView(
+        { camera: eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: Color.black, illumination },
+        target,
+        [layer],
+        env,
+      );
+
+      return backend.readPixels(target, 0, 0, size, size, 'float32');
+    };
+
+    test('eight lights match the pre-clustering scene-block loop', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(6, 6, { centeredY: true });
+        const shader = legacyShader();
+        const builtIn = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none' });
+        const legacy = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none', shader });
+        const clustered = new InstancedMesh3D(geometry, builtIn);
+        const reference = new InstancedMesh3D(geometry, legacy);
+        clustered.add({ position: { x: 0, y: 0, z: 0 } });
+        reference.add({ position: { x: 0, y: 0, z: 0 } });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const env = environment(grid(8, 1.1, 0.6, 1.8, 0.9));
+
+        try {
+          const expected = await render(backend, renderer, reference, target, env, eye);
+          const observed = await render(backend, renderer, clustered, target, env, eye);
+          let difference = 0;
+          let energy = 0;
+
+          for (let index = 0; index < observed.length; index++) {
+            difference = Math.max(difference, Math.abs(observed[index]! - expected[index]!));
+            energy += expected[index]!;
+          }
+
+          expect(energy).toBeGreaterThan(size * size * 0.5);
+          expect(difference).toBeLessThanOrEqual(1 / 255);
+          expect(renderer.metrics.assignedLights).toBe(8);
+          expect(renderer.metrics.lightAssignmentOverflow).toBe(0);
+        } finally {
+          for (const value of [renderer, clustered, reference, builtIn, legacy, shader, geometry, target, eye]) {
+            value.destroy();
+          }
+        }
+      }));
+
+    test('sixty-four lights over a surface match a CPU evaluation of the forward formula', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(12, 12, { centeredY: true });
+        const material = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none' });
+        const layer = new InstancedMesh3D(geometry, material);
+        layer.add({ position: { x: 0, y: 0, z: 0 } });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const lights = grid(64, 0.7, 0.4, 1.3, 0.35);
+        const env = environment(lights);
+
+        try {
+          const observed = await render(backend, renderer, layer, target, env, eye);
+          let compared = 0;
+
+          for (let y = 2; y < size; y += 6) {
+            for (let x = 2; x < size; x += 6) {
+              const expected = expectedRadiance(eye, lights, x, y);
+              const offset = (y * size + x) * 4;
+
+              for (let channel = 0; channel < 3; channel++) {
+                const tolerance = 2 / 255 + expected[channel]! * 0.01;
+                expect(
+                  Math.abs(observed[offset + channel]! - expected[channel]!),
+                  `pixel ${x},${y} channel ${channel}`,
+                ).toBeLessThanOrEqual(tolerance);
+              }
+
+              compared++;
+            }
+          }
+
+          expect(compared).toBeGreaterThan(100);
+          expect(renderer.metrics.assignedLights).toBe(64);
+          expect(renderer.metrics.maxLightsPerCluster).toBeGreaterThan(8);
+          expect(renderer.metrics.occupiedClusters).toBeGreaterThan(0);
+          expect(renderer.metrics.clusterLightPairs).toBeGreaterThan(64);
+          expect(renderer.metrics.lightAssignmentOverflow).toBe(0);
+          expect(renderer.metrics.lightAssignmentCpuMs).toBeGreaterThanOrEqual(0);
+        } finally {
+          for (const value of [renderer, layer, material, geometry, target, eye]) {
+            value.destroy();
+          }
+        }
+      }));
+
+    test('the fixed-list benchmark reference matches clustered shading', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(12, 12, { centeredY: true });
+        const shader = new SpatialShader({
+          ...createFixedListShaderSources(createSpatialShaderSources()),
+          castShadow: true,
+          weighted: true,
+        });
+        const clusteredMaterial = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none' });
+        const fixedMaterial = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none', shader });
+        const clustered = new InstancedMesh3D(geometry, clusteredMaterial);
+        const fixed = new InstancedMesh3D(geometry, fixedMaterial);
+        clustered.add({ position: { x: 0, y: 0, z: 0 } });
+        fixed.add({ position: { x: 0, y: 0, z: 0 } });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const env = environment(grid(64, 0.7, 0.4, 1.3, 0.35));
+
+        try {
+          const expected = await render(backend, renderer, fixed, target, env, eye);
+          const observed = await render(backend, renderer, clustered, target, env, eye);
+          let difference = 0;
+
+          for (let index = 0; index < observed.length; index++) {
+            difference = Math.max(difference, Math.abs(observed[index]! - expected[index]!));
+          }
+
+          expect(difference).toBeLessThanOrEqual(1 / 255);
+        } finally {
+          for (const value of [renderer, clustered, fixed, clusteredMaterial, fixedMaterial, shader, geometry, target, eye]) {
+            value.destroy();
+          }
+        }
+      }));
+
+    test('PBR shading and illumination capture receive lights beyond the eighth', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(4, 4, { centeredY: true });
+        const lit = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none' });
+        const pbr = new PbrMaterial3D({ baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1 });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const illumination = new ScreenSpaceLighting({ quality: 'low', intensity: 0, ambientOcclusion: 0 });
+        const eye = camera();
+        const distant = Array.from({ length: 8 }, () => new PointLight3D({ position: { x: 100, y: 100, z: 100 }, radius: 1 }));
+        const near = grid(4, 0.5, 0.5, 2, 1.5);
+        const center = (size / 2) * size * 4 + (size / 2) * 4;
+
+        try {
+          for (const material of [lit, pbr]) {
+            const layer = new InstancedMesh3D(geometry, material);
+            layer.add({ position: { x: 0, y: 0, z: 0 } });
+
+            try {
+              const dark = await render(backend, renderer, layer, target, environment(distant), eye, illumination);
+              expect(Array.from(dark.subarray(center, center + 3))).toEqual([0, 0, 0]);
+              const shaded = await render(backend, renderer, layer, target, environment([...distant, ...near]), eye);
+              expect(shaded[center]!).toBeGreaterThan(0.05);
+              await render(backend, renderer, layer, target, environment([...distant, ...near]), eye, illumination);
+              const radiance = await backend.readPixels(illumination.target.attachment(2), size / 2, size / 2, 1, 1, 'float32');
+              expect(radiance[0]!).toBeGreaterThan(0.01);
+              expect(renderer.metrics.illuminationCaptureDrawCalls).toBe(1);
+            } finally {
+              layer.destroy();
+            }
+          }
+        } finally {
+          for (const value of [renderer, illumination, lit, pbr, geometry, target, eye]) {
+            value.destroy();
+          }
+        }
+      }));
+
+    test('reports cluster overflow in metrics and warns once when it starts', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(4, 4, { centeredY: true });
+        const material = new Material3D({ color: 0xffffff, specular: 0, cullMode: 'none' });
+        const layer = new InstancedMesh3D(geometry, material);
+        layer.add({ position: { x: 0, y: 0, z: 0 } });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const crowded = environment(
+          Array.from(
+            { length: 300 },
+            (_, index) => new PointLight3D({ position: { x: 0, y: 0, z: 0.5 }, radius: 1, intensity: index < 44 ? 0 : 0.01 }),
+          ),
+        );
+        const sparse = environment(grid(4, 0.5, 0.5, 1, 1));
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+        try {
+          const pixels = await render(backend, renderer, layer, target, crowded, eye);
+          const m = renderer.metrics;
+          expect(m.lightAssignmentOverflow).toBe(m.lightAssignmentOverflowClusters * 44);
+          expect(m.lightAssignmentOverflowClusters).toBeGreaterThan(0);
+          expect(m.maxLightsPerCluster).toBe(256);
+          expect(m.assignedLights).toBe(300);
+          // Each full cluster keeps the 256 nonzero lights; the 44 zero-intensity lights are dropped.
+          const center = (size / 2) * size * 4 + (size / 2) * 4;
+          expect(pixels[center]).toBeCloseTo(256 * 0.01 * 0.25, 1);
+          expect(warn).toHaveBeenCalledTimes(1);
+          expect(warn.mock.calls[0]?.[0]).toContain('dropped');
+          expect(Array.from(await render(backend, renderer, layer, target, crowded, eye))).toEqual(Array.from(pixels));
+          expect(warn).toHaveBeenCalledTimes(1);
+          await render(backend, renderer, layer, target, sparse, eye);
+          expect(renderer.metrics.lightAssignmentOverflow).toBe(0);
+          await render(backend, renderer, layer, target, crowded, eye);
+          expect(warn).toHaveBeenCalledTimes(2);
+        } finally {
+          warn.mockRestore();
+
+          for (const value of [renderer, layer, material, geometry, target, eye]) {
+            value.destroy();
+          }
+        }
+      }));
+  });
+};

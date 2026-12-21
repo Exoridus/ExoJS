@@ -1,0 +1,30 @@
+// Clustered point-light lookup; layout documented by the CPU SpatialLightAssignment.
+// Requires the spatialLights texture binding declared by the native spatial shader.
+fn spatialLightTexel(index: u32) -> vec4<u32> {
+  return textureLoad(spatialLights, vec2<u32>(index % 2048u, index / 2048u), 0);
+}
+
+// x: first index word of the fragment's cluster, y: its light count.
+fn spatialLightCluster(worldPos: vec3<f32>, clipPos: vec4<f32>) -> vec2<u32> {
+  let depthRow = bitcast<vec4<f32>>(spatialLightTexel(0u));
+  let slicing = spatialLightTexel(1u);
+  let transform = bitcast<vec2<f32>>(slicing.xy);
+  let depth = -(dot(depthRow.xyz, worldPos) + depthRow.w);
+  let position = select(depth, log(max(depth, 1e-30)), slicing.z != 0u);
+  let slice = clamp(i32(floor(position * transform.x + transform.y)), 0, 23);
+  let ndc = clipPos.xy / clipPos.w;
+  let tile = clamp(vec2<i32>(floor((ndc * 0.5 + 0.5) * vec2<f32>(16.0, 9.0))), vec2<i32>(0), vec2<i32>(15, 8));
+  return spatialLightTexel(u32(2 + (slice * 9 + tile.y) * 16 + tile.x)).xy;
+}
+
+fn spatialLightIndex(word: u32) -> u32 {
+  return spatialLightTexel(word >> 2u)[word & 3u];
+}
+
+fn spatialLightPosition(light: u32) -> vec4<f32> {
+  return bitcast<vec4<f32>>(spatialLightTexel(4096u + light * 2u));
+}
+
+fn spatialLightColor(light: u32) -> vec4<f32> {
+  return bitcast<vec4<f32>>(spatialLightTexel(4097u + light * 2u));
+}

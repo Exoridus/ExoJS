@@ -212,10 +212,11 @@ void main() {
 #ifdef EXO_SPATIAL_CAPTURE_PBR
     diffuseRadiance = diffuseLight * u_sunColor.rgb * (u_sunDir.w * shadow);
 #endif
-    for (int index = 0; index < 8; index++) {
-      if (index >= int(u_screenParams.z + 0.5)) { break; }
-      vec4 point = u_pointLightPos[index];
-      vec4 color = u_pointLightCol[index];
+    uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
+    for (uint entry = 0u; entry < lightCluster.y; entry++) {
+      uint lightIndex = spatialLightIndex(lightCluster.x + entry);
+      vec4 point = spatialLightPosition(lightIndex);
+      vec4 color = spatialLightColor(lightIndex);
       vec3 delta = point.xyz - v_worldPos;
       float distance = length(delta);
       float attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);

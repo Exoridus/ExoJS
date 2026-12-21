@@ -20,6 +20,7 @@ export interface GpuMaterialGroup {
   array: GPUTextureView;
   shadow: GPUTextureView;
   depth: GPUTextureView;
+  lights: GPUTextureView;
   sampler: GPUSampler;
 }
 export interface GpuLayer {
@@ -117,6 +118,7 @@ export const createWebGpuSpatialSharedLayouts = (device: GPUDevice, clearColor: 
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float', viewDimension: '2d-array' } },
       { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
       { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
+      { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'uint' } },
     ],
   });
   const clearLayout = device.createBindGroupLayout({
@@ -138,6 +140,46 @@ export const createWebGpuSpatialSharedLayouts = (device: GPUDevice, clearColor: 
   const linearSampler = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
 
   return { sceneLayout, materialLayout, clearLayout, clearGroup, clearModule, compositeLayout, compositeModule, linearSampler };
+};
+
+/** Reuse the cached material bind group at `index` while its sampler and every bound view are unchanged. */
+export const resolveWebGpuSpatialMaterialGroup = (
+  device: GPUDevice,
+  layout: GPUBindGroupLayout,
+  groups: Array<GpuMaterialGroup | null>,
+  index: number,
+  sampler: GPUSampler,
+  array: GPUTextureView,
+  shadow: GPUTextureView,
+  depth: GPUTextureView,
+  lights: GPUTextureView,
+): GPUBindGroup => {
+  const current = groups[index];
+
+  if (
+    current?.array === array &&
+    current.sampler === sampler &&
+    current.shadow === shadow &&
+    current.depth === depth &&
+    current.lights === lights
+  ) {
+    return current.group;
+  }
+
+  const group = device.createBindGroup({
+    layout,
+    entries: [
+      { binding: 0, resource: sampler },
+      { binding: 1, resource: array },
+      { binding: 2, resource: shadow },
+      { binding: 3, resource: depth },
+      { binding: 4, resource: lights },
+    ],
+  });
+
+  groups[index] = { group, array, sampler, shadow, depth, lights };
+
+  return group;
 };
 
 /** Create the 12-slot texture/sampler table bind-group layout and pipeline layout for a filterability mask. */
@@ -265,8 +307,8 @@ export const readGpuLimit = (limits: GPUSupportedLimits, key: string, fallback: 
 
 /** Validate the WebGPU device limits required by the native spatial renderer before allocating resources. */
 export const assertWebGpuSpatialLimits = (limits: GPUSupportedLimits): void => {
-  if (limits.maxSampledTexturesPerShaderStage < 15 || limits.maxSamplersPerShaderStage < 13) {
-    throw new Error('Spatial rendering requires fifteen sampled textures and thirteen samplers per stage.');
+  if (limits.maxSampledTexturesPerShaderStage < 16 || limits.maxSamplersPerShaderStage < 13) {
+    throw new Error('Spatial rendering requires sixteen sampled textures and thirteen samplers per stage.');
   }
 
   const vertexStorage = readGpuLimit(limits, 'maxStorageBuffersInVertexStage', limits.maxStorageBuffersPerShaderStage);
