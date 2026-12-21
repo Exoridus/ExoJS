@@ -73,6 +73,7 @@ export class SpatialRenderer {
     occupiedClusters: 0,
     lightAssignmentCpuMs: 0,
     lightAssignmentUploadedBytes: 0,
+    lightAssignmentListViews: 0,
   };
 
   private readonly _layers = new Map<InstancedMesh3D, PreparedLayer>();
@@ -179,7 +180,7 @@ export class SpatialRenderer {
     m.visibilityCacheHits = m.shadowCacheHits = m.gpuVisibilityDispatches = m.gpuVisibilityInstances = 0;
     m.gpuIndirectDrawCalls = m.gpuVisibilityUploadedBytes = 0;
     m.lightAssignmentOverflow = m.lightAssignmentOverflowClusters = m.assignedLights = m.clusterLightPairs = 0;
-    m.maxLightsPerCluster = m.occupiedClusters = m.lightAssignmentCpuMs = m.lightAssignmentUploadedBytes = 0;
+    m.maxLightsPerCluster = m.occupiedClusters = m.lightAssignmentCpuMs = m.lightAssignmentUploadedBytes = m.lightAssignmentListViews = 0;
     m.visibilityCounts = 'cpu';
     m.transparencyFallback = 'none';
     m.weightedExecution = 'disabled';
@@ -296,7 +297,7 @@ export class SpatialRenderer {
   private _assignLights(view: SpatialRenderView, environment: SpatialEnvironment): void {
     const started = performance.now();
     const lights = this._lights;
-    lights.assign(view.camera, environment.pointLights, environment._pointLightBinning);
+    lights.assign(view.camera, environment.pointLights, environment._pointLightAssignment);
     const m = this.metrics;
     m.lightAssignmentCpuMs += performance.now() - started;
     m.assignedLights += lights.assignedLights;
@@ -305,6 +306,7 @@ export class SpatialRenderer {
     m.occupiedClusters += lights.occupiedClusters;
     m.lightAssignmentOverflow += lights.overflow;
     m.lightAssignmentOverflowClusters += lights.overflowClusters;
+    m.lightAssignmentListViews += lights.listMode ? 1 : 0;
 
     if (lights.overflow > 0 && !this._overflowPreviousFrame && !this._overflowReported) {
       this._overflowReported = true;

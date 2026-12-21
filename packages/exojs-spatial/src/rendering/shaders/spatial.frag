@@ -153,7 +153,7 @@ void main() {
     uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
     vec3 pointContrib = vec3(0.0);
     for (uint entry = 0u; entry < lightCluster.y; entry++) {
-      uint lightIndex = spatialLightIndex(lightCluster.x + entry);
+      uint lightIndex = spatialLightIndex(lightCluster, entry);
       vec4 lp = spatialLightPosition(lightIndex);
       vec4 lc = spatialLightColor(lightIndex);
       vec3 toL = lp.xyz - v_worldPos;

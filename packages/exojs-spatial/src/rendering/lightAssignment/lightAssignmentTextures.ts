@@ -6,9 +6,9 @@ import { type SpatialLightAssignment, spatialLightRecordTexel, spatialLightTextu
 const bytesPerRow = spatialLightTextureWidth * 16;
 const recordRow = spatialLightRecordTexel / spatialLightTextureWidth;
 
-/** Records-only images upload the two parameter texels and the record rows; full images upload every used row. */
+/** List-mode images upload the two parameter texels and the record rows; full images upload every used row. */
 const uploadBytes = (lights: SpatialLightAssignment): number =>
-  lights.recordsOnly ? 32 + (lights.rows - recordRow) * bytesPerRow : lights.rows * bytesPerRow;
+  lights.listMode ? 32 + (lights.rows - recordRow) * bytesPerRow : lights.rows * bytesPerRow;
 
 /** Native memory and upload accounting of the owning spatial renderer. */
 export interface LightAssignmentAccounting {
@@ -66,7 +66,7 @@ export class WebGl2LightAssignmentTexture {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 
-      if (lights.recordsOnly) {
+      if (lights.listMode) {
         // Only the parameter texels and the light records exist; the header and index texels are not packed.
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2, 1, gl.RGBA_INTEGER, gl.UNSIGNED_INT, lights.data, 0);
         gl.texSubImage2D(
@@ -151,7 +151,7 @@ export class WebGpuLightAssignmentTexture {
     }
 
     if (this._version !== lights.version) {
-      if (lights.recordsOnly) {
+      if (lights.listMode) {
         device.queue.writeTexture({ texture: this._texture }, lights.data, { bytesPerRow }, [2, 1]);
         device.queue.writeTexture(
           { texture: this._texture, origin: [0, recordRow] },

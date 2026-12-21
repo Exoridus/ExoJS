@@ -251,16 +251,29 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
         const eye = camera();
         const lights = grid(64, 0.7, 0.4, 1.3, 0.35);
         const recordsOnly = environment(lights);
-        recordsOnly._pointLightBinning = false;
+        recordsOnly._pointLightAssignment = 'list';
 
         try {
           const expected = await render(backend, renderer, fixed, target, recordsOnly, eye);
           const fixedMetrics = { ...renderer.metrics };
-          const observed = await render(backend, renderer, clustered, target, environment(lights), eye);
+          // Built-in shading in list mode skips the cluster lists and must match both.
+          const listed = environment(lights);
+          listed._pointLightAssignment = 'list';
+          const builtInList = await render(backend, renderer, clustered, target, listed, eye);
+          expect(renderer.metrics.lightAssignmentListViews).toBe(1);
+          expect(renderer.metrics.clusterLightPairs).toBe(0);
+          const clusters = environment(lights);
+          clusters._pointLightAssignment = 'clusters';
+          const observed = await render(backend, renderer, clustered, target, clusters, eye);
+          expect(renderer.metrics.lightAssignmentListViews).toBe(0);
           let difference = 0;
 
           for (let index = 0; index < observed.length; index++) {
-            difference = Math.max(difference, Math.abs(observed[index]! - expected[index]!));
+            difference = Math.max(
+              difference,
+              Math.abs(observed[index]! - expected[index]!),
+              Math.abs(builtInList[index]! - expected[index]!),
+            );
           }
 
           expect(difference).toBeLessThanOrEqual(1 / 255);

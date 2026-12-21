@@ -15,6 +15,24 @@ export const spatialLightClusterCount = spatialLightGridWidth * spatialLightGrid
  * index). The per-cluster bound also bounds the whole index list to clusters * 256 entries.
  */
 export const spatialLightsPerCluster = 256;
+/**
+ * How a view assigns point lights: `auto` bins into clusters unless the view exceeds {@link spatialLightListThreshold};
+ * `clusters` and `list` force one mode (tests and qualification arms).
+ */
+export type SpatialLightAssignmentMode = 'auto' | 'clusters' | 'list';
+/**
+ * Per-view switch to list mode: when the candidate cluster-light pairs exceed this fraction of lights x clusters,
+ * every fragment evaluates every light record instead of its cluster list, and no binning or index upload happens.
+ *
+ * Measured on one desktop GPU (WebGPU, 1080p, 256 lights): with lights spread over the view the cluster lists cost
+ * 0.22 ms against 1.13 ms for the full list, but when every light reaches every cluster they cost 1.69 ms against
+ * 1.13 ms (about 1.5x per evaluated light for the index fetches), plus 4.6 ms of CPU binning and 3.5 MB of upload.
+ * GPU break-even therefore lies near two thirds of the lights per cluster; binning and upload grow with the pair
+ * count and favor the list earlier, so the switch is at one half. The fraction averages over clusters, not pixels,
+ * and is not yet qualified on other GPUs.
+ */
+export const spatialLightListThreshold = 0.5;
+const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 0, clusters: 1, list: 2 };
 /** RGBA32UI texels per row of the light assignment texture; within the WebGL2 minimum texture size. */
 export const spatialLightTextureWidth = 2048;
 /** First texel of the light records; the parameter and cluster header texels precede it. */
@@ -38,7 +56,7 @@ const shaderErrorScale = 16 * 2 ** -24;
  *
  * Layout in texels (row-major, {@link spatialLightTextureWidth} wide):
  * - 0: view-space depth row (f32 x4); depth = -(row.xyz . world + row.w);
- * - 1: slice scale (f32), slice bias (f32), logarithmic slicing flag, first index texel;
+ * - 1: slice scale (f32), slice bias (f32), flags (1: logarithmic slicing, 2: list mode), first index texel;
  * - 2 + cluster: index-list offset and light count of a cluster, cluster = (slice * 9 + tileY) * 16 + tileX;
  * - {@link spatialLightRecordTexel} + 2 * light: position and radius, then linear color and intensity (f32 x4 each);
  * - first index texel onwards: light indices, four per texel.
@@ -64,10 +82,13 @@ export class SpatialLightAssignment {
   /** Clusters storing at least one light. */
   public occupiedClusters = 0;
   /**
-   * True when only the parameter texels and light records were packed (no binning, headers or index lists). Only
-   * the first two texels of row 0 and the rows from {@link spatialLightRecordTexel} on are meaningful then.
+   * True when every fragment evaluates every light record (list mode): only the parameter texels and the light
+   * records were packed, without cluster headers or index lists. Only the first two texels of row 0 and the rows
+   * from {@link spatialLightRecordTexel} on are meaningful then.
    */
-  public recordsOnly = false;
+  public listMode = false;
+  /** Cluster-light pairs before the per-cluster bound; decides list mode in `auto`. Zero in forced list mode. */
+  public candidatePairs = 0;
   private _floats = new Float32Array(this.data.buffer, this.data.byteOffset, this.data.length);
   private _inputs = new Float64Array(inputHeader);
   private _inputCount = -1;
@@ -86,16 +107,16 @@ export class SpatialLightAssignment {
   private _translationMagnitude = 0;
 
   /**
-   * Bin lights for a synchronized camera. Unchanged camera and light inputs keep the previous assignment. Without
-   * `binning`, only the parameter texels and light records are packed, for the fixed-list benchmark reference.
+   * Bin lights for a synchronized camera. Unchanged camera and light inputs keep the previous assignment. Dense
+   * views beyond {@link spatialLightListThreshold} use list mode in `auto`; the other modes force one path.
    */
-  public assign(camera: Camera3D, lights: readonly PointLight3D[], binning = true): void {
-    if (!this._captureInputs(camera, lights, binning)) {
+  public assign(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode = 'auto'): void {
+    if (!this._captureInputs(camera, lights, mode)) {
       return;
     }
 
-    if (!binning) {
-      this._packRecordsOnly(camera, lights);
+    if (mode === 'list') {
+      this._packList(camera, lights, 0, 0);
 
       return;
     }
@@ -135,12 +156,19 @@ export class SpatialLightAssignment {
     this._sliceBias = sliceBias;
     const counts = this._counts;
     const boxes = this._boxes;
-    let assigned = 0;
+    const candidates = this._boundLights(lights, projection, near, far);
+    const assigned = this.assignedLights;
+
+    if (mode === 'auto' && candidates > spatialLightListThreshold * count * spatialLightClusterCount) {
+      this._packList(camera, lights, assigned, candidates);
+
+      return;
+    }
+
     counts.fill(0);
 
     for (let index = 0; index < count; index++) {
-      if (this._bound(index, lights[index]!, projection, near, far)) {
-        assigned++;
+      if (boxes[index * 6]! <= boxes[index * 6 + 1]!) {
         this._visit(index * 6, -1, 0);
       }
     }
@@ -152,10 +180,10 @@ export class SpatialLightAssignment {
     let largest = 0;
 
     for (let cluster = 0; cluster < spatialLightClusterCount; cluster++) {
-      const candidates = counts[cluster]!;
-      const kept = Math.min(candidates, spatialLightsPerCluster);
-      overflow += candidates - kept;
-      overflowClusters += candidates > kept ? 1 : 0;
+      const binned = counts[cluster]!;
+      const kept = Math.min(binned, spatialLightsPerCluster);
+      overflow += binned - kept;
+      overflowClusters += binned > kept ? 1 : 0;
       occupied += kept > 0 ? 1 : 0;
       largest = Math.max(largest, kept);
       counts[cluster] = kept;
@@ -201,18 +229,47 @@ export class SpatialLightAssignment {
     this.pairs = entries;
     this.maxPerCluster = largest;
     this.occupiedClusters = occupied;
-    this.recordsOnly = false;
+    this.candidatePairs = candidates;
+    this.listMode = false;
     this.version++;
   }
 
-  private _packRecordsOnly(camera: Camera3D, lights: readonly PointLight3D[]): void {
+  /** Bounds every light, sets {@link assignedLights} and returns the candidate pairs the count pass will distribute. */
+  private _boundLights(
+    lights: readonly PointLight3D[],
+    projection: Float32Array | Float64Array | readonly number[],
+    near: number,
+    far: number,
+  ): number {
+    const boxes = this._boxes;
+    let assigned = 0;
+    let candidates = 0;
+
+    for (let index = 0; index < lights.length; index++) {
+      if (this._bound(index, lights[index]!, projection, near, far)) {
+        const box = index * 6;
+        assigned++;
+        candidates +=
+          (boxes[box + 1]! - boxes[box]! + 1) * (boxes[box + 3]! - boxes[box + 2]! + 1) * (boxes[box + 5]! - boxes[box + 4]! + 1);
+      }
+    }
+
+    this.assignedLights = assigned;
+
+    return candidates;
+  }
+
+  private _packList(camera: Camera3D, lights: readonly PointLight3D[], assigned: number, candidates: number): void {
     const indexTexel = spatialLightRecordTexel + lights.length * 2;
     this.rows = Math.ceil(indexTexel / spatialLightTextureWidth);
     this._reserve(this.rows * spatialLightTextureWidth * 4);
     this._packParameters(camera.viewMatrix.elements, 0, 0, camera.projection === 'perspective', indexTexel);
+    this.data[6] = this.data[6]! | 2;
     this._packRecords(lights);
-    this.overflow = this.overflowClusters = this.assignedLights = this.pairs = this.maxPerCluster = this.occupiedClusters = 0;
-    this.recordsOnly = true;
+    this.overflow = this.overflowClusters = this.pairs = this.maxPerCluster = this.occupiedClusters = 0;
+    this.assignedLights = assigned;
+    this.candidatePairs = candidates;
+    this.listMode = true;
     this.version++;
   }
 
@@ -369,7 +426,7 @@ export class SpatialLightAssignment {
     }
   }
 
-  private _captureInputs(camera: Camera3D, lights: readonly PointLight3D[], binning: boolean): boolean {
+  private _captureInputs(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode): boolean {
     const count = lights.length;
 
     if (this._inputs.length < inputHeader + count * 8) {
@@ -397,7 +454,7 @@ export class SpatialLightAssignment {
     changed = swap(inputs, 32, camera.projection === 'perspective' ? 1 : 0) || changed;
     changed = swap(inputs, 33, camera.near) || changed;
     changed = swap(inputs, 34, camera.far) || changed;
-    changed = swap(inputs, 35, binning ? 1 : 0) || changed;
+    changed = swap(inputs, 35, modeCodes[mode]) || changed;
 
     for (let index = 0; index < count; index++) {
       const light = lights[index]!;

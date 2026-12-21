@@ -96,6 +96,7 @@ const createMetrics = (): SpatialFrameMetrics => ({
   occupiedClusters: 0,
   lightAssignmentCpuMs: 0,
   lightAssignmentUploadedBytes: 0,
+  lightAssignmentListViews: 0,
 });
 
 interface MockGpuHarness {

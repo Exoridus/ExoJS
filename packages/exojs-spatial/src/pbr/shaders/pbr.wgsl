@@ -191,7 +191,7 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: b
     if (capture) { diffuseRadiance = sun.diffuse * scene.sunColor.rgb * (scene.sunDir.w * shadow); }
     let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
     for (var entry = 0u; entry < lightCluster.y; entry++) {
-      let lightIndex = spatialLightIndex(lightCluster.x + entry);
+      let lightIndex = spatialLightIndex(lightCluster, entry);
       let point = spatialLightPosition(lightIndex);
       let color = spatialLightColor(lightIndex);
       let delta = point.xyz - in.worldPos;

@@ -1,5 +1,5 @@
 import type { Vector3 } from '#math/Vector3';
-import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/SpatialLightAssignment';
+import { spatialLightAssignmentCapacity, type SpatialLightAssignmentMode } from '#rendering/lightAssignment/SpatialLightAssignment';
 
 import { DirectionalLight3D } from './DirectionalLight3D';
 import type { PointLight3D } from './PointLight3D';
@@ -34,11 +34,8 @@ export class SpatialEnvironment {
    * clustered assignment beyond the public eight lights. At most {@link spatialLightAssignmentCapacity}.
    */
   public _pointLightLimit = 8;
-  /**
-   * @internal False packs only the light records, without cluster binning, for the benchmark-only fixed-list
-   * reference shader. Built-in shading needs binning and must not render with this disabled.
-   */
-  public _pointLightBinning = true;
+  /** @internal Forces cluster or list assignment for tests and qualification arms; built-in rendering uses auto. */
+  public _pointLightAssignment: SpatialLightAssignmentMode = 'auto';
 
   public get sunDirection(): Vector3 {
     return this.sun.direction;

@@ -24,7 +24,7 @@ fn surfaceFragmentMain(in: VertexOutput, @builtin(front_facing) frontFacing: boo
     var incoming = scene.sunColor.rgb * max(dot(normal, normalize(scene.sunDir.xyz)), 0.0) * scene.sunDir.w * shadow;
     let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
     for (var entry = 0u; entry < lightCluster.y; entry++) {
-      let lightIndex = spatialLightIndex(lightCluster.x + entry);
+      let lightIndex = spatialLightIndex(lightCluster, entry);
       let point = spatialLightPosition(lightIndex);
       let color = spatialLightColor(lightIndex);
       let delta = point.xyz - in.worldPos;

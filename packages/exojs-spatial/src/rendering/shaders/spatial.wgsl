@@ -270,7 +270,7 @@ fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f3
     let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
     var pointContrib = vec3<f32>(0.0);
     for (var entry = 0u; entry < lightCluster.y; entry = entry + 1u) {
-      let lightIndex = spatialLightIndex(lightCluster.x + entry);
+      let lightIndex = spatialLightIndex(lightCluster, entry);
       let lp = spatialLightPosition(lightIndex);
       let lc = spatialLightColor(lightIndex);
       let toL = lp.xyz - in.worldPos;

@@ -9,6 +9,7 @@ import {
   spatialLightGridDepth,
   spatialLightGridHeight,
   spatialLightGridWidth,
+  spatialLightListThreshold,
   spatialLightRecordTexel,
   spatialLightsPerCluster,
   spatialLightTextureWidth,
@@ -49,7 +50,7 @@ const decode = (assignment: SpatialLightAssignment): Array<Set<number>> => {
 const clusterOf = (assignment: SpatialLightAssignment, camera: Camera3D, x: number, y: number, z: number): number => {
   const floats = new Float32Array(assignment.data.buffer, 0, 8);
   const depth = -(floats[0]! * x + floats[1]! * y + floats[2]! * z + floats[3]!);
-  const position = assignment.data[6] !== 0 ? Math.log(Math.max(depth, 1e-30)) : depth;
+  const position = (assignment.data[6]! & 1) !== 0 ? Math.log(Math.max(depth, 1e-30)) : depth;
   const slice = Math.min(spatialLightGridDepth - 1, Math.max(0, Math.floor(position * floats[4]! + floats[5]!)));
   const m = camera.viewProjectionMatrix.elements;
   const w = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!;
@@ -253,7 +254,10 @@ describe('spatial light assignment', () => {
   it('spans every tile for lights crossing the near plane', () => {
     const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
     const assignment = new SpatialLightAssignment();
-    assignment.assign(camera, [new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 1 })]);
+    // Distant small lights keep the view below the list-mode threshold so the cluster lists are packed.
+    const distant = [-4, 0, 4].map(x => new PointLight3D({ position: { x, y: 0, z: -10 }, radius: 0.5 }));
+    assignment.assign(camera, [new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 1 }), ...distant]);
+    expect(assignment.listMode).toBe(false);
     const clusters = decode(assignment);
 
     for (let tile = 0; tile < spatialLightGridWidth * spatialLightGridHeight; tile++) {
@@ -341,7 +345,7 @@ describe('spatial light assignment', () => {
     // Float32 emulation of spatialLightCluster, operation by operation.
     const shaderCluster = (x: number, y: number, z: number): number => {
       const depth = f(-row(floats[0]!, floats[1]!, floats[2]!, floats[3]!, x, y, z));
-      const position = assignment.data[6] !== 0 ? f(Math.log(Math.max(depth, 1e-30))) : depth;
+      const position = (assignment.data[6]! & 1) !== 0 ? f(Math.log(Math.max(depth, 1e-30))) : depth;
       const slice = Math.min(23, Math.max(0, Math.floor(f(f(position * floats[4]!) + floats[5]!))));
       const w = row(m[3]!, m[7]!, m[11]!, m[15]!, x, y, z);
       const ndcX = f(row(m[0]!, m[4]!, m[8]!, m[12]!, x, y, z) / w);
@@ -392,9 +396,9 @@ describe('spatial light assignment', () => {
     const assignment = new SpatialLightAssignment();
     assignment.assign(camera, lights);
     const binned = assignment.version;
-    assignment.assign(camera, lights, false);
+    assignment.assign(camera, lights, 'list');
     expect(assignment.version).toBe(binned + 1);
-    expect(assignment.recordsOnly).toBe(true);
+    expect(assignment.listMode).toBe(true);
     expect(assignment.data[7]).toBe(spatialLightRecordTexel + lights.length * 2);
     expect(assignment.rows).toBe(Math.ceil((spatialLightRecordTexel + lights.length * 2) / spatialLightTextureWidth));
     expect([assignment.pairs, assignment.assignedLights, assignment.occupiedClusters, assignment.overflow]).toEqual([0, 0, 0, 0]);
@@ -402,10 +406,49 @@ describe('spatial light assignment', () => {
     expect(Array.from(records.subarray(8, 12))).toEqual(
       [lights[1]!.position.x, lights[1]!.position.y, lights[1]!.position.z, lights[1]!.radius].map(Math.fround),
     );
-    assignment.assign(camera, lights, false);
+    assignment.assign(camera, lights, 'list');
     expect(assignment.version).toBe(binned + 1);
     assignment.assign(camera, lights);
-    expect(assignment.recordsOnly).toBe(false);
+    expect(assignment.listMode).toBe(false);
     expect(assignment.pairs).toBeGreaterThan(0);
+  });
+
+  it('switches a view to list mode exactly above the candidate pair threshold', () => {
+    const camera = cameras[0]!.create().sync('webgl2', 16 / 9);
+    // Covers every cluster: the sphere contains the eye and reaches past the far plane.
+    const covering = (): PointLight3D => new PointLight3D({ position: { x: 0, y: 3, z: 9 }, radius: 100 });
+    const small = (index: number): PointLight3D =>
+      new PointLight3D({ position: { x: (index % 5) - 2, y: 0, z: -Math.floor(index / 5) * 2 }, radius: 0.05 });
+    const decisions = new Set<boolean>();
+
+    for (let full = 0; full <= 10; full++) {
+      const lights = [...Array.from({ length: full }, covering), ...Array.from({ length: 10 - full }, (_, index) => small(index))];
+      const assignment = new SpatialLightAssignment();
+      assignment.assign(camera, lights);
+      const limit = spatialLightListThreshold * lights.length * spatialLightClusterCount;
+      expect(assignment.listMode).toBe(assignment.candidatePairs > limit);
+      expect(assignment.candidatePairs).toBeGreaterThanOrEqual(full * spatialLightClusterCount);
+      expect((assignment.data[6]! & 2) !== 0).toBe(assignment.listMode);
+      decisions.add(assignment.listMode);
+
+      if (assignment.listMode) {
+        expect([assignment.pairs, assignment.overflow, assignment.occupiedClusters]).toEqual([0, 0, 0]);
+        expect(assignment.rows).toBe(Math.ceil((spatialLightRecordTexel + lights.length * 2) / spatialLightTextureWidth));
+      } else {
+        // The candidate total is exactly what the count pass distributes before the per-cluster bound.
+        expect(assignment.pairs + assignment.overflow).toBe(assignment.candidatePairs);
+      }
+
+      expect(assignment.assignedLights).toBe(lights.length);
+    }
+
+    expect([...decisions].sort()).toEqual([false, true]);
+    const dense = Array.from({ length: 10 }, covering);
+    const forced = new SpatialLightAssignment();
+    forced.assign(camera, dense, 'clusters');
+    expect(forced.listMode).toBe(false);
+    expect(forced.pairs).toBe(10 * spatialLightClusterCount);
+    forced.assign(camera, dense);
+    expect(forced.listMode).toBe(true);
   });
 });
