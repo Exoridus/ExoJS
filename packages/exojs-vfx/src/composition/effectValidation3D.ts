@@ -1,8 +1,9 @@
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
-import type { EffectResource } from './EffectDefinition';
+import type { EffectProperty, EffectResource } from './EffectDefinition';
 import type {
   EffectLayerDefinition3D,
+  LightEffectLayer3D,
   ParticleEffectEmission3D,
   ParticleEffectLayer3D,
   VisualEffectDocument3D,
@@ -246,6 +247,11 @@ export const normalizeParticleLayer3D = (value: unknown, path: string): Particle
 const layer = (value: unknown, path: string): EffectLayerDefinition3D => {
   const item = effectRecord(value, path);
 
+  if (item.type === 'light3d') {
+    // Every definition must register LightEffectLayerType3D, whose validate() checks this data.
+    return effectJson(item, path) as LightEffectLayer3D;
+  }
+
   if (typeof item.type === 'string' && /^custom:[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(item.type)) {
     effectKeys(item, ['type', 'data'], path);
 
@@ -266,7 +272,27 @@ const resources = (definition: EffectLayerDefinition3D, available: Readonly<Reco
       effectResourceOf(available, definition[name], 'external', `${path}.${name}`);
     }
   }
+
+  if (definition.type === 'light3d') {
+    effectResourceOf(available, definition.environment, 'external', `${path}.environment`);
+  }
 };
+
+const layerProperties: Readonly<Record<string, readonly EffectProperty[]>> = {
+  particles3d: ['rate', 'size', 'speed', 'opacity', 'radius', 'tint', 'enabled'],
+  light3d: ['radius', 'opacity', 'tint', 'enabled'],
+};
+const customLayerProperties: readonly EffectProperty[] = [
+  'rate',
+  'size',
+  'speed',
+  'opacity',
+  'radius',
+  'strength',
+  'thickness',
+  'tint',
+  'enabled',
+];
 
 /** Strictly spatial documents use the same validated timeline and loader resource contracts as 2D effects. */
 export const normalizeEffectDocument3D = (value: unknown): VisualEffectDocument3D => {
@@ -275,10 +301,7 @@ export const normalizeEffectDocument3D = (value: unknown): VisualEffectDocument3
     dimension: '3d',
     layer,
     position: (raw, path) => vector(raw ?? { x: 0, y: 0, z: 0 }, path),
-    properties: definition =>
-      definition.type === 'particles3d'
-        ? ['rate', 'size', 'speed', 'opacity', 'radius', 'tint', 'enabled']
-        : ['rate', 'size', 'speed', 'opacity', 'radius', 'strength', 'thickness', 'tint', 'enabled'],
+    properties: definition => layerProperties[definition.type] ?? customLayerProperties,
     resources,
   });
 

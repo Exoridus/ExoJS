@@ -56,7 +56,7 @@ export class VisualEffect3D<const D extends EffectParameterDeclarations = Effect
     const types = new Map<string, EffectLayerType3D>();
 
     for (const type of options.layerTypes ?? []) {
-      if ((type.type !== 'particles3d' && !/^custom:[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(type.type)) || types.has(type.type)) {
+      if (!/^(?:particles3d|light3d|custom:[A-Za-z][A-Za-z0-9_.-]{0,127})$/.test(type.type) || types.has(type.type)) {
         throw new EffectFormatError('layerTypes', 'spatial type names must be valid and unique');
       }
 

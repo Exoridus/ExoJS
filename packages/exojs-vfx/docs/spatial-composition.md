@@ -63,6 +63,25 @@ A low-level `ParticleSystem3D` needs no effect definition or scheduler. Converse
 
 The supported particle bindings are `rate`, `size`, `speed`, `opacity`, `radius`, `tint` and `enabled`. `speed` multiplies the authored emission velocity. Size/color/opacity changes affect subsequent births; they do not rewrite existing particles. Event names route to the currently active, enabled layers. Event bursts, authored scheduled bursts and continuous rates share the population's bounded command and slot allocation limits. A GPU-capable population does not read particle counts to decide completion.
 
+### Effect lights
+
+Register `LightEffectLayerType3D` to let an effect carry an explicit light. A `light3d` layer owns one `PointLight3D` and adds it to a borrowed `SpatialEnvironment` while its window is open and it is enabled, at the layer's world position from the last update. It removes the light when the window closes, when `enabled` turns false and when the instance is destroyed; lights the application added stay untouched. The environment is an external resource, so the application keeps owning it and the environment's point-light rules apply unchanged:
+
+```ts
+const flash = new VisualEffect3D({
+  id: 'muzzle-flash',
+  resources: { lights: { type: 'external' } },
+  layerTypes: [new LightEffectLayerType3D()],
+  timeline: [
+    { id: 'light', at: 0, duration: 0.08, layer: { type: 'light3d', environment: 'lights', tint: '#ffb060', intensity: 6, radius: 4 } },
+  ],
+});
+// muzzle is a world position; view is the application's SpatialView.
+effects.play(flash, { position: muzzle, resources: { lights: view.environment } });
+```
+
+The supported light bindings are `radius`, `opacity` (scales the authored intensity), `tint` (sRGB, converted to the light's linear color) and `enabled`. Particles never emit light through this layer: a light layer is an explicit, separately authored light, not aggregated particle emission.
+
 ## Versioned asset data and migration
 
 Spatial effects use the existing `*.vfx.json` format with `format: "exojs.vfx"`, `version: 3` and mandatory `dimension: "3d"`. The familiar parameters, resources, timeline, cues, tracks, dependencies and metadata remain plain validated data. Code execution, unknown keys, missing spatial coordinates, undeclared external resources and invalid capability limits are rejected before a native population is created.

@@ -1,10 +1,12 @@
 import { Color, Container, type Texture, Time } from '@codexo/exojs';
-import { Matrix4, Node3D, Vector3 } from '@codexo/exojs/spatial';
+import { Matrix4, Node3D, PointLight3D, SpatialEnvironment, Vector3 } from '@codexo/exojs/spatial';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import type { CustomEffectLayer } from '../src/composition/EffectDefinition';
+import type { LightEffectLayer3D } from '../src/composition/EffectDefinition3D';
 import type { EffectLayerType3D } from '../src/composition/EffectLayerType3D';
 import { EffectTimeline3D } from '../src/composition/EffectTimeline3D';
+import { LightEffectLayerType3D } from '../src/composition/LightEffectLayerType3D';
 import { ParticleEffectLayerType3D } from '../src/composition/ParticleEffectLayerType3D';
 import { VisualEffect } from '../src/composition/VisualEffect';
 import { VisualEffect3D } from '../src/composition/VisualEffect3D';
@@ -456,6 +458,71 @@ describe('native spatial particle effect adapter', () => {
       type.validate({ type: 'particles3d', capacity: 4, eventCapacity: 0, subEmission: { trigger: 'death', count: 0, maxDepth: 0 } }),
     ).not.toThrow();
     expect(() => new VisualEffectInstance3D(new VisualEffect({ id: 'wrong', timeline: [] }) as never)).toThrow('explicitly spatial');
+  });
+});
+
+describe('native spatial light effect adapter', () => {
+  const lightEffect = (
+    layer: Partial<Record<keyof LightEffectLayer3D, unknown>> = {},
+    resources: Record<string, { type: 'external' }> = { scene: { type: 'external' } },
+  ) =>
+    new VisualEffect3D({
+      id: 'lantern',
+      parameters: { glow: { type: 'number', default: 1, min: 0, max: 1 } },
+      resources,
+      layerTypes: [new LightEffectLayerType3D()],
+      timeline: [
+        {
+          id: 'flash',
+          at: 0,
+          duration: 0.5,
+          position: { x: 1, y: 2, z: 3 },
+          layer: { type: 'light3d', environment: 'scene', tint: '#ff0000', intensity: 4, radius: 3, ...layer } as LightEffectLayer3D,
+          bindings: [{ parameter: 'glow', property: 'opacity' }],
+        },
+      ],
+    });
+
+  test('shines in the borrowed environment at the layer world position only while its window is open', () => {
+    const environment = new SpatialEnvironment();
+    const instance = new VisualEffectInstance3D(lightEffect(), { position: { x: 10, y: 0, z: 0 }, resources: { scene: environment } });
+    expect(environment.pointLights).toHaveLength(0);
+    instance.update(0.1);
+    expect(environment.pointLights).toHaveLength(1);
+    const light = environment.pointLights[0]!;
+    expect([light.position.x, light.position.y, light.position.z]).toEqual([11, 2, 3]);
+    expect(light.color).toEqual([1, 0, 0]);
+    expect([light.intensity, light.radius]).toEqual([4, 3]);
+    instance.setParameters({ glow: 0.5 });
+    instance.update(0.1);
+    expect(light.intensity).toBe(2);
+    instance.update(0.5);
+    expect(environment.pointLights).toHaveLength(0);
+    instance.destroy();
+    expect(environment.pointLights).toHaveLength(0);
+  });
+
+  test('destroying a shining instance removes only its own light', () => {
+    const environment = new SpatialEnvironment();
+    const other = new PointLight3D();
+    environment.pointLights.push(other);
+    const instance = new VisualEffectInstance3D(lightEffect(), { resources: { scene: environment } });
+    instance.update(0.1);
+    expect(environment.pointLights).toHaveLength(2);
+    instance.destroy();
+    expect(environment.pointLights).toEqual([other]);
+  });
+
+  test('rejects invalid data, undeclared environments and a borrowed resource of another kind', () => {
+    expect(() => lightEffect({ radius: 0 })).toThrow('radius');
+    expect(() => lightEffect({ intensity: -1 })).toThrow('intensity');
+    expect(() => lightEffect({ cone: 1 } as never)).toThrow();
+    expect(() => lightEffect({}, {})).toThrow('external');
+    const instance = new VisualEffectInstance3D(lightEffect(), { resources: { scene: {} } });
+    instance.update(0.1);
+    expect(instance.outcome).toMatchObject({ status: 'failed' });
+    expect(String((instance.outcome as { error?: unknown }).error)).toContain('SpatialEnvironment');
+    instance.destroy();
   });
 });
 
