@@ -347,8 +347,32 @@ test('real device loss releases checkpoints and rejects reinitialization before 
     particles.update(0);
     const checkpoint = particles.captureCheckpoint();
     const lost = new Promise<void>(resolve => backend.onDeviceLost.subscribe(() => resolve(), { once: true }));
+    let platformLost = false;
+    void backend.device.lost.then(() => {
+      platformLost = true;
+    });
     backend.device.destroy();
-    await lost;
+    // Bounded below the test timeout so a stall names the layer that failed: a
+    // missing platform loss is the browser or adapter, a missing signal is the backend.
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const stalled = new Promise<never>((_, reject) => {
+      stall = setTimeout(() => {
+        reject(
+          new Error(
+            platformLost
+              ? 'GPUDevice.lost resolved but WebGpuBackend.onDeviceLost never fired'
+              : 'GPUDevice.lost did not resolve after destroy()',
+          ),
+        );
+      }, 10_000);
+    });
+
+    try {
+      await Promise.race([lost, stalled]);
+    } finally {
+      clearTimeout(stall);
+    }
+
     expect(checkpoint.destroyed).toBe(true);
     const bytes = backend.resourceAccounting.liveBytes;
     expect(() => particles.initialize(backend)).toThrow('lost');
