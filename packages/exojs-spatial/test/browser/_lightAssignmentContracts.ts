@@ -184,7 +184,8 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
 
         try {
           const expected = await render(backend, renderer, reference, target, env, eye);
-          // Without the clustered assignment the same lights shade through the list-only records.
+          // Without the clustered assignment the same lights shade through the list-only records. The renderer swaps
+          // assignments between the two environments, so this also covers re-uploading after a swap.
           const listOnly = await render(backend, renderer, clustered, target, environment(grid(8, 1.1, 0.6, 1.8, 0.9), false), eye);
           expect(renderer.metrics.lightAssignmentListViews).toBe(1);
           expect(renderer.metrics.clusterLightPairs).toBe(0);
@@ -201,6 +202,9 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
           expect(difference).toBeLessThanOrEqual(1 / 255);
           expect(renderer.metrics.assignedLights).toBe(8);
           expect(renderer.metrics.lightAssignmentOverflow).toBe(0);
+          // Swapping to a list-only environment without lights must upload, not reuse the clustered image.
+          const dark = await render(backend, renderer, clustered, target, environment([], false), eye);
+          expect(Math.max(...dark.filter((_, index) => index % 4 !== 3))).toBeLessThan(1 / 255);
         } finally {
           for (const value of [renderer, clustered, reference, builtIn, legacy, shader, geometry, target, eye]) {
             value.destroy();

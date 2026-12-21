@@ -106,6 +106,9 @@ export class SpatialRenderer {
   private readonly _shadowMapSize: number;
   private readonly _shadowCache = new SpatialShadowCache();
   private _lights = new SpatialLightAssignment();
+  private readonly _assignments = new Map<new () => SpatialLightAssignment, SpatialLightAssignment>([
+    [SpatialLightAssignment, this._lights],
+  ]);
   private _overflowPreviousFrame = false;
   private _overflowReported = false;
   private _destroyed = false;
@@ -299,7 +302,16 @@ export class SpatialRenderer {
     const kind = environment._lightAssignment ?? SpatialLightAssignment;
 
     if (this._lights.constructor !== kind) {
-      this._lights = new kind();
+      let next = this._assignments.get(kind);
+
+      if (next === undefined) {
+        next = new kind();
+        this._assignments.set(kind, next);
+      }
+
+      // The backend textures upload by version and hold the other assignment's image, so the count moves past both.
+      next.version = Math.max(next.version, this._lights.version) + 1;
+      this._lights = next;
     }
 
     const lights = this._lights;
