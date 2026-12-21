@@ -28,10 +28,18 @@
       "members": [
         {
           "name": "EffectLayerDefinition3D",
-          "signature": "CustomEffectLayer | ParticleEffectLayer3D",
+          "signature": "CustomEffectLayer | LightEffectLayer3D | ParticleEffectLayer3D",
           "signatureTokens": [
             {
               "text": "CustomEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LightEffectLayer3D",
               "kind": "type"
             },
             {
