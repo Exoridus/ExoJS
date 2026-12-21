@@ -55,9 +55,10 @@ function Test-ProcessAlive {
 $clockToleranceMilliseconds = 50
 $earliest = [DateTimeOffset]::FromUnixTimeMilliseconds($EarliestMilliseconds - $clockToleranceMilliseconds).UtcDateTime
 $latest = [DateTimeOffset]::FromUnixTimeMilliseconds($LatestMilliseconds + $clockToleranceMilliseconds).UtcDateTime
-Write-CleanupPhase 'cim-begin'
-$rows = @(Get-CimInstance Win32_Process | Where-Object { $null -ne $_.CreationDate -and $_.CreationDate.ToUniversalTime() -ge $earliest })
-Write-CleanupPhase 'cim-end' "rows=$($rows.Count)"
+Write-CleanupPhase 'snapshot-begin'
+. (Join-Path $PSScriptRoot 'process-snapshot.ps1')
+$rows = @(Get-ExoProcessSnapshot | Where-Object { $null -ne $_.CreationDate -and $_.CreationDate -ge $earliest })
+Write-CleanupPhase 'snapshot-end' "rows=$($rows.Count)"
 Write-CleanupPhase 'root-identity-begin'
 $root = @($rows | Where-Object { $_.ProcessId -eq $RootProcessId })
 # Windows keeps a PID reserved for as long as any handle to the process is open, and Node holds one

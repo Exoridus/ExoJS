@@ -1,7 +1,7 @@
 import { type ChildProcess, execFile, spawn, type SpawnOptions } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, mkdirSync, openSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 
 import type { EffectiveOutputMode } from './output.ts';
@@ -89,9 +89,11 @@ const describeOwnedTree = async (root: number | undefined, signal?: AbortSignal)
     return ['(no pid)'];
   }
 
+  const snapshotScript = join(import.meta.dirname, 'process-snapshot.ps1').replaceAll("'", "''");
   const script =
+    `. '${snapshotScript}';` +
     '$rootPid = [int]$env:EXOJS_TREE_ROOT;' +
-    '$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name;' +
+    '$all = Get-ExoProcessSnapshot;' +
     '$ids = New-Object System.Collections.Generic.HashSet[int];' +
     '[void]$ids.Add($rootPid);' +
     'do { $added = $false; foreach ($p in $all) { if ($ids.Contains([int]$p.ParentProcessId) -and -not $ids.Contains([int]$p.ProcessId)) { [void]$ids.Add([int]$p.ProcessId); $added = $true } } } while ($added);' +
