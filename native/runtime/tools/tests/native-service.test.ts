@@ -28,6 +28,7 @@ before(
     await writeFile(path.join(app, 'game/index.html'), '<!doctype html><script type="module" src="main.js"></script>');
     await writeFile(path.join(app, 'game/main.js'), 'export const answer = 42;');
     await writeFile(path.join(app, 'game/add.wasm'), new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
+    await writeFile(path.join(app, 'game/content.exopack'), new Uint8Array([69, 88, 79, 80, 65, 67, 75, 0]));
     await writeFile(path.join(app, 'game/data.bin'), pattern);
     await writeFile(path.join(app, 'game/empty.bin'), new Uint8Array());
     const sparse = await open(path.join(app, 'game/large.bin'), 'w');
@@ -128,6 +129,7 @@ test('HTML, JS and WASM have correct native MIME/security responses', async () =
     ['index.html', 'text/html'],
     ['main.js', 'text/javascript'],
     ['add.wasm', 'application/wasm'],
+    ['content.exopack', 'application/vnd.exojs.pack'],
   ]) {
     const response = await fetch(`${origin}/${file}`);
     assert.equal(response.status, 200);
@@ -140,6 +142,33 @@ test('HTML, JS and WASM have correct native MIME/security responses', async () =
     assert.match(response.headers.get('Content-Security-Policy') ?? '', /'wasm-unsafe-eval'/u);
     await response.arrayBuffer();
   }
+});
+
+test('installed content exposes strong ETags and version-bound ranges', async () => {
+  const head = await fetch(`${origin}/data.bin`, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  const etag = head.headers.get('etag');
+  assert.match(etag ?? '', /^"[^"]+"$/u);
+  const range = await fetch(`${origin}/data.bin`, { headers: { Range: 'bytes=32-47', 'If-Match': etag! } });
+  assert.equal(range.status, 206);
+  assert.equal(range.headers.get('etag'), etag);
+  assert.deepEqual(new Uint8Array(await range.arrayBuffer()), pattern.slice(32, 48));
+  const stale = await fetch(`${origin}/data.bin`, { headers: { Range: 'bytes=0-3', 'If-Match': '"stale"' } });
+  assert.equal(stale.status, 412);
+  await stale.arrayBuffer();
+
+  const firstWrite = await fetch(`${origin}/__exo/fs/saves/probe.bin`, { method: 'PUT', body: new Uint8Array([1]) });
+  assert.equal(firstWrite.status, 200);
+  const firstEtag = (await fetch(`${origin}/__exo/fs/saves/probe.bin`)).headers.get('etag');
+  assert.match(firstEtag ?? '', /^"[^"]+"$/u);
+  const secondWrite = await fetch(`${origin}/__exo/fs/saves/probe.bin`, { method: 'PUT', body: new Uint8Array([2]) });
+  assert.equal(secondWrite.status, 200);
+  const rejected = await fetch(`${origin}/__exo/fs/saves/probe.bin`, { headers: { 'If-Match': firstEtag! } });
+  assert.equal(rejected.status, 412);
+  await rejected.arrayBuffer();
+  const latest = await fetch(`${origin}/__exo/fs/saves/probe.bin`);
+  assert.notEqual(latest.headers.get('etag'), firstEtag);
+  assert.deepEqual(new Uint8Array(await latest.arrayBuffer()), new Uint8Array([2]));
 });
 
 test('native random reads return independently verified bytes', async () => {

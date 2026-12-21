@@ -264,6 +264,35 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     head.status === 200 && head.headers.get('Content-Length') === '262144' && (await head.arrayBuffer()).byteLength === 0,
     'HEAD preserves size without returning a body',
   );
+  const installedHead = await fetch('/data.bin', { method: 'HEAD' });
+  const installedEtag = installedHead.headers.get('ETag');
+  expect(
+    installedHead.status === 200 && installedEtag !== null && /^"[^"]+"$/.test(installedEtag),
+    'Installed content exposes a strong ETag',
+  );
+  const conditionalRange = await fetch('/data.bin', { headers: { Range: 'bytes=12-15', 'If-Match': installedEtag ?? '' } });
+  const conditionalBytes = new Uint8Array(await conditionalRange.arrayBuffer());
+  expect(
+    conditionalRange.status === 206 &&
+      conditionalRange.headers.get('ETag') === installedEtag &&
+      conditionalBytes.length === 4 &&
+      conditionalBytes[0] === 12 &&
+      conditionalBytes[3] === 15,
+    'Version-bound conditional range returns exact bytes',
+  );
+  const mismatched = await fetch('/data.bin', { headers: { 'If-Match': '"stale"' } });
+  expect(mismatched.status === 412, 'Mismatched If-Match is rejected');
+  await mismatched.arrayBuffer();
+  const packRange = await fetch('/content.exopack', { headers: { Range: 'bytes=0-7' } });
+  const packBytes = new Uint8Array(await packRange.arrayBuffer());
+  expect(
+    packRange.status === 206 &&
+      packRange.headers.get('Content-Type') === 'application/vnd.exojs.pack' &&
+      packBytes.length === 8 &&
+      packBytes[0] === 69 &&
+      packBytes[7] === 0,
+    'ExoPack content type and range are served correctly',
+  );
   const range = await fetch('/__exo/fs/content/data.bin', { headers: { Range: 'bytes=4096-8191' } });
   const rangeBytes = new Uint8Array(await range.arrayBuffer());
   expect(
@@ -489,6 +518,7 @@ async function main(): Promise<void> {
     join(game, 'data.bin'),
     Uint8Array.from({ length: 262144 }, (_, index) => index % 251),
   );
+  await writeFile(join(game, 'content.exopack'), Uint8Array.from([69, 88, 79, 80, 65, 67, 75, 0, 1, 2, 3, 4, 5, 6, 7, 8]));
   await writeFile(
     join(game, 'answer.wasm'),
     new Uint8Array([

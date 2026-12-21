@@ -56,10 +56,10 @@ import { connectDesktop } from '@codexo/exojs-runtime-contracts';
 
 const desktop = await connectDesktop();
 if (desktop) {
-  const file = await desktop.openFile('content', 'content/level.exopack');
+  const file = await desktop.openFile('content', 'world/region-data.bin');
   try {
     const header = await file.read(0n, 64);
-    // Pass bytes to the existing browser content reader.
+    // Pass source bytes to an application decoder; ExoPack content uses AssetPack directly.
   } finally {
     file.close();
   }
@@ -67,7 +67,7 @@ if (desktop) {
 }
 ```
 
-The package is unpublished while the protocol and Windows implementation are qualified. The example is an integration contract, not an instruction to install an available npm release. File bytes use binary fetch/Range; small explicit controls use JSON. The host does not implement ExoPack identities, decoding, encryption or ownership. Native request cancellation is negotiated as a capability; an atomic write that has already committed cannot be undone by cancellation.
+The package is unpublished while the protocol and Windows implementation are qualified. The example is an integration contract, not an instruction to install an available npm release. File bytes use binary fetch/Range; small explicit controls use JSON. Installed `.exopack` files are consumed through the existing browser `AssetPack` range reader and `Loader.mount()`: the native resource service supplies the ExoPack MIME type, `Accept-Ranges`, a strong `ETag` and version-bound `If-Match` checks instead of parsing or owning ExoPack identities, decoding, encryption or resource lifetime. Project builds produce those packs through the existing `exo assets pack` / Vite asset pipeline. Native request cancellation is negotiated as a capability; an atomic write that has already committed cannot be undone by cancellation.
 
 ## Scope and distribution
 

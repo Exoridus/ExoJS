@@ -31,6 +31,7 @@ void rejects(Function operation, const char* message) {
 class PatternFile final : public exo::runtime::ReadFile {
 public:
     std::uint64_t size() const noexcept override { return 5ULL * 1024 * 1024 * 1024; }
+    std::string etag() const override { return "\"pattern\""; }
     std::size_t read_at(std::uint64_t offset, std::span<std::byte> bytes, std::stop_token stop) const override {
         if (stop.stop_requested()) throw Error(499, "cancelled", "cancelled");
         const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(bytes.size(), size() - offset));

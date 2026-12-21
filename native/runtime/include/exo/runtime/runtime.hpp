@@ -69,6 +69,9 @@ class ReadFile {
 public:
     virtual ~ReadFile() = default;
     virtual std::uint64_t size() const noexcept = 0;
+    // Strong validator bound to this opened file object; changes when the path
+    // is atomically replaced with new content.
+    virtual std::string etag() const = 0;
     virtual std::size_t read_at(std::uint64_t offset, std::span<std::byte> destination,
                               std::stop_token stop = {}) const = 0;
 };

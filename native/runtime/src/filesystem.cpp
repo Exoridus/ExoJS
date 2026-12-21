@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <utility>
@@ -41,6 +42,16 @@ std::vector<std::string> components(std::string_view input) {
 std::string temporary_name() {
     static std::atomic<std::uint64_t> counter{0};
     return ".exo-write-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" + std::to_string(counter.fetch_add(1)) + ".tmp";
+}
+
+std::string hex64(std::uint64_t value) {
+    char buffer[17];
+    std::snprintf(buffer, sizeof(buffer), "%016llx", static_cast<unsigned long long>(value));
+    return buffer;
+}
+
+std::string make_etag(std::uint64_t identity_a, std::uint64_t identity_b, std::uint64_t size, std::uint64_t stamp) {
+    return "\"exo-" + hex64(identity_a) + "-" + hex64(identity_b) + "-" + hex64(size) + "-" + hex64(stamp) + "\"";
 }
 
 #ifdef _WIN32
@@ -99,8 +110,14 @@ public:
         LARGE_INTEGER size{};
         if (!GetFileSizeEx(file_.get(), &size) || size.QuadPart < 0) io_error();
         size_ = static_cast<std::uint64_t>(size.QuadPart);
+        BY_HANDLE_FILE_INFORMATION details{};
+        if (!GetFileInformationByHandle(file_.get(), &details)) io_error();
+        const auto index = (static_cast<std::uint64_t>(details.nFileIndexHigh) << 32) | details.nFileIndexLow;
+        const auto stamp = (static_cast<std::uint64_t>(details.ftLastWriteTime.dwHighDateTime) << 32) | details.ftLastWriteTime.dwLowDateTime;
+        etag_ = make_etag(details.dwVolumeSerialNumber, index, size_, stamp);
     }
     std::uint64_t size() const noexcept override { return size_; }
+    std::string etag() const override { return etag_; }
     std::size_t read_at(std::uint64_t offset, std::span<std::byte> bytes, std::stop_token stop) const override {
         cancelled(stop);
         if (offset > size_) throw Error(416, "invalid_range", "Read offset exceeds file size");
@@ -135,6 +152,7 @@ public:
 private:
     Handle file_;
     std::uint64_t size_ = 0;
+    std::string etag_;
 };
 #else
 class Handle {
@@ -164,8 +182,11 @@ public:
         if (fstat(file_.get(), &info) != 0) io_error();
         if (!S_ISREG(info.st_mode) || info.st_size < 0) throw Error(403, "unsafe_path", "Only regular files are supported");
         size_ = static_cast<std::uint64_t>(info.st_size);
+        etag_ = make_etag(static_cast<std::uint64_t>(info.st_dev), static_cast<std::uint64_t>(info.st_ino), size_,
+                          static_cast<std::uint64_t>(info.st_mtime));
     }
     std::uint64_t size() const noexcept override { return size_; }
+    std::string etag() const override { return etag_; }
     std::size_t read_at(std::uint64_t offset, std::span<std::byte> bytes, std::stop_token stop) const override {
         cancelled(stop);
         if (offset > size_) throw Error(416, "invalid_range", "Read offset exceeds file size");
@@ -183,6 +204,7 @@ public:
 private:
     Handle file_;
     std::uint64_t size_ = 0;
+    std::string etag_;
 };
 #endif
 } // namespace

@@ -1,5 +1,8 @@
+import { type Loader } from '@codexo/exojs';
+import { AssetPack } from '@codexo/exojs/exopack';
 import type { DesktopRuntime } from '@codexo/exojs-runtime-contracts';
 
+import { packDataByte, packFixture } from './packFixture.ts';
 import { recordFeature } from './telemetry.ts';
 
 export const ioSamples = {
@@ -29,7 +32,7 @@ const bytesMatch = (bytes: Uint8Array, offset: number): void => {
   }
 };
 
-export const runContentChecks = async (desktop: DesktopRuntime | null): Promise<void> => {
+export const runContentChecks = async (desktop: DesktopRuntime | null, loader: Loader): Promise<void> => {
   await check('Dynamic JavaScript module', async () => {
     const module = await import('./content-helper.ts');
 
@@ -167,6 +170,75 @@ export const runContentChecks = async (desktop: DesktopRuntime | null): Promise<
     }
 
     return '24 verified 4 KiB random reads through ordinary browser fetch.';
+  });
+  await check('Installed ExoPack reader', async () => {
+    const url = new URL(`./${packFixture.file}`, document.baseURI).href;
+    const header = await fetch(url, { headers: { Range: 'bytes=0-159' }, cache: 'no-store' });
+    const etag = header.headers.get('ETag');
+    const headerBytes = new Uint8Array(await header.arrayBuffer());
+    if (
+      header.status !== 206 ||
+      header.headers.get('Content-Type') !== 'application/vnd.exojs.pack' ||
+      etag === null ||
+      !/^"[^"]+"$/.test(etag) ||
+      headerBytes.length !== 160 ||
+      new TextDecoder().decode(headerBytes.subarray(0, 7)) !== 'EXOPACK'
+    ) {
+      throw new Error('Installed ExoPack header response does not match the ExoPack v1 range contract.');
+    }
+    const mismatched = await fetch(url, { headers: { Range: 'bytes=0-159', 'If-Match': '"stale"' }, cache: 'no-store' });
+    if (mismatched.status !== 412) {
+      await mismatched.arrayBuffer();
+      throw new Error('Native host did not reject a mismatched ExoPack If-Match precondition.');
+    }
+    await mismatched.arrayBuffer();
+    const pack = new AssetPack(url);
+    try {
+      await loader.mount(pack);
+      const answer = (await loader.load({ type: 'json', source: `./${packFixture.answerKey}` })) as {
+        answer?: unknown;
+        source?: unknown;
+      };
+      if (answer.answer !== 42 || answer.source !== packFixture.answer.source) {
+        throw new Error('Mounted ExoPack JSON asset returned unexpected data.');
+      }
+      const range = await pack.read(packFixture.dataKey, { offset: packFixture.dataOffset, length: packFixture.dataReadLength });
+      if (range.length !== packFixture.dataReadLength) {
+        throw new Error('ExoPack range read returned an unexpected length.');
+      }
+      for (let index = 0; index < range.length; index++) {
+        if (range[index] !== packDataByte(packFixture.dataOffset + index)) {
+          throw new Error(`ExoPack range byte mismatch at ${packFixture.dataOffset + index}.`);
+        }
+      }
+      const fetchedAfterRange = pack.stats.fetchedBlocks;
+      const repeated = await pack.read(packFixture.dataKey, { offset: packFixture.dataOffset, length: packFixture.dataReadLength });
+      if (repeated[0] !== range[0] || pack.stats.fetchedBlocks !== fetchedAfterRange) {
+        throw new Error('ExoPack repeated block read was not served from the verified block cache.');
+      }
+      const texture = await pack.read(packFixture.textureKey);
+      const cooked = await pack.read(packFixture.cookedKey);
+      if (
+        texture.length < 8 ||
+        texture[0] !== 137 ||
+        texture[1] !== 80 ||
+        cooked.length !== 720 ||
+        cooked[0] !== 171 ||
+        cooked[1] !== 75 ||
+        cooked[2] !== 84 ||
+        cooked[3] !== 88
+      ) {
+        throw new Error('ExoPack stored PNG or cooked KTX2 payload did not preserve its bytes.');
+      }
+      if ([...pack.keys()].length !== 4) {
+        throw new Error('Installed ExoPack did not expose its four expected entries.');
+      }
+    } finally {
+      loader.unmount(pack);
+      await pack.close();
+    }
+
+    return 'Authenticated ExoPack v1 metadata, compressed and multi-block reads, cooked KTX2 payload and mounted Loader resolution executed through installed range responses.';
   });
 
   if (desktop === null) {

@@ -2,15 +2,15 @@
 
 These are real ExoJS applications using the built public engine entry points. They share one small application shell so the same code and generated content run under the native host, normal Chromium and comparison hosts. The package is private and is outside the npm publication matrix.
 
-| Fixture      | Application behavior                                                                                                                                                                                                   |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`    | Ordinary `Application`/`Scene`, local PNG and font, graphics primitives, sprite animation, clean teardown                                                                                                              |
-| `advanced2d` | Sprite population in eight parent groups, retained sprites, text, engine UI, audio unlock/playback, dynamic texture commits and a live render texture                                                                  |
-| `spatial`    | Native spatial world, two camera views, lit meshes, shadows, texture-array instances and dynamic instance updates                                                                                                      |
-| `vfx`        | Three native particle systems, available GPU simulation, forces, alpha fading, render texture composition and blur                                                                                                     |
-| `content`    | The minimal application plus split modules, a module worker, streaming WASM, external and Blob AudioWorklets, SHA-256, SharedArrayBuffer, IndexedDB, local media metadata, browser/native range reads and native saves |
+| Fixture      | Application behavior                                                                                                                                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimal`    | Ordinary `Application`/`Scene`, local PNG and font, graphics primitives, sprite animation, clean teardown                                                                                                                                                                   |
+| `advanced2d` | Sprite population in eight parent groups, retained sprites, text, engine UI, audio unlock/playback, dynamic texture commits and a live render texture                                                                                                                       |
+| `spatial`    | Native spatial world, two camera views, lit meshes, shadows, texture-array instances and dynamic instance updates                                                                                                                                                           |
+| `vfx`        | Three native particle systems, available GPU simulation, forces, alpha fading, render texture composition and blur                                                                                                                                                          |
+| `content`    | The minimal application plus split modules, a module worker, streaming WASM, external and Blob AudioWorklets, SHA-256, SharedArrayBuffer, IndexedDB, local media metadata, browser/native range reads, an installed ExoPack v1 range-reader/Loader fixture and native saves |
 
-The development consumer is the same application served by Vite. JavaScript and asset edits use the existing development server and controlled reload; there is no separate gameplay implementation. The random-access binary is an explicitly labeled reference fixture with known bytes, not an ExoPack container.
+The development consumer is the same application served by Vite. JavaScript and asset edits use the existing development server and controlled reload; there is no separate gameplay implementation. The random-access binary is an explicitly labeled reference fixture with known bytes; `assets/content.exopack` is a real ExoPack v1 pack written during the consumer build with the project's `writeAssetPack` writer, containing JSON, multi-block binary, PNG and cooked KTX2 entries.
 
 ```sh
 pnpm build

@@ -55,7 +55,7 @@ Do not compare the root host's memory against Electron's whole process tree. Sum
 
 Reuse existing qualified fixtures after checking their APIs against the development baseline. Do not import unmerged advanced feature branches merely to make the host report them as supported. A basic spatial mesh scene does not cover skeletal models or advanced GI, and a CPU particle scene does not qualify GPU compute. Record fixture availability separately from host execution.
 
-ExoPack integration stays pending until an actual qualified reader/fixture is available. The large random-access reference file covers byte transport, not container parsing, compression, encryption or logical asset resolution.
+The content consumer includes a real installed ExoPack v1 pack built with the project's `writeAssetPack` writer. It verifies the ExoPack MIME type, strong-ETag/`If-Match` range contract, authenticated compressed and multi-block reads, cooked KTX2 payload preservation and mounted Loader resolution. Encryption/trusted-key packs remain browser-qualified by the ExoPack workflow; the native host is transport and does not implement key providers. The large random-access reference file remains a byte-transport fixture, not a container parser.
 
 ## Native policy and I/O cases
 
@@ -91,4 +91,4 @@ For an upstream browser update, rerun the affected native/browser/security matri
 
 The local handoff supplies prepared build, launch and collection commands and explicit artifact locations. The maintainer should execute tests and review evidence, not redesign native code. A missing compiler/runtime/device reports a blocked cell with a remediation command. The collector must not turn missing data into zero values or green checks.
 
-Accept a production claim only when the evidence includes an actual Windows artifact, physical adapter admission, matched rendering, offline content consumers, security/lifecycle tests, process-tree memory/startup records and documented unresolved limitations. Host ranking requires the matched comparison runs; rendering correctness alone cannot select a performance winner. Steam Overlay, Deck, macOS, Linux native packaging, signed installation and real ExoPack remain pending until their own tests exist and execute.
+Accept a production claim only when the evidence includes an actual Windows artifact, physical adapter admission, matched rendering, offline content consumers, security/lifecycle tests, process-tree memory/startup records and documented unresolved limitations. Host ranking requires the matched comparison runs; rendering correctness alone cannot select a performance winner. Steam Overlay, Deck, macOS, Linux native packaging, signed installation and native key-provider/updater integration remain pending until their own tests exist and execute.

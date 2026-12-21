@@ -3,6 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { copyFile, cp, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { writeAssetPack } from '@codexo/exojs-build/asset-pack';
+
+import { createPackData, packFixture } from '../consumers/src/packFixture.ts';
 import { createShipPng } from './fixture-assets.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -58,6 +62,7 @@ export const buildConsumers = async ({ out = path.join(root, '.workspace/runtime
     '@codexo/exojs/renderer-sdk': path.join(root, 'dist/esm/renderer-sdk.js'),
     '@codexo/exojs/spatial': path.join(root, 'dist/esm/spatial/index.js'),
     '@codexo/exojs/vfx': path.join(root, 'dist/esm/vfx/index.js'),
+    '@codexo/exojs/exopack': path.join(root, 'dist/esm/exopack.js'),
     '@codexo/exojs-runtime-contracts': path.join(here, '../typescript/src/index.ts'),
   };
   const built = await build({
@@ -81,13 +86,14 @@ export const buildConsumers = async ({ out = path.join(root, '.workspace/runtime
     metafile: true,
   });
   await cp(path.join(source, 'assets'), path.join(content, 'assets'), { recursive: true });
+  const shipPng = createShipPng();
   await Promise.all([
     copyFile(path.join(source, 'index.html'), path.join(content, 'index.html')),
     copyFile(path.join(source, 'style.css'), path.join(content, 'style.css')),
     copyFile(path.join(root, 'examples/assets/fonts/font-kenney-future.ttf'), path.join(content, 'assets/font.ttf')),
     copyFile(path.join(root, 'examples/assets/licenses/kenney-fonts.txt'), path.join(content, 'assets/font-LICENSE.txt')),
     writeFile(path.join(content, 'assets/tone.wav'), createTone()),
-    writeFile(path.join(content, 'assets/ship.png'), createShipPng()),
+    writeFile(path.join(content, 'assets/ship.png'), shipPng),
     writeFile(
       path.join(content, 'assets/add.wasm'),
       new Uint8Array([
@@ -112,6 +118,41 @@ export const buildConsumers = async ({ out = path.join(root, '.workspace/runtime
   }
 
   await writeFile(path.join(content, 'assets/random.bin'), randomAccessFixture);
+  const cookedFixture = await readFile(path.join(root, 'scripts/qualification/fixtures/exopack/player-uastc.ktx2'));
+  const exopack = await writeAssetPack(
+    path.join(content, packFixture.file),
+    [
+      {
+        key: packFixture.answerKey,
+        type: 'json',
+        format: 'json',
+        bytes: new TextEncoder().encode(JSON.stringify(packFixture.answer)),
+        compression: 'deflate-raw',
+      },
+      {
+        key: packFixture.dataKey,
+        type: 'binary',
+        format: 'bin',
+        bytes: createPackData(),
+        compression: 'auto',
+      },
+      {
+        key: packFixture.textureKey,
+        type: 'texture',
+        format: 'png',
+        bytes: shipPng,
+        compression: 'none',
+      },
+      {
+        key: packFixture.cookedKey,
+        type: 'texture',
+        format: 'ktx2',
+        bytes: cookedFixture,
+        compression: 'none',
+      },
+    ],
+    { blockSize: 64 * 1024, compression: 'auto' },
+  );
   const manifest = {
     formatVersion: 1,
     id: 'org.exojs.desktop.qualification',
@@ -142,6 +183,13 @@ export const buildConsumers = async ({ out = path.join(root, '.workspace/runtime
     profile,
     engineIdentity,
     esbuild: built.metafile,
+    exopack: {
+      file: packFixture.file,
+      byteLength: exopack.byteLength,
+      indexHash: exopack.indexHash,
+      assets: exopack.assets,
+      blocks: exopack.blocks,
+    },
   };
   await writeFile(path.join(output, 'application.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   await writeFile(path.join(output, 'consumer-build.json'), `${JSON.stringify(buildInfo, null, 2)}\n`);

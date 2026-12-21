@@ -146,7 +146,7 @@ let contentModule: typeof import('./content.ts') | undefined;
 
 if (runOptions.fixture === 'content') {
   contentModule = await import('./content.ts');
-  await contentModule.runContentChecks(desktop);
+  await contentModule.runContentChecks(desktop, app.loader);
 }
 
 const handle = (id: string, action: () => void | Promise<void>): void => {

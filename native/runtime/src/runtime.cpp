@@ -87,6 +87,20 @@ std::string header(const Request& request, std::string_view name) {
     return {};
 }
 
+bool matches_if_match(std::string_view condition, std::string_view etag) {
+    std::size_t start = 0;
+    while (start <= condition.size()) {
+        const auto end = condition.find(',', start);
+        auto token = condition.substr(start, end == std::string_view::npos ? condition.size() - start : end - start);
+        while (!token.empty() && (token.front() == ' ' || token.front() == '\t')) token.remove_prefix(1);
+        while (!token.empty() && (token.back() == ' ' || token.back() == '\t')) token.remove_suffix(1);
+        if (token == "*" || token == etag) return true;
+        if (end == std::string_view::npos) break;
+        start = end + 1;
+    }
+    return false;
+}
+
 std::string reason(int status) {
     switch (status) {
     case 200: return "OK";
@@ -277,7 +291,9 @@ std::string mime_type(std::string_view path) {
         {".ico", "image/x-icon"}, {".woff", "font/woff"}, {".woff2", "font/woff2"}, {".ttf", "font/ttf"},
         {".otf", "font/otf"}, {".ogg", "audio/ogg"}, {".opus", "audio/ogg"}, {".wav", "audio/wav"},
         {".mp3", "audio/mpeg"}, {".mp4", "video/mp4"}, {".webm", "video/webm"}, {".glb", "model/gltf-binary"},
-        {".gltf", "model/gltf+json"}, {".txt", "text/plain; charset=utf-8"}
+        {".gltf", "model/gltf+json"}, {".txt", "text/plain; charset=utf-8"}, {".exopack", "application/vnd.exojs.pack"},
+        {".exoa", "application/vnd.exojs.container"}, {".ktx2", "image/ktx2"}, {".xml", "application/xml; charset=utf-8"},
+        {".vtt", "text/vtt; charset=utf-8"}, {".csv", "text/csv; charset=utf-8"}
     };
     const auto found = types.find(extension);
     return found == types.end() ? "application/octet-stream" : found->second;
@@ -431,8 +447,12 @@ Response ResourceService::serve(const Request& request, std::stop_token stop) co
                 response = json_response(200, "{\"ok\":true}");
             } else {
                 if (request.method != "GET" && request.method != "HEAD") throw Error(405, "method_not_allowed", "Content supports GET and HEAD");
-                if (!header(request, "if-match").empty()) throw Error(412, "precondition_failed", "Snapshot preconditions are not supported");
                 response.file = root->open(relative);
+                const auto etag = response.file->etag();
+                response.headers["ETag"] = etag;
+                const auto if_match = header(request, "if-match");
+                if (!if_match.empty() && !matches_if_match(if_match, etag))
+                    throw Error(412, "precondition_failed", "Resource version does not match If-Match");
                 const auto size = response.file->size();
                 response.length = size;
                 response.headers["Accept-Ranges"] = "bytes";
@@ -450,6 +470,7 @@ Response ResourceService::serve(const Request& request, std::stop_token stop) co
                     } catch (const Error&) {
                         response = error_response(416, "invalid_range", "Unsatisfiable byte range");
                         response.headers["Content-Range"] = "bytes */" + std::to_string(size);
+                        response.headers["ETag"] = etag;
                         apply_response_policy(response, request);
                         return response;
                     }

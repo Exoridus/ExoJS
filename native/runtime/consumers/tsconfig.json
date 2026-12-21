@@ -15,7 +15,8 @@
       "@codexo/exojs": ["../../../dist/esm/index.d.ts"],
       "@codexo/exojs/renderer-sdk": ["../../../dist/esm/renderer-sdk.d.ts"],
       "@codexo/exojs/spatial": ["../../../dist/esm/spatial/index.d.ts"],
-      "@codexo/exojs/vfx": ["../../../dist/esm/vfx/index.d.ts"]
+      "@codexo/exojs/vfx": ["../../../dist/esm/vfx/index.d.ts"],
+      "@codexo/exojs/exopack": ["../../../dist/esm/exopack.d.ts"]
     }
   },
   "include": ["src/**/*.ts"]
