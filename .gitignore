@@ -67,6 +67,7 @@ skills-lock.json
 !.codecov.yml
 !.editorconfig
 !.eslintignore
+!.ignore
 !.eslintrc.json
 !.gitattributes
 !.gitignore
