@@ -41,11 +41,11 @@ test('records references from native Tiled XML maps, tilesets and templates', ()
       'maps/world.tmx': `<?xml version="1.0" encoding="UTF-8"?>
 <!-- <image source="ignored.png"/> -->
 <map version="1.10" orientation="orthogonal" width="1" height="1" tilewidth="16" tileheight="16">
-  <tileset firstgid="1" source="../sets/art.tsx"/>
+  <tileset firstgid="1" note="x>y" source="../sets/art.tsx"/>
   <imagelayer><image source="sky.png"/></imagelayer>
   <objectgroup><object template="../objects/box.tx"/></objectgroup>
 </map>`,
-      'sets/art.tsx': '<tileset name="Art" tilewidth="16" tileheight="16"><image source="tiles&amp;more.png"/></tileset>',
+      'sets/art.tsx': '<tileset name="Art" tilewidth="16" tileheight="16"><image source=\'tiles&amp;more.png\'/></tileset>',
       'objects/box.tx': '<template><tileset source="../sets/art.tsx"/><object gid="1"/></template>',
       'maps/sky.png': 'png',
       'sets/tiles&more.png': 'png',

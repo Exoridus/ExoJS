@@ -154,19 +154,45 @@ const xmlDependencies = (text: string): string[] => {
     .replaceAll(/<\?[\s\S]*?\?>/g, '')
     .replaceAll(/<!DOCTYPE[^>]*>/gi, '');
 
-  for (const tag of markup.matchAll(/<([A-Za-z_][\w.-]*)\b[^>]*>/g)) {
-    const attribute = xmlReferenceAttribute.get(tag[1] ?? '');
+  for (let index = markup.indexOf('<'); index !== -1; index = markup.indexOf('<', index + 1)) {
+    let quote: string | undefined;
+    let end = index + 1;
+
+    for (; end < markup.length; end++) {
+      const character = markup[end];
+
+      if (quote !== undefined) {
+        if (character === quote) {
+          quote = undefined;
+        }
+      } else if (character === '"' || character === "'") {
+        quote = character;
+      } else if (character === '>') {
+        break;
+      }
+    }
+
+    if (end >= markup.length) {
+      break;
+    }
+
+    const tag = markup.slice(index + 1, end);
+    const name = /^([A-Za-z_][\w.-]*)\b/.exec(tag)?.[1];
+    const attribute = xmlReferenceAttribute.get(name ?? '');
 
     if (attribute === undefined) {
+      index = end;
       continue;
     }
 
-    const match = new RegExp(`\\b${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag[0]);
+    const match = new RegExp(`(?:^|\\s)${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag);
     const value = xmlAttribute(match?.[1] ?? match?.[2] ?? '');
 
     if (value !== '' && !value.startsWith('data:')) {
       found.add(value);
     }
+
+    index = end;
   }
 
   return [...found];
