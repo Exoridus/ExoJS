@@ -237,7 +237,9 @@ const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'radiance' |
           '@codexo/exojs-vfx-source',
           '@codexo/exojs-particles-source',
         ]
-      : [],
+      : // Fixtures reach internal spatial modules (the clustered light opt-in) by source path; their own imports resolve
+        // through the package's source condition.
+        ['@codexo/exojs-spatial-source'],
     define: createBuildDefinesFromRepo({ mode: 'production', packageDir: root, cwd: root }),
     loader: { '.vert': 'text', '.frag': 'text', '.wgsl': 'text' },
     logLevel: 'silent',
@@ -328,7 +330,7 @@ try {
                     for (const casters of spatial ? [0] : occluders) {
                       const arms: LightingArm[] =
                         scenario === 'interior-many-lights'
-                          ? ['fixed-list', 'clustered', 'auto']
+                          ? ['fixed-list', 'clustered', 'auto', 'list-only']
                           : spatial
                             ? ['direct', 'ray-march', 'visibility-bitmask']
                             : baseline === null

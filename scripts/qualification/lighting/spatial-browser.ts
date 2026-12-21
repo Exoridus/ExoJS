@@ -11,6 +11,8 @@ import {
 import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 
 import { AdvancedLightingScene } from '../../../examples/shared/advanced-lighting.ts';
+// Internal on purpose: the public environment keeps eight point lights, so the clustered opt-in has no package export.
+import { enableClusteredSpatialLights } from '../../../packages/exojs-spatial/src/rendering/lightAssignment/ClusteredSpatialLightAssignment.ts';
 import { fail, installMeasurement, observation, settings, start } from './browser-common.ts';
 import type { LightingSettings } from './contracts.ts';
 import { createFixedListShaderSources } from './fixedListShader.ts';
@@ -123,8 +125,13 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
     };
 
     if (manyLights) {
-      // Internal admission hook: the public environment stays limited to eight lights.
-      (this.environment as unknown as { _pointLightLimit: number })._pointLightLimit = Math.max(8, settings.lights);
+      // Internal hooks: the public environment stays limited to eight lights and assigns them without clusters.
+      if (settings.arm === 'list-only') {
+        (this.environment as unknown as { _pointLightLimit: number })._pointLightLimit = Math.max(8, settings.lights);
+      } else {
+        enableClusteredSpatialLights(this.environment, Math.max(8, settings.lights));
+      }
+
       this.environment.pointLights.length = 0;
       this.environment.pointLights.push(...createLights(settings.lights, settings.lightLayout));
       this._pulseBase = this.environment.pointLights[0]?.radius ?? 0;
@@ -177,9 +184,11 @@ class SpatialLightingBenchmark extends AdvancedLightingScene {
       lightLayout: manyLights ? settings.lightLayout : null,
       pointLightArmWork: !manyLights
         ? null
-        : settings.arm === 'fixed-list'
-          ? 'Direct shading only. CPU build packs the parameter texels and light records without binning; upload covers those texels and record rows; every lit fragment evaluates every light record (benchmark-only reference).'
-          : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; upload covers every used row; each lit fragment evaluates its cluster list. In the auto arm a view falls back to list mode (records only, every light per fragment) when its candidate cluster-light pairs exceed 0.125 of lights x clusters while it rebins on consecutive frames, or 0.75 otherwise; lightAssignment.listViews counts those views.',
+        : settings.arm === 'list-only'
+          ? 'Direct shading only. Default assignment without the clustered module: CPU build packs the parameter texels and light records; every lit fragment evaluates every light record through the built-in shaders.'
+          : settings.arm === 'fixed-list'
+            ? 'Direct shading only. CPU build packs the parameter texels and light records without binning; upload covers those texels and record rows; every lit fragment evaluates every light record (benchmark-only reference).'
+            : 'Direct shading only. CPU build bins lights into 16x9x24 view clusters and packs parameters, cluster headers, light records and index lists; upload covers every used row; each lit fragment evaluates its cluster list. In the auto arm a view falls back to list mode (records only, every light per fragment) when its candidate cluster-light pairs exceed 0.125 of lights x clusters while it rebins on consecutive frames, or 0.75 otherwise; lightAssignment.listViews counts those views.',
       shadowResolution: 1024,
       temporalHistory: false,
       visibility: 'current opaque and cutout camera-visible surfaces only',

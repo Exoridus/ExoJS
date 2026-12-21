@@ -33,7 +33,16 @@ export type LightingScenario = (typeof lightingScenarios)[number];
  */
 export const lightLayouts = ['uniform', 'hotspot', 'overlap', 'mixed-10', 'mixed-15', 'mixed-25', 'mixed-50', 'mixed-75', 'pulse'] as const;
 export type LightLayout = (typeof lightLayouts)[number];
-export type LightingArm = 'baseline' | 'candidate' | 'direct' | 'ray-march' | 'visibility-bitmask' | 'fixed-list' | 'clustered' | 'auto';
+export type LightingArm =
+  | 'baseline'
+  | 'candidate'
+  | 'direct'
+  | 'ray-march'
+  | 'visibility-bitmask'
+  | 'fixed-list'
+  | 'clustered'
+  | 'auto'
+  | 'list-only';
 export interface LightingSettings {
   backend: 'webgl2' | 'webgpu';
   scenario: LightingScenario;

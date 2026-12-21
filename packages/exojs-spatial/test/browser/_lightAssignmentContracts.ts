@@ -10,6 +10,7 @@ import { Material3D } from '#Material3D';
 import { Ray3 } from '#math/Ray3';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import { PointLight3D } from '#PointLight3D';
+import { enableClusteredSpatialLights } from '#rendering/lightAssignment/ClusteredSpatialLightAssignment';
 import { createSpatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
@@ -23,13 +24,17 @@ const size = 64;
 const camera = (): Camera3D =>
   new Camera3D({ fovY: 1, position: { x: 0.4, y: -0.3, z: 5 }, target: { x: 0, y: 0, z: 0 }, near: 0.1, far: 30 }).sync('webgl2', 1);
 
-const environment = (lights: PointLight3D[]): SpatialEnvironment => {
+const environment = (lights: PointLight3D[], clustered = true): SpatialEnvironment => {
   const env = new SpatialEnvironment();
   env.shadowEnabled = false;
   env.sunIntensity = 0;
   env.ambientIntensity = 0;
   env.fogDensity = 0;
-  env._pointLightLimit = Math.max(8, lights.length);
+
+  if (clustered) {
+    enableClusteredSpatialLights(env, Math.max(8, lights.length));
+  }
+
   env.pointLights.push(...lights);
 
   return env;
@@ -179,12 +184,16 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
 
         try {
           const expected = await render(backend, renderer, reference, target, env, eye);
+          // Without the clustered assignment the same lights shade through the list-only records.
+          const listOnly = await render(backend, renderer, clustered, target, environment(grid(8, 1.1, 0.6, 1.8, 0.9), false), eye);
+          expect(renderer.metrics.lightAssignmentListViews).toBe(1);
+          expect(renderer.metrics.clusterLightPairs).toBe(0);
           const observed = await render(backend, renderer, clustered, target, env, eye);
           let difference = 0;
           let energy = 0;
 
           for (let index = 0; index < observed.length; index++) {
-            difference = Math.max(difference, Math.abs(observed[index]! - expected[index]!));
+            difference = Math.max(difference, Math.abs(observed[index]! - expected[index]!), Math.abs(listOnly[index]! - expected[index]!));
             energy += expected[index]!;
           }
 

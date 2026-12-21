@@ -92,7 +92,8 @@ The scenario compares three arms with identical geometry, camera motion, shadows
 
 - `fixed-list` is a benchmark-only reference: its CPU build packs only the parameter texels and light records, without binning, its upload covers only those texels, and every lit fragment evaluates every light record;
 - `clustered` forces cluster lists: its CPU build bins lights into view clusters and packs headers, records and index lists, its upload covers every used row, and each lit fragment evaluates only its cluster's lights;
-- `auto` is the built-in selection: per view it counts the cluster-light pairs the light bounds produce and uses list mode (records only, every light per fragment, built-in shaders) above 0.125 of lights x clusters when the view rebins on consecutive frames, or above 0.75 when its assignment is reused. `lightAssignment.listViews` counts list-mode views.
+- `list-only` is the default path of applications that never enable clustered lights: no cluster binning module, every lit fragment evaluates every light record through the built-in shaders;
+- `auto` is the built-in selection of an environment with clustered lights enabled: per view it counts the cluster-light pairs the light bounds produce and uses list mode (records only, every light per fragment, built-in shaders) above 0.125 of lights x clusters when the view rebins on consecutive frames, or above 0.75 when its assignment is reused. `lightAssignment.listViews` counts list-mode views.
 
 Each sample records the arm's CPU build (`lightAssignment.cpuMs`) and upload (`lightAssignment.uploadedBytes`); the GPU shade difference appears in the direct opaque pass timings. Each cell's metadata states the work its arm performs. `--light-layout` selects one placement per run and is recorded in each cell's settings and in `report.json`:
 
@@ -128,6 +129,12 @@ RTX 5070 Ti, driver 621.47, headless Chromium, 1920x1080, moving camera, 3 repea
 | overlap            | 1.0        | 1.78 / 6.8 ms            | 1.38 / 0.5 ms                   |
 
 Rebinning costs about 7.5 ns of CPU per cluster-light pair per frame (binning, packing and upload calls), so a moving view breaks even between 0.10 and 0.15; a view whose assignment is reused pays only shading, which breaks even at 0.75. The `auto` arm matched the cheaper arm in every layout, and `pulse` switches modes without failed frames. Up to 16 uniform lights both paths cost the same GPU time (0.12 to 0.15 ms). Built-in shaders branch once per fragment between a loop over the light records (list mode) and a loop over the cluster's index list. At 256 lights this costs 1.32 ms against 1.13 ms for the `fixed-list` reference on WebGPU (the reference compiles without the cluster loop); on WebGL2 (ANGLE, D3D11) both cost 1.04 to 1.07 ms, so the remaining gap comes from WebGPU shader compilation, not from data layout or bindings. Hoisting the branch out of the per-light loop made list mode 4% and cluster lists 4 to 6% faster on WebGPU; the thresholds above were measured before that change and still hold within those margins.
+
+### Optional clustered assignment
+
+Cluster binning lives in its own module and is used only for environments passed to the internal `enableClusteredSpatialLights`; the public `SpatialEnvironment` keeps eight point lights and has no export for it, so the published `@codexo/exojs/spatial` build does not contain the binning. The qualification fixture imports it by source path. Bundles of four spatial examples (esbuild, production) contain no binning bytes; a minimal application that enables it adds 1.95 kB gzip.
+
+WebGPU, 1080p, uniform layout, moving camera: `list-only` 0.110 / 0.130 / 0.169 / 1.322 ms at 4 / 8 / 16 / 256 lights against `auto` 0.114 / 0.131 / 0.142 / 0.218 ms. Up to eight lights the default path is as fast as clusters; from about 16 lights clusters pay off.
 
 Mobile qualification of clustered point lights is pending. No mobile GPU, browser or power class has been measured, and desktop results do not qualify mobile performance or limits.
 

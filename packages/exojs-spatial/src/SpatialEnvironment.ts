@@ -1,5 +1,6 @@
 import type { Vector3 } from '#math/Vector3';
-import { spatialLightAssignmentCapacity, type SpatialLightAssignmentMode } from '#rendering/lightAssignment/SpatialLightAssignment';
+import type { SpatialLightAssignment, SpatialLightAssignmentMode } from '#rendering/lightAssignment/SpatialLightAssignment';
+import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/SpatialLightAssignment';
 
 import { DirectionalLight3D } from './DirectionalLight3D';
 import type { PointLight3D } from './PointLight3D';
@@ -36,6 +37,8 @@ export class SpatialEnvironment {
   public _pointLightLimit = 8;
   /** @internal Forces cluster or list assignment for tests and qualification arms; built-in rendering uses auto. */
   public _pointLightAssignment: SpatialLightAssignmentMode = 'auto';
+  /** @internal Assignment the renderer uses for this environment; set by enableClusteredSpatialLights, list-only otherwise. */
+  public _lightAssignment: (new () => SpatialLightAssignment) | null = null;
 
   public get sunDirection(): Vector3 {
     return this.sun.direction;

@@ -105,7 +105,7 @@ export class SpatialRenderer {
   private readonly _releases: Array<() => void> = [];
   private readonly _shadowMapSize: number;
   private readonly _shadowCache = new SpatialShadowCache();
-  private readonly _lights = new SpatialLightAssignment();
+  private _lights = new SpatialLightAssignment();
   private _overflowPreviousFrame = false;
   private _overflowReported = false;
   private _destroyed = false;
@@ -296,6 +296,12 @@ export class SpatialRenderer {
   /** Shadow, capture, transparent and weighted passes of one view share its assignment. */
   private _assignLights(view: SpatialRenderView, environment: SpatialEnvironment): void {
     const started = performance.now();
+    const kind = environment._lightAssignment ?? SpatialLightAssignment;
+
+    if (this._lights.constructor !== kind) {
+      this._lights = new kind();
+    }
+
     const lights = this._lights;
     lights.assign(view.camera, environment.pointLights, environment._pointLightAssignment);
     const m = this.metrics;
