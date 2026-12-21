@@ -82,7 +82,7 @@ The full Cartesian matrix is intentionally substantial. Split it by scenario/bac
 
 Spatial scenarios cover static interiors, independently changing lights, dynamic geometry, camera motion, an open outdoor clearing, HD-2D, combined VFX and multiple views. `outdoor-static` uses native terrain, vegetation, rocks, low terraces and three finite emissive patches; it is not the enclosed interior with a different name. The workload metadata records its minimum visual requirements and the same three direct lights across comparison arms.
 
-Direct 2D scenarios run the same source-derived geometry under `LightmapLighting` (`direct-lightmap`, light quads with shadows) and `ForwardLighting` (`direct-forward`, one shared `LitMaterial`, no shadows) with up to 256 lights. They are the light-count scaling evidence for deciding whether tiled or clustered light assignment is worth adding; Radiance cost is per probe and does not scale with light count the same way.
+Direct 2D scenarios run the same source-derived geometry under `LightmapLighting` (`direct-lightmap`, light quads with shadows) and `ForwardLighting` (`direct-forward`, one shared `LitMaterial`, no shadows) with up to 256 lights, and `direct-transmission` replaces every Lightmap occluder with a colored transmission sheet across its box diagonal. They are the light-count and sheet-count scaling evidence for deciding whether tiled or clustered light assignment is worth adding; Radiance cost is per probe and does not scale with light count the same way.
 
 Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, bounce, emission field, density medium, moving camera, moving geometry, moving lights and the recovered source-derived historical geometry. The surviving exact 24-box geometry and 2,000-sprite arrangement are reused, while the Radiance substitution and 144-box extension are labeled. This does not pretend to recover unavailable historical private recordings.
 
@@ -95,6 +95,15 @@ CPU preparation/submission, inclusive child-pass submission spans, RAF intervals
 The incremental spatial comparison uses paired deterministic frame identities from the GI and direct arms. It includes the capture pass, gather, ambient-occlusion work, reconstruction/composition and all extra resources in the full queue span. AO is fused into gathering and existing fog is part of native direct shading; the report does not invent independent timings for fused operations. Compare complete application frames too. Cold allocation and shader compilation occur during warmup; steady-state figures do not qualify resize spikes or first-frame latency.
 
 Reports retain raw samples, medians, p95 and maxima. Negative differences are not clipped to zero. Missing/invalid timestamps cannot qualify a physical run. A statistically low incremental result does not automatically pass the visual acceptance gate. The 2 ms objective remains unqualified until an accepted production-quality scene, exact adapter, full measurement boundary and actual native images/motion are all available.
+
+## RTX 5070 Ti results
+
+One physical run on an RTX 5070 Ti (driver 621.47), Ryzen 7 3700X, headless Chromium 153.0.8010.12, Windows 11, 1920 x 1080 output, 2D lighting at resolution scale 0.5 unless stated, three repeats of 180 measured frames after 60 warmup frames. GPU figures are medians of per-repeat medians: WebGPU per-render-pass sums, WebGL2 full-frame elapsed queries. They describe this desktop adapter only; mobile cost is not inferred from them.
+
+- Direct light scaling (24 occluders, 2,000 sprites): Forward GPU time grows linearly with light count, about 3.7 µs per light on WebGPU and 4.6 µs on WebGL2 (0.94 and 1.18 ms at 256 lights). Lightmap stays below 0.61 ms GPU at 256 lights but becomes CPU bound: 6.0 ms CPU per frame on WebGPU and 3.7 ms on WebGL2 at 256 lights, against 1.5 and 1.1 ms with one light.
+- Radiance (8 and 32 lights, 24 and 144 boxes): the candidate matches the baseline within run-to-run noise. Cascade transport and merge take 89-96% of the WebGPU pass time, from 0.3 ms (low) to 6.4 ms (mixed, high); light count barely changes it, occluder count does. High-quality mixed scenes take 6.2-9.7 ms on WebGPU and 7.0-9.1 ms on WebGL2.
+- Spatial indirect lighting (1080p output): gather and ambient occlusion dominate every GI frame. WebGPU ray-march takes 5.0 ms (balanced) and 24-25 ms (high); the visibility bitmask takes 8.3-8.9 ms and 21-23 ms. Surface capture and composition stay near 0.1 ms each. The 2 ms objective is not met by either technique at these profiles.
+- Transmission (32 lights, 64 sheets): sheets add 0.03 ms GPU over the same opaque occluders at scale 0.5 and 0.11-0.19 ms at scale 1.
 
 ## Optionality and package cost
 
