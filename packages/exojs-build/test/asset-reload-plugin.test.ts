@@ -33,6 +33,9 @@ beforeAll(async () => {
   writeFileSync(join(root, 'main.js'), 'export const version = 1; if (import.meta.hot) import.meta.hot.accept();');
   writeFileSync(join(root, 'public', 'images', 'hero 1.png'), 'original-public');
   writeFileSync(join(root, 'src', 'assets', 'level data.json'), '{"version":1}');
+  writeFileSync(join(root, 'src', 'assets', 'model.ase'), 'original-ase');
+  writeFileSync(join(root, 'src', 'assets', 'room.tmx'), '<map/>');
+  writeFileSync(join(root, 'src', 'assets', 'tileset.tx'), '<template/>');
   writeFileSync(join(staging, 'private.png'), 'outside-root');
 
   server = await createServer({
@@ -75,6 +78,19 @@ describe('assetReloadPlugin with a real Vite dev server', () => {
 
     expect(changes().at(-1)?.data).toEqual({ urls: ['/game/images/hero%201.png', '/game/src/assets/level%20data.json'] });
     expect(await (await fetch(`${origin}/game/images/hero%201.png`)).text()).toBe('updated-public-image');
+  });
+
+  it('notifies for native Aseprite and Tiled XML assets', async () => {
+    const before = changes().length;
+
+    writeFileSync(join(root, 'src', 'assets', 'model.ase'), 'updated-ase');
+    writeFileSync(join(root, 'src', 'assets', 'room.tmx'), '<map version="2"/>');
+    writeFileSync(join(root, 'src', 'assets', 'tileset.tx'), '<template version="2"/>');
+    await vi.waitFor(() => expect(changes()).toHaveLength(before + 1), { timeout: 5000 });
+
+    expect(changes().at(-1)?.data).toEqual({
+      urls: ['/game/src/assets/model.ase', '/game/src/assets/room.tmx', '/game/src/assets/tileset.tx'],
+    });
   });
 
   it('preserves ordinary JavaScript HMR and does not expose outside-root paths', async () => {
