@@ -7,6 +7,48 @@ import { test } from 'node:test';
 
 import { startDesktopPreview } from '../dev-preview.ts';
 
+const freePort = async (): Promise<number> => {
+  const reservation = net.createServer();
+  await new Promise<void>(resolve => reservation.listen(0, '127.0.0.1', resolve));
+  const port = (reservation.address() as net.AddressInfo).port;
+  await new Promise<void>((resolve, reject) => reservation.close(error => (error ? reject(error) : resolve())));
+
+  return port;
+};
+
+test('preview serves installed ExoPack content with strong ETags and version-bound ranges', async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'exo-vite-exopack-'));
+  const port = await freePort();
+  let preview: Awaited<ReturnType<typeof startDesktopPreview>> | undefined;
+
+  try {
+    await writeFile(path.join(directory, 'index.html'), '<!doctype html><title>preview</title>');
+    const pack = Uint8Array.from({ length: 320 }, (_, index) => index % 251);
+    await writeFile(path.join(directory, 'content.exopack'), pack);
+    preview = await startDesktopPreview({ content: directory, port });
+    const url = `${preview.ready.origin}/content.exopack`;
+    const range = await fetch(url, { headers: { Range: 'bytes=8-15' } });
+    const etag = range.headers.get('etag');
+    assert.equal(range.status, 206);
+    assert.equal(range.headers.get('content-type'), 'application/vnd.exojs.pack');
+    assert.equal(range.headers.get('content-range'), 'bytes 8-15/320');
+    assert.match(etag ?? '', /^"[a-f0-9]{64}"$/u);
+    assert.deepEqual(new Uint8Array(await range.arrayBuffer()), pack.slice(8, 16));
+    const matched = await fetch(url, { headers: { Range: 'bytes=8-15', 'If-Match': etag! } });
+    assert.equal(matched.status, 206);
+    await matched.arrayBuffer();
+    const stale = await fetch(url, { headers: { Range: 'bytes=0-3', 'If-Match': '"stale"' } });
+    assert.equal(stale.status, 412);
+    await stale.arrayBuffer();
+    const head = await fetch(url, { method: 'HEAD' });
+    assert.equal(head.headers.get('etag'), etag);
+    assert.equal(head.headers.get('content-length'), '320');
+  } finally {
+    await preview?.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('preview serves isolated application content and delivers real Vite module updates over its authenticated websocket', async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'exo-vite-preview-'));
   const portReservation = net.createServer();
