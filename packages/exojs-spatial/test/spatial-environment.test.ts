@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PointLight3D } from '#PointLight3D';
+import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 
 describe('spatial environment color admission', () => {
@@ -26,6 +27,24 @@ describe('spatial environment color admission', () => {
     expect(() => environment.validate()).not.toThrow();
     light.color[1] = NaN;
     expect(() => environment.validate()).toThrow(RangeError);
+  });
+
+  it('admits eight point lights publicly and more only through the internal limit', () => {
+    const environment = new SpatialEnvironment();
+    const light = new PointLight3D();
+
+    for (let index = 0; index < 9; index++) {
+      environment.pointLights.push(light);
+    }
+
+    expect(() => environment.validate()).toThrow('at most eight point lights');
+    environment._pointLightLimit = spatialLightAssignmentCapacity;
+    expect(() => environment.validate()).not.toThrow();
+    environment.pointLights.length = spatialLightAssignmentCapacity + 1;
+    environment.pointLights.fill(light);
+    expect(() => environment.validate()).toThrow(RangeError);
+    environment._pointLightLimit = spatialLightAssignmentCapacity + 1;
+    expect(() => environment.validate()).toThrow('Invalid internal spatial point-light limit.');
   });
 
   it('rejects malformed, sparse, negative and unrepresentable RGB before GPU submission', () => {

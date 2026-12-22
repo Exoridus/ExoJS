@@ -168,6 +168,18 @@ float pbrShadow(vec3 normal) {
   return lit / 9.0;
 }
 
+vec3 pbrPointLight(uint lightIndex, vec3 base, float metallic, float roughness, vec3 normal, vec3 view, out vec3 diffuseRadianceOut) {
+  vec4 point = spatialLightPosition(lightIndex);
+  vec4 color = spatialLightColor(lightIndex);
+  vec3 delta = point.xyz - v_worldPos;
+  float distance = length(delta);
+  float attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
+  vec3 diffuseLight;
+  vec3 directColor = pbrDirect(base, metallic, roughness, normal, view, delta / max(distance, 1e-5), diffuseLight);
+  diffuseRadianceOut = diffuseLight * color.rgb * (color.w * attenuation);
+  return directColor * color.rgb * (color.w * attenuation);
+}
+
 void main() {
   vec2 uv0 = pbrUv(0);
   vec2 uv1 = pbrUv(1);
@@ -212,18 +224,23 @@ void main() {
 #ifdef EXO_SPATIAL_CAPTURE_PBR
     diffuseRadiance = diffuseLight * u_sunColor.rgb * (u_sunDir.w * shadow);
 #endif
-    for (int index = 0; index < 8; index++) {
-      if (index >= int(u_screenParams.z + 0.5)) { break; }
-      vec4 point = u_pointLightPos[index];
-      vec4 color = u_pointLightCol[index];
-      vec3 delta = point.xyz - v_worldPos;
-      float distance = length(delta);
-      float attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
-      directColor = pbrDirect(base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5), diffuseLight);
-      finalRgb += directColor * color.rgb * (color.w * attenuation);
+    uvec2 lightCluster = spatialLightCluster(v_worldPos, u_viewProj * vec4(v_worldPos, 1.0));
+    vec3 pointDiffuse;
+    // List mode walks the light records directly, so the per-light loop carries no mode branch.
+    if (lightCluster.x == SPATIAL_LIGHT_LIST_MODE) {
+      for (uint lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
+        finalRgb += pbrPointLight(lightIndex, base.rgb, metallic, roughness, normal, view, pointDiffuse);
 #ifdef EXO_SPATIAL_CAPTURE_PBR
-      diffuseRadiance += diffuseLight * color.rgb * (color.w * attenuation);
+        diffuseRadiance += pointDiffuse;
 #endif
+      }
+    } else {
+      for (uint entry = 0u; entry < lightCluster.y; entry++) {
+        finalRgb += pbrPointLight(spatialLightIndex(lightCluster, entry), base.rgb, metallic, roughness, normal, view, pointDiffuse);
+#ifdef EXO_SPATIAL_CAPTURE_PBR
+        diffuseRadiance += pointDiffuse;
+#endif
+      }
     }
     float occlusion = mix(1.0, textureGrad(u_textures[3], uv3, dx3, dy3).r, surface.z);
     finalRgb += pbrIndirect(base.rgb, metallic, roughness, normal, view) * occlusion;

@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 30,
+  "memberCount": 39,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 30,
+    "properties": 39,
     "events": 0
   },
   "sections": [
@@ -26,6 +26,27 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "assignedLights",
+          "signature": "assignedLights: number",
+          "signatureTokens": [
+            {
+              "text": "assignedLights",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Point lights reaching at least one view cluster, summed over views."
+        },
         {
           "name": "cachedPipelines",
           "signature": "cachedPipelines: number",
@@ -88,6 +109,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "clusterLightPairs",
+          "signature": "clusterLightPairs: number",
+          "signatureTokens": [
+            {
+              "text": "clusterLightPairs",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stored cluster-light pairs, summed over views."
         },
         {
           "name": "culledInstances",
@@ -319,6 +361,153 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "lightAssignmentCpuMs",
+          "signature": "lightAssignmentCpuMs: number",
+          "signatureTokens": [
+            {
+              "text": "lightAssignmentCpuMs",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "CPU milliseconds spent binning and packing point lights this frame, including unchanged-input checks."
+        },
+        {
+          "name": "lightAssignmentListViews",
+          "signature": "lightAssignmentListViews: number",
+          "signatureTokens": [
+            {
+              "text": "lightAssignmentListViews",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Views this frame whose lights overlapped too densely for cluster lists, so every fragment evaluated every light instead. Their cluster metrics are zero and they never overflow."
+        },
+        {
+          "name": "lightAssignmentOverflow",
+          "signature": "lightAssignmentOverflow: number",
+          "signatureTokens": [
+            {
+              "text": "lightAssignmentOverflow",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cluster-light pairs dropped this frame because a view cluster exceeded 256 point lights. A full cluster keeps its highest intensity * radius^2 lights, ties by lower index; a nonzero value means some surfaces miss light contributions. The renderer also logs a warning when overflow starts."
+        },
+        {
+          "name": "lightAssignmentOverflowClusters",
+          "signature": "lightAssignmentOverflowClusters: number",
+          "signatureTokens": [
+            {
+              "text": "lightAssignmentOverflowClusters",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "View clusters that exceeded the per-cluster light bound this frame, summed over views."
+        },
+        {
+          "name": "lightAssignmentUploadedBytes",
+          "signature": "lightAssignmentUploadedBytes: number",
+          "signatureTokens": [
+            {
+              "text": "lightAssignmentUploadedBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Light assignment texture bytes uploaded this frame; also counted in textureUploadedBytes."
+        },
+        {
+          "name": "maxLightsPerCluster",
+          "signature": "maxLightsPerCluster: number",
+          "signatureTokens": [
+            {
+              "text": "maxLightsPerCluster",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Largest light count stored in one cluster of any view this frame (at most 256)."
+        },
+        {
+          "name": "occupiedClusters",
+          "signature": "occupiedClusters: number",
+          "signatureTokens": [
+            {
+              "text": "occupiedClusters",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "View clusters storing at least one light, summed over views (3456 clusters per view)."
         },
         {
           "name": "opaqueDrawCalls",

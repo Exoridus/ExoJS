@@ -9,7 +9,9 @@ struct VisibilityParameters {
   viewMask: u32,
   radius: f32,
   cull: u32,
-  padding: vec2<u32>,
+  localRecords: u32,
+  padding: u32,
+  population: array<vec4<f32>, 3>,
 };
 
 struct VisibilityInstance {
@@ -98,7 +100,14 @@ fn compactVisibility(@builtin(global_invocation_id) id: vec3<u32>) {
   if (slot >= parameters.count || (parameters.viewMask & (1u << view)) == 0u) { return; }
   let live = (membership[slot / 4u] >> ((slot % 4u) * 8u)) & 255u;
   if (live == 0u) { return; }
-  let instance = instances[slot];
+  var instance = instances[slot];
+  if (parameters.localRecords != 0u) {
+    let population = mat3x3<f32>(parameters.population[0].xyz, parameters.population[1].xyz, parameters.population[2].xyz);
+    let origin = population * vec3<f32>(instance.r0.w, instance.r1.w, instance.r2.w) + vec3<f32>(parameters.population[0].w, parameters.population[1].w, parameters.population[2].w);
+    instance.r0 = vec4<f32>(population * instance.r0.xyz, origin.x);
+    instance.r1 = vec4<f32>(population * instance.r1.xyz, origin.y);
+    instance.r2 = vec4<f32>(population * instance.r2.xyz, origin.z);
+  }
   if (view == 1u && (u32(instance.materialMeta.y + 0.5) & 32u) == 0u) { return; }
   if (!insideFrustum(instance, view)) { return; }
   let reflected = dot(orientationColumn(instance.r0.xyz), cross(orientationColumn(instance.r1.xyz), orientationColumn(instance.r2.xyz))) < 0.0;

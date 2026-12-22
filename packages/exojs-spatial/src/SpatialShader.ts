@@ -30,6 +30,7 @@ export interface SpatialShaderOptions {
 /**
  * Immutable, caller-owned spatial shader sources. Materials borrow this resource.
  * Destroy it after its final use to release each renderer's cached native programs and pipelines.
+ * Shaders see at most the first eight point lights of the environment, through the scene uniform block.
  */
 export class SpatialShader {
   public readonly id = nextShaderId++;
@@ -41,6 +42,11 @@ export class SpatialShader {
   public readonly weighted: boolean;
   public readonly label: string;
   public readonly attributes: readonly SpatialShaderAttribute[];
+  /**
+   * @internal Whether both vertex stages apply the parent of locally stored instance records. Authored sources
+   * that do not know this mode must keep receiving world records.
+   */
+  public readonly _composesPopulation: boolean;
   private readonly _lifetime = { destroyed: false };
 
   public constructor(options: SpatialShaderOptions) {
@@ -54,6 +60,7 @@ export class SpatialShader {
     this.castShadow = options.castShadow ?? false;
     this.weighted = options.weighted ?? false;
     this.label = options.label ?? 'spatial-custom';
+    this._composesPopulation = options.vertex.includes('u_localRecords') && options.gpu.includes('localRecords');
     const locations = new Set<number>();
     this.attributes = Object.freeze(
       (options.attributes ?? []).map(attribute => {
