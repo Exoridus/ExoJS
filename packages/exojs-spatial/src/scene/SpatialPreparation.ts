@@ -9,7 +9,6 @@ import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
 import { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import { InstanceFlag } from '#spatialTypes';
-import { Sprite3D } from '#Sprite3D';
 
 interface MeshEntry {
   readonly mesh: Mesh3D;
@@ -878,9 +877,10 @@ export class SpatialPreparation {
 
   private _prepareMesh(mesh: Mesh3D, record: NodeEntry): void {
     const material = mesh.renderMaterial;
-    const texture = mesh instanceof Sprite3D ? mesh.sampleTexture : material.sampleTexture;
+    const source = mesh._sprite ?? material;
+    const texture = source.sampleTexture;
 
-    if (texture.destroyed || (mesh instanceof Sprite3D ? mesh._textureDestroyed : material._textureDestroyed)) {
+    if (texture.destroyed || source._textureDestroyed) {
       this._removeMesh(record);
 
       return;
@@ -931,16 +931,15 @@ export class SpatialPreparation {
     const layer = entry.group.layer;
     material.writeColor(this._color, 0);
     layer.setColor(entry.slot, this._color[0] ?? 1, this._color[1] ?? 1, this._color[2] ?? 1, this._color[3] ?? 1);
-    material.writeUvRect(this._uv, 0, mesh instanceof Sprite3D ? mesh.region : material.region);
+    const sprite = mesh._sprite;
+    material.writeUvRect(this._uv, 0, (sprite ?? material).region);
     layer.setUvRect(entry.slot, this._uv[0] ?? 0, this._uv[1] ?? 0, this._uv[2] ?? 1, this._uv[3] ?? 1);
     let flags = material.flags;
 
-    if (mesh instanceof Sprite3D) {
-      if (mesh.billboard === 'spherical') {
-        flags |= InstanceFlag.BillboardSpherical;
-      } else if (mesh.billboard === 'cylindrical') {
-        flags |= InstanceFlag.BillboardCylindrical;
-      }
+    if (sprite?.billboard === 'spherical') {
+      flags |= InstanceFlag.BillboardSpherical;
+    } else if (sprite?.billboard === 'cylindrical') {
+      flags |= InstanceFlag.BillboardCylindrical;
     }
 
     if (material.shader !== null && !material.shader.castShadow) {
@@ -948,6 +947,6 @@ export class SpatialPreparation {
     }
 
     layer.setMaterialMeta(entry.slot, entry.textureSlot, flags, material.emissive, material.specular);
-    layer.setBillboardRoll(entry.slot, mesh instanceof Sprite3D ? mesh.billboardRoll : 0);
+    layer.setBillboardRoll(entry.slot, sprite?.billboardRoll ?? 0);
   }
 }

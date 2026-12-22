@@ -4,6 +4,7 @@ import type { Matrix4 } from '#math/Matrix4';
 import { type Geometry3D } from './Geometry3D';
 import { Material3D } from './Material3D';
 import { Node3D } from './Node3D';
+import type { Sprite3D } from './Sprite3D';
 
 /** Ordinary spatial renderable. Geometry and explicitly supplied materials remain caller-owned. */
 export class Mesh3D extends Node3D {
@@ -84,6 +85,12 @@ export class Mesh3D extends Node3D {
   // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Keep virtual dispatch for specialized bounds without allocating a field on every mesh.
   public get hasDeformedBounds(): boolean {
     return false;
+  }
+
+  /** @internal This mesh as a sprite. Shared code tests this instead of the class, which would pull sprites into every bundle. */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Keep virtual dispatch without allocating a field on every mesh.
+  public get _sprite(): Sprite3D | null {
+    return null;
   }
 
   /** Matrix used by the renderer. Spatial sprite sizing overrides it without modifying graph transforms. */

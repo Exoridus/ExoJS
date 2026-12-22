@@ -131,6 +131,11 @@ export class Sprite3D extends Mesh3D {
     return this._textureObservation?.destroyed ?? false;
   }
 
+  /** @internal */
+  public override get _sprite(): this {
+    return this;
+  }
+
   public get region(): TextureRegion | null {
     return this._region;
   }
