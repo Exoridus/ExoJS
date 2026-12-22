@@ -10,7 +10,6 @@ import { INSTANCE_FLOATS, InstancedMesh3D } from './InstancedMesh3D';
 import { Mesh3D } from './Mesh3D';
 import type { Node3D } from './Node3D';
 import { InstanceFlag } from './spatialTypes';
-import { Sprite3D } from './Sprite3D';
 
 export interface SpatialPickOptions {
   /** Bounds are conservative; triangles intersect authored positions and do not sample alpha/custom vertex displacement. */
@@ -69,10 +68,12 @@ export class SpatialRaycaster {
       } else {
         node.getRenderMatrix(this._matrix);
 
-        if (node instanceof Sprite3D && node.billboard !== 'fixed') {
+        const sprite = node._asSprite3D;
+
+        if (sprite !== null && sprite.billboard !== 'fixed') {
           this._billboard(
-            node.billboard === 'spherical' ? InstanceFlag.BillboardSpherical : InstanceFlag.BillboardCylindrical,
-            node.billboardRoll,
+            sprite.billboard === 'spherical' ? InstanceFlag.BillboardSpherical : InstanceFlag.BillboardCylindrical,
+            sprite.billboardRoll,
           );
         }
 
