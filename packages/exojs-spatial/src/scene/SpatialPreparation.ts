@@ -922,7 +922,8 @@ export class SpatialPreparation {
   }
 
   private _writeMatrix(mesh: Mesh3D, entry: MeshEntry, worldVersion: number): void {
-    entry.group.layer._setPreparedMatrix(entry.slot, mesh.getRenderMatrix(this._matrix));
+    const standard = mesh.getRenderMatrix === Mesh3D.prototype.getRenderMatrix;
+    entry.group.layer._setPreparedMatrix(entry.slot, standard ? mesh.getWorldMatrix() : mesh.getRenderMatrix(this._matrix));
     entry.worldVersion = worldVersion;
     this._dirty(entry.group);
   }
