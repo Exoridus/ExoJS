@@ -492,6 +492,36 @@ describe('native spatial skeleton and morph resources', () => {
     geometry.destroy();
   });
 
+  test('meshes sharing a pose keep their own palettes for equal, different and failing mesh matrices', () => {
+    const geometry = makeGeometry([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    const weights = new SkinWeights3D({
+      joints: new Uint16Array(12),
+      weights: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+      influences: 4,
+      jointCount: 1,
+    });
+    const joint = new Node3D().setPosition(5, 0, 0);
+    const pose = new SkeletonPose3D(new SkeletonDefinition3D({ joints: [0] }), [joint]);
+    const meshes = [0, 1, 2].map(() => new MeshDeformation3D(geometry, { skin: { pose, weights } }));
+    const at = (x: number): Matrix4 => new Node3D().setPosition(x, 0, 0).getWorldMatrix();
+    const translations = (...matrices: Matrix4[]): number[] =>
+      meshes.map((mesh, index) => {
+        mesh.update(matrices[index]!);
+
+        return mesh.palette[12]!;
+      });
+
+    expect(translations(at(1), at(1), at(2))).toEqual([4, 4, 3]);
+    joint.setPosition(7, 0, 0);
+    expect(translations(at(1), at(2), at(1))).toEqual([6, 5, 6]);
+
+    const singular = new Node3D().setScale(0, 1, 1).getWorldMatrix();
+    expect(() => meshes[0]!.update(singular)).toThrow(RangeError);
+    expect(() => meshes[1]!.update(singular)).toThrow(RangeError);
+    expect(meshes[0]!.palette[12]).toBe(6);
+    expect(translations(at(3), at(3), at(3))).toEqual([4, 4, 4]);
+  });
+
   test('rejects invalid counts, non-affine binds, invalid weights, ambiguous names, and singular mesh palettes', () => {
     expect(() => new SkeletonDefinition3D({ joints: [0, 0] })).toThrow('unique');
     const projective = identity();

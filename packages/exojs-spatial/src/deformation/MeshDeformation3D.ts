@@ -2,8 +2,9 @@ import { Signal } from '@codexo/exojs';
 
 import { requireValue } from '#deformation/deformationData';
 import type { Geometry3D } from '#Geometry3D';
-import { Box3 } from '#math/Box3';
-import { Matrix4 } from '#math/Matrix4';
+import type { Box3 } from '#math/Box3';
+import type { Matrix4 } from '#math/Matrix4';
+import { floatMaximum, floatMinimumNormal, growTransformed, sameElements, storageError, writeBounds } from '#rendering/skinningMath';
 import { dispatchResourceSignal } from '#resourceSignals';
 
 import type { MorphTargets3D } from './MorphTargets3D';
@@ -27,8 +28,6 @@ export interface MeshDeformationOptions3D {
 }
 
 const floatUnitRoundoff = 2 ** -24;
-const floatMinimumNormal = 2 ** -126;
-const floatMaximum = 3.4028234663852886e38;
 
 const roundoffFactor = (operations: number): number => {
   const error = operations * floatUnitRoundoff;
@@ -40,10 +39,6 @@ const roundoffFactor = (operations: number): number => {
   return error / (1 - error);
 };
 
-const transformRoundoff = roundoffFactor(64);
-const storageError = (value: number): number =>
-  Math.max(Math.abs(value - Math.fround(value)), Math.abs(value) < floatMinimumNormal ? Math.abs(value) : 0);
-
 /** Per-mesh palette and shared deformation bindings. Ordinary rendering never changes CPU vertex data. */
 export class MeshDeformation3D {
   public readonly skin: MeshSkinBinding3D | null;
@@ -52,12 +47,9 @@ export class MeshDeformation3D {
   public readonly palette: Float32Array;
   public readonly onChanged = new Signal();
   public readonly onDestroy = new Signal();
-  private readonly _pendingPalette: Float32Array;
   private readonly _lastMatrix = new Float64Array(16).fill(Number.NaN);
-  private readonly _inverseMesh = new Matrix4();
-  private readonly _jointMatrix = new Matrix4();
-  private readonly _product = new Matrix4();
-  private readonly _box = new Box3();
+  private readonly _box = new Float64Array(6);
+  private readonly _total = new Float64Array(6);
   private readonly _deltaBounds = new Float64Array(6);
   private readonly _deltaMagnitude = new Float64Array(3);
   private readonly _deltaStorageError = new Float64Array(3);
@@ -91,7 +83,6 @@ export class MeshDeformation3D {
     }
 
     this.palette = new Float32Array((this.skin?.pose.jointCount ?? 0) * 16);
-    this._pendingPalette = new Float32Array(this.palette.length);
     this._assertAlive();
 
     if (this.skin !== null) {
@@ -155,12 +146,7 @@ export class MeshDeformation3D {
     this.skin?.pose.update();
     const poseVersion = this.skin?.pose.version ?? 0;
     const weightVersion = this.morph?.weights.version ?? 0;
-    let matrixChanged = false;
-
-    for (let index = 0; index < 16; index++) {
-      matrixChanged ||= meshWorld.elements[index] !== this._lastMatrix[index];
-    }
-
+    const matrixChanged = !sameElements(meshWorld.elements, this._lastMatrix);
     const poseChanged = poseVersion !== this._poseVersion;
     const changed =
       matrixChanged || poseChanged || weightVersion !== this._weightVersion || this._geometry.version !== this._geometryVersion;
@@ -170,24 +156,7 @@ export class MeshDeformation3D {
     }
 
     if (this.skin !== null && (matrixChanged || poseChanged)) {
-      this._inverseMesh.copy(meshWorld).invert();
-
-      for (let joint = 0; joint < this.skin.pose.jointCount; joint++) {
-        this._jointMatrix.fromArray(this.skin.pose.worldMatrices, joint * 16);
-        this._product.multiplyMatrices(this._inverseMesh, this._jointMatrix);
-
-        for (let component = 0; component < 16; component++) {
-          const value = Math.fround(requireValue(this._product.elements[component]));
-
-          if (!Number.isFinite(value)) {
-            throw new RangeError('Skin palettes must fit finite GPU floats.');
-          }
-
-          this._pendingPalette[joint * 16 + component] = value;
-        }
-      }
-
-      this.palette.set(this._pendingPalette);
+      this.palette.set(this.skin.pose._paletteFor(meshWorld));
     }
 
     this._poseVersion = poseVersion;
@@ -205,37 +174,29 @@ export class MeshDeformation3D {
     this.validateGeometry(this._geometry);
     this._updateDeltaBounds();
     const skin = this.skin;
+    const total = this._total.fill(Infinity, 0, 3).fill(-Infinity, 3);
     let margin = 1e-6;
 
     if (skin === null) {
-      out.copy(this._geometry.localBounds);
-      this._expandMorphBounds(out);
-      margin = Math.max(margin, this._transformBounds(out, meshWorld));
+      const { min, max } = this._geometry.localBounds;
+      min.toArray(this._box);
+      max.toArray(this._box, 3);
+
+      if (this._loadBounds(this._box, 0)) {
+        margin = Math.max(margin, growTransformed(total, this._box, meshWorld.elements, 0));
+      }
     } else {
       skin.pose.update();
       const bounds = skin.weights.getJointBounds(this._geometry);
-      out.makeEmpty();
 
       for (let joint = 0; joint < skin.pose.jointCount; joint++) {
-        const offset = joint * 6;
-        this._box.min.set(requireValue(bounds[offset]), requireValue(bounds[offset + 1]), requireValue(bounds[offset + 2]));
-        this._box.max.set(requireValue(bounds[offset + 3]), requireValue(bounds[offset + 4]), requireValue(bounds[offset + 5]));
-
-        if (this._box.empty) {
-          continue;
+        if (this._loadBounds(bounds, joint * 6)) {
+          margin = Math.max(margin, growTransformed(total, this._box, skin.pose.worldMatrices, joint * 16));
         }
-
-        this._expandMorphBounds(this._box);
-        this._jointMatrix.fromArray(skin.pose.worldMatrices, joint * 16);
-        margin = Math.max(margin, this._transformBounds(this._box, this._jointMatrix));
-        out.union(this._box);
       }
     }
 
-    if (!out.empty) {
-      out.min.set(out.min.x - margin, out.min.y - margin, out.min.z - margin);
-      out.max.set(out.max.x + margin, out.max.y + margin, out.max.z + margin);
-    }
+    writeBounds(out, total, margin);
 
     return out;
   }
@@ -300,23 +261,29 @@ export class MeshDeformation3D {
     }
   }
 
-  private _expandMorphBounds(box: Box3): void {
-    if (!box.empty) {
-      const delta = this._deltaBounds;
-      const errorX = this._morphError(Math.max(Math.abs(box.min.x), Math.abs(box.max.x)), 0);
-      const errorY = this._morphError(Math.max(Math.abs(box.min.y), Math.abs(box.max.y)), 1);
-      const errorZ = this._morphError(Math.max(Math.abs(box.min.z), Math.abs(box.max.z)), 2);
-      box.min.set(
-        box.min.x + requireValue(delta[0]) - errorX,
-        box.min.y + requireValue(delta[1]) - errorY,
-        box.min.z + requireValue(delta[2]) - errorZ,
-      );
-      box.max.set(
-        box.max.x + requireValue(delta[3]) + errorX,
-        box.max.y + requireValue(delta[4]) + errorY,
-        box.max.z + requireValue(delta[5]) + errorZ,
-      );
+  /** Load a local box with the current morph range. Returns false when it is empty. */
+  private _loadBounds(source: Float64Array, offset: number): boolean {
+    const box = this._box;
+
+    for (let axis = 0; axis < 3; axis++) {
+      let low = requireValue(source[offset + axis]);
+      let high = requireValue(source[offset + axis + 3]);
+
+      if (low > high) {
+        return false;
+      }
+
+      if (this.morph !== null) {
+        const error = this._morphError(Math.max(Math.abs(low), Math.abs(high)), axis);
+        low += requireValue(this._deltaBounds[axis]) - error;
+        high += requireValue(this._deltaBounds[axis + 3]) + error;
+      }
+
+      box[axis] = low;
+      box[axis + 3] = high;
     }
+
+    return true;
   }
 
   private _morphError(baseMagnitude: number, axis: number): number {
@@ -332,39 +299,6 @@ export class MeshDeformation3D {
       Math.min(floatMinimumNormal, baseMagnitude) +
       this._morphOperations * floatMinimumNormal
     );
-  }
-
-  private _transformBounds(box: Box3, matrix: Matrix4): number {
-    if (box.empty) {
-      return 0;
-    }
-
-    const x = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
-    const y = Math.max(Math.abs(box.min.y), Math.abs(box.max.y));
-    const z = Math.max(Math.abs(box.min.z), Math.abs(box.max.z));
-    const m = matrix.elements;
-    let margin = 0;
-
-    for (let axis = 0; axis < 3; axis++) {
-      const a = requireValue(m[axis]);
-      const b = requireValue(m[axis + 4]);
-      const c = requireValue(m[axis + 8]);
-      const d = requireValue(m[axis + 12]);
-      const magnitude = Math.abs(a) * x + Math.abs(b) * y + Math.abs(c) * z + Math.abs(d);
-      const quantization = storageError(a) * x + storageError(b) * y + storageError(c) * z + storageError(d);
-
-      if (!Number.isFinite(quantization) || magnitude > floatMaximum) {
-        throw new RangeError('Deformed positions can overflow finite GPU arithmetic.');
-      }
-
-      // Absolute intermediate terms retain the error budget even when large terms cancel.
-      // 64 operations cover palette storage, eight-influence matrix blending/normalization and the affine product.
-      margin = Math.max(margin, quantization + transformRoundoff * magnitude + 16 * floatMinimumNormal * (x + y + z + 1));
-    }
-
-    box.applyMatrix4(matrix);
-
-    return margin;
   }
 
   private _assertAlive(): void {
