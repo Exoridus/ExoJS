@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { ColorMatrixFilter } from '#rendering/filters/ColorMatrixFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
@@ -123,5 +124,52 @@ describe('WebGpuShaderFilterPass connection', () => {
     filter.apply(backend, other, output);
 
     expect(environment.bindGroupCount()).toBeGreaterThan(warm);
+  });
+
+  test('a filter alternating between two inputs keeps a bind group for each', async () => {
+    const { environment, backend } = await open();
+    const filter = new ColorMatrixFilter();
+    const { input, output } = targets(TextureFormat.Rgba8Srgb);
+
+    disposers.push(() => filter.destroy());
+
+    filter.apply(backend, input, output);
+    filter.apply(backend, output, input);
+
+    const warm = environment.bindGroupCount();
+
+    filter.apply(backend, input, output);
+    filter.apply(backend, output, input);
+
+    expect(environment.bindGroupCount()).toBe(warm);
+  });
+
+  test('a filter alternating a bound texture keeps recent bind groups, but not without limit', async () => {
+    const { environment, backend } = await open();
+    const { input, output } = targets(TextureFormat.Rgba8Srgb);
+    const filter = new ShaderFilter({ wgsl: 'fn main() {}', uniforms: { uSource: input } });
+    const sources = Array.from({ length: 40 }, () => new RenderTexture(8, 8, { format: TextureFormat.Rgba8Srgb }));
+
+    disposers.push(
+      () => filter.destroy(),
+      () => sources.forEach(source => source.destroy()),
+    );
+
+    const run = (count: number): number => {
+      const before = environment.bindGroupCount();
+
+      for (const source of sources.slice(0, count)) {
+        filter.setUniform('uSource', source);
+        filter.apply(backend, input, output);
+      }
+
+      return environment.bindGroupCount() - before;
+    };
+
+    run(2);
+    expect(run(2)).toBe(0);
+
+    run(40);
+    expect(run(1)).toBe(1);
   });
 });
