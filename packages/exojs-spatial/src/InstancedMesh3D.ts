@@ -575,10 +575,6 @@ export class InstancedMesh3D extends Node3D {
       throw new RangeError('Instance world bounds require a finite, nonempty envelope.');
     }
 
-    if (this._localRecords) {
-      this.syncWorldData();
-    }
-
     this._worldBounds ??= new Map();
     let stored = this._worldBounds.get(slot);
 
@@ -743,7 +739,8 @@ export class InstancedMesh3D extends Node3D {
     const determinantRatio = packPopulation(this._populationData, world, this.geometry.boundingRadius);
     this._populationUniform = determinantRatio > 1 - 1e-6;
 
-    if (determinantRatio <= 0 || !this._supportsLocalRecords()) {
+    // Negated so that the NaN of a fully collapsed parent is rejected as well.
+    if (!(determinantRatio > 0) || !this._supportsLocalRecords()) {
       return false;
     }
 

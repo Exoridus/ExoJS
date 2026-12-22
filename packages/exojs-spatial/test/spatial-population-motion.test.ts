@@ -174,6 +174,39 @@ describe('population motion', () => {
     expect(data[3]).toBe(-20);
   });
 
+  it('repeats a failed return to world space instead of mixing spaces', () => {
+    const { root, mesh } = build();
+    root.setScale(100);
+    mesh._syncRecords();
+    // Representable locally, but not once scaled by the parent.
+    mesh.setPositionFast(700, 1e37, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    mesh.material.transparency = 'sorted';
+    expect(() => mesh._syncRecords()).toThrow(RangeError);
+    expect(() => mesh._syncRecords()).toThrow(RangeError);
+    mesh.setPositionFast(700, 1, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+    expect(mesh._records[3]).toBe(-2500);
+    expect(mesh._records[700 * 24 + 3]).toBe(100);
+    expect(mesh._records[1499 * 24 + 3]).toBe(2400);
+  });
+
+  it('uses local space again after explicit bounds are removed', () => {
+    const { root, mesh } = build();
+    root.setPosition(1, 0, 0);
+    mesh._syncRecords();
+    mesh.setInstanceWorldBounds(0, new Box3({ x: -90, y: -1, z: -1 }, { x: -88, y: 1, z: 1 }));
+    expect(mesh.getInstanceWorldSphere(0, new Sphere3()).center.x).toBe(-89);
+    expect(mesh._population).toBeNull();
+    mesh.setInstanceWorldBounds(0, null);
+    root.setPosition(2, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    expect(mesh.getInstanceWorldSphere(0, new Sphere3()).center.x).toBe(-23);
+  });
+
   it('returns to world records for good once they are read', () => {
     const { root, mesh } = build();
     root.setPosition(2, 0, 0);
@@ -188,6 +221,7 @@ describe('population motion', () => {
 
   it.each([
     ['a reflection', (root: Node3D) => root.setScale(-1, 1, 1)],
+    ['a collapsed parent', (root: Node3D) => root.setPosition(0, 0, 0).setScale(0)],
     ['a collapsed axis', (root: Node3D) => root.setScale(1, 0, 1)],
     ['a distant parent', (root: Node3D) => root.setPosition(-1e7, 0, 0)],
   ])('keeps world records for %s', (_, change) => {
