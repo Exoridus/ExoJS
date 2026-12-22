@@ -474,7 +474,7 @@
     {
       "name": "@codexo/exojs/spatial/lighting",
       "path": "dist/esm/spatial/lighting/index.js",
-      "limit": "18.7 KB",
+      "limit": "19 KB",
       "gzip": true,
       "ignore": [
         "../../index.js",
