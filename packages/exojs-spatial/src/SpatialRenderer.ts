@@ -743,7 +743,7 @@ export class SpatialRenderer {
       return;
     }
 
-    const data = source.instanceData;
+    const data = source._records;
 
     for (let slot = 0; slot < source.count; slot++) {
       if (source.isActive(slot) && data[slot * 24 + 20]! >= available) {

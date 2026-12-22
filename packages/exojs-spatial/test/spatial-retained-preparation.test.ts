@@ -378,7 +378,7 @@ describe('automatic retained spatial preparation', () => {
     right.addChild(b);
     const prepared = SpatialPreparation.acquire(root);
     prepared.prepare();
-    const untouched = vi.spyOn(b, 'syncWorldData');
+    const untouched = vi.spyOn(b, '_syncRecords');
     left.position.x = 2;
     prepared.prepare();
     expect(untouched).not.toHaveBeenCalled();

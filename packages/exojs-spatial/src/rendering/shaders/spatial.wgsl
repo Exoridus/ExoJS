@@ -15,7 +15,7 @@ struct SpatialSceneUniforms {
 };
 
 struct DrawControl {
-  useOrderIndex: u32,
+  localRecords: u32, // 1 = compose records with population
   shadowPass: u32,
   renderMode: u32,  // 0 = opaque/cutout, 1 = sorted transparent, 2 = WBOIT MRT, 3 = shadow depth
   textureArray: u32,
@@ -23,6 +23,7 @@ struct DrawControl {
   straightMask: u32,
   opaqueMask: u32,
   flipYMask: u32,
+  population: array<vec4<f32>, 3>, // xyz = linear column, w = translation component
 };
 
 struct SpatialInstance {
@@ -144,7 +145,14 @@ fn spatialVertexMain(in: VertexInput) -> VertexOutput {
   var vertexNormal = in.normal;
   // #exo-spatial-vertex-deformation
   let slot = orderIndices[in.instanceIndex];
-  let inst = instances[slot];
+  var inst = instances[slot];
+  if (ctrl.localRecords != 0u) {
+    let population = mat3x3<f32>(ctrl.population[0].xyz, ctrl.population[1].xyz, ctrl.population[2].xyz);
+    let origin = population * vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w) + vec3<f32>(ctrl.population[0].w, ctrl.population[1].w, ctrl.population[2].w);
+    inst.r0 = vec4<f32>(population * inst.r0.xyz, origin.x);
+    inst.r1 = vec4<f32>(population * inst.r1.xyz, origin.y);
+    inst.r2 = vec4<f32>(population * inst.r2.xyz, origin.z);
+  }
   let flags = i32(inst.materialMeta.y + 0.5);
   let instOrigin = vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w);
   let orientation = select(1.0, -1.0, dot(spatialColumn(inst.r0.xyz), cross(spatialColumn(inst.r1.xyz), spatialColumn(inst.r2.xyz))) < 0.0);

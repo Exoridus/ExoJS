@@ -33,6 +33,7 @@ import {
   createWebGpuSpatialSharedLayouts,
   createWebGpuSpatialTableBindGroup,
   createWebGpuSpatialTableLayout,
+  drawControlBytes,
   type GpuArray,
   type GpuGeometry,
   type GpuLayer,
@@ -41,6 +42,7 @@ import {
   spatialMaterialGroupIndices,
   spatialSourceOver,
   type WebGpuSpatialSharedLayouts,
+  writeDrawControls,
 } from './webGpuSpatialBuffers';
 
 const transparentBlack = new Color(0, 0);
@@ -345,7 +347,8 @@ export class WebGpuSpatialRenderer {
     assertWebGpuSpatialLimits(device.limits);
 
     try {
-      this._controlStride = Math.max(32, device.limits.minUniformBufferOffsetAlignment);
+      this._controlStride =
+        Math.ceil(drawControlBytes / device.limits.minUniformBufferOffsetAlignment) * device.limits.minUniformBufferOffsetAlignment;
       this._scene = this._createBuffer(device, sceneUniformBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-scene');
       this._clearColor = this._createBuffer(device, 16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-clear');
       this._shared = createWebGpuSpatialSharedLayouts(device, this._clearColor);
@@ -453,7 +456,7 @@ export class WebGpuSpatialRenderer {
   private _syncLayer(prepared: PreparedLayer): GpuLayer {
     const source = prepared.source;
     const device = this._device!;
-    const data = source.instanceData;
+    const data = source._records;
     const version = source.recordVersion;
     const capacity = Math.max(instancesPerRow, Math.ceil(source.capacity / instancesPerRow) * instancesPerRow);
     const bytes = capacity * instanceBytes;
@@ -527,6 +530,7 @@ export class WebGpuSpatialRenderer {
       mainGroup: null,
       shadowGroup: null,
       controlWords,
+      populationVersion: -1,
       materialGroups: [null, null, null],
       tableViews: new Array<GPUTextureView | null>(12).fill(null),
       tableSamplers: new Array<GPUSampler | null>(12).fill(null),
@@ -609,28 +613,19 @@ export class WebGpuSpatialRenderer {
     samplingMasks(this._backend, prepared.textures, this._masks);
     const useArray = prepared.textures.textureArray != null ? 1 : 0;
     const words = resource.controlWords;
+    const population = prepared.source._population;
+    const populationVersion = population === null ? 0 : prepared.source._populationRevision;
 
     if (
+      resource.populationVersion !== populationVersion ||
       words[3] !== useArray ||
       words[4] !== this._masks[0] ||
       words[5] !== this._masks[1] ||
       words[6] !== this._masks[2] ||
       words[7] !== this._masks[3]
     ) {
-      words.fill(0);
-
-      for (let mode = 0; mode < 4; mode++) {
-        const offset = (mode * this._controlStride) / 4;
-        words[offset] = 1;
-        words[offset + 1] = mode === 3 ? 1 : 0;
-        words[offset + 2] = mode;
-        words[offset + 3] = useArray;
-        words[offset + 4] = this._masks[0]!;
-        words[offset + 5] = this._masks[1]!;
-        words[offset + 6] = this._masks[2]!;
-        words[offset + 7] = this._masks[3]!;
-      }
-
+      resource.populationVersion = populationVersion;
+      writeDrawControls(words, this._controlStride / 4, useArray, this._masks, population);
       this._uploadBuffer(resource.control, words, 'uniformUploadedBytes');
     }
   }
@@ -640,7 +635,7 @@ export class WebGpuSpatialRenderer {
       layout: this._shared!.sceneLayout,
       entries: [
         { binding: 0, resource: { buffer: this._scene! } },
-        { binding: 1, resource: { buffer: resource.control, size: 32 } },
+        { binding: 1, resource: { buffer: resource.control, size: drawControlBytes } },
         { binding: 2, resource: { buffer: resource.instance } },
         { binding: 3, resource: { buffer: order, offset, size } },
       ],

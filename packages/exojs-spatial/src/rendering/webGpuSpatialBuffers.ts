@@ -39,6 +39,7 @@ export interface GpuLayer {
   mainGroup: GPUBindGroup | null;
   shadowGroup: GPUBindGroup | null;
   controlWords: Uint32Array;
+  populationVersion: number;
   materialGroups: Array<GpuMaterialGroup | null>;
   tableViews: Array<GPUTextureView | null>;
   tableSamplers: Array<GPUSampler | null>;
@@ -62,6 +63,33 @@ export interface GpuShader {
 }
 
 const maximumFloat = 3.402823466e38;
+/** DrawControl: eight words followed by the population matrix. */
+export const drawControlBytes = 80;
+
+/** Fill one DrawControl per draw mode, each `stride` words apart. */
+export const writeDrawControls = (
+  words: Uint32Array,
+  stride: number,
+  useArray: number,
+  masks: Uint32Array,
+  population: Float32Array | null,
+): void => {
+  const floats = new Float32Array(words.buffer, words.byteOffset, words.length);
+  words.fill(0);
+
+  for (let mode = 0; mode < 4; mode++) {
+    const offset = mode * stride;
+    words[offset + 1] = mode === 3 ? 1 : 0;
+    words[offset + 2] = mode;
+    words[offset + 3] = useArray;
+    words.set(masks, offset + 4);
+
+    if (population !== null) {
+      words[offset] = 1;
+      floats.set(population, offset + 8);
+    }
+  }
+};
 
 export const spatialSourceOver: GPUBlendState = {
   color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -107,7 +135,7 @@ export const createWebGpuSpatialSharedLayouts = (device: GPUDevice, clearColor: 
   const sceneLayout = device.createBindGroupLayout({
     entries: [
       { binding: 0, visibility: stages, buffer: { type: 'uniform', minBindingSize: sceneUniformBytes } },
-      { binding: 1, visibility: stages, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: 32 } },
+      { binding: 1, visibility: stages, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: drawControlBytes } },
       { binding: 2, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
       { binding: 3, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } },
     ],

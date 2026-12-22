@@ -230,7 +230,10 @@ export class Node3D implements ComponentRoot {
 
   /** Notify consumers that subclass geometry, material or other prepared content changed. */
   public markChanged(): void {
-    this._changed(ChangeKind.Content);
+    // Repeated edits between two reads carry the already propagated version.
+    if (contentWasRead || this._contentVersion !== nextContentVersion) {
+      this._changed(ChangeKind.Content);
+    }
   }
 
   /** Node-owned TRS changes do not invalidate subclass appearance. @internal */

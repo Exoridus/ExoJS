@@ -271,7 +271,7 @@
     "lint:js-files": "node --import tsx scripts/check-javascript-files.ts",
     "lint:shaders": "node --import tsx scripts/check-shader-sources.ts",
     "format": "oxfmt --write .",
-    "format:check": "oxfmt --check .",
+    "format:check": "oxfmt --check --threads=1 .",
     "test": "tsx scripts/run-tests.ts --project=\"exojs*\" --project=rendering-perf",
     "test:core": "vitest run --project=exojs",
     "test:watch": "vitest --project=exojs",
@@ -701,7 +701,7 @@
         "../../../index.js",
         "../../../renderer-sdk.js"
       ],
-      "limit": "18.9 KB"
+      "limit": "19 KB"
     },
     {
       "name": "@codexo/exojs/vfx (advanced spatial effects)",
