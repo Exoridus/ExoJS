@@ -47,6 +47,9 @@ const orientationBufferBytes = 16;
  */
 const orientationValue = new Float32Array([1, 0, 0, 0]);
 
+/** Resource combinations of group 1 kept per filter. */
+const maximumUserBindings = 32;
+
 /** Whether the first `count` floats of two arrays are identical. */
 const floatsEqual = (left: Float32Array, right: Float32Array, count: number): boolean => {
   for (let index = 0; index < count; index++) {
@@ -131,17 +134,18 @@ export class WebGpuShaderFilterPass {
   private _passOutput: RenderTexture | null = null;
   /**
    * Group 0's inputs are the connection's fixed buffers plus the input texture's
-   * view, so it is a pure function of that view: a chain re-reading one texture -
-   * or one node filtered every frame - would otherwise build the same bind group
-   * again for every pass.
+   * view, so it is a pure function of that view. One filter usually reads several
+   * textures per frame - a multi-pass filter alternates between two, a shared one
+   * serves several nodes - so every live view keeps its group.
    */
-  private _autoBinding: { readonly view: GPUTextureView; readonly group: GPUBindGroup } | null = null;
+  private _autoBindings = new WeakMap<GPUTextureView, GPUBindGroup>();
   /**
    * Group 1's inputs are the uniform buffers and the bound texture/sampler views.
-   * `keys` records exactly those, in binding order, so a pass either reuses the
-   * group or rebuilds it - never rebuilds an identical one.
+   * `keys` records exactly those, in binding order. An iterative solver alternates
+   * its textures between passes, so the most recent combinations are kept, newest
+   * last. The list is bounded because an entry keeps replaced views reachable.
    */
-  private _userBinding: { readonly keys: readonly unknown[]; readonly group: GPUBindGroup } | null = null;
+  private readonly _userBindings: Array<{ readonly keys: readonly unknown[]; readonly group: GPUBindGroup }> = [];
   /**
    * Whether the two per-pass uniform buffers already hold what this pass would
    * write, and the packed bytes the user buffer was last given.
@@ -198,19 +202,18 @@ export class WebGpuShaderFilterPass {
     this._resolutionWritten = false;
     this._userUniformWritten = false;
     this._blockRevisions.length = 0;
-    this._autoBinding = null;
-    this._userBinding = null;
+    this._autoBindings = new WeakMap();
+    this._userBindings.length = 0;
   }
 
   /**
-   * Group 0 for `view`, rebuilt only when the input texture's view changed (a
-   * recreated GPU texture, or a different link in a filter chain).
+   * Group 0 for `view`, built once per view: a recreated GPU texture has a new one.
    */
   private _autoBindGroupFor(device: GPUDevice, conn: WebGpuConnection, view: GPUTextureView): GPUBindGroup {
-    const cached = this._autoBinding;
+    const cached = this._autoBindings.get(view);
 
-    if (cached !== null && cached.view === view) {
-      return cached.group;
+    if (cached !== undefined) {
+      return cached;
     }
 
     const group = device.createBindGroup({
@@ -223,26 +226,34 @@ export class WebGpuShaderFilterPass {
       ],
     });
 
-    this._autoBinding = { view, group };
+    this._autoBindings.set(view, group);
 
     return group;
   }
 
   /**
-   * Group 1 for `entries`, rebuilt only when one of the resource identities in
-   * `keys` changed. A uniform buffer keeps its identity while it is only written
+   * Group 1 for `entries`, rebuilt only for a combination of resource identities in
+   * `keys` that no recent pass used. A uniform buffer keeps its identity while it is only written
    * to, so a warm pass reuses its group.
    */
   private _userBindGroupFor(conn: WebGpuConnection, entries: GPUBindGroupEntry[], keys: readonly unknown[]): GPUBindGroup {
-    const cached = this._userBinding;
+    const cached = this._userBindings;
 
-    if (cached !== null && sameResources(cached.keys, keys)) {
-      return cached.group;
+    for (let index = cached.length - 1; index >= 0; index--) {
+      const binding = cached[index]!;
+
+      if (sameResources(binding.keys, keys)) {
+        return binding.group;
+      }
     }
 
     const group = conn.device.createBindGroup({ layout: conn.userBindGroupLayout, entries });
 
-    this._userBinding = { keys, group };
+    if (cached.length === maximumUserBindings) {
+      cached.shift();
+    }
+
+    cached.push({ keys, group });
 
     return group;
   }
