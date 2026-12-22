@@ -282,6 +282,8 @@ export class SpatialPreparation {
       this._structureVersion = structure;
     } catch (error) {
       this._version = -1;
+      // Children after the failing node may lack records, so the retry must follow the live hierarchy.
+      this._structureVersion = -1;
 
       throw error;
     }
