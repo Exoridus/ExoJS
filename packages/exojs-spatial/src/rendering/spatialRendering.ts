@@ -4,6 +4,7 @@ import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import type { Camera3D } from '#Camera3D';
 import type { InstancedMesh3D } from '#InstancedMesh3D';
 import type { Frustum } from '#math/Frustum';
+import { packPlanes } from '#rendering/InstanceBoundsTree';
 import type { SpatialEnvironment } from '#SpatialEnvironment';
 import type { SpatialIlluminationCapture } from '#SpatialIllumination';
 import type { SpatialRenderNode3D } from '#SpatialRenderNode3D';
@@ -113,7 +114,7 @@ class VisibilitySelection {
       this._sorted === sorted;
 
     if (cull) {
-      unchanged = this._syncPlanes(frustum) && unchanged;
+      unchanged = !packPlanes(this._planes, frustum) && unchanged;
     }
 
     if (unchanged) {
@@ -149,26 +150,6 @@ class VisibilitySelection {
     this._sorted = sorted;
 
     return true;
-  }
-
-  private _syncPlanes(frustum: Frustum): boolean {
-    let unchanged = true;
-
-    for (let index = 0; index < 6; index++) {
-      const plane = frustum.planes[index]!;
-      const offset = index * 4;
-      unchanged &&=
-        this._planes[offset] === plane.normal.x &&
-        this._planes[offset + 1] === plane.normal.y &&
-        this._planes[offset + 2] === plane.normal.z &&
-        this._planes[offset + 3] === plane.constant;
-      this._planes[offset] = plane.normal.x;
-      this._planes[offset + 1] = plane.normal.y;
-      this._planes[offset + 2] = plane.normal.z;
-      this._planes[offset + 3] = plane.constant;
-    }
-
-    return unchanged;
   }
 }
 

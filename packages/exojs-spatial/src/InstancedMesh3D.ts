@@ -6,7 +6,7 @@ import { Matrix4 } from '#math/Matrix4';
 import type { QuaternionLike } from '#math/Quaternion';
 import { Sphere3 } from '#math/Sphere3';
 import type { Vector3Like } from '#math/Vector3';
-import { InstanceBoundsTree } from '#rendering/InstanceBoundsTree';
+import { insidePlanes, InstanceBoundsTree, packPlanes } from '#rendering/InstanceBoundsTree';
 import {
   boundingRadius,
   composeRecord,
@@ -14,7 +14,6 @@ import {
   linearDeterminant,
   localizePlanes,
   packLocal,
-  packPlanes,
   packPopulation,
   unpackRecord,
 } from '#rendering/populationTransform';
@@ -862,18 +861,17 @@ export class InstancedMesh3D extends Node3D {
 
     let changed = visible !== this._previousCount;
 
-    for (let index = 0; !changed && index < visible; index++) {
-      changed = this._order[index] !== this._previous[index];
-    }
+    for (let index = 0; index < visible; index++) {
+      const slot = this._order[index]!;
 
-    if (changed) {
-      for (let index = 0; index < visible; index++) {
-        this._previous[index] = this._order[index]!;
+      if (this._previous[index] !== slot) {
+        this._previous[index] = slot;
+        changed = true;
       }
-
-      this._previousCount = visible;
-      this._orderDirty = true;
     }
+
+    this._previousCount = visible;
+    this._orderDirty ||= changed;
 
     return visible;
   }
@@ -899,7 +897,9 @@ export class InstancedMesh3D extends Node3D {
 
     if (hierarchical) {
       tree.refit(this._centers, this._active, this._count);
-      visible = tree.query(this._planes, this._centers, this._active, this._data, this._count, shadow, this._order);
+      // Reading the flag of every caster would miss the cache once per record.
+      const mixed = shadow && this._shadowCasterCount < this._activeCount;
+      visible = tree.query(this._planes, this._centers, this._active, this._data, this._count, mixed, this._order);
       this.lastVisibilityStrategy = 'hierarchical';
       this.lastTestedInstances = tree.testedInstances;
     } else {
@@ -914,7 +914,7 @@ export class InstancedMesh3D extends Node3D {
 
         this.lastTestedInstances++;
 
-        if (cull && !this._insideFrustum(slot)) {
+        if (cull && !insidePlanes(this._planes, this._centers, slot * 4)) {
           continue;
         }
 
@@ -935,28 +935,6 @@ export class InstancedMesh3D extends Node3D {
 
     if (this._localRecords) {
       localizePlanes(this._planes, this.getWorldMatrix().elements);
-    }
-
-    return true;
-  }
-
-  /** Packed-plane sphere test, equivalent to Frustum.intersectsSphere without per-instance object traffic. */
-  private _insideFrustum(slot: number): boolean {
-    const planes = this._planes;
-    const offset = slot * 4;
-    const x = this._centers[offset]!;
-    const y = this._centers[offset + 1]!;
-    const z = this._centers[offset + 2]!;
-    const radius = this._centers[offset + 3]!;
-
-    if (radius < 0) {
-      return false;
-    }
-
-    for (let plane = 0; plane < 24; plane += 4) {
-      if (planes[plane]! * x + planes[plane + 1]! * y + planes[plane + 2]! * z + planes[plane + 3]! < -radius) {
-        return false;
-      }
     }
 
     return true;
