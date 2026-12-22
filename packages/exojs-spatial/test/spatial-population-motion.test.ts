@@ -111,6 +111,7 @@ describe('population motion', () => {
   it.each([
     ['uniform', 1.3, 1.3, true],
     ['stretched', 1, 4, false],
+    ['nearly uniform', 1, 1.0005, false],
   ])('selects exactly the world-space visibility under rotation and %s scale', (_, x, y, local) => {
     const moved = build();
     const reference = build();

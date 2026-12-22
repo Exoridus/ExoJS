@@ -721,7 +721,7 @@ export class InstancedMesh3D extends Node3D {
     }
 
     const determinantRatio = packPopulation(this._populationData, world, this.geometry.boundingRadius);
-    this._populationUniform = determinantRatio > 1 - 1e-6;
+    this._populationUniform = determinantRatio > 1 - 1e-12;
 
     // Negated so that the NaN of a fully collapsed parent is rejected as well.
     if (!(determinantRatio > 0) || !this._supportsLocalRecords()) {
