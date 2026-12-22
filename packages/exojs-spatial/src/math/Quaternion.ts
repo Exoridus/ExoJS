@@ -79,17 +79,21 @@ export class Quaternion implements QuaternionLike {
   }
 
   public normalize(): this {
-    const maximum = Math.max(Math.abs(this._x), Math.abs(this._y), Math.abs(this._z), Math.abs(this._w));
+    const { _x: x, _y: y, _z: z, _w: w } = this;
+    const squared = x * x + y * y + z * z + w * w;
 
-    if (!(maximum > 0) || !Number.isFinite(maximum)) {
-      throw new RangeError('A rotation quaternion must be finite and nonzero.');
+    // Outside this range, or for NaN, the squares may have overflowed or lost components that matter.
+    if (!(squared > 1e-200 && squared < 1e200)) {
+      const maximum = Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(w));
+
+      if (!(maximum > 0) || !Number.isFinite(maximum)) {
+        throw new RangeError('A rotation quaternion must be finite and nonzero.');
+      }
+
+      return this.set(x / maximum, y / maximum, z / maximum, w / maximum).normalize();
     }
 
-    const x = this._x / maximum;
-    const y = this._y / maximum;
-    const z = this._z / maximum;
-    const w = this._w / maximum;
-    const length = Math.hypot(x, y, z, w);
+    const length = Math.sqrt(squared);
 
     return this.set(x / length, y / length, z / length, w / length);
   }
@@ -104,7 +108,7 @@ export class Quaternion implements QuaternionLike {
     const x = axis.x / maximum;
     const y = axis.y / maximum;
     const z = axis.z / maximum;
-    const factor = Math.sin(angle * 0.5) / Math.hypot(x, y, z);
+    const factor = Math.sin(angle * 0.5) / Math.sqrt(x * x + y * y + z * z);
 
     return this.set(x * factor, y * factor, z * factor, Math.cos(angle * 0.5));
   }
@@ -155,23 +159,8 @@ export class Quaternion implements QuaternionLike {
       throw new RangeError('Quaternion interpolation requires a finite fraction.');
     }
 
-    const am = Math.max(Math.abs(this._x), Math.abs(this._y), Math.abs(this._z), Math.abs(this._w));
-    const bm = Math.max(Math.abs(value.x), Math.abs(value.y), Math.abs(value.z), Math.abs(value.w));
-
-    if (!(am > 0) || !(bm > 0) || !Number.isFinite(am) || !Number.isFinite(bm)) {
-      throw new RangeError('Quaternion interpolation requires finite nonzero rotations.');
-    }
-
-    const al = Math.hypot(this._x / am, this._y / am, this._z / am, this._w / am);
-    const bl = Math.hypot(value.x / bm, value.y / bm, value.z / bm, value.w / bm);
-    const ax = this._x / am / al;
-    const ay = this._y / am / al;
-    const az = this._z / am / al;
-    const aw = this._w / am / al;
-    let bx = value.x / bm / bl;
-    let by = value.y / bm / bl;
-    let bz = value.z / bm / bl;
-    let bw = value.w / bm / bl;
+    const { _x: ax, _y: ay, _z: az, _w: aw } = startScratch.copy(this).normalize();
+    let { _x: bx, _y: by, _z: bz, _w: bw } = endScratch.copy(value).normalize();
     let dot = ax * bx + ay * by + az * bz + aw * bw;
 
     if (dot < 0) {
@@ -236,3 +225,6 @@ export class Quaternion implements QuaternionLike {
     // Value quaternions have no owner.
   }
 }
+
+const startScratch = new Quaternion();
+const endScratch = new Quaternion();
