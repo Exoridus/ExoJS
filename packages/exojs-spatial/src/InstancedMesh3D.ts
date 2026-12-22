@@ -740,7 +740,8 @@ export class InstancedMesh3D extends Node3D {
       !this._hasWorldBounds &&
       this.transparencyMode !== 'sorted' &&
       this.material.shader?._composesPopulation !== false &&
-      (this._populationUniform || this._billboardCount === 0)
+      // Stretched parents change bounding radii per instance and turn facing quads, so only world records match exactly.
+      (this._populationUniform || !(this.frustumCulling || this._billboardCount > 0))
     );
   }
 

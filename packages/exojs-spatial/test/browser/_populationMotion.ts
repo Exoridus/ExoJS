@@ -1,4 +1,4 @@
-import { Color, RenderTexture } from '@codexo/exojs';
+import { Color, RenderTexture, TextureFormat } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { expect, test } from 'vitest';
 
@@ -6,11 +6,14 @@ import { Camera3D } from '#Camera3D';
 import type { Geometry3D } from '#Geometry3D';
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
+import { ScreenSpaceLighting } from '#lighting/ScreenSpaceLighting';
 import { Material3D } from '#Material3D';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import { PointLight3D } from '#PointLight3D';
+import { createSpatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
+import { SpatialShader } from '#SpatialShader';
 import { InstanceFlag, type SpatialRenderView } from '#spatialTypes';
 
 type Backend = WebGl2Backend | WebGpuBackend;
@@ -116,7 +119,8 @@ export const populationMotion = (name: string, create: (size: number) => Promise
             await compare(source => {
               source.setPosition(frame * 0.7, frame * -0.3, frame);
               source.setRotationEuler(0.4 * frame, 0.1 * frame);
-              source.setScale(1, billboards ? 1 : 1 + frame * 0.2, billboards ? 1 : 0.8);
+              // Stretched parents keep local records only without CPU culling and billboards.
+              source.setScale(1, frustumCulling ? 1 : 1 + frame * 0.2, frustumCulling ? 1 : 0.8);
             }),
           ).toBe(0);
         }
@@ -145,6 +149,89 @@ export const populationMotion = (name: string, create: (size: number) => Promise
       }
     },
   );
+
+  test(`${name}: authored native shaders, surface capture and further views compose local records`, async () => {
+    const backend = await create(size);
+    const geometry = createBox3D(0.5, 0.7, 0.4);
+    const shader = new SpatialShader({ ...createSpatialShaderSources(), castShadow: true });
+    const material = new Material3D({ color: 0xffffff, shader });
+    const environment = new SpatialEnvironment();
+    environment.shadowEnabled = false;
+    const cameras = [
+      new Camera3D({ position: { x: 0, y: 4, z: 14 }, near: 0.1, far: 60 }),
+      new Camera3D({ position: { x: 12, y: 6, z: 4 }, target: { x: 0, y: 0, z: -8 }, near: 0.1, far: 60 }),
+    ];
+
+    const render = async (world: boolean): Promise<{ surfaces: Float32Array[]; colors: Uint8ClampedArray[] }> => {
+      const source = createPopulation(geometry, material, true, false, 'cpu');
+      const renderer = new SpatialRenderer(backend, options);
+      const surfaces: Float32Array[] = [];
+      const colors: Uint8ClampedArray[] = [];
+
+      try {
+        source._syncRecords();
+        source.setPosition(1.5, -0.4, 2).setRotationEuler(0.5, 0.2).setScale(1.2);
+
+        if (world) {
+          source.syncWorldData();
+        }
+
+        for (const camera of cameras) {
+          const illumination = new ScreenSpaceLighting({ quality: 'low', intensity: 0 });
+          const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+          const display = new RenderTexture(size, size, { depth: true });
+          const view: SpatialRenderView = { camera, clear: Color.black, viewport: { x: 0, y: 0, width: 1, height: 1 } };
+
+          try {
+            renderer.renderView({ ...view, illumination }, target, [source], environment);
+            surfaces.push(await backend.readPixels(illumination.target.attachment(0), 0, 0, size, size, 'float32'));
+            renderer.renderView(view, display, [source], environment);
+            colors.push(await backend.readPixels(display, 0, 0, size, size));
+          } finally {
+            illumination.destroy();
+            target.destroy();
+            display.destroy();
+          }
+        }
+
+        expect(source._population !== null).toBe(!world);
+      } finally {
+        renderer.destroy();
+        source.destroy();
+      }
+
+      return { surfaces, colors };
+    };
+
+    const differing = (actual: ArrayLike<number>, expected: ArrayLike<number>, tolerance: number): number => {
+      let count = 0;
+
+      for (let index = 0; index < actual.length; index += 4) {
+        if ([0, 1, 2, 3].some(channel => Math.abs(actual[index + channel]! - expected[index + channel]!) > tolerance)) {
+          count++;
+        }
+      }
+
+      return count;
+    };
+
+    try {
+      const actual = await render(false);
+      const expected = await render(true);
+
+      for (let index = 0; index < cameras.length; index++) {
+        expect(expected.surfaces[index]!.some((value, channel) => channel % 4 === 3 && value > 0)).toBe(true);
+        expect(differing(actual.surfaces[index]!, expected.surfaces[index]!, 0.01)).toBeLessThanOrEqual(4);
+        expect(differing(actual.colors[index]!, expected.colors[index]!, 1)).toBeLessThanOrEqual(4);
+      }
+
+      expect(differing(expected.colors[0]!, expected.colors[1]!, 1)).toBeGreaterThan(100);
+    } finally {
+      for (const resource of [material, shader, geometry, ...cameras, backend]) {
+        resource.destroy();
+      }
+    }
+  }, 30_000);
 
   test(`${name}: local records survive the loss of their graphics device`, async () => {
     const first = await create(size);

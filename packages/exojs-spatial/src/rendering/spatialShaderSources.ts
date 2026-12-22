@@ -15,6 +15,8 @@ export const spatialShaderSources = Object.freeze({
  * Sources using the custom-material entry-point contract. All passes share the declared
  * scene/instance bindings. A custom shader that changes positions must make the same
  * change in its shadow entry; CPU bounds must conservatively contain that displacement.
+ * Large instance populations may store records relative to their parent: keep the `localRecords` step that
+ * composes them, or omit those names entirely to always receive world-space records.
  */
 export const createSpatialShaderSources = (): { vertex: string; fragment: string; gpu: string } => ({
   vertex: spatialShaderSources.vertex,

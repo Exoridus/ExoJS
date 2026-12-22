@@ -39,7 +39,7 @@ const move = (root: Node3D): void => {
 
 describe('population motion', () => {
   it('keeps records and their version while a parent moves', () => {
-    const { root, mesh } = build();
+    const { root, mesh } = build(1500, false);
     root.setPosition(1, 0, 0);
     const records = mesh._records.slice();
     const { recordVersion, dataVersion } = mesh;
@@ -50,15 +50,13 @@ describe('population motion', () => {
     expect(mesh.dataVersion).toBeGreaterThan(dataVersion);
   });
 
-  it('reads the same matrices, spheres, visibility and picks as complete world records', () => {
-    const moved = build();
-    const reference = build();
+  it('reads the same matrices, spheres and picks as complete world records', () => {
+    const moved = build(1500, false);
+    const reference = build(1500, false);
     const actual = new Matrix4();
     const expected = new Matrix4();
     const sphere = new Sphere3();
     const expectedSphere = new Sphere3();
-    const camera = new Camera3D({ position: { x: 0, y: 0, z: 9 }, near: 0.1, far: 12 });
-    camera.sync('webgl2', 1);
 
     for (const { root } of [moved, reference]) {
       move(root);
@@ -84,23 +82,6 @@ describe('population motion', () => {
       expect(sphere.center.distanceTo(expectedSphere.center)).toBeLessThan(1e-4);
     }
 
-    const visible = moved.mesh.prepareVisibility(camera);
-    const selected = new Set(moved.mesh.orderIndices.subarray(0, visible));
-    expect(visible).toBeLessThan(moved.mesh.count);
-
-    // Every instance whose center is inside the frustum must survive local-space culling.
-    for (let slot = 0; slot < moved.mesh.count; slot++) {
-      const { center } = reference.mesh.getInstanceWorldSphere(slot, expectedSphere);
-
-      if (
-        camera.frustum.planes.every(
-          plane => plane.normal.x * center.x + plane.normal.y * center.y + plane.normal.z * center.z + plane.constant >= 0,
-        )
-      ) {
-        expect(selected.has(slot)).toBe(true);
-      }
-    }
-
     const ray = new Ray3(new Vector3(0.3, 0.2, 20), new Vector3(0, 0, -1));
     const caster = new SpatialRaycaster();
     const hit = caster.cast(moved.root, ray);
@@ -112,8 +93,8 @@ describe('population motion', () => {
   });
 
   it('matches world bounds, depth and determinants without leaving local space', () => {
-    const moved = build();
-    const reference = build();
+    const moved = build(1500, false);
+    const reference = build(1500, false);
     const camera = new Camera3D({ position: { x: 0, y: 0, z: 9 } });
     move(moved.root);
     move(reference.root);
@@ -127,21 +108,24 @@ describe('population motion', () => {
     expect(moved.mesh._population).not.toBeNull();
   });
 
-  it('selects exactly the world-space visibility under rotation and uniform scale', () => {
+  it.each([
+    ['uniform', 1.3, 1.3, true],
+    ['stretched', 1, 4, false],
+  ])('selects exactly the world-space visibility under rotation and %s scale', (_, x, y, local) => {
     const moved = build();
     const reference = build();
     const camera = new Camera3D({ position: { x: 0, y: 0, z: 9 }, near: 0.1, far: 12 });
     camera.sync('webgl2', 1);
 
     const select = ({ root, mesh }: ReturnType<typeof build>, world: boolean): number[] => {
-      root.setPosition(3, -2, 1).setRotationEuler(0.6, 0.3).setScale(1.3);
+      root.setPosition(3, -2, 1).setRotationEuler(0.6, 0.3).setScale(x, y, x);
 
       if (world) {
         mesh.syncWorldData();
       }
 
       const visible = mesh.prepareVisibility(camera);
-      expect(mesh._population === null).toBe(world);
+      expect(mesh._population !== null).toBe(local && !world);
 
       return Array.from(mesh.orderIndices.subarray(0, visible)).sort((a, b) => a - b);
     };
@@ -150,7 +134,7 @@ describe('population motion', () => {
   });
 
   it('keeps camera-facing quads in world space unless the parent scales uniformly', () => {
-    const { root, mesh } = build();
+    const { root, mesh } = build(1500, false);
     mesh.setMaterialMeta(0, 0, InstanceFlag.BillboardSpherical);
     root.setPosition(1, 0, 0).setRotationEuler(0.4);
     mesh._syncRecords();
