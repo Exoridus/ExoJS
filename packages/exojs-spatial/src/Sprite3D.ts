@@ -132,7 +132,7 @@ export class Sprite3D extends Mesh3D {
   }
 
   /** @internal */
-  public override get _sprite(): this {
+  public override get _asSprite3D(): this {
     return this;
   }
 

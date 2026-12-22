@@ -877,7 +877,7 @@ export class SpatialPreparation {
 
   private _prepareMesh(mesh: Mesh3D, record: NodeEntry): void {
     const material = mesh.renderMaterial;
-    const source = mesh._sprite ?? material;
+    const source = mesh._asSprite3D ?? material;
     const texture = source.sampleTexture;
 
     if (texture.destroyed || source._textureDestroyed) {
@@ -931,7 +931,7 @@ export class SpatialPreparation {
     const layer = entry.group.layer;
     material.writeColor(this._color, 0);
     layer.setColor(entry.slot, this._color[0] ?? 1, this._color[1] ?? 1, this._color[2] ?? 1, this._color[3] ?? 1);
-    const sprite = mesh._sprite;
+    const sprite = mesh._asSprite3D;
     material.writeUvRect(this._uv, 0, (sprite ?? material).region);
     layer.setUvRect(entry.slot, this._uv[0] ?? 0, this._uv[1] ?? 0, this._uv[2] ?? 1, this._uv[3] ?? 1);
     let flags = material.flags;

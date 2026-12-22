@@ -68,7 +68,7 @@ export class SpatialRaycaster {
       } else {
         node.getRenderMatrix(this._matrix);
 
-        const sprite = node._sprite;
+        const sprite = node._asSprite3D;
 
         if (sprite !== null && sprite.billboard !== 'fixed') {
           this._billboard(

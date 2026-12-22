@@ -89,7 +89,7 @@ export class Mesh3D extends Node3D {
 
   /** @internal This mesh as a sprite. Shared code tests this instead of the class, which would pull sprites into every bundle. */
   // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- Keep virtual dispatch without allocating a field on every mesh.
-  public get _sprite(): Sprite3D | null {
+  public get _asSprite3D(): Sprite3D | null {
     return null;
   }
 
