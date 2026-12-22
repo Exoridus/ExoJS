@@ -11,6 +11,7 @@ import { Sphere3 } from '#math/Sphere3';
 import { Vector3 } from '#math/Vector3';
 import { Node3D } from '#Node3D';
 import { SpatialRaycaster } from '#SpatialRaycaster';
+import { InstanceFlag } from '#spatialTypes';
 
 const build = (count = 1500, frustumCulling = true) => {
   const root = new Node3D();
@@ -77,6 +78,7 @@ describe('population motion', () => {
       moved.mesh.getInstanceWorldSphere(slot, sphere);
       reference.mesh.getInstanceWorldSphere(slot, expectedSphere);
       expect(sphere.radius).toBeCloseTo(expectedSphere.radius, 5);
+      expect(sphere.center.distanceTo(expectedSphere.center)).toBeLessThan(1e-4);
     }
 
     const visible = moved.mesh.prepareVisibility(camera);
@@ -104,6 +106,72 @@ describe('population motion', () => {
     expect(hit?.distance).toBeCloseTo(expectedHit!.distance, 4);
     expect(moved.mesh._population).not.toBeNull();
     expect(reference.mesh._population).toBeNull();
+  });
+
+  it('matches world bounds, depth and determinants without leaving local space', () => {
+    const moved = build();
+    const reference = build();
+    const camera = new Camera3D({ position: { x: 0, y: 0, z: 9 } });
+    move(moved.root);
+    move(reference.root);
+    reference.mesh.syncWorldData();
+    const actual = moved.mesh.getWorldBounds(new Box3());
+    const expected = reference.mesh.getWorldBounds(new Box3());
+    expect(actual.min.distanceTo(expected.min)).toBeLessThan(1e-3);
+    expect(actual.max.distanceTo(expected.max)).toBeLessThan(1e-3);
+    expect(moved.mesh.getDepth(42, camera)).toBeCloseTo(reference.mesh.getDepth(42, camera), 4);
+    expect(moved.mesh.getDeterminant(42)).toBeCloseTo(reference.mesh.getDeterminant(42), 4);
+    expect(moved.mesh._population).not.toBeNull();
+  });
+
+  it('selects exactly the world-space visibility under rotation and uniform scale', () => {
+    const moved = build();
+    const reference = build();
+    const camera = new Camera3D({ position: { x: 0, y: 0, z: 9 }, near: 0.1, far: 12 });
+    camera.sync('webgl2', 1);
+
+    const select = ({ root, mesh }: ReturnType<typeof build>, world: boolean): number[] => {
+      root.setPosition(3, -2, 1).setRotationEuler(0.6, 0.3).setScale(1.3);
+
+      if (world) {
+        mesh.syncWorldData();
+      }
+
+      const visible = mesh.prepareVisibility(camera);
+      expect(mesh._population === null).toBe(world);
+
+      return Array.from(mesh.orderIndices.subarray(0, visible)).sort((a, b) => a - b);
+    };
+
+    expect(select(moved, false)).toEqual(select(reference, true));
+  });
+
+  it('keeps camera-facing quads in world space unless the parent scales uniformly', () => {
+    const { root, mesh } = build();
+    mesh.setMaterialMeta(0, 0, InstanceFlag.BillboardSpherical);
+    root.setPosition(1, 0, 0).setRotationEuler(0.4);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    root.setScale(10, 1, 1);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+    mesh.setMaterialMeta(0, 0, 0);
+    root.setScale(10, 1, 2);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    // Becoming camera-facing afterwards must leave local space as well.
+    mesh.setMaterialMeta(0, 0, InstanceFlag.BillboardSpherical);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+  });
+
+  it('never moves a retained instanceData array into local space', () => {
+    const { root, mesh } = build();
+    const data = mesh.instanceData;
+    root.setPosition(5, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+    expect(data[3]).toBe(-20);
   });
 
   it('returns to world records for good once they are read', () => {

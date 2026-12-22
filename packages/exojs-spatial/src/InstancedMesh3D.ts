@@ -9,9 +9,9 @@ import type { Vector3Like } from '#math/Vector3';
 import { InstanceBoundsTree } from '#rendering/InstanceBoundsTree';
 import {
   boundingRadius,
+  composeRecord,
   expandBySphere,
   linearDeterminant,
-  linearLengthSquared,
   localizePlanes,
   packPlanes,
   packPopulation,
@@ -86,6 +86,7 @@ export class InstancedMesh3D extends Node3D {
   private _membershipVersion = 0;
   private _windingVersion = 0;
   private _billboardCount = 0;
+  private _casterBillboardCount = 0;
   private _shadowCasterCount = 0;
   private _data = new Float32Array(0);
   private _local = new Float32Array(0);
@@ -107,8 +108,11 @@ export class InstancedMesh3D extends Node3D {
   private _localRecords = false;
   /** A caller reads complete world records, so parent motion must keep refreshing them. */
   private _worldRecordsRequired = false;
+  /** The parent scales uniformly, so local bounds also hold for camera-facing quads. */
+  private _populationUniform = false;
   private readonly _populationData = new Float32Array(12);
-  private _populationVersion = 0;
+  /** @internal Advances with every packed parent matrix. */
+  public _populationRevision = 0;
   private readonly _free: number[] = [];
   private _order = new Uint32Array(0);
   private _previous = new Uint32Array(0);
@@ -220,11 +224,6 @@ export class InstancedMesh3D extends Node3D {
     return this._localRecords ? this._populationData : null;
   }
 
-  /** @internal */
-  public get _populationRevision(): number {
-    return this._populationVersion;
-  }
-
   /** Changes only when appearance or admission can invalidate sampler validation. */
   public get appearanceVersion(): number {
     this._syncMaterialData();
@@ -263,11 +262,13 @@ export class InstancedMesh3D extends Node3D {
   public get cameraDependent(): boolean {
     this._syncMaterialData();
 
-    return this._billboardCount > 0 || this.material.shader !== null;
+    return this._casterBillboardCount > 0 || this.material.shader !== null;
   }
 
   public get instanceData(): Float32Array {
     this.syncWorldData();
+    // Callers may keep the array, so it must not change space under them.
+    this._worldRecordsRequired = true;
 
     return this._data;
   }
@@ -477,7 +478,7 @@ export class InstancedMesh3D extends Node3D {
     this._free.length = 0;
     this._count = 0;
     this._activeCount = 0;
-    this._billboardCount = 0;
+    this._billboardCount = this._casterBillboardCount = 0;
     this._shadowCasterCount = 0;
     this._membershipVersion++;
     this._visibleCount = 0;
@@ -710,22 +711,18 @@ export class InstancedMesh3D extends Node3D {
   }
 
   public getDepth(slot: number, camera: Camera3D): number {
-    this.syncWorldData();
-    const offset = slot * 4;
+    this._syncRecords();
+    const { x, y, z } = this._readSphere(slot, sphere).center;
     const view = camera.viewMatrix.elements;
 
-    return -(
-      view[2]! * this._centers[offset]! +
-      view[6]! * this._centers[offset + 1]! +
-      view[10]! * this._centers[offset + 2]! +
-      view[14]!
-    );
+    return -(view[2]! * x + view[6]! * y + view[10]! * z + view[14]!);
   }
 
   public getDeterminant(slot: number): number {
-    this.syncWorldData();
+    this._syncRecords();
+    const local = linearDeterminant(this._data, slot * INSTANCE_FLOATS);
 
-    return linearDeterminant(this._data, slot * INSTANCE_FLOATS);
+    return this._localRecords ? local * linearDeterminant(this.getWorldMatrix().elements) : local;
   }
 
   /** Synchronize world records once per scene mutation, independently of camera motion. */
@@ -739,21 +736,25 @@ export class InstancedMesh3D extends Node3D {
   }
 
   private _acceptsPopulation(world: Float64Array): boolean {
-    if (
-      this._worldRecordsRequired ||
-      this._instanceWorldVersion < 0 ||
-      this._activeCount < localRecordMinimum ||
-      this._hasWorldBounds ||
-      this.transparencyMode === 'sorted' ||
-      !packPopulation(this._populationData, world, this.geometry.boundingRadius)
-    ) {
+    if (this._worldRecordsRequired || this._instanceWorldVersion < 0 || this._activeCount < localRecordMinimum) {
       return false;
     }
 
-    this._populationVersion++;
+    const determinantRatio = packPopulation(this._populationData, world, this.geometry.boundingRadius);
+    this._populationUniform = determinantRatio > 1 - 1e-6;
+
+    if (determinantRatio <= 0 || !this._supportsLocalRecords()) {
+      return false;
+    }
+
+    this._populationRevision++;
     this._dataVersion++;
 
     return true;
+  }
+
+  private _supportsLocalRecords(): boolean {
+    return !this._hasWorldBounds && this.transparencyMode !== 'sorted' && (this._populationUniform || this._billboardCount === 0);
   }
 
   /** @internal Bring uploaded records up to date without forcing them into world space. */
@@ -767,7 +768,7 @@ export class InstancedMesh3D extends Node3D {
     const stale =
       version !== this._instanceWorldVersion ||
       (this._recordsWritten && this._retainedWorld && !retained) ||
-      (this._localRecords && (!retained || this.transparencyMode === 'sorted'));
+      (this._localRecords && !(retained && this._supportsLocalRecords()));
 
     if (!stale && this._dirtyCount === 0) {
       this._publishRecords();
@@ -794,6 +795,8 @@ export class InstancedMesh3D extends Node3D {
 
   private _rewriteRecords(parent: Float64Array): void {
     this._retainedWorld = this._localRecords = false;
+    // A failed rewrite leaves records in mixed spaces; only a complete one may count as synchronized.
+    this._instanceWorldVersion = -1;
 
     for (let slot = 0; slot < this._count; slot++) {
       if (this._active[slot] === 1) {
@@ -961,15 +964,13 @@ export class InstancedMesh3D extends Node3D {
   }
 
   public override getWorldBounds(out: Box3): Box3 {
-    this.syncWorldData();
+    this._syncRecords();
     out.makeEmpty();
 
     for (let slot = 0; slot < this._count; slot++) {
-      if (this._active[slot] !== 1) {
-        continue;
+      if (this._active[slot] === 1) {
+        expandBySphere(out, this._readSphere(slot, sphere));
       }
-
-      expandBySphere(out, this._centers, slot * 4);
     }
 
     return out;
@@ -1019,11 +1020,14 @@ export class InstancedMesh3D extends Node3D {
     this._checkSlot(slot);
     this._syncRecords();
 
+    return this._readSphere(slot, out);
+  }
+
+  /** World sphere of a synchronized slot. */
+  private _readSphere(slot: number, out: Sphere3): Sphere3 {
     if (this._localRecords) {
-      const world = this.getInstanceWorldMatrix(slot, matrix);
-      const { elements } = world;
-      out.center.set(elements[12]!, elements[13]!, elements[14]!);
-      out.radius = boundingRadius(this.geometry, linearLengthSquared(world));
+      const lengthSquared = composeRecord(out.center, this.getWorldMatrix().elements, this._data, slot * INSTANCE_FLOATS);
+      out.radius = boundingRadius(this.geometry, lengthSquared);
 
       return out;
     }
@@ -1257,7 +1261,10 @@ export class InstancedMesh3D extends Node3D {
     const before = (previous & 32) !== 0;
     const after = (next & 32) !== 0;
     this._shadowCasterCount += (after ? 1 : 0) - (before ? 1 : 0);
-    this._billboardCount += (after && (next & 3) !== 0 ? 1 : 0) - (before && (previous & 3) !== 0 ? 1 : 0);
+    const wasBillboard = (previous & 3) !== 0;
+    const isBillboard = (next & 3) !== 0;
+    this._billboardCount += Number(isBillboard) - Number(wasBillboard);
+    this._casterBillboardCount += Number(after && isBillboard) - Number(before && wasBillboard);
   }
 
   private _markData(slot: number): void {

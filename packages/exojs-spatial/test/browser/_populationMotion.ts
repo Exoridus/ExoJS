@@ -17,9 +17,13 @@ const count = 2048;
 const size = 96;
 
 export const populationMotion = (name: string, create: (size: number) => Promise<Backend>, options: SpatialRendererOptions = {}): void => {
-  test.each([false, true])(
-    `${name}: parent motion matches world records without rewriting instances (culling %s)`,
-    async frustumCulling => {
+  test.each([
+    [false, false],
+    [true, false],
+    [true, true],
+  ])(
+    `${name}: parent motion matches world records without rewriting instances (culling %s, billboards %s)`,
+    async (frustumCulling, billboards) => {
       const backend = await create(size);
       const geometry = createBox3D(0.5, 0.7, 0.4);
       const material = new Material3D({ color: 0xffffff });
@@ -40,7 +44,7 @@ export const populationMotion = (name: string, create: (size: number) => Promise
             flags:
               InstanceFlag.CastShadow |
               InstanceFlag.ReceiveShadow |
-              [0, InstanceFlag.BillboardCylindrical, InstanceFlag.BillboardSpherical, 0][slot % 4]!,
+              (billboards ? [0, InstanceFlag.BillboardCylindrical, InstanceFlag.BillboardSpherical, 0][slot % 4]! : 0),
           });
         }
 
@@ -95,7 +99,7 @@ export const populationMotion = (name: string, create: (size: number) => Promise
             await compare(source => {
               source.setPosition(frame * 0.7, frame * -0.3, frame);
               source.setRotationEuler(0.4 * frame, 0.1 * frame);
-              source.setScale(1, 1 + frame * 0.2, 0.8);
+              source.setScale(1, billboards ? 1 : 1 + frame * 0.2, billboards ? 1 : 0.8);
             }),
           ).toBe(0);
         }

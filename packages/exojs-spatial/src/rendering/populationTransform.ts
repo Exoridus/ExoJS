@@ -2,6 +2,8 @@ import type { Geometry3D } from '#Geometry3D';
 import { storableLengthSquared } from '#instanceValidation';
 import type { Box3 } from '#math/Box3';
 import type { Frustum } from '#math/Frustum';
+import type { Sphere3 } from '#math/Sphere3';
+import type { Vector3 } from '#math/Vector3';
 
 /** Parent distance, in smallest scaled geometry radii, up to which single-precision composition stays below a thousandth of a radius. */
 const maximumPopulationOffset = 4096;
@@ -13,11 +15,12 @@ export const linearDeterminant = (d: ArrayLike<number>, o = 0): number =>
   d[o + 8]! * (d[o + 1]! * d[o + 6]! - d[o + 2]! * d[o + 5]!);
 
 /**
- * Pack a parent matrix for composition on the GPU: linear columns with the translation in w. Rejects reflections, which
- * would change instance winding, and distant parents: opposing large local and parent translations must cancel in
- * double precision.
+ * Pack a parent matrix for composition on the GPU: linear columns with the translation in w. Returns the determinant
+ * relative to that of a uniform scale with the same column lengths: 1 for uniform scaling, less when axes differ or
+ * shear, and at most 0 when rejected. Reflections would change instance winding, and opposing large local and parent
+ * translations must cancel in double precision.
  */
-export const packPopulation = (out: Float32Array, world: Float64Array, radius: number): boolean => {
+export const packPopulation = (out: Float32Array, world: Float64Array, radius: number): number => {
   let lengthSquared = 0;
   let scaleSquared = Infinity;
 
@@ -33,12 +36,10 @@ export const packPopulation = (out: Float32Array, world: Float64Array, radius: n
   }
 
   const reach = maximumPopulationOffset * radius;
+  const distant = world[12]! ** 2 + world[13]! ** 2 + world[14]! ** 2 > reach * reach * scaleSquared;
 
-  return (
-    lengthSquared <= storableLengthSquared &&
-    world[12]! ** 2 + world[13]! ** 2 + world[14]! ** 2 <= reach * reach * scaleSquared &&
-    linearDeterminant(out) > 0
-  );
+  // Negated so that NaN is rejected.
+  return distant || !(lengthSquared <= storableLengthSquared) ? 0 : linearDeterminant(world) / (lengthSquared / 3) ** 1.5;
 };
 
 /** Flatten the six planes for tests without per-instance object traffic. */
@@ -84,27 +85,38 @@ export const localizePlanes = (planes: Float64Array, world: Float64Array): void 
   }
 };
 
-/** Squared Frobenius norm of a matrix's linear part: a conservative bound on its squared scale. */
-export const linearLengthSquared = ({ elements: e }: { readonly elements: Float64Array }): number => {
-  let sum = 0;
+/** World center of a local record, and the squared Frobenius norm of its composed linear part: a bound on its squared scale. */
+export const composeRecord = (center: Vector3, world: Float64Array, data: Float32Array, offset: number): number => {
+  let lengthSquared = 0;
 
-  for (let index = 0; index < 12; index++) {
-    sum += e[index]! * e[index]!;
+  for (let column = offset; column < offset + 12; column += 4) {
+    const x = data[column]!;
+    const y = data[column + 1]!;
+    const z = data[column + 2]!;
+    const wx = world[0]! * x + world[4]! * y + world[8]! * z;
+    const wy = world[1]! * x + world[5]! * y + world[9]! * z;
+    const wz = world[2]! * x + world[6]! * y + world[10]! * z;
+    lengthSquared += wx * wx + wy * wy + wz * wz;
   }
 
-  return sum;
+  const x = data[offset + 3]!;
+  const y = data[offset + 7]!;
+  const z = data[offset + 11]!;
+  center.set(
+    world[0]! * x + world[4]! * y + world[8]! * z + world[12]!,
+    world[1]! * x + world[5]! * y + world[9]! * z + world[13]!,
+    world[2]! * x + world[6]! * y + world[10]! * z + world[14]!,
+  );
+
+  return lengthSquared;
 };
 
 /** Float32 products cannot overflow or underflow a double. Round the Frobenius bound outward to cover summation, square-root and radius rounding. */
 export const boundingRadius = (geometry: Geometry3D, lengthSquared: number): number =>
   geometry.boundingRadius * Math.sqrt(lengthSquared) * (1 + 4 * Number.EPSILON);
 
-/** Grow bounds by one packed center and radius. */
-export const expandBySphere = ({ min, max }: Box3, centers: Float64Array, offset: number): void => {
-  const x = centers[offset]!;
-  const y = centers[offset + 1]!;
-  const z = centers[offset + 2]!;
-  const radius = centers[offset + 3]!;
-  min.set(Math.min(min.x, x - radius), Math.min(min.y, y - radius), Math.min(min.z, z - radius));
-  max.set(Math.max(max.x, x + radius), Math.max(max.y, y + radius), Math.max(max.z, z + radius));
+/** Grow bounds to contain a sphere. */
+export const expandBySphere = ({ min, max }: Box3, { center, radius }: Sphere3): void => {
+  min.set(Math.min(min.x, center.x - radius), Math.min(min.y, center.y - radius), Math.min(min.z, center.z - radius));
+  max.set(Math.max(max.x, center.x + radius), Math.max(max.y, center.y + radius), Math.max(max.z, center.z + radius));
 };
