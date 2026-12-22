@@ -101,7 +101,7 @@ export class SpatialRaycaster {
         this._record(node, slot, null);
       } else {
         node.getInstanceWorldMatrix(slot, this._matrix);
-        this._billboard(node.instanceData[slot * INSTANCE_FLOATS + 21] ?? 0);
+        this._billboard(node._records[slot * INSTANCE_FLOATS + 21] ?? 0);
         this._triangles(node, slot, node.geometry);
       }
     }

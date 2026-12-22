@@ -71,6 +71,8 @@ interface GlProgram {
   straight: WebGLUniformLocation | null;
   opaque: WebGLUniformLocation | null;
   flipY: WebGLUniformLocation | null;
+  localRecords: WebGLUniformLocation | null;
+  population: WebGLUniformLocation | null;
 }
 
 /** Backend specialization. All raw state changes are scoped by the native renderer SDK bridge. */
@@ -430,7 +432,7 @@ export class WebGl2SpatialRenderer {
   private _syncLayer(prepared: PreparedLayer): GlLayer {
     const gl = this._backend.context;
     const source = prepared.source;
-    const data = source.instanceData;
+    const data = source._records;
     const version = source.recordVersion;
     const capacity = Math.max(instancesPerRow, Math.ceil(source.capacity / instancesPerRow) * instancesPerRow);
 
@@ -696,6 +698,8 @@ export class WebGl2SpatialRenderer {
       straight: gl.getUniformLocation(program, 'u_straightMask'),
       opaque: gl.getUniformLocation(program, 'u_opaqueMask'),
       flipY: gl.getUniformLocation(program, 'u_flipYMask'),
+      localRecords: gl.getUniformLocation(program, 'u_localRecords'),
+      population: gl.getUniformLocation(program, 'u_population'),
     };
     this._programs.set(shader, resource);
     this._metrics.cachedShaders++;
@@ -722,6 +726,12 @@ export class WebGl2SpatialRenderer {
     gl.uniform1i(program.straight, this._masks[1]!);
     gl.uniform1i(program.opaque, this._masks[2]!);
     gl.uniform1i(program.flipY, this._masks[3]!);
+    const population = source._population;
+    gl.uniform1i(program.localRecords, population === null ? 0 : 1);
+
+    if (population !== null) {
+      gl.uniform4fv(program.population, population);
+    }
 
     this._bindTextures(textures);
 

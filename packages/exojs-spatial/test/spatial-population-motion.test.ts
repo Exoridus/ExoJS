@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+
+import { Camera3D } from '#Camera3D';
+import { createBox3D } from '#geometryPrimitives';
+import { InstancedMesh3D } from '#InstancedMesh3D';
+import { Material3D } from '#Material3D';
+import { Box3 } from '#math/Box3';
+import { Matrix4 } from '#math/Matrix4';
+import { Ray3 } from '#math/Ray3';
+import { Sphere3 } from '#math/Sphere3';
+import { Vector3 } from '#math/Vector3';
+import { Node3D } from '#Node3D';
+import { SpatialRaycaster } from '#SpatialRaycaster';
+
+const build = (count = 1500, frustumCulling = true) => {
+  const root = new Node3D();
+  const mesh = new InstancedMesh3D(createBox3D(0.5, 0.7, 0.4), new Material3D(), { initialCapacity: count, frustumCulling });
+  root.addChild(mesh);
+
+  for (let slot = 0; slot < count; slot++) {
+    mesh.add({
+      position: { x: (slot % 50) - 25, y: Math.floor(slot / 50) - 15, z: slot % 3 },
+      scale: { x: 1 + (slot % 4) * 0.2, y: 1, z: 1 },
+    });
+  }
+
+  mesh._syncRecords();
+
+  return { root, mesh };
+};
+
+const move = (root: Node3D): void => {
+  root.setPosition(3, -2, 1).setRotationEuler(0.6, 0.3).setScale(1, 1.4, 0.7);
+};
+
+describe('population motion', () => {
+  it('keeps records and their version while a parent moves', () => {
+    const { root, mesh } = build();
+    root.setPosition(1, 0, 0);
+    const records = mesh._records.slice();
+    const { recordVersion, dataVersion } = mesh;
+    expect(mesh._population).not.toBeNull();
+    move(root);
+    expect(mesh._records).toEqual(records);
+    expect(mesh.recordVersion).toBe(recordVersion);
+    expect(mesh.dataVersion).toBeGreaterThan(dataVersion);
+  });
+
+  it('reads the same matrices, spheres, visibility and picks as complete world records', () => {
+    const moved = build();
+    const reference = build();
+    const actual = new Matrix4();
+    const expected = new Matrix4();
+    const sphere = new Sphere3();
+    const expectedSphere = new Sphere3();
+    const camera = new Camera3D({ position: { x: 0, y: 0, z: 9 }, near: 0.1, far: 12 });
+    camera.sync('webgl2', 1);
+
+    for (const { root } of [moved, reference]) {
+      move(root);
+    }
+
+    reference.mesh.syncWorldData();
+    moved.mesh._syncRecords();
+    // An edit after parent motion must land in the space the records are kept in.
+    moved.mesh.setPositionFast(7, 1, 2, 3);
+    reference.mesh.setPositionFast(7, 1, 2, 3);
+
+    for (let slot = 0; slot < moved.mesh.count; slot++) {
+      moved.mesh.getInstanceWorldMatrix(slot, actual);
+      reference.mesh.getInstanceWorldMatrix(slot, expected);
+
+      for (let index = 0; index < 16; index++) {
+        expect(actual.elements[index]).toBeCloseTo(expected.elements[index]!, 4);
+      }
+
+      moved.mesh.getInstanceWorldSphere(slot, sphere);
+      reference.mesh.getInstanceWorldSphere(slot, expectedSphere);
+      expect(sphere.radius).toBeCloseTo(expectedSphere.radius, 5);
+    }
+
+    const visible = moved.mesh.prepareVisibility(camera);
+    const selected = new Set(moved.mesh.orderIndices.subarray(0, visible));
+    expect(visible).toBeLessThan(moved.mesh.count);
+
+    // Every instance whose center is inside the frustum must survive local-space culling.
+    for (let slot = 0; slot < moved.mesh.count; slot++) {
+      const { center } = reference.mesh.getInstanceWorldSphere(slot, expectedSphere);
+
+      if (
+        camera.frustum.planes.every(
+          plane => plane.normal.x * center.x + plane.normal.y * center.y + plane.normal.z * center.z + plane.constant >= 0,
+        )
+      ) {
+        expect(selected.has(slot)).toBe(true);
+      }
+    }
+
+    const ray = new Ray3(new Vector3(0.3, 0.2, 20), new Vector3(0, 0, -1));
+    const caster = new SpatialRaycaster();
+    const hit = caster.cast(moved.root, ray);
+    const expectedHit = caster.cast(reference.root, ray);
+    expect(hit?.instanceSlot).toBe(expectedHit!.instanceSlot);
+    expect(hit?.distance).toBeCloseTo(expectedHit!.distance, 4);
+    expect(moved.mesh._population).not.toBeNull();
+    expect(reference.mesh._population).toBeNull();
+  });
+
+  it('returns to world records for good once they are read', () => {
+    const { root, mesh } = build();
+    root.setPosition(2, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    expect(mesh.instanceData[3]).toBe(-23);
+    root.setPosition(3, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+    expect(mesh._records[3]).toBe(-22);
+  });
+
+  it.each([
+    ['a reflection', (root: Node3D) => root.setScale(-1, 1, 1)],
+    ['a collapsed axis', (root: Node3D) => root.setScale(1, 0, 1)],
+    ['a distant parent', (root: Node3D) => root.setPosition(-1e7, 0, 0)],
+  ])('keeps world records for %s', (_, change) => {
+    const { root, mesh } = build();
+    root.setPosition(1, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    change(root);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+  });
+
+  it('keeps world records for small, sorted and explicitly bounded populations', () => {
+    const small = build(100);
+    const sorted = build();
+    const bounded = build();
+
+    for (const { root, mesh } of [small, sorted, bounded]) {
+      root.setPosition(1, 0, 0);
+      mesh._syncRecords();
+    }
+
+    expect(small.mesh._population).toBeNull();
+    sorted.mesh.material.transparency = 'sorted';
+    sorted.mesh._syncRecords();
+    expect(sorted.mesh._population).toBeNull();
+    bounded.mesh.setInstanceWorldBounds(0, bounded.mesh.getWorldBounds(new Box3()));
+    bounded.mesh._syncRecords();
+    expect(bounded.mesh._population).toBeNull();
+  });
+});

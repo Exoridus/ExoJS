@@ -7,6 +7,16 @@ import type { QuaternionLike } from '#math/Quaternion';
 import { Sphere3 } from '#math/Sphere3';
 import type { Vector3Like } from '#math/Vector3';
 import { InstanceBoundsTree } from '#rendering/InstanceBoundsTree';
+import {
+  boundingRadius,
+  expandBySphere,
+  linearDeterminant,
+  linearLengthSquared,
+  localizePlanes,
+  packPlanes,
+  packPopulation,
+  unpackRecord,
+} from '#rendering/populationTransform';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
 
 import type { Camera3D } from './Camera3D';
@@ -22,39 +32,22 @@ import {
 } from './instanceValidation';
 import { Material3D } from './Material3D';
 import { Node3D } from './Node3D';
-import { InstanceFlag, type SpatialCullMode, type SpatialTextureBindingSet, type TransparencyMode } from './spatialTypes';
+import {
+  InstanceFlag,
+  type SpatialCullMode,
+  type SpatialInstanceInit,
+  type SpatialInstancingOptions,
+  type SpatialTextureBindingSet,
+  type TransparencyMode,
+} from './spatialTypes';
 
 export const INSTANCE_FLOATS = 24;
 export const INSTANCE_BYTES = INSTANCE_FLOATS * 4;
 
-export interface SpatialInstanceInit {
-  readonly position: Vector3Like;
-  readonly rotation?: QuaternionLike;
-  readonly scale?: Vector3Like;
-  /** Linear RGBA multiplier. */
-  readonly color?: readonly [number, number, number, number];
-  readonly uvRect?: readonly [number, number, number, number];
-  readonly texSlot?: number;
-  readonly flags?: number;
-  /** Rotation about a camera-facing quad center, radians; ignored by fixed geometry. */
-  readonly billboardRoll?: number;
-  readonly emissive?: number;
-  readonly specular?: number;
-  readonly userId?: number;
-}
-
-export interface SpatialInstancingOptions {
-  readonly initialCapacity?: number;
-  readonly maxCapacity?: number;
-  readonly label?: string;
-  readonly frustumCulling?: boolean;
-  readonly textures?: SpatialTextureBindingSet;
-  /** Auto selects native GPU visibility for sufficiently large supported populations. */
-  readonly visibility?: 'auto' | 'cpu' | 'gpu';
-}
-
 const matrix = new Matrix4();
 const identity = new Matrix4();
+/** Small populations keep complete world records; rewriting them is cheap. */
+const localRecordMinimum = 1024;
 const sphere = new Sphere3();
 const defaultRotation = { x: 0, y: 0, z: 0, w: 1 };
 const defaultScale = { x: 1, y: 1, z: 1 };
@@ -63,7 +56,8 @@ let nextInstanceId = 1;
 
 /**
  * One spatial node for a population of indexed instances. Slots stay fixed until removal and are reused explicitly.
- * Local instance transforms follow the node hierarchy; GPU records contain camera-independent world transforms.
+ * Local instance transforms follow the node hierarchy; GPU records contain camera-independent transforms,
+ * in world space or, while a large population moves as a whole, in local space with one shared parent matrix.
  */
 export class InstancedMesh3D extends Node3D {
   public readonly id = nextBatchId++;
@@ -109,6 +103,12 @@ export class InstancedMesh3D extends Node3D {
   private _recordsWritten = false;
   /** World matrix of the last complete synchronization; edits compose with it until the node moves. */
   private readonly _syncedWorld = new Float64Array(16);
+  /** Records hold local transforms while renderers apply the population matrix. */
+  private _localRecords = false;
+  /** A caller reads complete world records, so parent motion must keep refreshing them. */
+  private _worldRecordsRequired = false;
+  private readonly _populationData = new Float32Array(12);
+  private _populationVersion = 0;
   private readonly _free: number[] = [];
   private _order = new Uint32Array(0);
   private _previous = new Uint32Array(0);
@@ -196,16 +196,33 @@ export class InstancedMesh3D extends Node3D {
   }
 
   public get dataVersion(): number {
-    this.syncWorldData();
+    this._syncRecords();
 
     return this._dataVersion;
   }
 
   /** @internal GPU record changes; removing membership does not rewrite a record. */
   public get recordVersion(): number {
-    this.syncWorldData();
+    this._syncRecords();
 
     return this._recordVersion;
+  }
+
+  /** @internal Records as uploaded: world transforms, or local ones to be composed with _population. */
+  public get _records(): Float32Array {
+    this._syncRecords();
+
+    return this._data;
+  }
+
+  /** @internal Linear columns with the translation in w, or null while records are in world space. Synchronize first. */
+  public get _population(): Float32Array | null {
+    return this._localRecords ? this._populationData : null;
+  }
+
+  /** @internal */
+  public get _populationRevision(): number {
+    return this._populationVersion;
   }
 
   /** Changes only when appearance or admission can invalidate sampler validation. */
@@ -227,7 +244,7 @@ export class InstancedMesh3D extends Node3D {
 
   /** @internal Changes only when a synchronized instance changes handedness. */
   public get _windingRevision(): number {
-    this.syncWorldData();
+    this._syncRecords();
 
     return this._windingVersion;
   }
@@ -557,6 +574,10 @@ export class InstancedMesh3D extends Node3D {
       throw new RangeError('Instance world bounds require a finite, nonempty envelope.');
     }
 
+    if (this._localRecords) {
+      this.syncWorldData();
+    }
+
     this._worldBounds ??= new Map();
     let stored = this._worldBounds.get(slot);
 
@@ -703,25 +724,50 @@ export class InstancedMesh3D extends Node3D {
 
   public getDeterminant(slot: number): number {
     this.syncWorldData();
-    const d = this._data;
-    const o = slot * INSTANCE_FLOATS;
 
-    return (
-      d[o]! * (d[o + 5]! * d[o + 10]! - d[o + 6]! * d[o + 9]!) -
-      d[o + 4]! * (d[o + 1]! * d[o + 10]! - d[o + 2]! * d[o + 9]!) +
-      d[o + 8]! * (d[o + 1]! * d[o + 6]! - d[o + 2]! * d[o + 5]!)
-    );
+    return linearDeterminant(this._data, slot * INSTANCE_FLOATS);
   }
 
   /** Synchronize world records once per scene mutation, independently of camera motion. */
   public syncWorldData(): void {
+    if (this._localRecords) {
+      this._worldRecordsRequired = true;
+      this._instanceWorldVersion = -1;
+    }
+
+    this._syncRecords(true);
+  }
+
+  private _acceptsPopulation(world: Float64Array): boolean {
+    if (
+      this._worldRecordsRequired ||
+      this._instanceWorldVersion < 0 ||
+      this._activeCount < localRecordMinimum ||
+      this._hasWorldBounds ||
+      this.transparencyMode === 'sorted' ||
+      !packPopulation(this._populationData, world, this.geometry.boundingRadius)
+    ) {
+      return false;
+    }
+
+    this._populationVersion++;
+    this._dataVersion++;
+
+    return true;
+  }
+
+  /** @internal Bring uploaded records up to date without forcing them into world space. */
+  public _syncRecords(world = false): void {
     this._syncMaterialData();
     // Classify before calling virtual providers: they may replace themselves.
     const retained = this.getWorldMatrix === Node3D.prototype.getWorldMatrix && this.getWorldVersion === Node3D.prototype.getWorldVersion;
     const version = this.getWorldVersion();
 
     // Edits already written against a standard world need a refresh once a custom provider takes over.
-    const stale = version !== this._instanceWorldVersion || (this._recordsWritten && this._retainedWorld && !retained);
+    const stale =
+      version !== this._instanceWorldVersion ||
+      (this._recordsWritten && this._retainedWorld && !retained) ||
+      (this._localRecords && (!retained || this.transparencyMode === 'sorted'));
 
     if (!stale && this._dirtyCount === 0) {
       this._publishRecords();
@@ -729,49 +775,60 @@ export class InstancedMesh3D extends Node3D {
       return;
     }
 
-    const world = this.getWorldMatrix().elements;
+    const elements = this.getWorldMatrix().elements;
+    const local = stale ? retained && !world && this._acceptsPopulation(elements) : this._localRecords;
+    const parent = local ? identity.elements : elements;
 
-    if (stale) {
-      this._retainedWorld = false;
-
-      for (let slot = 0; slot < this._count; slot++) {
-        if (this._active[slot] === 1) {
-          this._syncSlot(slot, world);
-        }
-      }
-
-      this._instanceWorldVersion = version;
+    if (stale && !(local && this._localRecords)) {
+      this._rewriteRecords(parent);
+      this._localRecords = local;
       this._retainedWorld = retained;
-      this._syncedWorld.set(world);
-      this._localDirty.fill(0);
-      this._dirtyCount = 0;
     } else {
       this._retainedWorld &&= retained;
-      let index = 0;
-
-      try {
-        for (; index < this._dirtyCount; index++) {
-          const slot = this._dirtySlots[index]!;
-          const dirty = this._localDirty[slot]!;
-
-          if (this._active[slot] === 1 && dirty !== 0) {
-            this._syncSlot(slot, world, !this._retainedWorld || dirty === 1);
-          }
-
-          this._localDirty[slot] = 0;
-        }
-      } catch (error) {
-        // Completed slots may be edited again before retry; keep the queue unique.
-        this._dirtySlots.copyWithin(0, index, this._dirtyCount);
-        this._dirtyCount -= index;
-
-        throw error;
-      }
-
-      this._dirtyCount = 0;
+      this._syncQueued(parent);
     }
 
+    this._instanceWorldVersion = version;
     this._publishRecords();
+  }
+
+  private _rewriteRecords(parent: Float64Array): void {
+    this._retainedWorld = this._localRecords = false;
+
+    for (let slot = 0; slot < this._count; slot++) {
+      if (this._active[slot] === 1) {
+        this._syncSlot(slot, parent);
+      }
+    }
+
+    this._syncedWorld.set(parent);
+    this._localDirty.fill(0);
+    this._dirtyCount = 0;
+  }
+
+  private _syncQueued(parent: Float64Array): void {
+    let index = 0;
+
+    try {
+      for (; index < this._dirtyCount; index++) {
+        const slot = this._dirtySlots[index]!;
+        const dirty = this._localDirty[slot]!;
+
+        if (this._active[slot] === 1 && dirty !== 0) {
+          this._syncSlot(slot, parent, !this._retainedWorld || dirty === 1);
+        }
+
+        this._localDirty[slot] = 0;
+      }
+    } catch (error) {
+      // Completed slots may be edited again before retry; keep the queue unique.
+      this._dirtySlots.copyWithin(0, index, this._dirtyCount);
+      this._dirtyCount -= index;
+
+      throw error;
+    }
+
+    this._dirtyCount = 0;
   }
 
   /** Shadow preparation intentionally includes off-camera casters. */
@@ -781,7 +838,7 @@ export class InstancedMesh3D extends Node3D {
 
   /** @internal Shadow casters use the light frustum independently of the viewing camera. */
   public _prepareVisibility(camera: Camera3D, shadow: boolean, frustum: Frustum | null): number {
-    this.syncWorldData();
+    this._syncRecords();
     this.lastVisibilityStrategy = 'linear';
     this.lastTestedInstances = 0;
     const visible = this._selectVisibility(frustum, shadow);
@@ -872,14 +929,10 @@ export class InstancedMesh3D extends Node3D {
       return false;
     }
 
-    const planes = this._planes;
+    packPlanes(this._planes, frustum);
 
-    for (let index = 0; index < 6; index++) {
-      const plane = frustum.planes[index]!;
-      planes[index * 4] = plane.normal.x;
-      planes[index * 4 + 1] = plane.normal.y;
-      planes[index * 4 + 2] = plane.normal.z;
-      planes[index * 4 + 3] = plane.constant;
+    if (this._localRecords) {
+      localizePlanes(this._planes, this.getWorldMatrix().elements);
     }
 
     return true;
@@ -916,15 +969,7 @@ export class InstancedMesh3D extends Node3D {
         continue;
       }
 
-      const offset = slot * 4;
-      const x = this._centers[offset]!;
-      const y = this._centers[offset + 1]!;
-      const z = this._centers[offset + 2]!;
-      const radius = this._centers[offset + 3]!;
-      sphere.center.set(x - radius, y - radius, z - radius);
-      out.expandByPoint(sphere.center);
-      sphere.center.set(x + radius, y + radius, z + radius);
-      out.expandByPoint(sphere.center);
+      expandBySphere(out, this._centers, slot * 4);
     }
 
     return out;
@@ -955,30 +1000,34 @@ export class InstancedMesh3D extends Node3D {
   /** Read an instance's current world matrix without allocating. */
   public getInstanceWorldMatrix(slot: number, out: Matrix4): Matrix4 {
     this._checkSlot(slot);
-    this.syncWorldData();
-    const offset = slot * INSTANCE_FLOATS;
-    const data = this._data;
-    const elements = out.elements;
+    this._syncRecords();
+    const { elements } = out;
+    unpackRecord(elements, this._data, slot * INSTANCE_FLOATS);
 
-    for (let column = 0; column < 3; column++) {
-      for (let row = 0; row < 3; row++) {
-        elements[column * 4 + row] = data[offset + column * 4 + row]!;
+    if (this._localRecords) {
+      out.premultiply(this.getWorldMatrix());
+
+      for (let index = 0; index < 16; index++) {
+        elements[index] = Math.fround(elements[index]!);
       }
-
-      elements[column * 4 + 3] = 0;
     }
-
-    elements[12] = data[offset + 3]!;
-    elements[13] = data[offset + 7]!;
-    elements[14] = data[offset + 11]!;
-    elements[15] = 1;
 
     return out;
   }
 
   public getInstanceWorldSphere(slot: number, out: Sphere3): Sphere3 {
     this._checkSlot(slot);
-    this.syncWorldData();
+    this._syncRecords();
+
+    if (this._localRecords) {
+      const world = this.getInstanceWorldMatrix(slot, matrix);
+      const { elements } = world;
+      out.center.set(elements[12]!, elements[13]!, elements[14]!);
+      out.radius = boundingRadius(this.geometry, linearLengthSquared(world));
+
+      return out;
+    }
+
     const offset = slot * 4;
     out.center.set(this._centers[offset]!, this._centers[offset + 1]!, this._centers[offset + 2]!);
     out.radius = this._centers[offset + 3]!;
@@ -1114,9 +1163,7 @@ export class InstancedMesh3D extends Node3D {
       this._windingVersion++;
     }
 
-    // Float32 products cannot overflow or underflow a double. Round the
-    // Frobenius bound outward to cover summation, square-root and radius rounding.
-    this._centers[slot * 4 + 3] = this.geometry.boundingRadius * Math.sqrt(lengthSquared) * (1 + 4 * Number.EPSILON);
+    this._centers[slot * 4 + 3] = boundingRadius(this.geometry, lengthSquared);
     this._writeCenter(slot);
 
     return true;

@@ -1,5 +1,5 @@
-import type { SpatialInstanceInit } from './InstancedMesh3D';
 import type { Material3D } from './Material3D';
+import type { SpatialInstanceInit } from './spatialTypes';
 
 const maximumFloat = 3.402823466e38;
 /** Every component of a vector at or below this squared length fits packed GPU storage; NaN never compares. */
