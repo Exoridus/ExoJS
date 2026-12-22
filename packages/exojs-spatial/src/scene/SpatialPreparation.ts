@@ -7,6 +7,7 @@ import { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
+import { composeAffine, pushAffine } from '#rendering/populationTransform';
 import { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import { InstanceFlag } from '#spatialTypes';
 
@@ -25,6 +26,16 @@ interface MeshEntry {
   textureSlot: number;
 }
 
+/** Meshes below one node with their transforms relative to it, valid while no descendant changes. */
+interface RigidBranch {
+  readonly version: number;
+  readonly structure: number;
+  /** Null when a descendant needs its own visit whenever an ancestor moves. */
+  readonly meshes: MeshEntry[] | null;
+  /** Twelve affine elements per mesh, by column. */
+  readonly transforms: Float64Array;
+}
+
 interface NodeEntry {
   readonly node: Node3D;
   parent: NodeEntry | null;
@@ -40,6 +51,9 @@ interface NodeEntry {
   childrenSince: number;
   cachedChildren: boolean;
   reconcileChildren: boolean;
+  /** Preparation that last found this node moved above unchanged descendants. */
+  movedEpoch: number;
+  rigid: RigidBranch | null;
 }
 
 /** Work performed by the latest shared preparation call. Retained no-op calls report zero. */
@@ -146,6 +160,13 @@ class MeshGroup {
     }
   }
 }
+
+const movesRigidly = (node: Node3D): boolean =>
+  node instanceof Mesh3D
+    ? node.getRenderMatrix === Mesh3D.prototype.getRenderMatrix &&
+      node.getWorldMatrix === Node3D.prototype.getWorldMatrix &&
+      !node.hasDeformedBounds
+    : !(node instanceof InstancedMesh3D || node instanceof SpatialRenderNode3D);
 
 const preparedRoots = new WeakMap<Node3D, SpatialPreparation>();
 
@@ -446,7 +467,7 @@ export class SpatialPreparation {
     if (visible) {
       record.childrenSince = -1;
 
-      if (!worldChanged && record.visible && record.contentVersion >= 0 && !record.reconcileChildren) {
+      if (record.visible && record.contentVersion >= 0 && !record.reconcileChildren && (!worldChanged || this._moveRigid(record))) {
         record.childrenSince = record.node._childTraversalSince(this._version);
       }
     }
@@ -456,6 +477,110 @@ export class SpatialPreparation {
     if (record.reconcileChildren) {
       this._reconciled.push(record);
     }
+  }
+
+  /**
+   * Move every mesh below a node without visiting it. Descendants keep stale world matrices, which synchronize
+   * their ancestors on the next read or visit.
+   */
+  private _moveRigid(record: NodeEntry): boolean {
+    const node = record.node;
+
+    if (
+      record.firstChild === null ||
+      !this._stableStructure ||
+      node._firstChildSince(this._version) !== null ||
+      node.getWorldMatrix !== Node3D.prototype.getWorldMatrix
+    ) {
+      return false;
+    }
+
+    const repeated = record.movedEpoch === this._epoch - 1;
+    record.movedEpoch = this._epoch;
+    let rigid = record.rigid;
+
+    if (rigid?.structure !== node._subtreeStructureRevision || node._firstChildSince(rigid.version) !== null) {
+      // Collecting a branch pays off only for motion that continues.
+      if (!repeated) {
+        return false;
+      }
+
+      const transforms: number[] = [];
+      const meshes = this._collectRigid(record, transforms);
+      rigid = this._retainRigid(record, meshes, transforms);
+    }
+
+    if (rigid.meshes === null) {
+      return false;
+    }
+
+    const { elements } = node.getWorldMatrix();
+    let offset = 0;
+
+    for (const { group, slot } of rigid.meshes) {
+      // The ordinary visit reports the error, or succeeds where only the check overflowed.
+      if (!composeAffine(this._matrix.elements, elements, rigid.transforms, offset)) {
+        return false;
+      }
+
+      group.layer._setPreparedMatrix(slot, this._matrix);
+      this._dirty(group);
+      offset += 12;
+    }
+
+    return true;
+  }
+
+  private _retainRigid(record: NodeEntry, meshes: MeshEntry[] | null, transforms: number[]): RigidBranch {
+    return (record.rigid = {
+      version: this._version,
+      structure: record.node._subtreeStructureRevision,
+      meshes,
+      transforms: new Float64Array(meshes === null ? [] : transforms),
+    });
+  }
+
+  /** Meshes below a node with their relative transforms appended, or null when one needs its own visit. */
+  private _collectRigid(root: NodeEntry, transforms: number[]): MeshEntry[] | null {
+    const meshes: MeshEntry[] = [];
+    const path = [new Matrix4()];
+    let record = root.firstChild;
+
+    while (record !== null) {
+      if (record.visible) {
+        if (!movesRigidly(record.node)) {
+          // Their own visits would only repeat this search.
+          for (let ancestor = record.parent; ancestor !== null && ancestor !== root; ancestor = ancestor.parent) {
+            this._retainRigid(ancestor, null, transforms);
+          }
+
+          return null;
+        }
+
+        const relative = new Matrix4().multiplyMatrices(path.at(-1) ?? this._matrix, record.node.transform.getLocalMatrix());
+
+        if (record.mesh !== null) {
+          meshes.push(record.mesh);
+          pushAffine(transforms, relative.elements);
+        }
+
+        if (record.firstChild !== null) {
+          path.push(relative);
+          record = record.firstChild;
+
+          continue;
+        }
+      }
+
+      while (record !== null && record !== root && record.nextSibling === null) {
+        record = record.parent;
+        path.pop();
+      }
+
+      record = record === root ? null : (record?.nextSibling ?? null);
+    }
+
+    return meshes;
   }
 
   private _prepareContent(record: NodeEntry, worldVersion: number, contentChanged: boolean): void {
@@ -508,6 +633,8 @@ export class SpatialPreparation {
       childrenSince: -1,
       cachedChildren: false,
       reconcileChildren: false,
+      movedEpoch: -1,
+      rigid: null,
     };
     this._nodes.set(node, record);
 
@@ -535,6 +662,11 @@ export class SpatialPreparation {
   private _link(record: NodeEntry, parent: NodeEntry | null): void {
     if (record.parent === parent) {
       return;
+    }
+
+    // Collected branches must neither write to released slots nor retain departed meshes.
+    for (let ancestor = record.parent; ancestor !== null; ancestor = ancestor.parent) {
+      ancestor.rigid = null;
     }
 
     if (record.previousSibling !== null) {
