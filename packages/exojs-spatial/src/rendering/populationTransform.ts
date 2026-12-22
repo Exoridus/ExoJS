@@ -1,7 +1,7 @@
 import type { Geometry3D } from '#Geometry3D';
 import { composableParentLengthSquared } from '#instanceValidation';
 import type { Box3 } from '#math/Box3';
-import type { Frustum } from '#math/Frustum';
+import type { Ray3 } from '#math/Ray3';
 import type { Sphere3 } from '#math/Sphere3';
 import type { Vector3 } from '#math/Vector3';
 
@@ -44,17 +44,6 @@ export const packPopulation = (out: Float32Array, world: Float64Array, radius: n
   }
 
   return linearDeterminant(world) / (lengthSquared / 3) ** 1.5;
-};
-
-/** Flatten the six planes for tests without per-instance object traffic. */
-export const packPlanes = (out: Float64Array, { planes }: Frustum): void => {
-  for (let index = 0; index < 6; index++) {
-    const { normal, constant } = planes[index]!;
-    out[index * 4] = normal.x;
-    out[index * 4 + 1] = normal.y;
-    out[index * 4 + 2] = normal.z;
-    out[index * 4 + 3] = constant;
-  }
 };
 
 /** Read one GPU record back into column-major matrix elements. */
@@ -182,4 +171,66 @@ export const pushAffine = (out: number[], elements: Float64Array): void => {
   for (let column = 0; column < 16; column += 4) {
     out.push(elements[column]!, elements[column + 1]!, elements[column + 2]!);
   }
+};
+
+/**
+ * First slot from the given one that a ray might hit, or count. Rejects only certain misses; the caller repeats the
+ * exact sphere test. Spheres hold center and radius per slot, relative to world unless that is null.
+ */
+export const nextRayCandidate = (
+  { origin, direction }: Ray3,
+  spheres: Float64Array,
+  active: Uint8Array,
+  world: Float64Array | null,
+  slot: number,
+  count: number,
+): number => {
+  const { x: ox, y: oy, z: oz } = origin;
+  // Callers may assign a direction of any length. Scaling first, as Vector3.normalize() does, neither overflows nor
+  // loses subnormal components. A direction that is zero or not finite yields NaN and keeps every slot.
+  const largest = Math.max(Math.abs(direction.x), Math.abs(direction.y), Math.abs(direction.z));
+  const sx = direction.x / largest;
+  const sy = direction.y / largest;
+  const sz = direction.z / largest;
+  const length = Math.hypot(sx, sy, sz);
+  const dx = sx / length;
+  const dy = sy / length;
+  const dz = sz / length;
+  // The Frobenius norm bounds how far a parent can stretch a sphere.
+  const scale =
+    world === null ? 1 : Math.hypot(world[0]!, world[1]!, world[2]!, world[4]!, world[5]!, world[6]!, world[8]!, world[9]!, world[10]!);
+
+  for (; slot < count; slot++) {
+    if (active[slot] !== 1) {
+      continue;
+    }
+
+    const offset = slot * 4;
+    let x = spheres[offset]!;
+    let y = spheres[offset + 1]!;
+    let z = spheres[offset + 2]!;
+    const radius = spheres[offset + 3]! * scale;
+
+    if (world !== null) {
+      const wx = world[0]! * x + world[4]! * y + world[8]! * z + world[12]!;
+      const wy = world[1]! * x + world[5]! * y + world[9]! * z + world[13]!;
+      z = world[2]! * x + world[6]! * y + world[10]! * z + world[14]!;
+      x = wx;
+      y = wy;
+    }
+
+    x -= ox;
+    y -= oy;
+    z -= oz;
+    const forward = x * dx + y * dy + z * dz;
+    const distanceSquared = x * x + y * y + z * z;
+    // The slack exceeds the cancellation error of the subtraction below. Comparisons with NaN keep the slot.
+    const reach = radius * radius + distanceSquared * 1e-12;
+
+    if (!((forward < 0 ? distanceSquared : distanceSquared - forward * forward) > reach)) {
+      return slot;
+    }
+  }
+
+  return count;
 };

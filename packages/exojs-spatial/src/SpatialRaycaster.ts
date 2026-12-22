@@ -9,6 +9,7 @@ import type { Geometry3D } from './Geometry3D';
 import { INSTANCE_FLOATS, InstancedMesh3D } from './InstancedMesh3D';
 import { Mesh3D } from './Mesh3D';
 import type { Node3D } from './Node3D';
+import { nextRayCandidate } from './rendering/populationTransform';
 import { InstanceFlag } from './spatialTypes';
 
 export interface SpatialPickOptions {
@@ -87,11 +88,11 @@ export class SpatialRaycaster {
   };
 
   private _instances(node: InstancedMesh3D): void {
-    for (let slot = 0; slot < node.count; slot++) {
-      if (!node.isActive(slot)) {
-        continue;
-      }
+    node._syncRecords();
+    const world = node._population === null ? null : node.getWorldMatrix().elements;
+    const { count } = node;
 
+    for (let slot = -1; (slot = nextRayCandidate(this._ray, node._centers, node.activeData, world, slot + 1, count)) < count;) {
       node.getInstanceWorldSphere(slot, this._sphere);
 
       if (this._ray.intersectSphere(this._sphere, this._point) === null) {
