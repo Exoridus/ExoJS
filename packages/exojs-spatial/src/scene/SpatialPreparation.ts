@@ -7,6 +7,7 @@ import { Box3 } from '#math/Box3';
 import { Matrix4 } from '#math/Matrix4';
 import { Mesh3D } from '#Mesh3D';
 import { Node3D } from '#Node3D';
+import { composeAffine, pushAffine } from '#rendering/populationTransform';
 import { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import { InstanceFlag } from '#spatialTypes';
 import { Sprite3D } from '#Sprite3D';
@@ -26,6 +27,16 @@ interface MeshEntry {
   textureSlot: number;
 }
 
+/** Meshes below one node with their transforms relative to it, valid while no descendant changes. */
+interface RigidBranch {
+  readonly version: number;
+  readonly structure: number;
+  /** Null when a descendant needs its own visit whenever an ancestor moves. */
+  readonly meshes: MeshEntry[] | null;
+  /** Twelve affine elements per mesh, by column. */
+  readonly transforms: Float64Array;
+}
+
 interface NodeEntry {
   readonly node: Node3D;
   parent: NodeEntry | null;
@@ -41,6 +52,9 @@ interface NodeEntry {
   childrenSince: number;
   cachedChildren: boolean;
   reconcileChildren: boolean;
+  /** Preparation that last found this node moved above unchanged descendants. */
+  movedEpoch: number;
+  rigid: RigidBranch | null;
 }
 
 /** Work performed by the latest shared preparation call. Retained no-op calls report zero. */
@@ -445,7 +459,7 @@ export class SpatialPreparation {
     if (visible) {
       record.childrenSince = -1;
 
-      if (!worldChanged && record.visible && record.contentVersion >= 0 && !record.reconcileChildren) {
+      if (record.visible && record.contentVersion >= 0 && !record.reconcileChildren && (!worldChanged || this._moveRigid(record))) {
         record.childrenSince = record.node._childTraversalSince(this._version);
       }
     }
@@ -455,6 +469,100 @@ export class SpatialPreparation {
     if (record.reconcileChildren) {
       this._reconciled.push(record);
     }
+  }
+
+  /**
+   * Move every mesh below a node without visiting it. Descendants keep stale world matrices, which synchronize
+   * their ancestors on the next read or visit.
+   */
+  private _moveRigid(record: NodeEntry): boolean {
+    const node = record.node;
+
+    if (
+      record.firstChild === null ||
+      !this._stableStructure ||
+      node._firstChildSince(this._version) !== null ||
+      node.getWorldMatrix !== Node3D.prototype.getWorldMatrix
+    ) {
+      return false;
+    }
+
+    const repeated = record.movedEpoch === this._epoch - 1;
+    record.movedEpoch = this._epoch;
+    let rigid = record.rigid;
+
+    if (rigid?.structure !== node._subtreeStructureRevision || node._firstChildSince(rigid.version) !== null) {
+      // Collecting a branch pays off only for motion that continues.
+      if (!repeated) {
+        return false;
+      }
+
+      const meshes: MeshEntry[] = [];
+      const transforms: number[] = [];
+      const supported = this._collectRigid(record, null, meshes, transforms);
+      record.rigid = rigid = {
+        version: this._version,
+        structure: node._subtreeStructureRevision,
+        meshes: supported ? meshes : null,
+        transforms: new Float64Array(supported ? transforms : []),
+      };
+    }
+
+    if (rigid.meshes === null) {
+      return false;
+    }
+
+    const { elements } = node.getWorldMatrix();
+    let offset = 0;
+
+    for (const { group, slot } of rigid.meshes) {
+      // The ordinary visit reports the error, or succeeds where only the check overflowed.
+      if (!composeAffine(this._matrix.elements, elements, rigid.transforms, offset)) {
+        return false;
+      }
+
+      group.layer._setPreparedMatrix(slot, this._matrix);
+      this._dirty(group);
+      offset += 12;
+    }
+
+    return true;
+  }
+
+  private _collectRigid(parent: NodeEntry, transform: Matrix4 | null, meshes: MeshEntry[], transforms: number[]): boolean {
+    for (let record = parent.firstChild; record !== null; record = record.nextSibling) {
+      const node = record.node;
+
+      if (!record.visible) {
+        continue;
+      }
+
+      const local = node.transform.getLocalMatrix();
+      const relative = transform === null ? new Matrix4().copy(local) : new Matrix4().multiplyMatrices(transform, local);
+
+      if (node instanceof Mesh3D) {
+        if (
+          node.getRenderMatrix !== Mesh3D.prototype.getRenderMatrix ||
+          node.getWorldMatrix !== Node3D.prototype.getWorldMatrix ||
+          node.hasDeformedBounds
+        ) {
+          return false;
+        }
+
+        if (record.mesh !== null) {
+          meshes.push(record.mesh);
+          pushAffine(transforms, relative.elements);
+        }
+      } else if (node instanceof InstancedMesh3D || node instanceof SpatialRenderNode3D) {
+        return false;
+      }
+
+      if (!this._collectRigid(record, relative, meshes, transforms)) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   private _prepareContent(record: NodeEntry, worldVersion: number, contentChanged: boolean): void {
@@ -507,6 +615,8 @@ export class SpatialPreparation {
       childrenSince: -1,
       cachedChildren: false,
       reconcileChildren: false,
+      movedEpoch: -1,
+      rigid: null,
     };
     this._nodes.set(node, record);
 
