@@ -1,5 +1,22 @@
 const clusterSize = 64;
 
+/** Sphere test against six packed planes, equivalent to Frustum.intersectsSphere without per-instance object traffic. */
+export const insidePlanes = (planes: Float64Array, spheres: Float64Array, offset: number): boolean => {
+  const radius = spheres[offset + 3]!;
+  let inside = radius >= 0;
+
+  for (let plane = 0; inside && plane < 24; plane += 4) {
+    inside =
+      planes[plane]! * spheres[offset]! +
+        planes[plane + 1]! * spheres[offset + 1]! +
+        planes[plane + 2]! * spheres[offset + 2]! +
+        planes[plane + 3]! >=
+      -radius;
+  }
+
+  return inside;
+};
+
 /** Contiguous slot clusters with incremental conservative bounds; one index per large population. */
 export class InstanceBoundsTree {
   public testedInstances = 0;
@@ -86,40 +103,44 @@ export class InstanceBoundsTree {
     while (pending > 0) {
       const node = this.#stack[--pending]!;
 
-      if (this.#outside(node, planes)) {
+      const side = this.#classify(node, planes);
+
+      if (side < 0) {
         continue;
       }
 
-      if (node < this.#leafCount) {
+      if (side === 0 && node < this.#leafCount) {
         this.#stack[pending++] = node * 2 + 1;
         this.#stack[pending++] = node * 2;
 
         continue;
       }
 
-      const start = (node - this.#leafCount) * clusterSize;
-      const end = Math.min(start + clusterSize, count);
+      let first = node;
+      let size = clusterSize;
+
+      while (first < this.#leafCount) {
+        first *= 2;
+        size *= 2;
+      }
+
+      const start = (first - this.#leafCount) * clusterSize;
+      const end = Math.min(start + size, count);
 
       for (let slot = start; slot < end; slot++) {
         if (active[slot] !== 1 || (shadow && (data[slot * 24 + 21]! & 32) === 0)) {
           continue;
         }
 
-        this.testedInstances++;
-        const offset = slot * 4;
-        const radius = centers[offset + 3]!;
-        let inside = radius >= 0;
+        if (side > 0) {
+          output[visible++] = slot;
 
-        for (let plane = 0; inside && plane < 24; plane += 4) {
-          inside =
-            planes[plane]! * centers[offset]! +
-              planes[plane + 1]! * centers[offset + 1]! +
-              planes[plane + 2]! * centers[offset + 2]! +
-              planes[plane + 3]! >=
-            -radius;
+          continue;
         }
 
-        if (inside) {
+        this.testedInstances++;
+
+        if (insidePlanes(planes, centers, slot * 4)) {
           output[visible++] = slot;
         }
       }
@@ -162,30 +183,38 @@ export class InstanceBoundsTree {
     }
   }
 
-  #outside(node: number, planes: Float64Array): boolean {
+  /** Negative outside a plane, positive inside all of them, zero when instances need their own test. */
+  #classify(node: number, planes: Float64Array): number {
     const bounds = this.#bounds;
     const offset = node * 6;
 
     if (bounds[offset]! > bounds[offset + 3]!) {
-      return true;
+      return -1;
     }
 
-    for (let plane = 0; plane < 24; plane += 4) {
-      const x = planes[plane]!;
-      const y = planes[plane + 1]!;
-      const z = planes[plane + 2]!;
+    let side = 1;
 
-      if (
-        x * bounds[offset + (x < 0 ? 0 : 3)]! +
-          y * bounds[offset + (y < 0 ? 1 : 4)]! +
-          z * bounds[offset + (z < 0 ? 2 : 5)]! +
-          planes[plane + 3]! <
-        0
-      ) {
-        return true;
+    for (let plane = 0; plane < 24; plane += 4) {
+      let near = planes[plane + 3]!;
+      let far = near;
+
+      for (let axis = 0; axis < 3; axis++) {
+        const low = planes[plane + axis]! * bounds[offset + axis]!;
+        const high = planes[plane + axis]! * bounds[offset + axis + 3]!;
+        near += Math.min(low, high);
+        far += Math.max(low, high);
+      }
+
+      if (far < 0) {
+        return -1;
+      }
+
+      // Bounds that are not finite keep the individual tests.
+      if (!(near >= 0)) {
+        side = 0;
       }
     }
 
-    return false;
+    return side;
   }
 }
