@@ -155,7 +155,11 @@ export const nextRayCandidate = (
   count: number,
 ): number => {
   const { x: ox, y: oy, z: oz } = origin;
-  const { x: dx, y: dy, z: dz } = direction;
+  // Callers may assign a direction of any length. A zero length yields NaN and keeps every slot.
+  const length = Math.hypot(direction.x, direction.y, direction.z);
+  const dx = direction.x / length;
+  const dy = direction.y / length;
+  const dz = direction.z / length;
   // The Frobenius norm bounds how far a parent can stretch a sphere.
   const scale =
     world === null ? 1 : Math.hypot(world[0]!, world[1]!, world[2]!, world[4]!, world[5]!, world[6]!, world[8]!, world[9]!, world[10]!);

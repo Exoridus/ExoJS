@@ -86,6 +86,9 @@ describe('instance picking', () => {
       mesh.getWorldBounds(new Box3()).getCenter(target);
       const origin = { x: target.x + random() * 9 - 4, y: target.y + random() * 9 - 4, z: target.z + far };
       const ray = new Ray3(origin, { x: random() * 0.2 - 0.1, y: random() * 0.2 - 0.1, z: random() < 0.2 ? 1 : -1 });
+      // The direction is mutable, so its length is not guaranteed.
+      const length = [1, 0.25, 4][Math.floor(round / 3) % 3]!;
+      ray.direction.set(ray.direction.x * length, ray.direction.y * length, ray.direction.z * length);
       const exact = exactHits(mesh, ray);
       const filtered = candidates(mesh, ray);
       exact.forEach(slot => expect(filtered.has(slot)).toBe(true));
