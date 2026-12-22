@@ -199,6 +199,31 @@ describe('rigid branches', () => {
     prepared.release();
   });
 
+  it('collects branches of any depth', () => {
+    const root = new Node3D();
+    const group = new Node3D();
+    root.addChild(group);
+    let parent = group;
+
+    for (let depth = 0; depth < 12000; depth++) {
+      const child = new Node3D().setPosition(depth % 2, 0, 0);
+      parent.addChild(child);
+      parent = child;
+    }
+
+    parent.addChild(new Mesh3D(geometry, material));
+    const prepared = SpatialPreparation.acquire(root);
+
+    for (let x = 0; x < 4; x++) {
+      group.setPosition(x, 0, 0);
+      prepared.prepare();
+    }
+
+    expect(records(prepared)[0]![3]).toBe(6003);
+    expect(prepared.metrics.nodesVisited).toBeLessThan(5);
+    prepared.release();
+  });
+
   it('keeps visiting branches that contain populations or custom matrices', () => {
     class Wobbling extends Mesh3D {
       public override getRenderMatrix(out: Parameters<Mesh3D['getRenderMatrix']>[0]): ReturnType<Mesh3D['getRenderMatrix']> {

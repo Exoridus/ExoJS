@@ -162,6 +162,13 @@ class MeshGroup {
   }
 }
 
+const movesRigidly = (node: Node3D): boolean =>
+  node instanceof Mesh3D
+    ? node.getRenderMatrix === Mesh3D.prototype.getRenderMatrix &&
+      node.getWorldMatrix === Node3D.prototype.getWorldMatrix &&
+      !node.hasDeformedBounds
+    : !(node instanceof InstancedMesh3D || node instanceof SpatialRenderNode3D);
+
 const preparedRoots = new WeakMap<Node3D, SpatialPreparation>();
 
 /** Internal camera-independent scene compilation, shared by views borrowing the same root. */
@@ -497,10 +504,9 @@ export class SpatialPreparation {
         return false;
       }
 
-      const meshes: MeshEntry[] = [];
       const transforms: number[] = [];
-      const supported = this._collectRigid(record, null, meshes, transforms);
-      rigid = this._retainRigid(record, supported ? meshes : null, transforms);
+      const meshes = this._collectRigid(record, transforms);
+      rigid = this._retainRigid(record, meshes, transforms);
     }
 
     if (rigid.meshes === null) {
@@ -533,43 +539,47 @@ export class SpatialPreparation {
     });
   }
 
-  private _collectRigid(parent: NodeEntry, transform: Matrix4 | null, meshes: MeshEntry[], transforms: number[]): boolean {
-    for (let record = parent.firstChild; record !== null; record = record.nextSibling) {
-      const node = record.node;
+  /** Meshes below a node with their relative transforms appended, or null when one needs its own visit. */
+  private _collectRigid(root: NodeEntry, transforms: number[]): MeshEntry[] | null {
+    const meshes: MeshEntry[] = [];
+    const path = [new Matrix4()];
+    let record = root.firstChild;
 
-      if (!record.visible) {
-        continue;
-      }
+    while (record !== null) {
+      if (record.visible) {
+        if (!movesRigidly(record.node)) {
+          // Their own visits would only repeat this search.
+          for (let ancestor = record.parent; ancestor !== null && ancestor !== root; ancestor = ancestor.parent) {
+            this._retainRigid(ancestor, null, transforms);
+          }
 
-      const local = node.transform.getLocalMatrix();
-      const relative = transform === null ? new Matrix4().copy(local) : new Matrix4().multiplyMatrices(transform, local);
-
-      if (node instanceof Mesh3D) {
-        if (
-          node.getRenderMatrix !== Mesh3D.prototype.getRenderMatrix ||
-          node.getWorldMatrix !== Node3D.prototype.getWorldMatrix ||
-          node.hasDeformedBounds
-        ) {
-          return false;
+          return null;
         }
+
+        const relative = new Matrix4().multiplyMatrices(path.at(-1) ?? this._matrix, record.node.transform.getLocalMatrix());
 
         if (record.mesh !== null) {
           meshes.push(record.mesh);
           pushAffine(transforms, relative.elements);
         }
-      } else if (node instanceof InstancedMesh3D || node instanceof SpatialRenderNode3D) {
-        return false;
+
+        if (record.firstChild !== null) {
+          path.push(relative);
+          record = record.firstChild;
+
+          continue;
+        }
       }
 
-      if (!this._collectRigid(record, relative, meshes, transforms)) {
-        // Its own visit would only repeat this search.
-        this._retainRigid(record, null, transforms);
-
-        return false;
+      while (record !== null && record !== root && record.nextSibling === null) {
+        record = record.parent;
+        path.pop();
       }
+
+      record = record === root ? null : (record?.nextSibling ?? null);
     }
 
-    return true;
+    return meshes;
   }
 
   private _prepareContent(record: NodeEntry, worldVersion: number, contentChanged: boolean): void {
