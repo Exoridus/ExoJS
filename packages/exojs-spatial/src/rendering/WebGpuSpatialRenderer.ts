@@ -7,6 +7,7 @@ import { spatialCaptureShader } from '#SpatialIllumination';
 import type { SpatialShader } from '#SpatialShader';
 import type { TextureArray3D } from '#TextureArray3D';
 
+import { WebGpuLightAssignmentTexture } from './lightAssignment/lightAssignmentTextures';
 import {
   accountDraw,
   type DrawMode,
@@ -36,6 +37,7 @@ import {
   type GpuGeometry,
   type GpuLayer,
   type GpuShader,
+  resolveWebGpuSpatialMaterialGroup,
   spatialMaterialGroupIndices,
   spatialSourceOver,
   type WebGpuSpatialSharedLayouts,
@@ -68,6 +70,11 @@ export class WebGpuSpatialRenderer {
   private _fallbackDepthView: GPUTextureView | null = null;
   private _fallbackArray: GPUTexture | null = null;
   private _fallbackArrayView: GPUTextureView | null = null;
+  private readonly _lights = new WebGpuLightAssignmentTexture({
+    allocate: bytes => this._allocate(bytes),
+    free: bytes => this._free(bytes),
+    upload: bytes => this._backend.resourceAccounting.recordTextureUpload(bytes),
+  });
   private _shadow: RenderTexture | null = null;
   private _weighted: MultiRenderTarget | null = null;
   private _visibility: SpatialVisibilityExecutor | null = null;
@@ -112,6 +119,7 @@ export class WebGpuSpatialRenderer {
   public render(frame: SpatialFrame): void {
     this._initialize();
     this._uploadBuffer(this._scene!, frame.uniforms, 'uniformUploadedBytes', 0, sceneUniformBytes);
+    this._lights.sync(this._device!, frame.lights, this._metrics, () => this._flush());
     const visibilityPrepared = this._prepareFrameLayers(frame);
 
     if (visibilityPrepared) {
@@ -301,6 +309,7 @@ export class WebGpuSpatialRenderer {
     this._clearColor?.destroy();
     this._fallbackDepth?.destroy();
     this._fallbackArray?.destroy();
+    this._lights.reset();
     this._scene = this._clearColor = this._fallbackDepth = this._fallbackArray = null;
     this._fallbackArrayView = this._fallbackDepthView = null;
     this._shared = this._compositeGroup = null;
@@ -881,7 +890,6 @@ export class WebGpuSpatialRenderer {
   }
 
   private _materialGroup(prepared: PreparedLayer, resource: GpuLayer, mode: DrawMode, frame: SpatialFrame): GPUBindGroup {
-    const index = spatialMaterialGroupIndices[mode];
     const textureArray = prepared.textures.textureArray;
     const arrayResource = textureArray != null ? this._arrays.get(textureArray)! : null;
     const array = arrayResource?.view ?? this._fallbackArrayView!;
@@ -891,28 +899,18 @@ export class WebGpuSpatialRenderer {
         ? this._backend.getTextureBinding(this._shadow!.depthTexture!).view
         : this._fallbackDepthView!;
     const depth = mode === 'wboit' ? this._backend.getTextureBinding(frame.target.depthTexture!).view : this._fallbackDepthView!;
-    let material = resource.materialGroups[index];
 
-    if (material?.array !== array || material.sampler !== sampler || material.shadow !== shadow || material.depth !== depth) {
-      material = {
-        array,
-        sampler,
-        shadow,
-        depth,
-        group: this._device!.createBindGroup({
-          layout: this._shared!.materialLayout,
-          entries: [
-            { binding: 0, resource: sampler },
-            { binding: 1, resource: array },
-            { binding: 2, resource: shadow },
-            { binding: 3, resource: depth },
-          ],
-        }),
-      };
-      resource.materialGroups[index] = material;
-    }
-
-    return material.group;
+    return resolveWebGpuSpatialMaterialGroup(
+      this._device!,
+      this._shared!.materialLayout,
+      resource.materialGroups,
+      spatialMaterialGroupIndices[mode],
+      sampler,
+      array,
+      shadow,
+      depth,
+      this._lights.view,
+    );
   }
 
   private _draw(pass: GPURenderPassEncoder, run: SpatialDrawRun, mode: DrawMode, frame: SpatialFrame, formats?: GPUTextureFormat[]): void {

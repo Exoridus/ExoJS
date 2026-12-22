@@ -1,4 +1,6 @@
 import type { Vector3 } from '#math/Vector3';
+import type { SpatialLightAssignment, SpatialLightAssignmentMode } from '#rendering/lightAssignment/SpatialLightAssignment';
+import { spatialLightAssignmentCapacity } from '#rendering/lightAssignment/SpatialLightAssignment';
 
 import { DirectionalLight3D } from './DirectionalLight3D';
 import type { PointLight3D } from './PointLight3D';
@@ -17,7 +19,10 @@ const validateColor = (color: readonly number[]): void => {
   }
 };
 
-/** Lightweight linear-light environment. Up to eight point lights complement one shadowed directional light. */
+/**
+ * Lightweight linear-light environment. Up to eight point lights complement one shadowed directional light;
+ * enableClusteredLights from `@codexo/exojs/spatial/clustered-lights` admits more.
+ */
 export class SpatialEnvironment {
   public readonly sun = new DirectionalLight3D();
   public ambientIntensity = 0.5;
@@ -28,6 +33,12 @@ export class SpatialEnvironment {
   public fogEnd = 56;
   public fogDensity = 0;
   public readonly pointLights: PointLight3D[] = [];
+  /** @internal Point-light admission limit; raised by enableClusteredLights. At most 4096. */
+  public _pointLightLimit = 8;
+  /** @internal Forces cluster or list assignment for tests and qualification arms; built-in rendering uses auto. */
+  public _pointLightAssignment: SpatialLightAssignmentMode = 'auto';
+  /** @internal Assignment the renderer uses for this environment; set by enableClusteredLights, list-only otherwise. */
+  public _lightAssignment: (new () => SpatialLightAssignment) | null = null;
 
   public get sunDirection(): Vector3 {
     return this.sun.direction;
@@ -105,9 +116,7 @@ export class SpatialEnvironment {
       throw new RangeError('Invalid directional light transform.');
     }
 
-    if (this.pointLights.length > 8) {
-      throw new RangeError('SpatialEnvironment supports at most eight point lights.');
-    }
+    this._validatePointLightCount();
 
     for (const light of this.pointLights) {
       validateColor(light.color);
@@ -123,6 +132,22 @@ export class SpatialEnvironment {
       ) {
         throw new RangeError('Invalid spatial point light.');
       }
+    }
+  }
+
+  private _validatePointLightCount(): void {
+    const limit = this._pointLightLimit;
+
+    if (!Number.isInteger(limit) || limit < 8 || limit > spatialLightAssignmentCapacity) {
+      throw new RangeError('Invalid internal spatial point-light limit.');
+    }
+
+    if (this.pointLights.length > limit) {
+      throw new RangeError(
+        this._lightAssignment === null
+          ? 'SpatialEnvironment supports at most eight point lights; enableClusteredLights admits more.'
+          : `SpatialEnvironment admits at most ${limit} point lights.`,
+      );
     }
   }
 

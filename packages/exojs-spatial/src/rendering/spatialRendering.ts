@@ -9,6 +9,8 @@ import type { SpatialIlluminationCapture } from '#SpatialIllumination';
 import type { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from '#spatialTypes';
 
+import type { SpatialLightAssignment } from './lightAssignment/SpatialLightAssignment';
+
 export const sceneUniformFloats = 132;
 export const sceneUniformBytes = sceneUniformFloats * 4;
 export const instanceFloats = 24;
@@ -51,6 +53,31 @@ export interface SpatialFrameMetrics {
   /** Live WebGPU material pipeline variants; WebGL2 uses cachedShaders programs. Not reset per frame. */
   cachedPipelines: number;
   transparencyFallback: 'none' | 'mixed-modes' | 'no-sampled-depth' | 'unsupported-float-target' | 'custom-shader';
+  /**
+   * Cluster-light pairs dropped this frame because a view cluster exceeded 256 point lights. A full cluster keeps its
+   * highest intensity * radius^2 lights, ties by lower index; a nonzero value means some surfaces miss light
+   * contributions. The renderer also logs a warning when overflow starts.
+   */
+  lightAssignmentOverflow: number;
+  /** View clusters that exceeded the per-cluster light bound this frame, summed over views. */
+  lightAssignmentOverflowClusters: number;
+  /** Point lights reaching at least one view cluster, summed over views. */
+  assignedLights: number;
+  /** Stored cluster-light pairs, summed over views. */
+  clusterLightPairs: number;
+  /** Largest light count stored in one cluster of any view this frame (at most 256). */
+  maxLightsPerCluster: number;
+  /** View clusters storing at least one light, summed over views (3456 clusters per view). */
+  occupiedClusters: number;
+  /** CPU milliseconds spent binning and packing point lights this frame, including unchanged-input checks. */
+  lightAssignmentCpuMs: number;
+  /** Light assignment texture bytes uploaded this frame; also counted in textureUploadedBytes. */
+  lightAssignmentUploadedBytes: number;
+  /**
+   * Views this frame whose lights overlapped too densely for cluster lists, so every fragment evaluated every light
+   * instead. Their cluster metrics are zero and they never overflow.
+   */
+  lightAssignmentListViews: number;
 }
 
 export type DrawMode = 'opaque' | 'transparent' | 'shadow' | 'wboit' | 'capture';
@@ -225,6 +252,7 @@ export interface SpatialFrame {
   readonly mainFrustum: Frustum;
   readonly shadowFrustum: Frustum;
   readonly renderShadow: boolean;
+  readonly lights: SpatialLightAssignment;
 }
 
 /** Match Core's resolved sample association; numeric/opt-out straight textures stay straight. */

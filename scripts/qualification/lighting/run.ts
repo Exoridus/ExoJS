@@ -19,6 +19,7 @@ import {
   type LightingScenario,
   lightingScenarios,
   type LightingSettings,
+  lightLayouts,
   summarizeLighting,
 } from './contracts.ts';
 
@@ -34,6 +35,7 @@ const { values } = parseArgs({
     qualities: { type: 'string', default: 'balanced' },
     scales: { type: 'string', default: '0.5' },
     lights: { type: 'string', default: '1,8,32' },
+    'light-layout': { type: 'string', default: 'uniform' },
     occluders: { type: 'string', default: '24,144' },
     sprites: { type: 'string', default: '2000' },
     repeats: { type: 'string', default: '3' },
@@ -59,6 +61,7 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --scenarios all|${lightingScenarios.join(',')}
 --resolutions 1280x720,1920x1080,2560x1440 --qualities balanced,high --scales 0.5,1
 --lights 1,8,32 --occluders 24,144 --sprites 2000 --backends webgl2,webgpu
+--light-layout ${lightLayouts.join('|')}  Point-light placement of interior-many-lights (default uniform)
 --repeats 3 --warmup 60 --frames 180 --expect-adapter "RTX 5070 Ti"
 --software --source --allow-dirty   Explicit diagnostic only
 --compile-only                    Compile fixtures without launching a browser; diagnostic only
@@ -115,7 +118,13 @@ assert(
   scales.every(value => value >= 0.25 && value <= 1),
   'Resolution scales must be in [0.25, 1].',
 );
-const lights = values.lights.split(',').map(value => integer(value, 'lights', 1, 64));
+const lights = values.lights.split(',').map(value => integer(value, 'lights', 1, 4096));
+assert(
+  !scenarios.some(scenario => scenario.startsWith('radiance-')) || lights.every(count => count <= 64),
+  'Radiance scenarios accept at most 64 lights.',
+);
+const [lightLayout] = select(values['light-layout'], lightLayouts);
+assert(lightLayout !== undefined && !values['light-layout'].includes(','), 'Choose one --light-layout.');
 const occluders = values.occluders.split(',').map(value => integer(value, 'occluders', 1, 1024));
 const sprites = integer(values.sprites, 'sprites', 0, 100000);
 const repeats = integer(values.repeats, 'repeats', 1, 20);
@@ -193,6 +202,7 @@ const compile = (root: string, arm: 'baseline' | 'candidate', kind: 'radiance' |
     '/renderer-sdk': 'src/renderer-sdk.ts',
     '/spatial': 'packages/exojs-spatial/src/index.ts',
     '/spatial/lighting': 'packages/exojs-spatial/src/lighting/index.ts',
+    '/spatial/clustered-lights': 'packages/exojs-spatial/src/clustered-lights/index.ts',
     '/lighting': 'packages/exojs-lighting/src/index.ts',
     '/vfx': 'packages/exojs-vfx/src/index.ts',
     '/particles': 'packages/exojs-particles/src/index.ts',
@@ -314,13 +324,17 @@ try {
 
               for (const quality of qualities) {
                 for (const resolutionScale of scales) {
-                  for (const count of spatial ? [3] : lights) {
+                  // Only interior-many-lights varies spatial point lights; other spatial scenes keep their three lamps.
+                  for (const count of scenario === 'interior-many-lights' || !spatial ? lights : [3]) {
                     for (const casters of spatial ? [0] : occluders) {
-                      const arms: LightingArm[] = spatial
-                        ? ['direct', 'ray-march', 'visibility-bitmask']
-                        : baseline === null
-                          ? ['candidate']
-                          : ['baseline', 'candidate'];
+                      const arms: LightingArm[] =
+                        scenario === 'interior-many-lights'
+                          ? ['fixed-list', 'clustered', 'auto', 'list-only']
+                          : spatial
+                            ? ['direct', 'ray-march', 'visibility-bitmask']
+                            : baseline === null
+                              ? ['candidate']
+                              : ['baseline', 'candidate'];
                       const rotated = arms.slice(repeat % arms.length).concat(arms.slice(0, repeat % arms.length));
 
                       for (const arm of rotated) {
@@ -333,6 +347,7 @@ try {
                           quality,
                           resolutionScale,
                           lights: count,
+                          lightLayout,
                           occluders: casters,
                           sprites,
                           warmup,

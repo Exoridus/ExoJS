@@ -84,6 +84,10 @@ const aliasConfig = [
     find: '@codexo/exojs/spatial/lighting',
     replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/lighting/index.ts', import.meta.url)),
   },
+  {
+    find: '@codexo/exojs/spatial/clustered-lights',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/clustered-lights/index.ts', import.meta.url)),
+  },
   { find: '@codexo/exojs/spatial', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/skeleton/spine', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/spine.ts', import.meta.url)) },

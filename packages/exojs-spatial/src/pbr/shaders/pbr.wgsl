@@ -169,6 +169,16 @@ struct PbrShading {
   diffuseRadiance: vec3<f32>,
 };
 
+fn pbrPointLight(lightIndex: u32, worldPos: vec3<f32>, base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>) -> PbrDirectLight {
+  let point = spatialLightPosition(lightIndex);
+  let color = spatialLightColor(lightIndex);
+  let delta = point.xyz - worldPos;
+  let distance = length(delta);
+  let attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
+  let direct = pbrDirect(base, metallic, roughness, normal, view, delta / max(distance, 1e-5));
+  return PbrDirectLight(direct.color * color.rgb * (color.w * attenuation), direct.diffuse * color.rgb * (color.w * attenuation));
+}
+
 fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: bool) -> PbrShading {
   let parameters = pbrParameter(2);
   let flags = i32(in.materialMeta.y + 0.5);
@@ -189,16 +199,20 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: b
     let sun = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, light);
     finalRgb = sun.color * scene.sunColor.rgb * (scene.sunDir.w * shadow);
     if (capture) { diffuseRadiance = sun.diffuse * scene.sunColor.rgb * (scene.sunDir.w * shadow); }
-    for (var index = 0; index < 8; index++) {
-      if (index >= i32(scene.screenParams.z + 0.5)) { break; }
-      let point = scene.pointLightPos[index];
-      let color = scene.pointLightCol[index];
-      let delta = point.xyz - in.worldPos;
-      let distance = length(delta);
-      let attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
-      let direct = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5));
-      finalRgb += direct.color * color.rgb * (color.w * attenuation);
-      if (capture) { diffuseRadiance += direct.diffuse * color.rgb * (color.w * attenuation); }
+    let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
+    // List mode walks the light records directly, so the per-light loop carries no mode branch.
+    if (lightCluster.x == spatialLightListMode) {
+      for (var lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
+        let lit = pbrPointLight(lightIndex, in.worldPos, surface.base.rgb, metallic, roughness, normal, view);
+        finalRgb += lit.color;
+        if (capture) { diffuseRadiance += lit.diffuse; }
+      }
+    } else {
+      for (var entry = 0u; entry < lightCluster.y; entry++) {
+        let lit = pbrPointLight(spatialLightIndex(lightCluster, entry), in.worldPos, surface.base.rgb, metallic, roughness, normal, view);
+        finalRgb += lit.color;
+        if (capture) { diffuseRadiance += lit.diffuse; }
+      }
     }
     let occlusion = mix(1.0, surface.occlusion, parameters.z);
     finalRgb += pbrIndirect(surface.base.rgb, metallic, roughness, normal, view) * occlusion;

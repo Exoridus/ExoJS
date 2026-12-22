@@ -98,5 +98,17 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
       );
       expect(extended.some(path => path.includes('WebGpuSpatialVisibility'))).toBe(true);
     });
+
+    test('includes clustered light binning only when its opt-in is imported', () => {
+      const base =
+        "import {Node3D,SpatialView,SpatialEnvironment} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,SpatialView,SpatialEnvironment};";
+      const clustered = /ClusteredSpatialLightAssignment|clustered-lights/;
+      expect(emittedModules('spatial-lights', base).filter(path => clustered.test(path))).toEqual([]);
+      const extended = emittedModules(
+        'spatial-clustered',
+        `${base}import {enableClusteredLights} from '@codexo/exojs/spatial/clustered-lights';globalThis.lights=enableClusteredLights;`,
+      );
+      expect(extended.some(path => path.includes('ClusteredSpatialLightAssignment'))).toBe(true);
+    });
   },
 );

@@ -1,4 +1,6 @@
-import { spatialShaderSources } from '#rendering/spatialShaderSources';
+import { spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
+
+import { spatialLightSourceGlsl, spatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialShader } from '#SpatialShader';
 
 import fragment from './shaders/pbr.frag';
@@ -110,7 +112,7 @@ out vec2 v_uv1;`,
   );
   gpu = replace(gpu, /out\.uv\s*=\s*inst\.uvRect\.xy\s*\+\s*materialUv\s*\*\s*inst\.uvRect\.zw\s*;/, 'out.uv = in.uv;');
 
-  return { vertex, fragment, gpu: `${gpu}\n${gpuFragment}` };
+  return { vertex, fragment: spliceGlslPrologue(fragment, spatialLightSourceGlsl), gpu: `${gpu}\n${gpuFragment}` };
 };
 
 const replace = (source: string, marker: string | RegExp, replacement: string): string => {

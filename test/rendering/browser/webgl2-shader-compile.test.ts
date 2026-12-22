@@ -48,6 +48,7 @@ import {
 import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { composeParticleGlSource } from '../../../packages/exojs-particles/src/gpu/particleGlSource';
+import { spatialLightSourceGlsl, spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
@@ -129,7 +130,12 @@ const spatialProgramPairs: ReadonlyArray<readonly [string, string]> = [
 const composedSpatialChunks: ReadonlyMap<string, string> = new Map([
   ['deformationDeclarations.vert', spatialDeformationShaderSources.vertex],
   ['deformationVertex.vert', spatialDeformationShaderSources.vertex],
+  // The point-light lookup is spliced ahead of every built-in spatial material fragment.
+  ['spatialLights.frag', spatialShaderSources.fragment],
 ]);
+
+// Built-in spatial fragments call the point-light lookup that their source builders splice in.
+const needsSpatialLights: ReadonlySet<string> = new Set(['spatial.frag', 'pbr.frag']);
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -291,8 +297,9 @@ ${filled}`
   // both.
   const composed = declarations === undefined ? spliced : withGlslUniformDeclarations(spliced, declarations);
   const withColorHelpers = needsColorHelpers.has(name) ? spliceGlslPrologue(composed, colorShaderSourcesGlsl) : composed;
+  const withLights = needsSpatialLights.has(name) ? spliceGlslPrologue(withColorHelpers, spatialLightSourceGlsl) : withColorHelpers;
 
-  return resolveTransformTextureGlsl(withColorHelpers);
+  return resolveTransformTextureGlsl(withLights);
 };
 
 const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)

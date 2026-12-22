@@ -9,7 +9,7 @@ struct SpatialSceneUniforms {
   skyAmbient: vec4<f32>,     // rgb = sky, w = fogStart
   groundAmbient: vec4<f32>,  // rgb = ground, w = fogEnd
   fogColor: vec4<f32>,       // rgb = fog color, w = fogDensity
-  screenParams: vec4<f32>,   // xy = invScreenSize, z = numPointLights, w = useTextureArray
+  screenParams: vec4<f32>,   // xy = invScreenSize, z = min(pointLights, 8), w = useTextureArray
   pointLightPos: array<vec4<f32>, 8>,
   pointLightCol: array<vec4<f32>, 8>,
 };
@@ -43,6 +43,7 @@ struct SpatialInstance {
 @group(1) @binding(1) var texArray: texture_2d_array<f32>;
 @group(1) @binding(2) var shadowMap: texture_depth_2d;
 @group(1) @binding(3) var opaqueDepth: texture_depth_2d;
+@group(1) @binding(4) var spatialLights: texture_2d<u32>;
 
 @group(2) @binding(0) var tex0: texture_2d<f32>;
 @group(2) @binding(12) var sampler0: sampler;
@@ -235,6 +236,17 @@ fn computeShadow(shadowCoord: vec4<f32>, normal: vec3<f32>) -> f32 {
   return mix(0.32, 1.0, lit / 9.0);
 }
 
+fn spatialPointLight(lightIndex: u32, worldPos: vec3<f32>, N: vec3<f32>) -> vec3<f32> {
+  let lp = spatialLightPosition(lightIndex);
+  let lc = spatialLightColor(lightIndex);
+  let toL = lp.xyz - worldPos;
+  let dist = length(toL);
+  var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
+  atten = atten * atten;
+  let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
+  return lc.rgb * (lc.w * atten * pNdl);
+}
+
 fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f32> {
   let flags = i32(in.materialMeta.y + 0.5);
   let emissive = in.materialMeta.z;
@@ -266,20 +278,17 @@ fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f3
     let spec = pow(max(dot(N, H), 0.0), 32.0) * specPower * shadow * step(0.01, ndl);
     let specular = scene.sunColor.rgb * spec;
 
-    let lightCount = i32(scene.screenParams.z + 0.5);
+    let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
     var pointContrib = vec3<f32>(0.0);
-    for (var i = 0; i < 8; i = i + 1) {
-      if (i >= lightCount) {
-        break;
+    // List mode walks the light records directly, so the per-light loop carries no mode branch.
+    if (lightCluster.x == spatialLightListMode) {
+      for (var lightIndex = 0u; lightIndex < lightCluster.y; lightIndex = lightIndex + 1u) {
+        pointContrib = pointContrib + spatialPointLight(lightIndex, in.worldPos, N);
       }
-      let lp = scene.pointLightPos[i];
-      let lc = scene.pointLightCol[i];
-      let toL = lp.xyz - in.worldPos;
-      let dist = length(toL);
-      var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
-      atten = atten * atten;
-      let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
-      pointContrib = pointContrib + lc.rgb * (lc.w * atten * pNdl);
+    } else {
+      for (var entry = 0u; entry < lightCluster.y; entry = entry + 1u) {
+        pointContrib = pointContrib + spatialPointLight(spatialLightIndex(lightCluster, entry), in.worldPos, N);
+      }
     }
 
     finalRgb = albedo * (ambient + diffuse + pointContrib) + specular + albedo * emissive;
