@@ -6,7 +6,7 @@ import { Matrix4 } from '#math/Matrix4';
 import type { QuaternionLike } from '#math/Quaternion';
 import { Sphere3 } from '#math/Sphere3';
 import type { Vector3Like } from '#math/Vector3';
-import { insidePlanes, InstanceBoundsTree } from '#rendering/InstanceBoundsTree';
+import { insidePlanes, InstanceBoundsTree, packPlanes } from '#rendering/InstanceBoundsTree';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
 
 import type { Camera3D } from './Camera3D';
@@ -768,18 +768,17 @@ export class InstancedMesh3D extends Node3D {
 
     let changed = visible !== this._previousCount;
 
-    for (let index = 0; !changed && index < visible; index++) {
-      changed = this._order[index] !== this._previous[index];
-    }
+    for (let index = 0; index < visible; index++) {
+      const slot = this._order[index]!;
 
-    if (changed) {
-      for (let index = 0; index < visible; index++) {
-        this._previous[index] = this._order[index]!;
+      if (this._previous[index] !== slot) {
+        this._previous[index] = slot;
+        changed = true;
       }
-
-      this._previousCount = visible;
-      this._orderDirty = true;
     }
+
+    this._previousCount = visible;
+    this._orderDirty ||= changed;
 
     return visible;
   }
@@ -839,15 +838,7 @@ export class InstancedMesh3D extends Node3D {
       return false;
     }
 
-    const planes = this._planes;
-
-    for (let index = 0; index < 6; index++) {
-      const plane = frustum.planes[index]!;
-      planes[index * 4] = plane.normal.x;
-      planes[index * 4 + 1] = plane.normal.y;
-      planes[index * 4 + 2] = plane.normal.z;
-      planes[index * 4 + 3] = plane.constant;
-    }
+    packPlanes(this._planes, frustum);
 
     return true;
   }

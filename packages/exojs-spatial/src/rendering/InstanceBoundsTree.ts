@@ -1,17 +1,38 @@
-const clusterSize = 64;
+import type { Frustum } from '#math/Frustum';
 
-/** Sphere test against six packed planes, equivalent to Frustum.intersectsSphere without per-instance object traffic. */
-export const insidePlanes = (planes: Float64Array, spheres: Float64Array, offset: number): boolean => {
+const clusterSize = 64;
+const axes = ['x', 'y', 'z'] as const;
+
+/** Write normal and constant per plane and report whether any of them changed. */
+export const packPlanes = (out: Float64Array, { planes }: Frustum): boolean => {
+  let changed = false;
+
+  for (let index = 0; index < 24; index++) {
+    const { normal, constant } = planes[index >> 2]!;
+    const value = index % 4 === 3 ? constant : normal[axes[index % 4]!];
+    changed ||= out[index] !== value;
+    out[index] = value;
+  }
+
+  return changed;
+};
+
+/**
+ * Sphere test against packed planes, equivalent to Frustum.intersectsSphere without per-instance object traffic.
+ * Every set bit of the mask selects a plane.
+ */
+export const insidePlanes = (planes: Float64Array, spheres: Float64Array, offset: number, mask = 63): boolean => {
   const radius = spheres[offset + 3]!;
   let inside = radius >= 0;
 
-  for (let plane = 0; inside && plane < 24; plane += 4) {
+  for (let plane = 0; inside && mask > 0; plane += 4, mask >>= 1) {
     inside =
+      (mask & 1) === 0 ||
       planes[plane]! * spheres[offset]! +
         planes[plane + 1]! * spheres[offset + 1]! +
         planes[plane + 2]! * spheres[offset + 2]! +
         planes[plane + 3]! >=
-      -radius;
+        -radius;
   }
 
   return inside;
@@ -97,21 +118,21 @@ export class InstanceBoundsTree {
   ): number {
     let pending = 1;
     let visible = 0;
-    this.testedInstances = 0;
-    this.#stack[0] = 1;
+    let tested = 0;
+    this.#stack[0] = 64 + 63;
 
     while (pending > 0) {
-      const node = this.#stack[--pending]!;
+      const entry = this.#stack[--pending]!;
+      const node = entry >>> 6;
+      const mask = this.#classify(node, planes, entry & 63);
 
-      const side = this.#classify(node, planes);
-
-      if (side < 0) {
+      if (mask < 0) {
         continue;
       }
 
-      if (side === 0 && node < this.#leafCount) {
-        this.#stack[pending++] = node * 2 + 1;
-        this.#stack[pending++] = node * 2;
+      if (mask > 0 && node < this.#leafCount) {
+        this.#stack[pending++] = node * 128 + 64 + mask;
+        this.#stack[pending++] = node * 128 + mask;
 
         continue;
       }
@@ -132,19 +153,21 @@ export class InstanceBoundsTree {
           continue;
         }
 
-        if (side > 0) {
+        if (mask === 0) {
           output[visible++] = slot;
 
           continue;
         }
 
-        this.testedInstances++;
+        tested++;
 
-        if (insidePlanes(planes, centers, slot * 4)) {
+        if (insidePlanes(planes, centers, slot * 4, mask)) {
           output[visible++] = slot;
         }
       }
     }
+
+    this.testedInstances = tested;
 
     return visible;
   }
@@ -183,8 +206,8 @@ export class InstanceBoundsTree {
     }
   }
 
-  /** Negative outside a plane, positive inside all of them, zero when instances need their own test. */
-  #classify(node: number, planes: Float64Array): number {
+  /** Planes among the given ones that cross the bounds, or a negative value when the bounds lie outside one. */
+  #classify(node: number, planes: Float64Array, mask: number): number {
     const bounds = this.#bounds;
     const offset = node * 6;
 
@@ -192,15 +215,17 @@ export class InstanceBoundsTree {
       return -1;
     }
 
-    let side = 1;
+    for (let plane = 0; plane < 6; plane++) {
+      if ((mask & (1 << plane)) === 0) {
+        continue;
+      }
 
-    for (let plane = 0; plane < 24; plane += 4) {
-      let near = planes[plane + 3]!;
+      let near = planes[plane * 4 + 3]!;
       let far = near;
 
       for (let axis = 0; axis < 3; axis++) {
-        const low = planes[plane + axis]! * bounds[offset + axis]!;
-        const high = planes[plane + axis]! * bounds[offset + axis + 3]!;
+        const low = planes[plane * 4 + axis]! * bounds[offset + axis]!;
+        const high = planes[plane * 4 + axis]! * bounds[offset + axis + 3]!;
         near += Math.min(low, high);
         far += Math.max(low, high);
       }
@@ -210,11 +235,11 @@ export class InstanceBoundsTree {
       }
 
       // Bounds that are not finite keep the individual tests.
-      if (!(near >= 0)) {
-        side = 0;
+      if (near >= 0) {
+        mask ^= 1 << plane;
       }
     }
 
-    return side;
+    return mask;
   }
 }
