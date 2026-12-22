@@ -2,6 +2,7 @@ import type { Geometry3D } from '#Geometry3D';
 import { composableParentLengthSquared } from '#instanceValidation';
 import type { Box3 } from '#math/Box3';
 import type { Frustum } from '#math/Frustum';
+import type { Ray3 } from '#math/Ray3';
 import type { Sphere3 } from '#math/Sphere3';
 import type { Vector3 } from '#math/Vector3';
 
@@ -139,4 +140,57 @@ export const packLocal = (local: Float32Array, elements: ArrayLike<number>, offs
   local[offset + 9] = elements[12]!;
   local[offset + 10] = elements[13]!;
   local[offset + 11] = elements[14]!;
+};
+
+/**
+ * First slot from the given one that a ray might hit, or count. Rejects only certain misses; the caller repeats the
+ * exact sphere test. Spheres hold center and radius per slot, relative to world unless that is null.
+ */
+export const nextRayCandidate = (
+  { origin, direction }: Ray3,
+  spheres: Float64Array,
+  active: Uint8Array,
+  world: Float64Array | null,
+  slot: number,
+  count: number,
+): number => {
+  const { x: ox, y: oy, z: oz } = origin;
+  const { x: dx, y: dy, z: dz } = direction;
+  // The Frobenius norm bounds how far a parent can stretch a sphere.
+  const scale =
+    world === null ? 1 : Math.hypot(world[0]!, world[1]!, world[2]!, world[4]!, world[5]!, world[6]!, world[8]!, world[9]!, world[10]!);
+
+  for (; slot < count; slot++) {
+    if (active[slot] !== 1) {
+      continue;
+    }
+
+    const offset = slot * 4;
+    let x = spheres[offset]!;
+    let y = spheres[offset + 1]!;
+    let z = spheres[offset + 2]!;
+    const radius = spheres[offset + 3]! * scale;
+
+    if (world !== null) {
+      const wx = world[0]! * x + world[4]! * y + world[8]! * z + world[12]!;
+      const wy = world[1]! * x + world[5]! * y + world[9]! * z + world[13]!;
+      z = world[2]! * x + world[6]! * y + world[10]! * z + world[14]!;
+      x = wx;
+      y = wy;
+    }
+
+    x -= ox;
+    y -= oy;
+    z -= oz;
+    const forward = x * dx + y * dy + z * dz;
+    const distanceSquared = x * x + y * y + z * z;
+    // The slack exceeds the cancellation error of the subtraction below. Comparisons with NaN keep the slot.
+    const reach = radius * radius + distanceSquared * 1e-12;
+
+    if (!((forward < 0 ? distanceSquared : distanceSquared - forward * forward) > reach)) {
+      return slot;
+    }
+  }
+
+  return count;
 };

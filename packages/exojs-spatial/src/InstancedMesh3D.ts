@@ -91,7 +91,8 @@ export class InstancedMesh3D extends Node3D {
   private _shadowCasterCount = 0;
   private _data = new Float32Array(0);
   private _local = new Float32Array(0);
-  private _centers = new Float64Array(0);
+  /** @internal Center and radius per slot, in the space of _records. Synchronize first. */
+  public _centers = new Float64Array(0);
   private _worldBounds: Map<number, Box3> | null = null;
   private _active = new Uint8Array(0);
   private _winding = new Uint8Array(0);
