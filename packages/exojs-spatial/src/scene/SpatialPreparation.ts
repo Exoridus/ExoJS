@@ -500,12 +500,7 @@ export class SpatialPreparation {
       const meshes: MeshEntry[] = [];
       const transforms: number[] = [];
       const supported = this._collectRigid(record, null, meshes, transforms);
-      record.rigid = rigid = {
-        version: this._version,
-        structure: node._subtreeStructureRevision,
-        meshes: supported ? meshes : null,
-        transforms: new Float64Array(supported ? transforms : []),
-      };
+      rigid = this._retainRigid(record, supported ? meshes : null, transforms);
     }
 
     if (rigid.meshes === null) {
@@ -527,6 +522,15 @@ export class SpatialPreparation {
     }
 
     return true;
+  }
+
+  private _retainRigid(record: NodeEntry, meshes: MeshEntry[] | null, transforms: number[]): RigidBranch {
+    return (record.rigid = {
+      version: this._version,
+      structure: record.node._subtreeStructureRevision,
+      meshes,
+      transforms: new Float64Array(meshes === null ? [] : transforms),
+    });
   }
 
   private _collectRigid(parent: NodeEntry, transform: Matrix4 | null, meshes: MeshEntry[], transforms: number[]): boolean {
@@ -558,6 +562,9 @@ export class SpatialPreparation {
       }
 
       if (!this._collectRigid(record, relative, meshes, transforms)) {
+        // Its own visit would only repeat this search.
+        this._retainRigid(record, null, transforms);
+
         return false;
       }
     }
@@ -644,6 +651,11 @@ export class SpatialPreparation {
   private _link(record: NodeEntry, parent: NodeEntry | null): void {
     if (record.parent === parent) {
       return;
+    }
+
+    // Collected branches must neither write to released slots nor retain departed meshes.
+    for (let ancestor = record.parent; ancestor !== null; ancestor = ancestor.parent) {
+      ancestor.rigid = null;
     }
 
     if (record.previousSibling !== null) {

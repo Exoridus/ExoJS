@@ -10,6 +10,8 @@ import { SpatialPreparation } from '#scene/SpatialPreparation';
 const geometry = createBox3D(1, 1, 1);
 const otherGeometry = createBox3D(2, 1, 1);
 const material = new Material3D();
+/** One material per mesh keeps a shared batch while every record stays attributable by color. */
+const palette = Array.from({ length: 80 }, (_, index) => new Material3D({ color: (index + 1) * 0x030000 }));
 
 const populate = (groups = 6, members = 12) => {
   const root = new Node3D();
@@ -23,7 +25,7 @@ const populate = (groups = 6, members = 12) => {
     nodes.push(parent);
 
     for (let member = 0; member < members; member++) {
-      const mesh = new Mesh3D(geometry, material);
+      const mesh = new Mesh3D(geometry, palette[meshes.length]);
       mesh.setPosition(member * 0.37, member % 3, -member).setRotationEuler(member * 0.3);
       // Every fourth mesh hangs below its predecessor, so branches have different depths.
       (member % 4 === 3 ? meshes.at(-1)! : parent).addChild(mesh);
@@ -41,19 +43,19 @@ const records = (prepared: SpatialPreparation): number[][] => {
   for (const layer of prepared.layers) {
     for (let slot = 0; slot < layer.count; slot++) {
       if (layer.isActive(slot)) {
-        rows.push(Array.from(layer._records.subarray(slot * 24, slot * 24 + 12)));
+        rows.push(Array.from(layer._records.subarray(slot * 24, slot * 24 + 16)));
       }
     }
   }
 
-  return rows.sort((a, b) => a[3]! - b[3]! || a[7]! - b[7]! || a[11]! - b[11]! || a[0]! - b[0]!);
+  return rows.sort((a, b) => a[12]! - b[12]!);
 };
 
 const expectSameRecords = (actual: number[][], expected: number[][]): void => {
   expect(actual).toHaveLength(expected.length);
 
   for (let row = 0; row < actual.length; row++) {
-    for (let column = 0; column < 12; column++) {
+    for (let column = 0; column < 16; column++) {
       expect(actual[row]![column]).toBeCloseTo(expected[row]![column]!, 4);
     }
   }
@@ -125,7 +127,8 @@ describe('rigid branches', () => {
       }
 
       if (frame % 20 >= 9 || random() < 0.1) {
-        const pick = Math.floor(random() * actual.nodes.length);
+        const group = Math.floor(random() * 6) * 13;
+        const pick = random() < 0.3 ? group : Math.floor(random() * actual.nodes.length);
         const target = Math.floor(random() * 6) * 13;
         const value = random() * 5;
 
@@ -160,6 +163,39 @@ describe('rigid branches', () => {
     }
 
     expect(rigidFrames).toBeGreaterThan(50);
+    prepared.release();
+  });
+
+  it('collects a branch again after it was hidden', () => {
+    const { root, nodes, meshes } = populate(1, 4);
+    const outside = new Mesh3D(geometry, palette[60]);
+    root.addChild(outside);
+    const prepared = SpatialPreparation.acquire(root);
+    const group = nodes[0]!;
+
+    const moveTo = (x: number): void => {
+      group.setPosition(x, 0, 0);
+      prepared.prepare();
+    };
+
+    [1, 2, 3].forEach(moveTo);
+    group.visible = false;
+    prepared.prepare();
+    // Occupies a slot that the hidden meshes released.
+    root.addChild(new Mesh3D(geometry, palette[61]));
+    prepared.prepare();
+    group.visible = true;
+    prepared.prepare();
+    [7, 8, 9].forEach(moveTo);
+    const rows = records(prepared);
+    expect(rows).toHaveLength(6);
+    // Colors ascend with creation order: the four group meshes first, then the two outside ones.
+    expect(rows[0]![3]).toBe(9);
+    expect(rows.slice(4).map(row => row[3])).toEqual([0, 0]);
+    meshes[0]!.removeFromParent();
+    prepared.prepare();
+    moveTo(10);
+    expect(records(prepared)).toHaveLength(5);
     prepared.release();
   });
 
