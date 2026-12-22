@@ -10,7 +10,10 @@ import { Ray3 } from '#math/Ray3';
 import { Sphere3 } from '#math/Sphere3';
 import { Vector3 } from '#math/Vector3';
 import { Node3D } from '#Node3D';
+import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
+import { createSpatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialRaycaster } from '#SpatialRaycaster';
+import { SpatialShader } from '#SpatialShader';
 import { InstanceFlag } from '#spatialTypes';
 
 const build = (count = 1500, frustumCulling = true) => {
@@ -216,6 +219,28 @@ describe('population motion', () => {
     root.setScale(2e15);
     mesh._syncRecords();
     expect(mesh._population).toBeNull();
+  });
+
+  it('gives authored vertex stages without population support complete world records', () => {
+    const { root, mesh } = build();
+    const composing = new SpatialShader(createSpatialShaderSources());
+    const authored = new SpatialShader({ vertex: 'void main() {}', fragment: 'void main() {}', gpu: '@vertex fn vertexMain() {}' });
+    root.setPosition(5, 0, 0);
+    mesh.material.shader = composing;
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    mesh.material.shader = authored;
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+    expect(mesh._records[3]).toBe(-20);
+    root.setPosition(6, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._records[3]).toBe(-19);
+    mesh.material.shader = null;
+    root.setPosition(7, 0, 0);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    expect(new PbrMaterial3D().shader?._composesPopulation).toBe(true);
   });
 
   it('uses local space again after explicit bounds are removed', () => {

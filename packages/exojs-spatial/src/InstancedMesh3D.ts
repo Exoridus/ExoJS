@@ -739,6 +739,7 @@ export class InstancedMesh3D extends Node3D {
       !this._worldRecordsRequired &&
       !this._hasWorldBounds &&
       this.transparencyMode !== 'sorted' &&
+      this.material.shader?._composesPopulation !== false &&
       (this._populationUniform || this._billboardCount === 0)
     );
   }

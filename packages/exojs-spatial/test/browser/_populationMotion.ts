@@ -7,6 +7,8 @@ import type { Geometry3D } from '#Geometry3D';
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
+import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
+import { PointLight3D } from '#PointLight3D';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 import { SpatialRenderer } from '#SpatialRenderer';
 import { InstanceFlag, type SpatialRenderView } from '#spatialTypes';
@@ -43,17 +45,19 @@ const createPopulation = (
 
 export const populationMotion = (name: string, create: (size: number) => Promise<Backend>, options: SpatialRendererOptions = {}): void => {
   test.each([
-    [false, false],
-    [true, false],
-    [true, true],
+    [false, false, false],
+    [true, false, false],
+    [true, true, false],
+    [true, true, true],
   ])(
-    `${name}: parent motion matches world records without rewriting instances (culling %s, billboards %s)`,
-    async (frustumCulling, billboards) => {
+    `${name}: parent motion matches world records without rewriting instances (culling %s, billboards %s, PBR %s)`,
+    async (frustumCulling, billboards, pbr) => {
       const backend = await create(size);
       const geometry = createBox3D(0.5, 0.7, 0.4);
-      const material = new Material3D({ color: 0xffffff });
+      const material = pbr ? new PbrMaterial3D({ metallicFactor: 0.2, roughnessFactor: 0.6 }) : new Material3D({ color: 0xffffff });
       const environment = new SpatialEnvironment();
       environment.shadowEnabled = true;
+      environment.pointLights.push(new PointLight3D({ position: { x: 1, y: 2, z: 0 }, color: [1, 0.4, 0.2], radius: 8, intensity: 3 }));
       const camera = new Camera3D({ position: { x: 0, y: 4, z: 14 }, near: 0.1, far: 60 });
       const view: SpatialRenderView = { camera, clear: Color.black, viewport: { x: 0, y: 0, width: 1, height: 1 } };
       const visibility = options.gpuVisibility === undefined ? 'cpu' : 'gpu';

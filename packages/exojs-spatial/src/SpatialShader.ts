@@ -41,6 +41,11 @@ export class SpatialShader {
   public readonly weighted: boolean;
   public readonly label: string;
   public readonly attributes: readonly SpatialShaderAttribute[];
+  /**
+   * @internal Whether both vertex stages apply the parent of locally stored instance records. Authored sources
+   * that do not know this mode must keep receiving world records.
+   */
+  public readonly _composesPopulation: boolean;
   private readonly _lifetime = { destroyed: false };
 
   public constructor(options: SpatialShaderOptions) {
@@ -54,6 +59,7 @@ export class SpatialShader {
     this.castShadow = options.castShadow ?? false;
     this.weighted = options.weighted ?? false;
     this.label = options.label ?? 'spatial-custom';
+    this._composesPopulation = options.vertex.includes('u_localRecords') && options.gpu.includes('localRecords');
     const locations = new Set<number>();
     this.attributes = Object.freeze(
       (options.attributes ?? []).map(attribute => {
