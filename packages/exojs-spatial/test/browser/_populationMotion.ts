@@ -3,6 +3,7 @@ import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { expect, test } from 'vitest';
 
 import { Camera3D } from '#Camera3D';
+import type { Geometry3D } from '#Geometry3D';
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
@@ -15,6 +16,30 @@ type SpatialRendererOptions = NonNullable<ConstructorParameters<typeof SpatialRe
 
 const count = 2048;
 const size = 96;
+
+const createPopulation = (
+  geometry: Geometry3D,
+  material: Material3D,
+  frustumCulling: boolean,
+  billboards: boolean,
+  visibility: 'cpu' | 'gpu',
+): InstancedMesh3D => {
+  const source = new InstancedMesh3D(geometry, material, { initialCapacity: count, frustumCulling, visibility });
+
+  for (let slot = 0; slot < count; slot++) {
+    source.add({
+      position: { x: (slot % 32) - 16, y: (slot % 7) * 0.5 - 1.5, z: Math.floor(slot / 32) * 0.7 - 30 },
+      scale: { x: slot % 5 === 0 ? -1 : 1, y: 1 + (slot % 3) * 0.25, z: 0.75 },
+      color: [(slot % 4) / 3, (slot % 5) / 4, 1, 1],
+      flags:
+        InstanceFlag.CastShadow |
+        InstanceFlag.ReceiveShadow |
+        (billboards ? [0, InstanceFlag.BillboardCylindrical, InstanceFlag.BillboardSpherical, 0][slot % 4]! : 0),
+    });
+  }
+
+  return source;
+};
 
 export const populationMotion = (name: string, create: (size: number) => Promise<Backend>, options: SpatialRendererOptions = {}): void => {
   test.each([
@@ -33,23 +58,11 @@ export const populationMotion = (name: string, create: (size: number) => Promise
       const view: SpatialRenderView = { camera, clear: Color.black, viewport: { x: 0, y: 0, width: 1, height: 1 } };
       const visibility = options.gpuVisibility === undefined ? 'cpu' : 'gpu';
 
-      const build = () => {
-        const source = new InstancedMesh3D(geometry, material, { initialCapacity: count, frustumCulling, visibility });
-
-        for (let slot = 0; slot < count; slot++) {
-          source.add({
-            position: { x: (slot % 32) - 16, y: (slot % 7) * 0.5 - 1.5, z: Math.floor(slot / 32) * 0.7 - 30 },
-            scale: { x: slot % 5 === 0 ? -1 : 1, y: 1 + (slot % 3) * 0.25, z: 0.75 },
-            color: [(slot % 4) / 3, (slot % 5) / 4, 1, 1],
-            flags:
-              InstanceFlag.CastShadow |
-              InstanceFlag.ReceiveShadow |
-              (billboards ? [0, InstanceFlag.BillboardCylindrical, InstanceFlag.BillboardSpherical, 0][slot % 4]! : 0),
-          });
-        }
-
-        return { source, target: new RenderTexture(size, size, { depth: true }), renderer: new SpatialRenderer(backend, options) };
-      };
+      const build = () => ({
+        source: createPopulation(geometry, material, frustumCulling, billboards, visibility),
+        target: new RenderTexture(size, size, { depth: true }),
+        renderer: new SpatialRenderer(backend, options),
+      });
 
       const moved = build();
       const reference = build();
@@ -128,4 +141,83 @@ export const populationMotion = (name: string, create: (size: number) => Promise
       }
     },
   );
+
+  test(`${name}: local records survive the loss of their graphics device`, async () => {
+    const first = await create(size);
+    const geometry = createBox3D(0.5, 0.7, 0.4);
+    const material = new Material3D({ color: 0xffffff });
+    const environment = new SpatialEnvironment();
+    environment.shadowEnabled = true;
+    const camera = new Camera3D({ position: { x: 0, y: 4, z: 14 }, near: 0.1, far: 60 });
+    const view: SpatialRenderView = { camera, clear: Color.black, viewport: { x: 0, y: 0, width: 1, height: 1 } };
+    const source = createPopulation(geometry, material, true, false, options.gpuVisibility === undefined ? 'cpu' : 'gpu');
+    const target = new RenderTexture(size, size, { depth: true });
+    let backend = first;
+    let renderer = new SpatialRenderer(backend, options);
+
+    const draw = async (): Promise<{ pixels: number[]; uploaded: number }> => {
+      renderer.resetFrameMetrics();
+      renderer.renderView(view, target, [source], environment);
+      const uploaded = renderer.metrics.instanceUploadedBytes;
+
+      return { pixels: Array.from(await backend.readPixels(target, 0, 0, size, size)), uploaded };
+    };
+
+    try {
+      await draw();
+      source.setPosition(0.5, 0, 0);
+      await draw();
+      source.setPosition(1.5, -0.4, 2).setRotationEuler(0.5, 0.2);
+      const before = await draw();
+      expect(source._population).not.toBeNull();
+      expect(before.uploaded).toBe(0);
+      expect(before.pixels.some((value, index) => index % 4 === 0 && value > 0)).toBe(true);
+
+      if (!('device' in first)) {
+        const canvas = first.context.canvas as HTMLCanvasElement;
+        document.body.append(canvas);
+        const restored = new Promise<void>(resolve => first.onContextRestored.once(() => resolve()));
+        first.context.getExtension('WEBGL_lose_context')!.loseContext();
+        // Motion while the context is gone must be part of the first restored frame.
+        source.setPosition(9, 9, 9);
+        renderer.renderView(view, target, [source], environment);
+        await restored;
+        canvas.remove();
+      } else {
+        const lost = new Promise<void>(resolve => first.onDeviceLost.once(() => resolve()));
+        first.device.destroy();
+        await lost;
+        source.setPosition(9, 9, 9);
+        renderer.resetFrameMetrics();
+        renderer.renderView(view, target, [source], environment);
+        expect(renderer.metrics.drawCalls).toBe(0);
+        renderer.destroy();
+        backend = await create(size);
+        renderer = new SpatialRenderer(backend, options);
+      }
+
+      source.setPosition(1.5, -0.4, 2);
+      const after = await draw();
+      expect(source._population).not.toBeNull();
+      expect(after.pixels).toEqual(before.pixels);
+      expect(after.uploaded).toBeGreaterThanOrEqual(count * 96);
+
+      source.setPosition(0, 0, 1);
+      const moved = await draw();
+      expect(moved.uploaded).toBe(0);
+      expect(moved.pixels).not.toEqual(before.pixels);
+    } finally {
+      renderer.destroy();
+      source.destroy();
+      target.destroy();
+      material.destroy();
+      geometry.destroy();
+      camera.destroy();
+      backend.destroy();
+
+      if (backend !== first) {
+        first.destroy();
+      }
+    }
+  }, 30_000);
 };

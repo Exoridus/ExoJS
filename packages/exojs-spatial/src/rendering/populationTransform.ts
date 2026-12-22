@@ -1,5 +1,5 @@
 import type { Geometry3D } from '#Geometry3D';
-import { storableLengthSquared } from '#instanceValidation';
+import { composableParentLengthSquared } from '#instanceValidation';
 import type { Box3 } from '#math/Box3';
 import type { Frustum } from '#math/Frustum';
 import type { Sphere3 } from '#math/Sphere3';
@@ -36,10 +36,14 @@ export const packPopulation = (out: Float32Array, world: Float64Array, radius: n
   }
 
   const reach = maximumPopulationOffset * radius;
-  const distant = world[12]! ** 2 + world[13]! ** 2 + world[14]! ** 2 > reach * reach * scaleSquared;
+  const distanceSquared = world[12]! ** 2 + world[13]! ** 2 + world[14]! ** 2;
 
-  // Negated so that NaN is rejected.
-  return distant || !(lengthSquared <= storableLengthSquared) ? 0 : linearDeterminant(world) / (lengthSquared / 3) ** 1.5;
+  // Written so that NaN is rejected.
+  if (!(distanceSquared <= reach * reach * scaleSquared && lengthSquared + distanceSquared <= composableParentLengthSquared)) {
+    return 0;
+  }
+
+  return linearDeterminant(world) / (lengthSquared / 3) ** 1.5;
 };
 
 /** Flatten the six planes for tests without per-instance object traffic. */
@@ -119,4 +123,20 @@ export const boundingRadius = (geometry: Geometry3D, lengthSquared: number): num
 export const expandBySphere = ({ min, max }: Box3, { center, radius }: Sphere3): void => {
   min.set(Math.min(min.x, center.x - radius), Math.min(min.y, center.y - radius), Math.min(min.z, center.z - radius));
   max.set(Math.max(max.x, center.x + radius), Math.max(max.y, center.y + radius), Math.max(max.z, center.z + radius));
+};
+
+/** Store the affine rows of a column-major matrix as twelve packed floats. */
+export const packLocal = (local: Float32Array, elements: ArrayLike<number>, offset: number): void => {
+  local[offset] = elements[0]!;
+  local[offset + 1] = elements[1]!;
+  local[offset + 2] = elements[2]!;
+  local[offset + 3] = elements[4]!;
+  local[offset + 4] = elements[5]!;
+  local[offset + 5] = elements[6]!;
+  local[offset + 6] = elements[8]!;
+  local[offset + 7] = elements[9]!;
+  local[offset + 8] = elements[10]!;
+  local[offset + 9] = elements[12]!;
+  local[offset + 10] = elements[13]!;
+  local[offset + 11] = elements[14]!;
 };

@@ -174,23 +174,48 @@ describe('population motion', () => {
     expect(data[3]).toBe(-20);
   });
 
-  it('repeats a failed return to world space instead of mixing spaces', () => {
+  it.each([
+    ['an oversized position', (mesh: InstancedMesh3D) => mesh.setPositionFast(700, 1e37, 0, 0)],
+    ['an oversized matrix', (mesh: InstancedMesh3D) => mesh.setTransform(700, { x: 0, y: 0, z: 0 }, undefined, { x: 1e37, y: 1, z: 1 })],
+  ])('rejects %s like complete world records do, and recovers after a correction', (_, edit) => {
     const { root, mesh } = build();
     root.setScale(100);
     mesh._syncRecords();
-    // Representable locally, but not once scaled by the parent.
-    mesh.setPositionFast(700, 1e37, 0, 0);
-    mesh._syncRecords();
     expect(mesh._population).not.toBeNull();
-    mesh.material.transparency = 'sorted';
+    // Representable locally, but not once scaled by the parent.
+    edit(mesh);
     expect(() => mesh._syncRecords()).toThrow(RangeError);
     expect(() => mesh._syncRecords()).toThrow(RangeError);
-    mesh.setPositionFast(700, 1, 0, 0);
+    mesh.setTransform(700, { x: 1, y: 0, z: 0 });
     mesh._syncRecords();
     expect(mesh._population).toBeNull();
     expect(mesh._records[3]).toBe(-2500);
     expect(mesh._records[700 * 24 + 3]).toBe(100);
     expect(mesh._records[1499 * 24 + 3]).toBe(2400);
+  });
+
+  it('rejects a parent scale that overflows existing records', () => {
+    const { root, mesh } = build();
+    mesh.setPositionFast(700, 1e25, 0, 0);
+    root.setScale(10);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
+    expect(mesh._records[700 * 24 + 3]! / 1e26).toBeCloseTo(1, 6);
+    root.setScale(1e14);
+    expect(() => mesh._syncRecords()).toThrow(RangeError);
+  });
+
+  it('keeps every composition of accepted extremes finite', () => {
+    const { root, mesh } = build();
+    mesh.setPositionFast(700, 9e19, 0, 0);
+    root.setScale(5e14);
+    mesh._syncRecords();
+    expect(mesh._population).not.toBeNull();
+    expect(Math.fround(mesh._population![0]! * mesh._records[700 * 24 + 3]!)).toBeLessThan(Infinity);
+    expect(mesh.getInstanceWorldMatrix(700, new Matrix4()).elements.every(Number.isFinite)).toBe(true);
+    root.setScale(2e15);
+    mesh._syncRecords();
+    expect(mesh._population).toBeNull();
   });
 
   it('uses local space again after explicit bounds are removed', () => {

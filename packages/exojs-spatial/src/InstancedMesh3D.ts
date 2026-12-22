@@ -13,6 +13,7 @@ import {
   expandBySphere,
   linearDeterminant,
   localizePlanes,
+  packLocal,
   packPlanes,
   packPopulation,
   unpackRecord,
@@ -27,8 +28,8 @@ import {
   assertInstanceInit,
   assertInstanceMatrix,
   assertStorable,
+  composableLengthSquared,
   isStorable,
-  storableLengthSquared,
 } from './instanceValidation';
 import { Material3D } from './Material3D';
 import { Node3D } from './Node3D';
@@ -504,7 +505,7 @@ export class InstancedMesh3D extends Node3D {
     this._checkSlot(slot);
     const elements = value instanceof Matrix4 ? value.elements : value;
     assertInstanceMatrix(elements);
-    this._storeLocal(slot, elements);
+    packLocal(this._local, elements, slot * 12);
 
     if (this._localDirty[slot] !== 0 || !this._retainedWorld || !this._writeWorld(slot, this._syncedWorld)) {
       this._queueTransform(slot, 1);
@@ -513,29 +514,12 @@ export class InstancedMesh3D extends Node3D {
     this.markChanged();
   }
 
-  private _storeLocal(slot: number, elements: ArrayLike<number>): void {
-    const local = this._local;
-    const offset = slot * 12;
-    local[offset] = elements[0]!;
-    local[offset + 1] = elements[1]!;
-    local[offset + 2] = elements[2]!;
-    local[offset + 3] = elements[4]!;
-    local[offset + 4] = elements[5]!;
-    local[offset + 5] = elements[6]!;
-    local[offset + 6] = elements[8]!;
-    local[offset + 7] = elements[9]!;
-    local[offset + 8] = elements[10]!;
-    local[offset + 9] = elements[12]!;
-    local[offset + 10] = elements[13]!;
-    local[offset + 11] = elements[14]!;
-  }
-
   /** @internal Compiled scene groups are identity nodes; write their world rows directly. */
   public _setPreparedMatrix(slot: number, value: Matrix4): void {
     this._checkSlot(slot);
     const elements = value.elements;
     assertAffine(elements);
-    this._storeLocal(slot, elements);
+    packLocal(this._local, elements, slot * 12);
 
     if (this._instanceWorldVersion < 0) {
       this._instanceWorldVersion = this.getWorldVersion();
@@ -732,7 +716,7 @@ export class InstancedMesh3D extends Node3D {
   }
 
   private _acceptsPopulation(world: Float64Array): boolean {
-    if (this._worldRecordsRequired || this._instanceWorldVersion < 0 || this._activeCount < localRecordMinimum) {
+    if (this._instanceWorldVersion < 0 || this._activeCount < localRecordMinimum) {
       return false;
     }
 
@@ -751,7 +735,12 @@ export class InstancedMesh3D extends Node3D {
   }
 
   private _supportsLocalRecords(): boolean {
-    return !this._hasWorldBounds && this.transparencyMode !== 'sorted' && (this._populationUniform || this._billboardCount === 0);
+    return (
+      !this._worldRecordsRequired &&
+      !this._hasWorldBounds &&
+      this.transparencyMode !== 'sorted' &&
+      (this._populationUniform || this._billboardCount === 0)
+    );
   }
 
   /** @internal Bring uploaded records up to date without forcing them into world space. */
@@ -778,8 +767,10 @@ export class InstancedMesh3D extends Node3D {
     const parent = local ? identity.elements : elements;
 
     if (stale && !(local && this._localRecords)) {
-      this._rewriteRecords(parent);
-      this._localRecords = local;
+      if (!this._rewriteRecords(parent, local)) {
+        this._rewriteRecords(elements, false);
+      }
+
       this._retainedWorld = retained;
     } else {
       this._retainedWorld &&= retained;
@@ -790,20 +781,28 @@ export class InstancedMesh3D extends Node3D {
     this._publishRecords();
   }
 
-  private _rewriteRecords(parent: Float64Array): void {
-    this._retainedWorld = this._localRecords = false;
+  /** Returns false when a record is too large for local space. */
+  private _rewriteRecords(parent: Float64Array, local: boolean): boolean {
+    this._retainedWorld = false;
+    this._localRecords = local;
     // A failed rewrite leaves records in mixed spaces; only a complete one may count as synchronized.
     this._instanceWorldVersion = -1;
 
     for (let slot = 0; slot < this._count; slot++) {
-      if (this._active[slot] === 1) {
-        this._syncSlot(slot, parent);
+      if (this._active[slot] === 1 && !this._writeWorld(slot, parent)) {
+        if (local) {
+          return false;
+        }
+
+        throw new RangeError('Instance values must fit finite GPU float storage.');
       }
     }
 
     this._syncedWorld.set(parent);
     this._localDirty.fill(0);
     this._dirtyCount = 0;
+
+    return true;
   }
 
   private _syncQueued(parent: Float64Array): void {
@@ -1137,8 +1136,8 @@ export class InstancedMesh3D extends Node3D {
     const lengthSquared = a0 * a0 + a1 * a1 + a2 * a2 + b0 * b0 + b1 * b1 + b2 * b2 + c0 * c0 + c1 * c1 + c2 * c2;
 
     if (
-      !(lengthSquared + tx * tx + ty * ty + tz * tz <= storableLengthSquared) &&
-      !(isStorable(a0, a1, a2) && isStorable(b0, b1, b2) && isStorable(c0, c1, c2) && isStorable(tx, ty, tz))
+      !(lengthSquared + tx * tx + ty * ty + tz * tz <= composableLengthSquared) &&
+      (this._rejectLocal() || !(isStorable(a0, a1, a2) && isStorable(b0, b1, b2) && isStorable(c0, c1, c2) && isStorable(tx, ty, tz)))
     ) {
       return false;
     }
@@ -1181,7 +1180,7 @@ export class InstancedMesh3D extends Node3D {
     const ty = world[1]! * x + world[5]! * y + world[9]! * z + world[13]!;
     const tz = world[2]! * x + world[6]! * y + world[10]! * z + world[14]!;
 
-    if (!isStorable(tx, ty, tz)) {
+    if (!(tx * tx + ty * ty + tz * tz <= composableLengthSquared) && (this._rejectLocal() || !isStorable(tx, ty, tz))) {
       return false;
     }
 
@@ -1193,6 +1192,13 @@ export class InstancedMesh3D extends Node3D {
     this._writeCenter(slot);
 
     return true;
+  }
+
+  /** A local record this large could overflow once the GPU applies the parent; only world records can validate it. */
+  private _rejectLocal(): boolean {
+    this._worldRecordsRequired ||= this._localRecords;
+
+    return this._localRecords;
   }
 
   private _writeCenter(slot: number): void {

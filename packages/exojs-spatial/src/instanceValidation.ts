@@ -5,6 +5,14 @@ const maximumFloat = 3.402823466e38;
 /** Every component of a vector at or below this squared length fits packed GPU storage; NaN never compares. */
 export const storableLengthSquared = 1e76;
 
+/**
+ * Squared magnitude up to which a record can also be composed on the GPU: with a parent below its own limit, no
+ * component of the product leaves float storage.
+ */
+export const composableLengthSquared = 1e40;
+/** The matching limit for a parent matrix, including its translation. */
+export const composableParentLengthSquared = 1e30;
+
 /** False for NaN, infinities and doubles that would overflow packed GPU storage. */
 export const isStorable = (x: number, y: number, z: number): boolean =>
   x * x + y * y + z * z <= storableLengthSquared ||
