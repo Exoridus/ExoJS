@@ -100,6 +100,24 @@ describe('instance picking', () => {
     expect(kept).toBeLessThan(count * 60 * 0.2);
   });
 
+  it.each([
+    ['subnormal', 1e-323, 1e-323, 0],
+    ['smallest', 5e-324, 5e-324, 5e-324],
+    ['unequal subnormal', 1.5e-323, 1e-323, 5e-324],
+    ['large', 1.7e308, 1.7e308, 0],
+    ['largest', Number.MAX_VALUE, -Number.MAX_VALUE, Number.MAX_VALUE],
+  ])('keeps an instance on a ray with a %s direction', (_, x, y, z) => {
+    const { root, mesh } = build(200, true);
+    const { x: ux, y: uy, z: uz } = new Vector3(x, y, z).normalize();
+    const slot = mesh.add({ position: { x: ux * 90, y: uy * 90, z: uz * 90 } });
+    const ray = new Ray3({ x: ux * 80, y: uy * 80, z: uz * 80 }, { x: 1, y: 0, z: 0 });
+    ray.direction.set(x, y, z);
+
+    expect(exactHits(mesh, ray)).toEqual([slot]);
+    expect([...candidates(mesh, ray)]).toEqual([slot]);
+    expect(new SpatialRaycaster().cast(root, ray)?.instanceSlot).toBe(slot);
+  });
+
   it('picks the same instance before and after its population moves', () => {
     const { root, mesh } = build(1500, false);
     const caster = new SpatialRaycaster();

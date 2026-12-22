@@ -155,11 +155,16 @@ export const nextRayCandidate = (
   count: number,
 ): number => {
   const { x: ox, y: oy, z: oz } = origin;
-  // Callers may assign a direction of any length. A zero length yields NaN and keeps every slot.
-  const length = Math.hypot(direction.x, direction.y, direction.z);
-  const dx = direction.x / length;
-  const dy = direction.y / length;
-  const dz = direction.z / length;
+  // Callers may assign a direction of any length. Scaling first, as Vector3.normalize() does, neither overflows nor
+  // loses subnormal components. A direction that is zero or not finite yields NaN and keeps every slot.
+  const largest = Math.max(Math.abs(direction.x), Math.abs(direction.y), Math.abs(direction.z));
+  const sx = direction.x / largest;
+  const sy = direction.y / largest;
+  const sz = direction.z / largest;
+  const length = Math.hypot(sx, sy, sz);
+  const dx = sx / length;
+  const dy = sy / length;
+  const dz = sz / length;
   // The Frobenius norm bounds how far a parent can stretch a sphere.
   const scale =
     world === null ? 1 : Math.hypot(world[0]!, world[1]!, world[2]!, world[4]!, world[5]!, world[6]!, world[8]!, world[9]!, world[10]!);
