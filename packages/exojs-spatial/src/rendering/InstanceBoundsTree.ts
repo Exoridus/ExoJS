@@ -22,20 +22,22 @@ export const packPlanes = (out: Float64Array, { planes }: Frustum): boolean => {
  * Every set bit of the mask selects a plane.
  */
 export const insidePlanes = (planes: Float64Array, spheres: Float64Array, offset: number, mask = 63): boolean => {
-  const radius = spheres[offset + 3]!;
-  let inside = radius >= 0;
-
-  for (let plane = 0; inside && mask > 0; plane += 4, mask >>= 1) {
-    inside =
-      (mask & 1) === 0 ||
-      planes[plane]! * spheres[offset]! +
-        planes[plane + 1]! * spheres[offset + 1]! +
-        planes[plane + 2]! * spheres[offset + 2]! +
-        planes[plane + 3]! >=
-        -radius;
+  for (let plane = 0; mask > 0; plane += 4, mask >>= 1) {
+    if (
+      (mask & 1) !== 0 &&
+      !(
+        planes[plane]! * spheres[offset]! +
+          planes[plane + 1]! * spheres[offset + 1]! +
+          planes[plane + 2]! * spheres[offset + 2]! +
+          planes[plane + 3]! >=
+        -spheres[offset + 3]!
+      )
+    ) {
+      return false;
+    }
   }
 
-  return inside;
+  return true;
 };
 
 /** Contiguous slot clusters with incremental conservative bounds; one index per large population. */
