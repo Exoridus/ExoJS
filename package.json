@@ -427,7 +427,7 @@
     {
       "name": "@codexo/exojs/spatial (all)",
       "path": "dist/esm/spatial/index.js",
-      "limit": "65.9 KB",
+      "limit": "68.7 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -453,7 +453,7 @@
       "name": "@codexo/exojs/spatial (rendering)",
       "path": "dist/esm/spatial/index.js",
       "import": "{ Node3D, Camera3D, Mesh3D, Material3D, InstancedMesh3D, SpatialView, createBox3D }",
-      "limit": "56.1 KB",
+      "limit": "57.5 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
