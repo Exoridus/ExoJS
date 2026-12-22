@@ -273,11 +273,10 @@ export class MeshDeformation3D {
         return false;
       }
 
-      if (this.morph !== null) {
-        const error = this._morphError(Math.max(Math.abs(low), Math.abs(high)), axis);
-        low += requireValue(this._deltaBounds[axis]) - error;
-        high += requireValue(this._deltaBounds[axis + 3]) + error;
-      }
+      // Also widens boxes without morph targets, because GPUs may flush subnormal positions to zero.
+      const error = this._morphError(Math.max(Math.abs(low), Math.abs(high)), axis);
+      low += requireValue(this._deltaBounds[axis]) - error;
+      high += requireValue(this._deltaBounds[axis + 3]) + error;
 
       box[axis] = low;
       box[axis + 3] = high;

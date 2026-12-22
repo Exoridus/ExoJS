@@ -522,6 +522,20 @@ describe('native spatial skeleton and morph resources', () => {
     expect(translations(at(3), at(3), at(3))).toEqual([4, 4, 4]);
   });
 
+  test('skinned bounds contain positions that a GPU flushes to zero', () => {
+    const geometry = makeGeometry([1e-40, 0, 0, 1e-40, 1, 0, 1e-40, 0, 1]);
+    const weights = new SkinWeights3D({
+      joints: new Uint16Array(12),
+      weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      influences: 4,
+      jointCount: 1,
+    });
+    const pose = new SkeletonPose3D(new SkeletonDefinition3D({ joints: [0] }), [new Node3D().setScale(1e38, 1, 1)]);
+    const bounds = new MeshDeformation3D(geometry, { skin: { pose, weights } }).getWorldBounds(new Matrix4(), new Box3());
+    expect(bounds.min.x).toBeLessThanOrEqual(0);
+    expect(bounds.max.x).toBeGreaterThanOrEqual(0.01);
+  });
+
   test('rejects invalid counts, non-affine binds, invalid weights, ambiguous names, and singular mesh palettes', () => {
     expect(() => new SkeletonDefinition3D({ joints: [0, 0] })).toThrow('unique');
     const projective = identity();
