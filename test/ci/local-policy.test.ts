@@ -116,9 +116,10 @@ describe('local validation policy', () => {
     const webgpu = lanes.find(lane => lane.id === 'webgpu')!.run;
     const lighting = lanes.find(lane => lane.id === 'lighting-visual')!.run;
 
-    expect(webgl.match(/affected-plan\.ts/g)).toHaveLength(4);
+    expect(webgl.match(/affected-plan\.ts/g)).toHaveLength(5);
     expect([...webgl.matchAll(/--project="([^"]+)"/g)].map(match => match[1])).toEqual([
       'browser-webgl-chromium',
+      'browser-webgl-workloads',
       'browser-build-chromium',
       'browser-assets-chromium',
       'browser-core-chromium',

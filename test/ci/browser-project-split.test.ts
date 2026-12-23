@@ -145,7 +145,7 @@ describe('WebGPU Core / Media project split', () => {
 });
 
 describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
-  it('schedules exactly the four showcase cases once and retains all native runtime contracts in Core', () => {
+  it('schedules exactly the four showcase cases once and keeps workloads disjoint from Core', () => {
     const declaration = /const webglLightingVisualTests = \[([^\]]+)\]/.exec(config)?.[1];
     const recordings = [...(declaration ?? '').matchAll(/'([^']+)'/g)].map(match => match[1]);
     expect(recordings).toEqual(['test/rendering/browser/webgl2-lighting-showcases.test.ts']);
@@ -155,12 +155,24 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     expect(core).toContain(
       "include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts']",
     );
-    expect(core).toContain('exclude: [...configDefaults.exclude, ...webglLightingVisualTests]');
+    expect(core).toContain('exclude: [...configDefaults.exclude, ...webglLightingVisualTests, ...webglWorkloads]');
     expect(config).toMatch(
       /name: 'browser-webgl-lighting-visual',[\s\S]*?include: webglLightingVisualTests,[\s\S]*?fileParallelism: false/,
     );
-    const chromiumProjects = [...config.matchAll(/name: 'browser-webgl(?:-chromium|-lighting-visual)',/g)];
-    expect(chromiumProjects).toHaveLength(2);
+    const chromiumProjects = [...config.matchAll(/name: 'browser-webgl(?:-chromium|-lighting-visual|-workloads)',/g)];
+    expect(chromiumProjects).toHaveLength(3);
+
+    const chromiumWorkloads = /const webglWorkloads = \[([^\]]+)\]/.exec(config)?.[1];
+    const files = [...(chromiumWorkloads ?? '').matchAll(/'([^']+)'/g)].map(match => match[1]!);
+    expect(files.length).toBeGreaterThan(0);
+    expect(new Set(files).size).toBe(files.length);
+    expect(config).toContain("{ name: 'browser-webgl-workloads', include: webglWorkloads }");
+
+    for (const file of files) {
+      expect(existsSync(resolve(repoRoot, file))).toBe(true);
+      expect(file).toMatch(/^test\/rendering\/browser\/webgl2-.*\.test\.ts$/);
+      expect(recordings).not.toContain(file);
+    }
 
     expect(recordings.some(path => /spatial-lighting|shader-compile|gpu-probe/.test(path))).toBe(false);
     const firefox = config.split("name: 'browser-webgl-firefox',")[1]?.split('},')[0];
@@ -183,7 +195,7 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     expect(scripts['test:browser:webgl:firefox:workloads']).toBe('vitest run --project=browser-webgl-firefox-workloads');
   });
 
-  it('requires its own row and JUnit inventory while preserving Core, host and job deadlines', () => {
+  it('requires its own row and JUnit inventory while preserving the total row budget and job deadline', () => {
     const plan = planCi({
       eventName: 'pull_request',
       changedFiles: ['test/rendering/browser/webgl2-lighting-showcases.test.ts'],
@@ -193,9 +205,17 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     expect(core).toMatchObject({
       junit: true,
       timeoutMinutes: 35,
-      affectedProjects: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
+      affectedProjects: [
+        'browser-webgl-chromium',
+        'browser-webgl-workloads',
+        'browser-build-chromium',
+        'browser-assets-chromium',
+        'browser-core-chromium',
+      ],
     });
-    expect(core?.run).toContain('--row "Chromium / WebGL2 Core" --preflight chromium-webgl2 --requires webgl2 --timeout 10');
+    expect(core?.run).toContain('--row "Chromium / WebGL2 Core" --preflight chromium-webgl2 --requires webgl2 --timeout 9');
+    expect(core?.run).toContain('--row "Chromium / WebGL2 Workloads" --preflight chromium-webgl2 --requires webgl2 --timeout 6');
+    expect(core?.run).toContain('--outputFile.junit=./test-results/webgl-workloads.junit.xml');
     expect(core?.run).not.toContain('lighting-visual');
     const lane = plan.test.find(entry => entry.id === 'lighting-visual');
     expect(lane).toMatchObject({
@@ -213,9 +233,10 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
 
     expect(lane?.run).not.toContain('--policy informational');
     const coverage = planCi({ eventName: 'push', changedFiles: ['src/rendering/Texture.ts'], refName: 'next' });
-    expect(coverage.test.find(entry => entry.id === 'webgl')?.run).toContain(
-      '--row "Chromium / WebGL2 Core" --preflight chromium-webgl2 --requires webgl2 --timeout 15',
-    );
+    const instrumented = coverage.test.find(entry => entry.id === 'webgl')!.run;
+    expect(instrumented).toContain('--project=browser-webgl-chromium --project=browser-webgl-workloads');
+    expect(instrumented.match(/--coverage --coverage.reporter=lcov/g)).toHaveLength(1);
+    expect(instrumented).toContain('--row "Chromium / WebGL2 Core" --preflight chromium-webgl2 --requires webgl2 --timeout 15');
   });
 
   it('uploads both required artifact series and includes both JUnit reports in the skip budget', () => {

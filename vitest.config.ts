@@ -269,6 +269,13 @@ const webgpuWorkloads = [
 ];
 
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
+// These four files account for nearly half the uninstrumented SwiftShader runtime.
+const webglWorkloads = [
+  'test/rendering/browser/webgl2-lighting-audit.test.ts',
+  'test/rendering/browser/webgl2-vfx-fields.test.ts',
+  'test/rendering/browser/webgl2-transport-bounce.test.ts',
+  'test/rendering/browser/webgl2-ktx2-native.test.ts',
+];
 const webglLightingVisualTests = ['test/rendering/browser/webgl2-lighting-showcases.test.ts'];
 const webgpuLightingVisualTests = ['test/rendering/browser/webgpu-lighting-showcases.test.ts'];
 const webgpuRadianceVisualTests = ['test/rendering/browser/webgpu-radiance-rooms-visual.test.ts'];
@@ -680,14 +687,19 @@ export default defineConfig({
       },
 
       // ── browser-webgl-chromium - WebGL2 via Chromium headless ────────────
-      {
+      ...[
+        {
+          name: 'browser-webgl-chromium',
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
+          exclude: [...configDefaults.exclude, ...webglLightingVisualTests, ...webglWorkloads],
+        },
+        { name: 'browser-webgl-workloads', include: webglWorkloads },
+      ].map(project => ({
         plugins: [assetLibrary()],
         test: {
-          name: 'browser-webgl-chromium',
+          ...project,
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
-          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
-          exclude: [...configDefaults.exclude, ...webglLightingVisualTests],
           // `--use-angle=swiftshader` renders on the CPU, so several Chromium
           // instances racing for the same cores contend rather than gain
           // anything: 78 files at default (parallel) concurrency measured no
@@ -706,10 +718,10 @@ export default defineConfig({
             provider: playwright({
               launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
             }),
-            instances: [{ browser: 'chromium' }],
+            instances: [{ browser: 'chromium' as const }],
           },
         },
-      },
+      })),
 
       // Recording every native frame has a separate required deadline. Runtime,
       // shader and timer contracts remain in the Chromium Core project.

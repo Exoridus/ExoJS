@@ -114,11 +114,18 @@ const webgl2Row = (coverage: boolean): QualifiedRow => ({
   name: 'Chromium / WebGL2 Core',
   preflight: 'chromium-webgl2',
   requires: ['webgl2'],
-  // Istanbul instrumentation stretches a healthy run of this sequential suite
-  // from 270-370 s to 470-700 s, depending on the runner it lands on.
-  timeoutMinutes: coverage ? 15 : 10,
-  command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
+  // Coverage keeps both projects in one serial invocation and produces a single LCOV map.
+  timeoutMinutes: coverage ? 15 : 9,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium${coverage ? ' --project=browser-webgl-workloads' : ''} ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
 });
+
+const webgl2WorkloadsRow: QualifiedRow = {
+  name: 'Chromium / WebGL2 Workloads',
+  preflight: 'chromium-webgl2',
+  requires: ['webgl2'],
+  timeoutMinutes: 6,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-workloads ${junit('webgl-workloads')}`,
+};
 
 const webgl2LightingVisualRow: QualifiedRow = {
   name: 'Chromium / WebGL2 Lighting Visual',
@@ -202,14 +209,20 @@ export const LANES: readonly Lane[] = [
     stage: 'test',
     when: 'browserWebgl2',
     run: 'pnpm test:browser:webgl && pnpm test:browser:build && pnpm test:browser:assets && pnpm test:browser:core',
-    ciRun: rows(webgl2Row(false), ...chromiumHostRows),
+    ciRun: rows(webgl2Row(false), webgl2WorkloadsRow, ...chromiumHostRows),
     coverageRun: rows(webgl2Row(true), ...chromiumHostRows),
     browser: 'chromium',
     apt: ['ffmpeg'],
     local: 'browser',
     junit: true,
-    affectedProjects: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
-    // Above the coverage run's rows (15 + 3 x 6), so a row deadline fires first.
+    affectedProjects: [
+      'browser-webgl-chromium',
+      'browser-webgl-workloads',
+      'browser-build-chromium',
+      'browser-assets-chromium',
+      'browser-core-chromium',
+    ],
+    // Above both row totals (9 + 6 or 15, plus 3 x 6), so a row deadline fires first.
     timeoutMinutes: 35,
   },
   {

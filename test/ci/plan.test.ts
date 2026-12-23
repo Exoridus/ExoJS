@@ -347,7 +347,13 @@ describe('affected-test CI activation contract', () => {
 
 describe('affected execution modes in the CI matrix', () => {
   const projects = {
-    webgl: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
+    webgl: [
+      'browser-webgl-chromium',
+      'browser-webgl-workloads',
+      'browser-build-chromium',
+      'browser-assets-chromium',
+      'browser-core-chromium',
+    ],
     webgpu: ['browser-webgpu', 'browser-webgpu-media'],
     'webgpu-workloads': ['browser-webgpu-workloads'],
     'lighting-visual': ['browser-webgl-lighting-visual', 'browser-webgpu-lighting-visual', 'browser-webgpu-radiance-visual'],
