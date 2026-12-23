@@ -3,6 +3,13 @@
 import { assetUrl } from '../assetUrl.js';
 
 /**
+ * Foundry Ring.
+ * `packs/ring.36fca38ff47199d73b2f64ce400a29b78cef7b966e87906e9ec713b4b311adbf.exopack`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const foundryRing = { type: "binary", source: /* @__PURE__ */ assetUrl("packs/ring.36fca38ff47199d73b2f64ce400a29b78cef7b966e87906e9ec713b4b311adbf.exopack") } as const;
+
+/**
  * Exopack Content.
  * `packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack`. ExoJS contributors, MIT.
  * Load with `loader.get()` or await `loader.load()`.

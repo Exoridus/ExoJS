@@ -64,7 +64,9 @@ await writeAssetPack(
 
 Level zero preserves the original. Each subsequent level uses the original
 positions, normals, UVs and linear colors for attribute-aware simplification.
-Open borders stay locked. A target that cannot reduce the triangle count adds
+Open borders stay locked. If simplification removes an entire index-connected
+component, the cooker restores its original triangles. Inspect small features
+on connected surfaces separately. A target that cannot reduce the triangle count adds
 no level. Optional `quantizeColors` rounds normalized color channels on reduced
 levels to an 8-bit grid. This can improve compression and leaves the GPU
 layout unchanged. Keep it off for precision-sensitive colors. Positions are
@@ -93,6 +95,15 @@ For a rigid instance group, enclose all instances in the local radius and
 switch visibility between fixed-geometry populations. See
 [The Solar Foundry](../../examples/spatial/adaptive-geometry.ts) and
 [Terraced Gardens](../../examples/spatial/geometry-districts.ts).
+
+Solar Foundry loads an automatically cooked ring. To reproduce the fixture,
+pass `createTorus3D(2.4, 0.12, 128, 64)` to `cookGeometryLods` with key
+`ring` and ratios `[0.25, 0.0625]`. Encode the resulting assets with
+`encodeAssetPack` and `{ blockSize: 393216 }`. This keeps the three levels in
+disjoint blocks for coarse-first reads. The immutable filename includes
+the SHA-256 digest of the resulting bytes. The example retains all three
+complete levels within 1 MiB of typed arrays. Its 256 KiB block cache,
+temporary JSON data and GPU resources have separate lifetimes.
 
 ## Preparation and execution
 

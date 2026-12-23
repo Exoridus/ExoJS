@@ -1,13 +1,16 @@
 import { Application, Color, FixedResolutionCanvasSizing } from '@codexo/exojs';
+import { AssetPack } from '@codexo/exojs/exopack';
 import {
   createCylinder3D,
   createSphere3D,
-  createTorus3D,
+  type Geometry3D,
   GeometryLod,
   LitMaterial3D,
   type Mesh3D,
+  SpatialGeometryAssetType,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
+import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 
@@ -16,13 +19,88 @@ class OrreryScene extends SpatialShowcaseScene {
   protected readonly subtitle = 'Follow the orbit rings as their silhouettes shrink. Toggle full detail to compare.';
   protected readonly instructions = 'Right-drag to orbit · Scroll to zoom · Camera changes projection';
   private readonly rings: Mesh3D[] = [];
-  private readonly levels = [128, 64, 32, 16].map(n => this.geometry(createTorus3D(2.4, 0.12, n, n / 2)));
-  // Sum the chord deviations along both circular axes of each authored ring.
-  private readonly lod = new GeometryLod(
-    [0, ...[64, 32, 16].map(n => 2.52 * (1 - Math.cos(Math.PI / n)) + 0.12 * (1 - Math.cos((2 * Math.PI) / n)))],
-    2.53,
-  );
+  private readonly levels: Geometry3D[] = [];
+  private readonly pack = new AssetPack(assets.packs.foundryRing.source, {
+    source: { immutable: true },
+    limits: { maxAssets: 3, maxIndexBytes: 16384, maxBlocks: 16, maxBlockBytes: 393216, maxReadBytes: 1500000 },
+    concurrency: 1,
+    maxPendingBlocks: 2,
+    cacheBytes: 262144,
+  });
+  private lod!: GeometryLod;
+  private finest = 2;
+  private resident = 0;
+  private stalled = false;
   private adaptive = true;
+
+  public override async load(): Promise<void> {
+    try {
+      await this.pack.open({ signal: this.lifecycleSignal });
+      const metadata = [0, 1, 2].map(level => {
+        const options = this.pack.entry(`ring.${level}.geometry3d.json`)?.options;
+
+        if (
+          !options ||
+          typeof options !== 'object' ||
+          !('error' in options) ||
+          typeof options.error !== 'number' ||
+          !('radius' in options) ||
+          typeof options.radius !== 'number'
+        ) {
+          throw new Error('Missing ring LOD metadata');
+        }
+
+        return { error: options.error, radius: options.radius };
+      });
+      this.lod = new GeometryLod(
+        metadata.map(m => m.error),
+        Math.max(...metadata.map(m => m.radius)),
+      );
+      await this.acquire(this.finest);
+    } catch (error) {
+      await this.pack.close();
+
+      throw error;
+    }
+  }
+
+  private async acquire(level: number): Promise<void> {
+    const signal = this.lifecycleSignal;
+    const bytes = await this.pack.read(`ring.${level}.geometry3d.json`, { signal });
+    signal.throwIfAborted();
+    const geometry = SpatialGeometryAssetType.fromJSON(JSON.parse(new TextDecoder().decode(bytes)));
+    const size = geometry.vertices.byteLength + geometry.indices.byteLength;
+
+    if (this.resident + size > 1024 * 1024) {
+      geometry.destroy();
+
+      throw new Error('Ring geometry exceeded its residency budget');
+    }
+
+    this.levels[level] = this.geometry(geometry);
+    this.resident += size;
+    this.finest = level;
+  }
+
+  private async refine(): Promise<void> {
+    try {
+      while (this.finest > 0) {
+        await this.acquire(this.finest - 1);
+      }
+    } catch (error) {
+      if (!this.lifecycleSignal.aborted) {
+        this.stalled = true;
+        console.warn('Using the last complete ring level', error);
+      }
+    } finally {
+      await this.pack.close();
+    }
+  }
+
+  public override destroy(): void {
+    void this.pack.close();
+    super.destroy();
+  }
 
   protected override buildWorld(): void {
     this.distance = 12;
@@ -45,7 +123,7 @@ class OrreryScene extends SpatialShowcaseScene {
     const bead = this.geometry(createSphere3D(0.23));
 
     for (let i = 0; i < 5; i++) {
-      const ring = this.mesh(this.levels[0]!, i % 2 === 0 ? brass : enamel, 0, 3.4, 0);
+      const ring = this.mesh(this.levels[this.finest]!, i % 2 === 0 ? brass : enamel, 0, 3.4, 0);
       ring.setScale(1 - i * 0.12);
       this.rings.push(ring);
       this.mesh(bead, light, 2.4, 0, 0, ring);
@@ -66,6 +144,7 @@ class OrreryScene extends SpatialShowcaseScene {
       this.adaptive = !this.adaptive;
       button.label = this.adaptive ? 'Full detail' : 'Adaptive';
     });
+    void this.refine();
   }
 
   protected override stepWorld(): void {
@@ -75,14 +154,16 @@ class OrreryScene extends SpatialShowcaseScene {
   }
 
   protected override beforeSpatial(): void {
-    const level = this.adaptive ? this.lod.select(this.camera, this.rings[0]!.getWorldMatrix(), 720, 2) : 0;
+    const requested = this.adaptive ? this.lod.select(this.camera, this.rings[0]!.getWorldMatrix(), 720, 2) : 0;
+    const level = Math.max(requested, this.finest);
     const geometry = this.levels[level]!;
 
     for (const ring of this.rings) {
       ring.geometry = geometry;
     }
 
-    this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  ${this.adaptive ? 'Adaptive' : 'Full detail'}  ·  Level ${level}  ·  ${(geometry.indexCount / 3) * this.rings.length} ring triangles  ·  ${(this.adaptive ? this.lod.pixelError : 0).toFixed(2)} px estimated error`;
+    const state = this.stalled ? 'Refinement paused' : this.finest > 0 ? 'Loading' : this.adaptive ? 'Adaptive' : 'Full detail';
+    this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  ${state}  ·  Level ${level}  ·  ${(geometry.indexCount / 3) * this.rings.length} ring triangles  ·  ${Math.ceil(this.resident / 1024)} KiB resident`;
   }
 }
 export const app = new Application({

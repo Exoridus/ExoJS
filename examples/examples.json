@@ -2003,7 +2003,7 @@
       "path": "spatial/adaptive-geometry.js",
       "language": "typescript",
       "title": "The Solar Foundry",
-      "description": "Zoom from the colonnade to a brass orrery. Compare adaptive rings with full detail and inspect the triangle count and projected error in both camera modes.",
+      "description": "Watch automatically cooked rings load from an ExoPack. Compare adaptive and full detail in both camera modes, and inspect triangle counts and resident geometry bytes.",
       "backend": "core",
       "tags": ["spatial", "geometry", "lod", "diagnostics"],
       "capabilities": ["pointer", "keyboard"],

@@ -217,6 +217,7 @@ Files:
 - `maps/tiny-dungeon.tsj`
 - `maps/tiny-dungeon.tsx`
 - `packs/content.ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7.exopack`
+- `packs/ring.36fca38ff47199d73b2f64ce400a29b78cef7b966e87906e9ec713b4b311adbf.exopack`
 - `previews/cinder.webp`
 - `previews/ship.webp`
 - `vfx/campfire.vfx.json`
