@@ -123,9 +123,11 @@ describe.skipIf(process.platform === 'win32')('pre-push command dispatch', () =>
 
     expect(result.error).toBeUndefined();
     expect(result.status).toBe(0);
-    expect([...result.stdout.matchAll(/lanes: deferred (\w+) to mandatory CI\./g)].map(match => match[1])).toEqual([
+    expect([...result.stdout.matchAll(/lanes: deferred ([\w-]+) to mandatory CI\./g)].map(match => match[1])).toEqual([
       'webgl',
       'webgpu',
+      'webgpu-workloads',
+      'lighting-visual',
       'bench',
       'smoke',
     ]);

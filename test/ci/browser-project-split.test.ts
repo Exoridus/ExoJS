@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -65,7 +65,9 @@ describe('WebGPU Core / Media project split', () => {
     expect(readFileSync(resolve(repoRoot, radianceRecordings[0]), 'utf8')).toContain("captureLightingShowcase('radiance-rooms', 'webgpu')");
     const core = config.split("name: 'browser-webgpu',")[1]?.split('instances:')[0];
     expect(core).toContain('include: webgpuCoreTests');
-    expect(core).toContain('exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests, ...webgpuRadianceVisualTests]');
+    expect(core).toContain(
+      'exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests, ...webgpuRadianceVisualTests, ...webgpuWorkloads]',
+    );
     expect(config).toContain("'packages/exojs-spatial/test/**/browser/webgpu-*.test.ts'");
     expect(config).toMatch(
       /name: 'browser-webgpu-lighting-visual',[\s\S]*?include: webgpuLightingVisualTests,[\s\S]*?fileParallelism: false/,
@@ -84,6 +86,27 @@ describe('WebGPU Core / Media project split', () => {
     expect(recordings.some(path => path.includes('spatial-lighting'))).toBe(false);
   });
 
+  it('runs every expensive spec in the workloads project instead of Core, on its own required row', () => {
+    const declaration = /const webgpuWorkloads = \[([^\]]+)\]/.exec(config)?.[1];
+    const workloads = [...(declaration ?? '').matchAll(/'([^']+)'/g)].map(match => match[1]!);
+
+    expect(workloads.length).toBeGreaterThan(0);
+    expect(new Set(workloads).size).toBe(workloads.length);
+
+    // A stale entry would drop its spec from Core without running it anywhere.
+    for (const path of workloads) {
+      expect(existsSync(resolve(repoRoot, path))).toBe(true);
+      expect(isMedia(basename(path))).toBe(false);
+    }
+
+    expect(config).toContain("{ name: 'browser-webgpu-workloads', include: webgpuWorkloads }");
+
+    const row = planCi({ eventName: 'push', changedFiles: [], refName: 'next' }).test.find(entry => entry.id === 'webgpu-workloads');
+    expect(row).toMatchObject({ junit: true, affectedProjects: ['browser-webgpu-workloads'] });
+    expect(row?.run).toContain('--row "Chromium / WebGPU Workloads" --preflight chromium-webgpu --requires webgpu-device --timeout 15');
+    expect(row?.run).not.toContain('--policy informational');
+  });
+
   it('requires the visual row and its JUnit inventory without extending Core, Media or job deadlines', () => {
     const plan = planCi({
       eventName: 'pull_request',
@@ -96,7 +119,7 @@ describe('WebGPU Core / Media project split', () => {
       timeoutMinutes: 35,
       affectedProjects: ['browser-webgpu', 'browser-webgpu-media'],
     });
-    expect(core?.run).toContain('--row "Chromium / WebGPU Core" --preflight chromium-webgpu --requires webgpu-device --timeout 20');
+    expect(core?.run).toContain('--row "Chromium / WebGPU Core" --preflight chromium-webgpu --requires webgpu-device --timeout 15');
     expect(core?.run).toContain(
       '--row "Chromium / WebGPU Media" --preflight chromium-webgpu --requires webgpu-device,media-frame --timeout 6',
     );

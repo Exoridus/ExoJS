@@ -38,7 +38,7 @@ describe('local validation policy', () => {
       file,
     ]);
 
-    expect(selected.map(lane => lane.id)).toEqual(['unit', 'webgl', 'webgpu', 'lighting-visual', 'bench', 'smoke']);
+    expect(selected.map(lane => lane.id)).toEqual(['unit', 'webgl', 'webgpu', 'webgpu-workloads', 'lighting-visual', 'bench', 'smoke']);
   });
 
   it.each(['vitest.config.ts', 'unexpected/new.kind', 'src/rendering/DefinitelyDeleted.ts', 'packages/exojs-build/src/shaderPlugin.ts'])(
@@ -156,7 +156,8 @@ describe('local validation policy', () => {
       const lanes = lanesFor(file);
 
       for (const lane of lanes.filter(
-        candidate => candidate.id === 'unit' || ['webgl', 'webgpu', 'lighting-visual', 'audio', 'tilemap'].includes(candidate.id),
+        candidate =>
+          candidate.id === 'unit' || ['webgl', 'webgpu', 'webgpu-workloads', 'lighting-visual', 'audio', 'tilemap'].includes(candidate.id),
       )) {
         expect(lane.run).toContain('affected-plan.ts');
         expect(lane.run).toContain('--full');
@@ -253,6 +254,7 @@ describe('local validation policy', () => {
     expect(pathfinding.gates).toContain('lint');
     expect(pathfinding.unitProjects).toContain('exojs*');
     expect(pathfinding.browser).toEqual([]);
+    expect(pathfinding.allocation).toBe(true);
     expect(pathfinding.smoke).toBe(false);
     expect(pathfinding.needsDist).toBe(false);
 
@@ -313,6 +315,7 @@ describe('local validation policy', () => {
       'unit',
       'webgl',
       'webgpu',
+      'webgpu-workloads',
       'lighting-visual',
       'bench',
       'smoke',

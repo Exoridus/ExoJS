@@ -19,6 +19,7 @@ const REQUIRED_WHEN: Record<string, string | true> = {
   gates: true,
   test: 'hasTest',
   'skip-budget': 'skipBudget',
+  coverage: 'unitCoverage',
   build: 'build',
   'import-map': 'build',
   verify: 'hasVerify',
