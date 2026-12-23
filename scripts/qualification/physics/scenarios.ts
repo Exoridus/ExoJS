@@ -116,8 +116,11 @@ export const SCENARIO_IDS = [
   '3d-chain-10',
   '3d-chain-25',
   '3d-chain-50',
+  '3d-chain-100',
   '3d-ragdoll-1',
   '3d-ragdoll-4',
+  '3d-ragdoll-8',
+  '3d-ragdoll-16',
   '3d-mixed-ragdolls-2',
   '3d-split-inactive-25',
   '3d-split-active-10',
@@ -286,8 +289,9 @@ export const createScenario = (
 
     case '3d-chain-10':
     case '3d-chain-25':
-    case '3d-chain-50': {
-      const links = id === '3d-chain-10' ? 10 : id === '3d-chain-25' ? 25 : 50;
+    case '3d-chain-50':
+    case '3d-chain-100': {
+      const links = Number(id.slice('3d-chain-'.length));
       const world = new PhysicsWorld3D({ iterations: 24, sleepTime: 1e6, profile });
       const shape = { type: 'sphere', radius: 0.13 } as const;
       let a = world.add(new PhysicsBody3D({ type: 'static', shape }));
@@ -317,9 +321,9 @@ export const createScenario = (
           id,
           version: '1.0.0',
           dimension: '3d',
-          kind: 'reproduction',
+          kind: links > 50 ? 'new' : 'reproduction',
           sourceReference: 'scripts/qualification/articulation.ts',
-          description: `${links}-link cone-twist chain exact reproduction from articulation qualification`,
+          description: `${links}-link cone-twist chain driven at 60 Hz`,
           defaultWarmup: 180,
           defaultSteps: 600,
           params: { links, iterations: 24, substeps: 4 },
@@ -340,8 +344,10 @@ export const createScenario = (
     }
 
     case '3d-ragdoll-1':
-    case '3d-ragdoll-4': {
-      const dolls = id === '3d-ragdoll-1' ? 1 : 4;
+    case '3d-ragdoll-4':
+    case '3d-ragdoll-8':
+    case '3d-ragdoll-16': {
+      const dolls = Number(id.slice('3d-ragdoll-'.length));
       const world = new PhysicsWorld3D({ iterations: 24, sleepTime: 1e6, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25) }));
       const driven: Array<InstanceType<typeof PhysicsBody3D>> = [];
@@ -357,9 +363,9 @@ export const createScenario = (
           id,
           version: '1.0.0',
           dimension: '3d',
-          kind: 'reproduction',
+          kind: dolls > 4 ? 'new' : 'reproduction',
           sourceReference: 'scripts/qualification/articulation.ts',
-          description: `${dolls} ragdoll(s) exact reproduction from articulation qualification`,
+          description: `${dolls} ragdoll(s) driven at 60 Hz`,
           defaultWarmup: 180,
           defaultSteps: 600,
           params: { dolls, iterations: 24, substeps: 4 },
