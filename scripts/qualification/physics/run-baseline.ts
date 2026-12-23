@@ -42,9 +42,16 @@ const defaultEntry3d = resolve(worktreeRoot, 'dist/esm/physics/3d/index.js');
 const defaultEntry2d = resolve(worktreeRoot, 'dist/esm/physics/index.js');
 const entry3d = values.entry3d ? resolve(values.entry3d) : defaultEntry3d;
 const entry2d = values.entry2d ? resolve(values.entry2d) : defaultEntry2d;
+const mod3d = await loadPhysics3D(entry3d);
+const namedProfiles = Reflect.has(mod3d.PhysicsWorld3D.prototype, 'setQuality');
+
+if (!namedProfiles && qualityProfile !== 'precision') {
+  throw new Error(`The selected build does not support the ${qualityProfile} quality profile: ${entry3d}`);
+}
+
+const measuredQuality = (id: ScenarioId) => (id.startsWith('2d-') ? '2d' : namedProfiles ? qualityProfile : 'legacy-default');
 
 const runTimingSingle = async (ids: readonly ScenarioId[]) => {
-  const mod3d = await loadPhysics3D(entry3d);
   const mod2d = await loadPhysics2D(entry2d);
   const out: Record<
     string,
@@ -66,18 +73,22 @@ const runTimingSingle = async (ids: readonly ScenarioId[]) => {
     process.stderr.write(
       `[timing] ${id}: med=${stats.medianMs.toFixed(3)}ms p95=${stats.p95Ms.toFixed(3)}ms wall=${((performance.now() - tStart) / 1000).toFixed(2)}s\n`,
     );
-    out[id] = { descriptor: scenario.descriptor, timing: stats, state };
+    out[id] = {
+      descriptor: { ...scenario.descriptor, params: { ...scenario.descriptor.params, quality: measuredQuality(id) } },
+      timing: stats,
+      state,
+    };
   }
 
   return out;
 };
 
 const runPhaseAndCpuProfile = async (ids: readonly ScenarioId[]) => {
-  const mod3d = await loadPhysics3D(entry3d);
   const mod2d = await loadPhysics2D(entry2d);
   const out: Record<
     string,
     {
+      quality: string;
       builtinMetricsMeanMs?: Readonly<Record<string, number>>;
       cpuProfile: CpuProfileResult;
     }
@@ -127,19 +138,18 @@ const runPhaseAndCpuProfile = async (ids: readonly ScenarioId[]) => {
     scCpu.destroy();
     process.stderr.write(`[profile] ${id}: cpuMs/step=${cpuProfile.msPerStep.toFixed(3)} samples=${cpuProfile.sampleCount}\n`);
 
-    out[id] = { builtinMetricsMeanMs, cpuProfile };
+    out[id] = { quality: measuredQuality(id), builtinMetricsMeanMs, cpuProfile };
   }
 
   return out;
 };
 
 const runAllocationWindows = async (ids: readonly ScenarioId[], warmups: readonly number[], steps: number) => {
-  const mod3d = await loadPhysics3D(entry3d);
   const mod2d = await loadPhysics2D(entry2d);
   const out: Record<string, readonly AllocationProfileResult[]> = {};
 
   for (const id of ids) {
-    const windows: AllocationProfileResult[] = [];
+    const windows: Array<AllocationProfileResult & { quality: string }> = [];
     const scWarmups = id === '3d-convex-hull-pile-24' ? [20, 40] : warmups;
     const scSteps = id === '3d-convex-hull-pile-24' ? 20 : Math.min(steps, 240);
     // Avoid V8 Inspector 512 MiB JSON string overflow on multi-MB/step allocating workloads.
@@ -152,7 +162,7 @@ const runAllocationWindows = async (ids: readonly ScenarioId[], warmups: readonl
       process.stderr.write(
         `[alloc] ${id} (warmup=${warmupSteps}): ${(res.bytesPerStep / 1024).toFixed(1)} kB/step (interval=${samplingInterval}B)\n`,
       );
-      windows.push(res);
+      windows.push({ ...res, quality: measuredQuality(id) });
     }
 
     out[id] = windows;
@@ -206,7 +216,6 @@ const main = async () => {
   }
 
   if (mode === 'quality') {
-    const mod3d = await loadPhysics3D(entry3d);
     const mod2d = await loadPhysics2D(entry2d);
     const quality = runQualitySuite(mod3d, mod2d, qualityProfile);
     console.log(JSON.stringify(quality));
@@ -221,13 +230,13 @@ const main = async () => {
 
     // 1. Fresh-process repeated timing runs (with optional rotated comparison against baseline commit)
     const candidates = [
-      { id: 'ref-rem3', args: ['--quality', qualityProfile, '--mode', 'timing', '--entry3d', entry3d, '--entry2d', entry2d] },
+      { id: 'candidate', args: ['--quality', qualityProfile, '--mode', 'timing', '--entry3d', entry3d, '--entry2d', entry2d] },
     ];
 
     if (values.compare3d) {
       candidates.push({
-        id: 'orig-433ce1e',
-        args: ['--quality', qualityProfile, '--mode', 'timing', '--entry3d', resolve(values.compare3d), '--entry2d', entry2d],
+        id: 'baseline',
+        args: ['--quality', 'precision', '--mode', 'timing', '--entry3d', resolve(values.compare3d), '--entry2d', entry2d],
       });
     }
 
@@ -317,7 +326,6 @@ const main = async () => {
     ).resultsByCandidate['alloc']!;
 
     // 4. Numerical quality & audit findings
-    const mod3d = await loadPhysics3D(entry3d);
     const mod2d = await loadPhysics2D(entry2d);
     const quality = runQualitySuite(mod3d, mod2d, qualityProfile);
 

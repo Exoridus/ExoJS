@@ -87,10 +87,11 @@ class RagdollScene extends SpatialShowcaseScene {
       }
     });
     this.reset();
-    this.command('Quality', 310, () => {
+    const quality = this.command('Quality', 1142, () => {
       this.qualityIndex = (this.qualityIndex + 1) % this.qualities.length;
       this.physics.setQuality(this.qualities[this.qualityIndex]!);
     });
+    quality.setPosition(1142, 44);
     this.command('Flex', 414, () => {
       this.live = true;
       this.flex = !this.flex;

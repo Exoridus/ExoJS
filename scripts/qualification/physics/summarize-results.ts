@@ -11,12 +11,15 @@ const exp = (n: number) => (Number.isFinite(n) ? n.toExponential(2) : String(n))
 const base = read('baseline.json');
 console.log('=== BASELINE TIMING (3 rotated fresh-process rounds) ===');
 
-for (const id of Object.keys(base.timing['ref-rem3'])) {
-  const r = base.timing['ref-rem3'][id];
-  const o = base.timing['orig-433ce1e']?.[id];
+const candidate = base.timing.candidate ?? base.timing['ref-rem3'];
+const baseline = base.timing.baseline ?? base.timing['orig-433ce1e'];
+
+for (const id of Object.keys(candidate)) {
+  const r = candidate[id];
+  const o = baseline?.[id];
   const pct = o ? (((r.medianOfMediansMs - o.medianOfMediansMs) / o.medianOfMediansMs) * 100).toFixed(1) : 'n/a';
   console.log(
-    `${id.padEnd(26)} | rem3=${fmt(r.medianOfMediansMs)}ms (p95=${fmt(r.medianOfP95Ms)}, spread=${fmt(r.relativeSpreadPct, 1)}%) | orig=${o ? fmt(o.medianOfMediansMs) : 'n/a'}ms | delta=${pct}% | kind=${r.descriptor.kind}`,
+    `${id.padEnd(26)} | candidate=${fmt(r.medianOfMediansMs)}ms (p95=${fmt(r.medianOfP95Ms)}, spread=${fmt(r.relativeSpreadPct, 1)}%) | baseline=${o ? fmt(o.medianOfMediansMs) : 'n/a'}ms | delta=${pct}% | kind=${r.descriptor.kind}`,
   );
 }
 
