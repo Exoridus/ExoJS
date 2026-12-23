@@ -98,34 +98,33 @@ const rows = (...list: QualifiedRow[]): string => {
 };
 
 const coverageFlags =
-  '--coverage --coverage.reporter=lcov --coverage.reporter=text-summary ' +
   '--coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0';
 
-/**
- * One part of the unit coverage. The thresholds describe all parts together, so
- * the `coverage` job evaluates them after merging the blobs.
- */
-const coverageShard = (id: string): string =>
-  '--coverage --coverage.reporter=text-summary ' +
-  '--coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0 ' +
-  `--reporter=blob --outputFile.blob=./test-results/blob/${id}.json`;
+// Only the merged unit report is subject to the project-wide thresholds.
+const coverageShard = (id: string, directory = 'blob'): string =>
+  `--coverage --coverage.reporter=text-summary ${coverageFlags} --reporter=blob --outputFile.blob=./test-results/${directory}/${id}.json`;
 
 const webgl2Row = (coverage: boolean): QualifiedRow => ({
   name: 'Chromium / WebGL2 Core',
   preflight: 'chromium-webgl2',
   requires: ['webgl2'],
-  // Coverage keeps both projects in one serial invocation and produces a single LCOV map.
-  timeoutMinutes: coverage ? 15 : 9,
-  command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium${coverage ? ' --project=browser-webgl-workloads' : ''} ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
+  timeoutMinutes: coverage ? 14 : 9,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageShard('webgl', 'webgl-blobs')}` : ''}`,
 });
 
-const webgl2WorkloadsRow: QualifiedRow = {
+const webgl2WorkloadsRow = (coverage: boolean): QualifiedRow => ({
   name: 'Chromium / WebGL2 Workloads',
   preflight: 'chromium-webgl2',
   requires: ['webgl2'],
-  timeoutMinutes: 6,
-  command: `node scripts/ci/affected-run.ts --project=browser-webgl-workloads ${junit('webgl-workloads')}`,
-};
+  timeoutMinutes: coverage ? 8 : 6,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-workloads ${junit('webgl-workloads')}${coverage ? ` ${coverageShard('webgl-workloads', 'webgl-blobs')}` : ''}`,
+});
+
+const mergeWebglCoverage = qualifiedRow({
+  name: 'Chromium / WebGL2 Coverage',
+  timeoutMinutes: 2,
+  command: `node scripts/run-tests.ts --merge-reports=test-results/webgl-blobs --coverage --coverage.reporter=lcov --coverage.reporter=text-summary ${coverageFlags} --reporter=dot`,
+});
 
 const webgl2LightingVisualRow: QualifiedRow = {
   name: 'Chromium / WebGL2 Lighting Visual',
@@ -139,17 +138,17 @@ const webgl2LightingVisualRow: QualifiedRow = {
 const chromiumHostRows: QualifiedRow[] = [
   {
     name: 'Chromium / Build Output',
-    timeoutMinutes: 6,
+    timeoutMinutes: 3,
     command: `node scripts/ci/affected-run.ts --project=browser-build-chromium ${junit('webgl-build')}`,
   },
   {
     name: 'Chromium / Assets',
-    timeoutMinutes: 6,
+    timeoutMinutes: 3,
     command: `node scripts/ci/affected-run.ts --project=browser-assets-chromium ${junit('webgl-assets')}`,
   },
   {
     name: 'Chromium / Core Surfaces',
-    timeoutMinutes: 6,
+    timeoutMinutes: 3,
     command: `node scripts/ci/affected-run.ts --project=browser-core-chromium ${junit('webgl-core')}`,
   },
 ];
@@ -209,8 +208,10 @@ export const LANES: readonly Lane[] = [
     stage: 'test',
     when: 'browserWebgl2',
     run: 'pnpm test:browser:webgl && pnpm test:browser:build && pnpm test:browser:assets && pnpm test:browser:core',
-    ciRun: rows(webgl2Row(false), webgl2WorkloadsRow, ...chromiumHostRows),
-    coverageRun: rows(webgl2Row(true), ...chromiumHostRows),
+    ciRun: rows(webgl2Row(false), webgl2WorkloadsRow(false), ...chromiumHostRows),
+    coverageRun:
+      `(${rows(webgl2Row(true), webgl2WorkloadsRow(true), ...chromiumHostRows)}) && ` +
+      `test -s test-results/webgl-blobs/webgl.json && test -s test-results/webgl-blobs/webgl-workloads.json && ${mergeWebglCoverage}`,
     browser: 'chromium',
     apt: ['ffmpeg'],
     local: 'browser',
@@ -222,7 +223,7 @@ export const LANES: readonly Lane[] = [
       'browser-assets-chromium',
       'browser-core-chromium',
     ],
-    // Above both row totals (9 + 6 or 15, plus 3 x 6), so a row deadline fires first.
+    // Under instrumentation, allow 14 + 8 for WebGL, 3 x 3 for host suites and 2 for the merge.
     timeoutMinutes: 35,
   },
   {

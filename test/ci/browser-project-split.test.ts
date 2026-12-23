@@ -228,15 +228,26 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
     expect(lane?.run).toContain('--outputFile.junit=./test-results/lighting-visual.junit.xml');
 
     for (const host of ['Build Output', 'Assets', 'Core Surfaces']) {
-      expect(core?.run).toContain(`--row "Chromium / ${host}" --timeout 6`);
+      expect(core?.run).toContain(`--row "Chromium / ${host}" --timeout 3`);
     }
 
     expect(lane?.run).not.toContain('--policy informational');
     const coverage = planCi({ eventName: 'push', changedFiles: ['src/rendering/Texture.ts'], refName: 'next' });
     const instrumented = coverage.test.find(entry => entry.id === 'webgl')!.run;
-    expect(instrumented).toContain('--project=browser-webgl-chromium --project=browser-webgl-workloads');
-    expect(instrumented.match(/--coverage --coverage.reporter=lcov/g)).toHaveLength(1);
-    expect(instrumented).toContain('--row "Chromium / WebGL2 Core" --preflight chromium-webgl2 --requires webgl2 --timeout 15');
+    expect(instrumented).toContain('--row "Chromium / WebGL2 Core" --preflight chromium-webgl2 --requires webgl2 --timeout 14');
+    expect(instrumented).toContain('--row "Chromium / WebGL2 Workloads" --preflight chromium-webgl2 --requires webgl2 --timeout 8');
+
+    for (const id of ['webgl', 'webgl-workloads']) {
+      expect(instrumented).toContain(`--outputFile.junit=./test-results/${id}.junit.xml`);
+      expect(instrumented).toContain(`--outputFile.blob=./test-results/webgl-blobs/${id}.json`);
+      expect(instrumented).toContain(`test -s test-results/webgl-blobs/${id}.json &&`);
+    }
+
+    expect(instrumented).toContain('exit "$qualification_status") &&');
+    expect(instrumented).toContain('--merge-reports=test-results/webgl-blobs --coverage --coverage.reporter=lcov');
+    expect(instrumented.match(/--coverage.reporter=lcov/g)).toHaveLength(1);
+    const minutes = [...instrumented.matchAll(/--timeout (\d+)/g)].reduce((sum, match) => sum + Number(match[1]), 0);
+    expect(minutes).toBe(33);
   });
 
   it('uploads both required artifact series and includes both JUnit reports in the skip budget', () => {
