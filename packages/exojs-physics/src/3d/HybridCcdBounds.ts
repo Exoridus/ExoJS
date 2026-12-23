@@ -113,7 +113,7 @@ export const advanceStaticSphere = (host: HybridWorldHost, scratch: StaticSphere
       const center = b.centerOfMass;
       const scale = Math.max(Math.abs(center.x), Math.abs(center.y), Math.abs(center.z));
       b.position.add(hit.normal, -Math.min(b.radius * 0.003, 1.1e-9 + 4 * Number.EPSILON * scale));
-      b.refresh();
+      b.refreshPosition();
     }
 
     const target = hit.body as Body;
@@ -269,7 +269,7 @@ export const applyGuardedDisplacement = (
   b.position.x += dx * frac;
   b.position.y += dy * frac;
   b.position.z += dz * frac;
-  b.refresh();
+  b.refreshPosition();
   host.dynamicTree.move(b);
   b.invalidateMotion();
 };
