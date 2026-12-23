@@ -24,7 +24,7 @@ class PcmStreamProcessor extends AudioWorkletProcessor {
   private _write = 0;
   private _queued = 0;
   private _startFrame: number | null = null;
-  private _nextFrame = 0;
+  private _nextFrame: number;
   private _closed = false;
   private _destroyed = false;
   private _starving = false;
@@ -40,7 +40,8 @@ class PcmStreamProcessor extends AudioWorkletProcessor {
 
   public constructor(options?: unknown) {
     super(options);
-    const config = (options as { processorOptions: { channels: number; capacityFrames: number } }).processorOptions;
+    const config = (options as { processorOptions: { channels: number; capacityFrames: number; earliestFrame?: number } }).processorOptions;
+    this._nextFrame = config.earliestFrame ?? 0;
     this._channels = config.channels;
     this._capacity = config.capacityFrames;
     this._ring = Array.from({ length: this._channels }, () => new Float32Array(this._capacity));

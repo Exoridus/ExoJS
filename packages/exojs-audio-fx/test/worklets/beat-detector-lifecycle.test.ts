@@ -34,7 +34,7 @@ describe('beat processor history lifetime', () => {
         ) => boolean;
         const globals = globalThis as Record<string, unknown>;
         port.onmessage({ data: { type: 'reset', epoch: 1, stopped: true } });
-        globals['currentFrame'] = 20 * SAMPLE_RATE;
+        globals['currentFrame'] = 20 * SAMPLE_RATE - 256;
         process.call(value, [[new Float32Array(128)]], [], {});
         expect(value['_sampleCount']).toBe(0);
         port.onmessage({ data: { type: 'reset', epoch: 0, stopped: false } });
@@ -44,6 +44,9 @@ describe('beat processor history lifetime', () => {
         process.call(value, [[new Float32Array(128)]], [], {});
         expect(value['_sampleCount']).toBe(128);
         expect((value['_contextTimeAt'] as (sample: number) => number).call(value, 0)).toBe(20);
+        globals['currentFrame'] = 20 * SAMPLE_RATE + 128;
+        process.call(value, [[new Float32Array(128)]], [], {});
+        expect(value['_sampleCount']).toBe(256);
       },
     });
   });

@@ -196,7 +196,7 @@ describe('PCM capture processor', () => {
     }
   });
 
-  it('restarts the first block instead of publishing timestamps from a late first clock', () => {
+  it('accounts for a gap and a discarded partial block from the first observed input', () => {
     const s = sandbox(1, 512, 8);
     s.send({ type: 'state', epoch: 1, active: true });
     s.render(0, [new Float32Array(128).fill(9)]);
@@ -206,8 +206,37 @@ describe('PCM capture processor', () => {
     }
 
     expect(s.packets).toHaveLength(1);
-    expect(s.packets[0]).toMatchObject({ startFrame: 256, sequence: 0, droppedFrames: 0, discontinuity: true });
+    expect(s.packets[0]).toMatchObject({ startFrame: 256, sequence: 0, droppedFrames: 256, discontinuity: true });
     expect(s.packets[0]!.data.every(value => value === 1)).toBe(true);
+  });
+
+  it('bounds a stale first timestamp by the graph time when capture was requested', () => {
+    const s = sandbox(1, 256);
+    s.send({ type: 'state', epoch: 1, active: true, earliestFrame: 2944 });
+    s.render(2432, [new Float32Array(128).fill(1)]);
+    s.render(3072, [new Float32Array(128).fill(2)]);
+    expect(s.packets[0]).toMatchObject({ startFrame: 2944, droppedFrames: 0 });
+    expect(s.packets[0]!.data[0]).toBe(1);
+    expect(s.packets[0]!.data[128]).toBe(2);
+  });
+
+  it('tracks rendered input through pause and a late clock at resume', () => {
+    const s = sandbox(1, 256, 8);
+    const quantum = [new Float32Array(128)];
+    s.send({ type: 'state', epoch: 1, active: true });
+    s.render(0, quantum);
+    s.send({ type: 'state', epoch: 2, active: false });
+    s.render(128, quantum);
+    s.send({ type: 'state', epoch: 3, active: true });
+
+    for (const frame of [128, 128, 512, 640]) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets).toMatchObject([
+      { startFrame: 256, droppedFrames: 0, discontinuity: true },
+      { startFrame: 512, droppedFrames: 0, discontinuity: false },
+    ]);
   });
 
   it('still reports a genuine gap that follows a late clock', () => {

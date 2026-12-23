@@ -8,7 +8,6 @@ globalThis.registerProcessor = (name, Processor) => {
     `${name}-clock-probe`,
     class extends Processor {
       #expectedFrame = -1;
-      #confirmed = false;
       #reported = 0;
       #active = false;
       #ready = false;
@@ -23,7 +22,6 @@ globalThis.registerProcessor = (name, Processor) => {
           if (command.type === 'state') {
             this.#active = command.active === true;
             this.#expectedFrame = -1;
-            this.#confirmed = false;
           } else if (command.type === 'destroy') {
             this.#active = false;
           }
@@ -43,8 +41,7 @@ globalThis.registerProcessor = (name, Processor) => {
         }
 
         const ahead = this.#expectedFrame >= 0 ? currentFrame - this.#expectedFrame : 0;
-        this.#confirmed ||= this.#expectedFrame >= 0 && ahead === 0;
-        const kind = frames === 0 ? 'empty' : ahead < 0 ? 'late' : ahead > 0 && this.#confirmed ? 'gap' : null;
+        const kind = frames === 0 ? 'empty' : ahead < 0 ? 'late' : ahead > 0 ? 'gap' : null;
 
         if (this.#active && this.#reported < 16 && kind !== null) {
           this.#reported++;

@@ -46,6 +46,7 @@ interface BandEnergyInline {
 }
 
 interface BeatDetectorProcessorOptions {
+  earliestFrame?: number;
   epoch?: number;
   fftSize?: number;
   hopSize?: number;
@@ -266,6 +267,7 @@ class BeatDetectorProcessor extends DisposableProcessor {
     super();
     const opts = (options as { processorOptions?: BeatDetectorProcessorOptions } | undefined)?.processorOptions ?? {};
     this._epoch = opts.epoch ?? 0;
+    this._expectedFrame = opts.earliestFrame ?? -1;
     this._sampleRate = sampleRate;
     this._fftSize = opts.fftSize || 2048;
     this._hopSize = opts.hopSize || 512;
@@ -430,14 +432,16 @@ class BeatDetectorProcessor extends DisposableProcessor {
       return false;
     }
 
+    const input = inputs[0];
+
     if (this._stopped) {
+      this._expectedFrame = Math.max(currentFrame, this._expectedFrame) + (input?.[0]?.length ?? 0);
+
       return true;
     }
 
-    const input = inputs[0];
-
     if (!input || !input[0]?.length) {
-      if (this._expectedFrame >= 0) {
+      if (this._sampleCount > 0) {
         this._resetAnalysis(this._epoch);
       }
 
@@ -448,7 +452,7 @@ class BeatDetectorProcessor extends DisposableProcessor {
     // graph; only a clock ahead of them is a gap in the input.
     const frame = Math.max(currentFrame, this._expectedFrame);
 
-    if (this._expectedFrame >= 0 && frame > this._expectedFrame) {
+    if (this._sampleCount > 0 && frame > this._expectedFrame) {
       this._resetAnalysis(this._epoch);
     }
 
@@ -484,7 +488,6 @@ class BeatDetectorProcessor extends DisposableProcessor {
 
   private _resetAnalysis(epoch: number): void {
     this._epoch = epoch;
-    this._expectedFrame = -1;
     this._frameOffset = 0;
     this._ringBuffer.fill(0);
     this._real.fill(0);

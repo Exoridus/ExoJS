@@ -158,7 +158,13 @@ export class PcmCapture {
   public reset(): void {
     if (this._state !== 'destroyed' && this._state !== 'failed') {
       ++this._epoch;
-      this._node?.port.postMessage({ type: 'state', epoch: this._epoch, active: this._state === 'capturing' && this._source !== null });
+      this._node?.port.postMessage({
+        type: 'state',
+        epoch: this._epoch,
+        active: this._state === 'capturing' && this._source !== null,
+        // A newly connected worklet can still see the clock from before the graph edit.
+        earliestFrame: Math.round(this._context.currentTime * this._context.sampleRate),
+      });
     }
   }
 

@@ -847,6 +847,7 @@ export class BeatDetector {
           numberOfOutputs: 0,
           processorOptions: {
             epoch: this._epoch,
+            earliestFrame: Math.round(audioContext.currentTime * audioContext.sampleRate),
             fftSize: opts.fftSize,
             hopSize: opts.hopSize,
             minBpm: opts.minBpm,
