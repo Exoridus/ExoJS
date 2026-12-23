@@ -258,6 +258,8 @@ Thin or fast objects can still tunnel. Increase the substep rate and keep displa
 
 A shared floor or kinematic anchor can support several independent groups. A dynamic contact or joint joins their budgets for that solve. Changing quality preserves accumulated impulses and sleeping bodies. Use `iterations` for the maximum effort available to difficult constraints and `substeps` for collision sampling. Enable `profile: true` to collect phase times in `world.metrics`. The Ragdoll Lab's Quality control cycles the three presets on the same live simulation.
 
+Choose `balanced` for multiple independently settling ragdolls or chains. It can stop work on a quiet group while a driven neighbor continues solving. A single long, tightly coupled chain may run faster at `precision` because checking convergence adds work. Use `performance` when the application tolerates changes in contact timing and joint trajectories. For deterministic replay, reproduce the quality setting and the simulation step of each change.
+
 ### Cooked convex solids
 
 Call `createConvexHull3D(points)` outside the simulation loop and share its immutable result as a shape. The constructor accepts 4 to 65,536 finite points. It rejects flat, singular or ill-conditioned solids and more than 256 final vertices. For predictable costs, use small proxies. Incremental horizon construction merges planar facets, validates the closed edge loops and integrates volume and centroidal inertia over tetrahedra. Vertices are relative to the center of mass. Pass `offset: shape.center` for points authored in the body frame, or rotate the offset too when rotating the input about its original origin.
