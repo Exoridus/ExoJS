@@ -193,6 +193,8 @@ export const LANES: readonly Lane[] = [
     // Coverage can consume the whole unit job window. Keep these checks in
     // their own hosted job and in the existing sequential local unit run.
     run: 'pnpm test:alloc && pnpm test:physics-perf',
+    ciRun: `pnpm test:alloc ${junit('unit-perf')} && pnpm test:physics-perf ${junit('physics-perf')}`,
+    junit: true,
     ciOnly: true,
   },
   {

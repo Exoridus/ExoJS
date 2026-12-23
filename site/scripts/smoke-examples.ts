@@ -1045,11 +1045,12 @@ const runExample = async (
         result.status = 'failed';
         result.blank = false;
         result.note = crashed ? 'preview crashed' : oneLine(final.preview[0]);
-      } else if (result.status === 'passed' && previewFrame) {
+      } else if (previewFrame) {
         const frames = await presentedFrames(previewFrame);
 
         if (frames < SETTLE_FRAMES) {
           result.status = 'failed';
+          result.blank = false;
           result.note = `preview executed only ${frames} of ${SETTLE_FRAMES} required animation frames`;
         }
       }

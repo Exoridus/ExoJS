@@ -131,7 +131,7 @@ describe('lane table', () => {
   });
 
   it('gives every browser and unit suite in the skip budget a JUnit report', () => {
-    for (const lane of LANES.filter(lane => lane.stage === 'test' && !['bench', 'unit-perf'].includes(lane.id))) {
+    for (const lane of LANES.filter(lane => lane.stage === 'test' && lane.id !== 'bench')) {
       expect(lane.junit, `${lane.id} feeds the skip budget`).toBe(true);
       expect(lane.ciRun, `${lane.id} writes its report on CI`).toContain(`test-results/${lane.id}.junit.xml`);
     }
@@ -140,7 +140,7 @@ describe('lane table', () => {
   it('audits every blocking Vitest lane while retaining its ordinary full command', () => {
     const plan = planCi({ eventName: 'workflow_dispatch', changedFiles: [], refName: 'next' });
 
-    for (const entry of plan.test.filter(lane => lane.junit)) {
+    for (const entry of plan.test.filter(lane => lane.junit && lane.id !== 'unit-perf')) {
       expect(entry.affectedProjects.length, `${entry.id} has a discovery inventory`).toBeGreaterThan(0);
       expect(entry.run).toContain('--reporter=./scripts/ci/affected-reporter.ts');
       expect(entry.run).not.toContain('affected-plan.ts');
@@ -460,10 +460,10 @@ describe('affected execution modes in the CI matrix', () => {
     );
     expect(command).not.toContain('pnpm test:alloc');
     expect(plan.test.find(entry => entry.id === 'unit-perf')).toMatchObject({
-      run: 'pnpm test:alloc && pnpm test:physics-perf',
+      run: expect.stringMatching(/^pnpm test:alloc .*unit-perf\.junit\.xml && pnpm test:physics-perf .*physics-perf\.junit\.xml$/),
       affectedMode: '',
       coverage: false,
-      junit: false,
+      junit: true,
     });
   });
 

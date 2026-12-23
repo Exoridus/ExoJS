@@ -1306,7 +1306,10 @@ void test('all existing stage selections, coverage mode and JUnit names remain a
     /node --test test\/ci\/validation.node.ts test\/ci\/qualify.node.ts && EXOJS_REQUIRE_NAGA=1 pnpm test:unit:core .*--coverage /,
   );
   assert.match(plan.test.find(lane => lane.id === 'webgpu')!.run, /test-results\/webgpu.junit.xml/);
-  assert.equal(plan.test.find(lane => lane.id === 'unit-perf')?.run, 'pnpm test:alloc && pnpm test:physics-perf');
+  assert.match(
+    plan.test.find(lane => lane.id === 'unit-perf')!.run,
+    /test:alloc .*unit-perf\.junit\.xml && pnpm test:physics-perf .*physics-perf\.junit\.xml/,
+  );
   assert.equal(plan.test.find(lane => lane.id === 'unit-perf')?.coverage, false);
   assert.ok(LANES.find(lane => lane.id === 'unit')!.run.endsWith('pnpm test && pnpm test:alloc && pnpm test:physics-perf'));
 });
