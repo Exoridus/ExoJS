@@ -1057,6 +1057,7 @@ const runExample = async (
     }
   } catch (error) {
     result.status = 'failed';
+    result.blank = false;
     result.note = oneLine(`harness error: ${error instanceof Error ? error.message : String(error)}`);
 
     const facts = await collectHarnessFacts(page, phase, performance.now() - phaseStartedAt, crashed, consoleMessages, pageErrors);
