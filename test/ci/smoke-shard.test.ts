@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { selectSmokeShard } from '../../site/scripts/smoke-shard.ts';
+import { scheduleSmokeShard, selectSmokeShard } from '../../site/scripts/smoke-shard.ts';
 
 describe('independent example smoke runners', () => {
   const catalog = JSON.parse(readFileSync(new URL('../../examples/examples.json', import.meta.url), 'utf8')) as Record<
@@ -27,6 +27,26 @@ describe('independent example smoke runners', () => {
     for (const shard of shards) {
       expect(shard).toEqual(entries.filter(entry => shard.includes(entry)));
     }
+  });
+
+  it('runs the radiance workload alone after its shard without changing catalog indices', () => {
+    const heavy = 'lighting/radiance-rooms-next.js';
+    expect(entries.some(entry => entry.path === heavy)).toBe(true);
+
+    for (const shard of [undefined, '1/3', '2/3', '3/3']) {
+      const selected = selectSmokeShard(entries, shard);
+      const batches = scheduleSmokeShard(selected);
+      const index = selected.findIndex(entry => entry.path === heavy);
+      expect(batches.flat().sort((a, b) => a - b)).toEqual(selected.map((_, i) => i));
+      expect(batches.every(batch => batch.length > 0)).toBe(true);
+      expect(batches[0]).toEqual(selected.flatMap((_, i) => (index === i ? [] : [i])));
+
+      if (index >= 0) {
+        expect(batches.at(-1)).toEqual([index]);
+      }
+    }
+
+    expect(scheduleSmokeShard([{ path: heavy }])).toEqual([[0]]);
   });
 
   it('applies to the already chosen sample without adding or losing any of its entries', () => {

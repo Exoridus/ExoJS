@@ -63,7 +63,7 @@ import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { serveBuiltSite } from './serve-built-site.ts';
 import { formatHarnessDiagnostics, type HarnessFacts } from './smoke-diagnostics.ts';
 import { captureDiagnostics } from './smoke-page-init.ts';
-import { selectSmokeShard } from './smoke-shard.ts';
+import { scheduleSmokeShard, selectSmokeShard } from './smoke-shard.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(here, '..'); // site/
@@ -824,12 +824,25 @@ const runExample = async (
     phaseStartedAt = performance.now();
   };
 
-  page.on('crash', () => {
-    crashed = true;
-  });
   const pageErrors: string[] = [];
   const consoleMessages: string[] = [];
   const failedRequests: string[] = [];
+
+  const recordFailure = async (): Promise<void> => {
+    const facts = await collectHarnessFacts(page, phase, performance.now() - phaseStartedAt, crashed, consoleMessages, pageErrors);
+
+    result.note = oneLine(`${result.note} || ${formatHarnessDiagnostics(facts)}`);
+    await mkdir(artifactDir, { recursive: true }).catch(() => undefined);
+    await writeFile(
+      join(artifactDir, `${entry.path.replaceAll('/', '__')}${attempt === 'retry' ? '.retry' : ''}.harness.json`),
+      `${JSON.stringify({ ...facts, console: consoleMessages.slice(-20), requests: failedRequests.slice(-20) }, null, 2)}\n`,
+      'utf8',
+    ).catch(() => undefined);
+  };
+
+  page.on('crash', () => {
+    crashed = true;
+  });
   page.on('pageerror', error => pageErrors.push(error.message));
   // Warnings and errors from every realm, including the iframe: the engine
   // reports a silent asset failure through the console, never as a throw.
@@ -869,7 +882,11 @@ const runExample = async (
 
     enterPhase('mount');
     const previewFrame = await waitForPreviewCanvas(page, timeoutMs);
-    enterPhase('settle');
+
+    if (previewFrame) {
+      enterPhase('settle');
+    }
+
     const mountedAt = performance.now();
 
     // Let async load()/init() settle so deferred rejections surface too. Keep
@@ -886,7 +903,10 @@ const runExample = async (
       await holdInput(previewFrame);
     }
 
-    enterPhase('verdict');
+    if (previewFrame) {
+      enterPhase('verdict');
+    }
+
     const { shell, preview } = await collectErrors(page, pageErrors);
     result.shellErrors = shell.map(oneLine);
 
@@ -911,6 +931,7 @@ const runExample = async (
       } else {
         result.status = 'failed';
         result.note = 'the preview iframe never mounted a canvas (no error thrown)';
+        await recordFailure();
       }
     } else if (!renderedDuringSettle && (await staysBlank(page, previewFrame, timeoutMs))) {
       const reason = BLANK_ALLOWLIST[entry.path];
@@ -1060,15 +1081,7 @@ const runExample = async (
     result.blank = false;
     result.note = oneLine(`harness error: ${error instanceof Error ? error.message : String(error)}`);
 
-    const facts = await collectHarnessFacts(page, phase, performance.now() - phaseStartedAt, crashed, consoleMessages, pageErrors);
-
-    result.note = oneLine(`${result.note} || ${formatHarnessDiagnostics(facts)}`);
-    await mkdir(artifactDir, { recursive: true }).catch(() => undefined);
-    await writeFile(
-      join(artifactDir, `${entry.path.replaceAll('/', '__')}${attempt === 'retry' ? '.retry' : ''}.harness.json`),
-      `${JSON.stringify({ ...facts, console: consoleMessages.slice(-20), requests: failedRequests.slice(-20) }, null, 2)}\n`,
-      'utf8',
-    ).catch(() => undefined);
+    await recordFailure();
   } finally {
     activeExamples -= 1;
     // The page, never the context: the context is pooled and its warm caches are
@@ -1252,39 +1265,35 @@ const main = async (): Promise<void> => {
   );
 
   const results: Result[] = new Array(entries.length);
-  let cursor = 0;
+  const pools = Array.from({ length: Math.min(concurrency, entries.length) }, () => createContextPool(browser, colorScheme, forceWebGl2));
 
-  const worker = async (): Promise<void> => {
-    const pool = createContextPool(browser, colorScheme, forceWebGl2);
+  try {
+    for (const batch of scheduleSmokeShard(entries)) {
+      let cursor = 0;
 
-    try {
-      while (true) {
-        const index = cursor;
-        cursor += 1;
+      const worker = async (pool: ContextPool): Promise<void> => {
+        while (cursor < batch.length) {
+          const index = batch[cursor++]!;
+          const entry = entries[index]!;
+          const result = await runExample(pool, baseUrl, entry, index, graphics, timeoutMs, 'first', shotDir, shotTimes);
+          results[index] = result;
 
-        if (index >= entries.length) {
-          return;
+          const tag = result.status.toUpperCase().padEnd(7);
+          const line = `[smoke] ${tag} ${entry.path}${result.note ? ` \u2014 ${result.note}` : ''}`;
+
+          if (result.status === 'failed') {
+            console.error(line);
+          } else {
+            console.log(line);
+          }
         }
+      };
 
-        const entry = entries[index];
-        const result = await runExample(pool, baseUrl, entry, index, graphics, timeoutMs, 'first', shotDir, shotTimes);
-        results[index] = result;
-
-        const tag = result.status.toUpperCase().padEnd(7);
-        const line = `[smoke] ${tag} ${entry.path}${result.note ? ` — ${result.note}` : ''}`;
-
-        if (result.status === 'failed') {
-          console.error(line);
-        } else {
-          console.log(line);
-        }
-      }
-    } finally {
-      await pool.close();
+      await Promise.all(pools.map(worker));
     }
-  };
-
-  await Promise.all(Array.from({ length: Math.min(concurrency, entries.length) }, () => worker()));
+  } finally {
+    await Promise.all(pools.map(pool => pool.close()));
+  }
 
   // A blank canvas with nothing thrown is the one verdict the environment can
   // produce on its own: the compositor has returned only the clear colour while

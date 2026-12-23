@@ -22,3 +22,17 @@ export const selectSmokeShard = <T>(entries: readonly T[], shard?: string): T[] 
 
   return entries.filter((_entry, position) => position % count === index - 1);
 };
+
+// Full-resolution radiance can keep the GPU busy after page close. No other preview should
+// mount during or immediately after that work. Preserve shard membership and report indices.
+export const scheduleSmokeShard = (entries: ReadonlyArray<{ path: string }>): number[][] => {
+  const ordinary: number[] = [];
+  const isolated: number[] = [];
+
+  entries.forEach((entry, index) => {
+    const batch = entry.path === 'lighting/radiance-rooms-next.js' ? isolated : ordinary;
+    batch.push(index);
+  });
+
+  return [ordinary, isolated].filter(batch => batch.length > 0);
+};
