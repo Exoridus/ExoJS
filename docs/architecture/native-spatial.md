@@ -48,6 +48,52 @@ Numerical shortcuts follow their storage domain. Validated Float32 geometry posi
 
 Source disposal releases retained frame selections as well as native GPU objects, so an old frame does not keep a destroyed large population alive. Texture-table entries use live references and reusable slots. Dynamic texture dimensions, whole-texture regions, explicit atlas frames, source flips and native ping-pong field handles have separate update paths; none is silently treated as an immutable upload.
 
+## Adaptive rigid geometry
+
+For static opaque triangle meshes, pass a standard 48-byte `Geometry3D` to
+`cookGeometryLods` from `@codexo/exojs-build` in a build script. This is opt-in.
+The glTF processor does not infer eligibility or rewrite animated models.
+
+```ts
+const levels = await cookGeometryLods('district/roof', geometry, { ratios: [0.5, 0.125] });
+await writeAssetPack(
+  'district.exopack',
+  levels.map(level => level.asset),
+);
+```
+
+Level zero preserves the original. Each subsequent level uses the original
+positions, normals, UVs and linear colors for attribute-aware simplification.
+Open borders stay locked. A target that cannot reduce the triangle count adds
+no level. Optional `quantizeColors` rounds normalized color channels on reduced
+levels to an 8-bit grid. This can improve compression and leaves the GPU
+layout unchanged. Keep it off for precision-sensitive colors. Positions are
+never rounded independently across tiles.
+
+Each `<key>.<level>.geometry3d.json` entry contains a complete native asset.
+Its index options include `radius` and `error` in local units. Use
+`AssetPack.read` on the coarsest available entry first, check size and memory
+budgets before each refinement, and decode with `SpatialGeometryAssetType.fromJSON`.
+Keep the current geometry alive until its replacement has loaded successfully.
+Limit decoded geometry and in-flight work separately from the pack block cache.
+
+Create one `GeometryLod` per object and view. Supply the errors in ascending
+level order and the original radius. Before rendering, pass the camera, world
+matrix, viewport pixel height and pixel tolerance to `select`. Set
+`mesh.geometry` to the corresponding resident geometry. The projection bounds
+the supplied estimate over the transformed sphere. Simplifier error is an
+estimate, so check silhouettes and shading at the intended resolution.
+Coarsening requires 20% headroom. Near-plane intersections select level zero.
+
+Exact picking and shadows follow the selected triangles. Use independent
+collision shapes and retain full detail for stable triangle IDs, skinned or
+morphed meshes, custom layouts and transparency. A shared mesh has one
+geometry across views. Choose the finest requested level for shared views.
+For a rigid instance group, enclose all instances in the local radius and
+switch visibility between fixed-geometry populations. See
+[The Solar Foundry](../../examples/spatial/adaptive-geometry.ts) and
+[Terraced Gardens](../../examples/spatial/geometry-districts.ts).
+
 ## Preparation and execution
 
 `SpatialView` shares `SpatialPreparation` for the same world root. Automatic retained preparation keeps node membership, mesh entries, compatible groups and sampler slots across frames. Local changes visit the affected hierarchy branches; unchanged branches retain their compiled rows. Parent motion reconciles descendant world matrices without regrouping unchanged appearance. Structural changes reconcile membership, and a move within one prepared root preserves the mesh's slot when its group remains compatible. Ordinary `Mesh3D` and `Sprite3D` parents need no additional wrapper.
