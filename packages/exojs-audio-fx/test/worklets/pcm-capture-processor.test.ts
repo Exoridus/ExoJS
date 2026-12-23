@@ -13,6 +13,7 @@ interface Packet {
   discontinuity: boolean;
   epoch: number;
   testClockProbe?: boolean;
+  testStartupEmptyQuanta?: number;
   testClockDiagnostics?: unknown[];
 }
 
@@ -142,6 +143,41 @@ describe('PCM capture processor', () => {
       { type: 'test-clock', kind: 'late', currentFrame: 512, expectedFrame: 640, frames: 128 },
       { type: 'test-clock', kind: 'gap', currentFrame: 1024, expectedFrame: 896, frames: 128 },
     ]);
+  });
+
+  it('separates graph startup from an empty input after the first sample', () => {
+    const s = sandbox(1, 512, 8, 'trace');
+    const quantum = [new Float32Array(128).fill(0.125)];
+    s.send({ type: 'state', epoch: 1, active: true, earliestFrame: 896 });
+    s.render(896, []);
+
+    for (let frame = 1024; frame < 1536; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets[0]).toMatchObject({
+      startFrame: 1024,
+      droppedFrames: 0,
+      testStartupEmptyQuanta: 1,
+      testClockDiagnostics: [],
+    });
+
+    s.render(1536, quantum);
+    s.render(1664, []);
+
+    for (let frame = 1792; frame < 2304; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets[1]).toMatchObject({
+      startFrame: 1792,
+      droppedFrames: 256,
+      discontinuity: true,
+      testClockDiagnostics: [
+        { kind: 'empty', currentFrame: 1664 },
+        { kind: 'gap', currentFrame: 1792, expectedFrame: 1664 },
+      ],
+    });
   });
 
   it('reports native clock and pool evidence on the original failing packet without changing its PCM', () => {

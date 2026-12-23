@@ -28,6 +28,7 @@ globalThis.registerProcessor = (name, Processor) => {
       #active = false;
       #expectedFrame = -1;
       #observedInput = false;
+      #startupEmptyQuanta = 0;
       #reported = 0;
       #sentProbe = false;
       #pending: TraceEvent[] = [];
@@ -44,6 +45,7 @@ globalThis.registerProcessor = (name, Processor) => {
             this.#active = command.active === true;
             this.#expectedFrame = Math.max(this.#expectedFrame, command.earliestFrame ?? -1);
             this.#observedInput = false;
+            this.#startupEmptyQuanta = 0;
             this.#sentProbe = false;
             this.#pending = [];
           } else if (command.type === 'destroy') {
@@ -57,7 +59,15 @@ globalThis.registerProcessor = (name, Processor) => {
           // Piggyback on the original packet. PcmCapture ignores these extra
           // test-only fields and continues to recycle the original transfer.
           if (!this.#sentProbe || this.#pending.length > 0) {
-            post({ ...(message as object), testClockProbe: true, testClockDiagnostics: this.#pending }, transfer);
+            post(
+              {
+                ...(message as object),
+                testClockProbe: true,
+                testStartupEmptyQuanta: this.#startupEmptyQuanta,
+                testClockDiagnostics: this.#pending,
+              },
+              transfer,
+            );
             this.#sentProbe = true;
             this.#pending = [];
           } else {
@@ -69,7 +79,10 @@ globalThis.registerProcessor = (name, Processor) => {
       public override process(inputs: Float32Array[][], outputs: Float32Array[][], parameters: Record<string, Float32Array>): boolean {
         const inputFrames = inputs[0]?.[0]?.length ?? 0;
 
-        if (this.#active) {
+        // The state message can arrive one or more quanta before the render thread applies the input connection.
+        if (this.#active && inputFrames === 0 && !this.#observedInput) {
+          this.#startupEmptyQuanta++;
+        } else if (this.#active) {
           const storage = this as unknown as CaptureStorage;
           const freeBlocks = storage._available.length;
           const filledFrames = storage._filled;

@@ -38,6 +38,7 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
   const trace: Array<Omit<PcmCaptureBlock, 'channels'>> = [];
   const nativeDiagnostics: Array<{ kind: string }> = [];
   let clockProbeSeen = false;
+  let startupEmptyQuanta = 0;
   const button = document.createElement('button');
   button.textContent = 'Unlock native pedal qualification';
   document.body.append(button);
@@ -119,9 +120,12 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
 
     node.port.addEventListener(
       'message',
-      (event: MessageEvent<{ testClockProbe?: boolean; testClockDiagnostics?: Array<{ kind: string }> }>) => {
+      (
+        event: MessageEvent<{ testClockProbe?: boolean; testStartupEmptyQuanta?: number; testClockDiagnostics?: Array<{ kind: string }> }>,
+      ) => {
         if (event.data.testClockProbe === true) {
           clockProbeSeen = true;
+          startupEmptyQuanta = event.data.testStartupEmptyQuanta ?? 0;
           nativeDiagnostics.push(...(event.data.testClockDiagnostics ?? []));
         }
       },
@@ -179,6 +183,7 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
         maximumError,
         droppedFrames,
         clockProbeSeen,
+        startupEmptyQuanta,
         nativeDiagnostics,
         coveredFrames: coverage.reduce((count, value) => count + value, 0),
         captureThroughFrame: through,
@@ -197,6 +202,7 @@ it('renders pedal sustain past authored note-off and across a tempo change throu
     expect(nativeDiagnostics.filter(({ kind }) => kind !== 'late')).toEqual([]);
     expect(droppedFrames).toBe(0);
     expect(coverage.every(value => value === 1)).toBe(true);
+    expect(trace[0]!.startFrame).toBeLessThanOrEqual(firstFrame);
     expect(trace[0]).toMatchObject({ sequence: 0, discontinuity: true });
 
     for (let index = 1; index < trace.length; index++) {

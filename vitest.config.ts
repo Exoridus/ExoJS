@@ -1096,6 +1096,8 @@ export default defineConfig({
       {
         test: {
           name: 'browser-audio-chromium',
+          // Competing real-time contexts can starve MediaStream loopback even with contiguous worklet packets.
+          fileParallelism: false,
           globals: true,
           setupFiles: browserSetupFiles,
           include: ['packages/exojs-audio-fx/test/browser/**/*.test.ts', 'test/audio/browser/**/*.test.ts'],
