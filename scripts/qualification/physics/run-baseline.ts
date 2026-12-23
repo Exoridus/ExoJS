@@ -20,6 +20,7 @@ const { values } = parseArgs({
   options: {
     mode: { type: 'string', default: 'suite' },
     scenario: { type: 'string' },
+    quality: { type: 'string', default: 'precision' },
     entry3d: { type: 'string' },
     entry2d: { type: 'string' },
     compare3d: { type: 'string' },
@@ -29,6 +30,12 @@ const { values } = parseArgs({
     out: { type: 'string' },
   },
 });
+
+const qualityProfile = values.quality;
+
+if (qualityProfile !== 'precision' && qualityProfile !== 'balanced' && qualityProfile !== 'performance') {
+  throw new RangeError('Unknown simulation quality profile.');
+}
 
 const worktreeRoot = resolve(import.meta.dirname, '../../..');
 const defaultEntry3d = resolve(worktreeRoot, 'dist/esm/physics/3d/index.js');
@@ -50,7 +57,7 @@ const runTimingSingle = async (ids: readonly ScenarioId[]) => {
 
   for (const id of ids) {
     const tStart = performance.now();
-    const scenario = createScenario(id, mod3d, mod2d, { profile: false });
+    const scenario = createScenario(id, mod3d, mod2d, { profile: false, quality: qualityProfile });
     const warmupSteps = values.warmup ? Number(values.warmup) : scenario.descriptor.defaultWarmup;
     const timedSteps = values.steps ? Number(values.steps) : scenario.descriptor.defaultSteps;
     const { stats } = measureTimedSteps(scenario.step, { warmupSteps, timedSteps, gc: true });
@@ -79,7 +86,7 @@ const runPhaseAndCpuProfile = async (ids: readonly ScenarioId[]) => {
   for (const id of ids) {
     // 1. Built-in per-phase metrics (separate from CPU profiler)
     let builtinMetricsMeanMs: Record<string, number> | undefined;
-    const scMetrics = createScenario(id, mod3d, mod2d, { profile: true });
+    const scMetrics = createScenario(id, mod3d, mod2d, { profile: true, quality: qualityProfile });
 
     if (scMetrics.getMetrics) {
       const warmup = scMetrics.descriptor.defaultWarmup;
@@ -110,7 +117,7 @@ const runPhaseAndCpuProfile = async (ids: readonly ScenarioId[]) => {
     scMetrics.destroy();
 
     // 2. V8 Inspector CPU profile (uninstrumented, profile: false)
-    const scCpu = createScenario(id, mod3d, mod2d, { profile: false });
+    const scCpu = createScenario(id, mod3d, mod2d, { profile: false, quality: qualityProfile });
     const cpuSteps = id === '3d-convex-hull-pile-24' ? 30 : Math.max(scCpu.descriptor.defaultSteps, 240);
     const cpuProfile = await sampleCpuProfile(scCpu.step, {
       warmupSteps: scCpu.descriptor.defaultWarmup,
@@ -139,7 +146,7 @@ const runAllocationWindows = async (ids: readonly ScenarioId[], warmups: readonl
     const samplingInterval = id === '3d-convex-hull-pile-24' ? 32768 : 4096;
 
     for (const warmupSteps of scWarmups) {
-      const sc = createScenario(id, mod3d, mod2d, { profile: false });
+      const sc = createScenario(id, mod3d, mod2d, { profile: false, quality: qualityProfile });
       const res = await sampleAllocations(sc.step, { warmupSteps, steps: scSteps, samplingInterval, topN: 12 });
       sc.destroy();
       process.stderr.write(
@@ -201,7 +208,7 @@ const main = async () => {
   if (mode === 'quality') {
     const mod3d = await loadPhysics3D(entry3d);
     const mod2d = await loadPhysics2D(entry2d);
-    const quality = runQualitySuite(mod3d, mod2d);
+    const quality = runQualitySuite(mod3d, mod2d, qualityProfile);
     console.log(JSON.stringify(quality));
 
     return;
@@ -213,12 +220,14 @@ const main = async () => {
     const provenance = collectProvenance(worktreeRoot);
 
     // 1. Fresh-process repeated timing runs (with optional rotated comparison against baseline commit)
-    const candidates = [{ id: 'ref-rem3', args: ['--mode', 'timing', '--entry3d', entry3d, '--entry2d', entry2d] }];
+    const candidates = [
+      { id: 'ref-rem3', args: ['--quality', qualityProfile, '--mode', 'timing', '--entry3d', entry3d, '--entry2d', entry2d] },
+    ];
 
     if (values.compare3d) {
       candidates.push({
         id: 'orig-433ce1e',
-        args: ['--mode', 'timing', '--entry3d', resolve(values.compare3d), '--entry2d', entry2d],
+        args: ['--quality', qualityProfile, '--mode', 'timing', '--entry3d', resolve(values.compare3d), '--entry2d', entry2d],
       });
     }
 
@@ -278,7 +287,7 @@ const main = async () => {
     // 2. CPU & phase profiling (separate uninstrumented process)
     const profileRes = runFreshProcessComparison<Record<string, unknown>>(
       scriptPath,
-      [{ id: 'profile', args: ['--mode', 'profile', '--entry3d', entry3d, '--entry2d', entry2d] }],
+      [{ id: 'profile', args: ['--quality', qualityProfile, '--mode', 'profile', '--entry3d', entry3d, '--entry2d', entry2d] }],
       { rounds: 1, cwd: worktreeRoot },
     ).resultsByCandidate['profile']![0]!;
 
@@ -288,7 +297,20 @@ const main = async () => {
       [
         {
           id: 'alloc',
-          args: ['--mode', 'alloc', '--entry3d', entry3d, '--entry2d', entry2d, '--warmup', '180,600,1020', '--steps', '400'],
+          args: [
+            '--quality',
+            qualityProfile,
+            '--mode',
+            'alloc',
+            '--entry3d',
+            entry3d,
+            '--entry2d',
+            entry2d,
+            '--warmup',
+            '180,600,1020',
+            '--steps',
+            '400',
+          ],
         },
       ],
       { rounds: 2, cwd: worktreeRoot },
@@ -297,10 +319,11 @@ const main = async () => {
     // 4. Numerical quality & audit findings
     const mod3d = await loadPhysics3D(entry3d);
     const mod2d = await loadPhysics2D(entry2d);
-    const quality = runQualitySuite(mod3d, mod2d);
+    const quality = runQualitySuite(mod3d, mod2d, qualityProfile);
 
     const payload = {
       provenance,
+      qualityProfile,
       entries: { entry3d, entry2d, compare3d: values.compare3d ? resolve(values.compare3d) : null },
       freshProcessOrder: freshTiming.orderPerRound,
       timing: aggregatedTiming,

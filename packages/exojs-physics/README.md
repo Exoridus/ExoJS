@@ -245,6 +245,19 @@ The default `ccd: 'discrete'` mode can trigger automatic sweeps when linear or a
 
 Thin or fast objects can still tunnel. Increase the substep rate and keep displacement small relative to the smallest feature. The default 1 mm penetration allowance and 3 m/s correction target suit meter-scale gameplay. Very small features, extreme mass ratios and deep initial overlap can require rescaling, more iterations or better initial placement. World-state arithmetic uses JavaScript doubles. Scene presentation and the graphics backend may have less precision. Deterministic replay assumes the same build, JavaScript engine, ordered creation, mutations and fixed ticks. Cross-engine bit identity, asynchronous query snapshots and asynchronous mutation are outside this contract.
 
+### Solver quality
+
+`new PhysicsWorld3D({ quality: 'balanced' })` selects a convergence policy. Use `world.setQuality(...)` to change it during playback. Each policy keeps the configured collision substeps and nominal iteration budget. Deep penetration uses the full budget. The policies differ in when a settled group of constraints may stop iterating.
+
+| Quality               | Convergence policy                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `precision` (default) | Reproduces the established solver. At 12 or more iterations, checks the active solve after eight iterations and every four thereafter.                             |
+| `balanced`            | Checks each connected set of dynamic bodies every four iterations. Joint and contact residual limits are 0.00001 and 0.000001 respectively.                        |
+| `performance`         | Checks each connected set every two iterations. The respective limits are 0.0001 and 0.00001. Use when larger residuals are acceptable.                            |
+| Custom object         | Set `checkInterval`, `jointTolerance` and `contactTolerance` explicitly. For example, `{ checkInterval: 3, jointTolerance: 0.00001, contactTolerance: 0.000001 }`. |
+
+A shared floor or kinematic anchor can support several independent groups. A dynamic contact or joint joins their budgets for that solve. Changing quality preserves accumulated impulses and sleeping bodies. Use `iterations` for the maximum effort available to difficult constraints and `substeps` for collision sampling. Enable `profile: true` to collect phase times in `world.metrics`. The Ragdoll Lab's Quality control cycles the three presets on the same live simulation.
+
 ### Cooked convex solids
 
 Call `createConvexHull3D(points)` outside the simulation loop and share its immutable result as a shape. The constructor accepts 4 to 65,536 finite points. It rejects flat, singular or ill-conditioned solids and more than 256 final vertices. For predictable costs, use small proxies. Incremental horizon construction merges planar facets, validates the closed edge loops and integrates volume and centroidal inertia over tetrahedra. Vertices are relative to the center of mass. Pass `offset: shape.center` for points authored in the body frame, or rotate the offset too when rotating the input about its original origin.

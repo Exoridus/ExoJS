@@ -122,6 +122,7 @@ export const SCENARIO_IDS = [
   '3d-ragdoll-8',
   '3d-ragdoll-16',
   '3d-mixed-ragdolls-2',
+  '3d-mixed-joint-islands',
   '3d-split-inactive-25',
   '3d-split-active-10',
   '3d-mostly-sleeping-200',
@@ -138,15 +139,16 @@ export const createScenario = (
   id: ScenarioId,
   mod3d: Physics3DModule,
   mod2d: Physics2DModule,
-  options: { readonly profile?: boolean } = {},
+  options: { readonly profile?: boolean; readonly quality?: 'precision' | 'balanced' | 'performance' } = {},
 ): ScenarioInstance => {
   const profile = options.profile ?? false;
+  const quality = options.quality ?? 'precision';
   const { PhysicsWorld3D, createConvexHull3D, PhysicsBinding3D, ConeTwistJoint3D, PhysicsBody3D } = mod3d;
   const { PhysicsWorld, PhysicsBody, BoxShape, RevoluteJoint } = mod2d;
 
   switch (id) {
     case '3d-box-stack-10': {
-      const world = new PhysicsWorld3D({ iterations: 10, substeps: 4, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 10, substeps: 4, sleepTime: 1e6, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(20, 0.5, 20) }, position: v3(0, -0.5, 0) }));
 
       for (let i = 0; i < 10; i++) {
@@ -180,7 +182,7 @@ export const createScenario = (
     }
 
     case '3d-dynamic-pile-64': {
-      const world = new PhysicsWorld3D({ iterations: 8, substeps: 4, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 8, substeps: 4, sleepTime: 1e6, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(6, 0.5, 6) }, position: v3(0, -0.5, 0) }));
       // Walled pit
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(0.5, 4, 6) }, position: v3(-3.5, 3.5, 0) }));
@@ -242,7 +244,7 @@ export const createScenario = (
     }
 
     case '3d-convex-hull-pile-24': {
-      const world = new PhysicsWorld3D({ iterations: 8, substeps: 4, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 8, substeps: 4, sleepTime: 1e6, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(6, 0.5, 6) }, position: v3(0, -0.5, 0) }));
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(0.5, 4, 6) }, position: v3(-2.8, 3.5, 0) }));
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(0.5, 4, 6) }, position: v3(2.8, 3.5, 0) }));
@@ -292,7 +294,7 @@ export const createScenario = (
     case '3d-chain-50':
     case '3d-chain-100': {
       const links = Number(id.slice('3d-chain-'.length));
-      const world = new PhysicsWorld3D({ iterations: 24, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 24, sleepTime: 1e6, profile });
       const shape = { type: 'sphere', radius: 0.13 } as const;
       let a = world.add(new PhysicsBody3D({ type: 'static', shape }));
 
@@ -348,7 +350,7 @@ export const createScenario = (
     case '3d-ragdoll-8':
     case '3d-ragdoll-16': {
       const dolls = Number(id.slice('3d-ragdoll-'.length));
-      const world = new PhysicsWorld3D({ iterations: 24, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 24, sleepTime: 1e6, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25) }));
       const driven: Array<InstanceType<typeof PhysicsBody3D>> = [];
 
@@ -387,8 +389,62 @@ export const createScenario = (
       };
     }
 
+    case '3d-mixed-joint-islands': {
+      const world = new PhysicsWorld3D({ quality, iterations: 24, sleepTime: 1e6, gravity: v3(), profile });
+      const shape = { type: 'sphere', radius: 0.1 } as const;
+      const anchor = world.add(new PhysicsBody3D({ type: 'static', shape }));
+      let tip = anchor;
+
+      for (let island = 0; island < 32; island++) {
+        let parent = anchor;
+        const x = 2 * island;
+
+        for (let link = 0; link < 4; link++) {
+          const body = world.add(new PhysicsBody3D({ shape, position: v3(x, -0.5 * (link + 1)), mass: link === 3 ? 5 : 1 }));
+          world.addJoint(
+            new mod3d.SphericalJoint3D({
+              a: parent,
+              b: body,
+              anchorA: v3(link ? 0 : x, -0.25),
+              anchorB: v3(0, 0.25),
+            }),
+          );
+          parent = body;
+        }
+
+        tip = parent;
+      }
+
+      const impulse = v3();
+
+      return {
+        descriptor: {
+          id,
+          version: '1.0.0',
+          dimension: '3d',
+          kind: 'new',
+          sourceReference: 'scripts/qualification/physics/scenarios.ts',
+          description: 'One driven chain alongside 31 settled awake chains on a shared static anchor',
+          defaultWarmup: 180,
+          defaultSteps: 600,
+          params: { chains: 32, links: 4, iterations: 24, substeps: 4 },
+        },
+        step: stepIndex => {
+          if (stepIndex % 30 === 0) {
+            impulse.x = (stepIndex / 30) % 2 ? 3 : -3;
+            tip.applyImpulse(impulse);
+          }
+
+          world.step(1 / 60);
+        },
+        getMetrics: () => ({ ...world.metrics }),
+        getStateSummary: () => ({ ...summarize3DWorld(world), tipX: tip.position.x, tipY: tip.position.y }),
+        destroy: () => world.destroy(),
+      };
+    }
+
     case '3d-mixed-ragdolls-2': {
-      const world = new PhysicsWorld3D({ iterations: 24, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 24, sleepTime: 1e6, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(100, 0.25, 100) }, position: v3(0, -0.25) }));
       const driven = [createRagdoll(world, -0.56, mod3d).torso, createRagdoll(world, 0.56, mod3d).torso];
       const impulse = v3();
@@ -423,7 +479,7 @@ export const createScenario = (
     }
 
     case '3d-split-inactive-25': {
-      const world = new PhysicsWorld3D({ iterations: 24, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 24, sleepTime: 1e6, profile });
       const shape = { type: 'sphere', radius: 0.13 } as const;
       let a = world.add(new PhysicsBody3D({ type: 'static', shape }));
 
@@ -474,7 +530,7 @@ export const createScenario = (
     }
 
     case '3d-split-active-10': {
-      const world = new PhysicsWorld3D({ iterations: 24, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 24, sleepTime: 1e6, profile });
       const shape = { type: 'sphere', radius: 0.13 } as const;
       let a = world.add(new PhysicsBody3D({ type: 'static', shape }));
 
@@ -525,7 +581,7 @@ export const createScenario = (
     }
 
     case '3d-mostly-sleeping-200': {
-      const world = new PhysicsWorld3D({ iterations: 5, substeps: 4, sleepTime: 0.25, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 5, substeps: 4, sleepTime: 0.25, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(60, 0.5, 60) }, position: v3(0, -0.5, 0) }));
 
       for (let i = 0; i < 200; i++) {
@@ -593,7 +649,7 @@ export const createScenario = (
     }
 
     case '3d-ccd-bullets-16': {
-      const world = new PhysicsWorld3D({ gravity: v3(0, 0, 0), iterations: 5, substeps: 4, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, gravity: v3(0, 0, 0), iterations: 5, substeps: 4, sleepTime: 1e6, profile });
       // Thin containment box (0.05 m thick walls)
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(0.025, 4, 4) }, position: v3(-4, 0, 0) }));
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(0.025, 4, 4) }, position: v3(4, 0, 0) }));
@@ -649,7 +705,7 @@ export const createScenario = (
     }
 
     case '3d-binding-sync-100': {
-      const world = new PhysicsWorld3D({ iterations: 5, substeps: 4, sleepTime: 1e6, profile });
+      const world = new PhysicsWorld3D({ quality, iterations: 5, substeps: 4, sleepTime: 1e6, profile });
       world.add(new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: v3(30, 0.5, 30) }, position: v3(0, -0.5, 0) }));
       const rootNode = new Node3D();
       const bindings: Array<InstanceType<Physics3DModule['PhysicsBinding3D']>> = [];

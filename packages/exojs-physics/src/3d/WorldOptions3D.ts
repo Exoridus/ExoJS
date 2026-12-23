@@ -5,11 +5,23 @@ import type { SolidShape3D } from './geometry';
 import type { ContactModifier3D } from './Material3D';
 import type { PhysicsBody3D } from './PhysicsBody3D';
 
+/** Controls deterministic convergence checks within the configured iteration budget. */
+export interface CustomSolverQuality3D {
+  /** Check residuals after each group of this many iterations (1 to 128). */
+  checkInterval: number;
+  /** Maximum velocity residual for joints and split motion, from 0 to 0.001. */
+  jointTolerance: number;
+  /** Maximum contact velocity residual, from 0 to 0.001. */
+  contactTolerance: number;
+}
+
 /** SI units. Defaults to four collision substeps, five iterations, a 0.5 s sleep delay and a 1 m/s bounce threshold. */
 export interface WorldOptions3D {
   gravity?: Vector3Like;
   substeps?: number;
   iterations?: number;
+  /** Precision preserves the default solver. Balanced and performance check for convergence earlier. Supply an object for custom thresholds. */
+  quality?: 'precision' | 'balanced' | 'performance' | CustomSolverQuality3D;
   sleepTime?: number;
   restitutionThreshold?: number;
   /** Synchronously adjust confirmed solid patches before solving, including impacts. World mutations are forbidden. */
