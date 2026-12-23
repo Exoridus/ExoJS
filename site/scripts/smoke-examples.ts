@@ -1265,10 +1265,11 @@ const main = async (): Promise<void> => {
   );
 
   const results: Result[] = new Array(entries.length);
+  const batches = scheduleSmokeShard(entries);
   const pools = Array.from({ length: Math.min(concurrency, entries.length) }, () => createContextPool(browser, colorScheme, forceWebGl2));
 
   try {
-    for (const batch of scheduleSmokeShard(entries)) {
+    for (const batch of batches) {
       let cursor = 0;
 
       const worker = async (pool: ContextPool): Promise<void> => {
@@ -1304,7 +1305,7 @@ const main = async (): Promise<void> => {
   // repeats is a failure; one that clears is reported as a warning with the
   // first attempt's diagnostics, never silently promoted to a pass. Thrown
   // errors and missing canvases are never softened by this retry.
-  const blankFailureIndexes = results.flatMap((result, index) => (result.status === 'failed' && result.blank === true ? [index] : []));
+  const blankFailureIndexes = batches.flat().filter(index => results[index]!.status === 'failed' && results[index]!.blank === true);
 
   await browser.close();
 
