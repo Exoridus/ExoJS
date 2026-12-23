@@ -1,9 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import { createQuad3D } from '#geometryPrimitives';
-import { InstancedMesh3D, type SpatialInstanceInit } from '#InstancedMesh3D';
+import { InstancedMesh3D } from '#InstancedMesh3D';
 import { Material3D } from '#Material3D';
 import { Sphere3 } from '#math/Sphere3';
+import type { SpatialInstanceInit } from '#spatialTypes';
 
 describe('atomic native instance admission', () => {
   test.each([

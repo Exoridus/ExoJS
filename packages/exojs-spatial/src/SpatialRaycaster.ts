@@ -9,8 +9,8 @@ import type { Geometry3D } from './Geometry3D';
 import { INSTANCE_FLOATS, InstancedMesh3D } from './InstancedMesh3D';
 import { Mesh3D } from './Mesh3D';
 import type { Node3D } from './Node3D';
+import { nextRayCandidate } from './rendering/populationTransform';
 import { InstanceFlag } from './spatialTypes';
-import { Sprite3D } from './Sprite3D';
 
 export interface SpatialPickOptions {
   /** Bounds are conservative; triangles intersect authored positions and do not sample alpha/custom vertex displacement. */
@@ -69,10 +69,12 @@ export class SpatialRaycaster {
       } else {
         node.getRenderMatrix(this._matrix);
 
-        if (node instanceof Sprite3D && node.billboard !== 'fixed') {
+        const sprite = node._asSprite3D;
+
+        if (sprite !== null && sprite.billboard !== 'fixed') {
           this._billboard(
-            node.billboard === 'spherical' ? InstanceFlag.BillboardSpherical : InstanceFlag.BillboardCylindrical,
-            node.billboardRoll,
+            sprite.billboard === 'spherical' ? InstanceFlag.BillboardSpherical : InstanceFlag.BillboardCylindrical,
+            sprite.billboardRoll,
           );
         }
 
@@ -86,11 +88,11 @@ export class SpatialRaycaster {
   };
 
   private _instances(node: InstancedMesh3D): void {
-    for (let slot = 0; slot < node.count; slot++) {
-      if (!node.isActive(slot)) {
-        continue;
-      }
+    node._syncRecords();
+    const world = node._population === null ? null : node.getWorldMatrix().elements;
+    const { count } = node;
 
+    for (let slot = -1; (slot = nextRayCandidate(this._ray, node._centers, node.activeData, world, slot + 1, count)) < count;) {
       node.getInstanceWorldSphere(slot, this._sphere);
 
       if (this._ray.intersectSphere(this._sphere, this._point) === null) {
@@ -101,7 +103,7 @@ export class SpatialRaycaster {
         this._record(node, slot, null);
       } else {
         node.getInstanceWorldMatrix(slot, this._matrix);
-        this._billboard(node.instanceData[slot * INSTANCE_FLOATS + 21] ?? 0);
+        this._billboard(node._records[slot * INSTANCE_FLOATS + 21] ?? 0);
         this._triangles(node, slot, node.geometry);
       }
     }

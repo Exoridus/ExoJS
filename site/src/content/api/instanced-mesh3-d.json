@@ -1,6 +1,6 @@
 {
   "title": "InstancedMesh3D",
-  "description": "One spatial node for a population of indexed instances. Slots stay fixed until removal and are reused explicitly. Local instance transforms follow the node hierarchy; GPU records contain camera-independent world transforms.",
+  "description": "One spatial node for a population of indexed instances. Slots stay fixed until removal and are reused explicitly. Local instance transforms follow the node hierarchy; GPU records contain camera-independent transforms, in world space or, while a large population moves as a whole, in local space with one shared parent matrix.",
   "symbol": "InstancedMesh3D",
   "kind": "class",
   "subsystem": "spatial",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "One spatial node for a population of indexed instances. Slots stay fixed until removal and are reused explicitly. Local instance transforms follow the node hierarchy; GPU records contain camera-independent world transforms."
+        "One spatial node for a population of indexed instances. Slots stay fixed until removal and are reused explicitly. Local instance transforms follow the node hierarchy; GPU records contain camera-independent transforms, in world space or, while a large population moves as a whole, in local space with one shared parent matrix."
       ],
       "importLine": "import { InstancedMesh3D } from '@codexo/exojs/spatial'",
       "sourceLink": null
@@ -2009,7 +2009,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Supplies a conservative world envelope for deformation. The caller refreshes it when the pose or parent changes. Passing null restores the ordinary transformed geometry sphere. Does not upload vertex or instance data."
+          "description": "Supplies a conservative world envelope for deformation. The caller refreshes it when the pose or parent changes. Passing null restores the ordinary transformed geometry sphere and refreshes that record. Bounds are never uploaded."
         },
         {
           "name": "setMaterialMeta",

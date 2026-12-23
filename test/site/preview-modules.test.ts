@@ -103,6 +103,7 @@ it('resolves optional spatial and 3D physics imports through the same Core packa
     'spatial/pbr',
     'spatial/animation',
     'spatial/lighting',
+    'spatial/clustered-lights',
     'physics/3d',
     'physics/3d/debug',
   ]) {

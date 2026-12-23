@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { Camera3D } from '#Camera3D';
 import { createBox3D } from '#geometryPrimitives';
 import { InstancedMesh3D } from '#InstancedMesh3D';
+import { Material3D } from '#Material3D';
 import { Sphere3 } from '#math/Sphere3';
 
 const referenceOrder = (population: InstancedMesh3D, camera: Camera3D): number[] => {
@@ -51,6 +52,50 @@ describe('conservative spatial population hierarchy', () => {
     expect(population.prepareVisibility(camera)).toBe(0);
     population.add({ position: { x: 0, y: 0, z: -20 } });
     expect(population.prepareVisibility(camera)).toBe(1);
+    population.destroy();
+  });
+
+  test('accepts enclosed clusters without testing their instances', () => {
+    const population = new InstancedMesh3D(createBox3D(), new Material3D({ castShadow: true }), {
+      initialCapacity: 9000,
+      visibility: 'cpu',
+    });
+
+    for (let slot = 0; slot < 9000; slot++) {
+      population.add({ position: { x: (slot % 100) - 50, y: Math.floor(slot / 100) - 45, z: (slot % 7) - 20 } });
+    }
+
+    for (let slot = 3; slot < 9000; slot += 11) {
+      population.remove(slot);
+    }
+
+    for (let slot = 5; slot < 9000; slot += 97) {
+      if (population.isActive(slot)) {
+        population.setMaterialMeta(slot, 0, 0);
+      }
+    }
+
+    const camera = new Camera3D({ projection: 'orthographic', orthoHeight: 200, near: 0.1, far: 100, position: { x: 0, y: 0, z: 10 } });
+    camera.sync('webgl2', 1.6);
+    expect(population.prepareVisibility(camera)).toBe(population.activeCount);
+    expect(population.lastTestedInstances).toBe(0);
+    expect(Array.from(population.orderIndices.subarray(0, population.activeCount))).toEqual(referenceOrder(population, camera));
+    const casters = population._prepareVisibility(camera, true, camera.frustum);
+    expect(casters).toBeLessThan(population.activeCount);
+    expect(Array.from(population.orderIndices.subarray(0, casters))).toEqual(
+      referenceOrder(population, camera).filter(slot => slot % 97 !== 5),
+    );
+
+    // Partly visible populations mix enclosed, crossing and hidden clusters.
+    for (let step = 0; step < 40; step++) {
+      const view = new Camera3D({ fovY: 0.4 + step * 0.02, position: { x: step - 20, y: 20 - step, z: 10 + step * 2 } });
+      view.setTarget((step * 7) % 30, (step * 5) % 20, -20);
+      view.sync('webgl2', 1.6);
+      const count = population.prepareVisibility(view);
+      expect(population.lastVisibilityStrategy).toBe('hierarchical');
+      expect(Array.from(population.orderIndices.subarray(0, count))).toEqual(referenceOrder(population, view));
+    }
+
     population.destroy();
   });
 

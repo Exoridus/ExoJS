@@ -8,6 +8,7 @@ import type { SpatialShader } from '#SpatialShader';
 import type { SpatialTextureBindingSet } from '#spatialTypes';
 import type { TextureArray3D } from '#TextureArray3D';
 
+import { WebGl2LightAssignmentTexture, webGl2LightAssignmentUnit } from './lightAssignment/lightAssignmentTextures';
 import compositeFragment from './shaders/wboitComposite.frag';
 import compositeVertex from './shaders/wboitComposite.vert';
 import {
@@ -71,6 +72,8 @@ interface GlProgram {
   straight: WebGLUniformLocation | null;
   opaque: WebGLUniformLocation | null;
   flipY: WebGLUniformLocation | null;
+  localRecords: WebGLUniformLocation | null;
+  population: WebGLUniformLocation | null;
 }
 
 /** Backend specialization. All raw state changes are scoped by the native renderer SDK bridge. */
@@ -85,6 +88,11 @@ export class WebGl2SpatialRenderer {
   private readonly _zero = new Float32Array(4);
   private readonly _one = new Float32Array([1, 1, 1, 1]);
   private _uniform: WebGLBuffer | null = null;
+  private readonly _lights = new WebGl2LightAssignmentTexture({
+    allocate: bytes => this._allocate(bytes),
+    free: bytes => this._free(bytes),
+    upload: bytes => this._backend.resourceAccounting.recordTextureUpload(bytes),
+  });
   private _fallbackArray: WebGLTexture | null = null;
   private _composite: WebGLProgram | null = null;
   private _compositeSize: WebGLUniformLocation | null = null;
@@ -111,6 +119,7 @@ export class WebGl2SpatialRenderer {
       gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this._uniform);
       this._backend.resourceAccounting.recordBufferUpload(sceneUniformBytes);
       this._metrics.uniformUploadedBytes += sceneUniformBytes;
+      this._lights.sync(this._backend, frame.lights, this._metrics);
 
       for (const layer of frame.layers) {
         if (layer.mainCount === 0 && layer.shadowCount === 0) {
@@ -191,7 +200,7 @@ export class WebGl2SpatialRenderer {
       }
 
       this._backend.resolveRenderTarget(frame.target);
-    }, 16);
+    }, 17);
 
     if (frame.illumination !== null) {
       frame.illumination.compose(this._backend, frame.view, frame.target);
@@ -212,7 +221,7 @@ export class WebGl2SpatialRenderer {
         }
 
         this._backend.resolveRenderTarget(frame.target);
-      }, 16);
+      }, 17);
     }
   }
 
@@ -305,6 +314,7 @@ export class WebGl2SpatialRenderer {
       gl.deleteProgram(this._composite);
     }
 
+    this._lights.reset(gl);
     this._uniform = this._fallbackArray = this._emptyVao = this._composite = null;
     this._shadow?.destroy();
     this._weighted?.destroy();
@@ -322,8 +332,8 @@ export class WebGl2SpatialRenderer {
       return;
     }
 
-    if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 1 || gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) < 16) {
-      throw new Error('Spatial rendering requires a vertex texture unit and sixteen combined texture units.');
+    if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 1 || gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) < 17) {
+      throw new Error('Spatial rendering requires a vertex texture unit and seventeen combined texture units.');
     }
 
     try {
@@ -430,7 +440,7 @@ export class WebGl2SpatialRenderer {
   private _syncLayer(prepared: PreparedLayer): GlLayer {
     const gl = this._backend.context;
     const source = prepared.source;
-    const data = source.instanceData;
+    const data = source._records;
     const version = source.recordVersion;
     const capacity = Math.max(instancesPerRow, Math.ceil(source.capacity / instancesPerRow) * instancesPerRow);
 
@@ -686,6 +696,7 @@ export class WebGl2SpatialRenderer {
     gl.uniform1i(gl.getUniformLocation(program, 'u_texArray'), 14);
     gl.uniform1i(gl.getUniformLocation(program, 'u_instanceTex'), 15);
     gl.uniform1i(gl.getUniformLocation(program, 'u_instanceTexWidth'), instanceTextureWidth);
+    gl.uniform1i(gl.getUniformLocation(program, 'u_spatialLights'), webGl2LightAssignmentUnit);
     resource = {
       program,
       release: shader?.onDestroy.subscribe(() => this._disposeShader(shader)) ?? null,
@@ -696,6 +707,8 @@ export class WebGl2SpatialRenderer {
       straight: gl.getUniformLocation(program, 'u_straightMask'),
       opaque: gl.getUniformLocation(program, 'u_opaqueMask'),
       flipY: gl.getUniformLocation(program, 'u_flipYMask'),
+      localRecords: gl.getUniformLocation(program, 'u_localRecords'),
+      population: gl.getUniformLocation(program, 'u_population'),
     };
     this._programs.set(shader, resource);
     this._metrics.cachedShaders++;
@@ -722,6 +735,12 @@ export class WebGl2SpatialRenderer {
     gl.uniform1i(program.straight, this._masks[1]!);
     gl.uniform1i(program.opaque, this._masks[2]!);
     gl.uniform1i(program.flipY, this._masks[3]!);
+    const population = source._population;
+    gl.uniform1i(program.localRecords, population === null ? 0 : 1);
+
+    if (population !== null) {
+      gl.uniform4fv(program.population, population);
+    }
 
     this._bindTextures(textures);
 
@@ -731,6 +750,7 @@ export class WebGl2SpatialRenderer {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, useArray ? this._arrays.get(textures.textureArray)!.texture : this._fallbackArray);
     this._backend.bindTexture(null, 15);
     gl.bindTexture(gl.TEXTURE_2D, layer.texture);
+    this._lights.bind(this._backend);
     gl.bindVertexArray(geometry.vao);
 
     this._attributeDefaults(source.geometry, source.material.shader);

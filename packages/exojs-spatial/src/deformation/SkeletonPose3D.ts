@@ -3,44 +3,10 @@ import { Signal } from '@codexo/exojs';
 import { requireValue } from '#deformation/deformationData';
 import { Matrix4 } from '#math/Matrix4';
 import type { Node3D } from '#Node3D';
+import { matrixHandedness, multiplyAt, sameElements } from '#rendering/skinningMath';
 import { dispatchResourceSignal } from '#resourceSignals';
 
 import type { SkeletonDefinition3D } from './SkeletonDefinition3D';
-
-const matrixHandedness = (values: Float64Array, offset: number): -1 | 0 | 1 => {
-  const maximum = Math.max(
-    Math.abs(requireValue(values[offset])),
-    Math.abs(requireValue(values[offset + 1])),
-    Math.abs(requireValue(values[offset + 2])),
-    Math.abs(requireValue(values[offset + 4])),
-    Math.abs(requireValue(values[offset + 5])),
-    Math.abs(requireValue(values[offset + 6])),
-    Math.abs(requireValue(values[offset + 8])),
-    Math.abs(requireValue(values[offset + 9])),
-    Math.abs(requireValue(values[offset + 10])),
-  );
-
-  if (maximum === 0) {
-    return 0;
-  }
-
-  const a = requireValue(values[offset]) / maximum;
-  const b = requireValue(values[offset + 1]) / maximum;
-  const c = requireValue(values[offset + 2]) / maximum;
-  const d = requireValue(values[offset + 4]) / maximum;
-  const e = requireValue(values[offset + 5]) / maximum;
-  const f = requireValue(values[offset + 6]) / maximum;
-  const g = requireValue(values[offset + 8]) / maximum;
-  const h = requireValue(values[offset + 9]) / maximum;
-  const i = requireValue(values[offset + 10]) / maximum;
-  const determinant = a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e);
-
-  if (determinant < 0) {
-    return -1;
-  }
-
-  return determinant > 0 ? 1 : 0;
-};
 
 /** Per-instance joint bindings. Joints remain ordinary borrowed nodes in the native scene hierarchy. */
 export class SkeletonPose3D {
@@ -51,8 +17,10 @@ export class SkeletonPose3D {
   private readonly _versions: Float64Array;
   private readonly _pendingVersions: Float64Array;
   private readonly _pendingMatrices: Float64Array;
-  private readonly _inverseBind = new Matrix4();
-  private readonly _product = new Matrix4();
+  private readonly _palette: Float32Array;
+  private readonly _paletteMatrix = new Matrix4();
+  private readonly _inverseMesh = new Matrix4();
+  private _paletteVersion = -1;
   private _version = 0;
   private _commonContentVersion = -1;
   private _handedness: -1 | 0 | 1 = 0;
@@ -79,6 +47,7 @@ export class SkeletonPose3D {
     );
     this.worldMatrices = new Float64Array(this.joints.length * 16);
     this._pendingMatrices = new Float64Array(this.worldMatrices.length);
+    this._palette = new Float32Array(this.worldMatrices.length);
     this._versions = new Float64Array(this.joints.length).fill(-1);
     this._pendingVersions = new Float64Array(this.joints.length);
   }
@@ -140,9 +109,11 @@ export class SkeletonPose3D {
         continue;
       }
 
-      this._inverseBind.fromArray(this.definition.inverseBindMatrices, index * 16);
-      this._product.multiplyMatrices(requireValue(this.joints[index]).getWorldMatrix(), this._inverseBind);
-      this._product.toArray(this._pendingMatrices, index * 16);
+      const joint = requireValue(this.joints[index]).getWorldMatrix();
+
+      if (!multiplyAt(this._pendingMatrices, joint.elements, this.definition.inverseBindMatrices, index * 16)) {
+        throw new RangeError('Joint matrices exceed the supported finite numerical range.');
+      }
     }
 
     this.worldMatrices.set(this._pendingMatrices);
@@ -169,6 +140,25 @@ export class SkeletonPose3D {
     this._version++;
 
     return true;
+  }
+
+  /** @internal inverse(meshWorld) * worldMatrices as GPU floats, shared by consecutive meshes with the same matrix. Update first. */
+  public _paletteFor(meshWorld: Matrix4): Float32Array {
+    if (this._paletteVersion !== this._version || !sameElements(this._paletteMatrix.elements, meshWorld.elements)) {
+      this._paletteVersion = -1;
+      this._paletteMatrix.copy(meshWorld);
+      const inverse = this._inverseMesh.copy(meshWorld).invert().elements;
+
+      for (let offset = 0; offset < this._palette.length; offset += 16) {
+        if (!multiplyAt(this._palette, inverse, this.worldMatrices, offset)) {
+          throw new RangeError('Skin palettes must fit finite GPU floats.');
+        }
+      }
+
+      this._paletteVersion = this._version;
+    }
+
+    return this._palette;
   }
 
   /** Common orientation of the nondegenerate skin matrices; zero means degenerate or mixed joint handedness. */

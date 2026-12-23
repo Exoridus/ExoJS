@@ -1,5 +1,8 @@
 import type { Color, RenderTexture, ScaleModes, Texture, WrapModes } from '@codexo/exojs';
 
+import type { QuaternionLike } from '#math/Quaternion';
+import type { Vector3Like } from '#math/Vector3';
+
 import type { Camera3D } from './Camera3D';
 import type { SpatialIllumination } from './SpatialIllumination';
 import type { TextureArray3D } from './TextureArray3D';
@@ -41,4 +44,30 @@ export interface SpatialSamplerOptions {
   readonly magFilter: ScaleModes.Nearest | ScaleModes.Linear;
   readonly wrapS: WrapModes;
   readonly wrapT: WrapModes;
+}
+
+export interface SpatialInstanceInit {
+  readonly position: Vector3Like;
+  readonly rotation?: QuaternionLike;
+  readonly scale?: Vector3Like;
+  /** Linear RGBA multiplier. */
+  readonly color?: readonly [number, number, number, number];
+  readonly uvRect?: readonly [number, number, number, number];
+  readonly texSlot?: number;
+  readonly flags?: number;
+  /** Rotation about a camera-facing quad center, radians; ignored by fixed geometry. */
+  readonly billboardRoll?: number;
+  readonly emissive?: number;
+  readonly specular?: number;
+  readonly userId?: number;
+}
+
+export interface SpatialInstancingOptions {
+  readonly initialCapacity?: number;
+  readonly maxCapacity?: number;
+  readonly label?: string;
+  readonly frustumCulling?: boolean;
+  readonly textures?: SpatialTextureBindingSet;
+  /** Auto selects native GPU visibility for sufficiently large supported populations. */
+  readonly visibility?: 'auto' | 'cpu' | 'gpu';
 }

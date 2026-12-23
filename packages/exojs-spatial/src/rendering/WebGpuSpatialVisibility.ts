@@ -24,7 +24,7 @@ export interface GpuSpatialVisibilityState extends SpatialVisibilitySelection {
 }
 
 const viewsBytes = 192;
-const parametersBytes = 32;
+const parametersBytes = 80;
 const indirectBytes = 80;
 const maximumFloat = 3.402823466e38;
 
@@ -187,6 +187,13 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
 
     if (mask !== 0) {
       words[3] = mask;
+      const population = source._population;
+      words[6] = population === null ? 0 : 1;
+
+      if (population !== null) {
+        state.floats.set(population, 8);
+      }
+
       this._upload(state.parameters, words, parametersBytes);
 
       if (state.group === null) {
