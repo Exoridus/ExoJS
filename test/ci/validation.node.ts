@@ -527,6 +527,8 @@ void test('idle inspection runs once per continuous stall and rearms on either o
     if (args[0] === 'powershell') {
       const options = args[2] as { signal?: AbortSignal };
       const callback = args.at(-1) as (error: Error | null, stdout: string, stderr: string) => void;
+      // Windows PowerShell defaults to Restricted even when the parent runs PowerShell 7.
+      assert.deepEqual((args[1] as string[]).slice(2, 4), ['-ExecutionPolicy', 'RemoteSigned']);
       const observer = originalExecFile(process.execPath, ['-e', ''], { signal: options.signal }, callback);
       observers.push(observer);
 
@@ -1286,11 +1288,22 @@ void test('all existing stage selections, coverage mode and JUnit names remain a
   assert.equal(plan.coverage, true);
   assert.deepEqual(
     plan.test.map(lane => lane.id),
-    ['unit', 'unit-perf', 'webgl', 'webgpu', 'lighting-visual', 'firefox', 'firefox-workloads', 'bench'],
+    [
+      'unit',
+      'unit-packages',
+      'unit-perf',
+      'webgl',
+      'webgpu',
+      'webgpu-workloads',
+      'lighting-visual',
+      'firefox',
+      'firefox-workloads',
+      'bench',
+    ],
   );
   assert.match(
     plan.test.find(lane => lane.id === 'unit')!.run,
-    /node --test test\/ci\/validation.node.ts test\/ci\/qualify.node.ts && EXOJS_REQUIRE_NAGA=1 pnpm test:coverage/,
+    /node --test test\/ci\/validation.node.ts test\/ci\/qualify.node.ts && EXOJS_REQUIRE_NAGA=1 pnpm test:unit:core .*--coverage /,
   );
   assert.match(plan.test.find(lane => lane.id === 'webgpu')!.run, /test-results\/webgpu.junit.xml/);
   assert.equal(plan.test.find(lane => lane.id === 'unit-perf')?.run, 'pnpm test:alloc && pnpm test:physics-perf');
