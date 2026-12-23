@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { srcConditions } from '@codexo/exojs-config/vitest';
 
 import { createShippedLayout, resolveCoreExport } from '../../../../scripts/lib/shipped-specifiers.ts';
-import { usesReleaseBuild } from './execution';
+import { sha256, usesReleaseBuild } from './execution';
 import { readLibraryProvenance } from './provenance';
 
 /** Minimal surface of the programmatic Vite dev server the callers consume. */
@@ -290,7 +290,12 @@ export const startViteServer = async (options: StartViteServerOptions): Promise<
   const { pageDir, version, host = '127.0.0.1', https, extraDefine, extraPlugins = [], libraryArms = LIBRARY_ARMS } = options;
   const vite = await loadVite();
   const production = usesReleaseBuild();
+  const include = resolvableCompetitors(competitorModules(libraryArms));
+  // Vite replaces the entire optimized directory when another page needs a
+  // different dependency set, invalidating imports on still-open pages.
+  const cacheKey = sha256(JSON.stringify([pageDir, production, include])).slice(0, 16);
   const server = await vite.createServer({
+    cacheDir: resolve(HERE, '../../node_modules/.vite', cacheKey),
     configFile: false,
     root: pageDir,
     logLevel: 'warn',
@@ -335,7 +340,7 @@ export const startViteServer = async (options: StartViteServerOptions): Promise<
     // (see `resolvableCompetitors`) rather than crashing the optimizer. Engine
     // source still resolves to local `.ts` files via the `#*` alias and is never
     // pre-bundled.
-    optimizeDeps: { noDiscovery: true, include: resolvableCompetitors(competitorModules(libraryArms)) },
+    optimizeDeps: { noDiscovery: true, include },
     define: {
       __DEV__: String(ENGINE_DEV_BUILD),
       __VERSION__: JSON.stringify(version),

@@ -33,7 +33,12 @@ describe('beat detector analysis lifetime', () => {
     send(detector, { type: 'state', epoch: 0, tempo: 120, confidence: 0.9, predictionValidUntil: getAudioContext().currentTime + 1 });
     expect(detector.tempo).toBe(120);
 
-    detector.source = getAudioContext().createGain();
+    const context = getAudioContext();
+    const clock = context as { currentTime: number };
+    const previous = clock.currentTime;
+    clock.currentTime = 2944 / context.sampleRate;
+    detector.source = context.createGain();
+    clock.currentTime = previous;
     expect(detector.tempo).toBe(0);
     expect(detector.confidence).toBe(0);
     expect(detector.lookahead).toEqual([]);
@@ -44,6 +49,7 @@ describe('beat detector analysis lifetime', () => {
     expect(nodeOf(detector).port.postMessage).toHaveBeenCalledWith({
       type: 'reset',
       epoch: epochOf(detector),
+      earliestFrame: 2944,
       manualMeter: null,
       stopped: false,
     });
@@ -98,6 +104,7 @@ describe('beat detector analysis lifetime', () => {
     expect(nodeOf(detector).port.postMessage).toHaveBeenLastCalledWith({
       type: 'reset',
       epoch: 1,
+      earliestFrame: 0,
       manualMeter: detector.manualMeter,
       stopped: true,
     });
@@ -107,6 +114,7 @@ describe('beat detector analysis lifetime', () => {
     expect(nodeOf(detector).port.postMessage).toHaveBeenLastCalledWith({
       type: 'reset',
       epoch: 2,
+      earliestFrame: 0,
       manualMeter: detector.manualMeter,
       stopped: true,
     });
@@ -114,6 +122,7 @@ describe('beat detector analysis lifetime', () => {
     expect(nodeOf(detector).port.postMessage).toHaveBeenLastCalledWith({
       type: 'reset',
       epoch: 3,
+      earliestFrame: 0,
       manualMeter: detector.manualMeter,
       stopped: false,
     });

@@ -15,7 +15,7 @@ interface Processor {
 
 const SAMPLE_RATE = 48000;
 
-const createSandbox = (channels = 1, capacityFrames = 8) => {
+const createSandbox = (channels = 1, capacityFrames = 8, earliestFrame = 0) => {
   const messages: Telemetry[] = [];
   let ProcessorClass: (new (options: unknown) => Processor) | undefined;
   let frame = 0;
@@ -42,7 +42,7 @@ const createSandbox = (channels = 1, capacityFrames = 8) => {
     throw new Error('PCM processor was not registered');
   }
 
-  const processor = new ProcessorClass({ processorOptions: { channels, capacityFrames } });
+  const processor = new ProcessorClass({ processorOptions: { channels, capacityFrames, earliestFrame } });
 
   return {
     messages,
@@ -123,6 +123,23 @@ describe('PcmStreamProcessor', () => {
     sandbox.send({ type: 'start', time: 0 });
     expect(sandbox.render(4).output).toEqual([[0, 0, 0, 0]]);
     expect(sandbox.render(2).output).toEqual([[1, 2]]);
+  });
+
+  it('keeps the sample-accurate start and continuity when the native clock reports a quantum late', () => {
+    const sandbox = createSandbox();
+    sandbox.send({ type: 'write', data: new Float32Array([1, 2, 3, 4, 5, 6, 7]) });
+    sandbox.send({ type: 'start', time: 5 / SAMPLE_RATE });
+    expect(sandbox.render(4, 0).output).toEqual([[0, 0, 0, 0]]);
+    expect(sandbox.render(4, 0).output).toEqual([[0, 1, 2, 3]]);
+    expect(sandbox.render(4, 0).output).toEqual([[4, 5, 6, 7]]);
+    expect(sandbox.messages.at(-1)).toMatchObject({ underrunFrames: 0, underruns: 0 });
+  });
+
+  it('uses the creation time as a lower bound when the first clock is stale', () => {
+    const sandbox = createSandbox(1, 8, 2944);
+    sandbox.send({ type: 'write', data: new Float32Array([1, 2]) });
+    sandbox.send({ type: 'start', time: 2945 / SAMPLE_RATE });
+    expect(sandbox.render(3, 2432).output).toEqual([[0, 1, 2]]);
   });
 
   it('starts late schedules immediately without skipping queued samples', () => {

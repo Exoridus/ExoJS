@@ -4,7 +4,7 @@ name: CI
 # the lane table in scripts/ci/lanes.ts.
 #
 #   plan ─┬─► gates (matrix)
-#         ├─► test (matrix) ──┬─► skip-budget
+#         ├─► test (matrix) ──┬─► skip-budget, coverage
 #         └─► build ─┬────────┘
 #                    ├─► verify (matrix)
 #                    └─► site ─► smoke
@@ -12,9 +12,8 @@ name: CI
 #
 # A pull request runs the lanes its changed files require; a branch push to
 # main/next narrows the same way from its before..after diff. An unresolved
-# push diff, a tag or a manual dispatch runs every lane. Coverage is
-# collected on pushes to the long-lived branches only, so a pull request's
-# unit lane runs uninstrumented.
+# push diff, a tag or a manual dispatch runs every lane. Coverage runs on
+# long-lived branch pushes and explicit full qualifications.
 
 on:
   push:
@@ -67,6 +66,7 @@ jobs:
       smokeMatrix: ${{ steps.plan.outputs.smokeMatrix }}
       skipBudget: ${{ steps.plan.outputs.skipBudget }}
       coverage: ${{ steps.plan.outputs.coverage }}
+      unitCoverage: ${{ steps.plan.outputs.unitCoverage }}
       fullQualification: ${{ steps.plan.outputs.fullQualification }}
       guideMotion: ${{ steps.changed.outputs.guide_motion }}
     steps:
@@ -270,7 +270,7 @@ jobs:
           # their sources or capture setup changed; never the entire suite.
           EXOJS_GUIDE_MOTION: ${{ matrix.id == 'webgl' && needs.plan.outputs.guideMotion == 'true' && '1' || '0' }}
           # Explicitly opt in to finite-line reference captures on review PRs only.
-          EXOJS_CAPTURE_LIGHTMAP_REFERENCES: ${{ (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.browser == 'firefox') && contains(github.event.pull_request.labels.*.name, 'ci:lightmap-references') && '1' || '0' }}
+          EXOJS_CAPTURE_LIGHTMAP_REFERENCES: ${{ (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'webgpu-workloads' || matrix.browser == 'firefox') && contains(github.event.pull_request.labels.*.name, 'ci:lightmap-references') && '1' || '0' }}
           EXOJS_VISUAL_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
       # Optional probes require complete successful shadow evidence for the
@@ -282,9 +282,10 @@ jobs:
           success() && github.event_name == 'pull_request' &&
           contains(github.event.pull_request.labels.*.name, 'ci:affected-probe') &&
           matrix.affectedMode == 'shadow' &&
-          (matrix.id == 'unit' || matrix.id == 'webgpu')
+          (matrix.id == 'unit' || matrix.id == 'unit-packages' || matrix.id == 'webgpu')
         env:
           AFFECTED_LANE: ${{ matrix.id }}
+          AFFECTED_PROJECTS: ${{ join(matrix.affectedProjects, ',') }}
         shell: bash
         run: |
           probe=".workspace/affected-tests/probe-${AFFECTED_LANE}.json"
@@ -292,8 +293,9 @@ jobs:
           export EXOJS_AFFECTED_PLAN="$probe"
           export EXOJS_AFFECTED_MODE=enforce
           export EXOJS_AFFECTED_EXECUTION_DIR=.workspace/affected-tests/probe-execution
-          if [ "$AFFECTED_LANE" = unit ]; then
-            time EXOJS_REQUIRE_NAGA=1 node scripts/run-tests.ts --project='exojs*' --project=rendering-perf --reporter=minimal --reporter=junit --outputFile.junit=.workspace/affected-tests/probe-unit.junit.xml
+          if [[ "$AFFECTED_LANE" == unit* ]]; then
+            IFS=',' read -ra projects <<< "$AFFECTED_PROJECTS"
+            time EXOJS_REQUIRE_NAGA=1 node scripts/run-tests.ts "${projects[@]/#/--project=}" --reporter=minimal --reporter=junit --outputFile.junit=".workspace/affected-tests/probe-$AFFECTED_LANE.junit.xml"
           else
             time EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify --row 'Diagnostic / AnimatedSprite WebGPU Media' --preflight chromium-webgpu --requires webgpu-device,media-frame --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-webgpu-media --reporter=minimal --reporter=junit --outputFile.junit=.workspace/affected-tests/probe-webgpu-media.junit.xml
           fi
@@ -315,7 +317,7 @@ jobs:
           name: junit-${{ matrix.id }}
           path: test-results/*.junit.xml
           retention-days: 1
-          if-no-files-found: warn
+          if-no-files-found: error
 
       # `.workspace` and its logs are hidden paths, which the upload skips
       # unless it is told otherwise. The supervisor writes one unique log per
@@ -335,7 +337,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Keep focused visual review evidence
-        if: ${{ !cancelled() && (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'lighting-visual' || matrix.browser == 'firefox') }}
+        if: ${{ !cancelled() && (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'webgpu-workloads' || matrix.id == 'lighting-visual' || matrix.browser == 'firefox') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: visual-review-${{ matrix.id }}
@@ -353,11 +355,61 @@ jobs:
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 
-      - if: ${{ matrix.coverage }}
+      # The unit lanes each hold a part of the coverage; the `coverage` job merges
+      # the blobs, checks the thresholds and uploads the result.
+      - name: Keep the unit coverage part
+        if: ${{ matrix.coverage && startsWith(matrix.id, 'unit') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-blob-${{ matrix.id }}
+          path: test-results/blob/
+          retention-days: 1
+          if-no-files-found: error
+
+      - if: ${{ matrix.coverage && !startsWith(matrix.id, 'unit') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-${{ matrix.id }}
+          path: coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: error
+      - if: ${{ matrix.coverage && !startsWith(matrix.id, 'unit') }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           files: ./coverage/lcov.info
           flags: ${{ matrix.id }}
+          fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
+          token: ${{ secrets.CODECOV_TOKEN }}
+          slug: Exoridus/ExoJS
+
+  # Both unit lanes together must meet the coverage thresholds in `vitest.config.ts`.
+  coverage:
+    needs: [plan, test]
+    if: ${{ !cancelled() && needs.plan.outputs.unitCoverage == 'true' && needs.test.result == 'success' }}
+    # The same image as the unit lanes: the merge resolves the paths they recorded.
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: coverage-blob-*
+          path: coverage-blobs
+          merge-multiple: true
+      - name: Require the part of every unit lane
+        run: test -s coverage-blobs/unit.json && test -s coverage-blobs/unit-packages.json
+      - run: pnpm exec vitest --merge-reports=coverage-blobs --coverage --reporter=dot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-unit
+          path: coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: error
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        with:
+          files: ./coverage/lcov.info
+          flags: unit
           fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: Exoridus/ExoJS
@@ -625,7 +677,7 @@ jobs:
   # did not succeed - a skipped one included.
   verdict:
     if: always()
-    needs: [plan, gates, test, skip-budget, build, import-map, verify, site, smoke]
+    needs: [plan, gates, test, skip-budget, coverage, build, import-map, verify, site, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
