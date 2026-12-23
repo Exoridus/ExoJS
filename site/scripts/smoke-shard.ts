@@ -1,5 +1,9 @@
 /** Disjoint, ordered slices of the already selected catalog; each runner stays serial. */
 export const selectSmokeShard = <T>(entries: readonly T[], shard?: string): T[] => {
+  if (entries.length === 0) {
+    throw new Error('Empty smoke selection. Check the example path and filters.');
+  }
+
   if (shard === undefined) {
     return [...entries];
   }
@@ -12,7 +16,7 @@ export const selectSmokeShard = <T>(entries: readonly T[], shard?: string): T[] 
     throw new Error(`Invalid smoke shard ${JSON.stringify(shard)}; use a one-based index/count.`);
   }
 
-  if (entries.length === 0 || count > entries.length) {
+  if (count > entries.length) {
     throw new Error(`Smoke shard ${shard} would produce an empty catalog partition (${entries.length} entries).`);
   }
 

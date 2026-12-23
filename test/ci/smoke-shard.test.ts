@@ -43,6 +43,12 @@ describe('independent example smoke runners', () => {
     },
   );
 
+  it('rejects a filter that matches no example', () => {
+    const selected = entries.filter(entry => entry.path.includes('spatial/emissive-vfx-lighting'));
+    expect(selectSmokeShard(selected).map(entry => entry.path)).toEqual(['spatial/emissive-vfx-lighting.js']);
+    expect(() => selectSmokeShard(entries.filter(entry => entry.path.includes('missing-example-path')))).toThrow(/empty/i);
+  });
+
   it('never certifies an explicitly sharded empty catalog', () => {
     expect(() => selectSmokeShard([], '1/1')).toThrow(/empty/i);
   });
