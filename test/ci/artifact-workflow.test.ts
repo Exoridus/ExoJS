@@ -68,5 +68,11 @@ describe('CI artifact and environment contract', () => {
     const nativeSetup = readFileSync(resolve(root, 'scripts/ci/install-ubuntu-deps.sh'), 'utf8');
     expect(nativeSetup).toContain('playwright install-deps --dry-run "$browser"');
     expect(nativeSetup).toContain('pnpm exec playwright install-deps "$browser"');
+    expect(nativeSetup).toContain('[ "${EXOJS_RUNNER_ENVIRONMENT:-}" = github-hosted ]');
+    expect(nativeSetup).toContain('[ "$(dpkg --print-architecture)" = amd64 ]');
+    expect(nativeSetup).toContain('https://archive.ubuntu.com/ubuntu/');
+    expect(nativeSetup).toContain('Dir::Etc::sourcelist "$sources";');
+    expect(nativeSetup).toContain('trap \'sudo rm -f -- "$config" "$sources"\' EXIT');
+    expect(nativeSetup).not.toMatch(/--allow-unauthenticated|Trusted: yes|AllowInsecureRepositories/i);
   });
 });

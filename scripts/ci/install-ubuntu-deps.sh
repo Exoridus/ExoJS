@@ -25,9 +25,21 @@ fi
 if [ "${EXOJS_RUNNER_ENVIRONMENT:-}" = github-hosted ] && [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
     config=/etc/apt/apt.conf.d/99-exojs-ubuntu-sources
     sudo test ! -e "$config"
-    trap 'sudo rm -f -- "$config"' EXIT
-    sudo tee "$config" >/dev/null <<'APT'
-Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";
+    sources=$(sudo mktemp /etc/apt/exojs-XXXXXXXX.sources)
+    trap 'sudo rm -f -- "$config" "$sources"' EXIT
+
+    # Slow Azure mirror transfers can consume the whole graphics job. Keep
+    # the image's suites, components and signing keys, including security.
+    original=/etc/apt/sources.list.d/ubuntu.sources
+    if [ "$(dpkg --print-architecture)" = amd64 ] &&
+        grep -qs '://azure\.archive\.ubuntu\.com/' "$original" /etc/apt/apt-mirrors.txt; then
+        sed -E 's#^(URIs:[[:space:]]+)(mirror\+file:/+etc/apt/apt-mirrors\.txt|https?://azure\.archive\.ubuntu\.com/ubuntu)/?[[:space:]]*$#\1https://archive.ubuntu.com/ubuntu/#' "$original" | sudo tee "$sources" >/dev/null
+    else
+        sudo cp "$original" "$sources"
+    fi
+    sudo chmod 644 "$sources"
+    sudo tee "$config" >/dev/null <<APT
+Dir::Etc::sourcelist "$sources";
 Dir::Etc::sourceparts "-";
 APT
 fi
