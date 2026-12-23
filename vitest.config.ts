@@ -279,7 +279,6 @@ const webgpuCoreTests = [
 ];
 const webgpuCoreExclude = [...configDefaults.exclude, ...webgpuMediaTests];
 
-const readmeExamples = 'test/site/readme-examples.test.ts';
 const releaseDistTests = [
   'test/release/hybrid-runtime-exports.test.ts',
   'test/release/hybrid-runtime-identity.test.ts',
@@ -452,20 +451,9 @@ export default defineConfig({
           'test/core/browser/**/*.test.ts',
           // Source progress needs actual k-rate rendering, not the jsdom audio mock.
           'test/audio/browser/**/*.test.ts',
-          readmeExamples,
           ...releaseDistTests,
         ],
       }),
-      // The README compiler checks the whole dependency graph. Run it outside the parallel workers' CPU and memory peak.
-      {
-        ...standaloneProject,
-        test: {
-          name: 'exojs-readme',
-          include: [readmeExamples],
-          environment: 'node',
-          sequence: { groupOrder: 2 },
-        },
-      },
       // Packs and installs the built Core, so it runs in the CI build job right
       // after `pnpm build`, where `EXOJS_REQUIRE_PRODUCTION_BUILD=1` turns a
       // missing dist into a failure. Inside the parallel suite these files
