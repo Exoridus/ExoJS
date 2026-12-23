@@ -54,7 +54,10 @@ export class GeometryLod {
     const depth = -sphere.center.z - radius;
     let factor = height * 0.5 * (camera.projectionMatrix.elements[5] ?? Infinity) * scale;
 
-    if (depth <= camera.near) {
+    // Pixel error alone cannot prevent oscillation at the near plane, especially in orthographic views.
+    const clearance = this._level === 0 ? Math.max(0.2 * Math.abs(camera.near), 0.001 * radius) : 0;
+
+    if (depth <= camera.near + clearance) {
       this._pixelError = 0;
       this._level = 0;
 
@@ -68,7 +71,6 @@ export class GeometryLod {
     }
 
     let next = 0;
-
     let pixels = 0;
 
     for (let i = 1; i < this._errors.length; i++) {

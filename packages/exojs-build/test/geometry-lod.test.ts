@@ -3,6 +3,42 @@ import { expect, test } from 'vitest';
 
 import { cookGeometryLods } from '../src/geometryLod';
 
+test('preserves thin disconnected components when simplifying the rest of the mesh', async () => {
+  const vertices: number[] = [];
+  const indices: number[] = [];
+
+  const add = (x: number, y: number, z: number): void => {
+    vertices.push(x, y, z, 0, 0, 1, 0, 0, 1, 1, 1, 1);
+  };
+
+  for (let y = 0; y < 9; y++) {
+    for (let x = 0; x < 9; x++) {
+      add(x, y, 0);
+      const i = y * 9 + x;
+
+      if (x * y) {
+        indices.push(i - 10, i - 9, i, i - 10, i, i - 1);
+      }
+    }
+  }
+
+  add(0, 0, 1);
+  add(4, 0, 1);
+  add(0, 4, 1);
+  add(1, 1, 1.001);
+  indices.push(81, 83, 82, 81, 82, 84, 82, 83, 84, 83, 81, 84);
+  const levels = await cookGeometryLods(
+    'plate',
+    { vertices: new Float32Array(vertices), indices: new Uint16Array(indices) },
+    { ratios: [0.25] },
+  );
+  expect(levels).toHaveLength(2);
+  const reduced = JSON.parse(new TextDecoder().decode(levels[1]!.asset.bytes)) as { vertices: number[]; indices: number[] };
+  const shell = reduced.indices.filter(index => reduced.vertices[index * 12 + 2]! > 0);
+  expect(shell).toHaveLength(12);
+  expect(new Set(shell).size).toBe(4);
+});
+
 test('compacts independent levels while retaining source attributes and locked borders', async () => {
   const vertices: number[] = [];
   const indices: number[] = [];

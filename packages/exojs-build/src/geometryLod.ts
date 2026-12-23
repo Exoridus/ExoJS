@@ -53,6 +53,63 @@ const validate = (mesh: GeometrySource, ratios: readonly number[]): void => {
   }
 };
 
+// A thin closed shell can collapse completely with very little measured error.
+const componentRestorer = (source: Uint32Array, count: number) => {
+  const parent = Uint32Array.from({ length: count }, (_, i) => i);
+
+  const root = (vertex: number): number => {
+    let current = vertex;
+
+    while (parent[current] !== current) {
+      const next = parent[current] ?? current;
+      parent[current] = parent[next] ?? next;
+      current = next;
+    }
+
+    return current;
+  };
+
+  for (let i = 0; i < source.length; i += 3) {
+    const a = root(source[i] ?? 0);
+    parent[root(source[i + 1] ?? 0)] = a;
+    parent[root(source[i + 2] ?? 0)] = a;
+  }
+
+  const components = new Set<number>();
+
+  for (const index of source) {
+    components.add(root(index));
+  }
+
+  return (faces: Uint32Array): Uint32Array => {
+    if (faces.length === 0) {
+      return source;
+    }
+
+    if (components.size === 1) {
+      return faces;
+    }
+
+    const missing = new Set(components);
+
+    for (const index of faces) {
+      missing.delete(root(index));
+    }
+
+    if (missing.size === 0) {
+      return faces;
+    }
+
+    // Every source triangle belongs to exactly one index-connected component.
+    const retained = source.filter(index => missing.has(root(index)));
+    const restored = new Uint32Array(faces.length + retained.length);
+    restored.set(faces);
+    restored.set(retained, faces.length);
+
+    return restored;
+  };
+};
+
 /** Cook a static opaque primitive in the native 12-float layout. Each result can be loaded independently. */
 export const cookGeometryLods = async (
   key: string,
@@ -91,6 +148,7 @@ export const cookGeometryLods = async (
   };
 
   emit(vertices, source);
+  const restoreComponents = componentRestorer(source, count);
 
   for (const ratio of ratios) {
     const target = Math.max(1, Math.floor((source.length / 3) * ratio)) * 3;
@@ -100,7 +158,7 @@ export const cookGeometryLods = async (
     }
 
     // Simplify from the original each time so that errors share the same reference.
-    const [faces, estimate] = simplifier.simplifyWithAttributes(
+    const [reduced, estimate] = simplifier.simplifyWithAttributes(
       source,
       vertices,
       12,
@@ -113,7 +171,9 @@ export const cookGeometryLods = async (
       ['LockBorder', 'ErrorAbsolute'],
     );
 
-    if (faces.length === 0 || faces.length >= lastCount) {
+    const faces = restoreComponents(reduced);
+
+    if (faces.length >= lastCount) {
       continue;
     }
 

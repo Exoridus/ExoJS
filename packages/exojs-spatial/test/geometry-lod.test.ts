@@ -2,6 +2,22 @@ import { expect, test } from 'vitest';
 
 import { Camera3D, GeometryLod, Matrix4 } from '../src';
 
+test.each([0, 1])('near plane jitter does not alternate between levels at near=%i', near => {
+  const camera = new Camera3D({ projection: 'orthographic', near, orthoHeight: 10 });
+  const world = new Matrix4();
+  const lod = new GeometryLod([0, 0.01], 1);
+
+  for (const [z, level] of [
+    [-3, 1],
+    [-near - 0.99999, 0],
+    [-near - 1.00001, 0],
+    [-2.3, 1],
+  ] as const) {
+    world.elements[14] = z;
+    expect(lod.select(camera, world, 100, 1)).toBe(level);
+  }
+});
+
 test('perspective uses nearest depth and lateral extent, including shear and the near plane', () => {
   const camera = new Camera3D({ fovY: Math.PI / 2, near: 1 });
   const lod = new GeometryLod([0, 0.1, 0.2], 1);
