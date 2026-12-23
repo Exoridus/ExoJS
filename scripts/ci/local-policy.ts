@@ -482,6 +482,11 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
     ...[...gates].filter(name => !ALL_GATES.some(gate => gate === name)),
   ]);
   policy.packageTypechecks = [...typechecks].sort();
+
+  if (siteUnits || toolingFilters.has('test/site/readme-examples')) {
+    projects.add('exojs-readme');
+  }
+
   // Runtime consumers include workspace extensions even when no package
   // manifest names a Core subpath. Vite determines which files can observe it.
   policy.unitProjects = !siteOnlyUnits && projects.size > 0 ? ['exojs*', 'rendering-perf'] : [...projects].sort();

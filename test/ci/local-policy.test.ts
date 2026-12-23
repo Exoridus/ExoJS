@@ -183,7 +183,7 @@ describe('local validation policy', () => {
   it('selects only content consumers for README and guide changes', () => {
     const readme = selectLocalPolicy(['README.md']);
     expect(readme.gates).toEqual(['format:check']);
-    expect(readme.unitProjects).toEqual(['exojs']);
+    expect(readme.unitProjects).toEqual(['exojs', 'exojs-readme']);
     expect(readme.unitFilter).toBe('test/site');
     expect(readme.browser).toEqual([]);
     expect(readme.smoke).toBe(false);
@@ -192,7 +192,7 @@ describe('local validation policy', () => {
     expect(guide.gates).toContain('typecheck:guides');
     expect(guide.gates).toContain('typecheck:site');
     expect(guide.gates).not.toContain('typecheck:packages');
-    expect(guide.unitProjects).toEqual(['exojs']);
+    expect(guide.unitProjects).toEqual(['exojs', 'exojs-readme']);
     expect(guide.unitFilter).toBe('test/site');
     expect(guide.browser).toEqual([]);
   });
@@ -385,6 +385,7 @@ describe('CI tooling scope', () => {
   });
 
   it('keeps the README example suite for the file that exports its path list', () => {
+    expect(selectLocalPolicy(['scripts/ci/select-lanes.ts']).unitProjects).toContain('exojs-readme');
     expect(selectLocalPolicy(['scripts/ci/select-lanes.ts']).unitFilter).toBe('test/ci test/site/readme-examples');
     expect(selectLocalPolicy(['scripts/ci/gates.ts']).unitFilter).toBe('test/ci');
   });

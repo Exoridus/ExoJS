@@ -273,7 +273,7 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check --threads=1 .",
     "test": "tsx scripts/run-tests.ts --project=\"exojs*\" --project=rendering-perf",
-    "test:core": "vitest run --project=exojs",
+    "test:core": "vitest run --project=exojs --project=exojs-readme",
     "test:unit:core": "tsx scripts/run-tests.ts --project=exojs",
     "test:unit:packages": "tsx scripts/run-tests.ts --project=\"exojs-*\" --project=rendering-perf",
     "test:watch": "vitest --project=exojs",
