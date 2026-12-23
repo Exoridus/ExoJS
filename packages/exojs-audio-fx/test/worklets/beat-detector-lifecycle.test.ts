@@ -75,6 +75,34 @@ describe('beat processor history lifetime', () => {
     expect(value['_destroyed']).toBe(true);
   });
 
+  it('keeps its analysis across a late native clock and resets on a genuine gap', () => {
+    runDetector(new Float32Array(0), {
+      prepare: value => {
+        const process = value['process'] as (
+          inputs: Float32Array[][],
+          outputs: Float32Array[][],
+          params: Record<string, Float32Array>,
+        ) => boolean;
+        const at = value['_contextTimeAt'] as (sample: number) => number;
+        const globals = globalThis as Record<string, unknown>;
+        const input = [[new Float32Array(128)]];
+
+        // Quantum 2 is rendered while the clock still reads quantum 1.
+        for (const quantum of [0, 1, 1, 3]) {
+          globals['currentFrame'] = quantum * 128;
+          process.call(value, input, [], {});
+          expect(at.call(value, 0)).toBe(0);
+        }
+
+        expect(value['_sampleCount']).toBe(512);
+        globals['currentFrame'] = 5 * 128;
+        process.call(value, input, [], {});
+        expect(value['_sampleCount']).toBe(128);
+        expect(at.call(value, 0)).toBe((5 * 128) / SAMPLE_RATE);
+      },
+    });
+  });
+
   it('invalidates on disconnected input and reacquires on the context clock', () => {
     runDetector(new Float32Array(0), {
       prepare: value => {

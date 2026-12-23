@@ -99,6 +99,8 @@ describe('processed Sound recording in native Web Audio', () => {
     try {
       // MediaStreamDestination starts asynchronously. Establish continuous input
       // before measuring the recording contract, without hiding recorder losses.
+      // The warm-up capture keeps pulling until both recordings are complete: an
+      // input nobody pulls runs dry and restarts with silence of varying length.
       let continuous = 0;
       warmup.onData.add(block => {
         const stereo = block.channels.every(channel => channel.some(sample => Math.abs(sample) > 0.05));
@@ -107,7 +109,6 @@ describe('processed Sound recording in native Web Audio', () => {
       await Promise.all([warmup.ready, voice.effectsReady]);
       warmup.start();
       await expect.poll(() => continuous).toBeGreaterThanOrEqual(2);
-      warmup.destroy();
       const options = { duration: Time.seconds(0.3), channels: 2 as const };
       const processed = new AudioRecording(voice, options);
       const beforeInserts = new AudioRecording(voice, { ...options, stage: 'output' });
@@ -115,12 +116,20 @@ describe('processed Sound recording in native Web Audio', () => {
       await Promise.all(recordings.map(recording => recording.ready));
       const [wet, dry] = await Promise.all([result(processed, 'processed'), result(beforeInserts, 'output')]);
       sounds.push(wet!, dry!);
+      warmup.destroy();
       expect(voice.monitoring).toBe(false);
       expect(wet!.audioBuffer!.length).toBe(Math.ceil(0.3 * context.sampleRate));
       expect(wet!.audioBuffer!.numberOfChannels).toBe(2);
       const wetLeft = wet!.audioBuffer!.getChannelData(0).subarray(2048);
       const wetRight = wet!.audioBuffer!.getChannelData(1).subarray(2048);
       const dryRight = dry!.audioBuffer!.getChannelData(1).subarray(2048);
+      // The replay below covers the start of this buffer, so the input must fill it from the first frame.
+      expect(
+        wet!
+          .audioBuffer!.getChannelData(0)
+          .subarray(0, 256)
+          .some(sample => Math.abs(sample) > 0.05),
+      ).toBe(true);
       expect(magnitudeAt(wetLeft, 250, context.sampleRate)).toBeGreaterThan(0.03);
       expect(magnitudeAt(dryRight, 4000, context.sampleRate)).toBeGreaterThan(0.03);
       expect(magnitudeAt(wetRight, 4000, context.sampleRate)).toBeLessThan(0.005);

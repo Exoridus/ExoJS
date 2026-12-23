@@ -125,6 +125,16 @@ describe('PcmStreamProcessor', () => {
     expect(sandbox.render(2).output).toEqual([[1, 2]]);
   });
 
+  it('keeps the sample-accurate start and continuity when the native clock reports a quantum late', () => {
+    const sandbox = createSandbox();
+    sandbox.send({ type: 'write', data: new Float32Array([1, 2, 3, 4, 5, 6, 7]) });
+    sandbox.send({ type: 'start', time: 5 / SAMPLE_RATE });
+    expect(sandbox.render(4, 0).output).toEqual([[0, 0, 0, 0]]);
+    expect(sandbox.render(4, 0).output).toEqual([[0, 1, 2, 3]]);
+    expect(sandbox.render(4, 0).output).toEqual([[4, 5, 6, 7]]);
+    expect(sandbox.messages.at(-1)).toMatchObject({ underrunFrames: 0, underruns: 0 });
+  });
+
   it('starts late schedules immediately without skipping queued samples', () => {
     const sandbox = createSandbox();
     sandbox.send({ type: 'write', data: new Float32Array([1, 2, 3]) });

@@ -1,5 +1,6 @@
 interface TraceEvent {
-  kind: 'clock' | 'empty' | 'pool';
+  /** `late`: the clock lags behind the rendered frames. `gap`: it is ahead of them. */
+  kind: 'late' | 'gap' | 'empty' | 'pool';
   currentFrame: number;
   currentTime: number;
   expectedFrame: number;
@@ -26,6 +27,7 @@ globalThis.registerProcessor = (name, Processor) => {
     class extends Processor {
       #active = false;
       #expectedFrame = -1;
+      #confirmed = false;
       #reported = 0;
       #sentProbe = false;
       #pending: TraceEvent[] = [];
@@ -41,6 +43,7 @@ globalThis.registerProcessor = (name, Processor) => {
           if (command.type === 'state') {
             this.#active = command.active === true;
             this.#expectedFrame = -1;
+            this.#confirmed = false;
             this.#sentProbe = false;
             this.#pending = [];
           } else if (command.type === 'destroy') {
@@ -70,14 +73,18 @@ globalThis.registerProcessor = (name, Processor) => {
           const freeBlocks = storage._available.length;
           const filledFrames = storage._filled;
           const capacity = freeBlocks * storage._frames + (storage._slot < 0 ? 0 : storage._frames - filledFrames);
+          const ahead = this.#expectedFrame >= 0 ? currentFrame - this.#expectedFrame : 0;
+          this.#confirmed ||= this.#expectedFrame >= 0 && ahead === 0;
           const kind =
             inputFrames === 0
               ? 'empty'
-              : this.#expectedFrame >= 0 && currentFrame !== this.#expectedFrame
-                ? 'clock'
+              : ahead > 0 && this.#confirmed
+                ? 'gap'
                 : inputFrames > capacity
                   ? 'pool'
-                  : null;
+                  : ahead < 0
+                    ? 'late'
+                    : null;
 
           if (kind !== null && this.#reported < 16) {
             this.#reported++;
@@ -93,7 +100,7 @@ globalThis.registerProcessor = (name, Processor) => {
           }
 
           if (inputFrames > 0) {
-            this.#expectedFrame = currentFrame + inputFrames;
+            this.#expectedFrame = Math.max(currentFrame, this.#expectedFrame) + inputFrames;
           }
         }
 

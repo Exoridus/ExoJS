@@ -24,6 +24,7 @@ class PcmStreamProcessor extends AudioWorkletProcessor {
   private _write = 0;
   private _queued = 0;
   private _startFrame: number | null = null;
+  private _nextFrame = 0;
   private _closed = false;
   private _destroyed = false;
   private _starving = false;
@@ -136,9 +137,13 @@ class PcmStreamProcessor extends AudioWorkletProcessor {
     }
 
     const quantum = output?.[0]?.length ?? 0;
+    // The clock can lag behind the rendered frames while the main thread edits the
+    // graph. Following it backwards would delay the start or replay the lead-in silence.
+    const frameNow = Math.max(currentFrame, this._nextFrame);
+    this._nextFrame = frameNow + quantum;
 
     if (this._startFrame !== null) {
-      const offset = Math.min(quantum, Math.max(0, this._startFrame - currentFrame));
+      const offset = Math.min(quantum, Math.max(0, this._startFrame - frameNow));
       const available = quantum - offset;
       const played = Math.min(available, this._queued);
 

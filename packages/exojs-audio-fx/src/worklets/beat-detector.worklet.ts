@@ -444,7 +444,11 @@ class BeatDetectorProcessor extends DisposableProcessor {
       return true;
     }
 
-    if (this._expectedFrame >= 0 && currentFrame !== this._expectedFrame) {
+    // The clock can lag behind the rendered frames while the main thread edits the
+    // graph; only a clock ahead of them is a gap in the input.
+    const frame = Math.max(currentFrame, this._expectedFrame);
+
+    if (this._expectedFrame >= 0 && frame > this._expectedFrame) {
       this._resetAnalysis(this._epoch);
     }
 
@@ -452,8 +456,8 @@ class BeatDetectorProcessor extends DisposableProcessor {
     const right = input[1] ?? left;
     const blockLen = left.length;
 
-    this._frameOffset = currentFrame - this._sampleCount;
-    this._expectedFrame = currentFrame + blockLen;
+    this._frameOffset = frame - this._sampleCount;
+    this._expectedFrame = frame + blockLen;
 
     for (let s = 0; s < blockLen; s++) {
       // Mono downmix

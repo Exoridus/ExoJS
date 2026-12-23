@@ -24,6 +24,7 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   private _sequence = 0;
   private _filled = 0;
   private _expectedFrame = -1;
+  private _clockConfirmed = false;
   private _start = 0;
   private _dropped = 0;
   private _discontinuity = true;
@@ -58,6 +59,7 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
           this._epoch = command.epoch;
           this._sequence = 0;
           this._expectedFrame = -1;
+          this._clockConfirmed = false;
           this._filled = 0;
           this._dropped = 0;
           this._discontinuity = true;
@@ -80,19 +82,29 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     const input = inputs[0];
     const frames = input?.[0]?.length ?? 0;
 
-    if (frames === 0 || (this._expectedFrame >= 0 && currentFrame !== this._expectedFrame)) {
-      this._dropped += this._filled;
+    // The browser skips the clock update while the main thread holds the graph
+    // lock, so a contiguous quantum can still read an earlier frame. Only a clock
+    // ahead of the rendered frames means that input is missing.
+    const frame = Math.max(currentFrame, this._expectedFrame);
+
+    this._clockConfirmed ||= currentFrame === this._expectedFrame;
+
+    if (frames === 0 || (this._expectedFrame >= 0 && frame > this._expectedFrame)) {
+      // Until the clock has matched once, the first timestamp may itself be late.
+      // Restart the first block then: nothing was delivered that could be lost.
+      if (this._clockConfirmed || this._sequence > 0) {
+        this._dropped += this._filled + (frames === 0 ? 0 : frame - this._expectedFrame);
+      }
+
       this._filled = 0;
       this._discontinuity = true;
 
       if (frames === 0) {
         return true;
       }
-
-      this._dropped += Math.max(0, currentFrame - this._expectedFrame);
     }
 
-    this._expectedFrame = currentFrame + frames;
+    this._expectedFrame = frame + frames;
 
     let offset = 0;
 
@@ -108,7 +120,7 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
       }
 
       if (this._filled === 0) {
-        this._start = currentFrame + offset;
+        this._start = frame + offset;
       }
 
       const data = this._blocks[this._slot]!;
