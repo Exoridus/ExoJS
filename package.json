@@ -276,7 +276,7 @@
     "test:core": "vitest run --project=exojs --project=exojs-readme",
     "test:unit:core": "tsx scripts/run-tests.ts --project=exojs",
     "test:unit:packages": "tsx scripts/run-tests.ts --project=\"exojs-*\" --project=rendering-perf",
-    "test:watch": "vitest --project=exojs",
+    "test:watch": "vitest --project=exojs --project=exojs-readme",
     "test:coverage": "pnpm test --coverage",
     "test:alloc": "vitest run --project=rendering-alloc",
     "test:physics-perf": "vitest run --project=physics-perf",
