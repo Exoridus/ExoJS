@@ -793,6 +793,7 @@ export class BeatDetector {
     this._workletNode?.port.postMessage({
       type: 'reset',
       epoch: this._epoch,
+      earliestFrame: Math.round(this._workletNode.context.currentTime * this._workletNode.context.sampleRate),
       manualMeter: this._options.manualMeter,
       stopped: this._stopReason !== null,
     });

@@ -177,6 +177,29 @@ describe('PCM capture processor', () => {
     expect(s.packets[1]!.data.every(value => value === 0.125)).toBe(true);
   });
 
+  it.each([true, 'trace'] as const)('keeps the diagnostic clock aligned at startup and resume (%s)', probe => {
+    const s = sandbox(1, 256, 4, probe);
+    const quantum = [new Float32Array(128)];
+    s.send({ type: 'state', epoch: 1, active: true, earliestFrame: 2944 });
+    s.render(2432, quantum);
+    s.render(3072, quantum);
+    s.send({ type: 'state', epoch: 2, active: false });
+    s.render(3200, quantum);
+    s.send({ type: 'state', epoch: 3, active: true });
+    s.render(3200, quantum);
+    s.render(3456, quantum);
+    s.send({ type: 'state', epoch: 4, active: true });
+    s.render(3840, quantum);
+    s.render(3968, quantum);
+    expect(s.packets.map(packet => packet.startFrame)).toEqual([2944, 3328, 3840]);
+
+    const events = probe === 'trace' ? s.packets.flatMap(packet => packet.testClockDiagnostics ?? []) : s.diagnostics.slice(1);
+    expect(events).toMatchObject([
+      { kind: 'late', currentFrame: 2432, expectedFrame: 2944 },
+      { kind: 'late', currentFrame: 3200, expectedFrame: 3328 },
+    ]);
+  });
+
   it('keeps contiguous PCM when the native clock reports a quantum late', () => {
     const s = sandbox(1, 512, 8);
     s.send({ type: 'state', epoch: 1, active: true });

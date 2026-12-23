@@ -411,10 +411,17 @@ class BeatDetectorProcessor extends DisposableProcessor {
     const disposeMessage = this.port.onmessage;
 
     this.port.onmessage = event => {
-      const message = event.data as { type?: string; epoch?: number; manualMeter?: ManualMeter | null; stopped?: boolean };
+      const message = event.data as {
+        type?: string;
+        epoch?: number;
+        manualMeter?: ManualMeter | null;
+        stopped?: boolean;
+        earliestFrame?: number;
+      };
 
       if (message.type === 'reset' && typeof message.epoch === 'number' && message.epoch > this._epoch) {
         this._stopped = message.stopped ?? false;
+        this._expectedFrame = Math.max(this._expectedFrame, message.earliestFrame ?? -1);
 
         if ('manualMeter' in message) {
           this._manualMeter = message.manualMeter ?? null;

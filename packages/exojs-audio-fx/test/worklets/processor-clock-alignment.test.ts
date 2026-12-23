@@ -69,6 +69,14 @@ it('keeps scheduled samples, recording timestamps and analysis aligned through s
   expect(detector).toMatchObject({ _sampleCount: 128, _frameOffset: 1024 });
   expect(detector.process([], [])).toBe(true);
   expect(detector).toMatchObject({ _sampleCount: 0 });
+  detector.port.onmessage({ data: { type: 'reset', epoch: 4, earliestFrame: 2944 } });
+  detector.port.onmessage({ data: { type: 'reset', epoch: 3, earliestFrame: 4096 } });
+  const input = [[new Float32Array(128)]];
+  vi.stubGlobal('currentFrame', 2432);
+  expect(detector.process(input, [])).toBe(true);
+  vi.stubGlobal('currentFrame', 3072);
+  expect(detector.process(input, [])).toBe(true);
+  expect(detector).toMatchObject({ _sampleCount: 256, _frameOffset: 2944 });
   expect(packets).toMatchObject([
     { startFrame: 256, data: new Float32Array(128), droppedFrames: 0 },
     { startFrame: 384, data: samples.slice(0, 128), droppedFrames: 0, discontinuity: false },

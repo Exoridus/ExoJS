@@ -8,6 +8,7 @@ globalThis.registerProcessor = (name, Processor) => {
     `${name}-clock-probe`,
     class extends Processor {
       #expectedFrame = -1;
+      #observedInput = false;
       #reported = 0;
       #active = false;
       #ready = false;
@@ -17,11 +18,12 @@ globalThis.registerProcessor = (name, Processor) => {
         const receive = this.port.onmessage;
 
         this.port.onmessage = event => {
-          const command = event.data as { type: string; active?: boolean };
+          const command = event.data as { type: string; active?: boolean; earliestFrame?: number };
 
           if (command.type === 'state') {
             this.#active = command.active === true;
-            this.#expectedFrame = -1;
+            this.#expectedFrame = Math.max(this.#expectedFrame, command.earliestFrame ?? -1);
+            this.#observedInput = false;
           } else if (command.type === 'destroy') {
             this.#active = false;
           }
@@ -41,14 +43,15 @@ globalThis.registerProcessor = (name, Processor) => {
         }
 
         const ahead = this.#expectedFrame >= 0 ? currentFrame - this.#expectedFrame : 0;
-        const kind = frames === 0 ? 'empty' : ahead < 0 ? 'late' : ahead > 0 ? 'gap' : null;
+        const kind = frames === 0 ? 'empty' : ahead < 0 ? 'late' : this.#observedInput && ahead > 0 ? 'gap' : null;
 
         if (this.#active && this.#reported < 16 && kind !== null) {
           this.#reported++;
           this.port.postMessage({ type: 'test-clock', kind, currentFrame, currentTime, expectedFrame: this.#expectedFrame, frames });
         }
 
-        if (this.#active && frames > 0) {
+        if (!this.#active || frames > 0) {
+          this.#observedInput = this.#active;
           this.#expectedFrame = Math.max(currentFrame, this.#expectedFrame) + frames;
         }
 
