@@ -194,6 +194,28 @@ for (const type of [chromium, firefox]) {
     });
     await button('MIDI').click();
     await status.getByText('Test input').waitFor();
+    await button('Instrument').click();
+    const preset = page.getByLabel('Preset', { exact: true });
+    const grandPattern = '**/music/grand-*.ogg';
+    let resume!: () => void;
+    const hold = new Promise<void>(resolve => {
+      resume = resolve;
+    });
+    await page.route(grandPattern, async route => {
+      await hold;
+      await route.continue();
+    });
+    const firstGrand = page.waitForRequest(grandPattern);
+    await preset.selectOption('Grand');
+    await firstGrand;
+    const lastUpright = page.waitForRequest('**/music/upright-96-0.ogg');
+    await preset.selectOption('Upright');
+    resume();
+    await lastUpright;
+    await page.unrouteAll({ behavior: 'wait' });
+    assert.ok(requested.filter(path => path.includes('/grand-')).length <= 4, 'The discarded preset continued to load');
+    await preset.selectOption('Flute');
+    await page.locator('.wave path[d]').waitFor({ state: 'attached' });
     await button('Record').click();
     await play.click();
     await status.getByText('playing').waitFor();

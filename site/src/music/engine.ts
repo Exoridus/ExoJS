@@ -22,7 +22,7 @@ export class Engine {
   filter = new LowpassFilter({ frequency: 18000 });
   meter = new AudioAnalyser({ source: this.audio.master, fftSize: 1024 });
   cache = new Map<string, Sound>();
-  pending = new Map<string, Promise<Sound>>();
+  pending = new Map<string, { request: AbortController; promise: Promise<Sound> }>();
   bytes = 0;
   controller = new AbortController();
   playback?: AudioTimelinePlayback;
@@ -66,10 +66,11 @@ export class Engine {
     const loading = this.pending.get(key);
 
     if (loading) {
-      return loading;
+      return loading.promise;
     }
 
-    const { signal } = this.controller;
+    const request = new AbortController();
+    const signal = AbortSignal.any([request.signal, this.controller.signal]);
 
     const load = async () => {
       const data = await sampleBytes(p, key, signal);
@@ -94,13 +95,24 @@ export class Engine {
         this.pending.delete(key);
       }
     });
-    this.pending.set(key, promise);
+    this.pending.set(key, { promise, request });
 
     return promise;
   }
 
   releaseUnused(p: Project) {
     const used = new Set(p.tracks.flatMap(t => t.regions.map(r => r.sample)));
+
+    if (this.click) {
+      used.add('Percussion2.wav');
+    }
+
+    for (const [key, load] of this.pending) {
+      if (!used.has(key)) {
+        this.pending.delete(key);
+        load.request.abort();
+      }
+    }
 
     for (const [key, sound] of this.cache) {
       if (!used.has(key)) {
@@ -143,7 +155,17 @@ export class Engine {
 
   async instrument(p: Project, t: Track, sequenced = false) {
     const { signal } = this.controller;
-    const revision = this.revision;
+    const current = () => (sequenced ? this.revision : this.liveRevision);
+    const revision = current();
+
+    const check = () => {
+      signal.throwIfAborted();
+
+      if (revision !== current()) {
+        throw new DOMException('Instrument preparation cancelled', 'AbortError');
+      }
+    };
+
     const required = sequenced
       ? t.regions.filter(r =>
           t.clips.some(c =>
@@ -167,11 +189,7 @@ export class Engine {
     const regions = [];
 
     for (let i = 0; i < required.length; i += 4) {
-      signal.throwIfAborted();
-
-      if (sequenced && revision !== this.revision) {
-        throw new DOMException('Playback cancelled', 'AbortError');
-      }
+      check();
 
       regions.push(
         ...(await Promise.all(
@@ -184,10 +202,12 @@ export class Engine {
       );
     }
 
+    check();
     const instrument = new AudioInstrument({ maxVoices: t.maxVoices, regions, velocityGain: 'squared' });
 
     try {
       await instrument.prepare({ signal });
+      check();
 
       return instrument;
     } catch (e) {
@@ -314,10 +334,16 @@ export class Engine {
 
     if (key !== this.liveKey || !this.live) {
       const rev = this.liveRevision;
-      const ins = await this.instrument(p, t);
+      const ins = await this.instrument(p, t).catch((error: unknown) => {
+        if (rev !== this.liveRevision && error instanceof DOMException && error.name === 'AbortError') {
+          return;
+        }
 
-      if (rev !== this.liveRevision) {
-        ins.destroy();
+        throw error;
+      });
+
+      if (!ins || rev !== this.liveRevision) {
+        ins?.destroy();
 
         return this.liveKey === key ? this.live : undefined;
       }
