@@ -3,6 +3,9 @@ import { AudioAnalyser, AudioTimeline, type AudioTimelinePlayback, MidiInstrumen
 
 import { type Project, type Region, score, type Track } from './project';
 
+// The native timeline skips late attacks. Queue across UI stalls without delaying live keyboard input.
+export const playbackLookAhead = 0.5;
+
 export const sampleBytes = async (p: Project, key: string, signal?: AbortSignal) => {
   if (Object.hasOwn(p.samples, key)) {
     return Uint8Array.from(atob(p.samples[key]), c => c.charCodeAt(0)).buffer;
@@ -285,6 +288,7 @@ export class Engine {
       const player = this.audio.play(timeline, {
         beat: this.position >= (timeline.length ?? p.end) ? 0 : this.position,
         seekPolicy: 'retrigger',
+        lookAhead: playbackLookAhead,
       });
       player.onScheduleError.add(report);
       this.playback = player;

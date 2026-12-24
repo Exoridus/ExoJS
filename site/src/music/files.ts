@@ -2,7 +2,7 @@ import { MidiFile, parseSfz } from '@codexo/exojs/audio-fx';
 import { strToU8, zipSync } from 'fflate';
 
 import catalog from './catalog.json';
-import { sampleBytes } from './engine';
+import { playbackLookAhead, sampleBytes } from './engine';
 import { type Project, project, region, score, track, validate } from './project';
 
 export const download = (name: string, data: string | Uint8Array) => {
@@ -298,7 +298,7 @@ button.onclick=async()=>{
  button.disabled=true
  await getAudioContext().resume()
  const timeline=await app.loader.load({type:audioTimelineType,source:'./assets/music.audio-timeline.json'})
- const voice=app.audio.play(timeline)
+ const voice=app.audio.play(timeline,{lookAhead:${playbackLookAhead}})
  const state=document.querySelector('select')!
  const layers=${JSON.stringify(p.tracks.map(({ muted, intensity }) => ({ muted, intensity })))}
  state.disabled=false

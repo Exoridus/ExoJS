@@ -14,11 +14,12 @@ const monitor = async (page: Page) => {
     const outputs = new WeakSet<AudioNode>();
     const active = new Set<AudioBufferSourceNode>();
     const pcm = new Float32Array(2048);
-    const stats = { peak: 0, voices: 0, decoded: 0 };
+    const stats = { peak: 0, voices: 0, decoded: 0, lead: 0 };
     Object.assign(window, { stats });
     const start = AudioBufferSourceNode.prototype.start;
 
     AudioBufferSourceNode.prototype.start = function (...args) {
+      stats.lead = Math.max(stats.lead, (args[0] ?? 0) - this.context.currentTime);
       active.add(this);
       stats.voices = Math.max(stats.voices, active.size);
       this.addEventListener('ended', () => active.delete(this), { once: true });
@@ -149,6 +150,7 @@ for (const type of [chromium, firefox]) {
     }));
     console.log(type.name(), { initial, preparation, ...stats });
     assert.ok(stats.peak > 0);
+    assert.ok(stats.lead > 0.2, 'Studio should queue future attacks across short main-thread stalls');
     await button('Stop').click();
     const download = page.waitForEvent('download');
     await exportAs('ExoJS + TypeScript');
@@ -184,7 +186,9 @@ for (const type of [chromium, firefox]) {
       () => Reflect.get(window, 'stats').peak > 0 && document.querySelector('output')?.value.startsWith('playing'),
     );
     await consumer.getByLabel('State').selectOption({ index: 0 });
-    console.log('Consumer', await consumer.evaluate(() => Reflect.get(window, 'stats')));
+    const runtime = await consumer.evaluate(() => Reflect.get(window, 'stats'));
+    console.log('Consumer', runtime);
+    assert.ok(runtime.lead > 0.2, 'Exported playback should use the same scheduling window');
     await page.evaluate(() => {
       const port = Object.assign(new EventTarget(), { name: 'Test input', state: 'connected', connection: 'open' });
       Object.defineProperty(navigator, 'requestMIDIAccess', {
