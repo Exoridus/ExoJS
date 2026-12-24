@@ -149,10 +149,12 @@ test('every take has distinct playable parts and the adaptive layers remain inde
   assert.deepEqual(reference.tempo, [{ beat: 0, bpm: 50 }]);
   assert.deepEqual(
     reference.tracks.map(t => t.clips.flatMap(c => c.notes).length),
-    [108, 96, 78, 150, 87],
+    [108, 96, 77, 150, 87],
   );
   assert.equal(reference.tracks[4].instrument, 'Bowed bass');
   assert.equal(reference.end, 96);
+  const tie = reference.tracks[2].clips[0].notes.at(-1)!;
+  assert.deepEqual([tie.beat, tie.note, tie.duration], [28, 66, 3]);
 
   for (const i of demos.keys()) {
     const p = project(i);
