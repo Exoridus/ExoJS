@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+import { build } from 'esbuild';
+import { unzipSync } from 'fflate';
+import { chromium, firefox, type Page } from 'playwright';
+
+const base = process.argv[2] ?? 'http://localhost:4321/ExoJS/tools/music-studio/';
+
+const monitor = async (page: Page) => {
+  await page.addInitScript(() => {
+    const original = AudioNode.prototype.connect;
+    const taps: AnalyserNode[] = [];
+    const outputs = new WeakSet<AudioNode>();
+    const active = new Set<AudioBufferSourceNode>();
+    const pcm = new Float32Array(2048);
+    const stats = { peak: 0, voices: 0, decoded: 0 };
+    Object.assign(window, { stats });
+    const start = AudioBufferSourceNode.prototype.start;
+
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      active.add(this);
+      stats.voices = Math.max(stats.voices, active.size);
+      this.addEventListener('ended', () => active.delete(this), { once: true });
+      start.apply(this, args);
+    };
+
+    const decode = BaseAudioContext.prototype.decodeAudioData;
+
+    BaseAudioContext.prototype.decodeAudioData = function (...args) {
+      const promise = decode.apply(this, args);
+      void promise.then(buf => {
+        stats.decoded += buf.numberOfChannels * buf.length * 4;
+      });
+
+      return promise;
+    };
+
+    AudioNode.prototype.connect = new Proxy(original, {
+      apply(target, node, args) {
+        if (args[0] instanceof AudioDestinationNode && !outputs.has(node)) {
+          outputs.add(node);
+          const analyser = node.context.createAnalyser();
+          Reflect.apply(target, node, [analyser]);
+          taps.push(analyser);
+        }
+
+        return Reflect.apply(target, node, args);
+      },
+    });
+    setInterval(() => {
+      for (const tap of taps) {
+        tap.getFloatTimeDomainData(pcm);
+
+        for (const n of pcm) {
+          stats.peak = Math.max(stats.peak, Math.abs(n));
+        }
+      }
+    }, 25);
+  });
+};
+
+for (const type of [chromium, firefox]) {
+  const browser = await type.launch();
+
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 940 } });
+    const errors: string[] = [];
+    page.on('pageerror', err => {
+      errors.push(err.message);
+    });
+    page.on('dialog', dialog => dialog.accept());
+    await monitor(page);
+    await page.goto(base);
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const play = page.locator('.play');
+    await play.waitFor();
+    const status = page.locator('.studio [role=status]');
+    const initial = await page.evaluate(() =>
+      performance.getEntriesByType('resource').reduce((n, r) => n + (r as PerformanceResourceTiming).transferSize, 0),
+    );
+
+    if (process.env.STUDIO_SHOTS) {
+      await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/${type.name()}-editor.png` });
+    }
+
+    const before = await page.locator('.note').count();
+    await page.locator('.paper').click({ position: { x: 180, y: 900 } });
+    assert.equal(await page.locator('.note').count(), before + 1);
+    await button('Undo').click();
+    assert.equal(await page.locator('.note').count(), before);
+    await button('Redo').click();
+    await button('Save').click();
+    await status.getByText('Saved locally').waitFor();
+    await button('Undo').click();
+    await button('Reopen').click();
+    await page.waitForFunction(count => document.querySelectorAll('.note').length === count, before + 1);
+    await button('Delete').click();
+    await button('Undo').click();
+    const start = Date.now();
+    await play.click();
+    await page.waitForFunction(() => Number(document.querySelector('meter')?.value) > 0.0001);
+    const preparation = Date.now() - start;
+    await play.click();
+    await status.getByText('Paused').waitFor();
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const frozen = await page.locator('.studio output').textContent();
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('.studio output').textContent(), frozen);
+    await play.click();
+    await page.waitForTimeout(300);
+    assert.notEqual(await page.locator('.studio output').textContent(), frozen);
+    await page.getByLabel('Seek', { exact: true }).click({ position: { x: 280, y: 10 } });
+    await button('Mixer').click();
+
+    if (process.env.STUDIO_SHOTS) {
+      await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/${type.name()}.png` });
+    }
+
+    const stats = await page.evaluate(() => ({
+      ...Reflect.get(window, 'stats'),
+      webmcp: 'modelContext' in document || 'toolManager' in window,
+      transfer: performance.getEntriesByType('resource').reduce((n, r) => n + (r as PerformanceResourceTiming).transferSize, 0),
+    }));
+    console.log(type.name(), { initial, preparation, ...stats });
+    assert.ok(stats.peak > 0);
+    await button('■ Stop').click();
+    const download = page.waitForEvent('download');
+    await page.getByLabel('Export', { exact: true }).selectOption('Native');
+    const files = unzipSync(await readFile(await (await download).path()));
+    const app = await build({
+      stdin: { contents: new TextDecoder().decode(files['main.ts']), loader: 'ts', resolveDir: process.cwd() },
+      bundle: true,
+      format: 'esm',
+      write: false,
+    });
+    const consumer = await browser.newPage();
+    await monitor(consumer);
+    consumer.on('pageerror', err => {
+      errors.push(err.message);
+    });
+    await consumer.route('**/*', route => {
+      const file = new URL(route.request().url()).pathname.slice(1);
+      const body = file === 'main.ts' ? app.outputFiles[0].contents : files[file];
+
+      if (!body) {
+        return route.abort();
+      }
+
+      const mime: Record<string, string> = { ts: 'text/javascript', html: 'text/html', wav: 'audio/wav' };
+
+      return route.fulfill({ body: Buffer.from(body), contentType: mime[file.split('.').pop() ?? ''] ?? 'application/json' });
+    });
+    await consumer.goto('http://localhost:9500/index.html');
+    await consumer.locator('button').click();
+    await consumer.waitForFunction(
+      () => Reflect.get(window, 'stats').peak > 0 && document.querySelector('output')?.value.startsWith('playing'),
+    );
+    await consumer.getByLabel('State').selectOption({ index: 0 });
+    console.log('Consumer', await consumer.evaluate(() => Reflect.get(window, 'stats')));
+    await page.evaluate(() => {
+      const port = Object.assign(new EventTarget(), { name: 'Test input', state: 'connected', connection: 'open' });
+      Object.defineProperty(navigator, 'requestMIDIAccess', {
+        value: Promise.resolve.bind(Promise, { inputs: new Map([['test', port]]) }),
+      });
+      Object.assign(window, { port });
+    });
+    await button('MIDI').click();
+    await status.getByText('Test input').waitFor();
+    await button('● Rec').click();
+    await play.click();
+    await status.getByText('playing').waitFor();
+    const send = (data: number[]) =>
+      page.evaluate(
+        message => Reflect.get(window, 'port').dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.from(message) })),
+        data,
+      );
+    const key = Number((await page.locator('.note').first().getAttribute('aria-label'))?.split(' ')[1]);
+    await send([144, key, 94]);
+    await send([176, 64, 127]);
+    await send([128, key, 0]);
+    assert.equal(await page.locator('.note').count(), before + 1);
+    await send([176, 64, 0]);
+    await page.waitForFunction(count => document.querySelectorAll('.note').length === count, before + 2);
+    await page.evaluate(() => {
+      const port = Reflect.get(window, 'port');
+      port.state = 'disconnected';
+      port.dispatchEvent(new Event('statechange'));
+    });
+    await status.getByText('MIDI disconnected').waitFor();
+    await button('■ Stop').click();
+    const portable = page.waitForEvent('download');
+    await page.getByLabel('Export', { exact: true }).selectOption('JSON');
+    const project = JSON.parse(await readFile(await (await portable).path(), 'utf8'));
+    const clip = project.tracks[0].clips[0];
+    clip.notes = Array.from({ length: 2000 }, (_, i) => clip.notes[i % clip.notes.length]);
+    const time = Date.now();
+    await page
+      .getByLabel('Open', { exact: true })
+      .setInputFiles({ name: 'large.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) });
+    await page.waitForFunction(() => document.querySelectorAll('.note').length === 2000);
+    console.log('Import to 2000 note elements (ms)', Date.now() - time);
+    await page.setViewportSize({ width: 430, height: 860 });
+    assert.ok(await play.isVisible());
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}

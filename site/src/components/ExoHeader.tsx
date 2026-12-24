@@ -106,6 +106,7 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
           <a href={playgroundHref} data-active={currentPath.startsWith(playgroundHref) ? 'true' : 'false'}>
             Playground
           </a>
+          <a href={`${baseUrl}tools/music-studio/`}>Music Studio</a>
           <a href={guideHref} data-active={currentPath.startsWith(guideHref) ? 'true' : 'false'}>
             Guide
           </a>
@@ -164,6 +165,9 @@ export const ExoHeader = ({ baseUrl, currentPath, versionLabel }: ExoHeaderProps
               </a>
               <a href={playgroundHref} onClick={dismissSheets}>
                 Playground
+              </a>
+              <a href={`${baseUrl}tools/music-studio/`} onClick={dismissSheets}>
+                Music Studio
               </a>
               <a href={benchmarksHref} onClick={dismissSheets}>
                 Benchmarks
