@@ -181,7 +181,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
           <Item icon="open" label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
           <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
           <hr />
-          <h3>Demo projects</h3>
+          <h3>Reference score</h3>
           {demos.map(({ title, genre }, k) => (
             <Item key={title} icon="note" label={title} shortcut={genre} run={run(() => s.replace(project(k)))} />
           ))}

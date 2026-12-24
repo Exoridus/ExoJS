@@ -89,14 +89,14 @@ for (const type of [chromium, firefox]) {
     assert.equal(await page.locator('.head').count(), 2);
     await page.keyboard.press('Control+Shift+z');
     assert.equal(await page.locator('.head').count(), 3);
-    await menu('Project', 'Millstream');
+    await menu('Project', 'The Death of Åse');
     const clip = page.locator('.clip').first();
     const cents = input('Cents');
-    await page.locator('.clip').nth(2).click();
+    await page.locator('.clip').nth(3).click();
     const secondTuning = await cents.inputValue();
     await clip.click();
     await cents.fill('39');
-    await page.locator('.clip').nth(2).click();
+    await page.locator('.clip').nth(3).click();
     assert.equal(await cents.inputValue(), secondTuning);
     await clip.click();
     assert.equal(await cents.inputValue(), '39');
@@ -119,9 +119,9 @@ for (const type of [chromium, firefox]) {
     await button('Undo').click();
     await clip.click({ button: 'right' });
     await button('Duplicate clip').click();
-    assert.equal(await page.locator('.clip').count(), 7);
+    assert.equal(await page.locator('.clip').count(), 16);
     await button('Clip options').click();
-    assert.equal(await input('Start').inputValue(), '48');
+    assert.equal(await input('Start').inputValue(), '96');
     await page.keyboard.press('Escape');
     await button('Undo').click();
     await drag(clip, 40, 0);
@@ -173,10 +173,10 @@ for (const type of [chromium, firefox]) {
     await input('Layer').setInputFiles('public/music/Upright1.wav');
     await input('Region').locator('option').filter({ hasText: 'user-0.wav' }).waitFor({ state: 'attached' });
     await button('Mixer').click();
-    const volume = Number(await input('Flute volume').inputValue());
-    await input('Flute volume').press('ArrowDown');
-    await button('Mute Nylon guitar').first().click();
-    await button('Solo Flute').first().click();
+    const volume = Number(await input('Violin I volume').inputValue());
+    await input('Violin I volume').press('ArrowDown');
+    await button('Mute Violin II').first().click();
+    await button('Solo Violin I').first().click();
     await input('Arrangement zoom').press('ArrowRight');
     await input('Piano zoom').press('ArrowRight');
     const manual = await input('Arrangement zoom').inputValue();
@@ -219,7 +219,7 @@ for (const type of [chromium, firefox]) {
     await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'check.mid');
     assert.deepEqual(await exportFile('Original MIDI'), midi);
     await input('Open').setInputFiles({ name: 'studio.json', mimeType: 'application/json', buffer: json });
-    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'Millstream');
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'The Death of Åse');
 
     for (const [name, x, y] of [
       ['Resize arrangement', 0, 55],

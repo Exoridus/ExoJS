@@ -2,7 +2,7 @@ import { AudioInstrument, Sound, Time } from '@codexo/exojs';
 import { type MidiFileControlEvent, type MusicalControlChange, MusicalSequence, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
 
 import catalog from './catalog.json';
-import performances from './performances.json';
+import grieg from './grieg.json';
 import mappings from './presets.json';
 
 export type Note = { beat: number; note: number; duration: number; velocity: number };
@@ -34,7 +34,7 @@ const classic: Record<string, number[]> = { Percussion: [36, 38, 42], Circuit: [
 const sampleNames = new Set([...catalog.samples.map(s => s.file), ...Object.values(banks).flatMap(b => b.zones.map(z => z.sample))]);
 export const library = [...Object.keys(banks), ...Object.keys(classic)];
 export const category = (name: string) => banks[name]?.group ?? 'Classic';
-export const demos = performances.map(({ title, genre }) => ({ title, genre }));
+export const demos = [{ title: 'The Death of Åse', genre: 'Grieg, Op. 46/II' }];
 
 export const preset = (name: string, lite = false) => {
   if (!library.includes(name)) {
@@ -121,55 +121,68 @@ export const track = (name: string, index: number) => ({
 export type Track = ReturnType<typeof track>;
 
 export const project = (demo = -1) => {
-  const take = performances[demo];
-  const end = take?.length ?? 16;
-  const tracks = take
-    ? take.tracks.map((part, i) => {
-        const { instrument, notes, volume, pan, intensity } = part;
-        const t = track(instrument, i);
+  const reference = demo === 0;
+  const end = reference ? 96 : 16;
+  const tracks = reference
+    ? grieg.parts.map(({ bars, ...part }, i) => {
+        const t = { ...track(part.instrument, i), ...part };
+        const trims: Record<string, number> = grieg.trims;
 
-        if (take.genre === 'Piano') {
-          t.name = i === 0 ? 'Grand · upper' : 'Grand · lower';
+        for (const r of t.regions) {
+          r.gain = trims[r.sample] ?? 1;
+          r.envelope.attack = Time.seconds(0.055);
+          r.envelope.release = Time.seconds(0.38);
         }
 
-        // Split at a rest near the middle so an edit boundary never cuts a held note.
-        const split = notes
-          .map(n => n.beat)
-          .filter(b => b > 0 && notes.every(n => n.beat >= b || n.beat + n.duration <= b))
-          .sort((a, b) => Math.abs(a - end / 2) - Math.abs(b - end / 2))[0];
-        const starts = split && split > end / 4 && split < (3 * end) / 4 ? [0, split] : [0];
-        const clips = starts.map((start, k) => {
-          const until = starts[k + 1] ?? end;
+        t.clips = [0, 8, 16].map(first => {
+          const notes: Note[] = [];
+          // Each group holds eighth-note length, attack velocity and simultaneous sounding pitches.
+          bars.slice(first, first + 8).forEach((bar, j) => {
+            let beat = j * 4;
 
-          return {
-            start,
-            length: until - start,
-            notes: notes.filter(n => n.beat >= start && n.beat < until).map(n => ({ ...n, beat: n.beat - start })),
-          };
+            for (const [eighths, velocity, ...pitches] of bar) {
+              const duration = eighths / 2;
+
+              for (const note of pitches) {
+                notes.push({ beat, duration, note, velocity });
+              }
+
+              beat += duration;
+            }
+          });
+
+          return { start: first * 4, length: 32, notes };
         });
 
-        return { ...t, clips, volume, pan, intensity };
+        return t;
       })
     : [track('Upright', 0)];
 
   return {
     version: 1,
     division: 'bar' as 'beat' | 'bar',
-    title: take?.title ?? 'Untitled',
-    tempo: [{ beat: 0, bpm: take?.bpm ?? 120 }],
+    title: reference ? demos[0].title : 'Untitled',
+    tempo: [{ beat: 0, bpm: reference ? 50 : 120 }],
     meter: [{ beat: 0, numerator: 4, denominator: 4 }],
-    loop: take?.genre === 'Adaptive' || !take,
+    loop: !reference,
     start: 0,
     end,
     master: 0.72,
     pan: 0,
-    cutoff: 18000,
+    cutoff: reference ? 4200 : 18000,
     tracks,
     samples: {} as Record<string, string>,
-    markers: [
-      { beat: 0, name: 'Intro' },
-      { beat: end / 2, name: 'Theme' },
-    ],
+    markers: reference
+      ? [
+          { beat: 0, name: 'Andante doloroso' },
+          { beat: 32, name: 'Mezzo forte' },
+          { beat: 64, name: 'Divisi' },
+          { beat: 80, name: 'Fortissimo' },
+        ]
+      : [
+          { beat: 0, name: 'Intro' },
+          { beat: end / 2, name: 'Theme' },
+        ],
     sourceMidi: '',
   };
 };

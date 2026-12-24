@@ -100,6 +100,13 @@ export class Engine {
     return promise;
   }
 
+  private release(key: string, sound: Sound) {
+    const pcm = sound.audioBuffer!;
+    this.bytes -= pcm.length * pcm.numberOfChannels * 4;
+    this.cache.delete(key);
+    sound.destroy();
+  }
+
   releaseUnused(p: Project) {
     const used = new Set(p.tracks.flatMap(t => t.regions.map(r => r.sample)));
 
@@ -116,10 +123,7 @@ export class Engine {
 
     for (const [key, sound] of this.cache) {
       if (!used.has(key)) {
-        const pcm = sound.audioBuffer!;
-        this.bytes -= pcm.length * pcm.numberOfChannels * 4;
-        sound.destroy();
-        this.cache.delete(key);
+        this.release(key, sound);
       }
     }
   }
@@ -389,19 +393,21 @@ export class Engine {
     this.live?.noteOff(key);
   }
 
-  reset() {
+  reset(keepCatalog = false) {
     this.stop();
     this.detach();
     this.controller.abort();
     this.controller = new AbortController();
     this.pending.clear();
 
-    for (const sound of this.cache.values()) {
-      sound.destroy();
-    }
+    // Catalog URLs are immutable across history. Imported keys can resolve to different audio.
+    for (const [key, sound] of this.cache) {
+      if (keepCatalog && !key.startsWith('user-')) {
+        continue;
+      }
 
-    this.cache.clear();
-    this.bytes = 0;
+      this.release(key, sound);
+    }
   }
 
   destroy() {

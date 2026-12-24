@@ -53,7 +53,7 @@ test('portable projects retain timing, envelope and undo history', () => {
   }
 });
 test('SMF preserves program, note, velocity, tempo and controllers and rejects truncation', () => {
-  const p = project(1);
+  const p = project(0);
   const t = p.tracks[0];
   t.program = 12;
   t.events = [
@@ -81,6 +81,9 @@ test('shared commands are atomic and abort removes every tool', async () => {
     edit: change => h.edit(change),
     transport: () => Promise.resolve(),
     save: () => assert.fail(),
+    undo: redo => h.undo(redo),
+    local: async () => assert.fail(),
+    status: () => ({ playing: 'stopped', beat: 0, saved: false, canUndo: !!h.past.length, canRedo: !!h.future.length }),
   };
   await execute(host, { name: 'create_track', instrument: 'Bass' });
   await execute(host, { name: 'assign_instrument', track: 0, instrument: 'Violin' });
@@ -99,11 +102,32 @@ test('shared commands are atomic and abort removes every tool', async () => {
     true,
     e => assert.fail(String(e)),
   );
-  assert.equal(tools.size, 14);
+  assert.equal(tools.size, 21);
   const summary = tools.get('get_project_summary')!;
   await summary.execute({});
   await assert.rejects(summary.execute({ unexpected: true }));
   await assert.rejects(tools.get('set_tempo')!.execute({ bpm: 'fast' }));
+  await assert.rejects(tools.get('inspect_track')!.execute({ track: 0, offset: -1 }));
+  await assert.rejects(tools.get('inspect_pattern')!.execute({ track: 0, clip: 0, offset: 0.5 }));
+  await assert.rejects(tools.get('inspect_note')!.execute({ track: 1, clip: 0, index: 7 }));
+  const inspect = () => execute(host, { name: 'inspect_note', track: 1, clip: 0, index: 0 });
+  const first = await inspect();
+  await execute(host, {
+    name: 'update_note',
+    track: 1,
+    clip: 0,
+    index: 0,
+    note: h.current.tracks[1].clips[0].notes[0].note,
+    beat: 15,
+    duration: 3,
+    velocity: 0.6,
+  });
+  const changed = await inspect();
+  assert.ok('playback' in changed && changed.playback?.duration === 1 && changed.duration === 3);
+  await execute(host, { name: 'undo' });
+  assert.deepEqual(await inspect(), first);
+  await execute(host, { name: 'redo' });
+  assert.deepEqual(await inspect(), changed);
   dispose();
   assert.equal(tools.size, 0);
   await assert.rejects(summary.execute({}));
@@ -120,7 +144,15 @@ test('SFZ mappings resolve selected samples only and keep region controls', asyn
 });
 
 test('every take has distinct playable parts and the adaptive layers remain independently controllable', () => {
-  assert.equal(demos.length, 5);
+  assert.equal(demos.length, 1);
+  const reference = project(0);
+  assert.deepEqual(reference.tempo, [{ beat: 0, bpm: 50 }]);
+  assert.deepEqual(
+    reference.tracks.map(t => t.clips.flatMap(c => c.notes).length),
+    [108, 96, 78, 150, 87],
+  );
+  assert.equal(reference.tracks[4].instrument, 'Bowed bass');
+  assert.equal(reference.end, 96);
 
   for (const i of demos.keys()) {
     const p = project(i);
@@ -143,7 +175,7 @@ test('every take has distinct playable parts and the adaptive layers remain inde
     }
   }
 
-  assert.deepEqual([...new Set(project(4).tracks.map(t => t.intensity))], [0, 1, 2]);
+  assert.deepEqual([...new Set(project(0).tracks.map(t => t.intensity))], [0, 1, 2]);
 });
 
 test('legacy project regions remain valid and catalog samples have a measured root and pinned bytes', () => {

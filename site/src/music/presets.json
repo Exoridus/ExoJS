@@ -3099,5 +3099,83 @@
         "cents": 1
       }
     ]
+  },
+  "Bowed bass": {
+    "group": "Strings",
+    "release": 0.36,
+    "zones": [
+      {
+        "sample": "arco-34-0.ogg",
+        "root": 34,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-34-1.ogg",
+        "root": 34,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-36-0.ogg",
+        "root": 36,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-36-1.ogg",
+        "root": 36,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-38-0.ogg",
+        "root": 38,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-38-1.ogg",
+        "root": 38,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-40-0.ogg",
+        "root": 40,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-40-1.ogg",
+        "root": 40,
+        "cents": 1,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-42-0.ogg",
+        "root": 42,
+        "cents": 0,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-42-1.ogg",
+        "root": 42,
+        "cents": 0,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-45-0.ogg",
+        "root": 45,
+        "cents": 0,
+        "loop": [2, 5]
+      },
+      {
+        "sample": "arco-45-1.ogg",
+        "root": 45,
+        "cents": 0,
+        "loop": [2, 5]
+      }
+    ]
   }
 }

@@ -82,6 +82,13 @@ export class Session {
     };
   };
   read = () => this.history.current;
+  status = () => ({
+    playing: this.engine.playback?.state ?? 'stopped',
+    beat: this.engine.beat,
+    canUndo: !!this.history.past.length,
+    canRedo: !!this.history.future.length,
+    saved: this.saved === this.read(),
+  });
 
   get track() {
     return this.read().tracks[this.index];
@@ -201,7 +208,7 @@ export class Session {
       return;
     }
 
-    this.engine.reset();
+    this.engine.reset(true);
     this.history.undo(redo);
     this.selection = [];
     this.changed();
@@ -232,7 +239,15 @@ export class Session {
       this.message = 'Saved locally';
       this.refresh();
     } else if (result) {
+      if (this.read() !== snapshot) {
+        throw Error('Project changed while reopening');
+      }
+
       this.replace(result);
+
+      if (this.read() !== result) {
+        throw new DOMException('Reopen cancelled', 'AbortError');
+      }
 
       if (!recovery && this.read() === result) {
         this.saved = result;

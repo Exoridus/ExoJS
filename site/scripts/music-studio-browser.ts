@@ -118,15 +118,17 @@ for (const type of [chromium, firefox]) {
     await page.waitForFunction(count => document.querySelectorAll('.note').length === count, before + 1);
     await button('Track options 1').click();
     await button('Delete track').click();
-    assert.equal(await page.locator('.head').count(), 2);
+    assert.equal(await page.locator('.head').count(), 4);
     await button('Undo').click();
     const start = Date.now();
     await play.click();
     await page.waitForFunction(() => Number(document.querySelector('meter')?.value) > 0.0001);
     const preparation = Date.now() - start;
     const loaded = [...requested];
-    assert.ok(loaded.length > 1 && loaded.length < 48);
+    assert.ok(loaded.length > 1 && loaded.length < 48, JSON.stringify(loaded));
+    assert.equal(new Set(loaded).size, 44);
     assert.ok(loaded.every(url => !/grand-|harp-|trumpet-/.test(url)));
+    await page.waitForFunction(() => Reflect.get(window, 'stats').lead > 0.2);
     await play.click();
     await status.getByText('Paused').waitFor();
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -185,6 +187,7 @@ for (const type of [chromium, firefox]) {
     await consumer.waitForFunction(
       () => Reflect.get(window, 'stats').peak > 0 && document.querySelector('output')?.value.startsWith('playing'),
     );
+    await consumer.waitForFunction(() => Reflect.get(window, 'stats').lead > 0.2);
     await consumer.getByLabel('State').selectOption({ index: 0 });
     const runtime = await consumer.evaluate(() => Reflect.get(window, 'stats'));
     console.log('Consumer', runtime);
@@ -256,13 +259,17 @@ for (const type of [chromium, firefox]) {
     await page.setViewportSize({ width: 430, height: 860 });
     assert.ok(await play.isVisible());
     await page.setViewportSize({ width: 1440, height: 940 });
-    await fileMenu('Letters at dusk');
+    await fileMenu('New project');
+    await preset.selectOption('Grand');
+    await page.locator('.paper').click({ position: { x: 180, y: 900 } });
     await play.click();
-    await fileMenu('Ancient moss');
+    await fileMenu('The Death of Åse');
     await play.click();
     await status.getByText('playing').waitFor();
     await button('Stop').click();
-    await fileMenu('Letters at dusk');
+    await fileMenu('New project');
+    await preset.selectOption('Grand');
+    await page.locator('.paper').click({ position: { x: 180, y: 900 } });
     await play.click();
     await status.getByText('playing').waitFor();
     await button('Stop').click();
