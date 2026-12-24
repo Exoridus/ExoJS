@@ -41,6 +41,8 @@ export class Session {
   clipboard: Note[] = [];
   grid = 0.25;
   zoom = 60;
+  rollZoom = 120;
+  saved?: Project;
   follow = true;
   recording = false;
   held = new Map<number, { beat: number; velocity: number; released: boolean }>();
@@ -52,6 +54,7 @@ export class Session {
   }
 
   message = 'Ready';
+  lastError = '';
   panel = 'Instrument';
   version = 0;
   notify?: () => void;
@@ -91,6 +94,7 @@ export class Session {
     }
 
     this.message = e instanceof Error ? e.message : String(e);
+    this.lastError = this.message;
     this.refresh();
   };
   run = (c: Command) => {
@@ -181,6 +185,10 @@ export class Session {
   };
 
   undo(redo = false) {
+    if (!(redo ? this.history.future : this.history.past).length) {
+      return;
+    }
+
     this.engine.reset();
     this.history.undo(redo);
     this.selection = [];
@@ -204,13 +212,20 @@ export class Session {
   }
 
   async local(save: boolean, recovery = false) {
-    const result = await storage(recovery ? 'autosave' : 'saved', save ? this.read() : undefined);
+    const snapshot = this.read();
+    const result = await storage(recovery ? 'autosave' : 'saved', save ? snapshot : undefined);
 
     if (save) {
+      this.saved = snapshot;
       this.message = 'Saved locally';
       this.refresh();
     } else if (result) {
       this.replace(result);
+
+      if (!recovery && this.read() === result) {
+        this.saved = result;
+        this.refresh();
+      }
     } else {
       throw Error('No local save available');
     }
@@ -294,6 +309,10 @@ export class Session {
   }
 
   remove() {
+    if (!this.selection.length) {
+      return;
+    }
+
     this.change(p => {
       const clip = p.tracks[this.index].clips[this.ci];
       clip.notes = clip.notes.filter((_, i) => !this.selection.includes(i));
@@ -317,6 +336,14 @@ export class Session {
     this.change(p => {
       p.tracks[this.index].clips[this.ci].notes.push(...this.clipboard.map(n => ({ ...n, beat: n.beat + offset })));
     });
+  }
+
+  quantize() {
+    if (this.selection.length) {
+      this.notes(n => {
+        n.beat = Math.min(Math.max(0, this.clip.length - this.grid), Math.round(n.beat / this.grid) * this.grid);
+      });
+    }
   }
 
   async connect() {
@@ -407,7 +434,7 @@ export class Session {
     this.change(p => p.tracks[this.index].clips[this.ci].notes.push(n), 'record');
   }
 
-  options(data: Partial<Pick<Session, 'grid' | 'zoom' | 'follow' | 'recording' | 'selection' | 'message'>>) {
+  options(data: Partial<Pick<Session, 'panel' | 'ri' | 'grid' | 'zoom' | 'rollZoom' | 'follow' | 'recording' | 'selection' | 'message'>>) {
     Object.assign(this, data);
     this.refresh();
   }
@@ -438,7 +465,10 @@ export class Session {
       }
 
       if (
+        e.defaultPrevented ||
         e.repeat ||
+        e.altKey ||
+        document.querySelector('.studio .pop') ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLSelectElement ||
         e.target instanceof HTMLTextAreaElement
@@ -447,7 +477,15 @@ export class Session {
       }
 
       if (e.ctrlKey || e.metaKey) {
-        if (k === 'z') {
+        if (k === 's') {
+          void this.local(true).catch(this.report);
+        } else if (k === 'o') {
+          document.querySelector<HTMLInputElement>('.studio [data-file="Open"]')?.click();
+        } else if (k === 'a') {
+          this.options({ selection: this.clip.notes.map((_, i) => i) });
+        } else if (k === 'y') {
+          this.undo(true);
+        } else if (k === 'z') {
           this.undo(e.shiftKey);
         } else if (k === 'c') {
           this.copy();
@@ -458,9 +496,13 @@ export class Session {
         }
 
         e.preventDefault();
-      } else if (k === ' ' && !(e.target instanceof HTMLButtonElement)) {
+      } else if (k === ' ' && (!(e.target instanceof HTMLButtonElement) || e.target.matches('.clip,.note,.paper,.track-name'))) {
         e.preventDefault();
         this.toggle();
+      } else if (k === 'q') {
+        this.quantize();
+      } else if (k === 'escape') {
+        this.options({ selection: [] });
       } else if (k === 'delete') {
         this.remove();
       } else if (n >= 0) {
@@ -492,4 +534,4 @@ export class Session {
     void this.transport(this.engine.playback?.state === 'playing' ? 'pause' : 'play').catch(this.report);
   }
 }
-export const colors = ['#68e0cc', '#b59bff', '#ffb573', '#78baff', '#fa91be', '#b6df80'];
+export const colors = ['var(--sky)', 'var(--iris)', 'var(--amber)', 'var(--mint)', 'var(--rose)', 'var(--lime)'];

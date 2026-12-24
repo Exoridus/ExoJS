@@ -72,8 +72,18 @@ for (const type of [chromium, firefox]) {
     page.on('dialog', dialog => dialog.accept());
     await monitor(page);
     await page.goto(base);
+    await page.evaluate(() => document.querySelector('astro-dev-toolbar')?.remove());
     const button = (name: string) => page.getByRole('button', { name, exact: true });
     const play = page.locator('.play');
+
+    const menu = async (name: string, item: string) => {
+      await button(name).click();
+      await page.getByRole('dialog', { name, exact: true }).getByRole('button', { name: item, exact: true }).click();
+    };
+
+    const fileMenu = (item: string) => menu('Project', item);
+    const exportAs = (item: string) => menu('Export', item);
+    page.setDefaultTimeout(12000);
     await play.waitFor();
     const status = page.locator('.studio [role=status]');
     const initial = await page.evaluate(() =>
@@ -90,12 +100,14 @@ for (const type of [chromium, firefox]) {
     await button('Undo').click();
     assert.equal(await page.locator('.note').count(), before);
     await button('Redo').click();
-    await button('Save').click();
+    await fileMenu('Save');
     await status.getByText('Saved locally').waitFor();
     await button('Undo').click();
-    await button('Reopen').click();
+    await fileMenu('Reopen');
     await page.waitForFunction(count => document.querySelectorAll('.note').length === count, before + 1);
-    await button('Delete').click();
+    await button('Track options 1').click();
+    await button('Delete track').click();
+    assert.equal(await page.locator('.head').count(), 2);
     await button('Undo').click();
     const start = Date.now();
     await play.click();
@@ -124,9 +136,9 @@ for (const type of [chromium, firefox]) {
     }));
     console.log(type.name(), { initial, preparation, ...stats });
     assert.ok(stats.peak > 0);
-    await button('■ Stop').click();
+    await button('Stop').click();
     const download = page.waitForEvent('download');
-    await page.getByLabel('Export', { exact: true }).selectOption('Native');
+    await exportAs('ExoJS + TypeScript');
     const files = unzipSync(await readFile(await (await download).path()));
     const app = await build({
       stdin: { contents: new TextDecoder().decode(files['main.ts']), loader: 'ts', resolveDir: process.cwd() },
@@ -167,7 +179,7 @@ for (const type of [chromium, firefox]) {
     });
     await button('MIDI').click();
     await status.getByText('Test input').waitFor();
-    await button('● Rec').click();
+    await button('Record').click();
     await play.click();
     await status.getByText('playing').waitFor();
     const send = (data: number[]) =>
@@ -188,9 +200,9 @@ for (const type of [chromium, firefox]) {
       port.dispatchEvent(new Event('statechange'));
     });
     await status.getByText('MIDI disconnected').waitFor();
-    await button('■ Stop').click();
+    await button('Stop').click();
     const portable = page.waitForEvent('download');
-    await page.getByLabel('Export', { exact: true }).selectOption('JSON');
+    await exportAs('Project JSON');
     const project = JSON.parse(await readFile(await (await portable).path(), 'utf8'));
     const clip = project.tracks[0].clips[0];
     clip.notes = Array.from({ length: 2000 }, (_, i) => clip.notes[i % clip.notes.length]);

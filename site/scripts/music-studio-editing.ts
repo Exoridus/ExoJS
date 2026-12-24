@@ -1,0 +1,207 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+import { chromium, firefox, type Locator } from 'playwright';
+
+const url = process.argv[2] ?? 'http://localhost:4321/ExoJS/tools/music-studio/';
+
+for (const type of [chromium, firefox]) {
+  const browser = await type.launch();
+
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+    const errors: string[] = [];
+    page.setDefaultTimeout(7500);
+    page.on('pageerror', error => {
+      errors.push(error.message);
+    });
+    page.on('dialog', dialog => dialog.accept());
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const input = (name: string) => page.getByLabel(name, { exact: true });
+
+    const menu = async (name: string, item: string) => {
+      await button(name).click();
+      await page.getByRole('dialog').getByRole('button', { name: item, exact: true }).click();
+    };
+
+    const edit = async (name: string, value: string) => {
+      await input(name).fill(value);
+      await input(name).press('Enter');
+    };
+
+    const exportFile = async (name: string) => {
+      const download = page.waitForEvent('download');
+      await menu('Export', name);
+
+      return readFile(await (await download).path());
+    };
+
+    const drag = async (loc: Locator, dx: number, dy: number, edge = false) => {
+      await loc.scrollIntoViewIfNeeded();
+      const box = await loc.boundingBox();
+      assert.ok(box);
+      const x = box.x + (edge ? box.width - 3 : box.width / 2);
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + dy, { steps: 5 });
+      await page.mouse.up();
+    };
+
+    await page.goto(url);
+    await button('Play').waitFor();
+    await button('Project').click();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Open project or MIDI');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Project');
+    await menu('Project', 'New project');
+    assert.equal(await page.locator('.head').count(), 1);
+    await edit('Project name', 'Studio check');
+    await menu('Add track', 'Flute');
+    await page.locator('.track-name').last().dblclick();
+    await edit('Track name', 'Lead');
+    await page.locator('.head').last().click({ button: 'right' });
+    await button('Move track up').click();
+    assert.match(await page.locator('.track-name').first().innerText(), /Lead/);
+    await menu('Track options 1', 'Duplicate track');
+    assert.equal(await page.locator('.head').count(), 3);
+    await page.keyboard.press('Control+z');
+    assert.equal(await page.locator('.head').count(), 2);
+    await page.keyboard.press('Control+Shift+z');
+    assert.equal(await page.locator('.head').count(), 3);
+    await menu('Project', 'Glass canopy');
+    const clip = page.locator('.clip').first();
+    await clip.click({ button: 'right' });
+    await button('Duplicate clip').click();
+    assert.equal(await page.locator('.clip').count(), 7);
+    await button('Undo').click();
+    await drag(clip, 40, 0);
+    await button('Clip options').click();
+    assert.ok(Number(await input('Start').inputValue()) > 0);
+    await page.keyboard.press('Escape');
+    await button('Undo').click();
+    await drag(clip, -40, 0, true);
+    await button('Clip options').click();
+    assert.ok(Number(await input('Length').inputValue()) < 8);
+    await page.keyboard.press('Escape');
+    await button('Undo').click();
+    await drag(button('Seek'), 100, 0);
+    await button('Loop range').click();
+    assert.ok(Number(await input('In').inputValue()) > 0);
+    await page.keyboard.press('Escape');
+    await button('Undo').click();
+    await edit('BPM', '110');
+    await input('Meter').selectOption('3/4');
+    await button('Metronome').click();
+    assert.equal(await button('Metronome').getAttribute('aria-pressed'), 'true');
+    const notes = page.locator('.note');
+    const first = notes.first();
+    const left = await first.evaluate(el => el.getBoundingClientRect().left);
+    await drag(first, 40, 0);
+    assert.ok((await first.evaluate(el => el.getBoundingClientRect().left)) > left);
+    const width = await first.evaluate(el => el.getBoundingClientRect().width);
+    await drag(first, -32, 0, true);
+    assert.ok((await first.evaluate(el => el.getBoundingClientRect().width)) < width);
+    await notes.nth(1).click({ modifiers: ['Shift'] });
+    assert.equal(await page.locator('.note[aria-pressed=true]').count(), 2);
+    await input('Grid').selectOption('1');
+    await button('Quantize').click();
+    const pitch = await first.getAttribute('aria-label');
+    await menu('Note actions', 'Transpose down');
+    assert.notEqual(await first.getAttribute('aria-label'), pitch);
+    await drag(page.locator('.vbars button').first(), 0, 14);
+    await page.keyboard.press('Control+c');
+    const count = await notes.count();
+    await page.keyboard.press('Control+v');
+    assert.equal(await notes.count(), count + 2);
+    await button('Undo').click();
+    await input('Root').selectOption('67');
+    await edit('Attack', '45');
+    await button('Loop').first().click();
+    await input('Layer').setInputFiles('public/music/Upright1.wav');
+    await input('Region').locator('option').filter({ hasText: 'user-0.wav' }).waitFor({ state: 'attached' });
+    await button('Mixer').click();
+    await input('Flute volume').press('ArrowDown');
+    await button('Mute Violin').first().click();
+    await button('Solo Flute').first().click();
+    await button('Expand inspector').click();
+    await button('Restore inspector').click();
+    await button('Game').click();
+    await input('Transition').selectOption('beat');
+    await button('Play').click();
+    await button('Combat').click();
+    await page
+      .locator('[role=status]')
+      .getByText(/Combat/)
+      .waitFor();
+    await edit('Section name', 'Verse');
+    await button('Stop').click();
+    const json = await exportFile('Project JSON');
+    const project = JSON.parse(json.toString());
+    assert.equal(project.tempo[0].bpm, 110);
+    assert.equal(project.meter[0].numerator, 3);
+    assert.equal(project.tracks[0].regions[0].rootNote, 67);
+    assert.equal(project.tracks[0].regions[0].envelope.attack, 0.045);
+    assert.ok(project.tracks[0].volume < 0.72);
+    assert.ok(project.tracks[0].solo && project.tracks[1].muted);
+    assert.ok(project.markers.some((m: { name: string }) => m.name === 'Verse'));
+    const events = project.tracks[0].clips[0].notes;
+    assert.equal(events[0].velocity, events[1].velocity);
+    assert.ok(Number.isInteger(events[0].beat) && Number.isInteger(events[1].beat));
+    await page.keyboard.press('Control+s');
+    await page.locator('[role=status]').getByText('Saved locally').waitFor();
+    await page.reload();
+    await menu('Project', 'Recover autosave');
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="BPM"]')?.value === '110');
+    const midi = await exportFile('MIDI file');
+    assert.equal(midi.toString('ascii', 0, 4), 'MThd');
+    await input('Open').setInputFiles({ name: 'check.mid', mimeType: 'audio/midi', buffer: midi });
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'check.mid');
+    assert.deepEqual(await exportFile('Original MIDI'), midi);
+    await input('Open').setInputFiles({ name: 'studio.json', mimeType: 'application/json', buffer: json });
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'Glass canopy');
+
+    for (const [name, x, y] of [
+      ['Resize arrangement', 0, 55],
+      ['Resize inspector', -55, 0],
+    ] as const) {
+      const target = input(name);
+      const before = await target.inputValue();
+      await drag(target, x, y);
+      assert.notEqual(await target.inputValue(), before);
+    }
+
+    for (const name of ['arrangement', 'piano roll']) {
+      await button(`Collapse ${name}`).click();
+      await button(`Show ${name}`).click();
+    }
+
+    const split = await input('Resize arrangement').inputValue();
+    const side = await input('Resize inspector').inputValue();
+    await page.waitForFunction(
+      ([rows, inspector]) => localStorage.getItem('studio-rows') === rows && localStorage.getItem('studio-side') === inspector,
+      [split, side],
+    );
+    await page.reload();
+    await button('Play').waitFor();
+    assert.equal(await input('Resize arrangement').inputValue(), split);
+    assert.equal(await input('Resize inspector').inputValue(), side);
+    await button('Focus mode').click();
+    await button('Exit focus mode').click();
+
+    for (const width of [1920, 1024, 850, 430, 375]) {
+      await page.setViewportSize({ width, height: 860 });
+      await page.waitForTimeout(100);
+      assert.ok(await page.locator('.transport').evaluate(el => el.scrollWidth <= el.clientWidth + 1), String(width));
+      assert.ok(await button('Play').isVisible());
+    }
+
+    await button('Inspector').click();
+    await button('Close inspector').click();
+    assert.deepEqual(errors, []);
+    console.log(type.name(), 'editing, playback, persistence, MIDI, layout and focus passed');
+  } finally {
+    await browser.close();
+  }
+}

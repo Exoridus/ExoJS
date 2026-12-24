@@ -1,372 +1,487 @@
 import './studio.css';
 
-import { midiToNoteName, TimeSignatureMap } from '@codexo/exojs/audio-fx';
-import { type CSSProperties, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { library, project, type Region, type Track } from './project';
+import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup } from './controls';
+import { Inspector } from './Inspector';
+import { library, project } from './project';
 import { colors, Session } from './session';
+import { Arrangement, type Menu, Piano, type Show } from './Timeline';
 
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const dimension = (key: string, fallback: number, min: number, max: number) => {
+  try {
+    const n = Number(localStorage.getItem(`studio-${key}`));
 
-const field = (label: string, value: number, set: (n: number) => void, min = 0, max = 1, step = 0.01, slider = false) => (
-  <label>
-    {label}
-    <input
-      type={slider ? 'range' : 'number'}
-      key={slider ? 'slider' : value}
-      value={slider ? value : undefined}
-      defaultValue={slider ? undefined : value}
-      min={min}
-      max={max}
-      step={step}
-      onKeyDown={e => {
-        if (e.key === 'Enter') {
-          e.currentTarget.blur();
-        }
-      }}
-      onBlur={e => {
-        if (!slider) {
-          const n = e.target.valueAsNumber;
-          e.target.value = String(value);
-
-          if (Number.isFinite(n) && n >= min && n <= max && n !== value) {
-            set(n);
-          }
-        }
-      }}
-      onChange={e => {
-        if (slider && e.target.validity.valid) {
-          set(e.target.valueAsNumber);
-        }
-      }}
-    />
-  </label>
-);
-
-const drag = (e: PointerEvent<HTMLButtonElement>, zoom: number, grid: number, done: (dx: number, dy: number, resize: boolean) => void) => {
-  const target = e.currentTarget;
-  const resize = target.getBoundingClientRect().right - e.clientX < 8;
-  target.setPointerCapture(e.pointerId);
-
-  const finish = (up: globalThis.PointerEvent) => {
-    const dx = Math.round((up.clientX - e.clientX) / zoom / grid) * grid;
-    const dy = Math.round((e.clientY - up.clientY) / 20);
-
-    if (dx || dy) {
-      done(dx, dy, resize);
-    }
-
-    target.removeEventListener('pointerup', finish);
-    target.removeEventListener('pointercancel', cancel);
-  };
-
-  const cancel = () => {
-    target.removeEventListener('pointerup', finish);
-  };
-
-  target.addEventListener('pointerup', finish);
-  target.addEventListener('pointercancel', cancel, { once: true });
+    return n >= min && n <= max ? n : fallback;
+  } catch {
+    return fallback;
+  }
 };
 
-const FileButton = ({ label, s }: { label: string; s: Session }) => (
-  <label className="file">
-    {label}
-    <input
-      type="file"
-      multiple={label !== 'Open'}
-      accept={label === 'Open' ? '.json,.mid,.midi' : 'audio/*,.sfz'}
-      onChange={e => {
-        void s.open(Array.from(e.target.files ?? []), label).catch(s.report);
-        e.target.value = '';
-      }}
-    />
-  </label>
+const Split = ({
+  name,
+  value,
+  min,
+  max,
+  set,
+  side = false,
+}: {
+  name: string;
+  value: number;
+  min: number;
+  max: number;
+  set: (v: number) => void;
+  side?: boolean;
+}) => (
+  <input
+    type="range"
+    className={side ? 'split vertical' : 'split'}
+    aria-label={name}
+    title={`${name} · Drag or use arrow keys`}
+    min={min}
+    max={max}
+    value={value}
+    onChange={e => set(e.target.valueAsNumber)}
+    onPointerDown={e => {
+      e.preventDefault();
+      const node = e.currentTarget;
+      node.focus();
+      node.setPointerCapture(e.pointerId);
+      const height = node.parentElement!.clientHeight;
+      const move = (event: globalThis.PointerEvent) =>
+        set(clamp(Math.round(value + (side ? e.clientX - event.clientX : (100 * (event.clientY - e.clientY)) / height)), min, max));
+      node.addEventListener('pointermove', move);
+      node.addEventListener('lostpointercapture', () => node.removeEventListener('pointermove', move), { once: true });
+    }}
+  />
 );
 
-const inspector = (s: Session) => {
-  const t = s.track,
-    r = s.region,
-    p = s.read();
-  const patch = (data: Partial<Region>) => s.change(d => Object.assign(d.tracks[s.index].regions[s.ri], data));
-  const update = (data: Partial<Track>, mode = 'edit') => s.change(d => Object.assign(d.tracks[s.index], data), mode);
+const Title = ({ name, label, set }: { name: string; label: string; set: (v: string) => void }) => (
+  <input
+    className="title"
+    key={name}
+    aria-label={label}
+    title={`Rename ${label.toLowerCase()}`}
+    defaultValue={name}
+    maxLength={128}
+    onFocus={e => e.target.select()}
+    onBlur={e => {
+      const v = e.target.value.trim();
 
-  return (
-    <aside>
-      <div className="tabs">
-        {['Instrument', 'Mixer', 'Game'].map(name => (
-          <button
-            key={name}
-            aria-pressed={s.panel === name}
-            onClick={() => {
-              s.panel = name;
-              s.refresh();
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <div className="details">
-        <strong style={{ color: s.color }}>
-          {String(s.index + 1).padStart(2, '0')} &nbsp; {t.name}
-        </strong>
-        {s.panel === 'Instrument' && (
-          <>
-            <label>
-              Preset
-              <select value={t.instrument} onChange={e => s.run({ name: 'assign_instrument', track: s.index, instrument: e.target.value })}>
-                {[...new Set([...library, t.instrument])].map(name => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-            <div className="row">
-              <FileButton s={s} label="Sample / SFZ" />
-              <FileButton s={s} label="Layer" />
-              <button disabled={t.regions.length === 1} onClick={() => update({ regions: t.regions.filter((_, i) => i !== s.ri) })}>
-                Remove
-              </button>
-            </div>
-            <label>
-              Region
-              <select
-                value={s.ri}
-                onChange={e => {
-                  s.ri = Number(e.target.value);
-                  s.refresh();
-                }}
-              >
-                {Array.from(t.regions.entries()).map(([i, v]) => (
-                  <option key={v.sample + i} value={i}>
-                    {i + 1} · {midiToNoteName(v.rootNote)} / {v.sample}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Wave s={s} sample={r.sample} />
-            <div className="pairs">
-              {field('Root', r.rootNote, n => patch({ rootNote: n }), 0, 127, 1)}
-              {field('Cents', r.tune, n => patch({ tune: n }), -1200, 1200, 1)}
-              {field('Low', r.keyRange[0], n => patch({ keyRange: [n, r.keyRange[1]] }), 0, 127, 1)}
-              {field('High', r.keyRange[1], n => patch({ keyRange: [r.keyRange[0], n] }), 0, 127, 1)}
-              {field('Vel min', r.velocityRange[0], n => patch({ velocityRange: [n, r.velocityRange[1]] }))}
-              {field('Vel max', r.velocityRange[1], n => patch({ velocityRange: [r.velocityRange[0], n] }))}
-              {field('Gain', r.gain, n => patch({ gain: n }))}
-              {field('Pan', r.pan, n => patch({ pan: n }), -1)}
-              {field('Pitch', r.transpose, n => patch({ transpose: n }), -127, 127, 1)}
-              {field('Voices', t.maxVoices, n => update({ maxVoices: n }), 1, 128, 1)}
-            </div>
-            <h3>Envelope · seconds</h3>
-            {(['attack', 'decay', 'sustainLevel', 'release'] as const).map(k => (
-              <div key={k}>
-                {field(
-                  k === 'sustainLevel' ? 'sustain' : k,
-                  r.envelope[k],
-                  n => patch({ envelope: { ...r.envelope, [k]: n } }),
-                  0,
-                  k === 'sustainLevel' ? 1 : 4,
-                  0.001,
-                  true,
-                )}
-                <small>{r.envelope[k]}</small>
-              </div>
-            ))}
-            <div className="row">
-              <button aria-pressed={r.oneShot} onClick={() => patch({ oneShot: !r.oneShot, loop: undefined })}>
-                One shot
-              </button>
-              <button aria-pressed={!!r.loop} onClick={() => patch({ oneShot: false, loop: r.loop ? undefined : [0, 0.1] })}>
-                Loop sample
-              </button>
-            </div>
-            {r.loop && (
-              <>
-                {field('Start s', r.loop[0], n => patch({ loop: [n, r.loop![1]] }), 0, 600, 0.001)}
-                {field('End s', r.loop[1], n => patch({ loop: [r.loop![0], n] }), 0, 600, 0.001)}
-              </>
-            )}
-          </>
-        )}
-        {s.panel === 'Mixer' && (
-          <>
-            {field('Track gain', t.volume, n => update({ volume: n }, 'mix'), 0, 1, 0.01, true)}
-            {field('Track pan', t.pan, n => update({ pan: n }), -1, 1, 0.01, true)}
-            {field('MIDI channel', t.channel + 1, n => update({ channel: n - 1 }), 1, 16, 1)}
-            {field('Program', t.program, n => update({ program: n }), 0, 127, 1)}
-            <h3>Master bus</h3>
-            {field(
-              'Gain',
-              p.master,
-              n =>
-                s.change(d => {
-                  d.master = n;
-                }, 'mix'),
-              0,
-              1,
-              0.01,
-              true,
-            )}
-            {field(
-              'Pan',
-              p.pan,
-              n =>
-                s.change(d => {
-                  d.pan = n;
-                }, 'mix'),
-              -1,
-              1,
-              0.01,
-              true,
-            )}
-            {field(
-              'Low pass Hz',
-              p.cutoff,
-              n =>
-                s.change(d => {
-                  d.cutoff = n;
-                }, 'mix'),
-              20,
-              20000,
-              1,
-            )}
-            <canvas aria-label="Master spectrum" width="220" height="90" className="spectrum" />
-          </>
-        )}
-        {s.panel === 'Game' && (
-          <>
-            <h3>Adaptive preview</h3>
-            {field('Minimum intensity', t.intensity, n => update({ intensity: n }), 0, 2, 1)}
-            <label>
-              Transition
-              <select
-                value={p.division}
-                onChange={e =>
+      if (v && v !== name) {
+        set(v);
+      } else {
+        e.target.value = name;
+      }
+    }}
+    onKeyDown={e => {
+      if (e.key === 'Escape') {
+        e.currentTarget.value = name;
+        e.currentTarget.blur();
+      } else if (e.key === 'Enter') {
+        e.currentTarget.blur();
+      }
+    }}
+  />
+);
+
+const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void }) => {
+  const p = s.read(),
+    t = s.track,
+    c = s.clip,
+    i = s.index,
+    j = s.ci;
+  const bar = (p.meter[0].numerator * 4) / p.meter[0].denominator;
+
+  const add = (instrument: string) => {
+    s.run({ name: 'create_track', instrument });
+
+    if (s.read().tracks.length > p.tracks.length) {
+      s.select(p.tracks.length);
+    }
+  };
+
+  const reorder = (delta: number) => {
+    s.change(d => {
+      const [v] = d.tracks.splice(i, 1);
+      d.tracks.splice(i + delta, 0, v);
+    });
+    s.select(i + delta, j);
+  };
+
+  const run = (fn: () => void) => () => {
+    close();
+    fn();
+  };
+
+  const first = c.notes[s.selection[0]];
+  const edit = (
+    <>
+      <Item icon="copy" label="Copy notes" shortcut="Ctrl C" disabled={!first} run={run(() => s.copy())} />
+      <Item icon="roll" label="Paste notes" shortcut="Ctrl V" disabled={!s.clipboard.length} run={run(() => s.paste())} />
+      <Item icon="cursor" label="Select all notes" shortcut="Ctrl A" run={run(() => s.options({ selection: c.notes.map((_, k) => k) }))} />
+      <Item icon="quantize" label="Quantize selection" shortcut="Q" disabled={!first} run={run(() => s.quantize())} />
+      <Item icon="up" label="Transpose up" disabled={!first} run={run(() => s.notes(n => n.note++))} />
+      <Item icon="down" label="Transpose down" disabled={!first} run={run(() => s.notes(n => n.note--))} />
+      <Item icon="remove" label="Delete notes" shortcut="Del" disabled={!first} run={run(() => s.remove())} />
+    </>
+  );
+
+  switch (name) {
+    case 'Project':
+      return (
+        <>
+          <h3>Project</h3>
+          <Item icon="plus" label="New project" run={run(() => s.replace(project()))} />
+          <Item icon="open" label="Open project or MIDI" shortcut="Ctrl O" run={run(() => pick('Open'))} />
+          <Item icon="save" label="Save" shortcut="Ctrl S" run={run(() => void s.local(true).catch(s.report))} />
+          <Item icon="open" label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
+          <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
+          <hr />
+          <h3>Demo projects</h3>
+          {['Glass canopy', 'Signal lights', 'Last crossing'].map((title, k) => (
+            <Item
+              key={title}
+              icon="note"
+              label={title}
+              shortcut={['Orchestra', 'Electronic', 'Game'][k]}
+              run={run(() => s.replace(project(k)))}
+            />
+          ))}
+        </>
+      );
+    case 'Export':
+      return (
+        <>
+          <h3>Export</h3>
+          {['Native', 'JSON', 'MIDI', ...(p.sourceMidi ? ['Original MIDI'] : [])].map((kind, k) => (
+            <Item
+              key={kind}
+              icon={k === 0 ? 'game' : 'export'}
+              label={['ExoJS + TypeScript', 'Project JSON', 'MIDI file', 'Original MIDI'][k]}
+              run={run(() => void s.export(kind).catch(s.report))}
+            />
+          ))}
+          <p>The ExoJS ZIP includes samples, instruments, sequences and a playable example.</p>
+        </>
+      );
+    case 'Loop':
+      return (
+        <>
+          <h3>Loop in quarter notes</h3>
+          {field(
+            'In',
+            p.start,
+            n =>
+              s.change(d => {
+                d.start = n;
+              }),
+            0,
+            4096,
+            0.125,
+          )}
+          {field(
+            'Out',
+            p.end,
+            n =>
+              s.change(d => {
+                d.end = n;
+              }),
+            0,
+            4096,
+            0.125,
+          )}
+          <p>Drag on the arrangement ruler to set the loop.</p>
+        </>
+      );
+    case 'Add track':
+      return (
+        <>
+          <h3>New instrument track</h3>
+          {library.map(v => (
+            <Item icon="wave" label={v} key={v} run={run(() => add(v))} />
+          ))}
+        </>
+      );
+    case 'Track':
+      return (
+        <>
+          <h3>Track name</h3>
+          <Title
+            name={t.name}
+            label="Track name"
+            set={v =>
+              s.change(d => {
+                d.tracks[i].name = v;
+              })
+            }
+          />
+          <div className="swatches">
+            {colors.map((color, k) => (
+              <button
+                key={color}
+                aria-label={`Color ${k + 1}`}
+                aria-pressed={t.color === k}
+                style={{ background: color }}
+                onClick={() =>
                   s.change(d => {
-                    d.division = e.target.value === 'beat' ? 'beat' : 'bar';
+                    d.tracks[i].color = k;
                   }, 'record')
                 }
-              >
-                <option value="bar">Next bar</option>
-                <option value="beat">Next beat</option>
-              </select>
-            </label>
-            <p>Start playback, then choose a state.</p>
-            {['Exploration', 'Combat', 'Boss'].map((state, i) => (
-              <button
-                key={state}
-                disabled={s.engine.playback?.state !== 'playing'}
-                onClick={() => {
-                  p.tracks.forEach((v, j) =>
-                    s.engine.playback?.setTrackMute(j, v.muted || v.intensity > i, { division: p.division, fadeBeats: 1 }),
-                  );
-                  s.message = `${state} · next ${p.division}`;
-                  s.refresh();
-                }}
-              >
-                {i} · {state}
-              </button>
+              />
             ))}
-            <h3>Sections</h3>
-            {Array.from(p.markers.entries()).map(([i, m]) => (
-              <button key={m.name + i} onClick={() => s.seek(m.beat)}>
-                {m.name} · {m.beat}
-              </button>
-            ))}
-            <button
-              onClick={() => {
-                const name = window.prompt('Section name');
+          </div>
+          <Item
+            icon="plus"
+            label="New clip"
+            run={run(() => {
+              const end = Math.max(...t.clips.map(v => v.start + v.length));
+              s.run({ name: 'create_clip', track: i, start: end, length: bar });
 
-                if (name) {
-                  s.change(d => d.markers.push({ name, beat: s.engine.beat }), 'record');
-                }
-              }}
-            >
-              + Marker here
-            </button>
-          </>
-        )}
-      </div>
-    </aside>
-  );
-};
+              if (s.track.clips.length > t.clips.length) {
+                s.select(i, t.clips.length);
+              }
+            })}
+          />
+          <Item
+            icon="copy"
+            label="Duplicate track"
+            disabled={p.tracks.length >= 32}
+            run={run(() => {
+              s.change(d =>
+                d.tracks.push({ ...structuredClone(t), channel: d.tracks.length % 16, color: d.tracks.length % colors.length }),
+              );
 
-const Wave = ({ s, sample }: { s: Session; sample: string }) => {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const data = s.read().samples;
-  useEffect(() => {
-    let active = true;
-    void s.engine
-      .sound(s.read(), sample)
-      .then(sound => {
-        const ctx = ref.current?.getContext('2d');
-        const pcm = sound.audioBuffer?.getChannelData(0);
+              if (s.read().tracks.length > p.tracks.length) {
+                s.select(p.tracks.length, j);
+              }
+            })}
+          />
+          <Item icon="up" label="Move track up" disabled={!i} run={run(() => reorder(-1))} />
+          <Item icon="down" label="Move track down" disabled={i === p.tracks.length - 1} run={run(() => reorder(1))} />
+          <Item icon="remove" label="Delete track" disabled={p.tracks.length === 1} run={run(() => s.change(d => d.tracks.splice(i, 1)))} />
+        </>
+      );
+    case 'Clip':
+      return (
+        <>
+          <h3>
+            {t.name} · Clip {j + 1}
+          </h3>
+          {field(
+            'Start',
+            c.start,
+            n =>
+              s.change(d => {
+                d.tracks[i].clips[j].start = n;
+              }),
+            0,
+            4096,
+            0.125,
+          )}
+          {field(
+            'Length',
+            c.length,
+            n =>
+              s.change(d => {
+                d.tracks[i].clips[j].length = n;
+              }),
+            0.001,
+            4096,
+            0.125,
+          )}
+          <hr />
+          <Item
+            icon="plus"
+            label="New clip"
+            run={run(() => {
+              s.run({ name: 'create_clip', track: i, start: c.start + c.length, length: bar });
 
-        if (!active || !ctx || !pcm) {
-          return;
-        }
+              if (s.track.clips.length > t.clips.length) {
+                s.select(i, t.clips.length);
+              }
+            })}
+          />
+          <Item
+            icon="copy"
+            label="Duplicate clip"
+            run={run(() => {
+              s.change(d => d.tracks[i].clips.push({ ...structuredClone(c), start: c.start + c.length }));
 
-        ctx.clearRect(0, 0, 480, 120);
-        ctx.fillStyle = '#73ddce';
-
-        for (let i = 0; i < 480; i++) {
-          let peak = 0;
-
-          for (let j = Math.floor((i * pcm.length) / 480); j < ((i + 1) * pcm.length) / 480; j++) {
-            peak = Math.max(peak, Math.abs(pcm[j]));
-          }
-
-          peak = Math.sqrt(peak);
-          ctx.fillRect(i, 60 - peak * 58, 1, peak * 116 + 1);
-        }
-      })
-      .catch(s.report);
-
-    return () => {
-      active = false;
-    };
-  }, [s, sample, data]);
-
-  return (
-    <button
-      className="wave"
-      title="Audition root note"
-      onKeyDown={e => {
-        if (!e.repeat && ['Enter', ' '].includes(e.key)) {
-          void s.engine.down(s.read(), s.track, s.region.rootNote).catch(s.report);
-        }
-      }}
-      onKeyUp={() => s.engine.up(s.region.rootNote)}
-      onBlur={() => s.engine.up(s.region.rootNote)}
-      onPointerDown={e => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        void s.engine.down(s.read(), s.track, s.region.rootNote).catch(s.report);
-      }}
-      onLostPointerCapture={() => s.engine.up(s.region.rootNote)}
-    >
-      <canvas ref={ref} width="480" height="120" aria-label="Sample waveform" />
-    </button>
-  );
+              if (s.track.clips.length > t.clips.length) {
+                s.select(i, t.clips.length);
+              }
+            })}
+          />
+          <Item
+            icon="loop"
+            label="Loop this clip"
+            run={run(() => s.run({ name: 'set_loop', start: c.start, end: c.start + c.length, enabled: true }))}
+          />
+          <Item
+            icon="remove"
+            label="Delete clip"
+            disabled={t.clips.length === 1}
+            run={run(() => s.change(d => d.tracks[i].clips.splice(j, 1)))}
+          />
+        </>
+      );
+    case 'Notes':
+      return (
+        <>
+          <h3>{s.selection.length} notes selected</h3>
+          {first &&
+            field(
+              'Velocity',
+              first.velocity,
+              n =>
+                s.notes(v => {
+                  v.velocity = n;
+                }),
+              0.000001,
+              1,
+              0.01,
+            )}
+          {edit}
+        </>
+      );
+    case 'Shortcuts':
+      return (
+        <>
+          <h3>Keyboard &amp; gestures</h3>
+          {[
+            ['Play / pause', 'Space'],
+            ['Undo / redo', 'Ctrl Z / Ctrl Y'],
+            ['Select notes', 'Shift + click'],
+            ['Box select', 'Shift + drag'],
+            ['Move note', 'Arrows'],
+            ['Resize note', 'Shift + ↔'],
+            ['Quantize', 'Q'],
+            ['Copy / paste', 'Ctrl C / V'],
+            ['Duplicate clip', 'Alt + drag'],
+            ['Set loop', 'Drag ruler'],
+            ['Audition', 'A W S E D F …'],
+            ['Rename track', 'Double-click'],
+            ['Close menu', 'Esc'],
+          ].map(([key, v]) => (
+            <p className="hint" key={key}>
+              {key}
+              <kbd>{v}</kbd>
+            </p>
+          ))}
+        </>
+      );
+  }
 };
 
 export default function Studio() {
   const [s] = useState(() => new Session());
   useSyncExternalStore(s.subscribe, s.snapshot);
-  const rootRef = useRef<HTMLDivElement>(null);
   const p = s.read(),
-    t = s.track,
     c = s.clip,
-    z = s.zoom;
-  const rz = Math.max(z, Math.min(220, 920 / c.length));
-  const meterMap = new TimeSignatureMap(p.meter);
-  const bar = (4 * p.meter[0].numerator) / p.meter[0].denominator;
-  const length = Math.max(p.end, ...p.tracks.flatMap(v => v.clips.map(a => a.start + a.length)));
-  const rollRef = useRef<HTMLDivElement>(null);
+    z = s.zoom,
+    rz = s.rollZoom;
+  const rootRef = useRef<HTMLDivElement>(null),
+    rollRef = useRef<HTMLDivElement>(null);
+  const [pop, setPop] = useState<{ name: Menu; at: Anchor }>();
+  const [inspect, setInspect] = useState(() => innerWidth > 850);
+  const [wide, setWide] = useState(false),
+    [focus, setFocus] = useState(false);
+  const [split, setSplit] = useState(() => dimension('rows', 40, 20, 75)),
+    [width, setWidth] = useState(() => dimension('side', 326, 300, 610));
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem('studio-rows', String(split));
+        localStorage.setItem('studio-side', String(width));
+      } catch {
+        return;
+      }
+    }, 180);
+
+    return () => clearTimeout(timer);
+  }, [split, width]);
+  const [hidden, setHidden] = useState('');
+  const close = useCallback(() => setPop(undefined), []);
+
+  const show: Show = (name, e: MouseEvent<HTMLElement>) => {
+    e.preventDefault();
+    const context = e.type === 'contextmenu' && (e.clientX || e.clientY);
+    const target = e.currentTarget.matches('.head')
+      ? (e.currentTarget.querySelector<HTMLElement>('.track-name') ?? e.currentTarget)
+      : e.currentTarget;
+    const at = context ? anchor(target, e.clientX, e.clientY) : anchor(target);
+    setPop(old => (old?.at.target === at.target && old.name === name && !context ? undefined : { name, at }));
+  };
+
   useEffect(() => s.mount(), [s]);
   useEffect(() => {
-    if (rollRef.current) {
-      rollRef.current.scrollTop = (127 - (s.clip.notes[0]?.note ?? 60)) * 20 - rollRef.current.clientHeight / 2;
-    }
-  }, [s, s.index, s.ci, p.title]);
+    const screen = matchMedia('(max-width: 850px)');
+
+    const adapt = () => {
+      setInspect(!screen.matches);
+      setWide(false);
+    };
+
+    screen.addEventListener('change', adapt);
+
+    return () => screen.removeEventListener('change', adapt);
+  }, []);
+  useEffect(() => {
+    const root = rootRef.current!;
+    const viewport = root.querySelector<HTMLElement>('.editors')!;
+    let lastWidth = 0;
+    let pending = 0;
+    const resize = new ResizeObserver(() => {
+      if (lastWidth === viewport.clientWidth) {
+        return;
+      }
+
+      lastWidth = viewport.clientWidth;
+      const a = viewport.querySelector<HTMLElement>('.arrange')!;
+      const r = rollRef.current!;
+      const track = a.querySelector<HTMLElement>('.ruler strong')!;
+      const keys = r.querySelector<HTMLElement>('.keys')!;
+      const options: Partial<Pick<Session, 'zoom' | 'rollZoom'>> = {};
+
+      if (a.clientWidth) {
+        options.zoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / 16), 20, 160);
+      }
+
+      if (r.clientWidth) {
+        options.rollZoom = clamp(Math.floor((r.clientWidth - keys.offsetWidth) / 8), 40, 240);
+      }
+
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => s.options(options));
+    });
+    resize.observe(viewport);
+
+    return () => {
+      resize.disconnect();
+      cancelAnimationFrame(pending);
+    };
+  }, [s]);
+  useEffect(() => {
+    const esc = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
+
+      if (innerWidth <= 850 && inspect) {
+        setInspect(false);
+      } else if (wide) {
+        setWide(false);
+      } else {
+        setFocus(false);
+      }
+    };
+
+    window.addEventListener('keydown', esc);
+
+    return () => window.removeEventListener('keydown', esc);
+  }, [inspect, wide]);
   useEffect(() => {
     const map = new TimeSignatureMap(p.meter);
     const el = rootRef.current!;
@@ -382,7 +497,7 @@ export default function Studio() {
       const e = s.engine,
         b = e.beat;
       el.style.setProperty('--pos', `${b * z}px`);
-      el.style.setProperty('--local', `${(b - c.start) * rz}px`);
+      el.style.setProperty('--local', b >= c.start && b <= c.start + c.length ? `${(b - c.start) * rz}px` : '-5px');
       const position = map.beatToPosition(b);
       readout.value = `${String(position.bar + 1).padStart(3, '0')} · ${String((position.beat + 1).toFixed(2))}`;
 
@@ -417,12 +532,13 @@ export default function Studio() {
         }
 
         meter.value = peak;
+        meter.dataset.clip = String(peak >= 1);
         meter.title = peak >= 1 ? 'Clipping' : `${(20 * Math.log10(Math.max(0.00001, peak))).toFixed(1)} dBFS`;
 
         if (scope) {
           e.meter.getSpectrum(bins);
           scope.clearRect(0, 0, 220, 90);
-          scope.fillStyle = '#65e1cb';
+          scope.fillStyle = getComputedStyle(scope.canvas).color;
 
           for (let i = 0; i < 73; i++) {
             scope.fillRect(i * 3, 90, 2, -bins[i * 2] / 3);
@@ -436,462 +552,197 @@ export default function Studio() {
     frame();
 
     return () => cancelAnimationFrame(id);
-  }, [s, z, rz, p.meter, c.start, s.panel]);
+  }, [s, z, rz, p.meter, c.start, c.length, s.panel, inspect]);
 
-  const reorder = (delta: number) => {
-    const i = s.index;
-    s.change(d => {
-      const [v] = d.tracks.splice(i, 1);
-      d.tracks.splice(i + delta, 0, v);
-    });
-    s.select(i + delta);
-  };
-
-  const move = (dx: number, dy: number, resize: boolean) =>
-    s.notes(n => {
-      if (resize) {
-        n.duration = Math.max(s.grid, n.duration + dx);
-      } else {
-        n.beat = Math.max(0, Math.min(c.length - 0.001, n.beat + dx));
-        n.note += dy;
-      }
-    });
-  const editClip = (fn: (clip: typeof c) => void) => s.change(d => fn(d.tracks[s.index].clips[s.ci]));
-  const style = { '--ink': s.color, '--beat': `${z}px`, '--bar': `${bar * z}px`, '--step': `${s.grid * z}px` } as CSSProperties;
-  const first = s.clip.notes[s.selection[0]];
+  const toggle = () => setInspect(!inspect);
+  const playing = s.engine.playback?.state === 'playing';
+  const signature = `${String(p.meter[0].numerator)}/${String(p.meter[0].denominator)}`;
 
   return (
-    <div className="studio" style={style} ref={rootRef}>
-      <div className="strip top">
-        <b>Music Studio</b>
-        <button
-          title="Rename project"
-          onClick={() => {
-            const name = window.prompt('Project name', p.title);
-
-            if (name) {
+    <div
+      ref={rootRef}
+      className="studio"
+      data-focus={focus}
+      data-inspect={inspect}
+      data-wide={wide}
+      style={{ '--tone': s.color, '--split': `${split}%`, '--inspector': `${width}px` } as CSSProperties}
+    >
+      {['Open', 'Layer', 'Sample / SFZ'].map(label => (
+        <FileInput s={s} key={label} label={label} />
+      ))}
+      <div className="transport">
+        <div className="project row">
+          <button
+            className="project-menu"
+            aria-label="Project"
+            title="Project menu"
+            aria-expanded={pop?.name === 'Project'}
+            onClick={e => show('Project', e)}
+          >
+            <Icon name="menu" />
+          </button>
+          <Title
+            name={p.title}
+            label="Project name"
+            set={v =>
               s.change(d => {
-                d.title = name;
-              }, 'record');
+                d.title = v;
+              }, 'record')
             }
-          }}
-        >
-          Rename
-        </button>
-        <select aria-label="Project" value="" onChange={e => s.replace(project(Number(e.target.value)))}>
-          <option value="" disabled>
-            {p.title}
-          </option>
-          <option value="-1">New project</option>
-          <option value="0">Glass canopy · orchestral</option>
-          <option value="1">Signal lights · electronic</option>
-          <option value="2">Last crossing · game</option>
-        </select>
-        <FileButton s={s} label="Open" />
-        <button onClick={() => void s.local(true).catch(s.report)}>Save</button>
-        <button onClick={() => void s.local(false).catch(s.report)}>Reopen</button>
-        <button onClick={() => void s.local(false, true).catch(s.report)}>Recover</button>
-        <select aria-label="Export" value="" onChange={e => void s.export(e.target.value).catch(s.report)}>
-          <option value="" disabled>
-            Export
-          </option>
-          <option value="JSON">Portable JSON</option>
-          <option>MIDI</option>
-          {p.sourceMidi && <option>Original MIDI</option>}
-          <option value="Native">ExoJS + TypeScript</option>
-        </select>
-        <button disabled={!s.history.past.length} onClick={() => s.undo()}>
-          Undo
-        </button>
-        <button disabled={!s.history.future.length} onClick={() => s.undo(true)}>
-          Redo
-        </button>
-        <span role="status">{s.message}</span>
-      </div>
-      <div className="strip transport">
-        <button className="play" disabled={s.message === 'Preparing samples'} onClick={() => s.toggle()}>
-          {s.engine.playback?.state === 'playing' ? 'Ⅱ Pause' : '▶ Play'}
-        </button>
-        <button onClick={() => s.run({ name: 'playback_control', action: 'stop' })}>■ Stop</button>
-        <output />
-        {field(
-          'BPM',
-          p.tempo[0].bpm,
-          n =>
-            s.change(d => {
-              d.tempo = [{ beat: 0, bpm: n }];
-            }, 'tempo'),
-          20,
-          400,
-          1,
-        )}
-        <select
-          aria-label="Meter"
-          value={`${p.meter[0].numerator}/${p.meter[0].denominator}`}
-          onChange={e => {
-            if (p.meter.length > 1 && !window.confirm('Replace all meter changes?')) {
-              return;
-            }
-
-            const [numerator, denominator] = e.target.value.split('/').map(Number);
-            s.change(d => {
-              d.meter = [{ beat: 0, numerator, denominator }];
-            });
-          }}
-        >
-          {['2/4', '3/4', '4/4', '5/4', '6/8', '7/8'].map(m => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
-        <button aria-pressed={p.loop} onClick={() => s.run({ name: 'set_loop', enabled: !p.loop, start: p.start, end: p.end })}>
-          ↻ Loop
-        </button>
-        {field(
-          'In',
-          p.start,
-          n =>
-            s.change(d => {
-              d.start = n;
-            }),
-          0,
-          4096,
-          0.125,
-        )}
-        {field(
-          'Out',
-          p.end,
-          n =>
-            s.change(d => {
-              d.end = n;
-            }),
-          0,
-          4096,
-          0.125,
-        )}
-        <button
-          aria-pressed={s.engine.click}
-          onClick={() => {
-            s.metronome();
-          }}
-        >
-          Click
-        </button>
-        <button
-          aria-pressed={!!s.engine.input}
-          onClick={() => {
-            if (s.engine.input) {
-              s.disconnect();
-              s.options({ message: 'MIDI off' });
-            } else {
-              void s.connect().catch(s.report);
-            }
-          }}
-        >
-          MIDI
-        </button>
-        <button
-          aria-pressed={s.recording}
-          disabled={!s.engine.input}
-          onClick={() => {
-            s.clearKeys();
-            s.options({ recording: !s.recording });
-          }}
-        >
-          ● Rec
-        </button>
-        <meter min={0} max={1} low={0.8} high={0.98} optimum={0.5} aria-label="Master peak" />
-      </div>
-      <div className="work">
-        <main>
-          <div className="strip">
-            <h3>Tracks</h3>
-            <button onClick={() => s.run({ name: 'create_track', instrument: 'Upright' })}>+ Track</button>
-            <button
-              onClick={() => {
-                const name = window.prompt('Track name', t.name);
-
-                if (name) {
-                  s.change(d => {
-                    d.tracks[s.index].name = name;
-                  });
-                }
-              }}
-            >
-              Name
-            </button>
-            <button
-              onClick={() =>
-                s.change(d =>
-                  d.tracks.push({ ...structuredClone(t), channel: d.tracks.length % 16, color: d.tracks.length % colors.length }),
-                )
-              }
-            >
-              Duplicate
-            </button>
-            <button disabled={p.tracks.length === 1} onClick={() => s.change(d => d.tracks.splice(s.index, 1))}>
-              Delete
-            </button>
-            <button aria-label="Move up" disabled={!s.index} onClick={() => reorder(-1)}>
-              ↑
-            </button>
-            <button aria-label="Move down" disabled={s.index === p.tracks.length - 1} onClick={() => reorder(1)}>
-              ↓
-            </button>
-            <button
-              aria-pressed={s.follow}
-              onClick={() => {
-                s.options({ follow: !s.follow });
-              }}
-            >
-              Follow
-            </button>
+          />
+          <Action icon="undo" label="Undo" title="Undo (Ctrl Z)" disabled={!s.history.past.length} onClick={() => s.undo()} />
+          <Action icon="redo" label="Redo" title="Redo (Ctrl Shift Z)" disabled={!s.history.future.length} onClick={() => s.undo(true)} />
+        </div>
+        <div className="player row">
+          <Action icon="stop" label="Stop" onClick={() => s.run({ name: 'playback_control', action: 'stop' })} />
+          <Action
+            className="play"
+            icon={playing ? 'pause' : 'play'}
+            label={playing ? 'Pause' : 'Play'}
+            title="Play / pause (Space)"
+            disabled={s.message === 'Preparing samples'}
+            onClick={() => s.toggle()}
+          />
+          <Action
+            className="record"
+            icon="rec"
+            label="Record"
+            aria-pressed={s.recording}
+            title={s.engine.input ? 'Arm MIDI recording' : 'Connect MIDI to record'}
+            disabled={!s.engine.input}
+            onClick={() => {
+              s.clearKeys();
+              s.options({ recording: !s.recording });
+            }}
+          />
+          <div className="clock">
+            <output aria-label="Bar and beat" aria-live="off" />
             {field(
-              'Zoom',
-              z,
-              n => {
-                s.options({ zoom: n });
-              },
-              12,
-              160,
-              2,
-              true,
-            )}
-          </div>
-          <div className="arrange">
-            <div style={{ width: 184 + length * z }} className="lanes">
-              <div className="lane ruler">
-                <strong>ARRANGEMENT</strong>
-                <button aria-label="Seek" onClick={e => s.seek((e.clientX - e.currentTarget.getBoundingClientRect().left) / z)}>
-                  {range(meterMap.barAt(length) + 1).map(i => (
-                    <span key={i} style={{ left: meterMap.positionToBeat({ bar: i, beat: 0 }) * z }}>
-                      {i + 1}
-                    </span>
-                  ))}
-                </button>
-              </div>
-              {Array.from(p.tracks.entries()).map(([i, v]) => (
-                <div className="lane" key={v.name + i} style={{ '--tone': colors[v.color] } as CSSProperties}>
-                  <div className="head" data-current={i === s.index}>
-                    <button onClick={() => s.select(i)}>
-                      {i + 1} &nbsp; {v.name}
-                    </button>
-                    {(['muted', 'solo'] as const).map(k => (
-                      <button
-                        key={k}
-                        aria-label={`${k} ${v.name}`}
-                        aria-pressed={v[k]}
-                        onClick={() =>
-                          s.change(d => {
-                            d.tracks[i][k] = !v[k];
-                          }, 'mix')
-                        }
-                      >
-                        {k === 'muted' ? 'M' : 'S'}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="rail">
-                    {Array.from(v.clips.entries()).map(([j, a]) => (
-                      <button
-                        key={`${a.start}:${j}`}
-                        className="clip"
-                        aria-pressed={s.index === i && s.ci === j}
-                        style={{ left: a.start * z, width: Math.max(5, a.length * z - 2) }}
-                        onPointerDown={e => {
-                          s.select(i, j);
-                          drag(e, z, s.grid, (dx, _, resize) =>
-                            s.change(d => {
-                              const clip = d.tracks[i].clips[j];
-
-                              if (resize) {
-                                clip.length = Math.max(s.grid, a.length + dx);
-                              } else {
-                                clip.start = Math.max(0, a.start + dx);
-                              }
-                            }),
-                          );
-                        }}
-                        onClick={() => s.select(i, j)}
-                      >
-                        {v.instrument} · {j + 1}
-                        <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
-                          {Array.from(a.notes.slice(0, 600).entries()).map(([k, n]) => (
-                            <rect
-                              key={`${n.beat}:${k}`}
-                              x={(n.beat / a.length) * 100}
-                              y={Math.max(0, Math.min(28, 14 + (a.notes[0].note - n.note) * 1.5))}
-                              width={(n.duration / a.length) * 100}
-                              height="2"
-                            />
-                          ))}
-                        </svg>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-              <i className="cursor" />
-            </div>
-          </div>
-          <div className="strip">
-            <h3 style={{ color: s.color }}>Clip {s.ci + 1}</h3>
-            <button onClick={() => s.run({ name: 'create_clip', track: s.index, start: c.start + c.length, length: bar })}>+ Clip</button>
-            <button onClick={() => s.change(d => d.tracks[s.index].clips.push({ ...structuredClone(c), start: c.start + c.length }))}>
-              Copy clip
-            </button>
-            <button disabled={t.clips.length === 1} onClick={() => s.change(d => d.tracks[s.index].clips.splice(s.ci, 1))}>
-              Delete clip
-            </button>
-            {field(
-              'Start',
-              c.start,
+              'BPM',
+              p.tempo[0].bpm,
               n =>
-                editClip(a => {
-                  a.start = n;
-                }),
-              0,
-              4096,
-              0.125,
+                (p.tempo.length === 1 || window.confirm('Replace all tempo changes?')) &&
+                s.change(d => {
+                  d.tempo = [{ beat: 0, bpm: n }];
+                }, 'tempo'),
+              20,
+              400,
+              1,
             )}
-            {field(
-              'Length',
-              c.length,
-              n =>
-                editClip(a => {
-                  a.length = n;
-                }),
-              0.125,
-              4096,
-              0.125,
-            )}
-          </div>
-          <div className="strip">
-            <h3>Piano roll</h3>
             <select
-              aria-label="Grid"
-              value={s.grid}
+              aria-label="Meter"
+              value={`${p.meter[0].numerator}/${p.meter[0].denominator}`}
               onChange={e => {
-                s.options({ grid: Number(e.target.value) });
+                if (p.meter.length > 1 && !window.confirm('Replace all meter changes?')) {
+                  return;
+                }
+
+                const [numerator, denominator] = e.target.value.split('/').map(Number);
+                s.change(d => {
+                  d.meter = [{ beat: 0, numerator, denominator }];
+                });
               }}
             >
-              {[1, 0.5, 0.25, 0.125].map(n => (
-                <option key={n} value={n}>
-                  1/{4 / n}
-                </option>
+              {[...new Set([signature, '2/4', '3/4', '4/4', '5/4', '6/8', '7/8'])].map(m => (
+                <option key={m}>{m}</option>
               ))}
             </select>
-            <button
-              onClick={() =>
-                s.notes(n => {
-                  n.beat = Math.min(Math.max(0, c.length - s.grid), Math.round(n.beat / s.grid) * s.grid);
-                })
-              }
-            >
-              Quantize
-            </button>
-            <button onClick={() => s.notes(n => n.note--)}>−1</button>
-            <button onClick={() => s.notes(n => n.note++)}>+1</button>
-            <button onClick={() => s.copy()}>Copy</button>
-            <button onClick={() => s.paste()}>Paste</button>
-            <button onClick={() => s.remove()}>Erase</button>
-            {first &&
-              field(
-                'Velocity',
-                first.velocity,
-                n =>
-                  s.notes(a => {
-                    a.velocity = n;
-                  }),
-                0.01,
-                1,
-                0.01,
-                true,
-              )}
           </div>
-          <div className="roll" ref={rollRef}>
-            <div
-              className="sheet"
-              style={
-                { width: 64 + c.length * rz, '--step': `${s.grid * rz}px`, '--beat': `${rz}px`, '--bar': `${bar * rz}px` } as CSSProperties
-              }
-            >
-              <div className="keys">
-                {range(128).map(i => (
-                  <button
-                    onKeyDown={e => {
-                      if (!e.repeat && ['Enter', ' '].includes(e.key)) {
-                        void s.engine.down(p, t, 127 - i).catch(s.report);
-                      }
-                    }}
-                    onKeyUp={() => s.engine.up(127 - i)}
-                    onBlur={() => s.engine.up(127 - i)}
-                    className={[1, 3, 6, 8, 10].includes((127 - i) % 12) ? 'black' : ''}
-                    key={i}
-                    onPointerDown={e => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      void s.engine.down(p, t, 127 - i).catch(s.report);
-                    }}
-                    onLostPointerCapture={() => s.engine.up(127 - i)}
-                  >
-                    {midiToNoteName(127 - i)}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="paper"
-                aria-label="Draw note"
-                onClick={e => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const beat = Math.floor((e.clientX - rect.left) / rz / s.grid) * s.grid;
-                  const note = 127 - Math.floor((e.clientY - rect.top) / 20);
-                  s.run({ name: 'add_note', track: s.index, clip: s.ci, beat, note, duration: s.grid, velocity: 0.8 });
-                }}
-              />
-              {Array.from(c.notes.entries()).map(
-                ([i, n]) =>
-                  n.beat < c.length && (
-                    <button
-                      className="note"
-                      onClick={e => {
-                        if (!e.detail) {
-                          s.options({ selection: [i] });
-                        }
-                      }}
-                      key={`${n.beat}:${i}`}
-                      title={`${String(midiToNoteName(n.note))} · ${n.velocity}`}
-                      aria-label={`Note ${n.note}`}
-                      aria-pressed={s.selection.includes(i)}
-                      style={{
-                        left: 64 + n.beat * rz,
-                        width: Math.max(4, Math.min(n.duration, c.length - n.beat) * rz - 1),
-                        top: (127 - n.note) * 20,
-                        opacity: 0.6 + 0.4 * n.velocity,
-                      }}
-                      onContextMenu={e => {
-                        e.preventDefault();
-                        s.options({ selection: [i] });
-                        s.remove();
-                      }}
-                      onPointerDown={e => {
-                        if (e.shiftKey) {
-                          s.options({ selection: s.selection.includes(i) ? s.selection.filter(k => k !== i) : [...s.selection, i] });
-                        } else if (!s.selection.includes(i)) {
-                          s.options({ selection: [i] });
-                        }
-
-                        s.refresh();
-                        drag(e, rz, s.grid, move);
-                      }}
-                    />
-                  ),
-              )}
-              <i className="cursor" />
-            </div>
+          <div className="loop-controls">
+            <Action
+              icon="loop"
+              label="Loop"
+              aria-pressed={p.loop}
+              onClick={() => s.run({ name: 'set_loop', enabled: !p.loop, start: p.start, end: p.end })}
+            />
+            <Action label="Loop range" icon="down" onClick={e => show('Loop', e)} />
           </div>
-          <footer>Click to draw · Shift selects multiple · Drag right edge to resize · Right-click erases · A W S E D F to play</footer>
-        </main>
-        {inspector(s)}
+          <Action icon="click" aria-pressed={s.engine.click} label="Metronome" onClick={() => s.metronome()} />
+        </div>
+        <div className="global row">
+          <button
+            className="midi"
+            aria-pressed={!!s.engine.input}
+            title={s.engine.input?.name ?? 'Connect a MIDI input'}
+            onClick={() => {
+              if (s.engine.input) {
+                s.disconnect();
+                s.options({ message: 'MIDI off' });
+              } else {
+                void s.connect().catch(s.report);
+              }
+            }}
+          >
+            MIDI
+          </button>
+          <meter min={0} max={1} low={0.8} high={0.98} optimum={0.5} aria-label="Master peak" />
+          <button
+            className="export"
+            title="Export project"
+            aria-label="Export"
+            aria-expanded={pop?.name === 'Export'}
+            onClick={e => show('Export', e)}
+          >
+            <Icon name="export" />
+            <span>Export</span>
+          </button>
+          <Action icon="panel" label="Inspector" aria-pressed={inspect} onClick={toggle} />
+          <Action icon={focus ? 'shrink' : 'expand'} label={focus ? 'Exit focus mode' : 'Focus mode'} onClick={() => setFocus(!focus)} />
+        </div>
       </div>
+      <div className="work">
+        <div className="editors" data-hidden={hidden}>
+          <Arrangement s={s} show={show} collapsed={hidden === 'arrange'} toggle={() => setHidden(hidden === 'arrange' ? '' : 'arrange')} />
+          <Split name="Resize arrangement" min={20} max={75} value={split} set={setSplit} />
+          <Piano
+            s={s}
+            show={show}
+            rollRef={rollRef}
+            collapsed={hidden === 'piano'}
+            toggle={() => setHidden(hidden === 'piano' ? '' : 'piano')}
+          />
+        </div>
+        {inspect && (
+          <>
+            <Split
+              side
+              name="Resize inspector"
+              min={300}
+              max={610}
+              value={width}
+              set={n => {
+                setWide(false);
+                setWidth(n);
+              }}
+            />
+            <Inspector s={s} toggle={toggle} wide={wide} expand={() => setWide(!wide)} />
+          </>
+        )}
+      </div>
+      <div className="status">
+        <span role="status" data-error={s.message === s.lastError} title={s.message}>
+          {s.message}
+        </span>
+        <div className="grow" />
+        <small>{s.saved === p ? 'Saved locally' : !!s.history.past.length && 'Unsaved edits'}</small>
+        <span>{s.selection.length ? `${s.selection.length} selected` : `${c.notes.length} notes`}</span>
+        <button onClick={e => show('Shortcuts', e)}>
+          <Icon name="key" />
+          Shortcuts
+        </button>
+      </div>
+      {pop && (
+        <Popup at={pop.at} label={pop.name} close={close}>
+          <Options
+            s={s}
+            name={pop.name}
+            close={() => {
+              close();
+              pop.at.target.focus({ preventScroll: true });
+            }}
+          />
+        </Popup>
+      )}
     </div>
   );
 }
