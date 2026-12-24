@@ -241,7 +241,18 @@ export const bundle = async (p: Project) => {
   };
 
   json('assets/score.sequence.json', score(p).toJSON());
-  json('sources.json', catalog);
+  const { default: sources } = await import('./sources.json');
+  const used = new Set(p.tracks.flatMap(t => t.regions.map(r => r.sample)));
+  json('sources.json', {
+    ...sources,
+    samples: sources.samples.filter(s => used.has(s.file)),
+    legacy: { ...catalog, samples: catalog.samples.filter(s => used.has(s.file)) },
+  });
+
+  if (sources.samples.some(s => used.has(s.file) && s.source === 'SalamanderGrandPiano')) {
+    files['NOTICE.txt'] = strToU8(sources.attribution);
+  }
+
   const tracks = [];
 
   for (const [i, t] of p.tracks.entries()) {

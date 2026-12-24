@@ -1519,3 +1519,22 @@ html[data-theme='light'] .studio {
 .studio .stages div:focus-within small {
   visibility: hidden;
 }
+
+.studio .library-filter {
+  position: sticky;
+  top: -7px;
+  background: var(--panel);
+  padding: 6px 0;
+}
+.studio .library-filter input,
+.studio .library-sound .item {
+  min-width: 0;
+  flex: 1;
+}
+.studio .library-sound .item {
+  gap: 5px;
+  padding-inline: 3px;
+}
+.studio .library-sound .item svg {
+  display: none;
+}

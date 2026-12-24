@@ -2,7 +2,8 @@ import { AudioInstrument, Sound, Time } from '@codexo/exojs';
 import { type MidiFileControlEvent, type MusicalControlChange, MusicalSequence, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
 
 import catalog from './catalog.json';
-import takes from './transcriptions.json';
+import performances from './performances.json';
+import mappings from './presets.json';
 
 export type Note = { beat: number; note: number; duration: number; velocity: number };
 export type Clip = { start: number; length: number; notes: Note[] };
@@ -23,43 +24,75 @@ export const region = (sample: string, rootNote = 60, low = 0, high = 127) => ({
 });
 
 export type Region = ReturnType<typeof region>;
-const roots: Record<string, number[]> = {
-  Upright: [36, 48, 60, 72],
-  Violin: [62, 72, 79],
-  Flute: [69, 81, 93],
-  Pizzicato: [57, 69],
-  Bass: [36, 49],
-  Percussion: [36, 38, 42],
-  Circuit: [36, 38, 42],
-  Synth: [36, 29],
-  Bell: [60],
+type Mapping = {
+  group: string;
+  release: number;
+  zones: { sample: string; root: number; cents: number; loop?: number[] }[];
 };
-export const library = Object.keys(roots);
+const banks: Record<string, Mapping> = mappings;
+const classic: Record<string, number[]> = { Percussion: [36, 38, 42], Circuit: [36, 38, 42], Synth: [36, 29], Bell: [60] };
+const sampleNames = new Set([...catalog.samples.map(s => s.file), ...Object.values(banks).flatMap(b => b.zones.map(z => z.sample))]);
+export const library = [...Object.keys(banks), ...Object.keys(classic)];
+export const category = (name: string) => banks[name]?.group ?? 'Classic';
+export const demos = performances.map(({ title, genre }) => ({ title, genre }));
 
-export const preset = (name: string) => {
+export const preset = (name: string, lite = false) => {
   if (!library.includes(name)) {
     throw Error('Unknown instrument');
   }
 
-  const keys = roots[name];
+  const bank = banks[name];
 
-  return keys.map((root, i) => {
-    const r = region(
-      `${name + i}.wav`,
-      root,
-      i ? Math.floor((keys[i - 1] + root) / 2) + 1 : 0,
-      i === keys.length - 1 ? 127 : Math.floor((root + keys[i + 1]) / 2),
-    );
+  if (!bank) {
+    const keys = classic[name];
 
-    if (name === 'Synth') {
-      r.keyRange = i === 0 ? [33, 127] : [0, 32];
-    }
+    return keys.map((root, i) => {
+      const r = region(
+        `${name + i}.wav`,
+        root,
+        i ? Math.floor((keys[i - 1] + root) / 2) + 1 : 0,
+        i === keys.length - 1 ? 127 : Math.floor((root + keys[i + 1]) / 2),
+      );
 
-    if (name === 'Percussion' || name === 'Circuit') {
-      r.fixedPitch = r.oneShot = true;
-    }
+      if (name === 'Synth') {
+        r.keyRange = i === 0 ? [33, 127] : [0, 32];
+      }
 
-    return r;
+      if (name === 'Percussion' || name === 'Circuit') {
+        r.fixedPitch = r.oneShot = true;
+      }
+
+      return r;
+    });
+  }
+
+  const kit = bank.group === 'Drums';
+  const keys = [...new Set(bank.zones.map(z => z.root))].filter(
+    (_, i, a) => !lite || kit || a.length <= 10 || i % 2 === 0 || i === a.length - 1,
+  );
+
+  return keys.flatMap((root, i) => {
+    const layers = bank.zones.filter(z => z.root === root);
+
+    return (lite ? layers.slice(-1) : layers).map((z, j) => {
+      const low = i ? Math.floor((keys[i - 1] + root) / 2) + 1 : 0;
+      const high = i === keys.length - 1 ? 127 : Math.floor((keys[i + 1] + root) / 2);
+      const r = region(z.sample, root, kit ? root : low, kit ? root : high);
+      r.fixedPitch = r.oneShot = kit;
+      r.tune = z.cents;
+      r.envelope.release = Time.seconds(bank.release);
+
+      if (z.loop) {
+        r.loop = [z.loop[0], z.loop[1]];
+      }
+
+      // AudioRegion includes both endpoints. Use adjacent doubles so exactly one layer matches.
+      if (!lite && layers.length === 2) {
+        r.velocityRange = j === 0 ? [0, 0.75] : [0.7500000000000001, 1];
+      }
+
+      return r;
+    });
   });
 };
 
@@ -86,37 +119,46 @@ export const track = (name: string, index: number) => ({
 export type Track = ReturnType<typeof track>;
 
 export const project = (demo = -1) => {
-  const names = [
-    ['Flute', 'Violin', 'Upright'],
-    ['Bell', 'Pizzicato'],
-    ['Upright', 'Bass', 'Pizzicato'],
-  ][demo] ?? ['Upright'];
-  const tracks = names.map(track);
+  const take = performances[demo];
+  const end = take?.length ?? 16;
+  const tracks = take
+    ? take.tracks.map((part, i) => {
+        const { instrument, notes, volume, pan, intensity } = part;
+        const t = track(instrument, i);
 
-  if (demo >= 0) {
-    tracks.forEach((t, i) => {
-      t.volume = [0.72, 0.38, 0.32][i];
-      t.intensity = i;
-      const notes = takes[demo];
-      t.clips = [0, 8].map(start => ({
-        start,
-        length: 8,
-        notes: notes
-          .filter(n => n.beat >= start && n.beat < start + 8)
-          .map(n => ({ ...n, beat: n.beat - start, duration: Math.min(n.duration, start + 8 - n.beat) })),
-      }));
-    });
-  }
+        if (take.genre === 'Piano') {
+          t.name = i === 0 ? 'Grand · upper' : 'Grand · lower';
+        }
+
+        // Split at a rest near the middle so an edit boundary never cuts a held note.
+        const split = notes
+          .map(n => n.beat)
+          .filter(b => b > 0 && notes.every(n => n.beat >= b || n.beat + n.duration <= b))
+          .sort((a, b) => Math.abs(a - end / 2) - Math.abs(b - end / 2))[0];
+        const starts = split && split > end / 4 && split < (3 * end) / 4 ? [0, split] : [0];
+        const clips = starts.map((start, k) => {
+          const until = starts[k + 1] ?? end;
+
+          return {
+            start,
+            length: until - start,
+            notes: notes.filter(n => n.beat >= start && n.beat < until).map(n => ({ ...n, beat: n.beat - start })),
+          };
+        });
+
+        return { ...t, clips, volume, pan, intensity };
+      })
+    : [track('Upright', 0)];
 
   return {
     version: 1,
     division: 'bar' as 'beat' | 'bar',
-    title: ['Glass canopy', 'Signal lights', 'Last crossing'][demo] ?? 'Untitled',
-    tempo: [{ beat: 0, bpm: demo === 0 ? 96 : 120 }],
+    title: take?.title ?? 'Untitled',
+    tempo: [{ beat: 0, bpm: take?.bpm ?? 120 }],
     meter: [{ beat: 0, numerator: 4, denominator: 4 }],
-    loop: true,
+    loop: take?.genre === 'Adaptive' || !take,
     start: 0,
-    end: 16,
+    end,
     master: 0.72,
     pan: 0,
     cutoff: 18000,
@@ -124,7 +166,7 @@ export const project = (demo = -1) => {
     samples: {} as Record<string, string>,
     markers: [
       { beat: 0, name: 'Intro' },
-      { beat: 8, name: 'Theme' },
+      { beat: end / 2, name: 'Theme' },
     ],
     sourceMidi: '',
   };
@@ -249,7 +291,7 @@ export const validate = (p: Project) => {
         num(r.transpose, -127, 127);
         num(r.tune, -1200, 1200);
         check(typeof r.sample === 'string');
-        check(catalog.samples.some(s => s.file === r.sample) || Object.hasOwn(p.samples, r.sample));
+        check(sampleNames.has(r.sample) || Object.hasOwn(p.samples, r.sample));
         check(typeof r.oneShot === 'boolean' && typeof r.fixedPitch === 'boolean' && r.envelope);
 
         for (const v of [r.envelope.attack, r.envelope.decay, r.envelope.release]) {

@@ -172,6 +172,7 @@ export class Session {
       this.clearKeys();
       engine.stop(false);
       engine.detach();
+      engine.releaseUnused(p);
 
       if (engine.input) {
         void engine.listen(p, this.track).catch(this.report);

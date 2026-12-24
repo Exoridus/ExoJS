@@ -71,6 +71,14 @@ for (const type of [chromium, firefox]) {
     });
     page.on('dialog', dialog => dialog.accept());
     await monitor(page);
+    const requested: string[] = [];
+    page.on('request', req => {
+      const path = new URL(req.url()).pathname;
+
+      if (path.includes('/music/') && path.endsWith('.ogg')) {
+        requested.push(path);
+      }
+    });
     await page.goto(base);
     await page.evaluate(() => document.querySelector('astro-dev-toolbar')?.remove());
     const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -94,6 +102,8 @@ for (const type of [chromium, firefox]) {
       await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/${type.name()}-editor.png` });
     }
 
+    await page.locator('.wave path[d]').waitFor({ state: 'attached' });
+    assert.equal(requested.length, 1);
     const before = await page.locator('.note').count();
     await page.locator('.paper').click({ position: { x: 180, y: 900 } });
     assert.equal(await page.locator('.note').count(), before + 1);
@@ -113,6 +123,9 @@ for (const type of [chromium, firefox]) {
     await play.click();
     await page.waitForFunction(() => Number(document.querySelector('meter')?.value) > 0.0001);
     const preparation = Date.now() - start;
+    const loaded = [...requested];
+    assert.ok(loaded.length > 1 && loaded.length < 48);
+    assert.ok(loaded.every(url => !/grand-|harp-|trumpet-/.test(url)));
     await play.click();
     await status.getByText('Paused').waitFor();
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -140,6 +153,8 @@ for (const type of [chromium, firefox]) {
     const download = page.waitForEvent('download');
     await exportAs('ExoJS + TypeScript');
     const files = unzipSync(await readFile(await (await download).path()));
+    assert.ok(Object.keys(files).some(key => key.endsWith('.ogg')));
+    assert.ok(files['sources.json']);
     const app = await build({
       stdin: { contents: new TextDecoder().decode(files['main.ts']), loader: 'ts', resolveDir: process.cwd() },
       bundle: true,
@@ -159,7 +174,7 @@ for (const type of [chromium, firefox]) {
         return route.abort();
       }
 
-      const mime: Record<string, string> = { ts: 'text/javascript', html: 'text/html', wav: 'audio/wav' };
+      const mime: Record<string, string> = { ts: 'text/javascript', html: 'text/html', wav: 'audio/wav', ogg: 'audio/ogg' };
 
       return route.fulfill({ body: Buffer.from(body), contentType: mime[file.split('.').pop() ?? ''] ?? 'application/json' });
     });
@@ -214,6 +229,22 @@ for (const type of [chromium, firefox]) {
     console.log('Import to 2000 note elements (ms)', Date.now() - time);
     await page.setViewportSize({ width: 430, height: 860 });
     assert.ok(await play.isVisible());
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await fileMenu('Letters at dusk');
+    await play.click();
+    await fileMenu('Ancient moss');
+    await play.click();
+    await status.getByText('playing').waitFor();
+    await button('Stop').click();
+    await fileMenu('Letters at dusk');
+    await play.click();
+    await status.getByText('playing').waitFor();
+    await button('Stop').click();
+    const grand = page.waitForEvent('download');
+    await exportAs('ExoJS + TypeScript');
+    const exported = unzipSync(await readFile(await (await grand).path()));
+    assert.match(new TextDecoder().decode(exported['NOTICE.txt']), /Alexander Holm/);
+    assert.equal(Object.keys(exported).filter(k => k.endsWith('.ogg')).length, 32);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

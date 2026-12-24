@@ -2,7 +2,7 @@ import { midiToNoteName, TimeSignatureMap } from '@codexo/exojs/audio-fx';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { Action, field, Icon, MuteSolo, pick, Pitch } from './controls';
-import { library, type Region, type Track } from './project';
+import { category, library, preset, type Region, type Track } from './project';
 import { colors, type Session } from './session';
 
 const Wave = ({ s, sample }: { s: Session; sample: string }) => {
@@ -49,14 +49,14 @@ const Wave = ({ s, sample }: { s: Session; sample: string }) => {
       title="Hold to audition root note"
       onKeyDown={e => {
         if (!e.repeat && ['Enter', ' '].includes(e.key)) {
-          void s.engine.down(s.read(), s.track, s.region.rootNote).catch(s.report);
+          void s.engine.down(s.read(), s.track, s.region.rootNote, s.region.velocityRange[1]).catch(s.report);
         }
       }}
       onKeyUp={() => s.engine.up(s.region.rootNote)}
       onBlur={() => s.engine.up(s.region.rootNote)}
       onPointerDown={e => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        void s.engine.down(s.read(), s.track, s.region.rootNote).catch(s.report);
+        void s.engine.down(s.read(), s.track, s.region.rootNote, s.region.velocityRange[1]).catch(s.report);
       }}
       onLostPointerCapture={() => s.engine.up(s.region.rootNote)}
     >
@@ -120,6 +120,12 @@ const Envelope = ({ region: r, patch }: { region: Region; patch: (data: Partial<
 const Instrument = ({ s }: { s: Session }) => {
   const t = s.track,
     r = s.region;
+  const bank = library.includes(t.instrument) && category(t.instrument) !== 'Classic';
+  const full = bank ? preset(t.instrument) : [];
+  const lite = bank ? preset(t.instrument, true) : [];
+  const matches = (regions: Region[]) => regions.length === t.regions.length && regions.every((z, i) => z.sample === t.regions[i].sample);
+  const reduced = matches(lite) ? 'Lite' : 'Custom';
+  const quality = matches(full) ? 'Full' : reduced;
   const patch = (data: Partial<Region>) => s.change(d => Object.assign(d.tracks[s.index].regions[s.ri], data));
   const update = (data: Partial<Track>) => s.change(d => Object.assign(d.tracks[s.index], data));
 
@@ -133,15 +139,61 @@ const Instrument = ({ s }: { s: Session }) => {
             <select
               aria-label="Preset"
               value={t.instrument}
-              onChange={e => s.run({ name: 'assign_instrument', track: s.index, instrument: e.target.value })}
+              onChange={e => {
+                s.options({ ri: 0 });
+                s.run({ name: 'assign_instrument', track: s.index, instrument: e.target.value });
+              }}
             >
-              {[...new Set([...library, t.instrument])].map(name => (
-                <option key={name}>{name}</option>
+              {!library.includes(t.instrument) && <option>{t.instrument}</option>}
+              {Array.from(new Set(library.map(category)), group => (
+                <optgroup key={group} label={group}>
+                  {library
+                    .filter(name => category(name) === group)
+                    .map(name => (
+                      <option key={name}>{name}</option>
+                    ))}
+                </optgroup>
               ))}
             </select>
           </div>
           <Action icon="open" label="Import sample or SFZ" onClick={() => pick('Sample / SFZ')} />
         </div>
+        {bank && (
+          <div className="row">
+            <small>
+              {category(t.instrument)} · {t.regions.length} samples
+            </small>
+            <select
+              aria-label="Sample quality"
+              value={quality}
+              onChange={e => {
+                if (!window.confirm('Replace current sample mappings with the selected preset quality?')) {
+                  return;
+                }
+
+                s.options({ ri: 0 });
+                update({ regions: preset(t.instrument, e.target.value === 'Lite') });
+              }}
+            >
+              {quality === 'Custom' && <option disabled>Custom</option>}
+              <option>Full</option>
+              {lite.length < full.length && <option>Lite</option>}
+            </select>
+          </div>
+        )}
+        {t.regions.some(z => z.sample.startsWith('grand-')) && (
+          <small>
+            Salamander Grand Piano v3 · Alexander Holm ·{' '}
+            <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+              CC BY 3.0
+            </a>{' '}
+            ·{' '}
+            <a href="https://sfzinstruments.github.io/pianos/salamander/" target="_blank" rel="noreferrer">
+              Source
+            </a>{' '}
+            · edited samples
+          </small>
+        )}
         <div className="sample">
           <Wave s={s} sample={r.sample} />
           <span>

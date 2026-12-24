@@ -5,7 +5,7 @@ import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, us
 
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup } from './controls';
 import { Inspector } from './Inspector';
-import { library, project } from './project';
+import { category, demos, library, preset, project } from './project';
 import { colors, Session } from './session';
 import { Arrangement, type Menu, Piano, type Show } from './Timeline';
 
@@ -86,6 +86,47 @@ const Title = ({ name, label, set }: { name: string; label: string; set: (v: str
   />
 );
 
+const Browser = ({ s, add }: { s: Session; add: (name: string) => void }) => {
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('All');
+  const results = library.filter(
+    n => (group === 'All' || group === category(n)) && `${n} ${category(n)}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  useEffect(() => () => s.engine.cancelPreview(), [s]);
+
+  return (
+    <>
+      <h3>New instrument track</h3>
+      <div className="row library-filter">
+        <input
+          type="search"
+          aria-label="Find instrument"
+          placeholder="Search sounds"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+        />
+        <select aria-label="Instrument family" value={group} onChange={e => setGroup(e.target.value)}>
+          {Array.from(new Set(['All', ...library.map(category)]), n => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+      </div>
+      {!results.length && <p>No matching instruments</p>}
+      {results.map(n => {
+        const regions = preset(n);
+        const r = regions.find(z => z.rootNote >= 60 && z.velocityRange[1] === 1) ?? regions.at(-1)!;
+
+        return (
+          <div key={n} className="row library-sound">
+            <Action icon="play" label={`Preview ${n}`} onClick={() => void s.engine.audition(s.read(), r).catch(s.report)} />
+            <Item icon="plus" label={n} shortcut={category(n) === 'Classic' ? 'Classic' : `${regions.length} samples`} run={() => add(n)} />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
 const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void }) => {
   const p = s.read(),
     t = s.track,
@@ -141,14 +182,8 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
           <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
           <hr />
           <h3>Demo projects</h3>
-          {['Glass canopy', 'Signal lights', 'Last crossing'].map((title, k) => (
-            <Item
-              key={title}
-              icon="note"
-              label={title}
-              shortcut={['Orchestra', 'Electronic', 'Game'][k]}
-              run={run(() => s.replace(project(k)))}
-            />
+          {demos.map(({ title, genre }, k) => (
+            <Item key={title} icon="note" label={title} shortcut={genre} run={run(() => s.replace(project(k)))} />
           ))}
         </>
       );
@@ -197,14 +232,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
         </>
       );
     case 'Add track':
-      return (
-        <>
-          <h3>New instrument track</h3>
-          {library.map(v => (
-            <Item icon="wave" label={v} key={v} run={run(() => add(v))} />
-          ))}
-        </>
-      );
+      return <Browser s={s} add={n => run(() => add(n))()} />;
     case 'Track':
       return (
         <>
@@ -452,7 +480,7 @@ export default function Studio() {
       const options: Partial<Pick<Session, 'fitZoom' | 'fitRoll'>> = {};
 
       if (a.clientWidth) {
-        options.fitZoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / 16), 20, 160);
+        options.fitZoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / Math.max(16, p.end)), 12, 160);
       }
 
       if (r.clientWidth) {
@@ -468,7 +496,7 @@ export default function Studio() {
       resize.disconnect();
       cancelAnimationFrame(pending);
     };
-  }, [s]);
+  }, [p.end, s]);
   useEffect(() => {
     const esc = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) {

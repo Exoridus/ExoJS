@@ -58,7 +58,18 @@ for (const type of [chromium, firefox]) {
     await menu('Project', 'New project');
     assert.equal(await page.locator('.head').count(), 1);
     await edit('Project name', 'Studio check');
-    await menu('Add track', 'Flute');
+    await button('Add track').click();
+    await input('Instrument family').selectOption('Winds');
+    await input('Find instrument').fill('flut');
+    await button('Preview Flute').click();
+    await page.waitForFunction(() => Number(document.querySelector('meter')?.value) > 0);
+    assert.equal(await page.locator('.head').count(), 1);
+    await button('Flute').click();
+    const fullCount = await input('Region').locator('option').count();
+    await input('Sample quality').selectOption('Lite');
+    assert.ok((await input('Region').locator('option').count()) < fullCount);
+    await input('Sample quality').selectOption('Full');
+    assert.equal(await input('Region').locator('option').count(), fullCount);
     await page.locator('.track-name').last().dblclick();
     await edit('Track name', 'Lead');
     await page.locator('.head').last().click({ button: 'right' });
@@ -70,12 +81,15 @@ for (const type of [chromium, firefox]) {
     assert.equal(await page.locator('.head').count(), 2);
     await page.keyboard.press('Control+Shift+z');
     assert.equal(await page.locator('.head').count(), 3);
-    await menu('Project', 'Glass canopy');
+    await menu('Project', 'Millstream');
     const clip = page.locator('.clip').first();
     const cents = input('Cents');
+    await page.locator('.clip').nth(2).click();
+    const secondTuning = await cents.inputValue();
+    await clip.click();
     await cents.fill('39');
     await page.locator('.clip').nth(2).click();
-    assert.equal(await cents.inputValue(), '0');
+    assert.equal(await cents.inputValue(), secondTuning);
     await clip.click();
     assert.equal(await cents.inputValue(), '39');
     await button('Undo').click();
@@ -99,7 +113,7 @@ for (const type of [chromium, firefox]) {
     await button('Duplicate clip').click();
     assert.equal(await page.locator('.clip').count(), 7);
     await button('Clip options').click();
-    assert.equal(await input('Start').inputValue(), '16');
+    assert.equal(await input('Start').inputValue(), '48');
     await page.keyboard.press('Escape');
     await button('Undo').click();
     await drag(clip, 40, 0);
@@ -107,9 +121,12 @@ for (const type of [chromium, firefox]) {
     assert.ok(Number(await input('Start').inputValue()) > 0);
     await page.keyboard.press('Escape');
     await button('Undo').click();
+    await button('Clip options').click();
+    const length = Number(await input('Length').inputValue());
+    await page.keyboard.press('Escape');
     await drag(clip, -40, 0, true);
     await button('Clip options').click();
-    assert.ok(Number(await input('Length').inputValue()) < 8);
+    assert.ok(Number(await input('Length').inputValue()) < length);
     await page.keyboard.press('Escape');
     await button('Undo').click();
     await drag(button('Seek'), 100, 0);
@@ -148,8 +165,9 @@ for (const type of [chromium, firefox]) {
     await input('Layer').setInputFiles('public/music/Upright1.wav');
     await input('Region').locator('option').filter({ hasText: 'user-0.wav' }).waitFor({ state: 'attached' });
     await button('Mixer').click();
+    const volume = Number(await input('Flute volume').inputValue());
     await input('Flute volume').press('ArrowDown');
-    await button('Mute Violin').first().click();
+    await button('Mute Nylon guitar').first().click();
     await button('Solo Flute').first().click();
     await input('Arrangement zoom').press('ArrowRight');
     await input('Piano zoom').press('ArrowRight');
@@ -176,7 +194,7 @@ for (const type of [chromium, firefox]) {
     assert.equal(project.meter[0].numerator, 3);
     assert.equal(project.tracks[0].regions[0].rootNote, 67);
     assert.equal(project.tracks[0].regions[0].envelope.attack, 0.045);
-    assert.ok(project.tracks[0].volume < 0.72);
+    assert.ok(project.tracks[0].volume < volume);
     assert.ok(project.tracks[0].solo && project.tracks[1].muted);
     assert.ok(project.markers.some((m: { name: string }) => m.name === 'Verse'));
     const events = project.tracks[0].clips[0].notes;
@@ -193,7 +211,7 @@ for (const type of [chromium, firefox]) {
     await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'check.mid');
     assert.deepEqual(await exportFile('Original MIDI'), midi);
     await input('Open').setInputFiles({ name: 'studio.json', mimeType: 'application/json', buffer: json });
-    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'Glass canopy');
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('[aria-label="Project name"]')?.value === 'Millstream');
 
     for (const [name, x, y] of [
       ['Resize arrangement', 0, 55],

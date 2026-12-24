@@ -1,0 +1,3103 @@
+{
+  "Grand": {
+    "group": "Keys",
+    "release": 0.65,
+    "zones": [
+      {
+        "sample": "grand-33-0.ogg",
+        "root": 33,
+        "cents": -1
+      },
+      {
+        "sample": "grand-33-1.ogg",
+        "root": 33,
+        "cents": -4
+      },
+      {
+        "sample": "grand-36-0.ogg",
+        "root": 36,
+        "cents": -2
+      },
+      {
+        "sample": "grand-36-1.ogg",
+        "root": 36,
+        "cents": -6
+      },
+      {
+        "sample": "grand-42-0.ogg",
+        "root": 42,
+        "cents": 1
+      },
+      {
+        "sample": "grand-42-1.ogg",
+        "root": 42,
+        "cents": -2
+      },
+      {
+        "sample": "grand-45-0.ogg",
+        "root": 45,
+        "cents": -1
+      },
+      {
+        "sample": "grand-45-1.ogg",
+        "root": 45,
+        "cents": -4
+      },
+      {
+        "sample": "grand-51-0.ogg",
+        "root": 51,
+        "cents": 0
+      },
+      {
+        "sample": "grand-51-1.ogg",
+        "root": 51,
+        "cents": -1
+      },
+      {
+        "sample": "grand-54-0.ogg",
+        "root": 54,
+        "cents": 1
+      },
+      {
+        "sample": "grand-54-1.ogg",
+        "root": 54,
+        "cents": -2
+      },
+      {
+        "sample": "grand-57-0.ogg",
+        "root": 57,
+        "cents": -3
+      },
+      {
+        "sample": "grand-57-1.ogg",
+        "root": 57,
+        "cents": -8
+      },
+      {
+        "sample": "grand-63-0.ogg",
+        "root": 63,
+        "cents": -5
+      },
+      {
+        "sample": "grand-63-1.ogg",
+        "root": 63,
+        "cents": -6
+      },
+      {
+        "sample": "grand-66-0.ogg",
+        "root": 66,
+        "cents": 0
+      },
+      {
+        "sample": "grand-66-1.ogg",
+        "root": 66,
+        "cents": 0
+      },
+      {
+        "sample": "grand-72-0.ogg",
+        "root": 72,
+        "cents": -6
+      },
+      {
+        "sample": "grand-72-1.ogg",
+        "root": 72,
+        "cents": -7
+      },
+      {
+        "sample": "grand-75-0.ogg",
+        "root": 75,
+        "cents": -4
+      },
+      {
+        "sample": "grand-75-1.ogg",
+        "root": 75,
+        "cents": -6
+      },
+      {
+        "sample": "grand-78-0.ogg",
+        "root": 78,
+        "cents": -5
+      },
+      {
+        "sample": "grand-78-1.ogg",
+        "root": 78,
+        "cents": -5
+      },
+      {
+        "sample": "grand-84-0.ogg",
+        "root": 84,
+        "cents": -11
+      },
+      {
+        "sample": "grand-84-1.ogg",
+        "root": 84,
+        "cents": -13
+      },
+      {
+        "sample": "grand-87-0.ogg",
+        "root": 87,
+        "cents": -10
+      },
+      {
+        "sample": "grand-87-1.ogg",
+        "root": 87,
+        "cents": -12
+      },
+      {
+        "sample": "grand-93-0.ogg",
+        "root": 93,
+        "cents": -13
+      },
+      {
+        "sample": "grand-93-1.ogg",
+        "root": 93,
+        "cents": -13
+      },
+      {
+        "sample": "grand-96-0.ogg",
+        "root": 96,
+        "cents": -23
+      },
+      {
+        "sample": "grand-96-1.ogg",
+        "root": 96,
+        "cents": -22
+      }
+    ]
+  },
+  "Upright": {
+    "group": "Keys",
+    "release": 0.49,
+    "zones": [
+      {
+        "sample": "upright-31-0.ogg",
+        "root": 31,
+        "cents": 9
+      },
+      {
+        "sample": "upright-31-1.ogg",
+        "root": 31,
+        "cents": 7
+      },
+      {
+        "sample": "upright-36-0.ogg",
+        "root": 36,
+        "cents": 4
+      },
+      {
+        "sample": "upright-36-1.ogg",
+        "root": 36,
+        "cents": 0
+      },
+      {
+        "sample": "upright-43-0.ogg",
+        "root": 43,
+        "cents": 0
+      },
+      {
+        "sample": "upright-43-1.ogg",
+        "root": 43,
+        "cents": -7
+      },
+      {
+        "sample": "upright-48-0.ogg",
+        "root": 48,
+        "cents": 1
+      },
+      {
+        "sample": "upright-48-1.ogg",
+        "root": 48,
+        "cents": -2
+      },
+      {
+        "sample": "upright-55-0.ogg",
+        "root": 55,
+        "cents": 0
+      },
+      {
+        "sample": "upright-55-1.ogg",
+        "root": 55,
+        "cents": -5
+      },
+      {
+        "sample": "upright-60-0.ogg",
+        "root": 60,
+        "cents": 0
+      },
+      {
+        "sample": "upright-60-1.ogg",
+        "root": 60,
+        "cents": -1
+      },
+      {
+        "sample": "upright-67-0.ogg",
+        "root": 67,
+        "cents": -6
+      },
+      {
+        "sample": "upright-67-1.ogg",
+        "root": 67,
+        "cents": -10
+      },
+      {
+        "sample": "upright-72-0.ogg",
+        "root": 72,
+        "cents": -2
+      },
+      {
+        "sample": "upright-72-1.ogg",
+        "root": 72,
+        "cents": -5
+      },
+      {
+        "sample": "upright-79-0.ogg",
+        "root": 79,
+        "cents": 3
+      },
+      {
+        "sample": "upright-79-1.ogg",
+        "root": 79,
+        "cents": -3
+      },
+      {
+        "sample": "upright-84-0.ogg",
+        "root": 84,
+        "cents": 0
+      },
+      {
+        "sample": "upright-84-1.ogg",
+        "root": 84,
+        "cents": 1
+      },
+      {
+        "sample": "upright-91-0.ogg",
+        "root": 91,
+        "cents": -3
+      },
+      {
+        "sample": "upright-96-0.ogg",
+        "root": 96,
+        "cents": 0
+      }
+    ]
+  },
+  "Electric piano": {
+    "group": "Keys",
+    "release": 0.44,
+    "zones": [
+      {
+        "sample": "electricpiano-28-0.ogg",
+        "root": 28,
+        "cents": -5
+      },
+      {
+        "sample": "electricpiano-28-1.ogg",
+        "root": 28,
+        "cents": -3
+      },
+      {
+        "sample": "electricpiano-32-0.ogg",
+        "root": 32,
+        "cents": -3
+      },
+      {
+        "sample": "electricpiano-32-1.ogg",
+        "root": 32,
+        "cents": -2
+      },
+      {
+        "sample": "electricpiano-40-0.ogg",
+        "root": 40,
+        "cents": -2
+      },
+      {
+        "sample": "electricpiano-40-1.ogg",
+        "root": 40,
+        "cents": -2
+      },
+      {
+        "sample": "electricpiano-48-0.ogg",
+        "root": 48,
+        "cents": -1
+      },
+      {
+        "sample": "electricpiano-48-1.ogg",
+        "root": 48,
+        "cents": -1
+      },
+      {
+        "sample": "electricpiano-52-0.ogg",
+        "root": 52,
+        "cents": -1
+      },
+      {
+        "sample": "electricpiano-52-1.ogg",
+        "root": 52,
+        "cents": -1
+      },
+      {
+        "sample": "electricpiano-60-0.ogg",
+        "root": 60,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-60-1.ogg",
+        "root": 60,
+        "cents": -1
+      },
+      {
+        "sample": "electricpiano-68-0.ogg",
+        "root": 68,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-68-1.ogg",
+        "root": 68,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-76-0.ogg",
+        "root": 76,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-76-1.ogg",
+        "root": 76,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-84-0.ogg",
+        "root": 84,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-84-1.ogg",
+        "root": 84,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-88-0.ogg",
+        "root": 88,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-88-1.ogg",
+        "root": 88,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-96-0.ogg",
+        "root": 96,
+        "cents": 0
+      },
+      {
+        "sample": "electricpiano-96-1.ogg",
+        "root": 96,
+        "cents": 0
+      }
+    ]
+  },
+  "Chroma": {
+    "group": "Electronic",
+    "release": 0.46,
+    "zones": [
+      {
+        "sample": "chroma-36-0.ogg",
+        "root": 36,
+        "cents": -6
+      },
+      {
+        "sample": "chroma-36-1.ogg",
+        "root": 36,
+        "cents": -47
+      },
+      {
+        "sample": "chroma-44-0.ogg",
+        "root": 44,
+        "cents": -5
+      },
+      {
+        "sample": "chroma-52-0.ogg",
+        "root": 52,
+        "cents": -5
+      },
+      {
+        "sample": "chroma-60-0.ogg",
+        "root": 60,
+        "cents": -3
+      },
+      {
+        "sample": "chroma-60-1.ogg",
+        "root": 60,
+        "cents": -22
+      },
+      {
+        "sample": "chroma-68-0.ogg",
+        "root": 68,
+        "cents": -2
+      },
+      {
+        "sample": "chroma-68-1.ogg",
+        "root": 68,
+        "cents": -6
+      },
+      {
+        "sample": "chroma-76-0.ogg",
+        "root": 76,
+        "cents": -2
+      },
+      {
+        "sample": "chroma-76-1.ogg",
+        "root": 76,
+        "cents": -3
+      },
+      {
+        "sample": "chroma-84-0.ogg",
+        "root": 84,
+        "cents": -1
+      },
+      {
+        "sample": "chroma-84-1.ogg",
+        "root": 84,
+        "cents": -1
+      },
+      {
+        "sample": "chroma-92-0.ogg",
+        "root": 92,
+        "cents": -1
+      },
+      {
+        "sample": "chroma-92-1.ogg",
+        "root": 92,
+        "cents": -1
+      },
+      {
+        "sample": "chroma-100-0.ogg",
+        "root": 100,
+        "cents": 1
+      },
+      {
+        "sample": "chroma-100-1.ogg",
+        "root": 100,
+        "cents": 1
+      }
+    ]
+  },
+  "Pipe organ": {
+    "group": "Keys",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "pipeorgan-36-0.ogg",
+        "root": 36,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-42-0.ogg",
+        "root": 42,
+        "cents": -14,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-48-0.ogg",
+        "root": 48,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-57-0.ogg",
+        "root": 57,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-63-0.ogg",
+        "root": 63,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-69-0.ogg",
+        "root": 69,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-75-0.ogg",
+        "root": 75,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-84-0.ogg",
+        "root": 84,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-90-0.ogg",
+        "root": 90,
+        "cents": 4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "pipeorgan-96-0.ogg",
+        "root": 96,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Harp": {
+    "group": "Plucked",
+    "release": 1.2,
+    "zones": [
+      {
+        "sample": "harp-28-0.ogg",
+        "root": 28,
+        "cents": 18
+      },
+      {
+        "sample": "harp-35-0.ogg",
+        "root": 35,
+        "cents": 14
+      },
+      {
+        "sample": "harp-35-1.ogg",
+        "root": 35,
+        "cents": 9
+      },
+      {
+        "sample": "harp-41-0.ogg",
+        "root": 41,
+        "cents": 7
+      },
+      {
+        "sample": "harp-41-1.ogg",
+        "root": 41,
+        "cents": 3
+      },
+      {
+        "sample": "harp-45-0.ogg",
+        "root": 45,
+        "cents": 4
+      },
+      {
+        "sample": "harp-45-1.ogg",
+        "root": 45,
+        "cents": -2
+      },
+      {
+        "sample": "harp-55-0.ogg",
+        "root": 55,
+        "cents": 8
+      },
+      {
+        "sample": "harp-55-1.ogg",
+        "root": 55,
+        "cents": 5
+      },
+      {
+        "sample": "harp-62-0.ogg",
+        "root": 62,
+        "cents": 12
+      },
+      {
+        "sample": "harp-62-1.ogg",
+        "root": 62,
+        "cents": 13
+      },
+      {
+        "sample": "harp-65-0.ogg",
+        "root": 65,
+        "cents": 0
+      },
+      {
+        "sample": "harp-65-1.ogg",
+        "root": 65,
+        "cents": 0
+      },
+      {
+        "sample": "harp-72-0.ogg",
+        "root": 72,
+        "cents": 12
+      },
+      {
+        "sample": "harp-72-1.ogg",
+        "root": 72,
+        "cents": 9
+      },
+      {
+        "sample": "harp-79-0.ogg",
+        "root": 79,
+        "cents": 7
+      },
+      {
+        "sample": "harp-79-1.ogg",
+        "root": 79,
+        "cents": 8
+      },
+      {
+        "sample": "harp-86-0.ogg",
+        "root": 86,
+        "cents": 8
+      },
+      {
+        "sample": "harp-86-1.ogg",
+        "root": 86,
+        "cents": 13
+      },
+      {
+        "sample": "harp-93-0.ogg",
+        "root": 93,
+        "cents": 19
+      },
+      {
+        "sample": "harp-93-1.ogg",
+        "root": 93,
+        "cents": 19
+      },
+      {
+        "sample": "harp-95-0.ogg",
+        "root": 95,
+        "cents": 10
+      },
+      {
+        "sample": "harp-95-1.ogg",
+        "root": 95,
+        "cents": 15
+      },
+      {
+        "sample": "harp-101-0.ogg",
+        "root": 101,
+        "cents": 30
+      }
+    ]
+  },
+  "Marimba": {
+    "group": "Mallets",
+    "release": 0.46,
+    "zones": [
+      {
+        "sample": "marimba-41-0.ogg",
+        "root": 41,
+        "cents": -2
+      },
+      {
+        "sample": "marimba-41-1.ogg",
+        "root": 41,
+        "cents": -2
+      },
+      {
+        "sample": "marimba-48-0.ogg",
+        "root": 48,
+        "cents": -3
+      },
+      {
+        "sample": "marimba-48-1.ogg",
+        "root": 48,
+        "cents": -5
+      },
+      {
+        "sample": "marimba-55-0.ogg",
+        "root": 55,
+        "cents": 0
+      },
+      {
+        "sample": "marimba-55-1.ogg",
+        "root": 55,
+        "cents": -1
+      },
+      {
+        "sample": "marimba-59-0.ogg",
+        "root": 59,
+        "cents": -3
+      },
+      {
+        "sample": "marimba-59-1.ogg",
+        "root": 59,
+        "cents": -3
+      },
+      {
+        "sample": "marimba-65-0.ogg",
+        "root": 65,
+        "cents": 0
+      },
+      {
+        "sample": "marimba-65-1.ogg",
+        "root": 65,
+        "cents": 0
+      },
+      {
+        "sample": "marimba-72-0.ogg",
+        "root": 72,
+        "cents": -5
+      },
+      {
+        "sample": "marimba-72-1.ogg",
+        "root": 72,
+        "cents": -5
+      },
+      {
+        "sample": "marimba-79-0.ogg",
+        "root": 79,
+        "cents": 2
+      },
+      {
+        "sample": "marimba-79-1.ogg",
+        "root": 79,
+        "cents": 2
+      },
+      {
+        "sample": "marimba-83-0.ogg",
+        "root": 83,
+        "cents": -3
+      },
+      {
+        "sample": "marimba-83-1.ogg",
+        "root": 83,
+        "cents": 0
+      },
+      {
+        "sample": "marimba-89-0.ogg",
+        "root": 89,
+        "cents": 2
+      },
+      {
+        "sample": "marimba-89-1.ogg",
+        "root": 89,
+        "cents": 2
+      },
+      {
+        "sample": "marimba-96-0.ogg",
+        "root": 96,
+        "cents": -16
+      },
+      {
+        "sample": "marimba-96-1.ogg",
+        "root": 96,
+        "cents": -5
+      }
+    ]
+  },
+  "Vibraphone": {
+    "group": "Mallets",
+    "release": 0.96,
+    "zones": [
+      {
+        "sample": "vibraphone-57-0.ogg",
+        "root": 57,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-57-1.ogg",
+        "root": 57,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-60-0.ogg",
+        "root": 60,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-60-1.ogg",
+        "root": 60,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-64-0.ogg",
+        "root": 64,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-64-1.ogg",
+        "root": 64,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-67-0.ogg",
+        "root": 67,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-67-1.ogg",
+        "root": 67,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-74-0.ogg",
+        "root": 74,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-74-1.ogg",
+        "root": 74,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-77-0.ogg",
+        "root": 77,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-77-1.ogg",
+        "root": 77,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-81-0.ogg",
+        "root": 81,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-81-1.ogg",
+        "root": 81,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-84-0.ogg",
+        "root": 84,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-84-1.ogg",
+        "root": 84,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-88-0.ogg",
+        "root": 88,
+        "cents": 0
+      },
+      {
+        "sample": "vibraphone-88-1.ogg",
+        "root": 88,
+        "cents": 0
+      }
+    ]
+  },
+  "Glockenspiel": {
+    "group": "Mallets",
+    "release": 0.46,
+    "zones": [
+      {
+        "sample": "glockenspiel-79-0.ogg",
+        "root": 79,
+        "cents": 39
+      },
+      {
+        "sample": "glockenspiel-79-1.ogg",
+        "root": 79,
+        "cents": 12
+      },
+      {
+        "sample": "glockenspiel-84-0.ogg",
+        "root": 84,
+        "cents": -12
+      },
+      {
+        "sample": "glockenspiel-84-1.ogg",
+        "root": 84,
+        "cents": -2
+      },
+      {
+        "sample": "glockenspiel-91-0.ogg",
+        "root": 91,
+        "cents": -8
+      },
+      {
+        "sample": "glockenspiel-91-1.ogg",
+        "root": 91,
+        "cents": -12
+      },
+      {
+        "sample": "glockenspiel-96-0.ogg",
+        "root": 96,
+        "cents": -15
+      },
+      {
+        "sample": "glockenspiel-96-1.ogg",
+        "root": 96,
+        "cents": -4
+      },
+      {
+        "sample": "glockenspiel-103-0.ogg",
+        "root": 103,
+        "cents": -16
+      },
+      {
+        "sample": "glockenspiel-103-1.ogg",
+        "root": 103,
+        "cents": -16
+      },
+      {
+        "sample": "glockenspiel-104-0.ogg",
+        "root": 104,
+        "cents": -16
+      },
+      {
+        "sample": "glockenspiel-108-0.ogg",
+        "root": 108,
+        "cents": 46
+      }
+    ]
+  },
+  "Recorder": {
+    "group": "Winds",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "recorder-65-0.ogg",
+        "root": 65,
+        "cents": -5,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-68-0.ogg",
+        "root": 68,
+        "cents": -2,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-70-0.ogg",
+        "root": 70,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-72-0.ogg",
+        "root": 72,
+        "cents": -5,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-74-0.ogg",
+        "root": 74,
+        "cents": 3,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-78-0.ogg",
+        "root": 78,
+        "cents": -8,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-80-0.ogg",
+        "root": 80,
+        "cents": -3,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-82-0.ogg",
+        "root": 82,
+        "cents": 3,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-84-0.ogg",
+        "root": 84,
+        "cents": -3,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-86-0.ogg",
+        "root": 86,
+        "cents": -3,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "recorder-88-0.ogg",
+        "root": 88,
+        "cents": -3,
+        "loop": [1.974, 4.7]
+      }
+    ]
+  },
+  "Tenor sax": {
+    "group": "Winds",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "tenorsax-44-0.ogg",
+        "root": 44,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-48-0.ogg",
+        "root": 48,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-52-0.ogg",
+        "root": 52,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-58-0.ogg",
+        "root": 58,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-62-0.ogg",
+        "root": 62,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-66-0.ogg",
+        "root": 66,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-70-0.ogg",
+        "root": 70,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-74-0.ogg",
+        "root": 74,
+        "cents": 0,
+        "loop": [1.974, 4.7]
+      },
+      {
+        "sample": "tenorsax-80-0.ogg",
+        "root": 80,
+        "cents": -1,
+        "loop": [1.61025, 3.8339167]
+      },
+      {
+        "sample": "tenorsax-84-0.ogg",
+        "root": 84,
+        "cents": 0,
+        "loop": [1.9514792, 4.646375]
+      },
+      {
+        "sample": "tenorsax-88-0.ogg",
+        "root": 88,
+        "cents": -1,
+        "loop": [1.6349792, 3.8927917]
+      }
+    ]
+  },
+  "Glass pad": {
+    "group": "Electronic",
+    "release": 1.8,
+    "zones": [
+      {
+        "sample": "glasspad-75-0.ogg",
+        "root": 75,
+        "cents": -28,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "glasspad-78-0.ogg",
+        "root": 78,
+        "cents": 12,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "glasspad-83-0.ogg",
+        "root": 83,
+        "cents": 44,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "glasspad-86-0.ogg",
+        "root": 86,
+        "cents": -6,
+        "loop": [2.5619955, 6.1]
+      }
+    ]
+  },
+  "Violin": {
+    "group": "Strings",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "violin-55-0.ogg",
+        "root": 55,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-55-1.ogg",
+        "root": 55,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-57-0.ogg",
+        "root": 57,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-57-1.ogg",
+        "root": 57,
+        "cents": -1,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-59-0.ogg",
+        "root": 59,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-59-1.ogg",
+        "root": 59,
+        "cents": -2,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-62-0.ogg",
+        "root": 62,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-62-1.ogg",
+        "root": 62,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-66-0.ogg",
+        "root": 66,
+        "cents": -2,
+        "loop": [2.530068, 6.0239909]
+      },
+      {
+        "sample": "violin-66-1.ogg",
+        "root": 66,
+        "cents": 2,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-72-0.ogg",
+        "root": 72,
+        "cents": -2,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-72-1.ogg",
+        "root": 72,
+        "cents": -3,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-76-0.ogg",
+        "root": 76,
+        "cents": 2,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-76-1.ogg",
+        "root": 76,
+        "cents": 1,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-79-0.ogg",
+        "root": 79,
+        "cents": -4,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-79-1.ogg",
+        "root": 79,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-83-0.ogg",
+        "root": 83,
+        "cents": 1,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-83-1.ogg",
+        "root": 83,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-86-0.ogg",
+        "root": 86,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "violin-86-1.ogg",
+        "root": 86,
+        "cents": 3,
+        "loop": [2.5619955, 6.1]
+      }
+    ]
+  },
+  "Solo violin": {
+    "group": "Strings",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "soloviolin-55-0.ogg",
+        "root": 55,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-55-1.ogg",
+        "root": 55,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-60-0.ogg",
+        "root": 60,
+        "cents": -26,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-60-1.ogg",
+        "root": 60,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-64-0.ogg",
+        "root": 64,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-64-1.ogg",
+        "root": 64,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-69-0.ogg",
+        "root": 69,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-69-1.ogg",
+        "root": 69,
+        "cents": -12,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-72-0.ogg",
+        "root": 72,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-72-1.ogg",
+        "root": 72,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-79-0.ogg",
+        "root": 79,
+        "cents": -4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-79-1.ogg",
+        "root": 79,
+        "cents": -6,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-81-0.ogg",
+        "root": 81,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-81-1.ogg",
+        "root": 81,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-88-0.ogg",
+        "root": 88,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-88-1.ogg",
+        "root": 88,
+        "cents": -10,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-91-0.ogg",
+        "root": 91,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-91-1.ogg",
+        "root": 91,
+        "cents": 4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-96-0.ogg",
+        "root": 96,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "soloviolin-96-1.ogg",
+        "root": 96,
+        "cents": 23,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Pizzicato": {
+    "group": "Strings",
+    "release": 0.46,
+    "zones": [
+      {
+        "sample": "pizzicato-55-0.ogg",
+        "root": 55,
+        "cents": 13
+      },
+      {
+        "sample": "pizzicato-55-1.ogg",
+        "root": 55,
+        "cents": 13
+      },
+      {
+        "sample": "pizzicato-57-0.ogg",
+        "root": 57,
+        "cents": 8
+      },
+      {
+        "sample": "pizzicato-57-1.ogg",
+        "root": 57,
+        "cents": 4
+      },
+      {
+        "sample": "pizzicato-60-0.ogg",
+        "root": 60,
+        "cents": 14
+      },
+      {
+        "sample": "pizzicato-60-1.ogg",
+        "root": 60,
+        "cents": 22
+      },
+      {
+        "sample": "pizzicato-67-0.ogg",
+        "root": 67,
+        "cents": 13
+      },
+      {
+        "sample": "pizzicato-67-1.ogg",
+        "root": 67,
+        "cents": 12
+      },
+      {
+        "sample": "pizzicato-69-0.ogg",
+        "root": 69,
+        "cents": 3
+      },
+      {
+        "sample": "pizzicato-69-1.ogg",
+        "root": 69,
+        "cents": 3
+      },
+      {
+        "sample": "pizzicato-76-0.ogg",
+        "root": 76,
+        "cents": -3
+      },
+      {
+        "sample": "pizzicato-76-1.ogg",
+        "root": 76,
+        "cents": -6
+      },
+      {
+        "sample": "pizzicato-81-0.ogg",
+        "root": 81,
+        "cents": 22
+      },
+      {
+        "sample": "pizzicato-81-1.ogg",
+        "root": 81,
+        "cents": 16
+      },
+      {
+        "sample": "pizzicato-88-0.ogg",
+        "root": 88,
+        "cents": 12
+      }
+    ]
+  },
+  "Cello": {
+    "group": "Strings",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "cello-36-0.ogg",
+        "root": 36,
+        "cents": 0,
+        "loop": [2.5051247, 5.9645805]
+      },
+      {
+        "sample": "cello-36-1.ogg",
+        "root": 36,
+        "cents": 2,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-40-0.ogg",
+        "root": 40,
+        "cents": 2,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-40-1.ogg",
+        "root": 40,
+        "cents": 3,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-47-0.ogg",
+        "root": 47,
+        "cents": -3,
+        "loop": [2.5151474, 5.988458]
+      },
+      {
+        "sample": "cello-47-1.ogg",
+        "root": 47,
+        "cents": 1,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-50-0.ogg",
+        "root": 50,
+        "cents": -5,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-50-1.ogg",
+        "root": 50,
+        "cents": 1,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-53-0.ogg",
+        "root": 53,
+        "cents": -3,
+        "loop": [2.3266893, 5.5397279]
+      },
+      {
+        "sample": "cello-53-1.ogg",
+        "root": 53,
+        "cents": -1,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-60-0.ogg",
+        "root": 60,
+        "cents": -2,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-60-1.ogg",
+        "root": 60,
+        "cents": 1,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-64-0.ogg",
+        "root": 64,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-64-1.ogg",
+        "root": 64,
+        "cents": 4,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-67-0.ogg",
+        "root": 67,
+        "cents": -6,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-67-1.ogg",
+        "root": 67,
+        "cents": 4,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-74-0.ogg",
+        "root": 74,
+        "cents": 0,
+        "loop": [2.2813379, 5.4317234]
+      },
+      {
+        "sample": "cello-74-1.ogg",
+        "root": 74,
+        "cents": -3,
+        "loop": [2.5619955, 6.1]
+      },
+      {
+        "sample": "cello-77-0.ogg",
+        "root": 77,
+        "cents": 0,
+        "loop": [2.0612698, 4.9077778]
+      },
+      {
+        "sample": "cello-77-1.ogg",
+        "root": 77,
+        "cents": 0,
+        "loop": [2.5619955, 6.1]
+      }
+    ]
+  },
+  "Spiccato": {
+    "group": "Strings",
+    "release": 0.46,
+    "zones": [
+      {
+        "sample": "spiccato-36-0.ogg",
+        "root": 36,
+        "cents": -6
+      },
+      {
+        "sample": "spiccato-36-1.ogg",
+        "root": 36,
+        "cents": -8
+      },
+      {
+        "sample": "spiccato-40-0.ogg",
+        "root": 40,
+        "cents": -7
+      },
+      {
+        "sample": "spiccato-40-1.ogg",
+        "root": 40,
+        "cents": 1
+      },
+      {
+        "sample": "spiccato-47-0.ogg",
+        "root": 47,
+        "cents": -2
+      },
+      {
+        "sample": "spiccato-47-1.ogg",
+        "root": 47,
+        "cents": -6
+      },
+      {
+        "sample": "spiccato-50-0.ogg",
+        "root": 50,
+        "cents": -1
+      },
+      {
+        "sample": "spiccato-50-1.ogg",
+        "root": 50,
+        "cents": 1
+      },
+      {
+        "sample": "spiccato-53-0.ogg",
+        "root": 53,
+        "cents": -10
+      },
+      {
+        "sample": "spiccato-53-1.ogg",
+        "root": 53,
+        "cents": -2
+      },
+      {
+        "sample": "spiccato-60-0.ogg",
+        "root": 60,
+        "cents": -2
+      },
+      {
+        "sample": "spiccato-60-1.ogg",
+        "root": 60,
+        "cents": -13
+      },
+      {
+        "sample": "spiccato-64-0.ogg",
+        "root": 64,
+        "cents": -1
+      },
+      {
+        "sample": "spiccato-64-1.ogg",
+        "root": 64,
+        "cents": 0
+      },
+      {
+        "sample": "spiccato-67-0.ogg",
+        "root": 67,
+        "cents": 4
+      },
+      {
+        "sample": "spiccato-67-1.ogg",
+        "root": 67,
+        "cents": 11
+      },
+      {
+        "sample": "spiccato-74-0.ogg",
+        "root": 74,
+        "cents": -6
+      },
+      {
+        "sample": "spiccato-74-1.ogg",
+        "root": 74,
+        "cents": -6
+      },
+      {
+        "sample": "spiccato-77-0.ogg",
+        "root": 77,
+        "cents": -9
+      },
+      {
+        "sample": "spiccato-77-1.ogg",
+        "root": 77,
+        "cents": -5
+      }
+    ]
+  },
+  "Viola": {
+    "group": "Strings",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "viola-48-0.ogg",
+        "root": 48,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-50-0.ogg",
+        "root": 50,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-55-0.ogg",
+        "root": 55,
+        "cents": 4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-59-0.ogg",
+        "root": 59,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-62-0.ogg",
+        "root": 62,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-69-0.ogg",
+        "root": 69,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-72-0.ogg",
+        "root": 72,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-76-0.ogg",
+        "root": 76,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-83-0.ogg",
+        "root": 83,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "viola-86-0.ogg",
+        "root": 86,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Bass": {
+    "group": "Strings",
+    "release": 0.25,
+    "zones": [
+      {
+        "sample": "bass-28-0.ogg",
+        "root": 28,
+        "cents": 2
+      },
+      {
+        "sample": "bass-30-0.ogg",
+        "root": 30,
+        "cents": 12
+      },
+      {
+        "sample": "bass-30-1.ogg",
+        "root": 30,
+        "cents": 1
+      },
+      {
+        "sample": "bass-34-0.ogg",
+        "root": 34,
+        "cents": -5
+      },
+      {
+        "sample": "bass-34-1.ogg",
+        "root": 34,
+        "cents": -2
+      },
+      {
+        "sample": "bass-36-0.ogg",
+        "root": 36,
+        "cents": -7
+      },
+      {
+        "sample": "bass-36-1.ogg",
+        "root": 36,
+        "cents": 2
+      },
+      {
+        "sample": "bass-40-0.ogg",
+        "root": 40,
+        "cents": 1
+      },
+      {
+        "sample": "bass-42-0.ogg",
+        "root": 42,
+        "cents": -16
+      },
+      {
+        "sample": "bass-45-0.ogg",
+        "root": 45,
+        "cents": -15
+      },
+      {
+        "sample": "bass-56-0.ogg",
+        "root": 56,
+        "cents": 22
+      },
+      {
+        "sample": "bass-59-0.ogg",
+        "root": 59,
+        "cents": 23
+      }
+    ]
+  },
+  "Tremolo": {
+    "group": "Strings",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "tremolo-55-0.ogg",
+        "root": 55,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-57-0.ogg",
+        "root": 57,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-59-0.ogg",
+        "root": 59,
+        "cents": 4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-62-0.ogg",
+        "root": 62,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-69-0.ogg",
+        "root": 69,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-72-0.ogg",
+        "root": 72,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-76-0.ogg",
+        "root": 76,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-79-0.ogg",
+        "root": 79,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-83-0.ogg",
+        "root": 83,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tremolo-86-0.ogg",
+        "root": 86,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Flute": {
+    "group": "Winds",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "flute-60-0.ogg",
+        "root": 60,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-60-1.ogg",
+        "root": 60,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-64-0.ogg",
+        "root": 64,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-64-1.ogg",
+        "root": 64,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-69-0.ogg",
+        "root": 69,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-69-1.ogg",
+        "root": 69,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-72-0.ogg",
+        "root": 72,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-72-1.ogg",
+        "root": 72,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-76-0.ogg",
+        "root": 76,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-76-1.ogg",
+        "root": 76,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-81-0.ogg",
+        "root": 81,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-81-1.ogg",
+        "root": 81,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-84-0.ogg",
+        "root": 84,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-88-0.ogg",
+        "root": 88,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-93-0.ogg",
+        "root": 93,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-93-1.ogg",
+        "root": 93,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "flute-96-0.ogg",
+        "root": 96,
+        "cents": 0,
+        "loop": [1.7401814, 4.1432653]
+      }
+    ]
+  },
+  "Oboe": {
+    "group": "Winds",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "oboe-58-0.ogg",
+        "root": 58,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-58-1.ogg",
+        "root": 58,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-62-0.ogg",
+        "root": 62,
+        "cents": -1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-62-1.ogg",
+        "root": 62,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-65-0.ogg",
+        "root": 65,
+        "cents": 5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-65-1.ogg",
+        "root": 65,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-70-0.ogg",
+        "root": 70,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-70-1.ogg",
+        "root": 70,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-74-0.ogg",
+        "root": 74,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-74-1.ogg",
+        "root": 74,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-77-0.ogg",
+        "root": 77,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-82-0.ogg",
+        "root": 82,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-82-1.ogg",
+        "root": 82,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-86-0.ogg",
+        "root": 86,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-86-1.ogg",
+        "root": 86,
+        "cents": -1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-89-0.ogg",
+        "root": 89,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "oboe-89-1.ogg",
+        "root": 89,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Bassoon": {
+    "group": "Winds",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "bassoon-34-0.ogg",
+        "root": 34,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "bassoon-37-0.ogg",
+        "root": 37,
+        "cents": 0,
+        "loop": [1.7646032, 4.2014512]
+      },
+      {
+        "sample": "bassoon-41-0.ogg",
+        "root": 41,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "bassoon-46-0.ogg",
+        "root": 46,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "bassoon-48-0.ogg",
+        "root": 48,
+        "cents": 0,
+        "loop": [1.8155329, 4.3226984]
+      },
+      {
+        "sample": "bassoon-55-0.ogg",
+        "root": 55,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "bassoon-60-0.ogg",
+        "root": 60,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "bassoon-68-0.ogg",
+        "root": 68,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "bassoon-69-0.ogg",
+        "root": 69,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "bassoon-72-0.ogg",
+        "root": 72,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Clarinet": {
+    "group": "Winds",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "clarinet-50-0.ogg",
+        "root": 50,
+        "cents": -1,
+        "loop": [1.3030385, 3.102449]
+      },
+      {
+        "sample": "clarinet-50-1.ogg",
+        "root": 50,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-53-0.ogg",
+        "root": 53,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-53-1.ogg",
+        "root": 53,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-58-0.ogg",
+        "root": 58,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-58-1.ogg",
+        "root": 58,
+        "cents": -1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-62-0.ogg",
+        "root": 62,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-62-1.ogg",
+        "root": 62,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-65-0.ogg",
+        "root": 65,
+        "cents": -1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-65-1.ogg",
+        "root": 65,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-74-0.ogg",
+        "root": 74,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-74-1.ogg",
+        "root": 74,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-77-0.ogg",
+        "root": 77,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-77-1.ogg",
+        "root": 77,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-82-0.ogg",
+        "root": 82,
+        "cents": -4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-82-1.ogg",
+        "root": 82,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-86-0.ogg",
+        "root": 86,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "clarinet-86-1.ogg",
+        "root": 86,
+        "cents": -1,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Horn": {
+    "group": "Brass",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "horn-33-0.ogg",
+        "root": 33,
+        "cents": 14,
+        "loop": [1.5334694, 3.6511338]
+      },
+      {
+        "sample": "horn-36-0.ogg",
+        "root": 36,
+        "cents": 8,
+        "loop": [1.7709297, 4.2164853]
+      },
+      {
+        "sample": "horn-36-1.ogg",
+        "root": 36,
+        "cents": 2,
+        "loop": [1.1400907, 2.7144898]
+      },
+      {
+        "sample": "horn-39-0.ogg",
+        "root": 39,
+        "cents": 6,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-39-1.ogg",
+        "root": 39,
+        "cents": 0,
+        "loop": [1.5012472, 3.5744218]
+      },
+      {
+        "sample": "horn-43-0.ogg",
+        "root": 43,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-43-1.ogg",
+        "root": 43,
+        "cents": 36,
+        "loop": [1.5245125, 3.6297732]
+      },
+      {
+        "sample": "horn-46-0.ogg",
+        "root": 46,
+        "cents": -4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-46-1.ogg",
+        "root": 46,
+        "cents": -2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-53-0.ogg",
+        "root": 53,
+        "cents": 5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-53-1.ogg",
+        "root": 53,
+        "cents": 4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-57-0.ogg",
+        "root": 57,
+        "cents": 6,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-57-1.ogg",
+        "root": 57,
+        "cents": 4,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-60-0.ogg",
+        "root": 60,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-60-1.ogg",
+        "root": 60,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-74-0.ogg",
+        "root": 74,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "horn-77-0.ogg",
+        "root": 77,
+        "cents": -1,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Trumpet": {
+    "group": "Brass",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "trumpet-53-0.ogg",
+        "root": 53,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-53-1.ogg",
+        "root": 53,
+        "cents": 6,
+        "loop": [1.5879819, 3.7809297]
+      },
+      {
+        "sample": "trumpet-57-0.ogg",
+        "root": 57,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-57-1.ogg",
+        "root": 57,
+        "cents": 4,
+        "loop": [1.6857823, 4.0137642]
+      },
+      {
+        "sample": "trumpet-60-0.ogg",
+        "root": 60,
+        "cents": 12,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-60-1.ogg",
+        "root": 60,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-63-0.ogg",
+        "root": 63,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-63-1.ogg",
+        "root": 63,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-67-0.ogg",
+        "root": 67,
+        "cents": -6,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-67-1.ogg",
+        "root": 67,
+        "cents": -7,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-70-0.ogg",
+        "root": 70,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-70-1.ogg",
+        "root": 70,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-74-0.ogg",
+        "root": 74,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-74-1.ogg",
+        "root": 74,
+        "cents": -5,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-77-0.ogg",
+        "root": 77,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-77-1.ogg",
+        "root": 77,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-81-0.ogg",
+        "root": 81,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-81-1.ogg",
+        "root": 81,
+        "cents": -6,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-84-0.ogg",
+        "root": 84,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trumpet-84-1.ogg",
+        "root": 84,
+        "cents": 1,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Trombone": {
+    "group": "Brass",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "trombone-34-0.ogg",
+        "root": 34,
+        "cents": -1,
+        "loop": [1.3719728, 3.266576]
+      },
+      {
+        "sample": "trombone-37-0.ogg",
+        "root": 37,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-39-0.ogg",
+        "root": 39,
+        "cents": -3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-39-1.ogg",
+        "root": 39,
+        "cents": 0,
+        "loop": [1.4277098, 3.3993197]
+      },
+      {
+        "sample": "trombone-41-0.ogg",
+        "root": 41,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-41-1.ogg",
+        "root": 41,
+        "cents": 0,
+        "loop": [1.9394558, 4.6177551]
+      },
+      {
+        "sample": "trombone-46-0.ogg",
+        "root": 46,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-46-1.ogg",
+        "root": 46,
+        "cents": 0,
+        "loop": [1.5070522, 3.5882313]
+      },
+      {
+        "sample": "trombone-53-0.ogg",
+        "root": 53,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-53-1.ogg",
+        "root": 53,
+        "cents": 0,
+        "loop": [1.793288, 4.2697279]
+      },
+      {
+        "sample": "trombone-60-0.ogg",
+        "root": 60,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-60-1.ogg",
+        "root": 60,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-61-0.ogg",
+        "root": 61,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-61-1.ogg",
+        "root": 61,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-63-0.ogg",
+        "root": 63,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-63-1.ogg",
+        "root": 63,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-65-0.ogg",
+        "root": 65,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "trombone-65-1.ogg",
+        "root": 65,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Tuba": {
+    "group": "Brass",
+    "release": 0.26,
+    "zones": [
+      {
+        "sample": "tuba-29-0.ogg",
+        "root": 29,
+        "cents": 26,
+        "loop": [1.1334014, 2.6985941]
+      },
+      {
+        "sample": "tuba-34-0.ogg",
+        "root": 34,
+        "cents": 7,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tuba-34-1.ogg",
+        "root": 34,
+        "cents": -1,
+        "loop": [1.1519048, 2.7426531]
+      },
+      {
+        "sample": "tuba-39-0.ogg",
+        "root": 39,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tuba-39-1.ogg",
+        "root": 39,
+        "cents": 0,
+        "loop": [0.9851701, 2.3456689]
+      },
+      {
+        "sample": "tuba-41-0.ogg",
+        "root": 41,
+        "cents": 8,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tuba-41-1.ogg",
+        "root": 41,
+        "cents": -3,
+        "loop": [0.9185488, 2.1870295]
+      },
+      {
+        "sample": "tuba-46-0.ogg",
+        "root": 46,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tuba-46-1.ogg",
+        "root": 46,
+        "cents": 3,
+        "loop": [1.2336961, 2.9373469]
+      },
+      {
+        "sample": "tuba-50-0.ogg",
+        "root": 50,
+        "cents": -1,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tuba-50-1.ogg",
+        "root": 50,
+        "cents": 5,
+        "loop": [1.2999093, 3.095034]
+      },
+      {
+        "sample": "tuba-53-0.ogg",
+        "root": 53,
+        "cents": 0,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tuba-53-1.ogg",
+        "root": 53,
+        "cents": 3,
+        "loop": [1.0339683, 2.4618141]
+      },
+      {
+        "sample": "tuba-58-0.ogg",
+        "root": 58,
+        "cents": 3,
+        "loop": [1.9739909, 4.7]
+      },
+      {
+        "sample": "tuba-58-1.ogg",
+        "root": 58,
+        "cents": -2,
+        "loop": [1.5701814, 3.7385261]
+      },
+      {
+        "sample": "tuba-62-0.ogg",
+        "root": 62,
+        "cents": 2,
+        "loop": [1.9739909, 4.7]
+      }
+    ]
+  },
+  "Electric bass": {
+    "group": "Plucked",
+    "release": 0.18,
+    "zones": [
+      {
+        "sample": "electricbass-24-0.ogg",
+        "root": 24,
+        "cents": -24
+      },
+      {
+        "sample": "electricbass-24-1.ogg",
+        "root": 24,
+        "cents": -27
+      },
+      {
+        "sample": "electricbass-29-0.ogg",
+        "root": 29,
+        "cents": -21
+      },
+      {
+        "sample": "electricbass-29-1.ogg",
+        "root": 29,
+        "cents": -29
+      },
+      {
+        "sample": "electricbass-33-0.ogg",
+        "root": 33,
+        "cents": -30
+      },
+      {
+        "sample": "electricbass-33-1.ogg",
+        "root": 33,
+        "cents": -29
+      },
+      {
+        "sample": "electricbass-36-0.ogg",
+        "root": 36,
+        "cents": -7
+      },
+      {
+        "sample": "electricbass-36-1.ogg",
+        "root": 36,
+        "cents": -5
+      },
+      {
+        "sample": "electricbass-41-0.ogg",
+        "root": 41,
+        "cents": -5
+      },
+      {
+        "sample": "electricbass-41-1.ogg",
+        "root": 41,
+        "cents": -5
+      },
+      {
+        "sample": "electricbass-45-0.ogg",
+        "root": 45,
+        "cents": 6
+      },
+      {
+        "sample": "electricbass-45-1.ogg",
+        "root": 45,
+        "cents": 7
+      },
+      {
+        "sample": "electricbass-50-0.ogg",
+        "root": 50,
+        "cents": 2
+      },
+      {
+        "sample": "electricbass-50-1.ogg",
+        "root": 50,
+        "cents": 3
+      },
+      {
+        "sample": "electricbass-53-0.ogg",
+        "root": 53,
+        "cents": -2
+      },
+      {
+        "sample": "electricbass-53-1.ogg",
+        "root": 53,
+        "cents": -4
+      },
+      {
+        "sample": "electricbass-57-0.ogg",
+        "root": 57,
+        "cents": -7
+      },
+      {
+        "sample": "electricbass-57-1.ogg",
+        "root": 57,
+        "cents": -6
+      },
+      {
+        "sample": "electricbass-62-0.ogg",
+        "root": 62,
+        "cents": -4
+      },
+      {
+        "sample": "electricbass-62-1.ogg",
+        "root": 62,
+        "cents": -5
+      },
+      {
+        "sample": "electricbass-65-0.ogg",
+        "root": 65,
+        "cents": -2
+      },
+      {
+        "sample": "electricbass-65-1.ogg",
+        "root": 65,
+        "cents": -2
+      }
+    ]
+  },
+  "Jazz kit": {
+    "group": "Drums",
+    "release": 0.46,
+    "zones": [
+      {
+        "sample": "jazzkit-36-0.ogg",
+        "root": 36,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-36-1.ogg",
+        "root": 36,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-37-0.ogg",
+        "root": 37,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-37-1.ogg",
+        "root": 37,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-38-0.ogg",
+        "root": 38,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-38-1.ogg",
+        "root": 38,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-42-0.ogg",
+        "root": 42,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-42-1.ogg",
+        "root": 42,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-44-0.ogg",
+        "root": 44,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-44-1.ogg",
+        "root": 44,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-45-0.ogg",
+        "root": 45,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-45-1.ogg",
+        "root": 45,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-46-0.ogg",
+        "root": 46,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-46-1.ogg",
+        "root": 46,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-49-0.ogg",
+        "root": 49,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-49-1.ogg",
+        "root": 49,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-50-0.ogg",
+        "root": 50,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-50-1.ogg",
+        "root": 50,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-51-0.ogg",
+        "root": 51,
+        "cents": 0
+      },
+      {
+        "sample": "jazzkit-51-1.ogg",
+        "root": 51,
+        "cents": 0
+      }
+    ]
+  },
+  "Nylon guitar": {
+    "group": "Plucked",
+    "release": 0.37,
+    "zones": [
+      {
+        "sample": "nylonguitar-31-0.ogg",
+        "root": 31,
+        "cents": -11
+      },
+      {
+        "sample": "nylonguitar-34-0.ogg",
+        "root": 34,
+        "cents": -5
+      },
+      {
+        "sample": "nylonguitar-37-0.ogg",
+        "root": 37,
+        "cents": 2
+      },
+      {
+        "sample": "nylonguitar-40-0.ogg",
+        "root": 40,
+        "cents": -1
+      },
+      {
+        "sample": "nylonguitar-43-0.ogg",
+        "root": 43,
+        "cents": -11
+      },
+      {
+        "sample": "nylonguitar-52-0.ogg",
+        "root": 52,
+        "cents": -5
+      },
+      {
+        "sample": "nylonguitar-55-0.ogg",
+        "root": 55,
+        "cents": -3
+      },
+      {
+        "sample": "nylonguitar-58-0.ogg",
+        "root": 58,
+        "cents": -12
+      },
+      {
+        "sample": "nylonguitar-61-0.ogg",
+        "root": 61,
+        "cents": -17
+      },
+      {
+        "sample": "nylonguitar-64-0.ogg",
+        "root": 64,
+        "cents": 0
+      },
+      {
+        "sample": "nylonguitar-67-0.ogg",
+        "root": 67,
+        "cents": -3
+      },
+      {
+        "sample": "nylonguitar-70-0.ogg",
+        "root": 70,
+        "cents": 0
+      },
+      {
+        "sample": "nylonguitar-73-0.ogg",
+        "root": 73,
+        "cents": -9
+      },
+      {
+        "sample": "nylonguitar-76-0.ogg",
+        "root": 76,
+        "cents": -6
+      },
+      {
+        "sample": "nylonguitar-79-0.ogg",
+        "root": 79,
+        "cents": 1
+      },
+      {
+        "sample": "nylonguitar-82-0.ogg",
+        "root": 82,
+        "cents": -4
+      }
+    ]
+  },
+  "Clean guitar": {
+    "group": "Plucked",
+    "release": 0.52,
+    "zones": [
+      {
+        "sample": "cleanguitar-41-0.ogg",
+        "root": 41,
+        "cents": -2
+      },
+      {
+        "sample": "cleanguitar-45-0.ogg",
+        "root": 45,
+        "cents": -19
+      },
+      {
+        "sample": "cleanguitar-48-0.ogg",
+        "root": 48,
+        "cents": -2
+      },
+      {
+        "sample": "cleanguitar-52-0.ogg",
+        "root": 52,
+        "cents": -7
+      },
+      {
+        "sample": "cleanguitar-55-0.ogg",
+        "root": 55,
+        "cents": 0
+      },
+      {
+        "sample": "cleanguitar-59-0.ogg",
+        "root": 59,
+        "cents": -1
+      },
+      {
+        "sample": "cleanguitar-64-0.ogg",
+        "root": 64,
+        "cents": 0
+      },
+      {
+        "sample": "cleanguitar-67-0.ogg",
+        "root": 67,
+        "cents": 0
+      },
+      {
+        "sample": "cleanguitar-71-0.ogg",
+        "root": 71,
+        "cents": -2
+      },
+      {
+        "sample": "cleanguitar-74-0.ogg",
+        "root": 74,
+        "cents": -5
+      },
+      {
+        "sample": "cleanguitar-80-0.ogg",
+        "root": 80,
+        "cents": 0
+      },
+      {
+        "sample": "cleanguitar-85-0.ogg",
+        "root": 85,
+        "cents": 1
+      }
+    ]
+  }
+}

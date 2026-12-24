@@ -1,7 +1,7 @@
 import { AudioInstrument, AudioSystem, decodeAudioData, getAudioContext, InstrumentPerformance, LowpassFilter, Sound } from '@codexo/exojs';
 import { AudioAnalyser, AudioTimeline, type AudioTimelinePlayback, MidiInstrumentInput } from '@codexo/exojs/audio-fx';
 
-import { type Project, score, type Track } from './project';
+import { type Project, type Region, score, type Track } from './project';
 
 export const sampleBytes = async (p: Project, key: string, signal?: AbortSignal) => {
   if (Object.hasOwn(p.samples, key)) {
@@ -34,6 +34,8 @@ export class Engine {
   midi?: MidiInstrumentInput;
   input?: MIDIInput;
   keys = new Set<number>();
+  private preview?: AudioInstrument;
+  private previewId = 0;
   private revision = 0;
   private liveRevision = 0;
 
@@ -76,8 +78,8 @@ export class Engine {
       signal.throwIfAborted();
       const size = pcm.length * pcm.numberOfChannels * 4;
 
-      if (this.bytes + size > 64 * 1024 * 1024) {
-        throw Error('Decoded sample limit is 64 MiB. Reopen to clear unused sounds.');
+      if (this.bytes + size > 256 * 1024 * 1024) {
+        throw Error('Decoded sample limit is 256 MiB. Use Lite presets or reduce sample count.');
       }
 
       const sound = new Sound(pcm);
@@ -97,13 +99,89 @@ export class Engine {
     return promise;
   }
 
-  async instrument(p: Project, t: Track) {
-    const regions = [];
-    const { signal } = this.controller;
+  releaseUnused(p: Project) {
+    const used = new Set(p.tracks.flatMap(t => t.regions.map(r => r.sample)));
 
-    for (const r of t.regions) {
+    for (const [key, sound] of this.cache) {
+      if (!used.has(key)) {
+        const pcm = sound.audioBuffer!;
+        this.bytes -= pcm.length * pcm.numberOfChannels * 4;
+        sound.destroy();
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  cancelPreview() {
+    this.previewId++;
+    this.preview?.destroy();
+    this.preview = undefined;
+  }
+
+  async audition(p: Project, r: Region) {
+    this.cancelPreview();
+    const id = this.previewId;
+    await this.unlock();
+
+    if (id !== this.previewId) {
+      return;
+    }
+
+    this.releaseUnused(p);
+    const sound = await this.sound(p, r.sample);
+
+    if (id !== this.previewId) {
+      return;
+    }
+
+    this.mix(p);
+    const ins = new AudioInstrument({ regions: [{ ...r, sound }] });
+    this.preview = ins;
+    const voice = this.audio.play(ins, { note: r.rootNote, noteVelocity: r.velocityRange[1], volume: 0.65 });
+    voice.noteOff(getAudioContext().currentTime + 1.3);
+  }
+
+  async instrument(p: Project, t: Track, sequenced = false) {
+    const { signal } = this.controller;
+    const revision = this.revision;
+    const required = sequenced
+      ? t.regions.filter(r =>
+          t.clips.some(c =>
+            c.notes.some(
+              n =>
+                n.beat < c.length &&
+                n.note >= r.keyRange[0] &&
+                n.note <= r.keyRange[1] &&
+                n.velocity >= r.velocityRange[0] &&
+                n.velocity <= r.velocityRange[1],
+            ),
+          ),
+        )
+      : t.regions;
+
+    // The native timeline still needs an instrument binding for silent tracks.
+    if (!required.length) {
+      required.push(t.regions[0]);
+    }
+
+    const regions = [];
+
+    for (let i = 0; i < required.length; i += 4) {
       signal.throwIfAborted();
-      regions.push({ ...r, pan: Math.max(-1, Math.min(1, r.pan + t.pan)), sound: await this.sound(p, r.sample) });
+
+      if (sequenced && revision !== this.revision) {
+        throw new DOMException('Playback cancelled', 'AbortError');
+      }
+
+      regions.push(
+        ...(await Promise.all(
+          required.slice(i, i + 4).map(async r => ({
+            ...r,
+            pan: Math.max(-1, Math.min(1, r.pan + t.pan)),
+            sound: await this.sound(p, r.sample),
+          })),
+        )),
+      );
     }
 
     const instrument = new AudioInstrument({ maxVoices: t.maxVoices, regions, velocityGain: 'squared' });
@@ -153,7 +231,7 @@ export class Engine {
       this.mix(p);
 
       for (const t of p.tracks) {
-        instruments.push(await this.instrument(p, t));
+        instruments.push(await this.instrument(p, t, true));
 
         if (rev !== this.revision) {
           return;
@@ -198,6 +276,7 @@ export class Engine {
   }
 
   stop(reset = true) {
+    this.cancelPreview();
     this.revision++;
     this.position = reset ? 0 : this.beat;
     this.playback?.destroy();
@@ -264,7 +343,7 @@ export class Engine {
     this.live = undefined;
   }
 
-  async down(p: Project, t: Track, key: number) {
+  async down(p: Project, t: Track, key: number, velocity = 1) {
     if (this.keys.has(key)) {
       return;
     }
@@ -273,7 +352,7 @@ export class Engine {
     const live = await this.listen(p, t);
 
     if (this.keys.has(key)) {
-      live?.noteOn(key, { volume: t.volume });
+      live?.noteOn(key, { volume: t.volume, noteVelocity: velocity });
     }
   }
 

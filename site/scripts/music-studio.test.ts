@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { execute, type Host, type Manager, register } from '../src/music/commands';
 import { readMidi, samples, writeMidi } from '../src/music/files';
-import { History, project, score, validate } from '../src/music/project';
+import { demos, History, library, preset, project, score, validate } from '../src/music/project';
 
 test('portable projects retain timing, envelope and undo history', () => {
-  for (const index of [0, 1, 2]) {
+  for (const index of demos.keys()) {
     const p = project(index);
     const h = new History(validate(JSON.parse(JSON.stringify(p))));
     assert.deepEqual(score(h.current).toJSON(), score(p).toJSON());
@@ -51,7 +53,7 @@ test('SMF preserves program, note, velocity, tempo and controllers and rejects t
   const original = t.clips[0].notes[0];
   assert.equal(n.note, original.note);
   assert.ok(Math.abs(n.velocity - original.velocity) < 1 / 127);
-  assert.equal(result.p.tempo[0].bpm, 120);
+  assert.equal(Math.round(result.p.tempo[0].bpm * 100), p.tempo[0].bpm * 100);
   assert.throws(() => readMidi(bytes.slice(0, -1).buffer));
 });
 test('shared commands are atomic and abort removes every tool', async () => {
@@ -97,4 +99,82 @@ test('SFZ mappings resolve selected samples only and keep region controls', asyn
   assert.deepEqual(p.tracks[0].regions[0].keyRange, [60, 60]);
   assert.equal(p.samples['user-0.wav'], 'AQID');
   await assert.rejects(samples(project(), 0, [source], false));
+});
+
+test('every take has distinct playable parts and the adaptive layers remain independently controllable', () => {
+  assert.equal(demos.length, 5);
+
+  for (const i of demos.keys()) {
+    const p = project(i);
+    assert.ok((p.end * 60) / p.tempo[0].bpm >= 30);
+    const parts = p.tracks.map(t => t.clips.flatMap(c => c.notes.map(n => [n.beat + c.start, n.note])));
+    assert.equal(new Set(parts.map(notes => JSON.stringify(notes))).size, p.tracks.length);
+
+    for (const t of p.tracks) {
+      for (const c of t.clips) {
+        for (const n of c.notes) {
+          assert.equal(
+            t.regions.filter(
+              r =>
+                n.note >= r.keyRange[0] && n.note <= r.keyRange[1] && n.velocity >= r.velocityRange[0] && n.velocity <= r.velocityRange[1],
+            ).length,
+            1,
+          );
+        }
+      }
+    }
+  }
+
+  assert.deepEqual([...new Set(project(4).tracks.map(t => t.intensity))], [0, 1, 2]);
+});
+
+test('legacy project regions remain valid and catalog samples have a measured root and pinned bytes', () => {
+  const old = project();
+  old.tracks[0].regions = [{ ...old.tracks[0].regions[0], sample: 'Upright2.wav', rootNote: 60 }];
+  assert.deepEqual(validate(structuredClone(old)), old);
+  const catalog = JSON.parse(readFileSync(new URL('../src/music/sources.json', import.meta.url), 'utf8'));
+  const files = new Set<string>();
+
+  for (const name of library) {
+    const regions = preset(name);
+
+    for (const lite of [true, false]) {
+      const p = project();
+      p.tracks[0].regions = preset(name, lite);
+      validate(p);
+
+      if (name !== 'Jazz kit') {
+        for (let note = 0; note < 128; note++) {
+          for (const velocity of [0.01, 0.75, 0.7500000000000001, 1]) {
+            assert.equal(
+              p.tracks[0].regions.filter(
+                r => note >= r.keyRange[0] && note <= r.keyRange[1] && velocity >= r.velocityRange[0] && velocity <= r.velocityRange[1],
+              ).length,
+              1,
+            );
+          }
+        }
+      }
+    }
+
+    for (const r of regions.filter(r => r.sample.endsWith('.ogg'))) {
+      const sample = catalog.samples.find((s: { file: string }) => s.file === r.sample);
+      assert.ok(catalog.sources[sample.source].license);
+      const bytes = readFileSync(new URL(`../public/music/${r.sample}`, import.meta.url));
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), sample.sha256);
+
+      if (!r.fixedPitch) {
+        assert.ok(Math.abs((69 + 12 * Math.log2(sample.hz / 440) - r.rootNote) * 100 + r.tune) < 0.6);
+      }
+
+      if (r.loop) {
+        assert.ok(r.loop[0] > 0 && r.loop[0] < r.loop[1]);
+      }
+
+      files.add(r.sample);
+    }
+  }
+
+  assert.equal(files.size, catalog.samples.length);
+  assert.ok(preset('Grand', true).length < preset('Grand').length);
 });
