@@ -296,14 +296,13 @@ export class AssetResidency {
    * withdraws only this operation's stake.
    * @internal
    */
-  public _participate(asset: CanonicalAsset, claimer: LoaderScope): ClaimParticipation {
+  public _participate(asset: CanonicalAsset, claimer: LoaderScope, pendingHandle?: object): ClaimParticipation {
     this._assertDependency(asset, claimer);
     const entry = this._claimEntry(asset);
-    const participation: ClaimParticipation = { key: asset.key, scope: claimer };
-    let open = entry.pending.get(claimer);
+    const participation: ClaimParticipation = { key: asset.key, scope: claimer, pendingHandle };
+    const open = entry.pending.get(claimer) ?? new Set<ClaimParticipation>();
 
-    if (open === undefined) {
-      open = new Set<ClaimParticipation>();
+    if (open.size === 0) {
       entry.pending.set(claimer, open);
     }
 
@@ -781,7 +780,7 @@ export class AssetResidency {
         }
       }
 
-      this._claimFor(asset, claimer, participations, lazy, background);
+      this._claimFor(asset, claimer, participations, lazy, background, handle);
 
       return;
     }
@@ -792,7 +791,7 @@ export class AssetResidency {
 
     if (deferredEntry === undefined && stored === undefined) {
       this._createDeferredEntry(asset, handle, options);
-      this._claimFor(asset, claimer, participations, lazy, background);
+      this._claimFor(asset, claimer, participations, lazy, background, handle);
 
       if (background && !lazy) {
         this._enqueueBackgroundFetch(asset, options);
@@ -872,7 +871,7 @@ export class AssetResidency {
       }
     }
 
-    this._claimFor(asset, claimer, participations, lazy, background);
+    this._claimFor(asset, claimer, participations, lazy, background, handle);
   }
 
   /** Claim for `claimer`, or - when the caller collects participations - open one for the load in progress. */
@@ -882,6 +881,7 @@ export class AssetResidency {
     participations: ClaimParticipation[] | undefined,
     lazy: boolean,
     background: boolean,
+    handle: object,
   ): void {
     if (lazy) {
       // A later explicit claim follows the same fetch path as an evicted handle.
@@ -900,7 +900,7 @@ export class AssetResidency {
     if (participations === undefined) {
       this._claim(asset, claimer);
     } else {
-      participations.push(this._participate(asset, claimer));
+      participations.push(this._participate(asset, claimer, handle));
     }
 
     if (demandInBackground) {
