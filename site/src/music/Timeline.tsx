@@ -124,7 +124,7 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
         <div className="grow" />
         <Action label="Follow playhead" aria-pressed={s.follow} icon="follow" onClick={() => s.options({ follow: !s.follow })} />
         <Icon name="minus" />
-        {field('Arrangement zoom', z, n => s.options({ zoom: n }), 12, 180, 2, true)}
+        {field('Arrangement zoom', z, n => s.options({ manualZoom: n }), 12, 180, 2, true)}
         <Icon name="plus" />
       </div>
       <div className="arrange" hidden={collapsed}>
@@ -445,7 +445,7 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
         <Action label="Note actions" icon="more" onClick={e => show('Notes', e)} />
         <div className="grow" />
         <Icon name="minus" />
-        {field('Piano zoom', zoom, n => s.options({ rollZoom: n }), 24, 260, 2, true)}
+        {field('Piano zoom', zoom, n => s.options({ manualRoll: n }), 24, 260, 2, true)}
         <Icon name="plus" />
       </div>
       <div
@@ -573,11 +573,10 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
                           return;
                         }
 
-                        choose(i, e.shiftKey);
-
                         if (tool === 'erase') {
-                          s.remove();
+                          s.remove([i]);
                         } else {
+                          choose(i, e.shiftKey);
                           drag(e, zoom, s.grid, apply, true);
                         }
                       }}

@@ -92,6 +92,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
     c = s.clip,
     i = s.index,
     j = s.ci;
+  const nextStart = Math.max(...t.clips.map(v => v.start + v.length));
   const bar = (p.meter[0].numerator * 4) / p.meter[0].denominator;
 
   const add = (instrument: string) => {
@@ -236,8 +237,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             icon="plus"
             label="New clip"
             run={run(() => {
-              const end = Math.max(...t.clips.map(v => v.start + v.length));
-              s.run({ name: 'create_clip', track: i, start: end, length: bar });
+              s.run({ name: 'create_clip', track: i, start: nextStart, length: bar });
 
               if (s.track.clips.length > t.clips.length) {
                 s.select(i, t.clips.length);
@@ -296,7 +296,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             icon="plus"
             label="New clip"
             run={run(() => {
-              s.run({ name: 'create_clip', track: i, start: c.start + c.length, length: bar });
+              s.run({ name: 'create_clip', track: i, start: nextStart, length: bar });
 
               if (s.track.clips.length > t.clips.length) {
                 s.select(i, t.clips.length);
@@ -307,7 +307,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             icon="copy"
             label="Duplicate clip"
             run={run(() => {
-              s.change(d => d.tracks[i].clips.push({ ...structuredClone(c), start: c.start + c.length }));
+              s.change(d => d.tracks[i].clips.push({ ...structuredClone(c), start: nextStart }));
 
               if (s.track.clips.length > t.clips.length) {
                 s.select(i, t.clips.length);
@@ -323,7 +323,13 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             icon="remove"
             label="Delete clip"
             disabled={t.clips.length === 1}
-            run={run(() => s.change(d => d.tracks[i].clips.splice(j, 1)))}
+            run={run(() => {
+              s.change(d => d.tracks[i].clips.splice(j, 1));
+
+              if (s.track.clips.length < t.clips.length) {
+                s.select(i, s.ci);
+              }
+            })}
           />
         </>
       );
@@ -443,14 +449,14 @@ export default function Studio() {
       const r = rollRef.current!;
       const track = a.querySelector<HTMLElement>('.ruler strong')!;
       const keys = r.querySelector<HTMLElement>('.keys')!;
-      const options: Partial<Pick<Session, 'zoom' | 'rollZoom'>> = {};
+      const options: Partial<Pick<Session, 'fitZoom' | 'fitRoll'>> = {};
 
       if (a.clientWidth) {
-        options.zoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / 16), 20, 160);
+        options.fitZoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / 16), 20, 160);
       }
 
       if (r.clientWidth) {
-        options.rollZoom = clamp(Math.floor((r.clientWidth - keys.offsetWidth) / 8), 40, 240);
+        options.fitRoll = clamp(Math.floor((r.clientWidth - keys.offsetWidth) / 8), 40, 240);
       }
 
       cancelAnimationFrame(pending);
@@ -561,6 +567,14 @@ export default function Studio() {
   return (
     <div
       ref={rootRef}
+      onPointerDownCapture={e => {
+        // Finish the old field before a clip's pointerdown switches the selected track.
+        const input = document.activeElement;
+
+        if (input instanceof HTMLInputElement && input.type !== 'range' && input !== e.target && e.currentTarget.contains(input)) {
+          input.blur();
+        }
+      }}
       className="studio"
       data-focus={focus}
       data-inspect={inspect}

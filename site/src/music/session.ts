@@ -40,8 +40,19 @@ export class Session {
   selection: number[] = [];
   clipboard: Note[] = [];
   grid = 0.25;
-  zoom = 60;
-  rollZoom = 120;
+  fitZoom = 60;
+  fitRoll = 120;
+  manualZoom?: number;
+  manualRoll?: number;
+
+  get zoom() {
+    return this.manualZoom ?? this.fitZoom;
+  }
+
+  get rollZoom() {
+    return this.manualRoll ?? this.fitRoll;
+  }
+
   saved?: Project;
   follow = true;
   recording = false;
@@ -308,14 +319,14 @@ export class Session {
     });
   }
 
-  remove() {
-    if (!this.selection.length) {
+  remove(indices = this.selection) {
+    if (!indices.length) {
       return;
     }
 
     this.change(p => {
       const clip = p.tracks[this.index].clips[this.ci];
-      clip.notes = clip.notes.filter((_, i) => !this.selection.includes(i));
+      clip.notes = clip.notes.filter((_, i) => !indices.includes(i));
     });
     this.selection = [];
   }
@@ -434,7 +445,14 @@ export class Session {
     this.change(p => p.tracks[this.index].clips[this.ci].notes.push(n), 'record');
   }
 
-  options(data: Partial<Pick<Session, 'panel' | 'ri' | 'grid' | 'zoom' | 'rollZoom' | 'follow' | 'recording' | 'selection' | 'message'>>) {
+  options(
+    data: Partial<
+      Pick<
+        Session,
+        'panel' | 'ri' | 'grid' | 'fitZoom' | 'fitRoll' | 'manualZoom' | 'manualRoll' | 'follow' | 'recording' | 'selection' | 'message'
+      >
+    >,
+  ) {
     Object.assign(this, data);
     this.refresh();
   }
