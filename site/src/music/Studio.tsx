@@ -475,7 +475,10 @@ export default function Studio() {
         return;
       }
 
-      if (innerWidth <= 850 && inspect) {
+      if (pop) {
+        close();
+        pop.at.target.focus({ preventScroll: true });
+      } else if (innerWidth <= 850 && inspect) {
         setInspect(false);
       } else if (wide) {
         setWide(false);
@@ -487,7 +490,7 @@ export default function Studio() {
     window.addEventListener('keydown', esc);
 
     return () => window.removeEventListener('keydown', esc);
-  }, [inspect, wide]);
+  }, [inspect, wide, pop, close]);
   useEffect(() => {
     const map = new TimeSignatureMap(p.meter);
     const el = rootRef.current!;

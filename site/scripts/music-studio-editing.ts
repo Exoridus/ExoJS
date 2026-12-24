@@ -221,6 +221,16 @@ for (const type of [chromium, firefox]) {
     assert.equal(await input('Resize arrangement').inputValue(), split);
     assert.equal(await input('Resize inspector').inputValue(), side);
     await button('Focus mode').click();
+    await button('Shortcuts').click();
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'dialog');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.ok(await button('Shortcuts').evaluate(el => document.activeElement === el));
+    await button('Loop range').click();
+    await edit('Out', '12');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    assert.ok(await button('Loop range').evaluate(el => document.activeElement === el));
     await button('Exit focus mode').click();
 
     for (const width of [1920, 1024, 850, 430, 375]) {

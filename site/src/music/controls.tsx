@@ -155,7 +155,7 @@ export const Popup = ({ at, close, children, label }: { at: Anchor; close: () =>
     position();
     const observer = new ResizeObserver(position);
     observer.observe(box);
-    box.querySelector<HTMLElement>('button:enabled,input,select')?.focus({ preventScroll: true });
+    (box.querySelector<HTMLElement>('button:enabled,input,select') ?? box).focus({ preventScroll: true });
 
     const outside = (e: Event) => {
       if (e.target instanceof Node && !box.contains(e.target) && !at.target.contains(e.target)) {
@@ -178,6 +178,7 @@ export const Popup = ({ at, close, children, label }: { at: Anchor; close: () =>
       ref={ref}
       className="pop"
       role="dialog"
+      tabIndex={-1}
       aria-label={label}
       onKeyDown={e => {
         if (e.key === 'Escape') {
