@@ -18,6 +18,8 @@ MIDI connects the first available Web MIDI input. The native adapter owns channe
 
 Game is a preview. Section markers seek the transport. The three intensity thresholds correspond to Exploration, Combat and Boss. During playback each state schedules native track mute changes on the selected beat or bar boundary with a one-quarter-note fade. Layers keep phase. The preview does not infer a beat or require Music Intelligence.
 
+Studio and the exported example queue sequenced attacks up to 500 ms ahead to tolerate brief UI stalls. Future attacks count against instrument polyphony. Projects with a voice limit below 24, dense passages or loops shorter than 500 ms use the native 100 ms window. Longer browser stalls can skip attacks. Live keyboard input does not wait for this window.
+
 ## Project and runtime
 
 Save and Reopen use a named IndexedDB slot. Recover loads the separate last autosave. Make a portable backup before clearing site storage or changing browser origins. Version 1 JSON stores title, ordered tempo and meter maps, loop range, master controls, markers and ordered tracks. Each track stores mix, intensity threshold, MIDI identity and automation, sample regions, voice limit and clips. Clip starts are absolute quarter notes. Note beats are clip-relative. Keys are MIDI 0-127, velocity is in (0,1] and volume in [0,1]. Project validation limits the editor to 32 tracks, 4096 quarter notes and 50000 notes. Undo retains up to 40 snapshots.

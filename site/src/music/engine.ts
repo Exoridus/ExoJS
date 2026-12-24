@@ -1,10 +1,7 @@
 import { AudioInstrument, AudioSystem, decodeAudioData, getAudioContext, InstrumentPerformance, LowpassFilter, Sound } from '@codexo/exojs';
 import { AudioAnalyser, AudioTimeline, type AudioTimelinePlayback, MidiInstrumentInput } from '@codexo/exojs/audio-fx';
 
-import { type Project, type Region, score, type Track } from './project';
-
-// The native timeline skips late attacks. Queue across UI stalls without delaying live keyboard input.
-export const playbackLookAhead = 0.5;
+import { playbackLookAhead, type Project, type Region, score, type Track } from './project';
 
 export const sampleBytes = async (p: Project, key: string, signal?: AbortSignal) => {
   if (Object.hasOwn(p.samples, key)) {
@@ -261,8 +258,9 @@ export class Engine {
         }
       }
 
+      const sequence = score(p);
       const timeline = AudioTimeline.fromSequence(
-        score(p),
+        sequence,
         p.tracks.map((t, i) => ({ source: instruments[i], volume: t.volume, muted: t.muted, solo: t.solo })),
         { loop: p.loop && { start: p.start, end: p.end } },
       );
@@ -288,7 +286,7 @@ export class Engine {
       const player = this.audio.play(timeline, {
         beat: this.position >= (timeline.length ?? p.end) ? 0 : this.position,
         seekPolicy: 'retrigger',
-        lookAhead: playbackLookAhead,
+        lookAhead: playbackLookAhead(p, sequence),
       });
       player.onScheduleError.add(report);
       this.playback = player;

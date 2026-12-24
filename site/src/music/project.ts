@@ -96,12 +96,14 @@ export const preset = (name: string, lite = false) => {
   });
 };
 
+const defaultVoices = 24;
+
 export const track = (name: string, index: number) => ({
   name,
   instrument: name,
   color: index % 6,
   regions: preset(name),
-  maxVoices: 24,
+  maxVoices: defaultVoices,
   volume: 0.7,
   pan: 0,
   muted: false,
@@ -173,6 +175,31 @@ export const project = (demo = -1) => {
 };
 
 export type Project = ReturnType<typeof project>;
+
+export const playbackLookAhead = (p: Project, sequence: MusicalSequence) => {
+  const { tempo, tracks } = sequence;
+  const ahead = 0.5;
+
+  if (p.loop && tempo.beatToTime(p.end) - tempo.beatToTime(p.start) < ahead) {
+    return 0.1;
+  }
+
+  // Scheduling reserves voices immediately. Keep the native window for reduced caps and
+  // dense passages, allowing for attacks from both sides of a loop boundary.
+  for (const [i, { notes }] of tracks.entries()) {
+    const limit = p.tracks[i].maxVoices;
+    const half = Math.floor(limit / 2);
+
+    if (
+      limit < defaultVoices ||
+      notes.some((n, j) => j >= half && tempo.beatToTime(n.beat) - tempo.beatToTime(notes[j - half].beat) < ahead)
+    ) {
+      return 0.1;
+    }
+  }
+
+  return ahead;
+};
 
 export const score = (p: Project) => {
   let length = p.end;

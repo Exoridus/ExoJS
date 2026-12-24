@@ -5,7 +5,25 @@ import { test } from 'node:test';
 
 import { execute, type Host, type Manager, register } from '../src/music/commands';
 import { readMidi, samples, writeMidi } from '../src/music/files';
-import { demos, History, library, preset, project, score, validate } from '../src/music/project';
+import { demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
+
+test('scheduling reserves voices for sounding notes and loop boundaries', () => {
+  for (const index of demos.keys()) {
+    const p = project(index);
+    assert.equal(playbackLookAhead(p, score(p)), 0.5);
+    p.tracks[0].maxVoices = 1;
+    assert.equal(playbackLookAhead(p, score(p)), 0.1);
+  }
+
+  const p = project(0);
+  p.loop = true;
+  p.end = 0.25;
+  assert.equal(playbackLookAhead(p, score(p)), 0.1);
+  p.loop = false;
+  const clip = p.tracks[0].clips[0];
+  clip.notes = Array.from({ length: 16 }, () => clip.notes[0]);
+  assert.equal(playbackLookAhead(p, score(p)), 0.1);
+});
 
 test('portable projects retain timing, envelope and undo history', () => {
   for (const index of demos.keys()) {
