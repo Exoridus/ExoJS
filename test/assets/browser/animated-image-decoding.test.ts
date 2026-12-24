@@ -105,8 +105,7 @@ const collectFrames = async (
   source: ImageSequenceSource,
   count: number,
   deadlineMs = 6000,
-): Promise<{ at: number[]; pixels: Rgba[][]; names: Array<keyof typeof points> }> => {
-  const at: number[] = [performance.now()];
+): Promise<{ pixels: Rgba[][]; names: Array<keyof typeof points> }> => {
   const pixelsAt = (): Rgba[] => (Object.values(points) as Array<readonly [number, number]>).map(point => read(source, point));
   const pixels: Rgba[][] = [pixelsAt()];
 
@@ -114,7 +113,6 @@ const collectFrames = async (
     const timeout = setTimeout(() => reject(new Error('timed out waiting for frames')), deadlineMs);
 
     source.onFrame.add(() => {
-      at.push(performance.now());
       pixels.push(pixelsAt());
 
       if (pixels.length === count) {
@@ -124,7 +122,46 @@ const collectFrames = async (
     });
   });
 
-  return { at, pixels, names: Object.keys(points) as Array<keyof typeof points> };
+  return { pixels, names: Object.keys(points) as Array<keyof typeof points> };
+};
+
+/**
+ * Runs with the clock the source schedules on under the test's control. The files
+ * still decode for real, so a stalled host cannot move a frame and the schedule
+ * can be checked exactly.
+ */
+const withControlledClock = async (run: () => Promise<void>): Promise<void> => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+
+  try {
+    await run();
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
+/** Expects one new frame after each duration, counted from now, however long each frame takes to decode. */
+const expectSchedule = async (source: ImageSequenceSource, wanted: readonly number[]): Promise<void> => {
+  const decodeLatency = 40;
+  let due = performance.now();
+
+  for (const [index, duration] of wanted.entries()) {
+    const revision = source.revision;
+    const shown = new Promise<void>(resolve => source.onFrame.once(resolve));
+
+    due += duration;
+
+    // The source's only timer: pending until just before the frame is due, gone right after.
+    vi.advanceTimersByTime(due - 1 - performance.now());
+    expect(vi.getTimerCount(), `frame ${index + 1} is not due before ${duration}ms`).toBe(1);
+    expect(source.revision).toBe(revision);
+    vi.advanceTimersByTime(2);
+    expect(vi.getTimerCount(), `frame ${index + 1} is due after ${duration}ms`).toBe(0);
+
+    vi.advanceTimersByTime(decodeLatency);
+    await shown;
+    expect(source.revision).toBe(revision + 1);
+  }
 };
 
 describe('animated image decoding in a real browser', () => {
@@ -215,29 +252,20 @@ describe('animated image decoding in a real browser', () => {
         });
       });
 
-      test(`${name} via ${mode}: frames follow the authored durations without accumulating drift`, async () => {
+      test(`${name} via ${mode}: frames follow the authored durations without accumulating decode latency`, async () => {
         const encoded = await load(name);
 
         await withDecoder(mode, async () => {
-          const source = await ImageSequenceSource.open(encoded);
+          await withControlledClock(async () => {
+            const source = await ImageSequenceSource.open(encoded);
 
-          try {
-            const wanted = durations[name]!;
-            const { at } = await collectFrames(source, wanted.length * 2 + 1);
-            const total = wanted.reduce((sum, value) => sum + value, 0);
-
-            for (let index = 1; index < at.length; index++) {
-              const interval = at[index]! - at[index - 1]!;
-              const target = wanted[(index - 1) % wanted.length]!;
-
-              expect(Math.abs(interval - target), `interval ${index}: ${interval.toFixed(1)}ms vs ${target}ms`).toBeLessThan(60);
+            try {
+              // Two full cycles must take two authored cycles, not two cycles plus accumulated decode latency.
+              await expectSchedule(source, [...durations[name]!, ...durations[name]!]);
+            } finally {
+              source.destroy();
             }
-
-            // Two full cycles must take two authored cycles, not two cycles plus accumulated decode latency.
-            expect(Math.abs(at[at.length - 1]! - at[0]! - total * 2)).toBeLessThan(80);
-          } finally {
-            source.destroy();
-          }
+          });
         });
       });
     }
@@ -275,30 +303,24 @@ describe('animated image decoding in a real browser', () => {
       const encoded = await load('animated.png');
 
       await withDecoder(mode, async () => {
-        const source = await ImageSequenceSource.open(encoded);
+        await withControlledClock(async () => {
+          const source = await ImageSequenceSource.open(encoded);
 
-        try {
-          const seen: number[] = [];
+          try {
+            const before = source.revision;
 
-          source.onFrame.add(() => seen.push(performance.now()));
-          source.pause();
+            vi.advanceTimersByTime(30);
+            source.pause();
+            vi.advanceTimersByTime(400);
+            expect(vi.getTimerCount()).toBe(0);
+            expect(source.revision).toBe(before);
 
-          const before = source.revision;
-
-          await new Promise(resolve => setTimeout(resolve, 400));
-          expect(source.revision).toBe(before);
-
-          const resumedAt = performance.now();
-
-          source.play();
-          await new Promise(resolve => setTimeout(resolve, 250));
-
-          expect(seen).toHaveLength(1);
-          expect(seen[0]! - resumedAt).toBeGreaterThan(40);
-          expect(seen[0]! - resumedAt).toBeLessThan(160);
-        } finally {
-          source.destroy();
-        }
+            source.play();
+            await expectSchedule(source, [70, 200]);
+          } finally {
+            source.destroy();
+          }
+        });
       });
     });
 
@@ -306,20 +328,16 @@ describe('animated image decoding in a real browser', () => {
       const encoded = await load('animated.png');
 
       await withDecoder(mode, async () => {
-        const source = await ImageSequenceSource.open(encoded);
+        await withControlledClock(async () => {
+          const source = await ImageSequenceSource.open(encoded);
 
-        try {
-          source.playbackRate = 2;
-
-          const { at } = await collectFrames(source, 4);
-          const wanted = [50, 100, 150];
-
-          for (let index = 1; index < at.length; index++) {
-            expect(Math.abs(at[index]! - at[index - 1]! - wanted[index - 1]!)).toBeLessThan(45);
+          try {
+            source.playbackRate = 2;
+            await expectSchedule(source, [50, 100, 150]);
+          } finally {
+            source.destroy();
           }
-        } finally {
-          source.destroy();
-        }
+        });
       });
     });
   }

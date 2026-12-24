@@ -134,18 +134,30 @@ describe('site candidate production (ci.yml)', () => {
 describe('the required smoke verdict', () => {
   const verdict = jobBlock(ci, 'verdict');
 
-  const verdictResult = (smoke: string | undefined, required = true) => {
+  const verdictResult = (
+    smoke: string | undefined,
+    required = true,
+    results: Record<string, string> = {},
+    plan: Record<string, string> = {},
+  ) => {
     const needs: Record<string, { result: string }> = Object.fromEntries(
-      ['plan', 'gates', 'test', 'skip-budget', 'build', 'import-map', 'verify', 'site'].map(job => [job, { result: 'success' }]),
+      ['plan', 'gates', 'test', 'skip-budget', 'coverage', 'build', 'import-map', 'verify', 'site'].map(job => [
+        job,
+        { result: 'success' },
+      ]),
     );
 
     if (smoke !== undefined) {
       needs['smoke'] = { result: smoke };
     }
 
+    for (const [job, result] of Object.entries(results)) {
+      needs[job] = { result };
+    }
+
     return spawnSync(process.execPath, ['scripts/ci/verdict.ts'], {
       cwd: repoRoot,
-      env: { ...process.env, NEEDS: JSON.stringify(needs), PLAN: JSON.stringify({ smoke: String(required) }) },
+      env: { ...process.env, NEEDS: JSON.stringify(needs), PLAN: JSON.stringify({ smoke: String(required), ...plan }) },
       encoding: 'utf8',
       timeout: 10_000,
     });
@@ -171,6 +183,12 @@ describe('the required smoke verdict', () => {
 
   it('allows smoke to be skipped only when the plan did not require it', () => {
     expect(verdictResult('skipped', false).status).toBe(0);
+  });
+
+  it('rejects a merged coverage that failed, or was skipped although the plan collected it', () => {
+    expect(verdictResult('success', true, { coverage: 'failure' }, { unitCoverage: 'true' }).status).toBe(1);
+    expect(verdictResult('success', true, { coverage: 'skipped' }, { unitCoverage: 'true' }).status).toBe(1);
+    expect(verdictResult('success', true, { coverage: 'skipped' }, { unitCoverage: 'false' }).status).toBe(0);
   });
 });
 

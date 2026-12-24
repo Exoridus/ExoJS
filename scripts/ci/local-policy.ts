@@ -399,6 +399,10 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         browsers.add('tilemap');
       }
 
+      if (packageDirectory === 'exojs-pathfinding') {
+        policy.allocation = true;
+      }
+
       if (packageDirectory === 'exojs-physics') {
         policy.physicsPerf = true;
       }

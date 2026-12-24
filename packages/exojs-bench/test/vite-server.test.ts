@@ -13,6 +13,7 @@ const BENCH_IMPORTER = resolve(ROOT, 'packages/exojs-bench/src/rendering/adapter
 const ENGINE_IMPORTER = resolve(ROOT, 'src/index.ts');
 type HashResolver = (source: string, importer: string | undefined) => string | null;
 interface ResolvedServer extends ViteDevServer {
+  config: { cacheDir: string };
   environments: {
     client: {
       pluginContainer: { resolveId(source: string, importer: string): Promise<{ id: string } | null> };
@@ -49,6 +50,20 @@ const resolvedId = async (source: string, importer: string): Promise<string | un
 const vitePath = (path: string): string => path.replaceAll('\\', '/');
 
 describe('competitor module resolution', () => {
+  test('keeps different dependency sets from replacing each other on a live server', async () => {
+    const phaser = (await startViteServer({
+      pageDir: resolve(ROOT, 'packages/exojs-bench/src/rendering/page'),
+      version: 'test',
+      libraryArms: ['phaser'],
+    })) as ResolvedServer;
+
+    try {
+      expect(phaser.config.cacheDir).not.toBe(server.config.cacheDir);
+    } finally {
+      await phaser.close();
+    }
+  });
+
   test.each(['pixi.js', 'phaser', '@pixi/layout', '@pixi/tilemap'])('resolves the installed %s from a benchmark adapter', async name => {
     expect(await resolvedId(name, BENCH_IMPORTER)).toMatch(/node_modules/);
   });
