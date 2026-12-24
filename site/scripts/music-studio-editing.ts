@@ -59,6 +59,14 @@ for (const type of [chromium, firefox]) {
     assert.equal(await page.locator('.head').count(), 1);
     await edit('Project name', 'Studio check');
     await button('Add track').click();
+    assert.ok(
+      await input('Find instrument').evaluate(el => {
+        const rect = el.getBoundingClientRect();
+
+        return document.elementFromPoint(rect.x + rect.width / 2, rect.top + 2) === el;
+      }),
+      'The site header covers the sound search field',
+    );
     await input('Instrument family').selectOption('Winds');
     await input('Find instrument').fill('flut');
     await button('Preview Flute').click();

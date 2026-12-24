@@ -1520,6 +1520,9 @@ html[data-theme='light'] .studio {
   visibility: hidden;
 }
 
+.studio .pop:has(.library-filter) {
+  max-height: min(540px, 100dvh - 112px);
+}
 .studio .library-filter {
   position: sticky;
   top: -7px;
