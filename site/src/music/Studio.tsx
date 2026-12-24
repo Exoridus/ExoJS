@@ -384,7 +384,7 @@ export default function Studio() {
       el.style.setProperty('--pos', `${b * z}px`);
       el.style.setProperty('--local', `${(b - c.start) * rz}px`);
       const position = map.beatToPosition(b);
-      readout.value = `${String(position.bar + 1).padStart(3, '0')} · ${(position.beat + 1).toFixed(2)}`;
+      readout.value = `${String(position.bar + 1).padStart(3, '0')} · ${String((position.beat + 1).toFixed(2))}`;
 
       if (e.playback?.state === 'ended') {
         e.stop();
@@ -858,7 +858,7 @@ export default function Studio() {
                         }
                       }}
                       key={`${n.beat}:${i}`}
-                      title={`${midiToNoteName(n.note)} · ${n.velocity}`}
+                      title={`${String(midiToNoteName(n.note))} · ${n.velocity}`}
                       aria-label={`Note ${n.note}`}
                       aria-pressed={s.selection.includes(i)}
                       style={{

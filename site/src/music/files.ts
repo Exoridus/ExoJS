@@ -39,7 +39,7 @@ export const readMidi = (data: ArrayBuffer) => {
 
     return {
       ...t,
-      name: m.name || `Channel ${m.channel + 1}`,
+      name: m.name.length > 0 ? m.name : `Channel ${String(m.channel + 1)}`,
       channel: m.channel,
       program: m.program,
       bankMsb: m.bankMsb,
@@ -193,7 +193,7 @@ export const samples = async (p: Project, index: number, files: File[], append: 
       const key = keys.get(r.sample.split('/').pop() ?? '');
 
       if (!key) {
-        throw Error(`Include ${r.sample} in selection`);
+        throw Error(`Include ${String(r.sample)} in selection`);
       }
 
       if (
