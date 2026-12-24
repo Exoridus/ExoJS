@@ -4,10 +4,10 @@ import { assetUrl } from '../assetUrl.js';
 
 /**
  * Foundry Ring.
- * `packs/ring.36fca38ff47199d73b2f64ce400a29b78cef7b966e87906e9ec713b4b311adbf.exopack`. ExoJS contributors, MIT.
+ * `packs/ring.b1502c2b8be6169673a1458cb66bee3c92ebb3d9b1930fb7eb5c6a109726fca8.exopack`. ExoJS contributors, MIT.
  * Load with `loader.get()` or await `loader.load()`.
  */
-export const foundryRing = { type: "binary", source: /* @__PURE__ */ assetUrl("packs/ring.36fca38ff47199d73b2f64ce400a29b78cef7b966e87906e9ec713b4b311adbf.exopack") } as const;
+export const foundryRing = { type: "binary", source: /* @__PURE__ */ assetUrl("packs/ring.b1502c2b8be6169673a1458cb66bee3c92ebb3d9b1930fb7eb5c6a109726fca8.exopack") } as const;
 
 /**
  * Exopack Content.

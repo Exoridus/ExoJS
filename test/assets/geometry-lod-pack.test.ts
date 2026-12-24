@@ -9,15 +9,15 @@ import { encodeAssetPack } from '../../packages/exojs-build/src/assetPack';
 import { cookGeometryLods } from '../../packages/exojs-build/src/geometryLod';
 
 test('the Solar Foundry fixture matches the automatic ring cook and fits the scene budget', async () => {
-  const ring = createTorus3D(2.4, 0.12, 128, 64);
+  const ring = createTorus3D(2.4, 0.12, 128, 48);
   const path = new URL(
-    '../../examples/assets/packs/ring.36fca38ff47199d73b2f64ce400a29b78cef7b966e87906e9ec713b4b311adbf.exopack',
+    '../../examples/assets/packs/ring.b1502c2b8be6169673a1458cb66bee3c92ebb3d9b1930fb7eb5c6a109726fca8.exopack',
     import.meta.url,
   );
-  const pack = new AssetPack(new Uint8Array(await readFile(path)), { cacheBytes: 262144, limits: { maxBlockBytes: 393216 } });
+  const pack = new AssetPack(new Uint8Array(await readFile(path)), { cacheBytes: 262144, limits: { maxBlockBytes: 327680 } });
 
   try {
-    const levels = await cookGeometryLods('ring', ring, { ratios: [0.25, 0.0625] });
+    const levels = await cookGeometryLods('ring', ring, { ratios: [0.25, 1 / 12] });
     expect(levels).toHaveLength(3);
     let resident = 0;
 

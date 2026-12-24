@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
-import { Camera3D, GeometryLod, Matrix4 } from '../src';
+import { Camera3D, Matrix4 } from '../src';
+import { GeometryLod } from '../src/GeometryLod';
 
 test.each([0, 1])('near plane jitter does not alternate between levels at near=%i', near => {
   const camera = new Camera3D({ projection: 'orthographic', near, orthoHeight: 10 });

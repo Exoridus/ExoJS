@@ -8,7 +8,6 @@ export * from './assets/SpatialPrefabAssetType';
 export * from './Camera3D';
 export * from './DirectionalLight3D';
 export * from './Geometry3D';
-export * from './GeometryLod';
 export * from './geometryPrimitives';
 export * from './InstancedMesh3D';
 export * from './integration/PlanarPhysicsBinding';

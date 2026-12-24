@@ -79,7 +79,8 @@ budgets before each refinement, and decode with `SpatialGeometryAssetType.fromJS
 Keep the current geometry alive until its replacement has loaded successfully.
 Limit decoded geometry and in-flight work separately from the pack block cache.
 
-Create one `GeometryLod` per object and view. Supply the errors in ascending
+Import `GeometryLod` from `@codexo/exojs/spatial/lod`. Create one selector
+per object and view. Supply the errors in ascending
 level order and the original radius. Before rendering, pass the camera, world
 matrix, viewport pixel height and pixel tolerance to `select`. Set
 `mesh.geometry` to the corresponding resident geometry. The projection bounds
@@ -97,9 +98,9 @@ switch visibility between fixed-geometry populations. See
 [Terraced Gardens](../../examples/spatial/geometry-districts.ts).
 
 Solar Foundry loads an automatically cooked ring. To reproduce the fixture,
-pass `createTorus3D(2.4, 0.12, 128, 64)` to `cookGeometryLods` with key
-`ring` and ratios `[0.25, 0.0625]`. Encode the resulting assets with
-`encodeAssetPack` and `{ blockSize: 393216 }`. This keeps the three levels in
+pass `createTorus3D(2.4, 0.12, 128, 48)` to `cookGeometryLods` with key
+`ring` and ratios `[0.25, 1 / 12]`. Encode the resulting assets with
+`encodeAssetPack` and `{ blockSize: 327680 }`. This keeps the three levels in
 disjoint blocks for coarse-first reads. The immutable filename includes
 the SHA-256 digest of the resulting bytes. The example retains all three
 complete levels within 1 MiB of typed arrays. Its 256 KiB block cache,

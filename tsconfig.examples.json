@@ -97,6 +97,7 @@
       "@codexo/exojs/spatial/lighting": ["./packages/exojs-spatial/src/lighting/index.ts"],
       "@codexo/exojs/spatial/clustered-lights": ["./packages/exojs-spatial/src/clustered-lights/index.ts"],
       "@codexo/exojs/spatial": ["./packages/exojs-spatial/src/index.ts"],
+      "@codexo/exojs/spatial/lod": ["./packages/exojs-spatial/src/GeometryLod.ts"],
       "@codexo/exojs/spatial/gpu": ["./packages/exojs-spatial/src/gpu.ts"],
       "@codexo/exojs/skeleton/spine": ["./packages/exojs-skeleton/src/spine.ts"],
       "@codexo/exojs/skeleton/formats": ["./packages/exojs-skeleton/src/formats.ts"],

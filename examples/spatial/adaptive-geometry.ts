@@ -4,12 +4,12 @@ import {
   createCylinder3D,
   createSphere3D,
   type Geometry3D,
-  GeometryLod,
   LitMaterial3D,
   type Mesh3D,
   SpatialGeometryAssetType,
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
+import { GeometryLod } from '@codexo/exojs/spatial/lod';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
@@ -22,7 +22,7 @@ class OrreryScene extends SpatialShowcaseScene {
   private readonly levels: Geometry3D[] = [];
   private readonly pack = new AssetPack(assets.packs.foundryRing.source, {
     source: { immutable: true },
-    limits: { maxAssets: 3, maxIndexBytes: 16384, maxBlocks: 16, maxBlockBytes: 393216, maxReadBytes: 1500000 },
+    limits: { maxAssets: 3, maxIndexBytes: 16384, maxBlocks: 16, maxBlockBytes: 327680, maxReadBytes: 1500000 },
     concurrency: 1,
     maxPendingBlocks: 2,
     cacheBytes: 262144,
