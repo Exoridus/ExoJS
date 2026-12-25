@@ -32,7 +32,8 @@ export class World {
   alpha = 0;
 
   constructor(stage: WorldStage, root: Node3D) {
-    this.physics = new PhysicsWorld3D({ gravity: { x: 0, y: -9.81, z: 0 } });
+    // Above the defaults: the light lower legs of a ragdoll are otherwise pushed past their joint stops under its own weight.
+    this.physics = new PhysicsWorld3D({ gravity: { x: 0, y: -9.81, z: 0 }, substeps: 8, iterations: 24 });
     const fixed = (shape: Shape3D, position: { x: number; y: number; z: number }, yaw = 0) =>
       this.physics.add(
         new PhysicsBody3D({

@@ -37,10 +37,16 @@ export interface RagdollPartSpec {
   r: number;
   mass: number;
   parent?: string;
-  swing?: number;
+  /** Where the centre of the cone sits: radians from the rest direction of the bone towards the front and towards the outer side. */
+  aim?: [number, number];
+  /** Half angle of the cone, or four acute half angles towards the front, the back, the outer and the inner side. */
+  swing?: number | [number, number, number, number];
+  /** Twist allowed to either side of the rest pose. */
   twist?: number;
-  lean?: number;
+  /** Range of the bend between the parent bone and this one, 0 being straight. */
   hinge?: [number, number];
+  /** For a joint that is straight at rest: whether it folds to the front or to the back. A bent one folds as it rests. */
+  fold?: 1 | -1;
 }
 
 export interface FigureInfo {
@@ -131,16 +137,25 @@ const human: Omit<FigureInfo, 'title' | 'role' | 'model' | 'clips' | 'height' | 
   combo: ['strike_a', 'strike_b', 'strike_c'],
   recover: { strike_a: 'strike_a_recover', strike_b: 'strike_b_recover' },
   impact: { strike_a: 0.3, strike_b: 0.3, strike_c: 0.45, chop: 0.5 },
-  // Parts: joint, end joint, half thickness, mass, parent part, swing and twist limits in radians. hinge: bending range about the local X axis.
+  // Parts: joint, end joint, half thickness, mass, parent part and the limits of the joint to it in radians.
   ragdoll: [
     { joint: 'pelvis', to: 'spine_02', r: 0.13, mass: 14 },
-    { joint: 'spine_03', to: 'neck_01', r: 0.14, mass: 20, parent: 'pelvis', swing: 0.45, twist: 0.35, lean: 0.28 },
-    { joint: 'head', tip: [0, 0.17, 0.02], r: 0.095, mass: 5, parent: 'spine_03', swing: 0.55, twist: 0.6 },
+    { joint: 'spine_03', to: 'neck_01', r: 0.14, mass: 20, parent: 'pelvis', aim: [0.45, 0], swing: 0.9, twist: 0.6 },
+    { joint: 'head', tip: [0, 0.17, 0.02], r: 0.095, mass: 5, parent: 'spine_03', swing: 0.8, twist: 1 },
     ...['l', 'r'].flatMap((s): RagdollPartSpec[] => [
-      { joint: `upperarm_${s}`, to: `lowerarm_${s}`, r: 0.05, mass: 2.4, parent: 'spine_03', swing: 1.25, twist: 0.7 },
-      { joint: `lowerarm_${s}`, to: `hand_${s}`, r: 0.042, mass: 1.8, parent: `upperarm_${s}`, hinge: [-2.2, 0.05] },
-      { joint: `thigh_${s}`, to: `calf_${s}`, r: 0.075, mass: 8, parent: 'pelvis', swing: 0.85, twist: 0.35, lean: -0.65 },
-      { joint: `calf_${s}`, to: `foot_${s}`, r: 0.055, mass: 4.5, parent: `thigh_${s}`, hinge: [-0.05, 2.3] },
+      { joint: `upperarm_${s}`, to: `lowerarm_${s}`, r: 0.05, mass: 2.4, parent: 'spine_03', aim: [0.6, 0.5], swing: 1.75, twist: 1.4 },
+      { joint: `lowerarm_${s}`, to: `hand_${s}`, r: 0.042, mass: 1.8, parent: `upperarm_${s}`, hinge: [0, 2.6], fold: 1 },
+      {
+        joint: `thigh_${s}`,
+        to: `calf_${s}`,
+        r: 0.075,
+        mass: 8,
+        parent: 'pelvis',
+        aim: [0.75, 0.2],
+        swing: [1.25, 1.2, 0.8, 0.6],
+        twist: 0.8,
+      },
+      { joint: `calf_${s}`, to: `foot_${s}`, r: 0.055, mass: 4.5, parent: `thigh_${s}`, hinge: [0, 2.6], fold: -1 },
     ]),
   ],
 };
@@ -333,16 +348,17 @@ export const CAST: Record<string, FigureInfo> = {
     ],
     ragdoll: [
       { joint: 'pelvis', to: 'spine_01', r: 0.09, mass: 12 },
-      { joint: 'spine_03', to: 'neck_01', r: 0.08, mass: 9, parent: 'pelvis', swing: 0.5, twist: 0.3 },
-      { joint: 'head', tip: [0, 0.02, 0.16], r: 0.08, mass: 3, parent: 'spine_03', swing: 0.6, twist: 0.6 },
+      { joint: 'spine_03', to: 'neck_01', r: 0.08, mass: 9, parent: 'pelvis', aim: [0.25, 0], swing: 0.65, twist: 0.45 },
+      { joint: 'head', tip: [0, 0.02, 0.16], r: 0.08, mass: 3, parent: 'spine_03', aim: [-0.4, 0], swing: 0.8, twist: 0.6 },
       { joint: 'abdomen_02', to: 'abdomen_04', r: 0.07, mass: 5, parent: 'pelvis', swing: 0.4, twist: 0.2 },
       ...['l', 'r'].flatMap((s): RagdollPartSpec[] => [
-        { joint: `upperarm_${s}`, to: `lowerarm_${s}`, r: 0.028, mass: 1.2, parent: 'spine_03', swing: 1, twist: 0.5 },
-        { joint: `lowerarm_${s}`, to: `hand_${s}`, r: 0.035, mass: 1.5, parent: `upperarm_${s}`, swing: 0.7, twist: 0.2 },
-        { joint: `hand_${s}`, tip: [0, 0.4, 0], r: 0.035, mass: 1.5, parent: `lowerarm_${s}`, swing: 0.9, twist: 0.2 },
-        { joint: `thigh_${s}`, to: `calf_${s}`, r: 0.055, mass: 4, parent: 'pelvis', swing: 0.8, twist: 0.3 },
-        { joint: `calf_${s}`, to: `foot_${s}`, r: 0.04, mass: 3, parent: `thigh_${s}`, swing: 0.8, twist: 0.2 },
-        { joint: `foot_${s}`, to: `ball_${s}`, r: 0.025, mass: 1.5, parent: `calf_${s}`, swing: 0.7, twist: 0.2 },
+        // Arms and legs fold the way they rest: raptorial arm, then a leg whose second joint points backwards.
+        { joint: `upperarm_${s}`, to: `lowerarm_${s}`, r: 0.028, mass: 1.2, parent: 'spine_03', aim: [0.45, 0], swing: 0.9, twist: 0.8 },
+        { joint: `lowerarm_${s}`, to: `hand_${s}`, r: 0.035, mass: 1.5, parent: `upperarm_${s}`, hinge: [0.8, 2.85] },
+        { joint: `hand_${s}`, tip: [0, 0.4, 0], r: 0.035, mass: 1.5, parent: `lowerarm_${s}`, hinge: [0.35, 2.75] },
+        { joint: `thigh_${s}`, to: `calf_${s}`, r: 0.055, mass: 4, parent: 'pelvis', aim: [-0.35, 0.15], swing: 1.15, twist: 0.75 },
+        { joint: `calf_${s}`, to: `foot_${s}`, r: 0.04, mass: 4, parent: `thigh_${s}`, hinge: [0.25, 2.75] },
+        { joint: `foot_${s}`, to: `ball_${s}`, r: 0.035, mass: 3, parent: `calf_${s}`, hinge: [0.2, 2.75] },
       ]),
     ],
   },
