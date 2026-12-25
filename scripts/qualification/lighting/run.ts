@@ -17,6 +17,7 @@ import {
   type LightingArm,
   type LightingObservation,
   type LightingScenario,
+  lightingScenarioKind,
   lightingScenarios,
   type LightingSettings,
   lightLayouts,
@@ -61,6 +62,9 @@ node --import tsx scripts/qualification/lighting/run.ts --baseline <independent 
 --scenarios all|${lightingScenarios.join(',')}
 --resolutions 1280x720,1920x1080,2560x1440 --qualities balanced,high --scales 0.5,1
 --lights 1,8,32 --occluders 24,144 --sprites 2000 --backends webgl2,webgpu
+  (direct-forward ignores occluders: Forward lighting casts no shadows;
+   direct-transmission turns every Lightmap occluder into a colored transmission sheet
+   and skips occluder counts above the 64-sheet limit)
 --light-layout ${lightLayouts.join('|')}  Point-light placement of interior-many-lights (default uniform)
 --repeats 3 --warmup 60 --frames 180 --expect-adapter "RTX 5070 Ti"
 --software --source --allow-dirty   Explicit diagnostic only
@@ -123,9 +127,21 @@ assert(
   !scenarios.some(scenario => scenario.startsWith('radiance-')) || lights.every(count => count <= 64),
   'Radiance scenarios accept at most 64 lights.',
 );
+assert(
+  !scenarios.some(scenario => scenario.startsWith('direct-')) || lights.every(count => count <= 256),
+  'Direct 2D scenarios accept at most 256 lights.',
+);
 const [lightLayout] = select(values['light-layout'], lightLayouts);
 assert(lightLayout !== undefined && !values['light-layout'].includes(','), 'Choose one --light-layout.');
 const occluders = values.occluders.split(',').map(value => integer(value, 'occluders', 1, 1024));
+// One Lightmap accepts at most 64 transmission sheets (maxTransmissionSegments); larger counts would throw in the fixture.
+const casterCounts = (scenario: LightingScenario): number[] =>
+  scenario === 'direct-transmission' ? occluders.filter(count => count <= 64) : occluders;
+
+if (scenarios.includes('direct-transmission') && casterCounts('direct-transmission').length < occluders.length) {
+  console.log('direct-transmission skips occluder counts above the 64-sheet Lightmap limit.');
+}
+
 const sprites = integer(values.sprites, 'sprites', 0, 100000);
 const repeats = integer(values.repeats, 'repeats', 1, 20);
 const warmup = integer(values.warmup, 'warmup', 1, 3600);
@@ -278,7 +294,7 @@ const server = createServer((request, response) => {
     response.end();
   }
 });
-const kindOf = (scenario: LightingScenario): 'radiance' | 'spatial' => (scenario.startsWith('radiance-') ? 'radiance' : 'spatial');
+const kindOf = lightingScenarioKind;
 
 try {
   report['candidate'] = provenance(candidate);
@@ -326,7 +342,7 @@ try {
                 for (const resolutionScale of scales) {
                   // Only interior-many-lights varies spatial point lights; other spatial scenes keep their three lamps.
                   for (const count of scenario === 'interior-many-lights' || !spatial ? lights : [3]) {
-                    for (const casters of spatial ? [0] : occluders) {
+                    for (const casters of spatial ? [0] : casterCounts(scenario)) {
                       const arms: LightingArm[] =
                         scenario === 'interior-many-lights'
                           ? ['fixed-list', 'clustered', 'auto', 'list-only']

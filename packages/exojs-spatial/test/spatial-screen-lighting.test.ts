@@ -82,7 +82,7 @@ describe('screen-space lighting resource and quality contracts', () => {
       expect(lighting.metrics.textureBytes).toBe(33 * 17 * 36 + 17 * 9 * 8);
       lighting.technique = 'visibility-bitmask';
       lighting.prepare(backend, view, target, new SpatialEnvironment());
-      expect(lighting.metrics).toMatchObject({ rayCount: 0, sliceCount: 6, maxSteps: 12 });
+      expect(lighting.metrics).toMatchObject({ rayCount: 0, sliceCount: 8, maxSteps: 256 });
       lighting.destroy();
       expect(surfaces.destroyed).toBe(true);
       expect(indirect.destroyed).toBe(true);

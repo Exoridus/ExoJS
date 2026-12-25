@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "channel",
-          "signature": "channel?: 0 | 1 | 2 | 3",
+          "signature": "channel?: \"rgb\" | 0 | 1 | 2 | 3",
           "signatureTokens": [
             {
               "text": "channel",
@@ -42,6 +42,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"rgb\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {
@@ -75,7 +83,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Numeric source channel, 0 through 3. Default 1 (fluid temperature)."
+          "description": "Numeric source channel, 0 through 3, emitting color per unit value; or 'rgb', emitting the field's first three channels as linear RGB light times color, for producers such as particle deposits that store colored emission. Default 1 (fluid temperature)."
         },
         {
           "name": "color",
