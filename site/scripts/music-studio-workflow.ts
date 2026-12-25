@@ -235,11 +235,13 @@ for (const type of [chromium, firefox]) {
       await button('Record').click();
       await call({ name: 'playback_control', action: 'play' });
       await page.evaluate(async key => {
-        const send = (status: number) =>
+        for (const status of [144, 128]) {
+          if (status === 128) {
+            await new Promise(resolve => setTimeout(resolve, 1350));
+          }
+
           Reflect.get(window, 'port').dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.of(status, key, 90) }));
-        send(144);
-        await new Promise(resolve => setTimeout(resolve, 1350));
-        send(128);
+        }
       }, inserted.note);
       await call({ name: 'playback_control', action: 'stop' });
       const recorded = await call({ name: 'inspect_note', track: 0, clip: 1, index: before });
