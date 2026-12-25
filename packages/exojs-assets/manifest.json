@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 35970289,
+  "bytes": 155539257,
   "entries": [
     {
       "key": "foundryRing",
@@ -3081,6 +3081,219 @@
         "supercompression": "zstd",
         "normalConvention": "OpenGL +Y"
       }
+    },
+    {
+      "key": "meridianExplorer",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Explorer",
+      "format": "glb",
+      "description": "Runa, a rigged mountain scout with three detail levels and 49 clips.",
+      "path": "models/meridian/explorer.glb",
+      "bytes": 25999832,
+      "sha256": "2a33d65dc0c267d6127949c241c292a4a69b9e8a6e8d735217e918a1fbf40056",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
+      "key": "meridianExplorerClips",
+      "type": "json",
+      "category": "models",
+      "title": "Meridian Explorer Clips",
+      "format": "json",
+      "path": "models/meridian/explorer.clips.json",
+      "bytes": 8435,
+      "sha256": "d7b54201f9f2c38caf47d97eaa7058d709023ad9116ef38f05d8c8a13b9fc2b8",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
+      "key": "meridianWanderer",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Wanderer",
+      "format": "glb",
+      "description": "Orso, a rigged desert guide with three detail levels and 49 clips.",
+      "path": "models/meridian/wanderer.glb",
+      "bytes": 22720680,
+      "sha256": "9e21d5f1c07a1690af4581cc6462c023c1bb9437380f3dbfe8ad67b685a2a399",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
+      "key": "meridianWandererClips",
+      "type": "json",
+      "category": "models",
+      "title": "Meridian Wanderer Clips",
+      "format": "json",
+      "path": "models/meridian/wanderer.clips.json",
+      "bytes": 8431,
+      "sha256": "ab90eeb8daf571b4e7940b3d3f1ab58df9311a91df350f7c8d11accb60864fa5",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
+      "key": "meridianMantis",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Mantis",
+      "format": "glb",
+      "description": "Ixa, a rigged mantis duelist in dark chitin with 43 clips.",
+      "path": "models/meridian/mantis.glb",
+      "bytes": 11906648,
+      "sha256": "9b9a5554094dd0ba7bb44c80ad54c2b740258ce9f57f14f63cd3aa4dcdad3710",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianMantisOriginal",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Mantis Original",
+      "format": "glb",
+      "description": "Ixa in her original finish.",
+      "path": "models/meridian/mantis.original.glb",
+      "bytes": 11535292,
+      "sha256": "3f707e62935568d1932075f53d57a711a84e7e77f659c22a4476b9e2d891e2a7",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianMantisClips",
+      "type": "json",
+      "category": "models",
+      "title": "Meridian Mantis Clips",
+      "format": "json",
+      "path": "models/meridian/mantis.clips.json",
+      "bytes": 5995,
+      "sha256": "ab1de3a66f66816adcddeb3deacc70f72963a9e4ab0e701ea021542b805f0fb8",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianAxe",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Axe",
+      "format": "glb",
+      "path": "models/meridian/axe.glb",
+      "bytes": 5475444,
+      "sha256": "04b97f1f25f2e6c11a65e6f74046162f015cb273a297631554b00777ec16de83",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianStaff",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Staff",
+      "format": "glb",
+      "path": "models/meridian/staff.glb",
+      "bytes": 5903696,
+      "sha256": "7cb5032063a1037b7408b0bf6908149a2aef6f99bc9533392de249441bb4daee",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianLantern",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Lantern",
+      "format": "glb",
+      "path": "models/meridian/lantern.glb",
+      "bytes": 6854368,
+      "sha256": "f4de860e7ddc8acd01ebf0eadecccac0d1fa1f1f0204bdf82452c0ab35e810fe",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianCourtyard",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Courtyard",
+      "format": "glb",
+      "path": "models/meridian/courtyard.glb",
+      "bytes": 19326820,
+      "sha256": "4cf4e9a67b64ac398d484e0fe7d9460880dc4a4b884e11c5d2065abf80bdf0e8",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianCourtyardLayout",
+      "type": "json",
+      "category": "models",
+      "title": "Meridian Courtyard Layout",
+      "format": "json",
+      "path": "models/meridian/courtyard.json",
+      "bytes": 14430,
+      "sha256": "2be7c4822cc16ebff098a597a4f1f8f24317ebda6d919ac7ff15be8f152a0bc6",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianCrate",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Crate",
+      "format": "glb",
+      "path": "models/meridian/crate.glb",
+      "bytes": 983524,
+      "sha256": "58928d9dd89a60bdb52d997af252955aaa60f8ee00c040b233d32957b52d2b8a",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianSkyDay",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Sky Day",
+      "format": "glb",
+      "path": "models/meridian/sky-day.glb",
+      "bytes": 3588924,
+      "sha256": "07cdd78561e68d1d848fe0910800b8b040c98263f477eb3a7646234979797ceb",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianSkyDusk",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Sky Dusk",
+      "format": "glb",
+      "path": "models/meridian/sky-dusk.glb",
+      "bytes": 2875644,
+      "sha256": "0db257abb8c7241a91f2b188d605eabab09634814fe85281e28967583d371ef0",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianSkies",
+      "type": "json",
+      "category": "models",
+      "title": "Meridian Skies",
+      "format": "json",
+      "path": "models/meridian/skies.json",
+      "bytes": 304,
+      "sha256": "ffbdca5bf1fff637cf246af449b0d293b55338e10dbf9de960d8ca3ce5b152a9",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianLightDay",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Light Day",
+      "format": "env",
+      "path": "models/meridian/day.env",
+      "bytes": 786432,
+      "sha256": "9eeb4bab524d94eb153120b53d6a5f6ac08ed56b4b11d31837503556a08125ae",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianLightDusk",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Light Dusk",
+      "format": "env",
+      "path": "models/meridian/dusk.env",
+      "bytes": 786432,
+      "sha256": "210eda0688d7863964efd6e3d68dbc1c16074da10cb8166ced8f66f4e372726d",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianLightStudio",
+      "type": "binary",
+      "category": "models",
+      "title": "Meridian Light Studio",
+      "format": "env",
+      "path": "models/meridian/studio.env",
+      "bytes": 786432,
+      "sha256": "385333e52f871bc7606f5ca936f9c240a0f7937c51048a959d07b8ea8808271b",
+      "provenance": "exojs-meridian-world"
     }
   ],
   "files": [
@@ -4443,6 +4656,13 @@
       "provenance": "khronos-gltf-cc0"
     },
     {
+      "path": "licenses/meridian.txt",
+      "bytes": 1205,
+      "sha256": "7a35025ed59164d991af5b903a85fef766ec80230c116f01172809f90a4d477d",
+      "role": "license",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
       "path": "licenses/music-action-synth-rock.txt",
       "bytes": 7323,
       "sha256": "3e9dd1b3ec79a4968b84d97e8b027de1cbb28c9b506e2e7e0cc91f736a0decf9",
@@ -4700,6 +4920,139 @@
       "sha256": "4ab6d170e6ac604e486285b27b59733faea75223e6799c315b37900e42a3363a",
       "role": "entry",
       "provenance": "kenney-hexagon-kit"
+    },
+    {
+      "path": "models/meridian/axe.glb",
+      "bytes": 5475444,
+      "sha256": "04b97f1f25f2e6c11a65e6f74046162f015cb273a297631554b00777ec16de83",
+      "role": "entry",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "path": "models/meridian/courtyard.glb",
+      "bytes": 19326820,
+      "sha256": "4cf4e9a67b64ac398d484e0fe7d9460880dc4a4b884e11c5d2065abf80bdf0e8",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/courtyard.json",
+      "bytes": 14430,
+      "sha256": "2be7c4822cc16ebff098a597a4f1f8f24317ebda6d919ac7ff15be8f152a0bc6",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/crate.glb",
+      "bytes": 983524,
+      "sha256": "58928d9dd89a60bdb52d997af252955aaa60f8ee00c040b233d32957b52d2b8a",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/day.env",
+      "bytes": 786432,
+      "sha256": "9eeb4bab524d94eb153120b53d6a5f6ac08ed56b4b11d31837503556a08125ae",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/dusk.env",
+      "bytes": 786432,
+      "sha256": "210eda0688d7863964efd6e3d68dbc1c16074da10cb8166ced8f66f4e372726d",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/explorer.clips.json",
+      "bytes": 8435,
+      "sha256": "d7b54201f9f2c38caf47d97eaa7058d709023ad9116ef38f05d8c8a13b9fc2b8",
+      "role": "entry",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
+      "path": "models/meridian/explorer.glb",
+      "bytes": 25999832,
+      "sha256": "2a33d65dc0c267d6127949c241c292a4a69b9e8a6e8d735217e918a1fbf40056",
+      "role": "entry",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
+      "path": "models/meridian/lantern.glb",
+      "bytes": 6854368,
+      "sha256": "f4de860e7ddc8acd01ebf0eadecccac0d1fa1f1f0204bdf82452c0ab35e810fe",
+      "role": "entry",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "path": "models/meridian/mantis.clips.json",
+      "bytes": 5995,
+      "sha256": "ab1de3a66f66816adcddeb3deacc70f72963a9e4ab0e701ea021542b805f0fb8",
+      "role": "entry",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "path": "models/meridian/mantis.glb",
+      "bytes": 11906648,
+      "sha256": "9b9a5554094dd0ba7bb44c80ad54c2b740258ce9f57f14f63cd3aa4dcdad3710",
+      "role": "entry",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "path": "models/meridian/mantis.original.glb",
+      "bytes": 11535292,
+      "sha256": "3f707e62935568d1932075f53d57a711a84e7e77f659c22a4476b9e2d891e2a7",
+      "role": "entry",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "path": "models/meridian/skies.json",
+      "bytes": 304,
+      "sha256": "ffbdca5bf1fff637cf246af449b0d293b55338e10dbf9de960d8ca3ce5b152a9",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/sky-day.glb",
+      "bytes": 3588924,
+      "sha256": "07cdd78561e68d1d848fe0910800b8b040c98263f477eb3a7646234979797ceb",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/sky-dusk.glb",
+      "bytes": 2875644,
+      "sha256": "0db257abb8c7241a91f2b188d605eabab09634814fe85281e28967583d371ef0",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/staff.glb",
+      "bytes": 5903696,
+      "sha256": "7cb5032063a1037b7408b0bf6908149a2aef6f99bc9533392de249441bb4daee",
+      "role": "entry",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "path": "models/meridian/studio.env",
+      "bytes": 786432,
+      "sha256": "385333e52f871bc7606f5ca936f9c240a0f7937c51048a959d07b8ea8808271b",
+      "role": "entry",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "path": "models/meridian/wanderer.clips.json",
+      "bytes": 8431,
+      "sha256": "ab90eeb8daf571b4e7940b3d3f1ab58df9311a91df350f7c8d11accb60864fa5",
+      "role": "entry",
+      "provenance": "exojs-meridian-humans"
+    },
+    {
+      "path": "models/meridian/wanderer.glb",
+      "bytes": 22720680,
+      "sha256": "9e21d5f1c07a1690af4581cc6462c023c1bb9437380f3dbfe8ad67b685a2a399",
+      "role": "entry",
+      "provenance": "exojs-meridian-humans"
     },
     {
       "path": "models/wayfarer.glb",
@@ -5194,6 +5547,33 @@
       "licenseUrl": "https://polyhaven.com/license",
       "source": "https://polyhaven.com/a/brick_wall_001",
       "note": "Downscaled to 128 pixels from the upstream 1K maps. The OpenGL normal map is encoded as unorm KTX2 with Zstandard. The packed ARM map uses red for occlusion, green for roughness and blue for metallic."
+    },
+    "exojs-meridian": {
+      "title": "Meridian mantis and equipment",
+      "author": "ExoJS contributors",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS",
+      "licenseFile": "licenses/meridian.txt",
+      "note": "AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project."
+    },
+    "exojs-meridian-humans": {
+      "title": "Meridian human characters",
+      "author": "ExoJS contributors",
+      "license": "MIT; CC-BY-4.0; CC-BY-3.0",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS",
+      "attribution": "Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.",
+      "licenseFile": "licenses/meridian.txt",
+      "note": "AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project."
+    },
+    "exojs-meridian-world": {
+      "title": "Meridian courtyard and lighting",
+      "author": "ExoJS contributors",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS",
+      "note": "Original courtyard built with surfaces, models and skies from Poly Haven (CC0 1.0)."
     }
   },
   "blocked": [

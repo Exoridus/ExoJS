@@ -16,7 +16,9 @@ export const findExampleCompanions = (source: string, entryPath: string): string
     const specifier = match[1].replace(/\?.*$/, '');
 
     if (specifier.startsWith('./')) {
-      companions.add(directory + withExtension(specifier.slice(2)));
+      // A TypeScript source names its sibling by the emitted .js; the file behind it is the .ts.
+      const sibling = /\.tsx?$/.test(entryPath) ? specifier.slice(2).replace(/\.js$/, '.ts') : specifier.slice(2);
+      companions.add(directory + withExtension(sibling));
     } else if (specifier.startsWith('@examples/')) {
       companions.add(`shared/${withExtension(specifier.slice('@examples/'.length))}`);
     }

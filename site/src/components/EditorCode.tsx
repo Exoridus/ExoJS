@@ -146,6 +146,30 @@ const SHARED_LIB_FILES = [
   { path: 'examples/shared/advanced-lighting.ts', virtualPath: 'file:///node_modules/@examples/advanced-lighting/index.ts' },
   { path: 'examples/shared/radiance-showcase.ts', virtualPath: 'file:///node_modules/@examples/radiance-showcase/index.ts' },
   { path: 'examples/shared/gallery-transitions.ts', virtualPath: 'file:///node_modules/@examples/gallery-transitions/index.ts' },
+  // The playable-character showcase and the modules it imports by relative path.
+  { path: 'examples/shared/meridian.ts', virtualPath: 'file:///node_modules/@examples/meridian/index.ts' },
+  ...[
+    'cast',
+    'character',
+    'footwork',
+    'input',
+    'look',
+    'player',
+    'pose',
+    'ragdoll',
+    'shading',
+    'stage',
+    'types',
+    'ui',
+    'vfx',
+    'view',
+    'world',
+  ].map(name => ({
+    path: `examples/shared/meridian/${name}.ts`,
+    virtualPath: `file:///node_modules/@examples/meridian/meridian/${name}.ts`,
+  })),
+  { path: 'vendor/meshoptimizer/index.d.ts', virtualPath: 'file:///node_modules/meshoptimizer/index.d.ts' },
+  { path: 'vendor/meshoptimizer/meshopt_decoder.d.ts', virtualPath: 'file:///node_modules/meshoptimizer/meshopt_decoder.d.ts' },
   // Ambient WebGPU names (`GPUDevice`, `GPUBuffer`, ...) used by the custom
   // renderer examples. Global declarations, so the virtual path only has to be
   // unique - nothing imports it by name.

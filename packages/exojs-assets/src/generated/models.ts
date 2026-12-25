@@ -43,3 +43,136 @@ export const simpleMorph = { type: "binary", source: /* @__PURE__ */ assetUrl("m
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const hexagonShip = { type: "binary", source: /* @__PURE__ */ assetUrl("models/hexagon-ship.glb") } as const;
+
+/**
+ * Meridian Explorer. Runa, a rigged mountain scout with three detail levels and 49 clips.
+ * `models/meridian/explorer.glb`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianExplorer = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/explorer.glb") } as const;
+
+/**
+ * Meridian Explorer Clips.
+ * `models/meridian/explorer.clips.json`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianExplorerClips = { type: "json", source: /* @__PURE__ */ assetUrl("models/meridian/explorer.clips.json") } as const;
+
+/**
+ * Meridian Wanderer. Orso, a rigged desert guide with three detail levels and 49 clips.
+ * `models/meridian/wanderer.glb`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianWanderer = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/wanderer.glb") } as const;
+
+/**
+ * Meridian Wanderer Clips.
+ * `models/meridian/wanderer.clips.json`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianWandererClips = { type: "json", source: /* @__PURE__ */ assetUrl("models/meridian/wanderer.clips.json") } as const;
+
+/**
+ * Meridian Mantis. Ixa, a rigged mantis duelist in dark chitin with 43 clips.
+ * `models/meridian/mantis.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianMantis = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/mantis.glb") } as const;
+
+/**
+ * Meridian Mantis Original. Ixa in her original finish.
+ * `models/meridian/mantis.original.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianMantisOriginal = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/mantis.original.glb") } as const;
+
+/**
+ * Meridian Mantis Clips.
+ * `models/meridian/mantis.clips.json`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianMantisClips = { type: "json", source: /* @__PURE__ */ assetUrl("models/meridian/mantis.clips.json") } as const;
+
+/**
+ * Meridian Axe.
+ * `models/meridian/axe.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianAxe = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/axe.glb") } as const;
+
+/**
+ * Meridian Staff.
+ * `models/meridian/staff.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianStaff = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/staff.glb") } as const;
+
+/**
+ * Meridian Lantern.
+ * `models/meridian/lantern.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianLantern = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/lantern.glb") } as const;
+
+/**
+ * Meridian Courtyard.
+ * `models/meridian/courtyard.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianCourtyard = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/courtyard.glb") } as const;
+
+/**
+ * Meridian Courtyard Layout.
+ * `models/meridian/courtyard.json`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianCourtyardLayout = { type: "json", source: /* @__PURE__ */ assetUrl("models/meridian/courtyard.json") } as const;
+
+/**
+ * Meridian Crate.
+ * `models/meridian/crate.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianCrate = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/crate.glb") } as const;
+
+/**
+ * Meridian Sky Day.
+ * `models/meridian/sky-day.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianSkyDay = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/sky-day.glb") } as const;
+
+/**
+ * Meridian Sky Dusk.
+ * `models/meridian/sky-dusk.glb`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianSkyDusk = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/sky-dusk.glb") } as const;
+
+/**
+ * Meridian Skies.
+ * `models/meridian/skies.json`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianSkies = { type: "json", source: /* @__PURE__ */ assetUrl("models/meridian/skies.json") } as const;
+
+/**
+ * Meridian Light Day.
+ * `models/meridian/day.env`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianLightDay = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/day.env") } as const;
+
+/**
+ * Meridian Light Dusk.
+ * `models/meridian/dusk.env`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianLightDusk = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/dusk.env") } as const;
+
+/**
+ * Meridian Light Studio.
+ * `models/meridian/studio.env`. ExoJS contributors, MIT.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const meridianLightStudio = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/studio.env") } as const;
