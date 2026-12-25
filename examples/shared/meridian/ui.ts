@@ -113,7 +113,7 @@ export class Panel {
       ...Object.entries(CAST).map(([id, c], i) =>
         make(
           'button',
-          { data: { id }, onclick: () => show.select(id) },
+          { data: { id }, onclick: () => show.attempt(show.select(id)) },
           make('b', {}, c.title),
           make('span', {}, c.role),
           make('kbd', {}, String(i + 1)),
@@ -128,7 +128,7 @@ export class Panel {
         ['dusk', 'Dusk'],
         ['studio', 'Studio'],
         ['inspect', 'Neutral light'],
-      ].map(([id, t]) => make('button', { data: { id }, onclick: () => show.setStage(id as StageName) }, t)),
+      ].map(([id, t]) => make('button', { data: { id }, onclick: () => show.attempt(show.setStage(id as StageName)) }, t)),
     );
     $.mode = make('button', { className: 'mode', onclick: () => show.setInspect(!show.inspect) }, 'Inspect');
     $.help = make('button', { className: 'mode', onclick: () => $.keys.toggleAttribute('hidden') }, 'Controls');
@@ -159,15 +159,24 @@ export class Panel {
   }
 
   loading(text: string | null): void {
+    // Without a stage there are no players, which every control of the panel relies on.
+    this.$.panel.inert = this.show.changing || !this.show.stage;
+
     if (!text && this.show.booting) {
       return;
     }
 
     this.$.load.hidden = !text;
+    (this.$.load.firstChild as HTMLElement).hidden = false;
 
     if (text) {
       this.$.load.lastChild!.textContent = text;
     }
+  }
+
+  failed(text: string): void {
+    this.loading(text);
+    (this.$.load.firstChild as HTMLElement).hidden = true;
   }
 
   prompt(text: string | null): void {
@@ -353,7 +362,7 @@ export class Panel {
               s.finishes[f.id] ?? null,
               v => {
                 this.loading('Loading finish');
-                void s.setFinish(f.id, v).finally(() => this.loading(null));
+                s.attempt(s.setFinish(f.id, v).then(() => this.loading(null)));
               },
             )
           : null,

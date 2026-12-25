@@ -95,7 +95,7 @@ export class World {
 
     this.alpha = this.left / STEP;
 
-    for (const { node, body } of this.crates) {
+    for (const { node, body, home } of this.crates) {
       const a = body.previousPosition,
         b = body.position,
         k = this.alpha,
@@ -104,7 +104,7 @@ export class World {
       node.rotation.set(r.x, r.y, r.z, r.w);
 
       if (b.y < -4) {
-        body.teleport(this.crates[0].home.position);
+        body.teleport(home.position);
       }
     }
   }

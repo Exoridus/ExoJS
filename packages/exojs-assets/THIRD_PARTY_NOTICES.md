@@ -613,10 +613,10 @@ Files:
 - `models/Triangle.bin`
 - `models/Triangle.gltf`
 
-## Meridian characters and equipment
+## Meridian human characters
 
 - Author: ExoJS contributors
-- License: MIT (https://opensource.org/license/mit)
+- License: MIT; CC-BY-4.0; CC-BY-3.0 (https://opensource.org/license/mit)
 - Source: https://github.com/Exoridus/ExoJS
 - Attribution: Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.
 - Note: AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project.
@@ -624,14 +624,8 @@ Files:
 Files:
 
 - `licenses/meridian.txt`
-- `models/meridian/axe.glb`
 - `models/meridian/explorer.clips.json`
 - `models/meridian/explorer.glb`
-- `models/meridian/lantern.glb`
-- `models/meridian/mantis.clips.json`
-- `models/meridian/mantis.glb`
-- `models/meridian/mantis.original.glb`
-- `models/meridian/staff.glb`
 - `models/meridian/wanderer.clips.json`
 - `models/meridian/wanderer.glb`
 
@@ -647,6 +641,22 @@ Files:
 - `licenses/wayfarer-character.txt`
 - `models/wayfarer.glb`
 - `previews/wayfarer.webp`
+
+## Meridian mantis and equipment
+
+- Author: ExoJS contributors
+- License: MIT (https://opensource.org/license/mit)
+- Source: https://github.com/Exoridus/ExoJS
+- Note: AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project.
+
+Files:
+
+- `models/meridian/axe.glb`
+- `models/meridian/lantern.glb`
+- `models/meridian/mantis.clips.json`
+- `models/meridian/mantis.glb`
+- `models/meridian/mantis.original.glb`
+- `models/meridian/staff.glb`
 
 ## Meridian courtyard and lighting
 

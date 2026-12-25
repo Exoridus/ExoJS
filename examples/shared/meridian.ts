@@ -274,6 +274,16 @@ export class Showcase extends Scene {
     }
   }
 
+  /** Reports a load the user asked for and that failed. Nothing is cached for it, so asking again retries. */
+  attempt(load: Promise<void>): void {
+    load.catch((error: unknown) => {
+      if (!this.gone) {
+        console.error(error);
+        this.panel.failed('Loading failed. Choose it again to retry.');
+      }
+    });
+  }
+
   /** Asks for every file of a figure at once, so that the loaders work side by side. add() then finds them there. */
   preload(id: string): void {
     const asked = [
@@ -326,8 +336,19 @@ export class Showcase extends Scene {
 
   /** Applies the chosen finish to a loaded figure. */
   private async dress(f: Character): Promise<void> {
-    const finish = this.finishes[f.id];
-    await this.library.dress(f.model, finish ? (f.info.finishes?.[finish] ?? null) : null);
+    const finish = this.finishes[f.id],
+      other = finish ? (f.info.finishes?.[finish] ?? null) : null;
+
+    if (other) {
+      await this.library.loadModel(other.model, () => 'prop');
+
+      // Another finish was chosen while this one was still loading.
+      if (this.finishes[f.id] !== finish) {
+        return;
+      }
+    }
+
+    await this.library.dress(f.model, other);
 
     if (this.stage) {
       f.setEnvironment(this.stage.light);
@@ -381,7 +402,7 @@ export class Showcase extends Scene {
   }
 
   async select(id: string): Promise<void> {
-    if (id === this.current || this.changing) {
+    if (id === this.current || this.changing || !this.stage) {
       return;
     }
 
@@ -513,7 +534,7 @@ export class Showcase extends Scene {
     }
 
     if (SWITCH[code]) {
-      return void this.select(SWITCH[code]);
+      return this.attempt(this.select(SWITCH[code]));
     }
 
     if (code === 'Tab') {
@@ -565,7 +586,7 @@ export class Showcase extends Scene {
           next = Object.keys(info.finishes ?? {})[0];
 
         if (next) {
-          void this.setFinish(id, this.finishes[id] ? null : next);
+          this.attempt(this.setFinish(id, this.finishes[id] ? null : next));
         }
       },
       KeyT: () => {

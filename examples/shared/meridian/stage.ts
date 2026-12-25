@@ -145,6 +145,8 @@ export const createStage = async (name: StageName, { library, environment: env, 
         library.loader.load(assets.models.meridianSkies),
       ])
     : null;
+  // Awaited only below: a file that fails before that must not surface as unhandled.
+  outside?.catch(() => undefined);
   stage.light = await loadEnvironment(library, name, size);
   env.pointLights.length = 0;
   env.fogDensity = 0;
@@ -180,8 +182,24 @@ export const createStage = async (name: StageName, { library, environment: env, 
     stage.penumbra = 0.55;
   }
 
+  // Destroying the nodes leaves materials and geometry alive; what this place made itself goes with it.
+  stage.dispose = () => {
+    root.destroy();
+
+    for (const r of own) {
+      r.destroy();
+    }
+
+    env.pointLights.length = 0;
+    stage.light.destroy();
+  };
+
   if (outside) {
-    const [yard, sky, crate, plan, skies] = (await outside) as [GltfModel, GltfModel, GltfModel, Layout, Skies];
+    const [yard, sky, crate, plan, skies] = (await outside.catch((error: unknown) => {
+      stage.dispose();
+
+      throw error;
+    })) as [GltfModel, GltfModel, GltfModel, Layout, Skies];
 
     for (const m of yard.materials) {
       asWorld(m, capsules, library.shaders);
@@ -241,18 +259,6 @@ export const createStage = async (name: StageName, { library, environment: env, 
 
   env.groundAmbient = [stage.penumbra, 0, 0];
   env.skyAmbient = [1, 1, 1];
-
-  // Destroying the nodes leaves materials and geometry alive; what this place made itself goes with it.
-  stage.dispose = () => {
-    root.destroy();
-
-    for (const r of own) {
-      r.destroy();
-    }
-
-    env.pointLights.length = 0;
-    stage.light.destroy();
-  };
 
   return stage;
 };

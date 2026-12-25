@@ -3092,7 +3092,7 @@
       "path": "models/meridian/explorer.glb",
       "bytes": 25999832,
       "sha256": "2a33d65dc0c267d6127949c241c292a4a69b9e8a6e8d735217e918a1fbf40056",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "key": "meridianExplorerClips",
@@ -3103,7 +3103,7 @@
       "path": "models/meridian/explorer.clips.json",
       "bytes": 8435,
       "sha256": "d7b54201f9f2c38caf47d97eaa7058d709023ad9116ef38f05d8c8a13b9fc2b8",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "key": "meridianWanderer",
@@ -3115,7 +3115,7 @@
       "path": "models/meridian/wanderer.glb",
       "bytes": 22720680,
       "sha256": "9e21d5f1c07a1690af4581cc6462c023c1bb9437380f3dbfe8ad67b685a2a399",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "key": "meridianWandererClips",
@@ -3126,7 +3126,7 @@
       "path": "models/meridian/wanderer.clips.json",
       "bytes": 8431,
       "sha256": "ab90eeb8daf571b4e7940b3d3f1ab58df9311a91df350f7c8d11accb60864fa5",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "key": "meridianMantis",
@@ -4660,7 +4660,7 @@
       "bytes": 1205,
       "sha256": "7a35025ed59164d991af5b903a85fef766ec80230c116f01172809f90a4d477d",
       "role": "license",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "path": "licenses/music-action-synth-rock.txt",
@@ -4968,14 +4968,14 @@
       "bytes": 8435,
       "sha256": "d7b54201f9f2c38caf47d97eaa7058d709023ad9116ef38f05d8c8a13b9fc2b8",
       "role": "entry",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "path": "models/meridian/explorer.glb",
       "bytes": 25999832,
       "sha256": "2a33d65dc0c267d6127949c241c292a4a69b9e8a6e8d735217e918a1fbf40056",
       "role": "entry",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "path": "models/meridian/lantern.glb",
@@ -5045,14 +5045,14 @@
       "bytes": 8431,
       "sha256": "ab90eeb8daf571b4e7940b3d3f1ab58df9311a91df350f7c8d11accb60864fa5",
       "role": "entry",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "path": "models/meridian/wanderer.glb",
       "bytes": 22720680,
       "sha256": "9e21d5f1c07a1690af4581cc6462c023c1bb9437380f3dbfe8ad67b685a2a399",
       "role": "entry",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "path": "models/wayfarer.glb",
@@ -5549,9 +5549,18 @@
       "note": "Downscaled to 128 pixels from the upstream 1K maps. The OpenGL normal map is encoded as unorm KTX2 with Zstandard. The packed ARM map uses red for occlusion, green for roughness and blue for metallic."
     },
     "exojs-meridian": {
-      "title": "Meridian characters and equipment",
+      "title": "Meridian mantis and equipment",
       "author": "ExoJS contributors",
       "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS",
+      "licenseFile": "licenses/meridian.txt",
+      "note": "AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project."
+    },
+    "exojs-meridian-humans": {
+      "title": "Meridian human characters",
+      "author": "ExoJS contributors",
+      "license": "MIT; CC-BY-4.0; CC-BY-3.0",
       "licenseUrl": "https://opensource.org/license/mit",
       "source": "https://github.com/Exoridus/ExoJS",
       "attribution": "Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.",

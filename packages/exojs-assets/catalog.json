@@ -362,9 +362,18 @@
       "note": "Downscaled to 128 pixels from the upstream 1K maps. The OpenGL normal map is encoded as unorm KTX2 with Zstandard. The packed ARM map uses red for occlusion, green for roughness and blue for metallic."
     },
     "exojs-meridian": {
-      "title": "Meridian characters and equipment",
+      "title": "Meridian mantis and equipment",
       "author": "ExoJS contributors",
       "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS",
+      "licenseFile": "licenses/meridian.txt",
+      "note": "AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project."
+    },
+    "exojs-meridian-humans": {
+      "title": "Meridian human characters",
+      "author": "ExoJS contributors",
+      "license": "MIT; CC-BY-4.0; CC-BY-3.0",
       "licenseUrl": "https://opensource.org/license/mit",
       "source": "https://github.com/Exoridus/ExoJS",
       "attribution": "Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.",
@@ -2597,7 +2606,7 @@
       "type": "binary",
       "path": "models/meridian/explorer.glb",
       "category": "models",
-      "provenance": "exojs-meridian",
+      "provenance": "exojs-meridian-humans",
       "description": "Runa, a rigged mountain scout with three detail levels and 49 clips."
     },
     {
@@ -2605,14 +2614,14 @@
       "type": "json",
       "path": "models/meridian/explorer.clips.json",
       "category": "models",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "key": "meridianWanderer",
       "type": "binary",
       "path": "models/meridian/wanderer.glb",
       "category": "models",
-      "provenance": "exojs-meridian",
+      "provenance": "exojs-meridian-humans",
       "description": "Orso, a rigged desert guide with three detail levels and 49 clips."
     },
     {
@@ -2620,7 +2629,7 @@
       "type": "json",
       "path": "models/meridian/wanderer.clips.json",
       "category": "models",
-      "provenance": "exojs-meridian"
+      "provenance": "exojs-meridian-humans"
     },
     {
       "key": "meridianMantis",

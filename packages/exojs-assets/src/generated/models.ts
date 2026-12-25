@@ -46,28 +46,28 @@ export const hexagonShip = { type: "binary", source: /* @__PURE__ */ assetUrl("m
 
 /**
  * Meridian Explorer. Runa, a rigged mountain scout with three detail levels and 49 clips.
- * `models/meridian/explorer.glb`. ExoJS contributors, MIT.
+ * `models/meridian/explorer.glb`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const meridianExplorer = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/explorer.glb") } as const;
 
 /**
  * Meridian Explorer Clips.
- * `models/meridian/explorer.clips.json`. ExoJS contributors, MIT.
+ * `models/meridian/explorer.clips.json`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const meridianExplorerClips = { type: "json", source: /* @__PURE__ */ assetUrl("models/meridian/explorer.clips.json") } as const;
 
 /**
  * Meridian Wanderer. Orso, a rigged desert guide with three detail levels and 49 clips.
- * `models/meridian/wanderer.glb`. ExoJS contributors, MIT.
+ * `models/meridian/wanderer.glb`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const meridianWanderer = { type: "binary", source: /* @__PURE__ */ assetUrl("models/meridian/wanderer.glb") } as const;
 
 /**
  * Meridian Wanderer Clips.
- * `models/meridian/wanderer.clips.json`. ExoJS contributors, MIT.
+ * `models/meridian/wanderer.clips.json`. ExoJS contributors, MIT; CC-BY-4.0; CC-BY-3.0.
  * Load with `loader.get()` or await `loader.load()`.
  */
 export const meridianWandererClips = { type: "json", source: /* @__PURE__ */ assetUrl("models/meridian/wanderer.clips.json") } as const;

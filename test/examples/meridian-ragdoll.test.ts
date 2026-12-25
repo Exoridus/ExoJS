@@ -72,10 +72,16 @@ it.each([
 
     const ragdoll = new Ragdoll(posed, world, [0, 0, 0], { impulse: [0, 0, push] });
     let low = Infinity,
-      high = -Infinity;
+      high = -Infinity,
+      neck = 0;
 
     for (let frame = 0; frame < 240; frame++) {
       world.step(1 / 60);
+
+      const chest = ragdoll.byJoint.get('spine_03')!,
+        head = ragdoll.byJoint.get('head')!,
+        rest = Q.rot(Q.mul(Q.mul(quat(chest.body.rotation), Q.inv(chest.align)), Q.inv(chest.q)), head.restBone);
+      neck = Math.max(neck, Math.acos(Math.min(1, V.dot(rest, Q.rot(quat(head.body.rotation), [0, 1, 0])))));
 
       for (const s of ['l', 'r']) {
         for (const [parent, child, sign] of [
@@ -97,6 +103,26 @@ it.each([
 
     expect(low).toBeGreaterThan(-0.15);
     expect(high).toBeLessThan(2.8);
+    // The joints still give way under the fall, and the head stays within its cone.
+    expect(high).toBeGreaterThan(1);
+    expect(neck).toBeLessThan(1);
     ragdoll.dispose();
   }
+});
+
+it('takes over a knee bent out of its usual plane without moving it', () => {
+  const world = new PhysicsWorld3D({ gravity: { x: 0, y: 0, z: 0 }, substeps: 8 }),
+    posed = figure();
+  posed.joints.turn('calf_l', Q.axis([0, 0, 1], 1.4));
+  const ragdoll = new Ragdoll(posed, world),
+    before = ragdoll.parts.map(p => quat(p.body.rotation));
+
+  for (let frame = 0; frame < 20; frame++) {
+    world.step(1 / 60);
+  }
+
+  ragdoll.parts.forEach((p, i) => {
+    expect(Math.abs(quat(p.body.rotation).reduce((sum, v, k) => sum + v * before[i][k], 0))).toBeGreaterThan(0.999);
+  });
+  ragdoll.dispose();
 });

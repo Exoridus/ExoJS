@@ -164,8 +164,9 @@ export class Ragdoll {
           usual = Q.rot(carry, V.unit(folds)),
           normal = V.unit(V.sub(usual, V.mul(along, V.dot(usual, along)))),
           cross = V.cross(along, bone),
-          // The bend plane of this very pose, unless the pose is straight or folds against the anatomy.
-          n = V.len(cross) > 0.05 && V.dot(V.unit(cross), normal) > 0.5 ? V.unit(cross) : normal,
+          // Always the bend plane of this very pose, or the hinge would move the figure as it takes over. The anatomy only
+          // says whether that bend counts forwards or backwards.
+          n = V.len(cross) > 0.05 ? V.mul(V.unit(cross), V.dot(V.unit(cross), normal) < -0.5 ? -1 : 1) : normal,
           bend = Math.atan2(V.dot(cross, n), V.dot(along, bone));
         place(p, C.p, Q.mul(Q.between(bone, along), C.q));
         this.joints.push(

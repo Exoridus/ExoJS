@@ -94,6 +94,8 @@ export class Library {
         return model;
       });
       this.models.set(asset.source, pending);
+      // A failed load must not stay cached, or it could never be asked for again.
+      pending.catch(() => this.models.delete(asset.source));
     }
 
     return pending;

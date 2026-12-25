@@ -216,6 +216,11 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
   const runtimeDependencies = { ...dependencies };
   const developmentDependencies: Record<string, string> = { typescript: '^7.0.2', vite: '^8.3.1' };
 
+  // The one decoder examples use that is not an ExoJS package; the version matches the one vendored for the Playground.
+  if (projectTextFiles(project).some(file => /from\s+['"]meshoptimizer['"/]/.test(file.source))) {
+    runtimeDependencies.meshoptimizer = '1.1.1';
+  }
+
   if (usesBuild) {
     developmentDependencies['@codexo/exojs-build'] = runtimeDependencies['@codexo/exojs-build'];
     delete runtimeDependencies['@codexo/exojs-build'];
