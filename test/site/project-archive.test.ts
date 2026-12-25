@@ -305,3 +305,14 @@ it('rejects a traversal folder prefix before removing the selected folder name',
   Object.defineProperty(file, 'webkitRelativePath', { value: '../main.ts' });
   await expect(importProjectFiles([file], fixture().engine)).rejects.toThrow();
 });
+
+it('lists the mesh decoder of a project that imports it', async () => {
+  const { unzipSync, strFromU8 } = await import('../../site/node_modules/fflate');
+  const project = fixture();
+  project.files['src/value.ts'] = {
+    kind: 'text',
+    content: "import { MeshoptDecoder } from 'meshoptimizer';\nexport const value = MeshoptDecoder;",
+  };
+  const archive = unzipSync(new Uint8Array(await (await exportProjectArchive(project)).arrayBuffer()));
+  expect(JSON.parse(strFromU8(archive['package.json'])).dependencies.meshoptimizer).toBe('1.1.1');
+});

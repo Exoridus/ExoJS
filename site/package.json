@@ -46,6 +46,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-astro": "^3.2.1",
     "eslint-plugin-jsx-a11y-x": "^0.2.0",
+    "meshoptimizer": "1.1.1",
     "pagefind": "^1.5.2",
     "playwright": "^1.63.0",
     "postcss-html": "^2.0.0",

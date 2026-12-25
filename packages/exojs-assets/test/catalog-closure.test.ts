@@ -17,8 +17,15 @@ describe('closure: every published file exists under examples/assets and hashes 
   });
 });
 
+// The Meridian showcase carries rigged figures and a courtyard and is fetched only by its own example.
+const meridian = (path: string): boolean => path.startsWith('models/meridian/');
+
 test('the catalog stays below the original standard media budget', () => {
-  expect(bytesOf(catalog.files)).toBeLessThan(36_000_000);
+  expect(bytesOf(catalog.files.filter(file => !meridian(file.path)))).toBeLessThan(36_000_000);
+});
+
+test('the Meridian showcase media stays within its own budget', () => {
+  expect(bytesOf(catalog.files.filter(file => meridian(file.path)))).toBeLessThan(125_000_000);
 });
 
 test('selection includes external dependencies and applicable notices without copying the library', () => {
