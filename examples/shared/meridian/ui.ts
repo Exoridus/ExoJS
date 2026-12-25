@@ -362,7 +362,7 @@ export class Panel {
               s.finishes[f.id] ?? null,
               v => {
                 this.loading('Loading finish');
-                s.attempt(s.setFinish(f.id, v).then(() => this.loading(null)));
+                s.attempt(s.setFinish(f.id, v));
               },
             )
           : null,

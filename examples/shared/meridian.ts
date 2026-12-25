@@ -371,11 +371,29 @@ export class Showcase extends Scene {
   }
 
   async setFinish(id: string, finish: string | null): Promise<void> {
+    const previous = this.finishes[id] ?? null;
     this.finishes[id] = finish;
     const f = this.figures.get(id);
 
     if (f) {
-      await this.dress(f);
+      try {
+        await this.dress(f);
+      } catch (error) {
+        // Another finish was chosen meanwhile, so this failure concerns nobody.
+        if (this.finishes[id] !== finish) {
+          return;
+        }
+
+        this.finishes[id] = previous;
+        this.panel.refresh();
+
+        throw error;
+      }
+    }
+
+    // A stage change that started meanwhile keeps its own notice.
+    if (!this.changing) {
+      this.panel.loading(null);
     }
 
     this.panel.refresh();
@@ -418,6 +436,8 @@ export class Showcase extends Scene {
       }
     }
 
+    // Clears what a failed load left on screen.
+    this.panel.loading(null);
     const open = this.stage!.colliders.length > 0,
       before = this.player!;
     this.preview(null);

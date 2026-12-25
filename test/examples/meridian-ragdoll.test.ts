@@ -126,3 +126,27 @@ it('takes over a knee bent out of its usual plane without moving it', () => {
   });
   ragdoll.dispose();
 });
+
+it('folds a nearly straight knee to the front or back, not along the slight tilt of the pose', () => {
+  for (const push of [-60, 60]) {
+    const world = new PhysicsWorld3D({ substeps: 8 });
+    world.add(
+      new PhysicsBody3D({ type: 'static', shape: { type: 'box', halfExtents: { x: 8, y: 0.2, z: 8 } }, position: { x: 0, y: -0.2, z: 0 } }),
+    );
+    const posed = figure();
+    posed.joints.turn('calf_l', Q.axis([0, 0, 1], 0.1));
+    const ragdoll = new Ragdoll(posed, world, [0, 0, 0], { impulse: [0, 0, push] }),
+      thigh = ragdoll.byJoint.get('thigh_l')!,
+      calf = ragdoll.byJoint.get('calf_l')!;
+    let sideways = 0;
+
+    for (let frame = 0; frame < 240; frame++) {
+      world.step(1 / 60);
+      const side = Q.rot(Q.mul(Q.mul(quat(thigh.body.rotation), Q.inv(thigh.align)), Q.inv(thigh.q)), [1, 0, 0]);
+      sideways = Math.max(sideways, Math.abs(V.dot(side, Q.rot(quat(calf.body.rotation), [0, 1, 0]))));
+    }
+
+    expect(sideways).toBeLessThan(0.3);
+    ragdoll.dispose();
+  }
+});
