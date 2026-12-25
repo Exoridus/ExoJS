@@ -77,6 +77,8 @@ The official download page's actual Fixed Version metadata was inspected, the x6
 
 These are actual artifact measurements from Linux download/extraction, not native execution results. Expanded logical bytes sum regular-file lengths; they exclude filesystem allocation overhead, a native ExoJS executable, application content and generated user data. The WebView2 directory includes Microsoft-shipped runtime libraries, codecs, resources and software-renderer fallback files. Retaining those files does not authorize treating a software adapter as hardware performance. None were removed to improve the number.
 
+These measurements describe the original comparator decision. The [deployment ADR](decision.md) now records CEF as the preferred bundled host, with WebView2 retained as a Windows reference.
+
 The measured Fixed Version dependency is substantial. The choice of a small native host does not make the complete portable distribution small, and a final release must accept this cost explicitly. Evergreen has a different prerequisite/update contract and cannot be substituted silently. CEF remains a relevant alternative if the complete qualified distribution exceeds the product's size budget. A comparison must include equally complete runtime, notices, content and native executable boundaries rather than comparing this CAB to an SDK or a shared-runtime application's executable alone.
 
 The host build pins WebView2 SDK 1.0.4370.26 independently in `cmake/WebView2.cmake`; the selected browser runtime is 159.0.4402.55. A newer stable SDK being available does not change the pinned build automatically. The live browser version and binary provenance still need recording when Windows runs the host.

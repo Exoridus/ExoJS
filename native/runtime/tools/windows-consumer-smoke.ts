@@ -11,7 +11,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium, type Browser } from 'playwright';
 
 import { runConsumers } from './consumer-browser.ts';
-import { hashInventory, inventoryTree, isOutputInsideInput, sha256File, validatePackagingManifest } from './runtime-artifacts.ts';
+import {
+  hashInventory,
+  inventoryTree,
+  isOutputInsideInput,
+  sha256File,
+  validatePackagingManifest,
+  verifyCefRuntime,
+} from './runtime-artifacts.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const origin = 'https://app.exo.invalid';
@@ -44,19 +51,20 @@ const waitForExit = async (child: ChildProcess, timeout: number): Promise<void> 
 
 async function main(): Promise<void> {
   if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('This smoke requires native Windows x64.');
-  const values = process.argv.slice(2);
+  const cef = process.argv.includes('--cef');
+  const values = process.argv.slice(2).filter(value => value !== '--cef');
   const arguments_: Record<string, string> = {};
   for (let index = 0; index < values.length; index += 2) {
     const key = values[index];
     const value = values[index + 1];
     if (
-      !['--host', '--runtime', '--consumer', '--output', '--app-base'].includes(key) ||
+      !['--host', '--runtime', '--consumer', '--output', '--app-base', '--backend'].includes(key) ||
       !value ||
       value.startsWith('--') ||
       key in arguments_
     )
       throw new Error('Use --host EXE --runtime DIR --consumer BUILT_DIR --output FRESH_DIR [--app-base RUNTIME_PARENT].');
-    arguments_[key] = resolve(value);
+    arguments_[key] = key === '--backend' ? value : resolve(value);
   }
   for (const key of ['--host', '--runtime', '--consumer', '--output']) {
     if (!arguments_[key]) throw new Error(`Missing ${key}.`);
@@ -66,10 +74,13 @@ async function main(): Promise<void> {
   const consumer = arguments_['--consumer'];
   const output = arguments_['--output'];
   const base = arguments_['--app-base'] ?? dirname(runtime);
+  const backend = arguments_['--backend'] ?? 'webgl2';
+  if (backend !== 'webgl2' && backend !== 'webgpu') throw new Error('Expected --backend webgl2 or webgpu.');
+  const hostName = cef ? 'exo-cef' : 'exo-webview2';
   if (isOutputInsideInput(runtime, output) || isOutputInsideInput(consumer, output) || isOutputInsideInput(runtime, base))
     throw new Error('Evidence and companion application paths must not modify runtime or consumer inputs.');
   const runtimeRelative = relative(base, runtime);
-  if (!runtimeRelative || runtimeRelative === '..' || runtimeRelative.startsWith(`..${sep}`) || isAbsolute(runtimeRelative))
+  if (!cef && (!runtimeRelative || runtimeRelative === '..' || runtimeRelative.startsWith(`..${sep}`) || isAbsolute(runtimeRelative)))
     throw new Error('The complete runtime must be beneath --app-base; parent paths and links are not supported.');
   await mkdir(dirname(output), { recursive: true });
   await mkdir(output);
@@ -109,20 +120,27 @@ async function main(): Promise<void> {
     if (!hostInfo.isFile() || hostInfo.isSymbolicLink()) throw new Error('The native host must be a regular executable.');
     evidence.executableSha256 = await sha256File(executable);
     const pinned = JSON.parse(await readFile(join(root, 'native/runtime/dependencies.lock.json'), 'utf8')).webview2Fixed;
-    const runtimeFiles = await inventoryTree(runtime);
-    const runtimeTree = {
-      version: pinned.version,
-      files: runtimeFiles.length,
-      bytes: runtimeFiles.reduce((sum, file) => sum + file.bytes, 0),
-      sha256: hashInventory(runtimeFiles),
-    };
-    evidence.runtimeInventory = runtimeTree;
-    if (
-      runtimeTree.files !== pinned.extractedFileCount ||
-      runtimeTree.bytes !== pinned.extractedFileBytes ||
-      runtimeTree.sha256 !== pinned.extractedTreeSha256
-    )
-      throw new Error('The reused Fixed runtime differs from the complete pinned distribution.');
+    let browserVersion: string = pinned.version;
+    if (cef) {
+      const identity = await verifyCefRuntime(runtime);
+      browserVersion = identity.browserVersion;
+      evidence.runtimeInventory = identity;
+    } else {
+      const runtimeFiles = await inventoryTree(runtime);
+      const runtimeTree = {
+        version: browserVersion,
+        files: runtimeFiles.length,
+        bytes: runtimeFiles.reduce((sum, file) => sum + file.bytes, 0),
+        sha256: hashInventory(runtimeFiles),
+      };
+      evidence.runtimeInventory = runtimeTree;
+      if (
+        runtimeTree.files !== pinned.extractedFileCount ||
+        runtimeTree.bytes !== pinned.extractedFileBytes ||
+        runtimeTree.sha256 !== pinned.extractedTreeSha256
+      )
+        throw new Error('The reused Fixed runtime differs from the complete pinned distribution.');
+    }
     const receipt = JSON.parse(await readFile(join(consumer, 'consumer-build.json'), 'utf8'));
     evidence.applicationBuild = receipt;
     if (receipt.sourceCommit !== evidence.sourceCommit || receipt.dirty !== false)
@@ -136,7 +154,9 @@ async function main(): Promise<void> {
     configuration.profile = 'debug';
     configuration.entry = 'index.html';
     configuration.content = contentName;
-    configuration.runtime = { distribution: 'fixed', rendering: 'webgl2', path: runtimeRelative.split(sep).join('/') };
+    configuration.runtime = cef
+      ? { distribution: 'cef', rendering: backend }
+      : { distribution: 'fixed', rendering: backend, path: runtimeRelative.split(sep).join('/') };
     validatePackagingManifest(configuration);
     await cp(join(consumer, 'game'), join(base, contentName), { recursive: true, force: false, errorOnExist: true, dereference: false });
     const copiedFiles = await inventoryTree(join(base, contentName));
@@ -173,7 +193,9 @@ async function main(): Promise<void> {
         const reply = await fetch(`${cdp}/json/list`, { signal: AbortSignal.timeout(1000) });
         if (reply.ok) {
           const targets = (await reply.json()) as { type: string; url: string }[];
-          targetFound = targets.some(target => target.type === 'page' && new URL(target.url).origin === origin);
+          targetFound = targets.some(
+            target => (target.type === 'page' || (cef && target.type === 'other')) && new URL(target.url).origin === origin,
+          );
         }
       } catch {
         /* The native process state and bounded startup deadline remain authoritative. */
@@ -223,6 +245,20 @@ async function main(): Promise<void> {
         undefined,
         { timeout: 45000 },
       );
+      if (cef) {
+        await initialPage.locator('#game').click();
+        await initialPage.keyboard.press('Space');
+        await initialPage.waitForFunction(() => {
+          const page = globalThis as unknown as {
+            __EXO_CONSUMER__?: { snapshot(): { input?: { pointerDown: number; keyDown: number } } };
+          };
+          const input = page.__EXO_CONSUMER__?.snapshot().input;
+          return (input?.pointerDown ?? 0) > 0 && (input?.keyDown ?? 0) > 0;
+        });
+        await initialPage.locator('#audio').click();
+        await initialPage.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('AudioWorklet completed'));
+        evidence.browserInputAndActivatedAudioWorklet = true;
+      }
       const state = await initialPage.evaluate(() => {
         const consumer = (
           globalThis as unknown as {
@@ -254,7 +290,7 @@ async function main(): Promise<void> {
         initialErrors.length ||
         state.errors.length ||
         state.features.some(feature => feature.status === 'fail') ||
-        state.backendObserved !== 'webgl2' ||
+        state.backendObserved !== backend ||
         state.backendHealth.deviceLost ||
         state.backendHealth.contextLost ||
         !(state.startup.firstCompletedFrameMs > 0) ||
@@ -272,7 +308,7 @@ async function main(): Promise<void> {
       out: join(output, 'consumers'),
       cdp,
       url: `${origin}/index.html`,
-      backend: 'webgl2',
+      backend,
       fixtures: fixtures.join(','),
       samples: '30',
       warmup: '10',
@@ -301,18 +337,18 @@ async function main(): Promise<void> {
         !Array.isArray(draws) ||
         draws.length !== 30 ||
         !draws.every(value => Number.isFinite(value) && value > 0) ||
-        snapshot.backendObserved !== 'webgl2' ||
+        snapshot.backendObserved !== backend ||
         snapshot.backendHealth?.deviceLost !== false ||
         snapshot.backendHealth?.contextLost !== false ||
-        snapshot.host?.host?.name !== 'exo-webview2' ||
+        snapshot.host?.host?.name !== hostName ||
         snapshot.host.host.platform !== 'windows' ||
         snapshot.host.profile !== 'debug' ||
-        snapshot.host.host.browserVersion !== pinned.version ||
+        snapshot.host.host.browserVersion !== browserVersion ||
         cell.destroyed !== true ||
         !cell.capture?.file
       )
         errors.push(
-          `${fixture}: expected actual native host, locked browser, healthy WebGL2, thirty nonzero draws, capture and destruction.`,
+          `${fixture}: expected actual native host, locked browser, healthy ${backend}, thirty nonzero draws, capture and destruction.`,
         );
     }
     // runConsumers disconnects its attached Playwright connection. The native
@@ -365,7 +401,7 @@ async function main(): Promise<void> {
       !log.some(event => event.event === 'host.shutdown-requested') ||
       !log.some(event => event.event === 'browser.exited') ||
       exit?.code !== 0 ||
-      exit.browserExitObserved !== true ||
+      (cef ? exit.cefShutdownReturned : exit.browserExitObserved) !== true ||
       exit.pendingRequests !== 0
     )
       errors.push(

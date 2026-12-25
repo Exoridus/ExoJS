@@ -23,6 +23,9 @@ export interface StageOptions extends RuntimeInputs {
   out: string;
   executableName?: string;
 }
+type OptionalFixedInputs = 'notices' | 'archive' | 'inventory';
+type PortableStageOptions = Omit<StageOptions, OptionalFixedInputs> & Partial<Pick<StageOptions, OptionalFixedInputs>>;
+
 export interface LaunchOptions {
   manifest: string;
   url?: string;
@@ -141,11 +144,16 @@ export const validatePackagingManifest = (manifest: PackagingManifest) => {
     throw new Error('Application entry must be an HTML file.');
   }
 
-  if (manifest.runtime?.distribution !== undefined && manifest.runtime.distribution !== 'fixed') {
-    throw new Error('Portable artifacts must include the complete Fixed Version runtime.');
+  const distribution = manifest.runtime?.distribution ?? 'fixed';
+  if (distribution !== 'fixed' && distribution !== 'cef') {
+    throw new Error('Portable artifacts must include the complete Fixed Version or CEF runtime.');
+  }
+  if (distribution === 'cef' && manifest.runtime?.path !== undefined) {
+    throw new Error('CEF is bundled alongside its application executable.');
   }
 
-  const occupied = [content.toLowerCase(), runtime.toLowerCase(), 'application.json', 'artifact.json', 'notices'];
+  const occupied = [content.toLowerCase(), 'application.json', 'artifact.json', 'notices'];
+  if (distribution === 'fixed') occupied.push(runtime.toLowerCase());
 
   for (let index = 0; index < occupied.length; index++) {
     for (let other = index + 1; other < occupied.length; other++) {
@@ -155,7 +163,7 @@ export const validatePackagingManifest = (manifest: PackagingManifest) => {
     }
   }
 
-  return { content, entry, runtime };
+  return { content, entry, runtime, distribution };
 };
 
 /** Recursively inventories regular files; never follows links or accepts case-colliding Windows paths. */
@@ -281,6 +289,44 @@ export const verifyRuntimeInventory = async ({ runtime, inventory, archive, lock
   };
 };
 
+/** Verifies the flattened CEF browser payload, including the sandbox bootstrap and vendor notices. */
+export const verifyCefRuntime = async (runtime: string, lock = defaultLock) => {
+  const pinned = JSON.parse(await readFile(lock, 'utf8')).cefWindows;
+  const buildFiles = new Set([
+    'bootstrapc.exe',
+    'libcef.lib',
+    'exo-cef.exe',
+    'exo-cef.dll',
+    'ExoJS-LICENSE.txt',
+    'nlohmann-json-LICENSE.txt',
+    'debug.log',
+  ]);
+  const files = (await inventoryTree(runtime)).filter(file => !buildFiles.has(file.path));
+  const installedBytes = files.reduce((sum, file) => sum + file.bytes, 0);
+  const treeSha256 = hashInventory(files);
+
+  if (
+    files.length !== pinned.redistributionFileCount ||
+    installedBytes !== pinned.redistributionBytes ||
+    treeSha256 !== pinned.redistributionTreeSha256
+  ) {
+    throw new Error('CEF browser payload failed its pinned redistribution inventory.');
+  }
+
+  return {
+    runtime: 'cef',
+    version: pinned.version,
+    browserVersion: pinned.chromiumVersion,
+    platform: pinned.platform,
+    architecture: pinned.architecture,
+    archiveSha256: pinned.sha256,
+    archiveBytes: pinned.archiveBytes,
+    installedBytes,
+    treeSha256,
+    files,
+  };
+};
+
 const inspectWindowsHost = async (filename: string) => {
   const info = await lstat(filename);
 
@@ -350,8 +396,8 @@ export const stagePortable = async ({
   out,
   executableName = 'ExoRuntime.exe',
   lock = defaultLock,
-}: StageOptions) => {
-  for (const [name, value] of Object.entries({ host, notices, runtime, inventory, archive, manifest, content, out })) {
+}: PortableStageOptions) => {
+  for (const [name, value] of Object.entries({ host, runtime, manifest, content, out })) {
     if (typeof value !== 'string' || value === '') {
       throw new Error(`Missing portable artifact input: ${name}`);
     }
@@ -371,7 +417,15 @@ export const stagePortable = async ({
 
   const configuration = JSON.parse(manifestBytes.toString('utf8'));
   const destinations = validatePackagingManifest(configuration);
-  const collisionNames = [destinations.content, destinations.runtime, 'notices', 'application.json', 'artifact.json'];
+  const cef = destinations.distribution === 'cef';
+  if (!cef && (!notices || !inventory || !archive)) {
+    throw new Error('Fixed Version staging requires --notices, --inventory and --archive.');
+  }
+  if (cef && path.resolve(path.dirname(host)) !== path.resolve(runtime)) {
+    throw new Error('CEF staging requires the executable beside the CEF build payload.');
+  }
+  const collisionNames = [destinations.content, 'notices', 'application.json', 'artifact.json'];
+  if (!cef) collisionNames.push(destinations.runtime);
 
   if (
     collisionNames.some(
@@ -385,7 +439,7 @@ export const stagePortable = async ({
 
   const destination = path.resolve(out);
 
-  for (const directory of [content, runtime, notices]) {
+  for (const directory of [content, runtime, notices ?? runtime]) {
     if (isOutputInsideInput(directory, destination)) {
       throw new Error('Portable output must not be inside an input tree.');
     }
@@ -406,15 +460,43 @@ export const stagePortable = async ({
   }
 
   const hostIdentity = await inspectWindowsHost(host);
-  const runtimeIdentity = await verifyRuntimeInventory({ runtime, inventory, archive, lock });
+  const runtimeIdentity = cef
+    ? await verifyCefRuntime(runtime, lock)
+    : await verifyRuntimeInventory({ runtime, inventory: inventory!, archive: archive!, lock });
   const contentFiles = await inventoryTree(content);
-  const noticeFiles = await inventoryTree(notices);
+  const noticeDirectory = cef ? runtime : notices!;
+  const requiredNotices = cef
+    ? ['ExoJS-LICENSE.txt', 'nlohmann-json-LICENSE.txt']
+    : ['WebView2-SDK-LICENSE.txt', 'WebView2-SDK-NOTICE.txt'];
+  const allNoticeFiles = await inventoryTree(noticeDirectory);
+  const noticeFiles = cef ? allNoticeFiles.filter(file => requiredNotices.includes(file.path)) : allNoticeFiles;
+  const clientName = cef ? `${path.parse(executableName).name}.dll` : undefined;
+  const client = clientName ? { file: clientName, ...(await inspectWindowsHost(path.join(runtime, 'exo-cef.dll'))) } : undefined;
+  const runtimeFiles = cef ? runtimeIdentity.files.filter(file => file.path !== 'bootstrap.exe') : runtimeIdentity.files;
+  if (clientName) {
+    if (runtimeIdentity.files.find(file => file.path === 'bootstrap.exe')?.sha256 !== hostIdentity.sha256) {
+      throw new Error('CEF executable differs from the pinned official sandbox bootstrap.');
+    }
+    const rootFiles = runtimeFiles.map(file => file.path.split('/')[0]);
+    const occupied = [...collisionNames, executableName, clientName].map(name => name.toLowerCase());
+    if (rootFiles.some(file => occupied.some(name => sameOrAncestor(file.toLowerCase(), name)))) {
+      throw new Error('CEF browser files collide with an application, executable or metadata destination.');
+    }
+    if (
+      collisionNames.some(name => {
+        const key = name.toLowerCase();
+        const clientKey = clientName.toLowerCase();
+        return sameOrAncestor(key, clientKey) || sameOrAncestor(clientKey, key);
+      })
+    )
+      throw new Error('CEF client filename collides with another package destination.');
+  }
 
   if (!contentFiles.some(file => file.path === destinations.entry)) {
     throw new Error('Built application entry is missing from the content tree.');
   }
 
-  for (const required of ['WebView2-SDK-LICENSE.txt', 'WebView2-SDK-NOTICE.txt']) {
+  for (const required of requiredNotices) {
     if (!noticeFiles.some(file => file.path === required)) {
       throw new Error(`Install the native CMake target with its required notice: ${required}`);
     }
@@ -430,9 +512,14 @@ export const stagePortable = async ({
       throw new Error('Native executable changed during staging.');
     }
 
-    await copyInventory(runtime, path.join(temporary, destinations.runtime), runtimeIdentity.files);
+    if (client) {
+      const clientPath = path.join(temporary, client.file);
+      await copyFile(path.join(runtime, 'exo-cef.dll'), clientPath);
+      if ((await sha256File(clientPath)) !== client.sha256) throw new Error('CEF client changed during staging.');
+    }
+    await copyInventory(runtime, cef ? temporary : path.join(temporary, destinations.runtime), runtimeFiles);
     await copyInventory(content, path.join(temporary, destinations.content), contentFiles);
-    await copyInventory(notices, path.join(temporary, 'notices'), noticeFiles);
+    await copyInventory(noticeDirectory, path.join(temporary, 'notices'), noticeFiles);
     await writeFile(path.join(temporary, 'application.json'), manifestBytes);
     const artifact = {
       formatVersion: 1,
@@ -442,7 +529,7 @@ export const stagePortable = async ({
         profile: configuration.profile ?? 'release',
         manifestSha256: createHash('sha256').update(manifestBytes).digest('hex'),
       },
-      host: { file: executableName, ...hostIdentity },
+      host: { file: executableName, ...hostIdentity, client },
       runtime: runtimeIdentity,
       content: { files: contentFiles, totalBytes: contentFiles.reduce((sum, item) => sum + item.bytes, 0) },
       notices: noticeFiles,
@@ -559,12 +646,12 @@ if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLTo
       values[index + 1] === undefined
     ) {
       throw new Error(
-        'Usage: runtime-artifacts.ts --host EXE --notices DIR --runtime DIR --inventory JSON --archive CAB --manifest JSON --content DIR --out DIR [--executable-name Game.exe] [--lock JSON]',
+        'Usage: runtime-artifacts.ts --host EXE --runtime DIR --manifest JSON --content DIR --out DIR [--executable-name Game.exe] [--lock JSON] [--notices DIR --inventory JSON --archive CAB (WebView2)]',
       );
     }
 
     options[flag === '--executable-name' ? 'executableName' : flag.slice(2)] = values[index + 1];
   }
 
-  console.log(JSON.stringify(await stagePortable(options as unknown as StageOptions), null, 2));
+  console.log(JSON.stringify(await stagePortable(options as unknown as PortableStageOptions), null, 2));
 }

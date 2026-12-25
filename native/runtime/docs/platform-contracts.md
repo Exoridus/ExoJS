@@ -59,6 +59,8 @@ Development, debug, profiling and release are explicit profiles. A development s
 
 ## Transport version 1
 
+For CEF, set `runtime.distribution` to `cef` and omit `runtime.path` so staging can place the pinned browser payload alongside the player. For WebView2, use `fixed` with the bundle-relative runtime directory or select `evergreen` in a nonrelease profile.
+
 The native browser adapter handles `https://app.exo.invalid` without a public server. The same HTTP-shaped resource service can be exercised by the software qualification server; that test server is not part of player distribution.
 
 | Route                      | Request                                                                       | Result                                                                |
@@ -100,11 +102,11 @@ Writable application storage targets a local NTFS volume on the qualified Window
 | Saves                                   | Explicitly enabled per-application user-data root; suitable for future Store save discovery |
 | Configuration                           | Explicitly enabled per-application root, separate from installation                         |
 | Cache                                   | Optional replaceable data; not a save backup                                                |
-| Browser profile                         | WebView2-owned cookies, IndexedDB and caches; separate from application save files          |
+| Browser profile                         | Host-owned cookies, IndexedDB and caches; separate from application save files              |
 | Temporary write files                   | Native operation-owned, cleaned on completion/cancellation where possible                   |
 | Diagnostics                             | Host-owned logs/evidence; no filesystem root automatically exposed to JavaScript            |
 
-The Windows adapter uses `%LOCALAPPDATA%/ExoJS/<application-id>/` with separate `saves`, `config`, `cache`, `logs` and `browser/profile` locations. It does not default writable data to a protected installation tree. The browser profile persists across launches, preserving origin storage such as IndexedDB. A named per-application process mutex and WebView2 exclusive-profile access reject a simultaneous second instance of the same application identity with an explicit error. Distinct application IDs can run independently. Multiple windows or concurrent instances sharing one profile are not implemented.
+The Windows adapter uses `%LOCALAPPDATA%/ExoJS/<application-id>/` with separate `saves`, `config`, `cache`, `logs` and a host-specific browser directory (`browser/cef` or `browser/profile`). It does not default writable data to a protected installation tree. The browser profile persists across launches, preserving origin storage such as IndexedDB. A shared per-application process mutex rejects a simultaneous second instance of the same application identity with an explicit error. Distinct application IDs can run independently. Multiple windows or concurrent instances sharing one profile are not implemented.
 
 [Microsoft's user-data guidance](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder) requires suitable permissions and warns against network profile locations. The host does not delete the persistent profile on ordinary shutdown. A future explicit reset/removal operation must wait for process-group shutdown. Browser-profile persistence also means future application updates must account for prior IndexedDB schemas and service-worker/cache state; protocol version 1 does not implement a browser-storage migration or application updater.
 
@@ -158,7 +160,7 @@ The existing ExoJS CLI/build packages remain the project interface. Runtime cont
 
 The native qualification consumer is built with the same `writeAssetPack` writer and library resolution used by `exo assets pack`; its fixture is a real ExoPack v1 file rather than a renamed reference blob. `exo serve` and the native resource service share the engine content types (`application/vnd.exojs.pack`, `image/ktx2`, `application/wasm`) and strong-ETag range semantics. The future unified `exo dev/build/run --target ...` commands are not claimed merely because a native launcher exists. The first artifact consumer should fail on unsupported architecture, mismatched digest or incomplete runtime instead of downloading an unpinned fallback. Installer work can use established tooling such as WiX; no custom installer framework is needed here.
 
-The current browser dependency input is [dependencies.lock.json](../dependencies.lock.json). `webview2Fixed` gives the vendor CAB URL, archive SHA-256, exact version, architecture, expected extraction root, file count and expanded bytes. `extractedTreeSha256` hashes an ordinally sorted, UTF-8 inventory of relative path, byte length and per-file SHA-256; `inventoryAlgorithm` defines the precise serialization. Staging must validate the archive or an exact extracted tree and retain every vendor file. The separate `cefComparison` entry belongs only to comparison builds. Build-time SDK and loader pins remain in the native CMake configuration.
+The current browser dependency input is [dependencies.lock.json](../dependencies.lock.json). `webview2Fixed` gives the vendor CAB URL, archive SHA-256, exact version, architecture, expected extraction root, file count and expanded bytes. `extractedTreeSha256` hashes an ordinally sorted, UTF-8 inventory of relative path, byte length and per-file SHA-256; `inventoryAlgorithm` defines the precise serialization. Staging must validate the archive or an exact extracted tree and retain every vendor file. The `cefWindows` entry pins the SDK archive and the complete flattened redistribution tree, including bootstrap and vendor notices. Build-time SDK and loader pins remain in the native CMake configuration.
 
 ## Session D: security and updates
 
@@ -184,7 +186,7 @@ Cloud Save integration should use conventional save roots and the Store's synchr
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | ExoJS native host and contracts       | Include repository license and exact source/version identity                                                   |
 | WebView2 SDK/loader and Fixed Runtime | Retain applicable Microsoft terms/notices; acquire official distributions and preserve their required files    |
-| CEF comparison distribution           | Retain CEF BSD terms plus Chromium and bundled third-party notices; use the archive's redistribution inventory |
+| CEF Windows distribution              | Retain CEF BSD terms plus Chromium and bundled third-party notices; use the archive's redistribution inventory |
 | Electron comparison                   | Keep the control's own Electron/Chromium/Node notices; do not include it in production packages                |
 | Optional codecs or Store SDKs         | Separate terms, binary inventory and qualification; no implied right from the host's license                   |
 

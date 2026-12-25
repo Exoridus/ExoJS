@@ -230,7 +230,7 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
   const metadata = (await metadataResponse.json()) as {
     protocolVersion: number;
     profile: string;
-    host: { browserVersion: string };
+    host: { name: string; browserVersion: string };
     capabilities: { cancellation: boolean; shutdown: boolean };
   };
   const metadataElapsedMs = performance.now() - metadataStarted;
@@ -341,7 +341,10 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     headers: { 'Content-Type': 'application/octet-stream' },
     body: saved,
   });
-  expect(write.ok, 'Native asynchronous binary writes complete');
+  expect(
+    write.ok,
+    write.ok ? 'Native asynchronous binary writes complete' : `Native write rejected: ${write.status} ${await write.text()}`,
+  );
   const savedBytes = new Uint8Array(await (await fetch('/__exo/fs/saves/probe/state.bin')).arrayBuffer());
   expect(savedBytes.length === saved.length && savedBytes.every(value => value === round), 'Native binary writes preserve payloads');
 
@@ -383,6 +386,46 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     };
   });
   expect(workerResult === 49, 'Module workers load imports and fetch native content');
+  if (metadata.host.name === 'exo-cef') {
+    const readWorker = (send: (port: MessagePort) => void): Promise<number> =>
+      new Promise((resolveWorker, reject) => {
+        const channel = new MessageChannel();
+        const timeout = setTimeout(() => {
+          channel.port1.close();
+          reject(new Error('Worker resource read timed out.'));
+        }, 5000);
+        channel.port1.onmessage = event => {
+          clearTimeout(timeout);
+          channel.port1.close();
+          resolveWorker(event.data);
+        };
+        send(channel.port2);
+      });
+    const shared = new SharedWorker('/shared-worker.js', { type: 'module' });
+    try {
+      expect(
+        (await readWorker(port => shared.port.postMessage(null, [port]))) === 49,
+        'Shared workers fetch ranges through the persistent request context',
+      );
+    } finally {
+      shared.port.close();
+    }
+    const registration = await navigator.serviceWorker.register('/service-worker.js');
+    try {
+      const deadline = Date.now() + 5000;
+      while (registration.active?.state !== 'activated' && Date.now() < deadline) {
+        await new Promise(resolveActivation => setTimeout(resolveActivation, 25));
+      }
+      const active = registration.active;
+      if (!active) throw new Error('CEF service worker did not activate.');
+      expect(
+        (await readWorker(port => active.postMessage(null, [port]))) === 49,
+        'Service workers fetch ranges without a browser-frame request',
+      );
+    } finally {
+      await registration.unregister();
+    }
+  }
   const wasmResponse = await fetch('/answer.wasm');
   expect(wasmResponse.headers.get('Content-Type') === 'application/wasm', 'WASM MIME type is correct');
   const wasm = await WebAssembly.instantiateStreaming(wasmResponse);
@@ -445,6 +488,12 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     });
   }
   checks.push('Native cancellation requests have explicit observable acknowledgements');
+  if (metadata.host.name === 'exo-cef') {
+    expect(
+      cancellationObservations.some(value => value.requested && !value.fullRequestedRangeReceived),
+      'CEF cancels an active binary read before the full range reaches the page',
+    );
+  }
 
   const nativeReadElapsedMs: number[] = [];
   partial.nativeReadElapsedMs = nativeReadElapsedMs;
@@ -485,14 +534,15 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
 async function main(): Promise<void> {
   if (process.platform !== 'win32') throw new Error('This harness executes the actual Windows host and must run on Windows.');
   const executable = argument('--host');
-  const runtime = argument('--runtime');
+  const cef = process.argv.includes('--cef');
+  const runtime = cef ? resolve(executable, '..') : argument('--runtime');
   const output = argument('--output');
   const runtimeRelative = relative(output, runtime);
-  if (!runtimeRelative || isAbsolute(runtimeRelative) || runtimeRelative.split(sep).includes('..')) {
+  if (!cef && (!runtimeRelative || isAbsolute(runtimeRelative) || runtimeRelative.split(sep).includes('..'))) {
     throw new Error('Place the acquired Fixed Runtime inside the smoke output directory, for example OUTPUT/runtime.');
   }
   await access(executable);
-  await access(join(runtime, 'msedgewebview2.exe'));
+  await access(join(runtime, cef ? 'libcef.dll' : 'msedgewebview2.exe'));
   await mkdir(output, { recursive: true });
   const game = join(output, 'game');
   await mkdir(game);
@@ -509,6 +559,20 @@ async function main(): Promise<void> {
   await writeFile(
     join(game, 'worker.js'),
     'import { answer } from "./helper.js"; const response = await fetch("/data.bin", {headers: {Range: "bytes=7-7"}}); postMessage(answer + new Uint8Array(await response.arrayBuffer())[0]);',
+  );
+  const workerRead =
+    'fetch("/data.bin", {headers: {Range: "bytes=7-7"}}).then(async response => response.status === 206 ? 42 + new Uint8Array(await response.arrayBuffer())[0] : -1)';
+  await writeFile(
+    join(game, 'shared-worker.js'),
+    'onconnect = event => { event.ports[0].onmessage = message => { void (' +
+      workerRead +
+      ').then(value => message.ports[0].postMessage(value)); }; };',
+  );
+  await writeFile(
+    join(game, 'service-worker.js'),
+    'self.addEventListener("install", event => event.waitUntil(self.skipWaiting())); self.addEventListener("message", event => event.waitUntil((' +
+      workerRead +
+      ').then(value => event.ports[0].postMessage(value))));',
   );
   await writeFile(
     join(game, 'worklet.js'),
@@ -549,7 +613,9 @@ async function main(): Promise<void> {
         entry: 'index.html',
         content: 'game',
         profile: 'debug',
-        runtime: { distribution: 'fixed', path: runtimeRelative.split(sep).join('/'), rendering: 'auto' },
+        runtime: cef
+          ? { distribution: 'cef', rendering: 'auto' }
+          : { distribution: 'fixed', path: runtimeRelative.split(sep).join('/'), rendering: 'auto' },
         capabilities: { files: { saves: true }, window: { fullscreen: true } },
         window: { width: 800, height: 600, minWidth: 320, minHeight: 240 },
         crossOriginIsolation: true,
@@ -678,7 +744,7 @@ async function main(): Promise<void> {
         .split(/\r?\n/u)
         .map(line => JSON.parse(line) as Record<string, unknown>);
       const exit = [...log].reverse().find(value => value.event === 'host.exit');
-      if (!exit || exit.browserExitObserved !== true || exit.pendingRequests !== 0)
+      if (!exit || (cef ? exit.cefShutdownReturned : exit.browserExitObserved) !== true || exit.pendingRequests !== 0)
         throw new Error('Native shutdown lacks observed browser exit or retains pending requests.');
       if (!log.some(value => value.event === 'navigation.denied'))
         throw new Error('Remote navigation denial was not recorded by the host.');
@@ -768,8 +834,8 @@ await fetch('/__exo/control', {
       releaseStart?.profile !== 'release' ||
       releaseStart.debugPort !== 0 ||
       releaseStart.gpuDiagnostics !== false ||
-      releaseExit?.browserExitObserved !== true ||
-      releaseExit.pendingRequests !== 0
+      (cef ? releaseExit?.cefShutdownReturned : releaseExit?.browserExitObserved) !== true ||
+      releaseExit?.pendingRequests !== 0
     )
       throw new Error('Release launch or browser shutdown lacks the required native policy evidence.');
     evidence.status = 'passed';

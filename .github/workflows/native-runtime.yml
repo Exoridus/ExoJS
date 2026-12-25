@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       cef_comparison:
-        description: Build the pinned sandboxed CEF comparison host
+        description: Build and execute the pinned sandboxed CEF host
         type: boolean
         default: false
 
@@ -144,10 +144,11 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  cef-comparison:
+  cef-windows:
+    needs: [portable-core]
     if: github.event_name == 'pull_request' || inputs.cef_comparison
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -155,20 +156,33 @@ jobs:
       - name: Build current CEF sandbox bootstrap client
         shell: pwsh
         run: |
-          cmake -S native/runtime -B .workspace/runtime/cef -A x64 -DEXO_RUNTIME_BUILD_CEF=ON
+          cmake -S native/runtime -B .workspace/runtime/cef -A x64 -DEXO_RUNTIME_BUILD_CEF=ON -DEXO_RUNTIME_BUILD_WINDOWS_HOST=OFF
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build .workspace/runtime/cef --config Release --parallel 2
+          cmake --build .workspace/runtime/cef --config Release --target exo-cef --parallel 2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: exo-cef-windows-x64-comparison
-          path: .workspace/runtime/cef/cef-comparison/Release
+          name: exo-cef-windows-x64-host
+          path: .workspace/runtime/cef/cef-player/Release
           retention-days: 14
           if-no-files-found: error
       - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: exo-runtime-consumer
+          path: .workspace/runtime/ci-consumer
       - name: Execute the CEF sandbox bootstrap and intended debugger attachment
         shell: pwsh
-        run: node --experimental-strip-types native/runtime/tools/cef-smoke.ts --host .workspace/runtime/cef/cef-comparison/Release/exo-cef.exe --output .workspace/runtime/cef-smoke
+        run: node --experimental-strip-types native/runtime/tools/cef-smoke.ts --host .workspace/runtime/cef/cef-player/Release/exo-cef.exe --output .workspace/runtime/cef-smoke
+      - name: Execute CEF native protocol and lifecycle
+        shell: pwsh
+        run: node native/runtime/tools/windows-smoke.ts --cef --host .workspace/runtime/cef/cef-player/Release/exo-cef.exe --output .workspace/runtime/cef-protocol
+      - name: Execute ExoJS WebGL2 consumers in the CEF host
+        shell: pwsh
+        run: node native/runtime/tools/windows-consumer-smoke.ts --cef --host .workspace/runtime/cef/cef-player/Release/exo-cef.exe --runtime .workspace/runtime/cef/cef-player/Release --consumer .workspace/runtime/ci-consumer --output .workspace/runtime/cef-consumers
+      - name: Run the extracted CEF application package without a debugger or development server
+        shell: pwsh
+        run: node native/runtime/tools/cef-package-smoke.ts --host .workspace/runtime/cef/cef-player/Release/exo-cef.exe --consumer .workspace/runtime/ci-consumer --output .workspace/runtime/cef-package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -178,17 +192,28 @@ jobs:
             .workspace/runtime/cef-smoke/*.jsonl
             .workspace/runtime/cef-smoke/*.log
             .workspace/runtime/cef-smoke/*.png
+            .workspace/runtime/cef-protocol/*.json
+            .workspace/runtime/cef-protocol/*.jsonl
+            .workspace/runtime/cef-protocol/*.log
+            .workspace/runtime/cef-protocol/*.png
+            .workspace/runtime/cef-consumers/**/*.json
+            .workspace/runtime/cef-consumers/**/*.jsonl
+            .workspace/runtime/cef-consumers/**/*.log
+            .workspace/runtime/cef-consumers/**/*.png
+            .workspace/runtime/cef-package/results.json
+            .workspace/runtime/cef-package/installed-host.jsonl
+            .workspace/runtime/cef-package/application.zip
           retention-days: 14
           if-no-files-found: warn
 
   native-verdict:
     if: always()
-    needs: [portable-core, windows-build, cef-comparison]
+    needs: [portable-core, windows-build, cef-windows]
     runs-on: ubuntu-24.04
     steps:
       - name: Require actual native build and contract success
         env:
           CORE: ${{ needs.portable-core.result }}
           WINDOWS: ${{ needs.windows-build.result }}
-          CEF: ${{ needs.cef-comparison.result }}
+          CEF: ${{ needs.cef-windows.result }}
         run: test "$CORE" = success && test "$WINDOWS" = success && { test "$CEF" = success || test "$CEF" = skipped; }

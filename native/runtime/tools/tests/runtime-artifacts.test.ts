@@ -123,6 +123,35 @@ test('portable stage retains the entire verified runtime, content and notices wi
     await assert.rejects(stagePortable(options), /already exists/u);
   }));
 
+test('CEF stages the pinned bootstrap and renamed client alongside the complete browser payload', () =>
+  fixture(async ({ options, configuration }) => {
+    const { host: synthetic, manifest, runtime, lock, out } = options;
+    const host = path.join(runtime, 'exo-cef.exe');
+    const pe = await readFile(synthetic);
+    await writeFile(host, pe);
+    await writeFile(path.join(runtime, 'exo-cef.dll'), pe);
+    await writeFile(path.join(runtime, 'bootstrap.exe'), pe);
+    await writeFile(path.join(runtime, 'ExoJS-LICENSE.txt'), 'fixture ExoJS license');
+    await writeFile(path.join(runtime, 'nlohmann-json-LICENSE.txt'), 'fixture JSON license');
+    const files = (await inventoryTree(runtime)).filter(file => !/^exo-cef\.|LICENSE\.txt$/iu.test(file.path));
+    assert.ok(lock);
+    await json(lock, {
+      cefWindows: {
+        redistributionFileCount: files.length,
+        redistributionBytes: files.reduce((total, file) => total + file.bytes, 0),
+        redistributionTreeSha256: hashInventory(files),
+      },
+    });
+    await json(manifest, { ...configuration, runtime: { distribution: 'cef' } });
+    const result = await stagePortable({ host, manifest, runtime, lock, out, content: options.content, executableName: 'Game.exe' });
+    assert.deepEqual(await readFile(result.executable), pe);
+    assert.deepEqual(await readFile(path.join(out, 'Game.dll')), pe);
+    assert.ok(!(await readdir(out)).includes('bootstrap.exe'));
+    assert.equal(await readFile(path.join(out, 'locales/en-US.pak'), 'utf8'), 'synthetic locale');
+    await writeFile(path.join(runtime, 'locales/en-US.pak'), 'changed locale');
+    await assert.rejects(stagePortable({ ...options, host, out: path.join(out, 'changed') }), /pinned redistribution inventory/u);
+  }));
+
 test('archive checksum failure cannot create a portable output', () =>
   fixture(async ({ options, directory }) => {
     await writeFile(options.archive, 'changed archive');

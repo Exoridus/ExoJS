@@ -1,22 +1,22 @@
 # Native runtime architecture decisions
 
-Status: implementation selected; native Windows and physical GPU release qualification remain required. This decision does not assert that any browser host won a benchmark. See [research.md](research.md) for primary references and [qualification-plan.md](qualification-plan.md) for the comparison gate.
+Status: CEF is the preferred bundled host, starting with Windows x64. WebView2 remains a supported integration choice within the Windows candidate. Compare exact distributions and observed adapters using the [qualification plan](qualification-plan.md) and [research](research.md).
 
-## ADR 1: a small native Windows host over windowed WebView2
+## ADR 1: bundled CEF with shared native platform services
 
-The first production implementation target is a C++ Win32 host embedding a windowed WebView2 controller. Production applications use a bundle-local Fixed Version Runtime. Development can explicitly opt into Evergreen. The host owns startup, one application window, storage authorization, local resource responses, diagnostics and shutdown. Chromium owns web execution, input delivery, rendering and normal presentation. ExoJS keeps its existing TypeScript application and backend lifecycle.
+Choose windowed CEF for new portable desktop distributions. Bundling Chromium gives the publisher control over the browser version and a path to Windows, Linux and macOS with the same ExoJS renderer and built web content. The Windows player uses the official CEF sandbox bootstrap executable and a same-named native client DLL. Chromium owns web execution, input delivery, rendering and presentation.
 
-This selection minimizes the native integration needed for the mandatory Windows target while retaining supported runtime versioning and browser sandboxing. It does not reduce the entire browser to a tiny executable. Fixed Version remains a substantial distribution dependency, and security updates become a publisher responsibility. The supported mechanisms are documented by [Microsoft](https://learn.microsoft.com/en-us/microsoft-edge/webview2/); the empirical performance question remains open.
+The WebView2 reference uses the pinned Fixed Version Runtime for portable applications. Nonrelease WebView2 profiles can choose Evergreen. Both portable runtimes require publishing browser security updates with the application.
 
-C++ connects directly to Win32 and the WebView2 ABI and also permits a small CEF comparison without language bindings. Rust has useful safety properties but would add binding and toolchain work without replacing the required browser security/lifecycle analysis. The platform-neutral native core stays limited to configuration, request policy, ranges and rooted storage. Window handling and WebView2 COM ownership remain in the Windows adapter; this is not a generic desktop toolkit.
+Both adapters use the same C++ manifest parser, authorization, binary resource service, file roots and control operations. The CEF request context covers service and shared worker requests that can arrive without a browser frame. Windows owns DPI, window placement, instance ownership and profile paths. CEF startup, renderer bootstrap and native-window presentation require OS-specific work before Linux or macOS support can be advertised.
 
-The alternative CEF host is a comparison target, not a second supported production backend. It is the first candidate to revisit for Linux/macOS, consistent cross-platform Chromium or a demonstrated WebView2 blocker. A CEF port must use the current sandbox distribution contract and pass its own platform matrix.
+The original CEF comparator proved sandbox startup, normal windowed rendering, a loopback page and owned shutdown. The production adapter adds installed HTTPS interception, capability services, persistent per-application state, app-controlled shutdown, fullscreen and pinned portable staging. The explicit CEF comparison mode and isolated Electron control remain available for focused measurements.
 
 ### Reconsideration conditions
 
 | Evidence                                                                                                        | Decision impact                                                                                                                                               |
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A required WebGPU/WebGL2 application cannot run securely on supported Windows hardware                          | Treat as a release blocker; investigate CEF before changing the engine or disabling security                                                                  |
+| A required WebGPU/WebGL2 application cannot run securely on supported Windows hardware                          | Treat as a release blocker and isolate the failing host, browser version and adapter                                                                          |
 | Matched complete-frame/presentation measurements show a repeatable material regression attributable to the host | Investigate traces and a narrower integration change; consider changing the selected backend                                                                  |
 | Web resource transport cannot meet measured streaming/I/O requirements                                          | Compare virtual mapping, shared buffers or a focused handler change before adding a second asset reader                                                       |
 | The complete portable runtime exceeds the application's distribution budget                                     | Compare complete CEF and WebView2 packages with equivalent notices/features; do not strip unsupported files or silently add an installed-runtime prerequisite |
@@ -43,7 +43,7 @@ Build-time specialization describes which branches a bundler includes. Host meta
 
 ## ADR 4: keep normal browser presentation and power behavior
 
-The first host uses one native window with normal resizing and borderless fullscreen. It does not promise exclusive fullscreen, direct scan-out, variable-refresh-rate control or a VSync switch. These depend on Chromium, the Windows compositor, drivers and display mode. Pointer lock, gamepad, Web Audio and worker execution remain browser APIs.
+Each host uses one native window with normal resizing and borderless fullscreen. It does not promise exclusive fullscreen, direct scan-out, variable-refresh-rate control or a VSync switch. These depend on Chromium, the Windows compositor, drivers and display mode. Pointer lock, gamepad, Web Audio and worker execution remain browser APIs.
 
 Do not globally disable background throttling or audio activation policy. Minimize, focus loss and restore are application lifecycle events requiring power and audio tests. A future frame limit or low-latency option must declare its actual control boundary and preserve reasonable minimized behavior. Remote debugging is explicitly a development facility; release execution does not open a debug endpoint.
 

@@ -20,7 +20,16 @@ The native manifest must permit development and identify its runtime. A release 
 
 ## Portable Windows staging
 
-Acquire the pinned complete runtime on Windows with `acquire-runtime.ps1`, and build/install the native CMake target with its SDK notices. Then:
+For CEF, build the pinned Windows target as described in the [runtime README](../README.md#contributor-builds). Set `runtime.distribution` to `cef` in the built application's manifest and omit `runtime.path`.
+
+```powershell
+$cef = '.workspace/runtime/cef/cef-player/Release'
+node native/runtime/tools/runtime-artifacts.ts --host "$cef/exo-cef.exe" --runtime "$cef" --manifest .workspace/runtime/consumer/application.json --content .workspace/runtime/consumer/game --out .workspace/runtime/MyGame --executable-name MyGame.exe
+```
+
+Staging verifies the complete flattened CEF browser payload against the pinned inventory. The vendor sandbox bootstrap becomes `MyGame.exe`, and the matching client becomes `MyGame.dll`. The shipped runtime includes all browser libraries, locale packs, resources and notices. The optional console bootstrap and linker import library are contributor files. ZIP the staged directory and launch `MyGame.exe` from its extracted location.
+
+For WebView2 Fixed Version, acquire the complete runtime with `acquire-runtime.ps1` and build/install the native CMake target with its SDK notices.
 
 ```powershell
 node native/runtime/tools/runtime-artifacts.ts --host C:/build/install/exo-runtime.exe --notices C:/build/install/notices --runtime C:/dependencies/webview2-fixed --inventory C:/dependencies/webview2-fixed.inventory.json --archive C:/dependencies/webview2.cab --manifest .workspace/runtime/consumer/application.json --content .workspace/runtime/consumer/game --out C:/artifacts/MyGame --executable-name MyGame.exe
@@ -48,7 +57,9 @@ The programmatic `runConsumers({ cdp, url, allowSoftware: true })` policy suppor
 
 `windows-smoke.ts` executes the actual Windows host with pinned local content, two debugger-assisted sessions and a separate release-profile session. The release page writes its own bounded report through the saves capability and exits without a debugger. The checks include browser/native persistence, native ranges above 4 GiB, strong-ETag/`If-Match` conditional ranges, ExoPack MIME/range serving, workers, WASM, worklets, navigation denial, window sizing and owned-process cleanup. `windows-consumer-smoke.ts` then reuses that complete runtime and a clean `build-consumers.ts` output to execute all five actual ExoJS WebGL2 fixtures; the content fixture opens and mounts an installed ExoPack v1 pack through the host's range reader. It requires healthy nonzero rendering, native host metadata, screenshots and clean teardown. These CI captures identify the executing adapter but do not qualify physical RTX performance or audible output.
 
-`cef-smoke.ts` executes the compiled CEF comparator with its official sandbox bootstrap and tests the same public Playwright attachment used by the physical comparison. It retains actual CDP target types and requires successful evaluation, a capture and observed `CefShutdown` completion. An unsupported debugger path is retained as a failure, not silently replaced by a different runtime. The scoped native workflow publishes these logs independently of the executable artifacts.
+`windows-smoke.ts --cef` applies the same installed protocol checks to CEF. `windows-consumer-smoke.ts --cef --backend webgl2` and `--backend webgpu` run the native engine fixtures with adapter observations. `cef-package-smoke.ts` stages and executes a fresh extracted ZIP from the current consumer build. It checks release-profile execution, engine draw submission, blocked fetch and WebSocket traffic to a loopback canary, and owned-process cleanup with system networking enabled.
+
+`cef-smoke.ts` executes the explicit CEF comparison mode with its official sandbox bootstrap and tests the same public Playwright attachment used by the physical comparison. It retains actual CDP target types and requires successful evaluation, a capture and observed `CefShutdown` completion. An unsupported debugger path is retained as a failure, not silently replaced by a different runtime. The scoped native workflow publishes these logs independently of the executable artifacts.
 
 `run.json` schema version 2 records the harness commit/dirty state, application build receipt identity when available, browser version/command line/system info, OS, configuration, per-cell outcomes and limitations. Each cell has raw consumer samples, median/p95/p99 summaries, adapter admission, process-tree memory observations, health checks, actual draw submission, console diagnostics and teardown results. Linux RSS sums double-count shared pages; PSS is separate when readable. Neither metric is Windows physical memory qualification. The Windows comparison orchestrator and physical handoff are documented in the runtime qualification guide.
 

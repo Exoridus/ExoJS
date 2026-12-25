@@ -153,5 +153,6 @@ struct ControlRequest {
     bool enabled = false;
 };
 ControlRequest parse_control(std::span<const std::byte> body);
+ControlRequest authorize_control(const ResourceService& service, const Request& request);
 
 } // namespace exo::runtime

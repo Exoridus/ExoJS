@@ -76,7 +76,7 @@ async function main(): Promise<void> {
   const url = `http://127.0.0.1:${fixtureAddress.port}/?cell=${token}`;
   const port = await allocatePort();
   const hostLog = join(output, 'host.jsonl');
-  const args = ['--url', url, '--debug-port', String(port), '--user-data', profile, '--log-file', hostLog];
+  const args = ['--comparison', '--url', url, '--debug-port', String(port), '--user-data', profile, '--log-file', hostLog];
   const started = performance.now();
   const child: ChildProcess = spawn(executable, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false });
   let spawnError: string | undefined;

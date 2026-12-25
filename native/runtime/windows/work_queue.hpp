@@ -43,9 +43,11 @@ public:
         }
     }
 
-    ~WorkQueue() {
+    ~WorkQueue() { join(); }
+
+    void join() {
         close();
-        for (auto& thread : threads_) thread.join();
+        for (auto& thread : threads_) if (thread.joinable()) thread.join();
     }
 
     bool submit(std::function<void(std::stop_token)> job) {

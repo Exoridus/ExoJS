@@ -1,6 +1,6 @@
 # ExoJS native desktop runtime
 
-This is the optional post-v0.22 desktop runtime source and qualification workspace. The Windows target is a C++ Win32 host over windowed WebView2. Portable distributions bundle a pinned Fixed Version Runtime and ordinary built web content. Core ExoJS has no native dependency or runtime import.
+ExoJS desktop hosts run ordinary built web content in a windowed Chromium runtime. CEF is the preferred bundled host for new portable applications. WebView2 remains the Windows reference and an optional implementation. Core ExoJS has no native dependency or runtime import.
 
 The implementation is under qualification. A native build, software content test, physical GPU run, signed distribution and Store compatibility are separate evidence classes. See the [qualification plan](docs/qualification-plan.md) and the eventual exact-head qualification record before using a distribution as a released runtime.
 
@@ -13,13 +13,30 @@ The implementation is under qualification. A native build, software content test
 - [Windows hardware handoff](docs/windows-handoff.md): prepared build, artifact, comparison and manual qualification workflow.
 - [Security and maintenance](docs/security-and-maintenance.md): enforced trust boundaries, dependency provenance and browser security updates.
 
-The executable launches `application.json` beside itself by default. `--app PATH` selects another deployment manifest. Release manifests require a complete bundle-local Fixed Runtime. Development manifests can explicitly choose Evergreen and launch `--url http://localhost:5173`. `--devtools`, `--debug-port PORT`, `--gpu-diagnostics` and timed test exit are nonrelease facilities. The host rejects arbitrary browser flags and remote application navigation.
+The executable launches `application.json` beside itself by default. `--app PATH` selects another deployment manifest. Select the distribution explicitly when packaging.
+
+| Manifest `runtime.distribution` | Windows x64 executable                           | Content                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cef`                           | Official CEF bootstrap and same-named client DLL | Built local content in all profiles. The browser payload sits alongside the executable. Omit `runtime.path`.                                            |
+| `fixed`                         | `exo-runtime.exe`                                | Built local content with the complete Fixed Version WebView2 runtime at `runtime.path`. Existing manifests that omit distribution retain this default.  |
+| `evergreen`                     | `exo-runtime.exe`                                | Nonrelease profiles with an installed WebView2 runtime. The development profile can use an explicit loopback `--url` with either WebView2 distribution. |
+
+`--devtools`, `--debug-port PORT`, `--gpu-diagnostics` and timed test exit are nonrelease facilities. The host rejects arbitrary browser flags and remote application navigation.
 
 One process owns one application window and an exclusive persistent browser profile. A second process with the same application ID fails clearly; different application IDs can run independently. Browser IndexedDB and caches persist across launches. Native saves, configuration and content caches use separately authorized directories below LocalAppData/ExoJS/application-id. The installed content directory is read-only.
 
 ## Contributor builds
 
-Windows needs Visual Studio 2022 C++ tools, a Windows 10/11 SDK, CMake 3.24 or newer and an x64 build shell. CMake downloads only the exact pinned WebView2 SDK and JSON header and verifies SHA-256. These are contributor dependencies; neither Node.js nor CMake is a player dependency.
+Windows needs Visual Studio 2022 C++ tools, a Windows SDK, CMake 3.24 or newer and an x64 build shell. CMake verifies the pinned browser SDK archive and JSON header by SHA-256. Players launch the bundled executable directly.
+
+```powershell
+cmake -S native/runtime -B .workspace/runtime/cef -A x64 -DEXO_RUNTIME_BUILD_CEF=ON -DEXO_RUNTIME_BUILD_WINDOWS_HOST=OFF
+cmake --build .workspace/runtime/cef --config Release --target exo-cef --parallel 2
+```
+
+The CEF executable and payload appear in `.workspace/runtime/cef/cef-player/Release`. For an offline build, pass `-DEXO_CEF_ARCHIVE=<pinned archive>` and `-DEXO_RUNTIME_JSON_HEADER=<pinned header>`. The staging tool verifies the complete browser payload again. See the [portable staging instructions](tools/README.md#portable-windows-staging).
+
+To build the WebView2 reference, use its existing target.
 
 ```powershell
 cmake -S native/runtime -B .workspace/runtime/windows -A x64
@@ -73,6 +90,6 @@ The package is unpublished while the protocol and Windows implementation are qua
 
 The initial packaged security profile permits local content, Blob resources and data assets, while remote API/CDN/network allowlists remain future manifest work. Application entry points still construct and destroy their own ExoJS `Application`. The native host does not select scenes or replace the engine's backend lifecycle. Hardware and browser feature availability remain dynamic facts.
 
-CEF is a separate comparison target using the official Windows sandbox bootstrap and client DLL. Electron is an isolated comparison control. Neither is a mandatory production dependency. Linux, macOS, Steam Overlay, installers, signatures, updaters and Store SDK integrations are not advertised as qualified by this source implementation.
+The CEF build accepts an explicit `--comparison` mode for loopback fixtures from its unpackaged output directory. Electron remains an isolated comparison control. Windows x64 is the implemented desktop target. Linux and macOS need their own window, process bootstrap and sandbox integration, plus a native qualification matrix. Store SDKs, installers, signing and updaters remain separate work.
 
 No package publication, release creation, merge, installer trust or signing is implied by a successful native build.

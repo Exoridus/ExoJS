@@ -18,7 +18,7 @@ Fail the hardware lane when the adapter is SwiftShader, llvmpipe, WARP, another 
 
 ## Host comparison
 
-Compare ordinary Chromium, secure Electron, the minimal CEF windowed host, the minimal WebView2 host and the integrated ExoJS host. The last two can share the same executable with services/workload selection, provided the differing boundary is documented. CEF remains a comparator, not an automatically supported alternative backend. Use windowed hardware-accelerated defaults first. Any additional experimental flag belongs in a separate labeled run.
+Compare ordinary Chromium, secure Electron, the minimal CEF windowed host, the minimal WebView2 host and the integrated ExoJS host. The last two can share the same executable with services/workload selection, provided the differing boundary is documented. The loopback CEF comparator remains a control. Use the installed CEF profile for production protocol and distribution qualification. Use windowed hardware-accelerated defaults first. Any additional experimental flag belongs in a separate labeled run.
 
 For every run capture operating system/build, CPU, physical memory, GPU identifiers/driver, browser/runtime/SDK versions, native compiler/profile, exact source commit, content hashes, display resolution/refresh rate, device pixel ratio, window dimensions/state, backend, runtime flags, power state, workload seed and warmup/sample counts. Do not infer the browser engine from an SDK package.
 

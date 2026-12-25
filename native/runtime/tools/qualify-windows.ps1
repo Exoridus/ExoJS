@@ -169,7 +169,7 @@ try {
             Invoke-Checked 'electron-control' 'npm' @('ci', '--prefix', 'native/runtime/comparisons/electron')
             $Electron = Join-Path $root 'native/runtime/comparisons/electron/node_modules/electron/dist/electron.exe'
         }
-        if (-not $Cef) { $Cef = Join-Path $outputPath 'build-release/cef-comparison/Release/exo-cef.exe' }
+        if (-not $Cef) { $Cef = Join-Path $outputPath 'build-release/cef-player/Release/exo-cef.exe' }
         foreach ($executable in @($Chromium, $Electron, $Cef)) {
             if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw "Missing comparison executable: $executable" }
         }

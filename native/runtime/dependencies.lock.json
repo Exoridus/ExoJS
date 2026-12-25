@@ -21,7 +21,7 @@
     "retainAllArchiveFiles": true,
     "automaticUpdates": false
   },
-  "cefComparison": {
+  "cefWindows": {
     "version": "158.0.7+g8900448+chromium-158.0.8127.108",
     "chromiumVersion": "158.0.8127.108",
     "channel": "stable",
@@ -38,6 +38,9 @@
     "distributionDocumentation": "https://github.com/chromiumembedded/cef/blob/master/tools/distrib/win/README.redistrib.txt",
     "licenseSource": "https://github.com/chromiumembedded/cef/blob/master/LICENSE.txt",
     "sandboxDocumentation": "https://chromiumembedded.github.io/cef/sandbox_setup",
-    "productionBackend": false
+    "redistributionFileCount": 235,
+    "redistributionBytes": 444800198,
+    "redistributionTreeSha256": "11836d61bd82075b273d74609e66342bc1a0277eb1fee24fce90e8b980809221",
+    "redistributionInventory": "Flatten Release and Resources, keep bootstrap.exe, omit bootstrapc.exe and the developer import library libcef.lib, and include LICENSE.txt as CEF-LICENSE.txt and CREDITS.html. Apply the same inventory algorithm as webview2Fixed."
   }
 }

@@ -125,12 +125,75 @@ private:
     std::chrono::steady_clock::time_point started_;
 };
 
+
+class InstanceLock {
+public:
+    explicit InstanceLock(const std::string& id)
+        : mutex_(CreateMutexW(nullptr, FALSE, (L"Local\\ExoJS.NativeRuntime." + wide(id)).c_str())) {
+        if (!mutex_) throw std::runtime_error("Cannot create application instance lock");
+        const auto status = WaitForSingleObject(mutex_.get(), 0);
+        if (status != WAIT_OBJECT_0 && status != WAIT_ABANDONED) {
+            throw std::runtime_error("An instance of this application identity is already running");
+        }
+    }
+
+    ~InstanceLock() { ReleaseMutex(mutex_.get()); }
+
+private:
+    Handle mutex_;
+};
+
+inline void apply_min_window_size(HWND window, const WindowOptions& options, MINMAXINFO& info) {
+    const auto dpi = GetDpiForWindow(window);
+    RECT bounds{0, 0, MulDiv(options.min_width, static_cast<int>(dpi), 96),
+        MulDiv(options.min_height, static_cast<int>(dpi), 96)};
+    AdjustWindowRectExForDpi(&bounds, static_cast<DWORD>(GetWindowLongPtrW(window, GWL_STYLE)),
+        FALSE, static_cast<DWORD>(GetWindowLongPtrW(window, GWL_EXSTYLE)), dpi);
+    info.ptMinTrackSize = {bounds.right - bounds.left, bounds.bottom - bounds.top};
+}
+
+class BorderlessWindow {
+public:
+    bool enabled() const { return enabled_; }
+
+    bool set(HWND window, bool value) {
+        if (!window || enabled_ == value) return false;
+        if (value) {
+            placement_.length = sizeof(placement_);
+            if (!GetWindowPlacement(window, &placement_)) throw std::runtime_error("Cannot preserve window placement");
+            saved_style_ = GetWindowLongPtrW(window, GWL_STYLE);
+            MONITORINFO monitor{sizeof(MONITORINFO)};
+            if (!GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)) {
+                throw std::runtime_error("Cannot determine fullscreen monitor");
+            }
+            SetWindowLongPtrW(window, GWL_STYLE, saved_style_ & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+            SetWindowPos(window, HWND_TOP, monitor.rcMonitor.left, monitor.rcMonitor.top,
+                monitor.rcMonitor.right - monitor.rcMonitor.left, monitor.rcMonitor.bottom - monitor.rcMonitor.top,
+                SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        } else {
+            SetWindowLongPtrW(window, GWL_STYLE, saved_style_);
+            SetWindowPlacement(window, &placement_);
+            SetWindowPos(window, nullptr, 0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        }
+        enabled_ = value;
+        return true;
+    }
+
+private:
+    WINDOWPLACEMENT placement_{};
+    LONG_PTR saved_style_ = 0;
+    bool enabled_ = false;
+};
+
 struct LaunchOptions {
     std::filesystem::path manifest = executable_directory() / L"application.json";
     std::filesystem::path log_file;
     std::filesystem::path user_data;
     std::string url;
     std::string profile;
+    bool comparison = false;
+    bool explicit_manifest = false;
     bool devtools = false;
     bool doctor = false;
     bool version = false;
@@ -163,11 +226,15 @@ inline LaunchOptions parse_options() {
                 if (++index >= count) throw std::invalid_argument("Missing option value");
                 return arguments[index];
             };
-            if (argument == L"--app" || argument == L"--manifest") options.manifest = next();
+            if (argument == L"--app" || argument == L"--manifest") {
+                options.manifest = next();
+                options.explicit_manifest = true;
+            }
             else if (argument == L"--url") options.url = utf8(next());
             else if (argument == L"--profile") options.profile = utf8(next());
             else if (argument == L"--log-file") options.log_file = next();
             else if (argument == L"--user-data") options.user_data = next();
+            else if (argument == L"--comparison") options.comparison = true;
             else if (argument == L"--devtools") options.devtools = true;
             else if (argument == L"--doctor") options.doctor = true;
             else if (argument == L"--version") options.version = true;
@@ -185,6 +252,7 @@ inline LaunchOptions parse_options() {
 }
 
 inline void validate_launch(Manifest& manifest, const LaunchOptions& options) {
+    if (options.comparison) throw std::invalid_argument("Comparison mode does not load an application manifest");
     if (!options.user_data.empty()) throw std::invalid_argument("User-data overrides are restricted to comparison hosts");
     if (!options.profile.empty()) {
         if (manifest.profile == "release" || options.profile == "release") {
@@ -199,7 +267,7 @@ inline void validate_launch(Manifest& manifest, const LaunchOptions& options) {
         if (!options.url.empty() || options.devtools || options.debug_port || options.exit_after_ms || options.gpu_diagnostics) {
             throw std::invalid_argument("Development launch options are disabled in release applications");
         }
-        if (manifest.distribution != "fixed") throw std::invalid_argument("Release applications require a bundled Fixed Version runtime");
+        if (manifest.distribution == "evergreen") throw std::invalid_argument("Release applications require a bundled browser runtime");
     }
     if (!options.url.empty() && (manifest.profile != "development" || !is_loopback_development_url(options.url))) {
         throw std::invalid_argument("A development URL must be an explicit loopback URL in the development profile");

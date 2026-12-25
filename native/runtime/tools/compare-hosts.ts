@@ -266,6 +266,7 @@ for (let repeat = 0; repeat < config.repetitions; repeat++) {
         } else if (host.type === 'cef') {
           args = [
             ...baseArgs,
+            '--comparison',
             '--url',
             url.href,
             '--debug-port',

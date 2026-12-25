@@ -232,8 +232,9 @@ Manifest parse_manifest(std::string_view text) {
         manifest.distribution = string_field(r, "distribution", "fixed");
         manifest.runtime_path = validate_relative_path(string_field(r, "path", "runtime"));
         if (!one_of(manifest.rendering, {"auto", "webgl2", "webgpu"})) invalid("Invalid rendering requirement");
-        if (!one_of(manifest.distribution, {"fixed", "evergreen"})) invalid("Invalid browser distribution");
-        if (manifest.profile == "release" && manifest.distribution != "fixed") invalid("Portable release builds require a bundled fixed runtime");
+        if (!one_of(manifest.distribution, {"fixed", "evergreen", "cef"})) invalid("Invalid browser distribution");
+        if (manifest.distribution == "cef" && r.contains("path")) invalid("CEF is bundled alongside its application executable");
+        if (manifest.profile == "release" && manifest.distribution == "evergreen") invalid("Portable release builds require a bundled runtime");
     }
     if (json.contains("capabilities")) {
         const auto& c = json["capabilities"];
@@ -507,5 +508,18 @@ ControlRequest parse_control(std::span<const std::byte> body) {
     if (action == "quit") return {ControlRequest::Action::quit, false};
     if (action == "shutdown.complete") return {ControlRequest::Action::shutdown_complete, false};
     invalid("Unknown native control action");
+}
+
+ControlRequest authorize_control(const ResourceService& service, const Request& request) {
+    if (request.method != "POST") throw Error(405, "method", "Controls require POST");
+    if (!service.trusted_request(request)) throw Error(403, "untrusted-origin", "Native request origin is not authorized");
+    if (header(request, "content-type") != "application/json") {
+        throw Error(415, "content-type", "Native controls require application/json");
+    }
+    const auto control = parse_control(request.body);
+    if (control.action == ControlRequest::Action::fullscreen && !service.manifest().allow_fullscreen) {
+        throw Error(403, "capability-denied", "Window fullscreen capability is disabled");
+    }
+    return control;
 }
 } // namespace exo::runtime

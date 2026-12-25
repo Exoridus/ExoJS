@@ -548,7 +548,7 @@ private:
                                 !physical.WasKeyDown && self->manifest_.allow_fullscreen &&
                                 (key == VK_F11 || (key == VK_RETURN && (GetKeyState(VK_MENU) & 0x8000)))) {
                                 args->put_Handled(TRUE);
-                                self->set_fullscreen(!self->fullscreen_);
+                                self->set_fullscreen(!self->fullscreen_.enabled());
                             }
                         } catch (const std::exception& error) {
                             self->fail("window.accelerator-failed", error.what());
@@ -638,16 +638,7 @@ private:
                     if (stop.stop_requested()) throw Error(499, "cancelled", "Application is closing");
                     read_request_body(result.request, body.Get(), stop);
                     if (result.request.url == std::string(application_origin) + "/__exo/control" && result.request.method != "OPTIONS") {
-                        if (result.request.method != "POST") throw Error(405, "method", "Controls require POST");
-                        if (!service->trusted_request(result.request)) throw Error(403, "untrusted-origin", "Native request origin is not authorized");
-                        const auto type = result.request.headers.find("content-type");
-                        if (type == result.request.headers.end() || type->second != "application/json") {
-                            throw Error(415, "content-type", "Native controls require application/json");
-                        }
-                        result.control = parse_control(result.request.body);
-                        if (result.control->action == ControlRequest::Action::fullscreen && !service->manifest().allow_fullscreen) {
-                            throw Error(403, "capability-denied", "Window fullscreen capability is disabled");
-                        }
+                        result.control = authorize_control(*service, result.request);
                         result.response = json_response(200, R"({"ok":true})");
                     } else {
                         result.response = service->serve(result.request, stop);
@@ -846,26 +837,7 @@ private:
     }
 
     void set_fullscreen(bool value) {
-        if (!window_ || fullscreen_ == value) return;
-        if (value) {
-            placement_.length = sizeof(placement_);
-            if (!GetWindowPlacement(window_, &placement_)) throw std::runtime_error("Cannot preserve window placement");
-            saved_style_ = GetWindowLongPtrW(window_, GWL_STYLE);
-            MONITORINFO monitor{sizeof(MONITORINFO)};
-            if (!GetMonitorInfoW(MonitorFromWindow(window_, MONITOR_DEFAULTTONEAREST), &monitor)) {
-                throw std::runtime_error("Cannot determine fullscreen monitor");
-            }
-            SetWindowLongPtrW(window_, GWL_STYLE, saved_style_ & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
-            SetWindowPos(window_, HWND_TOP, monitor.rcMonitor.left, monitor.rcMonitor.top,
-                monitor.rcMonitor.right - monitor.rcMonitor.left, monitor.rcMonitor.bottom - monitor.rcMonitor.top,
-                SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
-        } else {
-            SetWindowLongPtrW(window_, GWL_STYLE, saved_style_);
-            SetWindowPlacement(window_, &placement_);
-            SetWindowPos(window_, nullptr, 0, 0, 0, 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
-        }
-        fullscreen_ = value;
+        if (!fullscreen_.set(window_, value)) return;
         resize();
         log_.event("window.fullscreen", {{"enabled", value}, {"mode", "borderless"}});
     }
@@ -899,7 +871,7 @@ private:
                 if (self->controller_) self->controller_->NotifyParentWindowPositionChanged();
                 break;
             case WM_DPICHANGED:
-                if (!self->fullscreen_) {
+                if (!self->fullscreen_.enabled()) {
                     const auto* bounds = reinterpret_cast<const RECT*>(lparam);
                     SetWindowPos(window, nullptr, bounds->left, bounds->top,
                         bounds->right - bounds->left, bounds->bottom - bounds->top, SWP_NOZORDER | SWP_NOACTIVATE);
@@ -907,11 +879,7 @@ private:
                 self->resize();
                 return 0;
             case WM_GETMINMAXINFO: {
-                auto* limits = reinterpret_cast<MINMAXINFO*>(lparam);
-                const auto dpi = static_cast<int>(GetDpiForWindow(window));
-                RECT bounds{0, 0, MulDiv(self->manifest_.window.min_width, dpi, 96), MulDiv(self->manifest_.window.min_height, dpi, 96)};
-                AdjustWindowRectExForDpi(&bounds, WS_OVERLAPPEDWINDOW, FALSE, 0, static_cast<UINT>(dpi));
-                limits->ptMinTrackSize = {bounds.right - bounds.left, bounds.bottom - bounds.top};
+                apply_min_window_size(window, self->manifest_.window, *reinterpret_cast<MINMAXINFO*>(lparam));
                 return 0;
             }
             case WM_SETFOCUS:
@@ -946,9 +914,7 @@ private:
     std::string browser_version_;
     Log& log_;
     HWND window_ = nullptr;
-    bool fullscreen_ = false;
-    LONG_PTR saved_style_ = 0;
-    WINDOWPLACEMENT placement_{};
+    BorderlessWindow fullscreen_;
     bool initializing_ = false;
     bool environment_created_ = false;
     bool empty_process_inventory_ = false;
@@ -997,6 +963,7 @@ int run(HINSTANCE instance, int show, Clock::time_point started) {
     }
     auto manifest = load_manifest(options.manifest);
     validate_launch(manifest, options);
+    if (manifest.distribution == "cef") throw std::invalid_argument("CEF applications require the CEF executable");
     const auto app = std::filesystem::absolute(options.manifest).parent_path();
     const auto data = local_data_directory(manifest.id);
     const auto session = session_name();
@@ -1004,13 +971,7 @@ int run(HINSTANCE instance, int show, Clock::time_point started) {
     // A stable profile preserves browser IndexedDB and caches. Different app
     // identities remain independent; a second instance of this app is explicit
     // failure instead of sharing ownership of Chromium subprocesses.
-    Handle instance_mutex(CreateMutexW(nullptr, FALSE, (L"Local\\ExoJS.NativeRuntime." + wide(manifest.id)).c_str()));
-    if (!instance_mutex) throw std::runtime_error("Cannot create application instance lock");
-    const auto instance_lock = WaitForSingleObject(instance_mutex.get(), 0);
-    if (instance_lock != WAIT_OBJECT_0 && instance_lock != WAIT_ABANDONED) {
-        throw std::runtime_error("An instance of this application identity is already running");
-    }
-    struct ReleaseInstance { HANDLE handle; ~ReleaseInstance() { ReleaseMutex(handle); } } release_instance{instance_mutex.get()};
+    const InstanceLock instance_lock(manifest.id);
     const auto log_path = options.log_file.empty() ? data / L"logs" / (session + L".jsonl") : std::filesystem::absolute(options.log_file);
     Log log(log_path, started);
     log.event("host.start", {{"sourceCommit", EXO_RUNTIME_SOURCE_REVISION}, {"profile", manifest.profile},
