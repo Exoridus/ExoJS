@@ -771,6 +771,25 @@ async function main(): Promise<void> {
       cdp.close();
     }
 
+    if (cef) {
+      const early = launchProcess('early-close', ['--app', manifest, '--exit-after-ms', '1']);
+      await waitForExit(early, 15000);
+      const events = (await readFile(early.log, 'utf8'))
+        .trim()
+        .split(/\r?\n/u)
+        .map(line => JSON.parse(line));
+      evidence.earlyClose = { exitCode: early.child.exitCode, events };
+      if (
+        early.error ||
+        early.child.exitCode !== 0 ||
+        !events.some(event => event.event === 'host.shutdown-requested') ||
+        events.at(-1)?.cefShutdownReturned !== true ||
+        events.at(-1)?.pendingRequests !== 0
+      ) {
+        throw new Error('CEF closed during startup without completing owned browser teardown.');
+      }
+    }
+
     // The release application executes the same browser checks itself and
     // persists its report through the declared saves capability. No debugger,
     // development URL or profile override participates in this launch.

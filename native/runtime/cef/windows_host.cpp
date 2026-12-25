@@ -287,7 +287,6 @@ private:
         if (deadlines_.startup_expired(now)) fail("CEF startup timed out");
         if (closing_ && (!services_ || !loaded_ || now - close_requested_ >= std::chrono::milliseconds(1500) ||
             (acknowledged_ && now - *acknowledged_ >= std::chrono::milliseconds(50)))) close_browser();
-        if (closing_ && !browser_ && !browser_count_) CefQuitMessageLoop();
     }
 
     void resize() {
