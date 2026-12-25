@@ -1530,7 +1530,7 @@ html[data-theme='light'] .studio {
   flex: 1;
   color: var(--muted);
 }
-.studio section .segments button[aria-pressed='true'] {
+.studio section .segments button:is([aria-pressed='true'], [aria-selected='true']) {
   background: var(--hover);
   color: var(--strong);
 }

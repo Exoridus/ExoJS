@@ -1393,7 +1393,7 @@ export class Session {
         } else {
           const commands: Record<string, string> = { a: 'all', c: 'copy', x: 'cut', v: 'paste', d: 'duplicate', e: 'split', l: 'loop' };
 
-          if (!Object.hasOwn(commands, k)) {
+          if (e.shiftKey || !Object.hasOwn(commands, k)) {
             return;
           }
 

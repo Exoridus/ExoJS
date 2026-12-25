@@ -559,7 +559,7 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
 
   if (s.kind === 'notes' || s.kind === 'multinotes') {
     const entries = noteEntries(s);
-    const relocated: Array<{ from: NoteRef; toClip: number; note: Note }> = [];
+    const relocated: Array<{ from: NoteRef; toClip: number; absBeat: number; note: Note }> = [];
     const nextRefs: NoteRef[] = [];
 
     for (const ref of entries) {
@@ -615,7 +615,8 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
             relocated.push({
               from: ref,
               toClip: destClip,
-              note: { ...n, beat: absBeat - trackObj.clips[destClip].start, note: nextPitch },
+              absBeat,
+              note: { ...n, note: nextPitch },
             });
           } else if (absBeat >= c.start + c.length && absBeat < 4096) {
             // Bounded auto-extend right into open space without overlapping any sibling clip.
@@ -700,7 +701,8 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
 
       for (const item of relocated) {
         const dest = p.tracks[item.from.track].clips[item.toClip];
-        finalRefs.push({ track: item.from.track, clip: item.toClip, index: dest.notes.push(item.note) - 1 });
+        const placed = { ...item.note, beat: Math.max(0, item.absBeat - dest.start) };
+        finalRefs.push({ track: item.from.track, clip: item.toClip, index: dest.notes.push(placed) - 1 });
       }
 
       return normalizeNotes(finalRefs);

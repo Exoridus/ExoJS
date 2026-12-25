@@ -1,6 +1,6 @@
 import { Time } from '@codexo/exojs';
 import { midiToNoteName, noteNameToMidi } from '@codexo/exojs/audio-fx';
-import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Action, clamp, field, Icon, MuteSolo, pick } from './controls';
 import { gainToDbLabel } from './gm';
@@ -379,10 +379,30 @@ const InteractiveWave = ({ s, region: r, patch }: { s: Session; region: Region; 
   const wrapRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const posTextRef = useRef<HTMLSpanElement>(null);
+  const heldNoteRef = useRef<number | null>(null);
+  const [sampleKey, setSampleKey] = useState<string>(r.sample);
   const [duration, setDuration] = useState<number>(() => s.engine.getSampleDuration(r.sample) ?? 0);
   const [dragLoop, setDragLoop] = useState<[number, number] | null>(null);
   const [auditioning, setAuditioning] = useState(false);
   const data = s.read().samples;
+
+  if (r.sample !== sampleKey) {
+    setSampleKey(r.sample);
+    setDuration(s.engine.getSampleDuration(r.sample) ?? 0);
+  }
+
+  const releaseHeld = useCallback(() => {
+    const held = heldNoteRef.current;
+
+    if (held !== null) {
+      heldNoteRef.current = null;
+      s.engine.up(held);
+    }
+
+    setAuditioning(false);
+  }, [s]);
+
+  useEffect(() => () => releaseHeld(), [releaseHeld]);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -486,7 +506,10 @@ const InteractiveWave = ({ s, region: r, patch }: { s: Session; region: Region; 
     const move = (ev: globalThis.PointerEvent) => {
       const rect = container.getBoundingClientRect();
       const sec = Number(clamp(((ev.clientX - rect.left) / Math.max(1, rect.width)) * maxSec, 0, maxSec).toFixed(3));
-      latest = edge === 'start' ? [Math.min(sec, origEnd - 0.01), origEnd] : [origStart, Math.max(sec, origStart + 0.01)];
+      latest =
+        edge === 'start'
+          ? [Math.max(0, Math.min(sec, origEnd - 0.01)), origEnd]
+          : [origStart, Math.min(maxSec, Math.max(sec, origStart + 0.01))];
       setDragLoop(latest);
     };
 
@@ -525,35 +548,31 @@ const InteractiveWave = ({ s, region: r, patch }: { s: Session; region: Region; 
           onKeyDown={e => {
             if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
+              releaseHeld();
+              heldNoteRef.current = r.rootNote;
               setAuditioning(true);
-              void s.engine.down(s.read(), s.track, r.rootNote, r.velocityRange[1]).catch(s.report);
+              void s.engine.down(s.read(), s.track, r.rootNote, clamp(r.velocityRange[1], 0.05, 1)).catch(s.report);
             }
           }}
-          onKeyUp={() => {
-            setAuditioning(false);
-            s.engine.up(r.rootNote);
+          onKeyUp={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              releaseHeld();
+            }
           }}
-          onBlur={() => {
-            setAuditioning(false);
-            s.engine.up(r.rootNote);
-          }}
+          onBlur={releaseHeld}
           onPointerDown={e => {
             if (e.button !== 0) {
               return;
             }
 
             e.currentTarget.setPointerCapture(e.pointerId);
+            releaseHeld();
+            heldNoteRef.current = r.rootNote;
             setAuditioning(true);
-            void s.engine.down(s.read(), s.track, r.rootNote, r.velocityRange[1]).catch(s.report);
+            void s.engine.down(s.read(), s.track, r.rootNote, clamp(r.velocityRange[1], 0.05, 1)).catch(s.report);
           }}
-          onPointerUp={() => {
-            setAuditioning(false);
-            s.engine.up(r.rootNote);
-          }}
-          onLostPointerCapture={() => {
-            setAuditioning(false);
-            s.engine.up(r.rootNote);
-          }}
+          onPointerUp={releaseHeld}
+          onLostPointerCapture={releaseHeld}
         >
           <svg aria-label="Sample waveform" viewBox="0 0 480 120" preserveAspectRatio="none">
             <path ref={pathRef} stroke="currentColor" strokeWidth="1.25" />
@@ -652,7 +671,21 @@ const Envelope = ({
 }) => {
   const env = r.envelope;
   const svgRef = useRef<SVGSVGElement>(null);
+  const heldNoteRef = useRef<number | null>(null);
   const [holding, setHolding] = useState(false);
+
+  const releaseHeld = useCallback(() => {
+    const held = heldNoteRef.current;
+
+    if (held !== null) {
+      heldNoteRef.current = null;
+      s.engine.up(held);
+    }
+
+    setHolding(false);
+  }, [s]);
+
+  useEffect(() => () => releaseHeld(), [releaseHeld]);
 
   const totalTime = Math.max(0.5, env.attack + env.decay + env.release);
   const timeScale = 180 / totalTime;
@@ -725,33 +758,33 @@ const Envelope = ({
             aria-label="Hold to test envelope"
             title={`Press and hold to audition ${noteLabel} · Changes apply on next note attack/release`}
             onPointerDown={e => {
+              if (e.button !== 0) {
+                return;
+              }
+
               e.currentTarget.setPointerCapture(e.pointerId);
+              releaseHeld();
+              heldNoteRef.current = testNote;
               setHolding(true);
               void s.engine.down(s.read(), s.track, testNote, testVelocity).catch(s.report);
             }}
-            onPointerUp={() => {
-              setHolding(false);
-              s.engine.up(testNote);
-            }}
-            onLostPointerCapture={() => {
-              setHolding(false);
-              s.engine.up(testNote);
-            }}
+            onPointerUp={releaseHeld}
+            onLostPointerCapture={releaseHeld}
             onKeyDown={e => {
               if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) {
                 e.preventDefault();
+                releaseHeld();
+                heldNoteRef.current = testNote;
                 setHolding(true);
                 void s.engine.down(s.read(), s.track, testNote, testVelocity).catch(s.report);
               }
             }}
-            onKeyUp={() => {
-              setHolding(false);
-              s.engine.up(testNote);
+            onKeyUp={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                releaseHeld();
+              }
             }}
-            onBlur={() => {
-              setHolding(false);
-              s.engine.up(testNote);
-            }}
+            onBlur={releaseHeld}
           >
             <Icon name="sound" />
           </button>
@@ -894,22 +927,10 @@ const Instrument = ({ s }: { s: Session }) => {
             {category(t.instrument)} · {t.regions.length} {t.regions.length === 1 ? 'sample' : 'samples'}
           </small>
           <div className="segments compact" role="tablist" aria-label="Instrument view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subView === 'sound'}
-              aria-pressed={subView === 'sound'}
-              onClick={() => setSubView('sound')}
-            >
+            <button type="button" role="tab" aria-selected={subView === 'sound'} onClick={() => setSubView('sound')}>
               Sound
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subView === 'details'}
-              aria-pressed={subView === 'details'}
-              onClick={() => setSubView('details')}
-            >
+            <button type="button" role="tab" aria-selected={subView === 'details'} onClick={() => setSubView('details')}>
               Details
             </button>
           </div>

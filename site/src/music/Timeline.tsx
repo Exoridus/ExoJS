@@ -1181,7 +1181,7 @@ export const Piano = ({
       fitPitchViewport(el);
 
       if (switched) {
-        const headWidth = el.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
+        const headWidth = el.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 168;
         const avail = Math.max(120, el.clientWidth - headWidth);
         const minClipStart = Math.min(...displayedClips.map(r => p.tracks[r.track].clips[r.clip].start));
         const maxClipEnd = Math.max(
@@ -1458,25 +1458,34 @@ export const Piano = ({
       }
     }
 
-    const minDur = s.snap && !free ? s.grid : Math.min(0.25, s.grid);
-    const maxDuration = Math.max(0.02, rightLimit - (targetClip.start + localBeat));
+    const remaining = rightLimit - (targetClip.start + localBeat);
+
+    if (remaining <= 0) {
+      return;
+    }
+
+    const minFloor = Math.min(0.02, remaining);
+    const minDur = s.snap && !free ? Math.min(s.grid, remaining) : Math.min(0.25, s.grid, remaining);
+    const maxDuration = remaining;
 
     const durationFor = (dx: number) => {
       if (Math.abs(dx) < 4) {
-        return clamp(s.grid, 0.02, maxDuration);
+        return clamp(s.grid, minFloor, maxDuration);
       }
 
       const rawDur = dx / zoom;
       const dur =
-        s.snap && !free ? Math.max(s.grid, Math.round(rawDur / s.grid) * s.grid) : Math.max(0.02, snapValue(rawDur, s.grid, false, true));
+        s.snap && !free
+          ? Math.max(minDur, Math.round(rawDur / s.grid) * s.grid)
+          : Math.max(minFloor, snapValue(rawDur, s.grid, false, true));
 
-      return clamp(Math.max(s.snap && !free ? minDur : 0.02, dur), 0.02, maxDuration);
+      return clamp(Math.max(s.snap && !free ? minDur : minFloor, dur), minFloor, maxDuration);
     };
 
     setBox({
       left: (targetClip.start + localBeat) * zoom,
       top: (127 - note) * row,
-      width: clamp(s.grid, 0.02, maxDuration) * zoom,
+      width: clamp(s.grid, minFloor, maxDuration) * zoom,
       height: row,
     });
 
@@ -1508,7 +1517,7 @@ export const Piano = ({
           const beforeCount = s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length;
           s.change(d => {
             const cl = d.tracks[targetRef.track].clips[targetRef.clip];
-            cl.length = Math.max(cl.length, localBeat + duration);
+            cl.length = Math.min(rightLimit - cl.start, Math.max(cl.length, localBeat + duration));
             cl.notes.push({ beat: localBeat, note, duration, velocity: 0.8 });
           });
 

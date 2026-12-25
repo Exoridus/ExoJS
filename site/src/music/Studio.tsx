@@ -891,6 +891,7 @@ const Options = ({
             ['Loop selection', 'Ctrl L'],
             ['Reset project loop', 'Ctrl Shift L'],
             ['Duplicate / split', 'Ctrl D / E'],
+            ['Export audio / MIDI / ExoJS', 'Ctrl Shift E'],
             ['Cut / clear', 'Ctrl X / Esc'],
             ['Move note / clip', 'Arrows / drag'],
             ['Resize note', 'Drag left or right edge'],
@@ -1038,10 +1039,10 @@ export default function Studio() {
     const scroller = arrangeRef.current?.clientWidth ? arrangeRef.current : rollRef.current;
 
     if (!scroller) {
-      return { scroller: null, headWidth: 156, avail: 800 };
+      return { scroller: null, headWidth: 168, avail: 800 };
     }
 
-    const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
+    const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 168;
 
     return { scroller, headWidth, avail: Math.max(120, scroller.clientWidth - headWidth) };
   }, []);
@@ -1144,7 +1145,7 @@ export default function Studio() {
         e.preventDefault();
         const rect = scroller.getBoundingClientRect();
         const headEl = scroller.querySelector<HTMLElement>('.ruler strong, .vrow strong');
-        const headWidth = headEl?.offsetWidth ?? 156;
+        const headWidth = headEl?.offsetWidth ?? 168;
         const avail = Math.max(1, scroller.clientWidth - headWidth);
         const viewportX = clamp(e.clientX - rect.left - headWidth, 0, avail);
         const currentScroll = pendingScrollRef.current ?? scrollXRef.current;
@@ -1224,14 +1225,15 @@ export default function Studio() {
       }
 
       const track = a.querySelector<HTMLElement>('.ruler strong');
-      const avail = Math.max(240, a.clientWidth - (track?.offsetWidth ?? 168));
+      const rawAvail = Math.max(1, a.clientWidth - (track?.offsetWidth ?? 168));
+      const avail = Math.max(240, rawAvail);
       const ideal = avail / Math.max(8, s.extent);
       const fitZoom = ideal >= 8 ? clamp(Math.floor(ideal), 8, 96) : 12;
 
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
         s.options({ fitZoom });
-        setAvailWidth(prev => (prev === avail ? prev : avail));
+        setAvailWidth(prev => (prev === rawAvail ? prev : rawAvail));
       });
     });
     resize.observe(viewport);
@@ -1243,7 +1245,14 @@ export default function Studio() {
   }, [s.history, s]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'e' && !event.defaultPrevented) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.shiftKey &&
+        !event.altKey &&
+        !event.repeat &&
+        event.key.toLowerCase() === 'e' &&
+        !event.defaultPrevented
+      ) {
         event.preventDefault();
         const fileBtn = rootRef.current?.querySelector<HTMLElement>('button[aria-label="File"]');
 

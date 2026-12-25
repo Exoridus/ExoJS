@@ -444,6 +444,17 @@ for (const type of [chromium, firefox]) {
     await page.locator('.clip').first().click();
     assert.equal(await button('Split at cursor').isDisabled(), false, 'Split at cursor must enable when selected clip covers playhead');
 
+    // Ctrl+Shift+E must open Export dialog and NEVER be intercepted as Split even while a clip covers the playhead!
+    const clipCountBeforeExportShortcut = await page.locator('.clip').count();
+    await page.keyboard.press('Control+Shift+E');
+    await page.getByRole('button', { name: 'ExoJS + TypeScript' }).waitFor();
+    assert.equal(
+      await page.locator('.clip').count(),
+      clipCountBeforeExportShortcut,
+      'Ctrl+Shift+E must open Export without splitting the selected clip',
+    );
+    await page.keyboard.press('Escape');
+
     // Snap OFF allows true unquantized loop boundary without grid quantization!
     await button('Snap').click();
     assert.equal(await button('Snap').getAttribute('aria-pressed'), 'false');

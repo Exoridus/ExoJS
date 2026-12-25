@@ -644,6 +644,29 @@ test('bar-aligned clip creation and bounded note auto-extend never overwrite nei
   assert.equal(p.tracks[0].clips[0].length, 12);
   assert.equal(p.tracks[0].clips[1].start, 12);
 
+  // Unsorted/reverse-ordered clips: simultaneous relocation into destination clip + left auto-extend preserves exact absolute beats.
+  p.tracks[0].clips = [
+    { start: 8, length: 4, notes: [{ beat: 0, note: 67, duration: 1, velocity: 0.8 }] }, // clip 0: [8, 12), note at abs 8
+    { start: 4, length: 4, notes: [{ beat: 0, note: 62, duration: 1, velocity: 0.8 }] }, // clip 1: [4, 8), note at abs 4
+  ];
+  shift(
+    p,
+    normalizeNotes([
+      { track: 0, clip: 0, index: 0 }, // moves -2 -> abs 6 (relocates into clip 1!)
+      { track: 0, clip: 1, index: 0 }, // moves -2 -> abs 2 (left-extends clip 1 from 4 -> 2!)
+    ]),
+    -2,
+    0,
+    false,
+  );
+  const destClip = p.tracks[0].clips[1];
+  assert.equal(destClip.start, 2);
+  const absBeats = destClip.notes.map(n => ({ note: n.note, abs: destClip.start + n.beat })).sort((a, b) => a.abs - b.abs);
+  assert.deepEqual(absBeats, [
+    { note: 62, abs: 2 },
+    { note: 67, abs: 6 },
+  ]);
+
   // Elapsed time formatting and ruler tempo captions stay clean.
   assert.equal(formatElapsedTime(0), '0:00.0');
   assert.equal(formatElapsedTime(115.2), '1:55.2');
