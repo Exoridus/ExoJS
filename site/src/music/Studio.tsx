@@ -569,7 +569,8 @@ export default function Studio() {
     arrangeRef = useRef<HTMLDivElement>(null),
     rollRef = useRef<HTMLDivElement>(null),
     stripRef = useRef<HTMLDivElement>(null),
-    pendingScrollRef = useRef<number | null>(null);
+    pendingScrollRef = useRef<number | null>(null),
+    lastScrollRef = useRef(0);
   const [dragLoop, setDragLoop] = useState<number[]>();
   const [dragRange, setDragRange] = useState<Slice>();
   const [pop, setPop] = useState<{ name: Menu; at: Anchor }>();
@@ -594,6 +595,8 @@ export default function Studio() {
   const close = useCallback(() => setPop(undefined), []);
 
   const syncScroll = useCallback((left: number) => {
+    lastScrollRef.current = left;
+
     for (const el of [arrangeRef.current, rollRef.current, stripRef.current]) {
       if (el && Math.abs(el.scrollLeft - left) > 0.5) {
         el.scrollLeft = left;
@@ -665,13 +668,10 @@ export default function Studio() {
       pendingScrollRef.current = null;
       syncScroll(target);
     }
-  }, [z, syncScroll]);
+  }, [z, s.version, syncScroll]);
 
   useLayoutEffect(() => {
-    if (!hidden) {
-      const left = Math.max(arrangeRef.current?.scrollLeft ?? 0, rollRef.current?.scrollLeft ?? 0);
-      syncScroll(left);
-    }
+    syncScroll(lastScrollRef.current);
   }, [hidden, syncScroll]);
 
   useEffect(() => {

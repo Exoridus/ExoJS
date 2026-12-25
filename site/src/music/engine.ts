@@ -487,12 +487,8 @@ export class Engine {
     const { timeline, sequence, instruments } = built;
 
     try {
-      if (rev !== this.revision || this.playback?.state !== 'playing') {
+      if (rev !== this.revision) {
         timeline.destroy();
-
-        if (rev === this.revision && this.playback?.paused) {
-          this.stopPlayback(false);
-        }
 
         return;
       }
@@ -527,7 +523,7 @@ export class Engine {
         timeline.destroy();
 
         if (rev === this.revision && this.playback?.paused) {
-          this.stopPlayback(false);
+          this.stopPlayback(false, false);
         }
 
         return;
@@ -553,8 +549,11 @@ export class Engine {
     }
   }
 
-  stopPlayback(reset = true) {
-    this.revision++;
+  stopPlayback(reset = true, bumpRevision = true) {
+    if (bumpRevision) {
+      this.revision++;
+    }
+
     this.position = reset ? 0 : this.beat;
     this.playback?.destroy();
     this.playback = undefined;
