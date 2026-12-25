@@ -266,19 +266,20 @@ for (const type of [chromium, firefox]) {
       const afterEditSel = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
       assert.equal(afterEditSel.playing, 'playing', 'Live edit resync with active select_time must keep playing');
       assert.ok(afterEditSel.beat < 3, `Live edit resync must stay in authored loop [1,2.25], not jump to [6,8], got ${afterEditSel.beat}`);
-      await call({ name: 'undo' });
-      await page.waitForTimeout(200);
 
-      // Pause then Play with select_time [6,8] still selected must resume authored loop, not crop to [6,8]!
-      await call({ name: 'select_time', first: 1, last: 3, start: 6, end: 8 });
+      // Pause then Play WHILE actively playing with select_time [6,8] still selected must actually pause and resume authored loop!
       await call({ name: 'playback_control', action: 'pause' });
+      const afterPause = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
+      assert.equal(afterPause.playing, 'paused', 'Pause during active playback must transition to paused');
       await call({ name: 'playback_control', action: 'play' });
       await page.waitForTimeout(200);
       const afterPausePlay = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
       assert.equal(afterPausePlay.playing, 'playing', 'Pause/Play must resume authored playback');
       assert.ok(afterPausePlay.beat < 3, `Pause/Play must stay in authored loop, not jump to [6,8], got ${afterPausePlay.beat}`);
 
-      // Stop then Play with select_time [6,8] still selected must reset to authored loop start 1 (not 6) and play authored loop!
+      // Undo removes the test note, then verify Stop/Play with select_time [6,8] resets to authored loop start 1 (not 6)!
+      await call({ name: 'undo' });
+      await call({ name: 'select_time', first: 1, last: 3, start: 6, end: 8 });
       await call({ name: 'playback_control', action: 'stop' });
       const afterStop = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
       assert.equal(afterStop.beat, 1, `Stop must reset to authored loop start 1, not select_time start 6, got ${afterStop.beat}`);
@@ -291,7 +292,7 @@ for (const type of [chromium, firefox]) {
         `Stop/Play must stay in authored loop [1,2.25], got ${afterStopPlay.beat}`,
       );
 
-      // Explicit audition command MUST intentionally start at the selected time range [6,8]!
+      // Explicit audition command MUST intentionally start at the selected time range [6,8], and Pause -> ordinary Play exits audition cleanly!
       await call({ name: 'playback_control', action: 'audition' });
       await page.waitForTimeout(160);
       const duringExplicitAudition = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
@@ -300,8 +301,18 @@ for (const type of [chromium, firefox]) {
         duringExplicitAudition.beat >= 6 && duringExplicitAudition.beat <= 8.2,
         `Explicit audition must play selected range [6,8], got ${duringExplicitAudition.beat}`,
       );
+      // Seeking out of an active audition must switch back to the authored project at the sought beat.
+      await call({ name: 'seek', beat: 1.5 });
+      await page.waitForTimeout(180);
+      const afterAuditionSeek = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
+      assert.equal(afterAuditionSeek.playing, 'playing', 'Seeking during audition must keep playing authored project');
+      assert.ok(
+        afterAuditionSeek.beat >= 1 && afterAuditionSeek.beat < 3,
+        `Seek out of audition must play authored loop, got ${afterAuditionSeek.beat}`,
+      );
 
       await call({ name: 'edit_selection', action: 'clear' });
+      await assert.rejects(call({ name: 'playback_control', action: 'audition' }));
       await call({ name: 'playback_control', action: 'stop' });
       await call({ name: 'select_time', first: 1, last: 3, start: 3, end: 5 });
       await call({ name: 'repeat_selection', enabled: true });

@@ -550,7 +550,8 @@ html[data-theme='light'] .studio {
   position: relative;
   flex: 1;
   height: 100%;
-  padding: 2px 3px;
+  padding: 2px 0;
+  overflow: hidden;
   background: var(--canvas);
   cursor: pointer;
 }
@@ -2107,7 +2108,8 @@ html[data-theme='light'] .studio {
   position: relative;
   height: 10px;
   margin-top: 6px;
-  padding: 2px 3px;
+  padding: 2px 0;
+  overflow: hidden;
   border-radius: 4px;
   background: var(--canvas);
   border: 1px solid var(--line);

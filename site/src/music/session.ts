@@ -197,7 +197,14 @@ export class Session {
   private setFocus(next: Selection) {
     if (this.range && this.focus !== next) {
       this.repeat = false;
-      this.auditionScope = undefined;
+
+      if (this.auditionScope) {
+        this.auditionScope = undefined;
+
+        if (this.engine.playback?.paused) {
+          this.engine.stopPlayback(false);
+        }
+      }
     }
 
     this.focus = next;
@@ -583,6 +590,7 @@ export class Session {
 
   commitLoop(start: number, end: number) {
     const wasPlaying = this.engine.playback?.state === 'playing';
+    this.auditionScope = undefined;
     this.hasAuthoredLoop = true;
     this.change(
       d => {
@@ -1106,7 +1114,9 @@ export class Session {
 
         this.message = e.playback?.state ?? 'Stopped';
       } catch (err) {
-        this.auditionScope = undefined;
+        if (this.preparing === token) {
+          this.auditionScope = undefined;
+        }
 
         throw err;
       } finally {
@@ -1149,9 +1159,27 @@ export class Session {
   };
 
   seek(beat: number) {
+    const wasAudition = !!this.auditionScope;
     this.auditionScope = undefined;
     this.clearKeys();
-    this.engine.seek(beat, this.read(), this.report);
+    const p = this.read();
+
+    if (wasAudition && this.engine.playback) {
+      if (this.engine.playback.state === 'playing') {
+        this.engine.explicitSeek = true;
+        this.engine.loopSuspended = Boolean(p.loop && beat >= p.end);
+        this.engine.position = beat;
+        const resyncPromise = this.engine.resync(p, this.report, beat);
+        this.activeResync = resyncPromise;
+        void resyncPromise.catch(this.report);
+      } else {
+        this.engine.stopPlayback(false);
+        this.engine.seek(beat, p, this.report);
+      }
+    } else {
+      this.engine.seek(beat, p, this.report);
+    }
+
     this.refresh();
   }
 
@@ -1287,7 +1315,7 @@ export class Session {
       let clip = this.ci;
 
       if (beat < this.clip.start || beat >= this.clip.start + this.clip.length) {
-        clip = this.range ? this.track.clips.findIndex(c => beat >= c.start && beat < c.start + c.length) : -1;
+        clip = this.auditionScope ? this.track.clips.findIndex(c => beat >= c.start && beat < c.start + c.length) : -1;
 
         if (clip < 0) {
           this.report(Error('Recording needs a clip at the playhead'));
@@ -1318,7 +1346,7 @@ export class Session {
 
     const { beat, absoluteBeat } = this.engine.playback.read();
     const clip = this.track.clips[held.clip];
-    const boundary = this.range?.end ?? this.read().end;
+    const boundary = this.auditionScope?.end ?? this.read().end;
     const wrapped = absoluteBeat - beat > held.offset + 1e-8;
     const end = wrapped ? boundary : beat;
     const n = {

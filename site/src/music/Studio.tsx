@@ -1016,7 +1016,7 @@ export default function Studio() {
         return;
       }
 
-      const thumbW = Math.max(36, Math.round((visible / total) * trackW));
+      const thumbW = Math.min(trackW, Math.max(36, Math.round((visible / total) * trackW)));
       const maxTravel = Math.max(0, trackW - thumbW);
       const leftPx = Math.round((clamp(scrollPos, 0, maxScroll) / maxScroll) * maxTravel);
       thumb.style.width = `${thumbW}px`;

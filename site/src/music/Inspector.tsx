@@ -1257,7 +1257,7 @@ const Mixer = ({ s }: { s: Session }) => {
       return;
     }
 
-    const thumbW = Math.max(28, Math.round((el.clientWidth / el.scrollWidth) * trackW));
+    const thumbW = Math.min(trackW, Math.max(28, Math.round((el.clientWidth / el.scrollWidth) * trackW)));
     const maxTravel = Math.max(0, trackW - thumbW);
     const leftPx = Math.round((clamp(el.scrollLeft, 0, maxScroll) / maxScroll) * maxTravel);
     thumb.style.width = `${thumbW}px`;
