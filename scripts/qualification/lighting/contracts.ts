@@ -65,6 +65,8 @@ export interface LightingSettings {
   lightLayout: LightLayout;
   occluders: number;
   sprites: number;
+  /** Lightmap shadow rows: the CPU segment walk or the GPU march over the occluder mask (experimental). */
+  shadowFiller: 'cpu' | 'gpu';
   timing: boolean;
 }
 export interface LightingCpuSample {
