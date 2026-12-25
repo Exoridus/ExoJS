@@ -13,13 +13,16 @@ import { LightingComposite } from './LightingComposite';
 import { createScreenSpaceLightingShader, type screenSpaceLightingUniforms } from './screenSpaceLightingShaders';
 
 export type ScreenSpaceLightingQuality = 'low' | 'balanced' | 'high';
-/** Visibility bitmask is an experimental comparison with known underestimation, not a quality-equivalent alternative. */
+/** Visibility bitmask is experimental: cheaper per pixel than ray-march but not quality-equivalent to it. */
 export type ScreenSpaceLightingTechnique = 'ray-march' | 'visibility-bitmask';
 
 export interface ScreenSpaceLightingOptions {
   readonly enabled?: boolean;
   readonly quality?: ScreenSpaceLightingQuality;
-  /** Defaults to ray-march. Visibility bitmask is experimental and may substantially underestimate thin emissive surfaces. */
+  /**
+   * Defaults to ray-march. Visibility bitmask is experimental: individual receivers can deviate by about 20%
+   * from the one-bounce reference, and small or grazing emitters may still be missed at low quality.
+   */
   readonly technique?: ScreenSpaceLightingTechnique;
   /** Internal width and height relative to the actual destination pixels, in [0.25, 1]. */
   readonly resolutionScale?: number;
@@ -53,9 +56,9 @@ export interface ScreenSpaceLightingMetrics {
 }
 
 const qualitySamples = {
-  low: { rays: 12, slices: 2, raySteps: 32, maskSteps: 6 },
-  balanced: { rays: 24, slices: 4, raySteps: 64, maskSteps: 8 },
-  high: { rays: 64, slices: 6, raySteps: 128, maskSteps: 12 },
+  low: { rays: 12, slices: 4, raySteps: 32, maskSteps: 64 },
+  balanced: { rays: 24, slices: 6, raySteps: 64, maskSteps: 128 },
+  high: { rays: 64, slices: 8, raySteps: 128, maskSteps: 256 },
 } as const;
 
 /**

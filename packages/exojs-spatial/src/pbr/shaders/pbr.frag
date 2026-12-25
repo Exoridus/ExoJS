@@ -83,6 +83,33 @@ vec3 pbrNormal(vec3 encoded, vec2 uvDx, vec2 uvDy, vec3 positionDx, vec3 positio
   return gl_FrontFacing ? normal : -normal;
 }
 
+vec4 pbrBilinear(sampler2D source, vec2 uv, ivec2 size, int row, bool longitudeWrap) {
+  vec2 coordinate = uv * vec2(size) - 0.5;
+  ivec2 first = ivec2(floor(coordinate));
+  vec2 fraction = fract(coordinate);
+  int x0 = longitudeWrap ? ((first.x % size.x) + size.x) % size.x : clamp(first.x, 0, size.x - 1);
+  int x1 = longitudeWrap ? (x0 + 1) % size.x : clamp(first.x + 1, 0, size.x - 1);
+  int y0 = clamp(first.y, 0, size.y - 1) + row;
+  int y1 = clamp(first.y + 1, 0, size.y - 1) + row;
+  vec4 top = mix(texelFetch(source, ivec2(x0, y0), 0), texelFetch(source, ivec2(x1, y0), 0), fraction.x);
+  vec4 bottom = mix(texelFetch(source, ivec2(x0, y1), 0), texelFetch(source, ivec2(x1, y1), 0), fraction.x);
+  return mix(top, bottom, fraction.y);
+}
+
+vec3 pbrBrdfLookup(float normalView, float roughness) {
+  return pbrBilinear(u_textures[7], vec2(clamp(normalView, 0.0, 1.0), roughness), textureSize(u_textures[7], 0), 0, false).rgb;
+}
+
+// Reciprocal multiple-scattering lobe (Kulla and Conty); mirrors pbrMath.ts.
+vec3 pbrMultipleScattering(float nv, float nl, float roughness, vec3 f0) {
+  vec3 view = pbrBrdfLookup(nv, roughness);
+  vec2 light = pbrBrdfLookup(nl, roughness).rg;
+  float missing = max(view.b, 1e-4);
+  vec3 averageFresnel = f0 + (vec3(1.0) - f0) / 21.0;
+  vec3 fresnel = averageFresnel * averageFresnel * (1.0 - missing) / (vec3(1.0) - averageFresnel * missing);
+  return fresnel * (max(1.0 - view.r - view.g, 0.0) * max(1.0 - light.x - light.y, 0.0) / (PBR_PI * missing));
+}
+
 vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view, vec3 light, out vec3 diffuseRadiance) {
   float nl = max(dot(normal, light), 0.0);
   float nv = max(dot(normal, view), 1e-4);
@@ -101,20 +128,7 @@ vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 vie
   vec3 lightTransmission = (vec3(1.0) - f0) * (1.0 - pow(1.0 - nl, 5.0));
   vec3 diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
   diffuseRadiance = diffuse * nl;
-  return (diffuse + fresnel * (distribution * visibility)) * nl;
-}
-
-vec4 pbrBilinear(sampler2D source, vec2 uv, ivec2 size, int row, bool longitudeWrap) {
-  vec2 coordinate = uv * vec2(size) - 0.5;
-  ivec2 first = ivec2(floor(coordinate));
-  vec2 fraction = fract(coordinate);
-  int x0 = longitudeWrap ? ((first.x % size.x) + size.x) % size.x : clamp(first.x, 0, size.x - 1);
-  int x1 = longitudeWrap ? (x0 + 1) % size.x : clamp(first.x + 1, 0, size.x - 1);
-  int y0 = clamp(first.y, 0, size.y - 1) + row;
-  int y1 = clamp(first.y + 1, 0, size.y - 1) + row;
-  vec4 top = mix(texelFetch(source, ivec2(x0, y0), 0), texelFetch(source, ivec2(x1, y0), 0), fraction.x);
-  vec4 bottom = mix(texelFetch(source, ivec2(x0, y1), 0), texelFetch(source, ivec2(x1, y1), 0), fraction.x);
-  return mix(top, bottom, fraction.y);
+  return (diffuse + fresnel * (distribution * visibility) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl;
 }
 
 vec2 pbrEnvironmentUv(vec3 direction) {
@@ -146,8 +160,12 @@ vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 v
   vec3 radiance = mix(pbrSpecularLevel(reflectedUv, first), pbrSpecularLevel(reflectedUv, last), fract(lod));
   vec2 coefficients = pbrBilinear(u_textures[7], vec2(max(dot(normal, view), 0.0), roughness), textureSize(u_textures[7], 0), 0, false).rg;
   vec3 specularWeight = clamp(f0 * coefficients.x + coefficients.y, vec3(0.0), vec3(1.0));
-  vec3 diffuse = base * (1.0 - metallic) * (vec3(1.0) - specularWeight) * irradiance / PBR_PI;
-  return (diffuse + radiance * specularWeight) * environment.y;
+  // Multiple scattering (Fdez-Aguera): the energy missing from the single-scattering split sum, lit by irradiance.
+  float missing = clamp(1.0 - coefficients.x - coefficients.y, 0.0, 1.0);
+  vec3 averageFresnel = f0 + (vec3(1.0) - f0) / 21.0;
+  vec3 multipleWeight = specularWeight * averageFresnel * missing / (vec3(1.0) - missing * averageFresnel);
+  vec3 diffuse = base * (1.0 - metallic) * max(vec3(1.0) - specularWeight - multipleWeight, vec3(0.0)) * irradiance / PBR_PI;
+  return (diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI) * environment.y;
 }
 
 float pbrShadow(vec3 normal) {

@@ -24,8 +24,16 @@ export const lightingScenarios = [
   'radiance-geometry',
   'radiance-lights',
   'radiance-historical',
+  'direct-lightmap',
+  'direct-forward',
+  'direct-transmission',
 ] as const;
 export type LightingScenario = (typeof lightingScenarios)[number];
+
+/** The 2D bundle runs Radiance and direct 2D renderers; every other scenario is spatial. */
+export const lightingScenarioKind = (scenario: LightingScenario): 'radiance' | 'spatial' =>
+  scenario.startsWith('radiance-') || scenario.startsWith('direct-') ? 'radiance' : 'spatial';
+
 /**
  * Point-light placement of interior-many-lights; overlap is the clustered-assignment worst case, mixed-N makes N
  * percent of the uniform lights cover the whole view, and pulse grows and shrinks every radius between uniform and

@@ -69,6 +69,8 @@ export const testTransmission = (kind: ContactBackend): void => {
       check(await read(120, 158), 120, 158, [1, 1, 1]);
       lighting.occludeFrom(second);
       check(await read(120, 105, 'transmission-stacked'), 120, 105, [0.5, 0.25, 0.0625]);
+      // A receiver between the sheets takes only the sheet between it and the light.
+      check(await read(85, 105), 85, 105, [1, 0.25, 0.125]);
 
       // The opposite-facing spot reaches the probe from the right without crossing either pane.
       const spot = lighting.add(

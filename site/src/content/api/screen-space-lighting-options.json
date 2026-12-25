@@ -199,7 +199,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Defaults to ray-march. Visibility bitmask is experimental and may substantially underestimate thin emissive surfaces."
+          "description": "Defaults to ray-march. Visibility bitmask is experimental: individual receivers can deviate by about 20% from the one-bounce reference, and small or grazing emitters may still be missed at low quality."
         },
         {
           "name": "thickness",

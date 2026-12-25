@@ -20,6 +20,8 @@ interface TimestampFrame {
 
 const capacity = 512;
 const bytes = capacity * 8;
+// Heavy frames keep several readbacks mapping at once; fewer slots than frames in flight drop samples.
+const slots = 8;
 
 /** Diagnostic only. Ordinary rendering never allocates queries or reads their results. */
 export class LightingGpuProbe {
@@ -75,10 +77,10 @@ export class LightingGpuProbe {
       backend instanceof WebGpuBackend
         ? 'GPU queue span between two empty compute timestamp sentinels, including queued uploads, all render passes and inter-submit gaps; renderPassSum excludes uploads. Sentinels perturb submission. No presentation timing.'
         : 'One asynchronous disjoint-checked TIME_ELAPSED query covering the full native frame command stream, including uploads. No presentation timing.';
-    this.instrumentationBytes = backend instanceof WebGpuBackend && this.available ? 3 * bytes * 2 : 0;
+    this.instrumentationBytes = backend instanceof WebGpuBackend && this.available ? slots * bytes * 2 : 0;
 
     if (backend instanceof WebGpuBackend && this.available) {
-      for (let index = 0; index < 3; index++) {
+      for (let index = 0; index < slots; index++) {
         this._frames.push({
           queries: backend.device.createQuerySet({ type: 'timestamp', count: capacity }),
           resolve: backend.device.createBuffer({ size: bytes, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }),

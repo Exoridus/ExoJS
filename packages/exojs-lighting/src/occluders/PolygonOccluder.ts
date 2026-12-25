@@ -12,8 +12,10 @@ export interface PolygonOccluderOptions {
    */
   readonly closed?: boolean;
   /**
-   * Experimental per-crossing RGB multiplier for a thin sheet. Requires exactly two points and an open outline.
+   * Per-crossing RGB multiplier for a thin sheet. Requires exactly two points and an open outline.
    * Applies to hard point and spot visibility in the lightmap. Other lighting paths ignore this sheet.
+   * One lightmap accepts at most 64 sheets; more raise a RangeError. Every lit light quad tests every
+   * sheet, so the cost grows with sheets times lit pixels.
    */
   readonly transmission?: OccluderTransmission;
   /**
