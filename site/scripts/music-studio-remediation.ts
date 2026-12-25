@@ -303,6 +303,14 @@ for (const type of [chromium, firefox]) {
     assert.equal(await page.locator('.velocity').count(), 0);
     await button('Velocity lane').click();
     assert.equal(await page.locator('.velocity').count(), 1);
+    // Delegated wheel handler keeps velocity lane scrolling synchronized after hide/show.
+    const velBox = (await page.locator('.velocity').boundingBox())!;
+    const scrollBeforeVelWheel = await page.evaluate(() => document.querySelector<HTMLElement>('.arrange')!.scrollLeft);
+    await page.mouse.move(velBox.x + 260, velBox.y + velBox.height / 2);
+    await page.mouse.wheel(140, 0);
+    await page.waitForTimeout(50);
+    const scrollAfterVelWheel = await page.evaluate(() => document.querySelector<HTMLElement>('.arrange')!.scrollLeft);
+    assert.notEqual(scrollAfterVelWheel, scrollBeforeVelWheel, 'Velocity lane must scroll shared timeline after hide/show');
 
     // =========================================================================
     // 5. Section 4 & 5: Inspector range/ADSR/GM + Mixer meters/FX + WAV/Ogg export
@@ -313,6 +321,14 @@ for (const type of [chromium, firefox]) {
     await page.keyboard.press('ArrowRight');
     const lowAfter = await input('Low').getAttribute('data-midi');
     assert.equal(Number(lowAfter), Number(lowBefore) + 1, 'Key range handle must step by 1 semitone');
+    // NoteField keeps keyboard focus across repeated ArrowUp steps.
+    const rootInput = input('Root');
+    const rootBefore = Number(await rootInput.getAttribute('data-midi'));
+    await rootInput.focus();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(Number(await rootInput.getAttribute('data-midi')), rootBefore + 2, 'NoteField must keep focus across repeated arrows');
+    assert.ok(await rootInput.evaluate(el => document.activeElement === el), 'NoteField must remain focused after stepping');
 
     // Hold test note button on ADSR produces audio.
     await resetTelemetry();

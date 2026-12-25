@@ -66,6 +66,8 @@ export class Session {
   private preparing?: symbol;
   private switchAbort?: AbortController;
   private switchToken = 0;
+  private activeResync?: Promise<void>;
+  private activeListen?: Promise<unknown>;
 
   private interrupt() {
     this.preparing = undefined;
@@ -504,6 +506,7 @@ export class Session {
     }
 
     const prevRi = this.ri;
+    const wasPlaying = this.engine.playback?.state === 'playing';
     const regions = preset(instrument, lite);
     this.switchAbort?.abort();
     const abort = new AbortController();
@@ -532,12 +535,15 @@ export class Session {
     const nextProject = this.read();
     const nextTrack = nextProject.tracks[trackIndex];
     const probe = nextTrack.regions[0];
+    const pendingResync = this.activeResync;
+    const pendingListen = this.activeListen;
 
-    // Verify sample residency asynchronously so genuinely over-budget or missing assets
-    // roll back cleanly instead of leaving the UI claiming a playable instrument.
+    // Verify sample residency asynchronously (including active playback resync or MIDI full-bank load)
+    // so genuinely over-budget or missing assets roll back cleanly instead of leaving the UI claiming
+    // a playable instrument.
     void (async () => {
       try {
-        await this.engine.sound(nextProject, probe.sample, abort.signal);
+        await Promise.all([this.engine.sound(nextProject, probe.sample, abort.signal), pendingResync, pendingListen]);
 
         if (this.switchToken !== token || abort.signal.aborted) {
           return;
@@ -555,7 +561,21 @@ export class Session {
           this.history.undo(false);
           this.history.future = [];
           this.ri = Math.min(prevRi, prevTrack.regions.length - 1);
-          this.engine.releaseUnused(this.read());
+          const restored = this.read();
+
+          if (wasPlaying || this.engine.playback?.state === 'playing') {
+            const r = this.range;
+            const target = r ? audition(restored, r, this.repeat) : restored;
+            void this.engine.resync(target, this.report).catch(this.report);
+          } else {
+            this.engine.releaseUnused(restored);
+          }
+
+          if (this.engine.input && trackIndex === this.index) {
+            void this.engine.listen(restored, this.track).catch(this.report);
+          }
+
+          void storage('autosave', restored).catch(this.report);
         }
 
         const msg = e instanceof Error ? e.message : String(e);
@@ -651,11 +671,16 @@ export class Session {
         engine.detach();
       }
 
+      this.activeResync = undefined;
+      this.activeListen = undefined;
+
       if (wasPlaying) {
         const r = this.range;
         const target = r ? audition(p, r, this.repeat) : p;
         // Release obsolete unpinned buffers AFTER resync finishes swapping out old playback.
-        void engine.resync(target, this.report).catch(this.report);
+        const resyncPromise = engine.resync(target, this.report);
+        this.activeResync = resyncPromise;
+        void resyncPromise.catch(this.report);
       } else {
         if (wasPaused || wasPreparing) {
           engine.stopPlayback(false);
@@ -665,7 +690,9 @@ export class Session {
       }
 
       if (engine.input && !engine.live) {
-        void engine.listen(p, this.track).catch(this.report);
+        const listenPromise = engine.listen(p, this.track);
+        this.activeListen = listenPromise;
+        void listenPromise.catch(this.report);
       }
     }
 

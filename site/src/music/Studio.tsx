@@ -960,10 +960,20 @@ export default function Studio() {
   }, [s, zoomTo, fitTimeline]);
 
   useEffect(() => {
-    const nodes = [arrangeRef.current, rollRef.current, stripRef.current].filter((el): el is HTMLDivElement => !!el);
+    const editors = rootRef.current?.querySelector<HTMLElement>('.editors');
+
+    if (!editors) {
+      return;
+    }
 
     const onWheel = (e: WheelEvent) => {
-      const scroller = e.currentTarget as HTMLDivElement;
+      const target = e.target instanceof Element ? e.target : null;
+      const scroller = target?.closest<HTMLDivElement>('.arrange, .roll, .velocity');
+
+      if (!scroller) {
+        return;
+      }
+
       let scale = 1;
 
       if (e.deltaMode === 1) {
@@ -978,7 +988,8 @@ export default function Studio() {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const rect = scroller.getBoundingClientRect();
-        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
+        const headEl = scroller.querySelector<HTMLElement>('.ruler strong, .vrow strong');
+        const headWidth = headEl?.offsetWidth ?? 156;
         const avail = Math.max(1, scroller.clientWidth - headWidth);
         const viewportX = clamp(e.clientX - rect.left - headWidth, 0, avail);
         const currentScroll = pendingScrollRef.current ?? scrollXRef.current;
@@ -1000,14 +1011,10 @@ export default function Studio() {
       }
     };
 
-    for (const node of nodes) {
-      node.addEventListener('wheel', onWheel, { passive: false });
-    }
+    editors.addEventListener('wheel', onWheel, { passive: false });
 
     return () => {
-      for (const node of nodes) {
-        node.removeEventListener('wheel', onWheel);
-      }
+      editors.removeEventListener('wheel', onWheel);
     };
   }, [s, zoomTo, syncScroll]);
 

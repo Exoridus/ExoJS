@@ -322,7 +322,9 @@ export const bundle = async (p: Project) => {
     .filter(Boolean)
     .join(',');
   const fxLines = [
-    fx?.eq.enabled ? `app.audio.master.addEffect(new EqualizerEffect({low:${fx.eq.low},mid:${fx.eq.mid},high:${fx.eq.high}}))` : '',
+    fx?.eq.enabled
+      ? `app.audio.master.addEffect(new EqualizerEffect({low:${fx.eq.low},mid:${fx.eq.mid},high:${fx.eq.high},lowFrequency:250,midFrequency:1000,highFrequency:4000}))`
+      : '',
     fx?.compressor.enabled
       ? `app.audio.master.addEffect(new CompressorEffect({threshold:${fx.compressor.threshold},ratio:${fx.compressor.ratio},attack:${fx.compressor.attack},release:${fx.compressor.release},knee:12}))`
       : '',

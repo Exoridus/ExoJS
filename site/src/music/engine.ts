@@ -709,7 +709,8 @@ export class Engine {
       );
 
       if (this.click) {
-        const sound = await this.sound(p, 'Percussion2.wav', undefined, pinSet);
+        const clickSignal = AbortSignal.any([this.controller.signal, this.playAbort.signal]);
+        const sound = await this.sound(p, 'Percussion2.wav', clickSignal, pinSet);
         keys.add('Percussion2.wav');
 
         if (rev !== this.revision) {
@@ -1087,6 +1088,13 @@ export class Engine {
 
         throw e;
       }
+    } catch (e) {
+      if (this.keyTokens.get(key) === token) {
+        this.keys.delete(key);
+        this.keyTokens.delete(key);
+      }
+
+      throw e;
     } finally {
       pin.end();
     }

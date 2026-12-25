@@ -42,6 +42,29 @@ export const supportsOggOpusExport = async (): Promise<boolean> => {
   }
 };
 
+export const measurePeak = (buffer: AudioBuffer): { peak: number; clippedSamples: number } => {
+  let peak = 0;
+  let clippedSamples = 0;
+
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+
+    for (const sample of data) {
+      const abs = Math.abs(sample);
+
+      if (abs > peak) {
+        peak = abs;
+      }
+
+      if (abs > 1) {
+        clippedSamples++;
+      }
+    }
+  }
+
+  return { peak, clippedSamples };
+};
+
 export const encodeWav = (buffer: AudioBuffer): { bytes: Uint8Array; peak: number; clippedSamples: number } => {
   const channels = buffer.numberOfChannels;
   const frames = buffer.length;
@@ -183,7 +206,12 @@ const encodeOggOpus = async (
   }
 
   signal?.throwIfAborted();
-  const sampleRate = 48000;
+
+  if (buffer.sampleRate !== 48000) {
+    throw Error('Ogg/Opus offline encoding requires 48000 Hz audio.');
+  }
+
+  const sampleRate = buffer.sampleRate;
   const channels = buffer.numberOfChannels;
   const preSkip = 312;
   const chunks: Array<{ data: Uint8Array; durationFrames: number }> = [];
@@ -210,21 +238,25 @@ const encodeOggOpus = async (
 
   const blockFrames = 960;
   const totalFrames = buffer.length;
+  const paddedFrames = totalFrames + preSkip;
   const channelPlanes = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c));
 
   try {
-    for (let offset = 0; offset < totalFrames; offset += blockFrames) {
+    for (let offset = 0; offset < paddedFrames; offset += blockFrames) {
       signal?.throwIfAborted();
 
       if (encodeError) {
         throw encodeError;
       }
 
-      const count = Math.min(blockFrames, totalFrames - offset);
+      const count = Math.min(blockFrames, paddedFrames - offset);
       const planar = new Float32Array(count * channels);
+      const copyCount = Math.max(0, Math.min(count, totalFrames - offset));
 
-      for (let c = 0; c < channels; c++) {
-        planar.set(channelPlanes[c].subarray(offset, offset + count), c * count);
+      if (copyCount > 0) {
+        for (let c = 0; c < channels; c++) {
+          planar.set(channelPlanes[c].subarray(offset, offset + copyCount), c * count);
+        }
       }
 
       const audioData = new AudioData({
@@ -241,7 +273,7 @@ const encodeOggOpus = async (
       if ((offset / blockFrames) % 25 === 0) {
         onProgress?.({
           phase: 'encoding',
-          progress: Math.min(0.95, offset / Math.max(1, totalFrames)),
+          progress: Math.min(0.95, offset / Math.max(1, paddedFrames)),
           detail: 'Encoding Ogg/Opus',
         });
       }
@@ -286,7 +318,7 @@ const encodeOggOpus = async (
   pages.push(makeOggPage([opusHead], 0x02, 0n, serial, seq++));
   pages.push(makeOggPage([opusTags], 0x00, 0n, serial, seq++));
 
-  let granule = BigInt(preSkip);
+  let granule = 0n;
   const packetsPerPage = 25;
 
   for (let i = 0; i < chunks.length; i += packetsPerPage) {
@@ -297,12 +329,18 @@ const encodeOggOpus = async (
       granule += BigInt(c.durationFrames);
     }
 
-    const finalGranule = isLast ? BigInt(totalFrames + preSkip) : granule;
+    const expectedEnd = BigInt(totalFrames + preSkip);
+    let pageGranule = granule;
+
+    if (isLast && expectedEnd < granule) {
+      pageGranule = expectedEnd;
+    }
+
     pages.push(
       makeOggPage(
         sliceChunks.map(c => c.data),
         isLast ? 0x04 : 0x00,
-        finalGranule,
+        pageGranule,
         serial,
         seq++,
       ),
@@ -425,20 +463,17 @@ export const renderOfflineAudio = async (
   signal?.throwIfAborted();
   onProgress?.({ phase: 'rendering', progress: 0.1, detail: 'Scheduling tracks and effects' });
 
-  // Build master signal chain matching Engine (AudioSystem.master -> filter -> optional EQ -> Compressor -> Limiter).
-  const masterGain = ctx.createGain();
-  masterGain.gain.setValueAtTime(p.master, 0);
-
-  const masterPanner = ctx.createStereoPanner();
-  masterPanner.pan.setValueAtTime(p.pan, 0);
+  // Build master signal chain matching live AudioBus order:
+  // input -> lowpass (Q=1) -> optional EQ (250/1000/4000 Hz) -> optional Compressor -> optional Limiter -> pan -> output gain.
+  const masterInput = ctx.createGain();
+  masterInput.gain.setValueAtTime(1, 0);
 
   const lowpass = ctx.createBiquadFilter();
   lowpass.type = 'lowpass';
   lowpass.frequency.setValueAtTime(p.cutoff, 0);
-  lowpass.Q.setValueAtTime(0.707, 0);
+  lowpass.Q.setValueAtTime(1, 0);
 
-  masterGain.connect(masterPanner);
-  masterPanner.connect(lowpass);
+  masterInput.connect(lowpass);
 
   let tailNode: AudioNode = lowpass;
   const fx = p.fx ?? defaultMixerFx();
@@ -488,7 +523,15 @@ export const renderOfflineAudio = async (
     tailNode = lim;
   }
 
-  tailNode.connect(ctx.destination);
+  const masterPanner = ctx.createStereoPanner();
+  masterPanner.pan.setValueAtTime(p.pan, 0);
+
+  const masterGain = ctx.createGain();
+  masterGain.gain.setValueAtTime(p.master, 0);
+
+  tailNode.connect(masterPanner);
+  masterPanner.connect(masterGain);
+  masterGain.connect(ctx.destination);
 
   // Schedule each audible track's expression automation and notes.
   for (const item of audibleTracks) {
@@ -503,15 +546,17 @@ export const renderOfflineAudio = async (
     const curve = expressionCurve(item.track, sequence.tempo);
 
     if (curve.length) {
-      // Find expression value at startBeat.
+      // Interpolate expression in score seconds over the tempo map to match live scheduling.
       let initialExpr = 1;
 
       for (const seg of curve) {
         if (seg.end <= startBeat) {
           initialExpr = seg.to;
         } else if (seg.beat <= startBeat && startBeat < seg.end) {
-          const span = Math.max(1e-9, seg.end - seg.beat);
-          initialExpr = seg.from + ((seg.to - seg.from) * (startBeat - seg.beat)) / span;
+          const segStartSec = sequence.tempo.beatToTime(seg.beat);
+          const segEndSec = sequence.tempo.beatToTime(seg.end);
+          const spanSec = Math.max(1e-9, segEndSec - segStartSec);
+          initialExpr = seg.from + ((seg.to - seg.from) * (startSec - segStartSec)) / spanSec;
           break;
         }
       }
@@ -523,17 +568,22 @@ export const renderOfflineAudio = async (
           continue;
         }
 
-        const t0 = Math.max(0, sequence.tempo.beatToTime(seg.beat) - startSec);
-        const t1 = Math.min(bodyDuration, sequence.tempo.beatToTime(seg.end) - startSec);
+        const segStartSec = sequence.tempo.beatToTime(seg.beat);
+        const segEndSec = sequence.tempo.beatToTime(seg.end);
+        const spanSec = Math.max(1e-9, segEndSec - segStartSec);
+        const t0 = Math.max(0, segStartSec - startSec);
+        const t1 = Math.min(bodyDuration, segEndSec - startSec);
 
         if (seg.beat >= startBeat) {
           exprGain.gain.setValueAtTime(seg.from, t0);
         }
 
+        const targetVal = seg.end > endBeat ? seg.from + ((seg.to - seg.from) * (endSec - segStartSec)) / spanSec : seg.to;
+
         if (t1 > t0) {
-          exprGain.gain.linearRampToValueAtTime(seg.to, t1);
+          exprGain.gain.linearRampToValueAtTime(targetVal, t1);
         } else {
-          exprGain.gain.setValueAtTime(seg.to, t0);
+          exprGain.gain.setValueAtTime(targetVal, t0);
         }
       }
     } else {
@@ -541,7 +591,7 @@ export const renderOfflineAudio = async (
     }
 
     exprGain.connect(trackGain);
-    trackGain.connect(masterGain);
+    trackGain.connect(masterInput);
 
     for (const n of item.notes) {
       const noteStart = Math.max(0, sequence.tempo.beatToTime(n.beat) - startSec);
@@ -591,15 +641,24 @@ export const renderOfflineAudio = async (
           const releaseStart = Math.max(noteStart + 0.001, noteEnd);
           const relDur = Math.max(0.005, release);
           let releaseLevel = sustain;
+          let midRamp = false;
 
           if (releaseStart < noteStart + attack && attack > 0.0005) {
             releaseLevel = (peakLevel * (releaseStart - noteStart)) / attack;
+            midRamp = true;
           } else if (releaseStart < noteStart + attack + decay && decay > 0.0005) {
             releaseLevel = peakLevel + ((sustain - peakLevel) * (releaseStart - noteStart - attack)) / decay;
+            midRamp = true;
           }
 
           voiceGain.gain.cancelScheduledValues(releaseStart);
-          voiceGain.gain.setValueAtTime(releaseLevel, releaseStart);
+
+          if (midRamp) {
+            voiceGain.gain.linearRampToValueAtTime(releaseLevel, releaseStart);
+          } else {
+            voiceGain.gain.setValueAtTime(releaseLevel, releaseStart);
+          }
+
           voiceGain.gain.linearRampToValueAtTime(0, releaseStart + relDur);
           stopAt = Math.min(totalDuration, releaseStart + relDur + 0.02);
         }
@@ -637,9 +696,8 @@ export const renderOfflineAudio = async (
     detail: format === 'wav' ? 'Encoding WAV (16-bit PCM)' : 'Encoding Ogg/Opus',
   });
 
-  const wavInfo = encodeWav(rendered);
-
   if (format === 'wav') {
+    const wavInfo = encodeWav(rendered);
     onProgress?.({ phase: 'encoding', progress: 1, detail: 'Done' });
 
     return {
@@ -655,6 +713,7 @@ export const renderOfflineAudio = async (
     };
   }
 
+  const stats = measurePeak(rendered);
   const oggBytes = await encodeOggOpus(rendered, signal, onProgress);
   onProgress?.({ phase: 'encoding', progress: 1, detail: 'Done' });
 
@@ -666,7 +725,7 @@ export const renderOfflineAudio = async (
     sampleRate: rendered.sampleRate,
     channels: rendered.numberOfChannels,
     duration: rendered.duration,
-    peak: wavInfo.peak,
-    clippedSamples: wavInfo.clippedSamples,
+    peak: stats.peak,
+    clippedSamples: stats.clippedSamples,
   };
 };

@@ -29,7 +29,14 @@ const parseNoteInput = (raw: string): number | undefined => {
 };
 
 const NoteField = ({ name, value, set }: { name: string; value: number; set: (n: number) => void }) => {
-  const label = `${String(midiToNoteName(value))} (${value})`;
+  const formatted = String(midiToNoteName(value));
+  const [draft, setDraft] = useState(formatted);
+  const [prevValue, setPrevValue] = useState(value);
+
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setDraft(formatted);
+  }
 
   return (
     <label className="note-field">
@@ -38,31 +45,34 @@ const NoteField = ({ name, value, set }: { name: string; value: number; set: (n:
         type="text"
         aria-label={name}
         title={`${name}: enter note name (e.g. C4, F#3) or MIDI 0–127`}
-        key={value}
-        defaultValue={String(midiToNoteName(value))}
+        value={draft}
         data-midi={value}
-        placeholder={label}
+        placeholder={`${formatted} (${value})`}
+        onChange={e => setDraft(e.currentTarget.value)}
         onFocus={e => e.currentTarget.select()}
         onKeyDown={e => {
           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault();
             const step = e.shiftKey ? 12 : 1;
-            set(clamp(value + (e.key === 'ArrowUp' ? step : -step), 0, 127));
+            const next = clamp(value + (e.key === 'ArrowUp' ? step : -step), 0, 127);
+            setDraft(String(midiToNoteName(next)));
+            set(next);
           } else if (e.key === 'Escape') {
-            e.currentTarget.value = String(midiToNoteName(value));
+            setDraft(formatted);
             e.currentTarget.blur();
           } else if (e.key === 'Enter') {
             e.preventDefault();
             e.currentTarget.blur();
           }
         }}
-        onBlur={e => {
-          const parsed = parseNoteInput(e.currentTarget.value);
+        onBlur={() => {
+          const parsed = parseNoteInput(draft);
 
           if (parsed !== undefined && parsed !== value) {
+            setDraft(String(midiToNoteName(parsed)));
             set(parsed);
           } else {
-            e.currentTarget.value = String(midiToNoteName(value));
+            setDraft(formatted);
           }
         }}
       />
