@@ -4,7 +4,21 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { execute, type Host, type Manager, register } from '../src/music/commands';
-import { audition, canSplit, copy, paste, remove, type Selection, shift, slice, split } from '../src/music/editing';
+import {
+  audition,
+  bounds,
+  buildRulerTicks,
+  canSplit,
+  copy,
+  normalizeNotes,
+  paste,
+  remove,
+  type Selection,
+  shift,
+  slice,
+  snapValue,
+  split,
+} from '../src/music/editing';
 import { readMidi, samples, writeMidi } from '../src/music/files';
 import { formatGmProgram, gainToDbLabel, gmPrograms } from '../src/music/gm';
 import { defaultMixerFx, demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
@@ -516,4 +530,82 @@ test('stereo vectorscope classifies mono, stereo, opposite-phase, silence, and b
   drawVectorscope(fakeCtx, 148, 148, monoL, monoR, mono, { trace: '#58a6ff', grid: '#444', label: '#888', warn: '#f85149' });
   assert.ok(opCount > 0);
   assert.ok(lineToCount > 10 && lineToCount <= 520, `Vectorscope trace points must be bounded, got ${lineToCount}`);
+});
+
+test('adaptive ruler ticks respect time signatures and avoid floating-point dumps', () => {
+  const lowZoom = buildRulerTicks([{ beat: 0, numerator: 4, denominator: 4 }], 96, 8);
+  const lowBarLabels = lowZoom.filter(t => t.label).map(t => t.label);
+  assert.ok(lowBarLabels.length >= 6 && lowBarLabels.length <= 25);
+  assert.ok(
+    lowBarLabels.every(l => /^\d+$/.test(l ?? '')),
+    `Low zoom labels must be clean integers: ${lowBarLabels.join(',')}`,
+  );
+
+  const highZoom = buildRulerTicks([{ beat: 0, numerator: 3, denominator: 4 }], 12, 64);
+  const beatLabels = highZoom.filter(t => t.kind === 'beat' && t.label).map(t => t.label);
+  assert.ok(beatLabels.includes('1.2') && beatLabels.includes('1.3') && !beatLabels.includes('1.4'));
+  assert.ok(
+    highZoom.some(t => t.kind === 'sub'),
+    'High zoom should include subdivision ticks',
+  );
+  assert.ok(
+    highZoom.every(t => !t.label || /^\d+(?:\.\d+)?$/.test(t.label)),
+    'Ruler labels must never dump raw floating-point fractions',
+  );
+
+  assert.equal(snapValue(1.37, 0.25, true), 1.25);
+  assert.equal(snapValue(1.37, 0.25, false), 1.37);
+  assert.equal(snapValue(1.37, 0.25, true, true), 1.37);
+});
+
+test('multi-clip note selections move across clip boundaries, single-edge resize preserves opposite edge, and delete in one step', () => {
+  const p = project(0);
+  const sel = normalizeNotes([
+    { track: 0, clip: 0, index: 0 },
+    { track: 1, clip: 0, index: 0 },
+  ]);
+  assert.equal(sel.kind, 'multinotes');
+  const b = bounds(p, sel);
+  assert.equal(b.start, 0);
+
+  // Single-edge start resize keeps end invariant; end resize keeps start invariant.
+  const n0Before = { ...p.tracks[0].clips[0].notes[0] };
+  const n1Before = { ...p.tracks[1].clips[0].notes[0] };
+  shift(p, sel, 0.25, 0, true, 'start');
+  assert.equal(p.tracks[0].clips[0].notes[0].beat, n0Before.beat + 0.25);
+  assert.equal(p.tracks[0].clips[0].notes[0].beat + p.tracks[0].clips[0].notes[0].duration, n0Before.beat + n0Before.duration);
+  assert.equal(p.tracks[1].clips[0].notes[0].beat + p.tracks[1].clips[0].notes[0].duration, n1Before.beat + n1Before.duration);
+
+  shift(p, sel, 0.5, 0, true, 'end');
+  assert.equal(p.tracks[0].clips[0].notes[0].beat, n0Before.beat + 0.25);
+  assert.equal(p.tracks[0].clips[0].notes[0].duration, n0Before.duration - 0.25 + 0.5);
+
+  // Moving a note across a same-track clip boundary relocates it cleanly into the destination clip.
+  const c0LenBefore = p.tracks[0].clips[0].notes.length;
+  const c1LenBefore = p.tracks[0].clips[1].notes.length;
+  const cross = shift(p, { kind: 'notes', track: 0, clip: 0, items: [0] }, 33, 0, false);
+  assert.equal(cross.kind, 'notes');
+
+  if (cross.kind === 'notes') {
+    assert.equal(cross.clip, 1);
+  }
+
+  assert.equal(p.tracks[0].clips[0].notes.length, c0LenBefore - 1);
+  assert.equal(p.tracks[0].clips[1].notes.length, c1LenBefore + 1);
+
+  // Copy/paste and remove work across multiple tracks.
+  const copied = copy(
+    p,
+    normalizeNotes([
+      { track: 0, clip: 0, index: 0 },
+      { track: 1, clip: 0, index: 0 },
+    ]),
+  );
+  const pasted = paste(p, copied, { track: 0, clip: 0 }, 2);
+  assert.equal(pasted.kind, 'multinotes');
+  const beforeRemove0 = p.tracks[0].clips[0].notes.length;
+  const beforeRemove1 = p.tracks[1].clips[0].notes.length;
+  remove(p, pasted);
+  assert.equal(p.tracks[0].clips[0].notes.length, beforeRemove0 - 1);
+  assert.equal(p.tracks[1].clips[0].notes.length, beforeRemove1 - 1);
 });

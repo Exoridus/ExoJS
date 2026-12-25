@@ -125,7 +125,7 @@ try {
   assert.deepEqual(await call({ name: 'inspect_note', ...lower }), editedCello);
   assert.equal((await call({ name: 'validate_project' })).ok, true);
   await shot('02-reopened');
-  await page.getByLabel('Project name', { exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
   await page.keyboard.press('Escape');
   await call({ name: 'playback_control', action: 'play' });
   await page.waitForFunction(() => Number(document.querySelector('meter')?.value) > 0.0001);

@@ -84,9 +84,6 @@ for (const type of [chromium, firefox]) {
 
     await page.goto(url);
     await clip.first().waitFor();
-    await input('Project name').focus();
-    await press('Space');
-    await press('Escape');
     await input('BPM').focus();
     await press('Space');
     await press('Control+d');
@@ -117,11 +114,6 @@ for (const type of [chromium, firefox]) {
     await press('Control+x');
     assert.equal(await clip.count(), 11);
     await press('Control+z');
-    await button('Add to selection').tap();
-    await clip.first().tap();
-    await clip.nth(3).tap();
-    assert.equal(await selected('clip'), 2);
-    await button('Add to selection').tap();
     await press('Escape');
     await clip.first().click();
     await note.first().click();
@@ -145,69 +137,52 @@ for (const type of [chromium, firefox]) {
     await press('Space');
     await waitState('playing');
     await button('Stop').click();
-    await button('Select time').click();
-    const rect = await page.locator('.rail').first().boundingBox();
-    assert.ok(rect);
+
+    // Drag Arrangement ruler to create authored loop [1, 2.25] (zoomed in so 1.25 beats is crisp)
+    await button('Zoom in').click();
+    await button('Zoom in').click();
+    await button('Zoom in').click();
+    await button('Zoom in').click();
+    await button('Zoom in').click();
+    await button('Zoom in').click();
     const z = Number(await input('Timeline zoom').inputValue());
-    await page.mouse.move(rect.x + z, rect.y + 18);
+    const ruler0 = await button('Seek').boundingBox();
+    assert.ok(ruler0);
+    await page.mouse.move(ruler0.x + z * 1, ruler0.y + 12);
     await page.mouse.down();
-    await page.mouse.move(rect.x + z * 2.25, rect.y + rect.height + 20, { steps: 8 });
+    await page.mouse.move(ruler0.x + z * 2.25, ruler0.y + 12, { steps: 6 });
     await page.mouse.up();
-    assert.equal(await page.locator('.rail .time-band').count(), 2);
-    const hovered = page.locator('.rail .time-tool').nth(1);
-    assert.equal(await hovered.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-    await shot('slice');
-    await page.evaluate(() => {
-      (window as Window & { starts?: number[] }).starts!.length = 0;
-    });
-    await press('Space');
-    await waitState('playing');
-    await waitState('ended');
-    const sliceStarts = await page.evaluate(() => (window as Window & { starts?: number[] }).starts!);
-    assert.equal(sliceStarts.length, 4);
-    await press('Shift+l');
-    assert.equal(await button('Loop').first().getAttribute('aria-pressed'), 'true');
-    await press('Space');
-    await waitState('playing');
-    await page.waitForTimeout(1800);
-    assert.ok(await button('Pause').isVisible());
-    await button('Stop').click();
-
-    if (mcp) {
-      const state = await call({ name: 'get_project_summary' });
-      assert.deepEqual(state.selection, { kind: 'time', start: 1, end: 2.25, tracks: [0, 1] });
-      assert.deepEqual(state.loop, { enabled: false, start: 0, end: 96 });
-      assert.equal(state.repeatSelection, true);
-    }
-
-    await press('Control+l');
-    await button('Select time').click();
     await press('Control+s');
     await page.getByText('Saved locally', { exact: true }).first().waitFor();
-    await button('Project').click();
+    await button('File').click();
     await button('Reopen').click();
     await page.locator('.loop-range').waitFor();
-    assert.equal(await page.locator('.time-band').count(), 0);
     await shot('reopened');
     assert.equal(Number(await input('Timeline zoom').inputValue()), z);
     const ruler = await button('Seek').boundingBox();
     assert.ok(ruler);
-    await page.mouse.move(ruler.x + z * 2.25, ruler.y + 5);
+    await page.mouse.move(ruler.x + z * 2.25, ruler.y + 12);
     await page.mouse.down();
-    await page.mouse.move(ruler.x + z * 3.25, ruler.y + 5, { steps: 5 });
+    await page.mouse.move(ruler.x + z * 3.25, ruler.y + 12, { steps: 5 });
     await page.mouse.up();
     await button('Loop range').click();
     assert.equal(Number(await input('Out').inputValue()), 3.25);
     await press('Escape');
     await press('Control+z');
     await press('Control+Shift+l');
-    assert.equal(await page.locator('.loop-range').count(), 0);
+    assert.equal(await page.locator('.loop-range[data-active="true"]').count(), 0);
     await press('Control+z');
-    await page.locator('.loop-range').waitFor();
+    await page.locator('.loop-range[data-active="true"]').waitFor();
 
     if (mcp) {
       const state = await call({ name: 'get_project_summary' });
       assert.deepEqual(state.loop, { enabled: true, start: 1, end: 2.25 });
+      await call({ name: 'select_time', start: 1, end: 2.25, first: 0, last: 1 });
+      await call({ name: 'repeat_selection', enabled: true });
+      const withTemp = await call({ name: 'get_project_summary' });
+      assert.deepEqual(withTemp.selection, { kind: 'time', start: 1, end: 2.25, tracks: [0, 1] });
+      assert.equal(withTemp.repeatSelection, true);
+      await call({ name: 'edit_selection', action: 'clear' });
       assert.equal(state.selection.kind, 'none');
       assert.equal(state.repeatSelection, false);
       await assert.rejects(call({ name: 'select_time', first: 0, last: 50, start: 0, end: 4 }));

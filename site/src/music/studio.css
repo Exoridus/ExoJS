@@ -295,8 +295,96 @@ html[data-theme='light'] .studio {
 .studio .global {
   min-width: 0;
 }
-.studio .project-menu {
+.studio .menu-bar {
+  gap: 2px;
+}
+.studio .menu-btn {
+  padding: 0 9px;
+  height: 28px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+}
+.studio .project-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 0 8px;
+  height: 26px;
+  max-width: 190px;
   color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  border-radius: 4px;
+}
+.studio .project-badge > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio .meter-group,
+.studio .snap-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  border-inline: 1px solid var(--line);
+}
+.studio .meter-group label {
+  flex-direction: row-reverse;
+  gap: 4px;
+  font: 11px var(--mono);
+}
+.studio .meter-group input[type='number'] {
+  width: 46px;
+  height: 24px;
+  padding: 0 4px;
+  font: 600 12px var(--mono);
+}
+.studio .meter-group select,
+.studio .snap-group select {
+  height: 24px;
+  width: 60px;
+  padding: 0 22px 0 7px;
+  font: 600 11px var(--mono);
+}
+.studio .snap-group select {
+  width: 68px;
+}
+.studio .draw-target-select,
+.studio .draw-target-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  height: 26px;
+  border-radius: 4px;
+  background: var(--lane);
+  color: var(--strong);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.studio .draw-target-select select {
+  background: transparent;
+  height: 24px;
+  padding: 0 22px 0 2px;
+  width: auto;
+  min-width: 112px;
+  max-width: 170px;
+}
+.studio .target-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.studio .clips-count {
+  font: 11px var(--mono);
+  color: var(--muted);
+  margin-left: 4px;
+  white-space: nowrap;
 }
 .studio input.title {
   color: var(--strong);
@@ -309,9 +397,6 @@ html[data-theme='light'] .studio {
 }
 .studio input.title:focus {
   background: var(--lane);
-}
-.studio .project .action:first-of-type {
-  margin-left: 8px;
 }
 .studio .player {
   gap: 5px;
@@ -431,15 +516,6 @@ html[data-theme='light'] .studio {
   min-height: 0;
   --head: 156px;
 }
-.studio .editors[data-hidden='arrange'] {
-  grid-template-rows: 36px minmax(0, 1fr) 14px;
-}
-.studio .editors[data-hidden='piano'] {
-  grid-template-rows: minmax(0, 1fr) 36px 14px;
-}
-.studio .editors:not([data-hidden='']) > .split {
-  display: none;
-}
 .studio .timeline-scrollbar {
   overflow-x: auto;
   overflow-y: hidden;
@@ -557,10 +633,6 @@ html[data-theme='light'] .studio {
 .studio .segments button[aria-pressed='true'] {
   background: var(--hover);
   color: var(--accent);
-}
-.studio .tools select {
-  width: 62px;
-  flex: none;
 }
 .studio .arrange,
 .studio .roll {
@@ -686,8 +758,6 @@ html[data-theme='light'] .studio {
   flex: none;
   width: var(--width);
   overflow: hidden;
-  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
-  background-size: var(--beat) 100%;
 }
 .studio .ruler button,
 .studio .ruler button:hover {
@@ -696,49 +766,70 @@ html[data-theme='light'] .studio {
   border-radius: 0;
   cursor: pointer;
   background-color: var(--lane);
-  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
-  background-size: var(--beat) 100%;
   touch-action: none;
 }
-.studio .ruler button span {
+.studio .ruler .tick {
   position: absolute;
-  top: 0;
   bottom: 0;
-  padding-left: 5px;
-  border-left: 1px solid var(--control);
-  font: 11px/28px var(--mono);
-  color: var(--text);
   pointer-events: none;
   z-index: 3;
+}
+.studio .ruler .tick.bar {
+  top: 0;
+  padding-left: 4px;
+  border-left: 1px solid var(--control);
+  font: 600 11px/28px var(--mono);
+  color: var(--text);
+}
+.studio .ruler .tick.beat {
+  top: 11px;
+  padding-left: 3px;
+  border-left: 1px solid var(--line);
+  font: 10px/16px var(--mono);
+  color: var(--muted);
+}
+.studio .ruler .tick.sub {
+  top: 20px;
+  border-left: 1px solid color-mix(in oklch, var(--line) 75%, transparent);
 }
 .studio .loop-range,
 .studio .loop-band {
   position: absolute;
   inset-block: 0;
   background: color-mix(in oklab, var(--accent) 18%, transparent);
-  border-top: 3px solid var(--accent);
-  border-inline: 2px solid var(--accent);
+  border-top: 2px solid var(--accent);
+  border-inline: 1.5px solid var(--accent);
   pointer-events: none;
   z-index: 2;
 }
 .studio .loop-band {
-  background: color-mix(in oklab, var(--accent) 11%, transparent);
-  border-top-width: 2px;
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
 }
-.studio .loop-range::after,
-.studio .loop-range::before {
-  content: '';
+.studio .loop-range[data-active='false'],
+.studio .loop-band[data-active='false'] {
+  background: color-mix(in oklab, var(--muted) 7%, transparent);
+  border-top: 1.5px dashed color-mix(in oklab, var(--muted) 70%, transparent);
+  border-inline: 1.5px dashed color-mix(in oklab, var(--muted) 65%, transparent);
+}
+.studio .loop-handle {
   position: absolute;
   top: 0;
-  height: 9px;
-  width: 5px;
+  width: 9px;
+  height: 10px;
   background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
+  z-index: 4;
 }
-.studio .loop-range::before {
-  left: 0;
+.studio .loop-handle.start {
+  left: -4px;
 }
-.studio .loop-range::after {
-  right: 0;
+.studio .loop-handle.end {
+  right: -4px;
+}
+.studio .loop-range[data-active='false'] .loop-handle {
+  background: var(--muted);
+  opacity: 0.72;
 }
 .studio .loop-range[data-suspended='true'],
 .studio .loop-band[data-suspended='true'] {
@@ -756,6 +847,10 @@ html[data-theme='light'] .studio {
   pointer-events: none;
   z-index: 2;
 }
+.studio .loop-guide[data-active='false'] {
+  background: none;
+  border-left: 1px dashed color-mix(in oklab, var(--muted) 42%, transparent);
+}
 .studio .loop-guide[data-suspended='true'] {
   background: none;
   border-left: 1px dashed color-mix(in oklab, var(--accent) 42%, transparent);
@@ -771,13 +866,6 @@ html[data-theme='light'] .studio {
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   pointer-events: none;
   z-index: 7;
-}
-.studio .marker {
-  position: absolute;
-  bottom: 0;
-  border: 4px solid transparent;
-  border-bottom-color: var(--warning);
-  pointer-events: none;
 }
 .studio .rail {
   flex: none;
@@ -795,19 +883,27 @@ html[data-theme='light'] .studio {
   overflow: hidden;
   text-align: left;
   border-radius: 4px;
-  border: 1px solid color-mix(in oklab, var(--tone) 45%, var(--panel));
+  border: 1px solid color-mix(in oklab, var(--tone) 38%, var(--panel));
   color: var(--tone);
-  background: color-mix(in oklab, var(--tone) 15%, var(--panel));
+  background: color-mix(in oklab, var(--tone) 13%, var(--panel));
   touch-action: none;
+  user-select: none;
   cursor: grab;
 }
-.studio button.clip:is(:hover, [aria-pressed='true']) {
+.studio .lanes,
+.studio .sheet {
+  user-select: none;
+}
+.studio button.clip:hover {
   color: var(--tone);
-  border-color: var(--tone);
-  background: color-mix(in oklab, var(--tone) 25%, var(--panel));
+  border-color: color-mix(in oklab, var(--tone) 75%, var(--panel));
+  background: color-mix(in oklab, var(--tone) 20%, var(--panel));
 }
 .studio button.clip[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px var(--tone);
+  color: var(--strong);
+  border-color: var(--tone);
+  background: color-mix(in oklab, var(--tone) 28%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 50%, transparent);
 }
 .studio .clip[data-muted='true'] {
   opacity: 0.5;
@@ -832,6 +928,15 @@ html[data-theme='light'] .studio {
   top: 0;
   bottom: 0;
   width: 7px;
+  cursor: ew-resize;
+}
+.studio .note::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
   cursor: ew-resize;
 }
 .studio .cursor {
@@ -885,15 +990,6 @@ html[data-theme='light'] .studio {
   bottom: 0;
   width: 1px;
   background: color-mix(in oklab, var(--tone) 55%, var(--line));
-  pointer-events: none;
-  z-index: 2;
-}
-.studio .ghost-note {
-  position: absolute;
-  height: 19px;
-  border-radius: 3px;
-  background: color-mix(in oklab, var(--tone) 32%, transparent);
-  border: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
   pointer-events: none;
   z-index: 2;
 }
@@ -978,21 +1074,24 @@ html[data-theme='light'] .studio {
   position: absolute;
   height: 19px;
   border-radius: 3px;
-  padding: 0 5px;
+  padding: 0;
   justify-content: start;
   overflow: hidden;
   font: 600 11px var(--mono);
-  background: var(--tone);
+  background: var(--note-tone, var(--tone));
   color: var(--on-accent);
   cursor: grab;
   touch-action: none;
   z-index: 3;
 }
-.studio button.note:is(:hover, [aria-pressed='true']) {
-  background: var(--strong);
+.studio button.note:hover {
+  filter: brightness(1.08);
+  z-index: 4;
+}
+.studio button.note[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--note-tone, var(--tone)) 74%, var(--strong));
   color: var(--canvas);
-  outline: 2px solid var(--tone);
-  outline-offset: -2px;
+  box-shadow: inset 0 0 0 1.5px var(--strong);
   z-index: 4;
 }
 .studio .marquee {
@@ -1025,8 +1124,8 @@ html[data-theme='light'] .studio {
   width: 3px;
   bottom: 0;
   min-height: 4px;
-  background: var(--tone);
-  color: var(--tone);
+  background: var(--note-tone, var(--tone));
+  color: var(--note-tone, var(--tone));
   padding: 0;
   cursor: ns-resize;
   touch-action: none;
@@ -1046,6 +1145,7 @@ html[data-theme='light'] .studio {
   background: var(--strong);
   color: var(--strong);
   opacity: 1;
+  z-index: 4;
 }
 .studio aside {
   width: min(var(--inspector), 44vw);
@@ -1213,72 +1313,105 @@ html[data-theme='light'] .studio {
 .studio .keymap-editor {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
-.studio .keymap {
-  display: flex;
+.studio .keymap.piano-mini {
   position: relative;
-  gap: 0;
-  height: 28px;
-  align-items: flex-start;
-  background: var(--canvas);
+  height: 44px;
+  background: #dce1ea;
+  border: 1px solid var(--line);
   border-radius: 4px;
   overflow: visible;
   user-select: none;
   touch-action: none;
 }
+.studio .mini-whites {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.studio .mini-white {
+  flex: 1;
+  height: 100%;
+  background: #f1f3f8;
+  border-right: 1px solid #c5ccd8;
+  cursor: pointer;
+}
+.studio .mini-white[data-octave='true'] {
+  background: #e5eaf3;
+}
+.studio .mini-white[data-active='true'] {
+  background: color-mix(in oklab, var(--tone) 34%, #f4f7fc);
+}
+.studio .mini-white[data-root='true'] {
+  background: var(--tone);
+}
+.studio .mini-black {
+  position: absolute;
+  top: 0;
+  width: 1.05%;
+  min-width: 2.5px;
+  height: 58%;
+  transform: translateX(-50%);
+  background: #23272f;
+  border-radius: 0 0 2px 2px;
+  border: 1px solid #12151a;
+  border-top: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+.studio .mini-black[data-active='true'] {
+  background: color-mix(in oklab, var(--tone) 58%, #1d2129);
+}
+.studio .mini-black[data-root='true'] {
+  background: var(--strong);
+}
 .studio .keymap-span {
   position: absolute;
   inset-block: 0;
-  background: color-mix(in oklab, var(--tone) 22%, transparent);
-  border-inline: 2px solid var(--tone);
+  background: color-mix(in oklab, var(--tone) 12%, transparent);
+  border-top: 2px solid var(--tone);
+  border-inline: 1.5px solid var(--tone);
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
 }
-.studio .keymap i {
-  background: var(--control);
-  flex: 1;
-  height: 100%;
-  cursor: pointer;
+.studio .keymap-octaves {
+  position: relative;
+  height: 12px;
 }
-.studio .keymap i[data-active='true'] {
-  background: var(--tone);
-}
-.studio .keymap i[data-black='true'] {
-  height: 58%;
-  background: color-mix(in oklch, var(--canvas) 70%, var(--control));
-}
-.studio .keymap i[data-black='true'][data-active='true'] {
-  background: color-mix(in oklab, var(--tone) 68%, var(--canvas));
-}
-.studio .keymap i[data-root='true'] {
-  background: var(--strong);
+.studio .keymap-octaves span {
+  position: absolute;
+  transform: translateX(-50%);
+  font: 9px/12px var(--mono);
+  color: var(--muted);
+  pointer-events: none;
 }
 .studio .keymap-handle {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 8px;
-  margin-left: -4px;
+  top: -4px;
+  width: 9px;
+  height: 12px;
+  margin-left: -4.5px;
   padding: 0;
-  height: auto;
-  border-radius: 2px;
+  border-radius: 2px 2px 4px 4px;
   background: var(--tone);
   border: 1px solid var(--canvas);
   cursor: ew-resize;
-  z-index: 4;
+  z-index: 5;
   touch-action: none;
 }
 .studio .keymap-handle.root {
   top: auto;
   bottom: -4px;
-  height: 12px;
+  height: 11px;
   width: 10px;
   margin-left: -5px;
   border-radius: 50% 50% 2px 2px;
   background: var(--strong);
   border: 1px solid var(--canvas);
-  z-index: 5;
+  z-index: 6;
 }
 .studio .keymap-handle:is(:hover, [data-dragging='true']) {
   background: var(--accent);
@@ -1487,12 +1620,6 @@ html[data-theme='light'] .studio {
 .studio .export-progress progress {
   width: 100%;
   height: 6px;
-}
-.studio .marker-row {
-  gap: 2px;
-}
-.studio .marker-row .item {
-  flex: 1;
 }
 .studio .smf-routing {
   padding: 6px 8px;
@@ -1838,6 +1965,9 @@ html[data-theme='light'] .studio {
   outline-offset: 3px;
 }
 @media (max-width: 1180px) {
+  .studio .project-badge {
+    display: none;
+  }
   .studio .transport {
     gap: 6px;
     padding: 0 7px;
@@ -2057,6 +2187,12 @@ html[data-theme='light'] .studio {
   border-left: 1px solid var(--control);
   pointer-events: none;
 }
+.studio .beat-line {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid var(--subtle);
+  pointer-events: none;
+}
 .studio .status [data-error='true'] {
   color: var(--danger);
 }
@@ -2157,27 +2293,6 @@ html[data-theme='light'] .studio {
 .studio .library-sound .item svg {
   display: none;
 }
-
-.studio .rail button.time-tool {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  background: none;
-  touch-action: none;
-  cursor: crosshair;
-}
-.studio .time-tool[data-front='true'] {
-  z-index: 2;
-}
-.studio .time-band {
-  position: absolute;
-  z-index: 3;
-  inset-block: 0;
-  background: color-mix(in oklab, var(--amber) 22%, transparent);
-  border-inline: 2px solid var(--amber);
-  pointer-events: none;
-}
 .studio .dynamics {
   position: absolute;
   bottom: 5px;
@@ -2194,9 +2309,6 @@ html[data-theme='light'] .studio {
   background: var(--mint);
   width: 6px;
   height: 6px;
-}
-.studio .pane-bar .edit-scope {
-  max-width: 155px;
 }
 @media (width <= 680px) {
   .studio .top-pane .pane-bar h2 {

@@ -87,6 +87,57 @@ const NoteField = ({ name, value, set }: { name: string; value: number; set: (n:
   );
 };
 
+const WHITE_KEYS: number[] = [];
+const WHITE_INDEX_BY_MIDI = new Map<number, number>();
+const BLACK_KEYS: Array<{ midi: number; boundary: number }> = [];
+
+for (let midi = 0; midi < 128; midi++) {
+  if ([1, 3, 6, 8, 10].includes(midi % 12)) {
+    BLACK_KEYS.push({ midi, boundary: WHITE_KEYS.length });
+  } else {
+    WHITE_INDEX_BY_MIDI.set(midi, WHITE_KEYS.length);
+    WHITE_KEYS.push(midi);
+  }
+}
+
+const WHITE_COUNT = WHITE_KEYS.length;
+
+const midiCenterPct = (midi: number): number => {
+  const whiteIdx = WHITE_INDEX_BY_MIDI.get(midi);
+
+  if (whiteIdx !== undefined) {
+    return ((whiteIdx + 0.5) / WHITE_COUNT) * 100;
+  }
+
+  const blackEntry = BLACK_KEYS.find(b => b.midi === midi);
+
+  return blackEntry ? (blackEntry.boundary / WHITE_COUNT) * 100 : 50;
+};
+
+const midiLeftPct = (midi: number): number => {
+  const whiteIdx = WHITE_INDEX_BY_MIDI.get(midi);
+
+  if (whiteIdx !== undefined) {
+    return (whiteIdx / WHITE_COUNT) * 100;
+  }
+
+  const blackEntry = BLACK_KEYS.find(b => b.midi === midi);
+
+  return blackEntry ? ((blackEntry.boundary - 0.36) / WHITE_COUNT) * 100 : 0;
+};
+
+const midiRightPct = (midi: number): number => {
+  const whiteIdx = WHITE_INDEX_BY_MIDI.get(midi);
+
+  if (whiteIdx !== undefined) {
+    return ((whiteIdx + 1) / WHITE_COUNT) * 100;
+  }
+
+  const blackEntry = BLACK_KEYS.find(b => b.midi === midi);
+
+  return blackEntry ? ((blackEntry.boundary + 0.36) / WHITE_COUNT) * 100 : 100;
+};
+
 const KeyRangeEditor = ({
   region: r,
   patch,
@@ -101,8 +152,26 @@ const KeyRangeEditor = ({
   const [activeHandle, setActiveHandle] = useState<'low' | 'high' | 'root' | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
-  const noteFromRect = (clientX: number, rect: DOMRect) =>
-    rect.width <= 0 ? root : clamp(Math.floor(((clientX - rect.left) / rect.width) * 128), 0, 127);
+  const noteFromRect = (clientX: number, rect: DOMRect) => {
+    if (rect.width <= 0) {
+      return root;
+    }
+
+    const pct = clamp(((clientX - rect.left) / rect.width) * 100, 0, 100);
+    let best = 0;
+    let bestDist = Infinity;
+
+    for (let midi = 0; midi < 128; midi++) {
+      const d = Math.abs(midiCenterPct(midi) - pct);
+
+      if (d < bestDist) {
+        bestDist = d;
+        best = midi;
+      }
+    }
+
+    return best;
+  };
 
   const applyHandle = (handle: 'low' | 'high' | 'root', note: number) => {
     if (handle === 'low') {
@@ -153,13 +222,14 @@ const KeyRangeEditor = ({
     node.addEventListener('lostpointercapture', done);
   };
 
-  const pct = (note: number) => `${((note + 0.5) / 128) * 100}%`;
+  const spanLeft = midiLeftPct(low);
+  const spanRight = midiRightPct(high);
 
   return (
     <div className="keymap-editor">
       <div
         ref={trackRef}
-        className="keymap interactive"
+        className="keymap interactive piano-mini"
         role="group"
         aria-label="Key mapping range"
         onPointerDown={e => {
@@ -170,21 +240,39 @@ const KeyRangeEditor = ({
           onAudition(noteFromRect(e.clientX, e.currentTarget.getBoundingClientRect()));
         }}
       >
-        <div
-          className="keymap-span"
-          style={{ left: `${(low / 128) * 100}%`, width: `${((high - low + 1) / 128) * 100}%` }}
-          aria-hidden="true"
-        />
-        {Array.from({ length: 128 }, (_, i) => (
+        <div className="keymap-span" style={{ left: `${spanLeft}%`, width: `${Math.max(1, spanRight - spanLeft)}%` }} aria-hidden="true" />
+        <div className="mini-whites">
+          {WHITE_KEYS.map(midi => (
+            <i
+              key={midi}
+              className="mini-white"
+              data-midi={midi}
+              data-octave={midi % 12 === 0}
+              data-active={midi >= low && midi <= high}
+              data-root={midi === root}
+              title={String(midiToNoteName(midi))}
+              onPointerDown={e => {
+                if (e.button === 0) {
+                  e.stopPropagation();
+                  onAudition(midi);
+                }
+              }}
+            />
+          ))}
+        </div>
+        {BLACK_KEYS.map(({ midi, boundary }) => (
           <i
-            key={i}
-            data-active={i >= low && i <= high}
-            data-black={[1, 3, 6, 8, 10].includes(i % 12)}
-            data-root={i === root}
+            key={midi}
+            className="mini-black"
+            data-midi={midi}
+            data-active={midi >= low && midi <= high}
+            data-root={midi === root}
+            title={String(midiToNoteName(midi))}
+            style={{ left: `${(boundary / WHITE_COUNT) * 100}%` }}
             onPointerDown={e => {
               if (e.button === 0) {
                 e.stopPropagation();
-                onAudition(i);
+                onAudition(midi);
               }
             }}
           />
@@ -193,7 +281,7 @@ const KeyRangeEditor = ({
           type="button"
           className="keymap-handle low"
           data-dragging={activeHandle === 'low'}
-          style={{ left: `${(low / 128) * 100}%` }}
+          style={{ left: `${spanLeft}%` }}
           aria-label={`Low key ${String(midiToNoteName(low))}`}
           title={`Drag low bound (${String(midiToNoteName(low))}) · Arrow keys ±1, Shift+Arrow ±12`}
           onPointerDown={startDrag('low')}
@@ -209,7 +297,7 @@ const KeyRangeEditor = ({
           type="button"
           className="keymap-handle high"
           data-dragging={activeHandle === 'high'}
-          style={{ left: `${((high + 1) / 128) * 100}%` }}
+          style={{ left: `${spanRight}%` }}
           aria-label={`High key ${String(midiToNoteName(high))}`}
           title={`Drag high bound (${String(midiToNoteName(high))}) · Arrow keys ±1, Shift+Arrow ±12`}
           onPointerDown={startDrag('high')}
@@ -225,7 +313,7 @@ const KeyRangeEditor = ({
           type="button"
           className="keymap-handle root"
           data-dragging={activeHandle === 'root'}
-          style={{ left: pct(root) }}
+          style={{ left: `${midiCenterPct(root)}%` }}
           aria-label={`Root key ${String(midiToNoteName(root))}`}
           title={`Drag root note (${String(midiToNoteName(root))}) · Arrow keys ±1, Shift+Arrow ±12`}
           onPointerDown={startDrag('root')}
@@ -237,6 +325,13 @@ const KeyRangeEditor = ({
             }
           }}
         />
+      </div>
+      <div className="keymap-octaves" aria-hidden="true">
+        {[24, 36, 48, 60, 72, 84, 96, 108].map(cNote => (
+          <span key={cNote} style={{ left: `${midiCenterPct(cNote)}%` }}>
+            {String(midiToNoteName(cNote))}
+          </span>
+        ))}
       </div>
       <div className="keymap-bar">
         <small>
@@ -632,8 +727,8 @@ const Instrument = ({ s }: { s: Session }) => {
 
       <Envelope s={s} region={r} allSame={allEnvSame} scope={envScope} setScope={setEnvScope} applyEnv={applyEnv} />
 
-      <details open>
-        <summary>Sample layer &amp; key mapping</summary>
+      <section className="key-mapping-section">
+        <h3>Sample layer &amp; key mapping</h3>
         <div className="row">
           <select
             aria-label="Region"
@@ -692,7 +787,7 @@ const Instrument = ({ s }: { s: Session }) => {
           {field('Layer gain', r.gain, n => patch({ gain: n }))}
           {field('Layer pan', r.pan, n => patch({ pan: n }), -1)}
         </div>
-      </details>
+      </section>
     </>
   );
 };

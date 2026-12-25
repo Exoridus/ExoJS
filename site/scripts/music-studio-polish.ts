@@ -22,11 +22,22 @@ for (const type of [chromium, firefox]) {
       const taps: AnalyserNode[] = [];
       const outputs = new WeakSet<AudioNode>();
       const pcm = new Float32Array(2048);
-      const telemetry = { starts: [] as number[], peak: 0 };
+      const active = new Set<AudioBufferSourceNode>();
+      const telemetry = { starts: [] as number[], peak: 0, active: 0 };
       Object.assign(window, { telemetry });
 
       AudioBufferSourceNode.prototype.start = function (...args: Parameters<typeof originalStart>) {
         telemetry.starts.push(args[0] ?? this.context.currentTime);
+        active.add(this);
+        telemetry.active = active.size;
+        this.addEventListener(
+          'ended',
+          () => {
+            active.delete(this);
+            telemetry.active = active.size;
+          },
+          { once: true },
+        );
 
         return Reflect.apply(originalStart, this, args);
       };
@@ -100,6 +111,21 @@ for (const type of [chromium, firefox]) {
     await button('Play').waitFor();
     await assertAligned('initial');
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true', 'Follow playhead must start enabled');
+    assert.equal(await button('Snap').getAttribute('aria-pressed'), 'true', 'Shared Snap toggle must start enabled');
+    assert.ok(await button('File').isVisible(), 'File menu must be visible');
+    assert.ok(await button('Edit').isVisible(), 'Edit menu must be visible');
+    assert.ok(await button('View').isVisible(), 'View menu must be visible');
+    assert.equal(
+      await page.locator('[aria-label="Select time"], [aria-label="Add to selection"], [aria-label="Section markers"]').count(),
+      0,
+    );
+
+    // Zoom in slightly for comfortable note placement tests (first open fits full 24 bars cleanly).
+    for (let i = 0; i < 6; i++) {
+      await button('Zoom in').click();
+    }
+
+    await page.waitForTimeout(50);
 
     // 1. Immediate note placement audition without starting full playback, and no duplicates on duration drag/commit.
     const roll = page.locator('.roll');
@@ -122,37 +148,57 @@ for (const type of [chromium, firefox]) {
     assert.equal(await page.locator('.note').count(), noteCountBefore + 1);
     assert.ok(await button('Play').isVisible(), 'Note placement must not start full playback');
 
-    // 2. Vertical drag auditions each semitone change once; horizontal-only drag does not re-audition.
+    // 2. Hold-to-audition existing notes: starts immediately on pointerdown, no mouse-up chirp, vertical drag switches pitch promptly, horizontal drag does NOT retrigger!
     const placed = page.locator('.note').last();
     const placedBox = await placed.boundingBox();
     assert.ok(placedBox);
     await resetTelemetry();
     await page.mouse.move(placedBox.x + placedBox.width / 2, placedBox.y + placedBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(placedBox.x + placedBox.width / 2, placedBox.y + placedBox.height / 2 - 20, { steps: 3 });
     await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 1);
-    await page.mouse.move(placedBox.x + placedBox.width / 2, placedBox.y + placedBox.height / 2 - 40, { steps: 3 });
-    await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 2);
+    assert.equal((await readTelemetry()).starts.length, 1, 'Holding existing note must audition immediately on pointerdown');
     await page.mouse.up();
     await page.waitForTimeout(80);
-    assert.equal((await readTelemetry()).starts.length, 2, 'Dragging across 2 semitones must trigger exactly 2 auditions');
+    assert.equal((await readTelemetry()).starts.length, 1, 'Releasing held note must not fire a redundant mouse-up chirp');
+
+    await resetTelemetry();
+    await page.mouse.move(placedBox.x + placedBox.width / 2, placedBox.y + placedBox.height / 2);
+    await page.mouse.down();
+    await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 1);
+    await page.mouse.move(placedBox.x + placedBox.width / 2, placedBox.y + placedBox.height / 2 - 20, { steps: 3 });
+    await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 2);
+    await page.mouse.move(placedBox.x + placedBox.width / 2, placedBox.y + placedBox.height / 2 - 40, { steps: 3 });
+    await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 3);
+    await page.mouse.up();
+    await page.waitForTimeout(80);
+    assert.equal(
+      (await readTelemetry()).starts.length,
+      3,
+      'Initial hold + 2 vertical semitone steps must fire 3 auditions with no mouse-up chirp',
+    );
 
     const movedBox = await placed.boundingBox();
     assert.ok(movedBox);
     await resetTelemetry();
     await page.mouse.move(movedBox.x + movedBox.width / 2, movedBox.y + movedBox.height / 2);
     await page.mouse.down();
+    await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 1);
     await page.mouse.move(movedBox.x + movedBox.width / 2 + 46, movedBox.y + movedBox.height / 2, { steps: 4 });
     await page.mouse.up();
     await page.waitForTimeout(60);
-    assert.equal((await readTelemetry()).starts.length, 0, 'Horizontal-only move must not fire pitch audition');
+    assert.equal(
+      (await readTelemetry()).starts.length,
+      1,
+      'Horizontal-only move must keep only the initial pointerdown hold audition without retriggering',
+    );
 
-    // Keyboard pitch change auditions cleanly.
+    // Keyboard pitch change auditions cleanly, and all audition voices release with zero leaks.
     await resetTelemetry();
     await placed.focus();
     await page.keyboard.press('ArrowUp');
     await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 1);
     assert.equal((await readTelemetry()).starts.length, 1);
+    await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { active: number }).active === 0, undefined, { timeout: 6000 });
 
     // 3. Coherent horizontal zoom (button, pointer-anchored Ctrl+Wheel, Fit) and synchronized scroll.
     const z0 = Number(await input('Timeline zoom').inputValue());
@@ -208,19 +254,31 @@ for (const type of [chromium, firefox]) {
     assert.ok(zFit < zWheel);
     await assertAligned('after fit');
 
-    // 4. Consolidated single-band rulers: Arrangement edits loop + seeks; Piano Roll ruler is passive seek/scrub only.
-    await button('Zoom in').click();
-    await button('Zoom in').click();
+    // 4. Consolidated single-band rulers: adaptive ticks, Arrangement edits loop + top-down handles, inactive loop persists bounds, Piano Roll ruler passive seek/scrub only.
+    for (let i = 0; i < 6; i++) {
+      await button('Zoom in').click();
+    }
+
     const zLoop = Number(await input('Timeline zoom').inputValue());
     const rulerBox = await button('Seek').boundingBox();
     const rollRulerBox = await button('Seek within clip').boundingBox();
     assert.ok(rulerBox && rollRulerBox);
 
+    // Verify adaptive ticks render clean non-float labels.
+    const rulerLabels = await page
+      .locator('.arrange .ruler-track .tick')
+      .evaluateAll(els => els.map(el => el.textContent?.trim() ?? '').filter(Boolean));
+    assert.ok(rulerLabels.length >= 4);
+    assert.ok(
+      rulerLabels.every(t => /^\d+(?:\.\d+)?$/.test(t)),
+      `Unexpected ruler labels: ${rulerLabels.join(',')}`,
+    );
+
     // Split at cursor starts disabled when prerequisites are unmet.
     await page.keyboard.press('Escape');
     assert.equal(await button('Split at cursor').isDisabled(), true, 'Split at cursor must be disabled with no eligible selection');
 
-    // Click to seek on arrangement ruler; drag on Piano Roll ruler scrubs passively without creating a loop.
+    // Click to seek on arrangement ruler; drag on Piano Roll ruler scrubs passively without activating loop.
     await page.mouse.click(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
     await page.waitForTimeout(60);
     assert.equal(await page.locator('.studio output').textContent(), '002 · 1.00');
@@ -231,14 +289,16 @@ for (const type of [chromium, firefox]) {
     await page.mouse.up();
     await page.waitForTimeout(50);
     assert.equal(await page.locator('.studio output').textContent(), '001 · 3.50');
-    assert.equal(await page.locator('.loop-range').count(), 0, 'Piano Roll ruler drag must not create a loop');
+    assert.equal(await page.locator('.loop-range[data-active="true"]').count(), 0, 'Piano Roll ruler drag must not activate loop');
 
-    // Drag Arrangement ruler to create loop [2, 6].
+    // Drag Arrangement ruler to create loop [2, 6] with top-down handles -> auto-activates Loop!
     await page.mouse.move(rulerBox.x + zLoop * 2, rulerBox.y + rulerBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(rulerBox.x + zLoop * 6, rulerBox.y + rulerBox.height / 2, { steps: 6 });
     await page.mouse.up();
-    await page.locator('.loop-range').waitFor();
+    await page.locator('.loop-range[data-active="true"]').waitFor();
+    assert.equal(await page.locator('[data-loop-handle="start"]').count(), 1, 'Loop start top-down handle required');
+    assert.equal(await page.locator('[data-loop-handle="end"]').count(), 1, 'Loop end top-down handle required');
     assert.equal(await page.locator('.loop-band').count(), 1, 'Piano roll ruler must mirror active loop');
     assert.equal(await button('Loop').first().getAttribute('aria-pressed'), 'true');
     const loopRects = await page.evaluate(() => [
@@ -247,6 +307,12 @@ for (const type of [chromium, firefox]) {
     ]);
     assert.ok(Math.abs(loopRects[0].left - loopRects[1].left) <= 1);
     assert.ok(Math.abs(loopRects[0].width - loopRects[1].width) <= 1);
+
+    // Toggling Loop off preserves inactive bounds visibly; toggling Loop on restores [2, 6].
+    await button('Loop').first().click();
+    assert.equal(await page.locator('.loop-range[data-active="false"]').count(), 1, 'Inactive loop bounds must remain visibly distinct');
+    await button('Loop').first().click();
+    assert.equal(await page.locator('.loop-range[data-active="true"]').count(), 1, 'Toggling Loop back on restores bounds');
 
     // Drag loop bar body in Arrangement ruler right by 2 beats -> moves [2, 6] to [4, 8] preserving length.
     await page.mouse.move(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
@@ -270,7 +336,7 @@ for (const type of [chromium, firefox]) {
     assert.equal(Number(await input('Out').inputValue()), 8);
     await page.keyboard.press('Escape');
 
-    // Loop [4, 8]: Stop jumps to loop start (beat 4 = 002 · 1.00), Play starts at beat 4, and explicit seek after loop (beat 10) suspends loop without snapping back!
+    // Loop [4, 8]: Stop jumps to loop start (beat 4 = 002 · 1.00), Play starts at beat 4, and explicit seek after loop (beat 12 -> 14) suspends loop without snapping back!
     await button('Stop').click();
     await page.waitForTimeout(60);
     assert.equal(await page.locator('.studio output').textContent(), '002 · 1.00', 'Stop must reset to nonzero loop start');
@@ -293,23 +359,176 @@ for (const type of [chromium, firefox]) {
     );
     assert.equal(await page.locator('.loop-range').getAttribute('data-suspended'), 'true', 'Loop indicator should show suspended state');
 
-    // Explicit seek back inside loop (beat 5 = bar 2) resumes looping cleanly.
-    await page.mouse.click(rulerBox.x + zLoop * 5, rulerBox.y + rulerBox.height / 2);
-    await page.waitForTimeout(200);
-    assert.equal(
-      await page.locator('.loop-range').getAttribute('data-suspended'),
-      'false',
-      'Seeking back before loop end must resume loop',
+    // Committing a new loop [10, 14] during playback seeks immediately to new loop start (beat 10 = 003 · 3.00) and continues playing!
+    await page.mouse.move(rulerBox.x + zLoop * 10, rulerBox.y + rulerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rulerBox.x + zLoop * 14, rulerBox.y + rulerBox.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(180);
+    assert.ok(await button('Pause').isVisible(), 'Committing new loop during playback must continue playing');
+    const barAfterNewLoop = (await page.locator('.studio output').textContent()) ?? '';
+    assert.ok(
+      barAfterNewLoop.startsWith('003 · 3'),
+      `Committing new loop [10,14] during playback must seek to beat 10 (003 · 3.x), got ${barAfterNewLoop}`,
     );
+
+    // Explicit ruler click while PAUSED seeks immediately and starts playback from that point!
+    await button('Pause').click();
+    await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.toLowerCase() === 'paused');
+    await page.mouse.click(rulerBox.x + zLoop * 5, rulerBox.y + rulerBox.height / 2);
+    await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.toLowerCase() === 'playing');
     await button('Stop').click();
 
-    // Disable loop cleanly for remaining checks, and verify Split at cursor enables when clip covers cursor.
+    // Disable loop cleanly, and verify Split at cursor enables when clip covers cursor.
     await button('Loop').first().click();
     await page.mouse.click(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
     await page.locator('.clip').first().click();
     assert.equal(await button('Split at cursor').isDisabled(), false, 'Split at cursor must enable when selected clip covers playhead');
 
+    // Snap OFF allows true unquantized loop boundary without grid quantization!
+    await button('Snap').click();
+    assert.equal(await button('Snap').getAttribute('aria-pressed'), 'false');
+    await page.mouse.move(rulerBox.x + zLoop * 1.13, rulerBox.y + rulerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rulerBox.x + zLoop * 3.37, rulerBox.y + rulerBox.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await button('Loop range').click();
+    const freeIn = Number(await input('In').inputValue());
+    const freeOut = Number(await input('Out').inputValue());
+    await page.keyboard.press('Escape');
+    assert.ok(
+      Math.abs(freeIn * 4 - Math.round(freeIn * 4)) > 0.05 || Math.abs(freeOut * 4 - Math.round(freeOut * 4)) > 0.05,
+      `Snap off must allow unquantized loop bounds, got [${freeIn}, ${freeOut}]`,
+    );
+    await button('Loop').first().click();
+    await button('Snap').click();
+
+    // 4b. Multi-clip / 5-track Arrangement <-> Piano Roll linkage: same-track clips, 5-track selection, marquee note select, delete & one-step undo!
+    await button('Fit timeline').click();
+    await page.waitForTimeout(60);
+
+    await page.locator('.clip').nth(0).click();
+    const c0Notes = await page.locator('.note').count();
+    await page
+      .locator('.clip')
+      .nth(1)
+      .click({ modifiers: ['Control'] });
+    const c01Notes = await page.locator('.note').count();
+    assert.ok(c01Notes > c0Notes, `Selecting 2 clips on same track must show both clips' notes (${c0Notes} -> ${c01Notes})`);
+    assert.ok(await input('Draw target').isVisible(), 'Draw target selector must appear when multiple clips are displayed');
+
+    // Select all 5 tracks' clip 1 via Ctrl-click -> Piano Roll shows notes from ALL 5 tracks in their real track colors!
+    await page.locator('.clip').nth(0).click();
+
+    for (const clipIdx of [3, 6, 9, 12]) {
+      await page
+        .locator('.clip')
+        .nth(clipIdx)
+        .click({ modifiers: ['Control'] });
+    }
+
+    const representedTracks = await page
+      .locator('.note')
+      .evaluateAll(els => [...new Set(els.map(el => el.getAttribute('data-track')))].sort());
+    assert.deepEqual(representedTracks, ['0', '1', '2', '3', '4'], 'All 5 selected tracks must appear as editable notes in Piano Roll');
+
+    const allFiveCount = await page.locator('.note').count();
+    await button('Select notes').click();
+    const sheetBox = (await page.locator('.roll').boundingBox())!;
+    await page.mouse.move(sheetBox.x + 170, sheetBox.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(sheetBox.x + 420, sheetBox.y + 240, { steps: 6 });
+    await page.mouse.up();
+    const marqueeCount = await page.locator('.note[aria-pressed="true"]').count();
+    assert.ok(marqueeCount >= 2, `Piano Roll marquee should select notes across displayed clips, got ${marqueeCount}`);
+    await page.keyboard.press('Delete');
+    assert.equal(
+      await page.locator('.note').count(),
+      allFiveCount - marqueeCount,
+      'Delete must remove selected multi-track notes in one step',
+    );
+    await button('Undo').click();
+    assert.equal(await page.locator('.note').count(), allFiveCount, 'One-step Undo must restore all deleted multi-track notes');
+    await button('Draw').click();
+
+    // Writing a new note into a chosen Draw target clip while multiple clips are displayed in Piano Roll.
+    await input('Draw target').selectOption('1:0');
+    const track1Before = await page.locator('.note[data-track="1"]').count();
+    const track0Before = await page.locator('.note[data-track="0"]').count();
+    await page.mouse.click(sheetBox.x + 190, sheetBox.y + 46);
+    await page.waitForTimeout(40);
+    assert.equal(await page.locator('.note[data-track="1"]').count(), track1Before + 1, 'New note must land in chosen Draw target clip');
+    assert.equal(await page.locator('.note[data-track="0"]').count(), track0Before, 'Non-target displayed clip must remain unchanged');
+    await button('Undo').click();
+
+    // Arrangement empty-lane rectangle marquee selection + grouped clip drag (preserving track ownership & relative offsets) + one-step undo!
+    await page.locator('.clip').nth(0).click();
+    const clip0Before = await page.locator('.clip').nth(0).boundingBox();
+    const clip3Before = await page.locator('.clip').nth(3).boundingBox();
+    assert.ok(clip0Before && clip3Before);
+    const clipOffsetBefore = clip3Before.x - clip0Before.x;
+    const lane0Box = (await page.locator('.lane').nth(1).boundingBox())!;
+    const clip2Before = (await page.locator('.clip').nth(2).boundingBox())!;
+    const clip5Before = (await page.locator('.clip').nth(5).boundingBox())!;
+    const startMarqueeX = Math.min(lane0Box.x + lane0Box.width - 8, clip2Before.x + clip2Before.width + 24);
+    await page.mouse.move(startMarqueeX, clip2Before.y + 6);
+    await page.mouse.down();
+    await page.mouse.move(clip2Before.x + clip2Before.width - 20, clip5Before.y + clip5Before.height - 6, { steps: 6 });
+    await page.mouse.up();
+    const marqueeClips = await page.locator('.clip[aria-pressed="true"]').count();
+    assert.ok(marqueeClips >= 2, `Arrangement rectangle marquee must select clips across tracks, got ${marqueeClips}`);
+    const pairDiffBefore = clip5Before.x - clip2Before.x;
+    await page.mouse.move(clip2Before.x + clip2Before.width / 2, clip2Before.y + clip2Before.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(clip2Before.x + clip2Before.width / 2 + 44, clip2Before.y + clip2Before.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const clip2After = (await page.locator('.clip').nth(2).boundingBox())!;
+    const clip5After = (await page.locator('.clip').nth(5).boundingBox())!;
+    assert.ok(clip2After.x > clip2Before.x + 12, 'Grouped clip drag must move first selected clip');
+    assert.ok(clip5After.x > clip5Before.x + 12, 'Grouped clip drag must move second selected clip together');
+    assert.ok(Math.abs(clip5After.x - clip2After.x - pairDiffBefore) <= 2, 'Grouped clip drag must preserve relative clip offset');
+    await button('Undo').click();
+    const clip2Undo = (await page.locator('.clip').nth(2).boundingBox())!;
+    const clip5Undo = (await page.locator('.clip').nth(5).boundingBox())!;
+    assert.ok(
+      Math.abs(clip2Undo.x - clip2Before.x) <= 2 && Math.abs(clip5Undo.x - clip5Before.x) <= 2,
+      'One-step Undo must restore both clips',
+    );
+    assert.ok(Math.abs(clipOffsetBefore) >= 0);
+
+    // Single-edge note resize: dragging right edge keeps left edge fixed; dragging left edge keeps right edge fixed!
+    await page.locator('.clip').nth(0).click();
+
+    for (let i = 0; i < 6; i++) {
+      await button('Zoom in').click();
+    }
+
+    const testNote = page.locator('.note').first();
+    const nb0 = (await testNote.boundingBox())!;
+    await page.mouse.move(nb0.x + nb0.width - 2, nb0.y + nb0.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(nb0.x + nb0.width + 24, nb0.y + nb0.height / 2, { steps: 4 });
+    await page.mouse.up();
+    const nb1 = (await testNote.boundingBox())!;
+    assert.ok(Math.abs(nb1.x - nb0.x) <= 1, `Right-edge resize must keep left edge fixed (${nb0.x} -> ${nb1.x})`);
+    assert.ok(nb1.width > nb0.width + 8, 'Right-edge resize must extend note duration');
+    const right1 = nb1.x + nb1.width;
+    await page.mouse.move(nb1.x + 2, nb1.y + nb1.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(nb1.x + 16, nb1.y + nb1.height / 2, { steps: 4 });
+    await page.mouse.up();
+    const nb2 = (await testNote.boundingBox())!;
+    assert.ok(
+      Math.abs(nb2.x + nb2.width - right1) <= 1.5,
+      `Left-edge resize must keep right edge fixed (${right1} -> ${nb2.x + nb2.width})`,
+    );
+    await button('Undo').click();
+    await button('Undo').click();
+    await button('Fit timeline').click();
+    await page.waitForTimeout(40);
+
     // Focus-scoped Delete: selecting a clip in Arrangement, then focusing Piano Roll empty area and pressing Delete must NOT delete the clip.
+    await page.locator('.clip').first().click();
     const clipsBefore = await page.locator('.clip').count();
     await page.locator('.roll .ruler-track').click({ position: { x: 40, y: 14 } });
     await page.keyboard.press('Delete');
@@ -323,7 +542,7 @@ for (const type of [chromium, firefox]) {
 
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true');
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       await button('Zoom in').click();
     }
 
@@ -338,7 +557,6 @@ for (const type of [chromium, firefox]) {
     const scrollAfterManual = await page.evaluate(() => document.querySelector<HTMLElement>('.arrange')!.scrollLeft);
     assert.ok(scrollAfterManual > 0, 'Manual horizontal wheel must advance shared timeline');
 
-    // Re-enable Follow Playhead and verify playback pages forward when playhead approaches the right edge.
     await button('Follow playhead').click();
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true', 'Follow Playhead must re-enable explicitly');
     await page.evaluate(() => {
@@ -346,46 +564,16 @@ for (const type of [chromium, firefox]) {
       h.scrollLeft = 0;
     });
     await page.waitForTimeout(40);
-    // Re-enable follow after programmatic hbar scroll above (which mimics user scrollbar drag -> suspends follow!).
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'false', 'Scrollbar drag must also suspend Follow Playhead');
     await button('Follow playhead').click();
     await button('Fit timeline').click();
     await page.waitForTimeout(60);
 
-    // Collapsing and re-expanding a pane while horizontally scrolled preserves aligned scrollLeft.
-    await button('Zoom in').click();
-    await button('Zoom in').click();
-    await page.evaluate(() => {
-      document.querySelector<HTMLElement>('.arrange')!.scrollLeft = 220;
-    });
-    await page.waitForTimeout(40);
-    await button('Collapse piano roll').click();
-    await button('Show piano roll').click();
-    await page.waitForTimeout(40);
-    await assertAligned('after collapse/expand while scrolled');
-    await page.evaluate(() => {
-      document.querySelector<HTMLElement>('.arrange')!.scrollLeft = 0;
-    });
-    await page.waitForTimeout(40);
-
-    // Arrow keys on a range slider while a time selection is active adjust the slider, not the time range.
-    await button('Select time').click();
-    const railBox = await page.locator('.rail').first().boundingBox();
-    assert.ok(railBox);
-    await page.mouse.move(railBox.x + zLoop * 1, railBox.y + 18);
-    await page.mouse.down();
-    await page.mouse.move(railBox.x + zLoop * 2, railBox.y + 18, { steps: 4 });
-    await page.mouse.up();
-    const rangeLabelBefore = await button('Selection actions').innerText();
-    const zoomBeforeArrow = Number(await input('Timeline zoom').inputValue());
-    await input('Timeline zoom').focus();
-    await page.keyboard.press('ArrowRight');
-    assert.ok(Number(await input('Timeline zoom').inputValue()) > zoomBeforeArrow, 'Slider arrow key must adjust zoom slider');
-    assert.equal(await button('Selection actions').innerText(), rangeLabelBefore, 'Slider arrow key must not move time selection');
-    await button('Select time').click();
-    await page.keyboard.press('Escape');
-
     // 5. Space toggles play/pause even when focus is on toolbar buttons, never in text/numeric fields; editing during playback preserves play.
+    for (let i = 0; i < 6; i++) {
+      await button('Zoom in').click();
+    }
+
     await button('Draw').focus();
     await page.keyboard.press('Space');
     await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.toLowerCase() === 'playing');

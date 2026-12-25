@@ -90,7 +90,7 @@ for (const type of [chromium, firefox]) {
       await page.getByRole('dialog', { name, exact: true }).getByRole('button', { name: item, exact: true }).click();
     };
 
-    const fileMenu = (item: string) => menu('Project', item);
+    const fileMenu = (item: string) => menu('File', item);
     const exportAs = (item: string) => menu('Export', item);
     page.setDefaultTimeout(12000);
     await play.waitFor();
@@ -231,13 +231,14 @@ for (const type of [chromium, firefox]) {
         message => Reflect.get(window, 'port').dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.from(message) })),
         data,
       );
+    const beforeRecord = await page.locator('.note').count();
     const key = Number((await page.locator('.note').first().getAttribute('aria-label'))?.split(' ')[1]);
     await send([144, key, 94]);
     await send([176, 64, 127]);
     await send([128, key, 0]);
-    assert.equal(await page.locator('.note').count(), before + 1);
+    assert.equal(await page.locator('.note').count(), beforeRecord);
     await send([176, 64, 0]);
-    await page.waitForFunction(count => document.querySelectorAll('.note').length === count, before + 2);
+    await page.waitForFunction(count => document.querySelectorAll('.note').length === count, beforeRecord + 1);
     await page.evaluate(() => {
       const port = Reflect.get(window, 'port');
       port.state = 'disconnected';

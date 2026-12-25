@@ -144,8 +144,8 @@ for (const type of [chromium, firefox]) {
     await button('Dismiss error').click();
 
     // Reload reference score cleanly for remaining checks.
-    await button('Project').click();
-    await page.getByRole('dialog', { name: 'Project', exact: true }).getByRole('button', { name: 'The Death of Åse', exact: true }).click();
+    await button('File').click();
+    await page.getByRole('dialog', { name: 'File', exact: true }).getByRole('button', { name: 'The Death of Åse', exact: true }).click();
     await page.waitForTimeout(200);
 
     // =========================================================================
@@ -273,22 +273,21 @@ for (const type of [chromium, firefox]) {
     assert.equal(labelAudit.missingLabels, 0, 'Every white and black key must display pitch+octave');
     assert.ok(labelAudit.maxOffsetErr <= 1.5, `Key labels must center on exact semitone rows, max err=${labelAudit.maxOffsetErr}`);
 
-    // Piano Roll header polish: collapse chevron at far right, no prominent Fit/C4 toolbar buttons.
+    // Piano Roll header polish: no collapse chevron, no redundant Fit/C4 toolbar buttons, no ghost-note clutter.
     const pianoHeader = await page.evaluate(() => {
       const bar = document.querySelector<HTMLElement>('.lower-pane .pane-bar')!;
-      const collapse = bar.querySelector<HTMLElement>('[aria-label="Collapse piano roll"]')!;
-      const barRect = bar.getBoundingClientRect();
-      const colRect = collapse.getBoundingClientRect();
 
       return {
-        rightGap: barRect.right - colRect.right,
+        hasCollapse: !!document.querySelector('[aria-label="Collapse piano roll"], [aria-label="Collapse arrangement"]'),
         hasFitBtn: !!bar.querySelector('[aria-label="Fit pitch range"]'),
         hasC4Btn: !!bar.querySelector('[aria-label="Full MIDI range"]'),
+        hasGhostNotes: document.querySelectorAll('.ghost-note').length,
       };
     });
-    assert.ok(pianoHeader.rightGap <= 20, `Collapse chevron must sit at far right, gap=${pianoHeader.rightGap}`);
+    assert.equal(pianoHeader.hasCollapse, false, 'Unnecessary collapse chevrons must be removed');
     assert.equal(pianoHeader.hasFitBtn, false, 'Prominent Fit pitch range button should be removed from Piano Roll bar');
     assert.equal(pianoHeader.hasC4Btn, false, 'Prominent C4 button should be removed from Piano Roll bar');
+    assert.equal(pianoHeader.hasGhostNotes, 0, 'Unselectable ghost-note elements must be removed');
 
     // Glissando across 3 keys on the white key strip plays multiple notes cleanly.
     const keysBox = (await page.locator('.keys').boundingBox())!;
@@ -374,8 +373,15 @@ for (const type of [chromium, firefox]) {
     assert.notEqual(scrollAfterVelWheel, scrollBeforeVelWheel, 'Velocity lane must scroll shared timeline after hide/show');
 
     // =========================================================================
-    // 5. Section 4 & 5: Inspector range/ADSR/GM + Mixer meters/FX + WAV/Ogg export
+    // 5. Section 4 & 5: Non-collapsible piano-style Key Mapping/ADSR + Mixer meters/FX + WAV/Ogg export
     // =========================================================================
+    assert.equal(
+      await page.locator('aside details summary', { hasText: 'Sample layer' }).count(),
+      0,
+      'Sample layer & key mapping must not be collapsible',
+    );
+    assert.equal(await page.locator('.keymap.piano-mini .mini-white').count(), 75, 'Mini-keyboard must render 75 white keys');
+    assert.equal(await page.locator('.keymap.piano-mini .mini-black').count(), 53, 'Mini-keyboard must render 53 black keys');
     const lowHandle = page.locator('.keymap-handle.low');
     const lowBefore = await input('Low').getAttribute('data-midi');
     await lowHandle.focus();

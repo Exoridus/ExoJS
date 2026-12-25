@@ -9,8 +9,12 @@ import {
   copy,
   getClip,
   indices,
+  normalizeNotes,
+  noteEntries,
+  type NoteRef,
   paste,
   pick,
+  type Ref,
   remove,
   same,
   type Selection,
@@ -61,8 +65,11 @@ export class Session {
   repeat = false;
   timeTool = false;
   additive = false;
+  snap = true;
   auditionNotes = true;
   activePane: 'arrange' | 'piano' = 'arrange';
+  pianoClips: Ref[] = [{ track: 0, clip: 0 }];
+  hasAuthoredLoop = false;
   instrumentError = '';
   errorBanner = '';
   private prevLoop = {
@@ -84,11 +91,72 @@ export class Session {
   }
 
   get selection() {
-    return this.focus.kind === 'notes' ? this.focus.items : [];
+    if (this.focus.kind === 'notes') {
+      return this.focus.items;
+    }
+
+    return [];
   }
 
   set selection(items: number[]) {
     this.setFocus(items.length ? { kind: 'notes', ...this.ref, items } : clear);
+  }
+
+  get selectedNotes(): NoteRef[] {
+    return noteEntries(this.focus);
+  }
+
+  setSelectedNotes(entries: NoteRef[]) {
+    this.applySelection(normalizeNotes(entries));
+  }
+
+  setDrawTarget(ref: Ref) {
+    const p = this.read();
+
+    if (!p.tracks[ref.track]?.clips[ref.clip]) {
+      return;
+    }
+
+    const prevTrack = this.index;
+    this.index = ref.track;
+    this.ci = ref.clip;
+
+    if (!this.pianoClips.some(item => same(item, ref))) {
+      this.pianoClips = [ref];
+    }
+
+    if (prevTrack !== this.index) {
+      this.engine.detach();
+      this.ri = 0;
+
+      if (this.engine.input) {
+        void this.engine.listen(p, this.track).catch(this.report);
+      }
+    }
+
+    this.clearKeys();
+    this.refresh();
+  }
+
+  private normalizePianoClips(p: Project, candidate: Ref[]): Ref[] {
+    const out: Ref[] = [];
+
+    for (const ref of candidate) {
+      if (p.tracks[ref.track]?.clips[ref.clip] && !out.some(other => same(other, ref))) {
+        out.push({ track: ref.track, clip: ref.clip });
+      }
+    }
+
+    out.sort((a, b) => a.track - b.track || a.clip - b.clip);
+
+    if (!out.length) {
+      const t = Math.min(this.index, p.tracks.length - 1);
+      const c = Math.min(this.ci, p.tracks[t].clips.length - 1);
+
+      return [{ track: t, clip: c }];
+    }
+
+    return out;
   }
 
   get ref() {
@@ -139,9 +207,12 @@ export class Session {
     }
 
     this.setFocus(next);
+    const p = this.read();
 
-    if (next.kind === 'notes') {
+    if (next.kind === 'notes' || next.kind === 'multinotes') {
       this.activePane = 'piano';
+      const refs = noteEntries(next).map(n => ({ track: n.track, clip: n.clip }));
+      this.pianoClips = this.normalizePianoClips(p, [...this.pianoClips, ...refs]);
     } else if (next.kind !== 'none') {
       this.activePane = 'arrange';
     }
@@ -150,18 +221,26 @@ export class Session {
       this.interrupt();
       this.engine.position = next.start;
       const track = next.tracks[0];
-      const clips = this.read().tracks[track].clips;
+      const clips = p.tracks[track].clips;
       const active = clips.findIndex(c => c.start <= next.start && next.start < c.start + c.length);
       const intersecting = active < 0 ? clips.findIndex(c => c.start < next.end && c.start + c.length > next.start) : active;
+      this.pianoClips = this.normalizePianoClips(p, clipsIn(p, next));
       this.select(track, Math.max(0, intersecting), true);
     } else if (next.kind === 'tracks') {
+      const allTrackClips = next.items.flatMap(track => p.tracks[track].clips.map((_, clip) => ({ track, clip })));
+      this.pianoClips = this.normalizePianoClips(p, allTrackClips);
       this.select(next.items.at(-1)!, 0, true);
     } else if (next.kind === 'clips') {
+      this.pianoClips = this.normalizePianoClips(p, next.items);
       const ref = next.items.at(-1)!;
       this.select(ref.track, ref.clip, true);
     } else if (next.kind === 'notes') {
       this.select(next.track, next.clip, true);
+    } else if (next.kind === 'multinotes') {
+      const ref = next.items.at(-1)!;
+      this.select(ref.track, ref.clip, true);
     } else {
+      this.pianoClips = this.normalizePianoClips(p, this.pianoClips);
       this.refresh();
     }
   }
@@ -264,7 +343,23 @@ export class Session {
         return;
       case 'all':
         if (this.activePane === 'piano') {
-          this.applySelection({ kind: 'notes', ...this.ref, items: this.clip.notes.map((_, i) => i) });
+          const allNotes: NoteRef[] = [];
+
+          for (const ref of this.pianoClips) {
+            const clip = p.tracks[ref.track]?.clips[ref.clip];
+
+            if (!clip) {
+              continue;
+            }
+
+            clip.notes.forEach((n, index) => {
+              if (n.beat < clip.length) {
+                allNotes.push({ track: ref.track, clip: ref.clip, index });
+              }
+            });
+          }
+
+          this.applySelection(normalizeNotes(allNotes));
         } else if (s.kind === 'tracks') {
           this.applySelection({ kind: 'tracks', items: p.tracks.map((_, i) => i) });
         } else {
@@ -313,7 +408,7 @@ export class Session {
         if (duplicate && buffer.kind !== 'tracks') {
           at = bounds(p, s).end;
 
-          if (buffer.kind !== 'notes') {
+          if (buffer.kind === 'clips' || buffer.kind === 'time') {
             ref.track = Math.min(...buffer.tracks);
           }
 
@@ -343,6 +438,7 @@ export class Session {
 
         return;
       case 'reset_loop':
+        this.hasAuthoredLoop = false;
         this.edit(d => {
           d.start = 0;
           d.end = Math.max(...d.tracks.flatMap(t => t.clips.map(c => c.start + c.length)));
@@ -352,6 +448,7 @@ export class Session {
         return;
       case 'loop': {
         const { start, end } = bounds(p, s);
+        this.hasAuthoredLoop = true;
         this.edit(d => Object.assign(d, { loop: true, start, end }));
         this.applySelection(clear);
 
@@ -359,25 +456,43 @@ export class Session {
       }
       case 'shorten':
       case 'legato': {
-        if (s.kind !== 'notes') {
+        const entries = noteEntries(s);
+
+        if (!entries.length) {
           throw Error('Select notes first');
         }
 
         this.edit(d => {
-          const c = getClip(d, s);
-          const ends = new Map<number, number>();
-          let end = c.length;
+          const grouped = new Map<string, { ref: Ref; indices: number[] }>();
 
-          for (const start of [...new Set(c.notes.map(n => n.beat))].sort((a, b) => b - a)) {
-            if (start < c.length) {
-              ends.set(start, end);
-              end = start;
+          for (const entry of entries) {
+            const key = `${entry.track}:${entry.clip}`;
+            let group = grouped.get(key);
+
+            if (!group) {
+              group = { ref: { track: entry.track, clip: entry.clip }, indices: [] };
+              grouped.set(key, group);
             }
+
+            group.indices.push(entry.index);
           }
 
-          for (const i of s.items) {
-            const n = c.notes[i];
-            n.duration = action === 'shorten' ? n.duration / 2 : (ends.get(n.beat) ?? c.length) - n.beat;
+          for (const group of grouped.values()) {
+            const c = getClip(d, group.ref);
+            const ends = new Map<number, number>();
+            let end = c.length;
+
+            for (const start of [...new Set(c.notes.map(n => n.beat))].sort((a, b) => b - a)) {
+              if (start < c.length) {
+                ends.set(start, end);
+                end = start;
+              }
+            }
+
+            for (const i of group.indices) {
+              const n = c.notes[i];
+              n.duration = action === 'shorten' ? n.duration / 2 : (ends.get(n.beat) ?? c.length) - n.beat;
+            }
           }
         });
 
@@ -409,8 +524,32 @@ export class Session {
     this.run({ name: 'edit_selection', action });
   }
 
-  move(beats: number, steps = 0, resize = false) {
+  move(beats: number, steps = 0, resize = false, edge: 'end' | 'start' = 'end') {
+    if (edge === 'start') {
+      try {
+        this.transaction(d => shift(d, this.focus, beats, steps, resize, 'start'));
+      } catch (e) {
+        this.report(e);
+      }
+
+      return;
+    }
+
     this.run({ name: 'move_selection', beats, steps, resize });
+  }
+
+  commitLoop(start: number, end: number) {
+    const wasPlaying = this.engine.playback?.state === 'playing';
+    this.hasAuthoredLoop = true;
+    this.change(d => {
+      d.loop = true;
+      d.start = start;
+      d.end = end;
+    });
+
+    if (wasPlaying) {
+      this.seek(start);
+    }
   }
 
   toggleLoop() {
@@ -419,6 +558,10 @@ export class Session {
     if (this.range) {
       this.run({ name: 'repeat_selection', enabled: !this.repeat });
     } else {
+      if (!p.loop) {
+        this.hasAuthoredLoop = true;
+      }
+
       this.run({ name: 'set_loop', enabled: !p.loop, start: p.start, end: p.end });
     }
   }
@@ -471,7 +614,7 @@ export class Session {
     playing: this.engine.playback?.state ?? 'stopped',
     beat: this.engine.beat,
     selection:
-      this.focus.kind === 'notes' || this.focus.kind === 'clips'
+      this.focus.kind === 'notes' || this.focus.kind === 'clips' || this.focus.kind === 'multinotes'
         ? { ...this.focus, count: this.focus.items.length, items: this.focus.items.slice(0, 64) }
         : this.focus,
     repeatSelection: this.repeat,
@@ -633,7 +776,15 @@ export class Session {
     const c = clip ?? 0;
 
     if (!keep) {
+      const p = this.read();
       this.setFocus(clip !== undefined ? { kind: 'clips', items: [{ track: i, clip: c }] } : { kind: 'tracks', items: [i] });
+      this.pianoClips =
+        clip !== undefined
+          ? [{ track: i, clip: c }]
+          : this.normalizePianoClips(
+              p,
+              p.tracks[i].clips.map((_, ci) => ({ track: i, clip: ci })),
+            );
     }
 
     if (keep && this.index === i && this.ci === c) {
@@ -664,14 +815,32 @@ export class Session {
     this.ri = Math.min(this.ri, this.track.regions.length - 1);
 
     if (this.focus.kind === 'notes') {
-      this.selection = this.selection.filter(i => i < this.clip.notes.length);
+      const clipObj = p.tracks[this.focus.track]?.clips[this.focus.clip];
+      const valid = clipObj ? this.focus.items.filter(i => i < clipObj.notes.length) : [];
+      this.focus = valid.length ? { ...this.focus, items: valid } : clear;
+    } else if (this.focus.kind === 'multinotes') {
+      const valid = this.focus.items.filter(ref => {
+        const clipObj = p.tracks[ref.track]?.clips[ref.clip];
+
+        return !!clipObj && ref.index < clipObj.notes.length;
+      });
+      this.focus = normalizeNotes(valid);
+    } else if (this.focus.kind === 'clips') {
+      const valid = this.focus.items.filter(ref => !!p.tracks[ref.track]?.clips[ref.clip]);
+      this.focus = valid.length ? { kind: 'clips', items: valid } : clear;
     }
+
+    this.pianoClips = this.normalizePianoClips(p, this.pianoClips);
 
     const engine = this.engine;
     const prevLoop = this.prevLoop;
 
     if (prevLoop && (prevLoop.loop !== p.loop || prevLoop.start !== p.start || prevLoop.end !== p.end)) {
       engine.loopSuspended = false;
+
+      if (p.loop || p.start > 0 || p.end < this.extent) {
+        this.hasAuthoredLoop = true;
+      }
 
       if (!p.loop) {
         engine.explicitSeek = false;
@@ -769,7 +938,9 @@ export class Session {
     this.engine.reset();
     this.history = new History(p);
     this.prevLoop = { loop: p.loop, start: p.start, end: p.end };
+    this.hasAuthoredLoop = p.loop;
     this.index = this.ci = this.ri = 0;
+    this.pianoClips = [{ track: 0, clip: 0 }];
     this.selection = [];
     this.clearKeys();
     this.clipboard = undefined;
@@ -910,12 +1081,29 @@ export class Session {
     this.refresh();
   }
 
-  notes(fn: (n: Note) => void) {
-    this.change(p => {
-      const notes = p.tracks[this.index].clips[this.ci].notes;
+  seekFromRuler(beat: number) {
+    const wasPaused = !!this.engine.playback?.paused;
+    this.seek(beat);
 
-      for (const i of this.selection) {
-        fn(notes[i]);
+    if (wasPaused) {
+      void this.transport('play').catch(this.report);
+    }
+  }
+
+  notes(fn: (n: Note) => void) {
+    const entries = this.selectedNotes;
+
+    if (!entries.length) {
+      return;
+    }
+
+    this.change(p => {
+      for (const ref of entries) {
+        const n = p.tracks[ref.track]?.clips[ref.clip]?.notes[ref.index];
+
+        if (n) {
+          fn(n);
+        }
       }
     });
   }
@@ -925,19 +1113,37 @@ export class Session {
       return;
     }
 
+    this.removeNotes(indices.map(index => ({ track: this.index, clip: this.ci, index })));
+  }
+
+  removeNotes(entries: NoteRef[]) {
+    if (!entries.length) {
+      return;
+    }
+
     this.change(p => {
-      const clip = p.tracks[this.index].clips[this.ci];
-      clip.notes = clip.notes.filter((_, i) => !indices.includes(i));
+      remove(p, normalizeNotes(entries));
     });
-    this.selection = [];
+    this.applySelection(clear);
   }
 
   quantize() {
-    if (this.selection.length) {
-      this.notes(n => {
-        n.beat = Math.min(Math.max(0, this.clip.length - this.grid), Math.round(n.beat / this.grid) * this.grid);
-      });
+    const entries = this.selectedNotes;
+
+    if (!entries.length) {
+      return;
     }
+
+    this.change(p => {
+      for (const ref of entries) {
+        const clip = p.tracks[ref.track]?.clips[ref.clip];
+        const n = clip?.notes[ref.index];
+
+        if (clip && n) {
+          n.beat = Math.min(Math.max(0, clip.length - this.grid), Math.round(n.beat / this.grid) * this.grid);
+        }
+      }
+    });
   }
 
   async connect() {
@@ -1061,6 +1267,7 @@ export class Session {
         | 'panel'
         | 'timeTool'
         | 'additive'
+        | 'snap'
         | 'auditionNotes'
         | 'ri'
         | 'grid'
@@ -1124,7 +1331,7 @@ export class Session {
       }
 
       const inFocusedPane = () =>
-        (this.activePane === 'piano' && this.focus.kind === 'notes') ||
+        (this.activePane === 'piano' && (this.focus.kind === 'notes' || this.focus.kind === 'multinotes')) ||
         (this.activePane === 'arrange' && (this.focus.kind === 'tracks' || this.focus.kind === 'clips' || this.focus.kind === 'time'));
 
       if (e.ctrlKey || e.metaKey) {

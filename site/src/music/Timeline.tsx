@@ -1,4 +1,4 @@
-import { midiToNoteName, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { midiToNoteName, TempoMap } from '@codexo/exojs/audio-fx';
 import {
   type CSSProperties,
   type MouseEvent,
@@ -11,13 +11,27 @@ import {
   useState,
 } from 'react';
 
-import { Action, clamp, field, Icon, MuteSolo, range, shortcut } from './controls';
-import { canSplit, clipsIn, expressionCurve, indices, type Slice, slice } from './editing';
-import type { Clip, Track } from './project';
+import { Action, clamp, field, MuteSolo, range, shortcut } from './controls';
+import {
+  buildRulerTicks,
+  canSplit,
+  clipsIn,
+  expressionCurve,
+  indices,
+  type NoteRef,
+  type Ref,
+  same,
+  sameNote,
+  slice,
+  snapValue,
+} from './editing';
+import type { Clip, Project } from './project';
 import { colors, type Session } from './session';
 
 export type Menu =
-  | 'Project'
+  | 'File'
+  | 'Edit'
+  | 'View'
   | 'Export'
   | 'Loop'
   | 'MIDI'
@@ -26,16 +40,12 @@ export type Menu =
   | 'Notes'
   | 'Add track'
   | 'Shortcuts'
-  | 'Selection'
-  | 'Automation'
-  | 'Sections';
+  | 'Automation';
 export type Show = (name: Menu, e: MouseEvent<HTMLElement>) => void;
 
 export type SharedTimeline = {
   dragLoop?: number[];
   setDragLoop: (loop?: number[]) => void;
-  dragRange?: Slice;
-  setDragRange: (range?: Slice) => void;
   syncScroll: (left: number, source?: HTMLElement | null, manual?: boolean) => void;
   onPaneScroll: (el: HTMLElement) => void;
   zoomTo: (zoom: number) => void;
@@ -44,16 +54,18 @@ export type SharedTimeline = {
   pitchFitNonce: number;
   requestCenterC4: () => void;
   centerC4Nonce: number;
+  velocityOpen: boolean;
+  setVelocityOpen: (open: boolean) => void;
 };
 
-type Props = { s: Session; show: Show; collapsed: boolean; toggle: () => void; shared: SharedTimeline };
+type Props = { s: Session; show: Show; shared: SharedTimeline };
 
-const mode = (s: Session, e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
+const mode = (e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
   if (e.shiftKey) {
     return 'extend';
   }
 
-  return e.ctrlKey || e.metaKey || s.additive ? 'toggle' : 'replace';
+  return e.ctrlKey || e.metaKey ? 'toggle' : 'replace';
 };
 
 const row = 20;
@@ -106,28 +118,53 @@ const keyAtPoint = (x: number, y: number, width: number): number => {
   return 60;
 };
 
-const clipPitchRange = (c: Clip, t: Track): [number, number] => {
-  const visible = c.notes.filter(n => n.beat < c.length);
-  const source = visible.length ? visible : t.clips.flatMap(clip => clip.notes.filter(n => n.beat < clip.length));
-
-  if (!source.length) {
-    return [56, 68];
-  }
-
+const clipsPitchRange = (p: Project, refs: Ref[]): [number, number] => {
   let low = 127;
   let high = 0;
+  let found = false;
 
-  for (const n of source) {
-    if (n.note < low) {
-      low = n.note;
+  for (const ref of refs) {
+    const c = p.tracks[ref.track]?.clips[ref.clip];
+
+    if (!c) {
+      continue;
     }
 
-    if (n.note > high) {
-      high = n.note;
+    for (const n of c.notes) {
+      if (n.beat < c.length) {
+        found = true;
+
+        if (n.note < low) {
+          low = n.note;
+        }
+
+        if (n.note > high) {
+          high = n.note;
+        }
+      }
     }
   }
 
-  return [low, high];
+  if (found) {
+    return [low, high];
+  }
+
+  // Fallback to sibling clips on the first target track if displayed clips are empty
+  const firstTrack = p.tracks[refs[0]?.track ?? 0];
+
+  if (firstTrack) {
+    for (const c of firstTrack.clips) {
+      for (const n of c.notes) {
+        if (n.beat < c.length) {
+          found = true;
+          low = Math.min(low, n.note);
+          high = Math.max(high, n.note);
+        }
+      }
+    }
+  }
+
+  return found ? [low, high] : [56, 68];
 };
 
 const readStoredNumber = (key: string, fallback: number, min: number, max: number) => {
@@ -140,31 +177,19 @@ const readStoredNumber = (key: string, fallback: number, min: number, max: numbe
   }
 };
 
-const readStoredBool = (key: string, fallback: boolean) => {
-  try {
-    const v = localStorage.getItem(key);
-
-    if (v === 'true') {
-      return true;
-    }
-
-    if (v === 'false') {
-      return false;
-    }
-
-    return fallback;
-  } catch {
-    return fallback;
-  }
-};
-
 const gesture = (
   e: PointerEvent<HTMLElement>,
   preview: (x: number, y: number) => void,
   commit: (x: number, y: number) => void,
   cancel?: () => void,
 ) => {
+  e.preventDefault();
   const target = e.currentTarget;
+
+  if (target.matches('button')) {
+    target.focus({ preventScroll: true });
+  }
+
   target.setPointerCapture(e.pointerId);
   let finished = false;
   const move = (ev: globalThis.PointerEvent) => preview(ev.clientX - e.clientX, ev.clientY - e.clientY);
@@ -201,81 +226,143 @@ const gesture = (
   target.addEventListener('lostpointercapture', abort);
 };
 
-const drag = (
+type ResizeEdge = 'none' | 'start' | 'end';
+
+const dragItem = (
   e: PointerEvent<HTMLElement>,
   zoom: number,
   grid: number,
-  done: (dx: number, dy: number, resize: boolean) => void,
+  snap: boolean,
+  done: (dx: number, dy: number, edge: ResizeEdge) => void,
   stepY = 0,
   click?: () => void,
   options?: {
-    clampMove?: (dx: number, dy: number, resize: boolean) => [number, number];
-    onStep?: (dx: number, dy: number, resize: boolean) => void;
+    allowStartResize?: boolean;
+    origStart?: number;
+    origLength?: number;
+    groupSelector?: string;
+    clampMove?: (dx: number, dy: number, edge: ResizeEdge) => [number, number];
+    onStep?: (dx: number, dy: number, edge: ResizeEdge) => void;
     onEnd?: () => void;
   },
 ) => {
-  const target = e.currentTarget,
-    rect = target.getBoundingClientRect();
-  const resize = rect.right - e.clientX < Math.min(9, rect.width * 0.36);
-  const rawDx = (x: number) => Math.round(x / zoom / grid) * grid;
-  const rawDy = (y: number) => (stepY ? -Math.round(y / stepY) : 0);
+  const target = e.currentTarget;
+  const rect = target.getBoundingClientRect();
+  let edge: ResizeEdge = 'none';
 
-  const compute = (x: number, y: number): [number, number] => {
-    const dx = rawDx(x),
-      dy = resize ? 0 : rawDy(y);
+  if (rect.right - e.clientX < Math.min(9, rect.width * 0.42)) {
+    edge = 'end';
+  } else if (options?.allowStartResize && rect.width >= 14 && e.clientX - rect.left < Math.min(7, rect.width * 0.28)) {
+    edge = 'start';
+  }
 
-    return options?.clampMove ? options.clampMove(dx, dy, resize) : [dx, dy];
+  const free = e.altKey;
+  const origStart = options?.origStart ?? 0;
+  const origLength = options?.origLength ?? 0;
+  const origEnd = origStart + origLength;
+
+  const computeDelta = (x: number, y: number): [number, number] => {
+    const rawBeats = x / zoom;
+    let dx: number;
+
+    if (edge === 'end') {
+      // Snap only the dragged right edge so start stays 100% invariant.
+      const nextEnd = snapValue(origEnd + rawBeats, grid, snap, free);
+      dx = nextEnd - origEnd;
+    } else if (edge === 'start') {
+      // Snap only the dragged left edge so end stays 100% invariant.
+      const nextStart = snapValue(origStart + rawBeats, grid, snap, free);
+      dx = nextStart - origStart;
+    } else {
+      const nextStart = snapValue(origStart + rawBeats, grid, snap, free);
+      dx = nextStart - origStart;
+    }
+
+    let dy = 0;
+
+    if (edge === 'none' && stepY) {
+      dy = -Math.round(y / stepY);
+    }
+
+    return options?.clampMove ? options.clampMove(dx, dy, edge) : [dx, dy];
+  };
+
+  const peers = options?.groupSelector
+    ? Array.from(target.closest('.lanes, .sheet-body')?.querySelectorAll<HTMLElement>(options.groupSelector) ?? [target])
+    : [target];
+
+  const savedWidth = target.style.width;
+
+  const resetVisuals = () => {
+    for (const el of peers) {
+      el.style.translate = '';
+    }
+
+    if (edge === 'start' || edge === 'end') {
+      target.style.width = savedWidth;
+    }
   };
 
   gesture(
     e,
     (x, y) => {
-      const [dx, dy] = compute(x, y);
+      if (!x && !y) {
+        resetVisuals();
 
-      if (x || y) {
-        options?.onStep?.(dx, dy, resize);
+        return;
       }
 
-      if (resize) {
-        target.style.width = x ? `${Math.max(4, rect.width + dx * zoom)}px` : `${rect.width}px`;
+      const [dx, dy] = computeDelta(x, y);
+      options?.onStep?.(dx, dy, edge);
+
+      if (edge === 'end') {
+        target.style.width = `${Math.max(4, rect.width + dx * zoom)}px`;
+      } else if (edge === 'start') {
+        const clampedPx = Math.min(rect.width - 4, dx * zoom);
+        target.style.translate = `${clampedPx}px 0px`;
+        target.style.width = `${Math.max(4, rect.width - clampedPx)}px`;
       } else {
-        target.style.translate = x || y ? `${dx * zoom}px ${-dy * stepY}px` : '';
+        for (const el of peers) {
+          el.style.translate = `${dx * zoom}px ${-dy * stepY}px`;
+        }
       }
     },
     (x, y) => {
+      resetVisuals();
       options?.onEnd?.();
-      const [dx, dy] = compute(x, y);
+      const [dx, dy] = computeDelta(x, y);
 
-      if (dx || dy) {
-        done(dx, dy, resize);
+      if (Math.abs(x) >= 3 || Math.abs(y) >= 3) {
+        if (dx || dy) {
+          done(dx, dy, edge);
+        }
       } else {
         click?.();
       }
     },
-    () => options?.onEnd?.(),
+    () => {
+      resetVisuals();
+      options?.onEnd?.();
+    },
   );
 };
 
-const ticks = (s: Session, start: number, length: number, zoom: number, lines = false) => {
-  const map = new TimeSignatureMap(s.read().meter);
-  const first = map.barAt(start);
-  const count = map.barAt(start + length) - first + 1;
-  const stride = Math.max(1, Math.ceil((count * 36) / Math.max(1, length * zoom)));
+const GridLines = ({ p, length, zoom }: { p: Project; length: number; zoom: number }) => {
+  const ticks = buildRulerTicks(p.meter, length, zoom);
 
-  return range(Math.ceil(count / stride)).map(i => {
-    const bar = first + i * stride,
-      beat = map.positionToBeat({ bar, beat: 0 }) - start;
-
-    if (lines) {
-      return beat > 0 && beat < length ? <i className="bar-line" key={bar} style={{ left: beat * zoom }} /> : null;
-    }
-
-    return beat >= 0 && beat < length ? (
-      <span key={bar} style={{ left: beat * zoom }}>
-        {bar + 1}
-      </span>
-    ) : null;
-  });
+  return (
+    <>
+      {ticks.map(tick =>
+        tick.beat > 0 && tick.beat < length && tick.kind !== 'sub' ? (
+          <i
+            className={tick.kind === 'bar' ? 'bar-line' : 'beat-line'}
+            key={`${tick.kind}:${tick.beat}`}
+            style={{ left: tick.beat * zoom }}
+          />
+        ) : null,
+      )}
+    </>
+  );
 };
 
 const Ruler = ({
@@ -294,34 +381,32 @@ const Ruler = ({
   shared: SharedTimeline;
 }) => {
   const p = s.read();
-  const [cursor, setCursor] = useState<'pointer' | 'crosshair' | 'ew-resize' | 'grab' | 'col-resize'>('pointer');
+  const [cursor, setCursor] = useState<'pointer' | 'ew-resize' | 'grab' | 'col-resize'>('pointer');
   const start = shared.dragLoop?.[0] ?? p.start;
   const end = shared.dragLoop?.[1] ?? p.end;
+  const showLoop = p.loop || !!shared.dragLoop || s.hasAuthoredLoop || p.start > 0 || p.end < s.extent;
+  const active = p.loop || !!shared.dragLoop;
   const suspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
-  const r = shared.dragRange ?? s.range;
-  const snap = (px: number, free = false) => clamp(free ? px / z : Math.round(px / z / s.grid) * s.grid, 0, 4096);
+  const ticks = buildRulerTicks(p.meter, length, z);
+  const snapPos = (px: number, free = false) => clamp(snapValue(px / z, s.grid, s.snap, free), 0, 4096);
 
-  const hitZone = (x: number, shiftKey: boolean) => {
+  const hitZone = (x: number) => {
     if (!primary) {
       return 'scrub' as const;
     }
 
-    if (shiftKey || s.timeTool) {
-      return 'time' as const;
-    }
+    if (showLoop && end > start) {
+      const mid = ((start + end) * z) / 2;
 
-    if (p.loop) {
-      const mid = ((p.start + p.end) * z) / 2;
-
-      if (x <= mid && Math.abs(x - p.start * z) <= 10) {
+      if (x <= mid && Math.abs(x - start * z) <= 10) {
         return 'loop-start' as const;
       }
 
-      if (Math.abs(x - p.end * z) <= 10) {
+      if (Math.abs(x - end * z) <= 10) {
         return 'loop-end' as const;
       }
 
-      if (x > p.start * z + 10 && x < p.end * z - 10) {
+      if (p.loop && x > start * z + 10 && x < end * z - 10) {
         return 'loop-move' as const;
       }
     }
@@ -335,13 +420,12 @@ const Ruler = ({
     }
 
     const rect = e.currentTarget.getBoundingClientRect();
-    const zone = hitZone(e.clientX - rect.left, e.shiftKey);
+    const zone = hitZone(e.clientX - rect.left);
     const cursors = {
       'loop-start': 'ew-resize',
       'loop-end': 'ew-resize',
       'loop-move': 'grab',
       scrub: 'pointer',
-      time: 'crosshair',
       'loop-create': 'pointer',
     } as const;
     const next = cursors[zone];
@@ -359,23 +443,26 @@ const Ruler = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const free = e.altKey;
-    const zone = hitZone(x, e.shiftKey);
+    const zone = hitZone(x);
 
     if (zone === 'scrub') {
       setCursor('col-resize');
-      s.seek(Math.min(snap(x, free), length));
+      let moved = false;
+      const initialBeat = Math.min(snapPos(x, free), length);
+      s.seekFromRuler(initialBeat);
       gesture(
         e,
         dx => {
-          if (dx) {
-            s.seek(Math.min(snap(x + dx, free), length));
+          if (Math.abs(dx) >= 3) {
+            moved = true;
+            s.seek(Math.min(snapPos(x + dx, free), length));
           }
         },
         dx => {
           setCursor('pointer');
 
-          if (dx) {
-            s.seek(Math.min(snap(x + dx, free), length));
+          if (moved && dx) {
+            s.seek(Math.min(snapPos(x + dx, free), length));
           }
         },
         () => setCursor('pointer'),
@@ -384,50 +471,43 @@ const Ruler = ({
       return;
     }
 
+    const minSpan = s.snap && !free ? s.grid : 0.05;
     const loopLen = p.end - p.start;
 
-    const bounds = (dx: number) => {
+    const boundsFor = (dx: number): [number, number] => {
       if (zone === 'loop-start') {
-        return [Math.max(0, Math.min(snap(x + dx, free), p.end - s.grid)), p.end];
+        // Dragging start edge never alters p.end.
+        return [Math.max(0, Math.min(snapPos(x + dx, free), p.end - minSpan)), p.end];
       }
 
       if (zone === 'loop-end') {
-        return [p.start, Math.min(4096, Math.max(snap(x + dx, free), p.start + s.grid))];
+        // Dragging end edge never alters p.start.
+        return [p.start, Math.min(4096, Math.max(snapPos(x + dx, free), p.start + minSpan))];
       }
 
       if (zone === 'loop-move') {
-        const delta = snap(x + dx, free) - snap(x, free);
+        const delta = snapPos(x + dx, free) - snapPos(x, free);
         const nextStart = clamp(p.start + delta, 0, Math.max(0, 4096 - loopLen));
 
         return [nextStart, nextStart + loopLen];
       }
 
-      return [snap(Math.min(x, x + dx), free), snap(Math.max(x, x + dx), free)];
+      return [snapPos(Math.min(x, x + dx), free), snapPos(Math.max(x, x + dx), free)];
     };
 
-    const tracks = s.focus.kind === 'tracks' ? s.selectedTracks : indices(0, p.tracks.length - 1);
     gesture(
       e,
       dx => {
-        const [a, b] = bounds(dx);
-
-        if (zone === 'time') {
-          shared.setDragRange(dx && b > a ? slice(a, b, tracks) : undefined);
-        } else {
-          shared.setDragLoop(Math.abs(dx) >= 5 && b > a ? [a, b] : undefined);
-        }
+        const [a, b] = boundsFor(dx);
+        shared.setDragLoop(Math.abs(dx) >= 5 && b > a ? [a, b] : undefined);
       },
       dx => {
-        const [a, b] = bounds(dx);
+        const [a, b] = boundsFor(dx);
 
         if (Math.abs(dx) >= 5 && b > a) {
-          if (zone === 'time') {
-            s.applySelection(slice(a, b, tracks));
-          } else {
-            s.run({ name: 'set_loop', enabled: true, start: a, end: b });
-          }
+          s.commitLoop(a, b);
         } else {
-          s.seek(Math.min(snap(x, free), length));
+          s.seekFromRuler(Math.min(snapPos(x, free), length));
         }
       },
     );
@@ -442,8 +522,8 @@ const Ruler = ({
       aria-label={label}
       title={
         primary
-          ? 'Click to seek · Drag to set, move, or resize loop · Shift-drag to audition'
-          : 'Click or drag to seek · Loop range is edited in the Arrangement ruler'
+          ? 'Click to seek · Drag to define, move, or resize loop · Double-click loop to toggle'
+          : 'Click or drag to seek · Loop is edited in the Arrangement ruler'
       }
       onPointerMove={onMove}
       onPointerDown={onDown}
@@ -455,169 +535,209 @@ const Ruler = ({
         const rect = e.currentTarget.getBoundingClientRect();
         const x = e.clientX - rect.left;
 
-        if (p.loop && x >= p.start * z && x <= p.end * z) {
-          s.run({ name: 'set_loop', enabled: false, start: p.start, end: p.end });
+        if (showLoop && x >= start * z && x <= end * z) {
+          s.toggleLoop();
         }
       }}
       onKeyDown={e => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
           e.preventDefault();
-          const delta = (e.key === 'ArrowLeft' ? -1 : 1) * s.grid;
-
-          if (primary && e.shiftKey) {
-            const a = s.range?.start ?? s.engine.beat;
-            const b = clamp((s.range?.end ?? a) + delta, 0, length);
-
-            if (a !== b) {
-              s.applySelection(slice(Math.min(a, b), Math.max(a, b), s.range?.tracks ?? s.selectedTracks));
-            }
-          } else {
-            s.seek(clamp(s.engine.beat + delta, 0, length));
-          }
+          const step = s.snap ? s.grid : 0.25;
+          const delta = (e.key === 'ArrowLeft' ? -1 : 1) * step;
+          s.seek(clamp(s.engine.beat + delta, 0, length));
         }
       }}
       onClick={e => {
         if (!e.detail) {
-          s.seek(0);
+          s.seekFromRuler(0);
         }
       }}
     >
-      {(p.loop || shared.dragLoop) && (
-        <i
+      {showLoop && end > start && (
+        <span
           className={primary ? 'loop-range' : 'loop-band'}
-          data-active={p.loop || !!shared.dragLoop}
+          data-active={active}
           data-suspended={suspended}
           style={{ left: start * z, width: Math.max(4, (end - start) * z) }}
-        />
+        >
+          {primary && (
+            <>
+              <i className="loop-handle start" data-loop-handle="start" aria-hidden="true" />
+              <i className="loop-handle end" data-loop-handle="end" aria-hidden="true" />
+            </>
+          )}
+        </span>
       )}
-      {r && <i className="time-band" style={{ left: r.start * z, width: (r.end - r.start) * z }} />}
-      {ticks(s, 0, length, z)}
+      {ticks.map(tick => (
+        <span className={`tick ${tick.kind}`} key={`${tick.kind}:${tick.beat}`} style={{ left: tick.beat * z }}>
+          {tick.label}
+        </span>
+      ))}
       {p.tempo.slice(1).map(point => (
         <i key={point.beat} className="tempo-flag" title={`${point.bpm} BPM`} style={{ left: point.beat * z }} />
-      ))}
-      {Array.from(p.markers.entries()).map(([i, m]) => (
-        <i key={m.name + i} title={m.name} className="marker" style={{ left: m.beat * z }} />
       ))}
       <i className="playhead-cap" aria-hidden="true" />
     </button>
   );
 };
 
-export const Arrangement = ({
-  s,
-  show,
-  collapsed,
-  toggle,
-  shared,
-  arrangeRef,
-}: { arrangeRef: RefObject<HTMLDivElement | null> } & Props) => {
-  const p = s.read(),
-    z = s.zoom;
+export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefObject<HTMLDivElement | null> } & Props) => {
+  const p = s.read();
+  const z = s.zoom;
   const length = s.extent;
   const [rename, setRename] = useState(-1);
-  const r = shared.dragRange ?? s.range;
+  const [marquee, setMarquee] = useState<CSSProperties>();
+  const lanesRef = useRef<HTMLDivElement>(null);
   const sel = s.focus;
   const tempo = new TempoMap(p.tempo);
   const marked = new Set(sel.kind === 'clips' ? sel.items.map(x => x.track * 512 + x.clip) : []);
-  const selectionLabel =
-    sel.kind === 'none' || sel.kind === 'time'
-      ? 'Edit'
-      : `${sel.items.length} ${sel.items.length === 1 ? sel.kind.slice(0, -1) : sel.kind}`;
-  const snap = (x: number) => clamp(Math.round(x / z / s.grid) * s.grid, 0, 4096);
-  const position = (start: number, end: number) => ({ left: start * z, width: (end - start) * z });
   const loopStart = shared.dragLoop?.[0] ?? p.start;
   const loopEnd = shared.dragLoop?.[1] ?? p.end;
+  const showLoop = p.loop || !!shared.dragLoop || s.hasAuthoredLoop || p.start > 0 || p.end < s.extent;
+  const loopActive = p.loop || !!shared.dragLoop;
   const loopSuspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
   const splitAllowed = canSplit(p, sel, s.engine.beat);
+  const signature = `${String(p.meter[0].numerator)}/${String(p.meter[0].denominator)}`;
 
-  const selectTime = (e: PointerEvent<HTMLButtonElement>, i: number) => {
-    if (e.button !== 0) {
+  const startClipMarquee = (e: PointerEvent<HTMLDivElement>, trackIndex: number) => {
+    if (e.button !== 0 || (e.target instanceof Element && e.target.closest('.clip, .head'))) {
       return;
     }
 
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left,
-      y = e.clientY - rect.top;
+    const lanesEl = lanesRef.current;
 
-    const at = (dx: number, dy: number) => {
-      const start = snap(Math.min(x, x + dx)),
-        end = snap(Math.max(x, x + dx));
-      const last = clamp(i + Math.floor((y + dy) / (rect.height + 1)), 0, p.tracks.length - 1);
+    if (!lanesEl) {
+      return;
+    }
 
-      return end > start ? slice(start, end, indices(i, last)) : undefined;
+    const lanesRect = lanesEl.getBoundingClientRect();
+    const headEl = lanesEl.querySelector<HTMLElement>('.ruler strong');
+    const headWidth = headEl?.offsetWidth ?? 156;
+    const rulerHeight = lanesEl.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 28;
+    const railRect = e.currentTarget.getBoundingClientRect();
+    const rowHeight = Math.max(40, railRect.height + 1);
+    const startX = e.clientX - lanesRect.left - headWidth;
+    const startY = e.clientY - lanesRect.top - rulerHeight;
+    const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+    const existingClips = additive && sel.kind === 'clips' ? sel.items : [];
+
+    const boxFor = (dx: number, dy: number) => {
+      const left = Math.max(0, Math.min(startX, startX + dx));
+      const right = Math.max(0, Math.max(startX, startX + dx));
+      const top = Math.max(0, Math.min(startY, startY + dy));
+      const bottom = Math.max(0, Math.max(startY, startY + dy));
+
+      return { left, top, width: right - left, height: bottom - top, right, bottom };
     };
 
     gesture(
       e,
-      (dx, dy) => shared.setDragRange(at(dx, dy)),
       (dx, dy) => {
-        const range = at(dx, dy);
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) {
+          setMarquee(undefined);
 
-        if (!range) {
-          s.select(i);
-          s.seek(snap(x));
+          return;
+        }
+
+        const b = boxFor(dx, dy);
+        setMarquee({ left: headWidth + b.left, top: rulerHeight + b.top, width: b.width, height: b.height });
+      },
+      (dx, dy) => {
+        setMarquee(undefined);
+
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) {
+          s.select(trackIndex);
           shared.requestPitchFit();
-        } else if (e.shiftKey) {
-          s.applySelection({ kind: 'clips', items: clipsIn(p, range) });
-        } else {
-          s.applySelection(range);
+
+          return;
+        }
+
+        const b = boxFor(dx, dy);
+        const startBeat = b.left / z;
+        const endBeat = Math.max(startBeat + 0.001, b.right / z);
+        const firstTrack = clamp(Math.floor(b.top / rowHeight), 0, p.tracks.length - 1);
+        const lastTrack = clamp(Math.floor(Math.max(b.top, b.bottom - 1) / rowHeight), 0, p.tracks.length - 1);
+        const hit = clipsIn(p, slice(startBeat, endBeat, indices(firstTrack, lastTrack)));
+        const merged = [...existingClips];
+
+        for (const ref of hit) {
+          if (!merged.some(other => same(other, ref))) {
+            merged.push(ref);
+          }
+        }
+
+        if (merged.length) {
+          s.applySelection({ kind: 'clips', items: merged });
+          shared.requestPitchFit();
+        } else if (!additive) {
+          s.editSelection('clear');
         }
       },
+      () => setMarquee(undefined),
     );
   };
 
   return (
     <div className="top-pane" onPointerDownCapture={() => s.setActivePane('arrange')} onFocusCapture={() => s.setActivePane('arrange')}>
-      <div className="pane-bar">
-        <Action label={collapsed ? 'Show arrangement' : 'Collapse arrangement'} icon={collapsed ? 'down' : 'up'} onClick={toggle} />
+      <div className="pane-bar arrange-bar">
         <h2>Arrangement</h2>
         <Action label="Add track" icon="plus" onClick={e => show('Add track', e)} />
-        <div className="segments">
+        <div className="meter-group">
+          {field('BPM', p.tempo[0].bpm, n => s.run({ name: 'set_tempo', bpm: n }), 20, 400, 1)}
+          <select
+            aria-label="Meter"
+            title="Time signature"
+            value={signature}
+            onChange={e => {
+              if (p.meter.length > 1 && !window.confirm('Replace all meter changes?')) {
+                return;
+              }
+
+              const [numerator, denominator] = e.target.value.split('/').map(Number);
+              s.change(d => {
+                d.meter = [{ beat: 0, numerator, denominator }];
+              });
+            }}
+          >
+            {[...new Set([signature, '2/4', '3/4', '4/4', '5/4', '6/8', '7/8'])].map(m => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </div>
+        <div className="snap-group">
           <Action
-            label="Select time"
-            title="Select time range · Shift-drag for clips"
-            icon="time"
-            aria-pressed={s.timeTool}
-            onClick={() => s.options({ timeTool: !s.timeTool })}
+            icon="magnet"
+            label="Snap"
+            title={s.snap ? 'Snap to grid (on) · Hold Alt for temporary free drag' : 'Snap to grid (off) · Free editing'}
+            aria-pressed={s.snap}
+            onClick={() => s.options({ snap: !s.snap })}
           />
-          <Action
-            label="Add to selection"
-            title={shortcut('Multi-select (Ctrl + click)')}
-            icon="cursor"
-            aria-pressed={s.additive}
-            onClick={() => s.options({ additive: !s.additive, timeTool: false })}
-          />
+          <select
+            aria-label="Grid"
+            title="Shared snap resolution"
+            value={s.grid}
+            onChange={e => s.options({ grid: Number(e.target.value) })}
+          >
+            {[1, 0.5, 0.25, 0.125].map(n => (
+              <option key={n} value={n}>
+                1/{4 / n}
+              </option>
+            ))}
+          </select>
         </div>
         <Action
           label="Split at cursor"
-          title={splitAllowed ? shortcut('Split at cursor (Ctrl E)') : 'Select a clip, note, or time range covering the playhead to split'}
+          title={splitAllowed ? shortcut('Split at cursor (Ctrl E)') : 'Select a clip or note covering the playhead to split'}
           icon="split"
           disabled={!splitAllowed}
           onClick={() => s.editSelection('split')}
         />
-        <Action
-          label="Duplicate selection"
-          title={shortcut('Duplicate selection (Ctrl D)')}
-          icon="copy"
-          disabled={sel.kind === 'none'}
-          onClick={() => s.editSelection('duplicate')}
-        />
-        <button
-          className="choice edit-scope"
-          aria-label="Selection actions"
-          title="More selection actions"
-          onClick={e => show('Selection', e)}
-        >
-          <span>{r ? `${(s.repeat ? 'Repeat ' : 'Hear ') + r.start} – ${r.end}` : selectionLabel}</span>
-          <Icon name="down" />
-        </button>
         <Action
           label="Expression and tempo"
           title="Edit expression and tempo at the cursor"
           icon="wave"
           onClick={e => show('Automation', e)}
         />
-        <Action label="Section markers" title="Jump to or add section markers" icon="marker" onClick={e => show('Sections', e)} />
         <div className="grow" />
         <Action label="Follow playhead" aria-pressed={s.follow} icon="follow" onClick={() => s.options({ follow: !s.follow })} />
         <div className="zoom-controls">
@@ -629,8 +749,8 @@ export const Arrangement = ({
           </button>
         </div>
       </div>
-      <div className="arrange" hidden={collapsed} ref={arrangeRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
-        <div className="lanes" style={{ '--width': `${length * z}px`, '--beat': `${z}px` } as CSSProperties}>
+      <div className="arrange" ref={arrangeRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
+        <div className="lanes" ref={lanesRef} style={{ '--width': `${length * z}px`, '--beat': `${z}px` } as CSSProperties}>
           <div className="lane ruler">
             <strong>
               Tracks <span>{p.tracks.length}</span>
@@ -638,7 +758,12 @@ export const Arrangement = ({
             <Ruler s={s} length={length} z={z} label="Seek" primary shared={shared} />
           </div>
           {Array.from(p.tracks.entries()).map(([i, t]) => (
-            <div className="lane" key={i} style={{ '--tone': colors[t.color] } as CSSProperties}>
+            <div
+              className="lane"
+              key={i}
+              style={{ '--tone': colors[t.color] } as CSSProperties}
+              onPointerDown={e => startClipMarquee(e, i)}
+            >
               <div
                 className="head"
                 data-current={s.selectedTracks.includes(i)}
@@ -682,14 +807,14 @@ export const Arrangement = ({
                     aria-pressed={sel.kind === 'tracks' && sel.items.includes(i)}
                     title={`${t.name} · Double-click to rename`}
                     onClick={e => {
-                      s.run({ name: 'select_track', track: i, mode: mode(s, e) });
+                      s.run({ name: 'select_track', track: i, mode: mode(e) });
                       shared.requestPitchFit();
                     }}
                     onDoubleClick={() => setRename(i)}
                     onKeyDown={e => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        s.run({ name: 'select_track', track: i, mode: mode(s, e) });
+                        s.run({ name: 'select_track', track: i, mode: mode(e) });
                         shared.requestPitchFit();
                       }
 
@@ -721,22 +846,7 @@ export const Arrangement = ({
                 />
               </div>
               <div className="rail" data-current={s.selectedTracks.includes(i)}>
-                <button
-                  className="time-tool"
-                  data-front={s.timeTool}
-                  aria-label={`Select time on ${t.name}`}
-                  title="Drag to audition · Shift-drag to select clips"
-                  onPointerDown={e => selectTime(e, i)}
-                  onClick={e => {
-                    if (!e.detail) {
-                      s.run({ name: 'select_time', first: i, last: i, start: s.engine.beat, end: s.engine.beat + s.grid });
-                    }
-                  }}
-                  onContextMenu={e => show('Selection', e)}
-                />
-                {ticks(s, 0, length, z, true)}
-                {r?.tracks.includes(i) && <i className="time-band" style={position(r.start, r.end)} />}
-
+                <GridLines p={p} length={length} zoom={z} />
                 {Array.from(t.clips.entries()).map(([j, c]) => (
                   <button
                     key={j}
@@ -746,7 +856,7 @@ export const Arrangement = ({
                     onKeyDown={e => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(s, e) });
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
                         shared.requestPitchFit();
                       }
 
@@ -758,23 +868,20 @@ export const Arrangement = ({
 
                       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                         e.preventDefault();
+                        const step = s.snap ? s.grid : 0.25;
                         s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
-                        s.move(e.key === 'ArrowRight' ? s.grid : -s.grid, 0, e.shiftKey);
+                        s.move(e.key === 'ArrowRight' ? step : -step, 0, e.shiftKey);
                       }
                     }}
                     data-muted={t.muted}
                     style={{ left: c.start * z, width: Math.max(5, c.length * z - 2) }}
                     onContextMenu={e => {
-                      if (s.range?.tracks.includes(i)) {
-                        show('Selection', e);
-                      } else {
-                        s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
-                        show('Clip', e);
-                      }
+                      s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
+                      show('Clip', e);
                     }}
                     onClick={e => {
                       if (!e.detail) {
-                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(s, e) });
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
                         shared.requestPitchFit();
                       }
                     }}
@@ -783,7 +890,8 @@ export const Arrangement = ({
                         return;
                       }
 
-                      const choice = mode(s, e);
+                      e.stopPropagation();
+                      const choice = mode(e);
                       s.run({ name: 'select_clip', track: i, clip: j, mode: choice === 'replace' ? 'keep' : choice });
                       shared.requestPitchFit();
 
@@ -791,21 +899,48 @@ export const Arrangement = ({
                         return;
                       }
 
-                      drag(
+                      const selectedClips =
+                        s.focus.kind === 'clips' && s.focus.items.some(ref => same(ref, { track: i, clip: j }))
+                          ? s.focus.items
+                          : [{ track: i, clip: j }];
+                      const minStart = Math.min(...selectedClips.map(ref => p.tracks[ref.track].clips[ref.clip].start));
+                      const minTrack = Math.min(...selectedClips.map(ref => ref.track));
+                      const maxTrack = Math.max(...selectedClips.map(ref => ref.track));
+                      const minLen = Math.min(...selectedClips.map(ref => p.tracks[ref.track].clips[ref.clip].length));
+                      const minDur = s.snap && !e.altKey ? s.grid : 0.05;
+
+                      dragItem(
                         e,
                         z,
                         s.grid,
-                        (dx, dy, resize) => {
-                          if (e.altKey && !resize) {
+                        s.snap,
+                        (dx, dy, edge) => {
+                          if (e.altKey && edge === 'none') {
                             s.cloneClips(dx, -dy);
                           } else {
-                            s.move(dx, -dy, resize);
+                            s.move(dx, -dy, edge !== 'none');
                           }
                         },
                         e.currentTarget.parentElement!.clientHeight + 1,
                         () => {
                           s.run({ name: 'select_clip', track: i, clip: j, mode: 'replace' });
                           shared.requestPitchFit();
+                        },
+                        {
+                          origStart: c.start,
+                          origLength: c.length,
+                          groupSelector: '.clip[aria-pressed="true"]',
+                          clampMove: (dx, dy, edge) => {
+                            if (edge === 'end') {
+                              return [Math.max(dx, minDur - minLen), 0];
+                            }
+
+                            const clampedDx = Math.max(-minStart, dx);
+                            const rowDelta = -dy;
+                            const clampedRowDelta = clamp(rowDelta, -minTrack, p.tracks.length - 1 - maxTrack);
+
+                            return [clampedDx, -clampedRowDelta];
+                          },
                         },
                       );
                     }}
@@ -838,22 +973,25 @@ export const Arrangement = ({
               </div>
             </div>
           ))}
-          {(p.loop || shared.dragLoop) && (
+          {showLoop && loopEnd > loopStart && (
             <>
               <i
                 className="loop-guide"
+                data-active={loopActive}
                 data-suspended={loopSuspended}
                 style={{ left: `calc(var(--head) + ${loopStart * z}px)` }}
                 aria-hidden="true"
               />
               <i
                 className="loop-guide"
+                data-active={loopActive}
                 data-suspended={loopSuspended}
                 style={{ left: `calc(var(--head) + ${loopEnd * z}px)` }}
                 aria-hidden="true"
               />
             </>
           )}
+          {marquee && <i className="marquee" style={marquee} />}
           <i className="cursor" />
         </div>
       </div>
@@ -864,8 +1002,6 @@ export const Arrangement = ({
 export const Piano = ({
   s,
   show,
-  toggle,
-  collapsed,
   shared,
   rollRef,
   stripRef,
@@ -873,35 +1009,39 @@ export const Piano = ({
   rollRef: RefObject<HTMLDivElement | null>;
   stripRef: RefObject<HTMLDivElement | null>;
 } & Props) => {
-  const c = s.clip,
-    t = s.track,
-    p = s.read(),
-    zoom = s.zoom,
-    length = s.extent;
+  const p = s.read();
+  const c = s.clip;
+  const t = s.track;
+  const zoom = s.zoom;
+  const length = s.extent;
+  const displayedClips = s.pianoClips;
   const [tool, setTool] = useState<'pencil' | 'cursor' | 'erase'>('pencil');
-  const [velocity, setVelocity] = useState(() => readStoredBool('studio-vel-open', true));
   const [velHeight, setVelHeight] = useState(() => readStoredNumber('studio-vel-height', 68, 44, 220));
   const [box, setBox] = useState<CSSProperties>();
   const [activeKeys, setActiveKeys] = useState<number[]>([]);
   const pointerKeysRef = useRef(new Map<number, number>());
-  const lastViewRef = useRef({ index: -1, ci: -1, history: s.history, nonce: -1 });
+  const lastViewRef = useRef({ key: '', history: s.history, nonce: -1 });
   const lastCenterRef = useRef(0);
   const skipRecenterRef = useRef(false);
-  const selected = new Set(s.selection);
-  const first = c.notes[s.selection[0]];
+  const selectedNotes = s.selectedNotes;
+  const selectedKeySet = new Set(selectedNotes.map(ref => `${ref.track}:${ref.clip}:${ref.index}`));
+  const hasSelected = selectedNotes.length > 0;
   const loopStart = shared.dragLoop?.[0] ?? p.start;
   const loopEnd = shared.dragLoop?.[1] ?? p.end;
+  const showLoop = p.loop || !!shared.dragLoop || s.hasAuthoredLoop || p.start > 0 || p.end < s.extent;
+  const loopActive = p.loop || !!shared.dragLoop;
   const loopSuspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
-  const [lowPitch, highPitch] = clipPitchRange(c, t);
+  const [lowPitch, highPitch] = clipsPitchRange(p, displayedClips);
+  const velocity = shared.velocityOpen;
+  const clipsKey = displayedClips.map(r => `${r.track}:${r.clip}`).join(',');
 
   useEffect(() => {
     try {
-      localStorage.setItem('studio-vel-open', String(velocity));
       localStorage.setItem('studio-vel-height', String(velHeight));
     } catch {
       return;
     }
-  }, [velocity, velHeight]);
+  }, [velHeight]);
 
   const syncActiveKeys = useCallback(() => {
     setActiveKeys([...new Set(pointerKeysRef.current.values())]);
@@ -946,13 +1086,12 @@ export const Piano = ({
 
   const fitPitchViewport = useCallback(
     (el: HTMLElement) => {
-      const [lo, hi] = clipPitchRange(s.clip, s.track);
-      const rulerHeight = el.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 32;
+      const [lo, hi] = clipsPitchRange(s.read(), s.pianoClips);
+      const rulerHeight = el.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 28;
       const visibleHeight = Math.max(80, el.clientHeight - rulerHeight);
       const mid = (lo + hi) / 2;
       const topPadding = (127 - Math.min(127, hi + 2)) * row;
       const centered = (127 - mid) * row - visibleHeight / 2 + row / 2;
-      // Keep the highest note visible below the sticky ruler even for wide chord voicings.
       const target = (hi - lo + 4) * row > visibleHeight ? topPadding : centered;
       el.scrollTop = clamp(Math.round(target), 0, Math.max(0, 128 * row - visibleHeight));
     },
@@ -966,7 +1105,7 @@ export const Piano = ({
       return;
     }
 
-    const rulerHeight = el.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 32;
+    const rulerHeight = el.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 28;
     const visibleHeight = Math.max(80, el.clientHeight - rulerHeight);
     el.scrollTop = clamp(Math.round((127 - 60) * row - visibleHeight / 2), 0, Math.max(0, 128 * row - visibleHeight));
   }, [rollRef]);
@@ -987,11 +1126,11 @@ export const Piano = ({
   useLayoutEffect(() => {
     const el = rollRef.current;
     const prev = lastViewRef.current;
-    const switched = prev.index !== s.index || prev.ci !== s.ci || prev.history !== s.history;
+    const switched = prev.key !== clipsKey || prev.history !== s.history;
     const requested = prev.nonce !== shared.pitchFitNonce;
 
-    if (el && !collapsed && (switched || requested)) {
-      lastViewRef.current = { index: s.index, ci: s.ci, history: s.history, nonce: shared.pitchFitNonce };
+    if (el && (switched || requested)) {
+      lastViewRef.current = { key: clipsKey, history: s.history, nonce: shared.pitchFitNonce };
 
       if (skipRecenterRef.current) {
         skipRecenterRef.current = false;
@@ -1002,93 +1141,231 @@ export const Piano = ({
       fitPitchViewport(el);
 
       if (switched) {
-        // Keep the newly selected clip visible horizontally without discarding zoom/scroll.
         const headWidth = el.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
         const avail = Math.max(120, el.clientWidth - headWidth);
-        const clipLeft = c.start * zoom;
-        const clipRight = (c.start + c.length) * zoom;
+        const minClipStart = Math.min(...displayedClips.map(r => p.tracks[r.track].clips[r.clip].start));
+        const maxClipEnd = Math.max(
+          ...displayedClips.map(r => p.tracks[r.track].clips[r.clip].start + p.tracks[r.track].clips[r.clip].length),
+        );
+        const clipLeft = minClipStart * zoom;
+        const clipRight = maxClipEnd * zoom;
 
         if (clipRight <= el.scrollLeft + 24 || clipLeft >= el.scrollLeft + avail - 24) {
           shared.syncScroll(Math.max(0, clipLeft - 24));
         }
       }
     }
-  }, [s, s.index, s.ci, s.history, c.start, c.length, zoom, collapsed, rollRef, shared, fitPitchViewport]);
+  }, [s, clipsKey, displayedClips, p.tracks, zoom, rollRef, shared, fitPitchViewport]);
 
-  const apply = (dx: number, dy: number, resize: boolean) => s.move(dx, dy, resize);
-  const choose = (i: number, selectionMode = 'keep') => s.run({ name: 'select_note', ...s.ref, index: i, mode: selectionMode });
+  // All displayed notes across all active Arrangement-selected clips, ordered deterministically.
+  const displayedNotes: Array<{ ref: NoteRef; clip: Clip; tone: string }> = [];
+
+  for (const clipRef of displayedClips) {
+    const trackObj = p.tracks[clipRef.track];
+    const clipObj = trackObj?.clips[clipRef.clip];
+
+    if (!trackObj || !clipObj) {
+      continue;
+    }
+
+    const tone = colors[trackObj.color];
+
+    clipObj.notes.forEach((n, index) => {
+      if (n.beat < clipObj.length) {
+        displayedNotes.push({ ref: { track: clipRef.track, clip: clipRef.clip, index }, clip: clipObj, tone });
+      }
+    });
+  }
+
+  const selectNoteRef = (ref: NoteRef, selectionMode: 'replace' | 'toggle' | 'extend' | 'keep') => {
+    const current = s.selectedNotes;
+    const exists = current.some(item => sameNote(item, ref));
+
+    if (selectionMode === 'keep' && exists) {
+      return;
+    }
+
+    if (selectionMode === 'toggle') {
+      const next = exists ? current.filter(item => !sameNote(item, ref)) : [...current, ref];
+      s.setSelectedNotes(next);
+
+      return;
+    }
+
+    if (selectionMode === 'extend' && current.length) {
+      const anchor = current[0];
+      const anchorClip = p.tracks[anchor.track]?.clips[anchor.clip];
+      const targetClip = p.tracks[ref.track]?.clips[ref.clip];
+
+      if (anchorClip && targetClip && anchorClip.notes[anchor.index] && targetClip.notes[ref.index]) {
+        const aBeat = anchorClip.start + anchorClip.notes[anchor.index].beat;
+        const bBeat = targetClip.start + targetClip.notes[ref.index].beat;
+        const lo = Math.min(aBeat, bBeat);
+        const hi = Math.max(aBeat, bBeat);
+        const span = displayedNotes
+          .filter(entry => {
+            const abs = entry.clip.start + entry.clip.notes[entry.ref.index].beat;
+
+            return abs >= lo - 1e-6 && abs <= hi + 1e-6;
+          })
+          .map(entry => entry.ref);
+        s.setSelectedNotes([anchor, ...span.filter(item => !sameNote(item, anchor))]);
+
+        return;
+      }
+    }
+
+    s.setSelectedNotes([ref]);
+  };
+
+  const resolveDrawClip = (rawBeat: number): Ref | undefined => {
+    // Prefer a displayed clip on the active draw-target track covering rawBeat.
+    const sameTrackMatch = displayedClips.find(ref => {
+      if (ref.track !== s.index) {
+        return false;
+      }
+
+      const clipObj = p.tracks[ref.track].clips[ref.clip];
+
+      return rawBeat >= clipObj.start && rawBeat < clipObj.start + clipObj.length;
+    });
+
+    if (sameTrackMatch) {
+      return sameTrackMatch;
+    }
+
+    // Otherwise check if active draw target itself covers rawBeat.
+    if (rawBeat >= c.start && rawBeat < c.start + c.length) {
+      return { track: s.index, clip: s.ci };
+    }
+
+    // Otherwise check any sibling clip on the draw-target track.
+    const siblingIdx = t.clips.findIndex(clip => rawBeat >= clip.start && rawBeat < clip.start + clip.length);
+
+    if (siblingIdx >= 0) {
+      return { track: s.index, clip: siblingIdx };
+    }
+
+    // Finally check if any other displayed clip covers rawBeat.
+    return displayedClips.find(ref => {
+      const clipObj = p.tracks[ref.track].clips[ref.clip];
+
+      return rawBeat >= clipObj.start && rawBeat < clipObj.start + clipObj.length;
+    });
+  };
 
   const draw = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) {
       return;
     }
 
-    const rect = e.currentTarget.getBoundingClientRect(),
-      x = e.clientX - rect.left,
-      y = e.clientY - rect.top;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
 
     if (tool === 'erase') {
       return;
     }
 
     if (tool === 'cursor' || e.shiftKey || e.ctrlKey || e.metaKey) {
-      const bounds = (dx: number, dy: number) => ({
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+      const prior = additive ? s.selectedNotes : [];
+
+      const boxFor = (dx: number, dy: number) => ({
         left: Math.min(x, x + dx),
         top: Math.min(y, y + dy),
         width: Math.abs(dx),
         height: Math.abs(dy),
       });
+
       gesture(
         e,
-        (dx, dy) => setBox(dx || dy ? bounds(dx, dy) : undefined),
+        (dx, dy) => setBox(dx || dy ? boxFor(dx, dy) : undefined),
         (dx, dy) => {
-          const b = bounds(dx, dy);
-          const found = c.notes.flatMap((n, i) =>
-            (c.start + n.beat) * zoom < b.left + b.width &&
-            (c.start + n.beat + n.duration) * zoom > b.left &&
-            (127 - n.note) * row < b.top + b.height &&
-            (128 - n.note) * row > b.top
-              ? [i]
-              : [],
-          );
-          s.options({ selection: e.shiftKey || e.ctrlKey || e.metaKey ? [...new Set([...s.selection, ...found])] : found });
+          setBox(undefined);
+
+          if (Math.abs(dx) < 3 && Math.abs(dy) < 3) {
+            if (!additive) {
+              s.editSelection('clear');
+            }
+
+            return;
+          }
+
+          const b = boxFor(dx, dy);
+          const found: NoteRef[] = [];
+
+          for (const entry of displayedNotes) {
+            const n = entry.clip.notes[entry.ref.index];
+            const nLeft = (entry.clip.start + n.beat) * zoom;
+            const nRight = (entry.clip.start + n.beat + n.duration) * zoom;
+            const nTop = (127 - n.note) * row;
+            const nBottom = (128 - n.note) * row;
+
+            if (nLeft < b.left + b.width && nRight > b.left && nTop < b.top + b.height && nBottom > b.top) {
+              found.push(entry.ref);
+            }
+          }
+
+          s.setSelectedNotes([...prior, ...found]);
         },
+        () => setBox(undefined),
       );
 
       return;
     }
 
     const rawBeat = x / zoom;
-    let targetClipIndex = s.ci;
-    let targetClip = c;
+    const targetRef = resolveDrawClip(rawBeat);
 
-    if (rawBeat < c.start || rawBeat >= c.start + c.length) {
-      const sibling = t.clips.findIndex(clip => rawBeat >= clip.start && rawBeat < clip.start + clip.length);
-
-      if (sibling < 0) {
-        return;
-      }
-
-      targetClipIndex = sibling;
-      targetClip = t.clips[sibling];
-      skipRecenterRef.current = true;
-      s.select(s.index, sibling);
+    if (!targetRef) {
+      return;
     }
 
-    const localBeat = Math.floor((rawBeat - targetClip.start) / s.grid) * s.grid;
+    const targetTrack = p.tracks[targetRef.track];
+    const targetClip = targetTrack.clips[targetRef.clip];
+
+    if (targetRef.track !== s.index || targetRef.clip !== s.ci) {
+      skipRecenterRef.current = true;
+      s.setDrawTarget(targetRef);
+    }
+
+    const free = e.altKey;
+    const rawLocal = rawBeat - targetClip.start;
+    const localBeat =
+      s.snap && !free
+        ? Math.floor(rawLocal / s.grid) * s.grid
+        : clamp(snapValue(rawLocal, s.grid, false, true), 0, Math.max(0, targetClip.length - 0.02));
 
     if (localBeat < 0 || localBeat >= targetClip.length) {
       return;
     }
 
     const note = clamp(127 - Math.floor(y / row), 0, 127);
-    const maxDuration = Math.max(s.grid, targetClip.length - localBeat);
-    const durationFor = (dx: number) => clamp(Math.max(s.grid, Math.round(dx / zoom / s.grid) * s.grid), s.grid, maxDuration);
+    const minDur = s.snap && !free ? s.grid : Math.min(0.25, s.grid);
+    const maxDuration = Math.max(0.02, targetClip.length - localBeat);
 
-    setBox({ left: (targetClip.start + localBeat) * zoom, top: (127 - note) * row, width: s.grid * zoom, height: row });
+    const durationFor = (dx: number) => {
+      if (Math.abs(dx) < 4) {
+        return clamp(s.grid, 0.02, maxDuration);
+      }
+
+      const rawDur = dx / zoom;
+      const dur =
+        s.snap && !free ? Math.max(s.grid, Math.round(rawDur / s.grid) * s.grid) : Math.max(0.02, snapValue(rawDur, s.grid, false, true));
+
+      return clamp(Math.max(s.snap && !free ? minDur : 0.02, dur), 0.02, maxDuration);
+    };
+
+    setBox({
+      left: (targetClip.start + localBeat) * zoom,
+      top: (127 - note) * row,
+      width: clamp(s.grid, 0.02, maxDuration) * zoom,
+      height: row,
+    });
 
     if (s.auditionNotes) {
-      void s.engine.startNoteAudition(p, t, note, 0.8).catch(s.report);
+      void s.engine.startNoteAudition(p, targetTrack, note, 0.8).catch(s.report);
     }
 
     gesture(
@@ -1104,22 +1381,22 @@ export const Piano = ({
         setBox(undefined);
 
         if (s.auditionNotes) {
-          s.engine.stopNoteAudition(0.22);
+          s.engine.stopNoteAudition(0.16);
         }
 
         const duration = durationFor(dx);
-        const beforeCount = s.read().tracks[s.index].clips[targetClipIndex].notes.length;
-        s.run({ name: 'add_note', track: s.index, clip: targetClipIndex, beat: localBeat, note, duration, velocity: 0.8 });
+        const beforeCount = s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length;
+        s.run({ name: 'add_note', track: targetRef.track, clip: targetRef.clip, beat: localBeat, note, duration, velocity: 0.8 });
 
-        if (s.read().tracks[s.index].clips[targetClipIndex].notes.length > beforeCount) {
-          s.options({ selection: [beforeCount] });
+        if (s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length > beforeCount) {
+          s.setSelectedNotes([{ track: targetRef.track, clip: targetRef.clip, index: beforeCount }]);
         }
       },
       () => {
         setBox(undefined);
 
         if (s.auditionNotes) {
-          s.engine.stopNoteAudition(0.22);
+          s.engine.stopNoteAudition(0.16);
         }
       },
     );
@@ -1202,6 +1479,8 @@ export const Piano = ({
     );
   };
 
+  const activeTargetValue = `${s.index}:${s.ci}`;
+
   return (
     <div
       className="lower-pane"
@@ -1210,19 +1489,32 @@ export const Piano = ({
       style={{ '--beat': `${zoom}px`, '--snap': `${zoom * s.grid}px`, '--width': `${length * zoom}px` } as CSSProperties}
     >
       <div className="pane-bar tools">
-        <button
-          className="choice"
-          onClick={e => {
-            s.run({ name: 'select_clip', ...s.ref, mode: 'keep' });
-            show('Clip', e);
-          }}
-          aria-label="Clip options"
-        >
-          <span>
-            {t.name} {String(s.ci + 1).padStart(2, '0')}
+        {displayedClips.length > 1 ? (
+          <label className="draw-target-select" title="Active destination track and clip for newly drawn notes">
+            <i className="target-dot" style={{ background: colors[t.color] }} aria-hidden="true" />
+            <select
+              aria-label="Draw target"
+              value={activeTargetValue}
+              onChange={e => {
+                const [tr, cl] = e.target.value.split(':').map(Number);
+                s.setDrawTarget({ track: tr, clip: cl });
+              }}
+            >
+              {displayedClips.map(ref => (
+                <option key={`${ref.track}:${ref.clip}`} value={`${ref.track}:${ref.clip}`}>
+                  {p.tracks[ref.track].name} {String(ref.clip + 1).padStart(2, '0')}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="draw-target-pill" title="Active destination clip for drawing notes">
+            <i className="target-dot" style={{ background: colors[t.color] }} aria-hidden="true" />
+            <span>
+              {t.name} {String(s.ci + 1).padStart(2, '0')}
+            </span>
           </span>
-          <Icon name="down" />
-        </button>
+        )}
         <div className="segments">
           {(['pencil', 'cursor', 'erase'] as const).map((k, i) => (
             <Action
@@ -1237,29 +1529,16 @@ export const Piano = ({
         <Action
           icon="sound"
           label="Audition notes"
-          title="Audition notes when clicking, drawing, or changing pitch"
+          title="Audition notes while holding, drawing, or changing pitch"
           aria-pressed={s.auditionNotes}
           onClick={() => s.options({ auditionNotes: !s.auditionNotes })}
         />
-        <select aria-label="Grid" title="Snap grid" value={s.grid} onChange={e => s.options({ grid: Number(e.target.value) })}>
-          {[1, 0.5, 0.25, 0.125].map(n => (
-            <option key={n} value={n}>
-              1/{4 / n}
-            </option>
-          ))}
-        </select>
-        <Action icon="quantize" label="Quantize" title="Quantize (Q)" disabled={!first} onClick={() => s.quantize()} />
-        <Action icon="velocity" label="Velocity lane" aria-pressed={velocity} onClick={() => setVelocity(!velocity)} />
+        <Action icon="quantize" label="Quantize" title="Quantize selected notes (Q)" disabled={!hasSelected} onClick={() => s.quantize()} />
+        <Action icon="velocity" label="Velocity lane" aria-pressed={velocity} onClick={() => shared.setVelocityOpen(!velocity)} />
         <Action label="Note actions" icon="more" onClick={e => show('Notes', e)} />
-        <div className="grow" />
-        <Action
-          className="pane-collapse-right"
-          label={collapsed ? 'Show piano roll' : 'Collapse piano roll'}
-          icon={collapsed ? 'up' : 'down'}
-          onClick={toggle}
-        />
+        {displayedClips.length > 1 && <small className="clips-count">{displayedClips.length} clips shown</small>}
       </div>
-      <div className="roll" hidden={collapsed} ref={rollRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
+      <div className="roll" ref={rollRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
         <div className="score">
           <div className="lane ruler">
             <strong className="roll-corner">
@@ -1303,157 +1582,215 @@ export const Piano = ({
                   <i key={i} data-black={black(127 - i)} data-c={(127 - i) % 12 === 0} />
                 ))}
               </button>
-              {c.start > 0 && <i className="clip-mask" style={{ left: 0, width: c.start * zoom }} aria-hidden="true" />}
-              {c.start + c.length < length && (
+              {displayedClips.length === 1 && c.start > 0 && (
+                <i className="clip-mask" style={{ left: 0, width: c.start * zoom }} aria-hidden="true" />
+              )}
+              {displayedClips.length === 1 && c.start + c.length < length && (
                 <i
                   className="clip-mask"
                   style={{ left: (c.start + c.length) * zoom, width: (length - (c.start + c.length)) * zoom }}
                   aria-hidden="true"
                 />
               )}
-              <i className="clip-bound" style={{ left: c.start * zoom }} aria-hidden="true" />
-              <i className="clip-bound" style={{ left: (c.start + c.length) * zoom }} aria-hidden="true" />
-              {ticks(s, 0, length, zoom, true)}
-              {Array.from(t.clips.entries()).map(
-                ([clipIndex, other]) =>
-                  clipIndex !== s.ci &&
-                  Array.from(other.notes.entries()).map(
-                    ([k, n]) =>
-                      n.beat < other.length && (
-                        <i
-                          key={`${clipIndex}:${n.beat}:${k}`}
-                          className="ghost-note"
-                          aria-hidden="true"
-                          style={{
-                            left: (other.start + n.beat) * zoom,
-                            width: Math.max(4, Math.min(n.duration, other.length - n.beat) * zoom - 1),
-                            top: (127 - n.note) * row,
-                          }}
-                        />
-                      ),
-                  ),
-              )}
-              {Array.from(c.notes.entries()).map(
-                ([i, n]) =>
-                  n.beat < c.length && (
-                    <button
-                      className="note"
-                      key={i}
-                      aria-label={`Note ${n.note}`}
-                      aria-pressed={selected.has(i)}
-                      title={`${String(midiToNoteName(n.note))} · ${Math.round(n.velocity * 127)}`}
-                      style={{
-                        left: (c.start + n.beat) * zoom,
-                        width: Math.max(4, Math.min(n.duration, c.length - n.beat) * zoom - 1),
+              {displayedClips.map(ref => {
+                const clipObj = p.tracks[ref.track].clips[ref.clip];
+                const tone = colors[p.tracks[ref.track].color];
+
+                return (
+                  <span key={`bounds:${ref.track}:${ref.clip}`} style={{ '--tone': tone } as CSSProperties}>
+                    <i className="clip-bound" style={{ left: clipObj.start * zoom }} aria-hidden="true" />
+                    <i className="clip-bound" style={{ left: (clipObj.start + clipObj.length) * zoom }} aria-hidden="true" />
+                  </span>
+                );
+              })}
+              <GridLines p={p} length={length} zoom={zoom} />
+              {displayedNotes.map(({ ref, clip: noteClip, tone }) => {
+                const n = noteClip.notes[ref.index];
+                const keyStr = `${ref.track}:${ref.clip}:${ref.index}`;
+                const isSelected = selectedKeySet.has(keyStr);
+                const noteTrack = p.tracks[ref.track];
+
+                return (
+                  <button
+                    className="note"
+                    key={keyStr}
+                    data-track={ref.track}
+                    data-clip={ref.clip}
+                    aria-label={`Note ${n.note}`}
+                    aria-pressed={isSelected}
+                    title={`${noteTrack.name} · ${String(midiToNoteName(n.note))} · vel ${Math.round(n.velocity * 127)}`}
+                    style={
+                      {
+                        '--note-tone': tone,
+                        left: (noteClip.start + n.beat) * zoom,
+                        width: Math.max(4, Math.min(n.duration, noteClip.length - n.beat) * zoom - 1),
                         top: (127 - n.note) * row,
-                        opacity: selected.has(i) ? 1 : 0.68 + 0.32 * n.velocity,
-                      }}
-                      onContextMenu={e => {
-                        choose(i);
-                        show('Notes', e);
-                      }}
-                      onClick={e => {
-                        if (!e.detail) {
-                          choose(i, mode(s, e));
-                        }
-                      }}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          choose(i, mode(s, e));
-                        }
-
-                        if (!e.key.startsWith('Arrow')) {
-                          return;
-                        }
-
+                        opacity: isSelected ? 1 : 0.72 + 0.28 * n.velocity,
+                      } as CSSProperties
+                    }
+                    onContextMenu={e => {
+                      selectNoteRef(ref, 'keep');
+                      show('Notes', e);
+                    }}
+                    onClick={e => {
+                      if (!e.detail) {
+                        selectNoteRef(ref, mode(e));
+                      }
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
                         e.preventDefault();
-                        choose(i);
-                        const dx = (Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')) * s.grid;
-                        const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown');
+                        selectNoteRef(ref, mode(e));
+                      }
 
-                        if (dy && (n.note + dy < 0 || n.note + dy > 127)) {
-                          return;
-                        }
+                      if (!e.key.startsWith('Arrow')) {
+                        return;
+                      }
 
-                        apply(dx, dy, e.shiftKey);
+                      e.preventDefault();
+                      selectNoteRef(ref, 'keep');
+                      const step = s.snap ? s.grid : 0.25;
+                      const dx = (Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')) * step;
+                      const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown');
 
-                        if (dy && !e.shiftKey && s.auditionNotes) {
-                          void s.engine.pulseNoteAudition(p, t, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
-                        }
-                      }}
-                      onPointerDown={e => {
-                        if (e.button !== 0) {
-                          return;
-                        }
+                      if (dy && (n.note + dy < 0 || n.note + dy > 127)) {
+                        return;
+                      }
 
-                        if (tool === 'erase') {
-                          s.remove([i]);
-                        } else {
-                          const choice = mode(s, e);
-                          choose(i, choice === 'replace' ? 'keep' : choice);
+                      s.move(dx, dy, e.shiftKey);
 
-                          if (choice === 'replace') {
-                            const activeNotes = s.selection.length ? s.selection.map(idx => c.notes[idx]).filter(Boolean) : [n];
-                            const minBeat = Math.min(...activeNotes.map(v => v.beat));
-                            const maxBeat = Math.max(...activeNotes.map(v => v.beat));
-                            const minPitch = Math.min(...activeNotes.map(v => v.note));
-                            const maxPitch = Math.max(...activeNotes.map(v => v.note));
-                            const minDur = Math.min(...activeNotes.map(v => v.duration));
-                            let lastPreviewStep = 0;
-                            let auditioned = false;
+                      if (dy && !e.shiftKey && s.auditionNotes) {
+                        void s.engine.pulseNoteAudition(p, noteTrack, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
+                      }
+                    }}
+                    onPointerDown={e => {
+                      if (e.button !== 0) {
+                        return;
+                      }
 
-                            drag(
-                              e,
-                              zoom,
-                              s.grid,
-                              apply,
-                              row,
-                              () => {
-                                choose(i, 'replace');
+                      if (tool === 'erase') {
+                        s.removeNotes([ref]);
 
-                                if (s.auditionNotes) {
-                                  void s.engine.pulseNoteAudition(p, t, n.note, n.velocity).catch(s.report);
-                                }
-                              },
-                              {
-                                clampMove: (dx, dy, resize) => {
-                                  if (resize) {
-                                    const minDelta = Math.min(s.grid, minDur) - minDur;
+                        return;
+                      }
 
-                                    return [Math.max(dx, minDelta), 0];
-                                  }
+                      const choice = mode(e);
+                      selectNoteRef(ref, choice === 'replace' ? 'keep' : choice);
 
-                                  const maxDx = Math.max(0, c.length - s.grid - maxBeat);
+                      if (choice !== 'replace') {
+                        return;
+                      }
 
-                                  return [clamp(dx, -minBeat, maxDx), clamp(dy, -minPitch, 127 - maxPitch)];
-                                },
-                                onStep: (_dx, dy, resize) => {
-                                  if (!resize && dy !== lastPreviewStep && s.auditionNotes) {
-                                    lastPreviewStep = dy;
-                                    auditioned = true;
-                                    void s.engine.startNoteAudition(p, t, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
-                                  }
-                                },
-                                onEnd: () => {
-                                  if (auditioned) {
-                                    s.engine.stopNoteAudition(0.22);
-                                  }
-                                },
-                              },
-                            );
+                      // Update active draw target to the clicked note's clip so subsequent drawing aligns naturally.
+                      if (ref.track !== s.index || ref.clip !== s.ci) {
+                        skipRecenterRef.current = true;
+                        s.setDrawTarget({ track: ref.track, clip: ref.clip });
+                      }
+
+                      // Hold-to-audition existing notes identically to newly drawn notes: start on pointerdown, release on pointerup/cancel!
+                      let auditionActive = false;
+
+                      if (s.auditionNotes) {
+                        auditionActive = true;
+                        void s.engine.startNoteAudition(p, noteTrack, n.note, n.velocity).catch(s.report);
+                      }
+
+                      const activeGroup = s.selectedNotes.length ? s.selectedNotes : [ref];
+                      const minPitch = Math.min(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].note));
+                      const maxPitch = Math.max(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].note));
+                      const minDur = Math.min(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].duration));
+                      const minEdgeDur = s.snap && !e.altKey ? Math.min(s.grid, minDur) : 0.02;
+                      let lastPreviewStep = 0;
+
+                      dragItem(
+                        e,
+                        zoom,
+                        s.grid,
+                        s.snap,
+                        (dx, dy, edge) => {
+                          if (edge === 'start') {
+                            s.move(dx, 0, true, 'start');
+                          } else if (edge === 'end') {
+                            s.move(dx, 0, true, 'end');
+                          } else {
+                            s.move(dx, dy, false);
                           }
-                        }
-                      }}
-                    >
-                      {n.duration * zoom >= 28 && midiToNoteName(n.note)}
-                    </button>
-                  ),
-              )}
-              {(p.loop || shared.dragLoop) && (
+                        },
+                        row,
+                        () => {
+                          selectNoteRef(ref, 'replace');
+                        },
+                        {
+                          allowStartResize: true,
+                          origStart: noteClip.start + n.beat,
+                          origLength: n.duration,
+                          groupSelector: '.note[aria-pressed="true"]',
+                          clampMove: (dx, dy, edge) => {
+                            if (edge === 'end') {
+                              return [Math.max(dx, minEdgeDur - minDur), 0];
+                            }
+
+                            if (edge === 'start') {
+                              const minLocalBeat = Math.min(
+                                ...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].beat),
+                              );
+
+                              return [clamp(dx, -minLocalBeat, minDur - minEdgeDur), 0];
+                            }
+
+                            // Clamp horizontal movement across the track's full clip coverage (allowing cross-clip drags on same track!).
+                            let minAllowedDx = -Infinity;
+                            let maxAllowedDx = Infinity;
+
+                            for (const item of activeGroup) {
+                              const trObj = p.tracks[item.track];
+                              const clObj = trObj.clips[item.clip];
+                              const noteObj = clObj.notes[item.index];
+                              const absBeat = clObj.start + noteObj.beat;
+                              const trackMin = Math.min(...trObj.clips.map(cl => cl.start));
+                              const trackMax = Math.max(...trObj.clips.map(cl => cl.start + cl.length)) - 0.02;
+                              minAllowedDx = Math.max(minAllowedDx, trackMin - absBeat);
+                              maxAllowedDx = Math.min(maxAllowedDx, trackMax - absBeat);
+                            }
+
+                            return [clamp(dx, minAllowedDx, maxAllowedDx), clamp(dy, -minPitch, 127 - maxPitch)];
+                          },
+                          onStep: (_dx, dy, edge) => {
+                            if (edge === 'none' && dy !== lastPreviewStep && s.auditionNotes) {
+                              lastPreviewStep = dy;
+                              auditionActive = true;
+                              void s.engine.startNoteAudition(p, noteTrack, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
+                            }
+                          },
+                          onEnd: () => {
+                            if (auditionActive) {
+                              s.engine.stopNoteAudition(0.16);
+                            }
+                          },
+                        },
+                      );
+                    }}
+                  >
+                    {n.duration * zoom >= 28 && midiToNoteName(n.note)}
+                  </button>
+                );
+              })}
+              {showLoop && loopEnd > loopStart && (
                 <>
-                  <i className="loop-guide" data-suspended={loopSuspended} style={{ left: loopStart * zoom }} aria-hidden="true" />
-                  <i className="loop-guide" data-suspended={loopSuspended} style={{ left: loopEnd * zoom }} aria-hidden="true" />
+                  <i
+                    className="loop-guide"
+                    data-active={loopActive}
+                    data-suspended={loopSuspended}
+                    style={{ left: loopStart * zoom }}
+                    aria-hidden="true"
+                  />
+                  <i
+                    className="loop-guide"
+                    data-active={loopActive}
+                    data-suspended={loopSuspended}
+                    style={{ left: loopEnd * zoom }}
+                    aria-hidden="true"
+                  />
                 </>
               )}
               {box && <i className="marquee" style={box} />}
@@ -1462,7 +1799,7 @@ export const Piano = ({
           </div>
         </div>
       </div>
-      {velocity && !collapsed && (
+      {velocity && (
         <>
           <input
             type="range"
@@ -1489,50 +1826,55 @@ export const Piano = ({
             <div className="vrow">
               <strong>
                 <span>Velocity</span>
-                <Action icon="down" label="Hide velocity lane" onClick={() => setVelocity(false)} />
+                <Action icon="down" label="Hide velocity lane" onClick={() => shared.setVelocityOpen(false)} />
               </strong>
               <div className="vbars">
-                {Array.from(c.notes.entries()).map(
-                  ([i, n]) =>
-                    n.beat < c.length && (
-                      <button
-                        key={i}
-                        aria-pressed={selected.has(i)}
-                        aria-label={`Velocity ${i + 1}`}
-                        onKeyDown={e => {
-                          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                            e.preventDefault();
-                            choose(i);
-                            s.notes(v => {
-                              v.velocity = clamp(v.velocity + (e.key === 'ArrowUp' ? 1 : -1) / 127, 1 / 127, 1);
-                            });
-                          }
-                        }}
-                        title={`Velocity ${Math.round(n.velocity * 127)}`}
-                        style={{ left: (c.start + n.beat) * zoom, height: `${n.velocity * 80}%` }}
-                        onClick={() => choose(i)}
-                        onPointerDown={e => {
-                          const target = e.currentTarget;
-                          choose(i);
-                          const h = target.parentElement!.clientHeight * 0.8;
-                          const value = (dy: number) => clamp(n.velocity - dy / h, 1 / 127, 1);
-                          gesture(
-                            e,
-                            (_, dy) => {
-                              target.style.height = `${value(dy) * 80}%`;
-                            },
-                            (_, dy) => {
-                              if (dy) {
-                                s.notes(v => {
-                                  v.velocity = value(dy);
-                                });
-                              }
-                            },
-                          );
-                        }}
-                      />
-                    ),
-                )}
+                {displayedNotes.map(({ ref, clip: noteClip, tone }, flatIdx) => {
+                  const n = noteClip.notes[ref.index];
+                  const keyStr = `${ref.track}:${ref.clip}:${ref.index}`;
+                  const isSelected = selectedKeySet.has(keyStr);
+
+                  return (
+                    <button
+                      key={keyStr}
+                      aria-pressed={isSelected}
+                      aria-label={`Velocity ${flatIdx + 1}`}
+                      onKeyDown={e => {
+                        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          selectNoteRef(ref, 'keep');
+                          s.notes(v => {
+                            v.velocity = clamp(v.velocity + (e.key === 'ArrowUp' ? 1 : -1) / 127, 1 / 127, 1);
+                          });
+                        }
+                      }}
+                      title={`Velocity ${Math.round(n.velocity * 127)}`}
+                      style={
+                        { '--note-tone': tone, left: (noteClip.start + n.beat) * zoom, height: `${n.velocity * 80}%` } as CSSProperties
+                      }
+                      onClick={() => selectNoteRef(ref, 'keep')}
+                      onPointerDown={e => {
+                        const target = e.currentTarget;
+                        selectNoteRef(ref, 'keep');
+                        const h = target.parentElement!.clientHeight * 0.8;
+                        const value = (dy: number) => clamp(n.velocity - dy / h, 1 / 127, 1);
+                        gesture(
+                          e,
+                          (_, dy) => {
+                            target.style.height = `${value(dy) * 80}%`;
+                          },
+                          (_, dy) => {
+                            if (dy) {
+                              s.notes(v => {
+                                v.velocity = value(dy);
+                              });
+                            }
+                          },
+                        );
+                      }}
+                    />
+                  );
+                })}
                 <i className="cursor" />
               </div>
             </div>

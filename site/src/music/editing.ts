@@ -1,21 +1,162 @@
-import { TempoMap } from '@codexo/exojs/audio-fx';
+import { TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
 
 import type { Clip, Note, Project, Track } from './project';
 
 export type Span = { start: number; end: number };
 export type Slice = Span & { kind: 'time'; tracks: number[] };
 export type Ref = { track: number; clip: number };
+export type NoteRef = { track: number; clip: number; index: number };
 export type Selection =
   | { kind: 'none' }
   | { kind: 'tracks'; items: number[] }
   | { kind: 'clips'; items: Ref[] }
   | ({ kind: 'notes'; items: number[] } & Ref)
+  | { kind: 'multinotes'; items: NoteRef[] }
   | Slice;
 
 export const clear: Selection = { kind: 'none' };
 export const indices = (a: number, b: number) => Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => Math.min(a, b) + i);
 export const same = (a: Ref, b: Ref) => a.track === b.track && a.clip === b.clip;
+export const sameNote = (a: NoteRef, b: NoteRef) => a.track === b.track && a.clip === b.clip && a.index === b.index;
 export const getClip = (p: Project, r: Ref) => p.tracks[r.track].clips[r.clip];
+
+export const snapValue = (beat: number, grid: number, snap: boolean, free = false): number => {
+  if (snap && !free) {
+    return Math.round(beat / grid) * grid;
+  }
+
+  return Math.round(beat * 10000) / 10000;
+};
+
+export const noteEntries = (s: Selection): NoteRef[] => {
+  if (s.kind === 'notes') {
+    return s.items.map(index => ({ track: s.track, clip: s.clip, index }));
+  }
+
+  if (s.kind === 'multinotes') {
+    return s.items;
+  }
+
+  return [];
+};
+
+export const normalizeNotes = (entries: NoteRef[]): Selection => {
+  const unique: NoteRef[] = [];
+
+  for (const item of entries) {
+    if (!unique.some(other => sameNote(other, item))) {
+      unique.push(item);
+    }
+  }
+
+  if (!unique.length) {
+    return clear;
+  }
+
+  const first = unique[0];
+
+  if (unique.every(item => same(item, first))) {
+    return { kind: 'notes', track: first.track, clip: first.clip, items: unique.map(item => item.index) };
+  }
+
+  return { kind: 'multinotes', items: unique };
+};
+
+export type RulerTick = {
+  beat: number;
+  kind: 'bar' | 'beat' | 'sub';
+  label?: string;
+};
+
+/** Generates aligned meter-aware bar, beat, and subdivision ticks adapted to zoom density. */
+export const buildRulerTicks = (meter: Project['meter'], length: number, zoom: number): RulerTick[] => {
+  const map = new TimeSignatureMap(meter);
+  const ticks: RulerTick[] = [];
+  const totalBars = Math.max(1, map.barAt(length) + 1);
+  const sampleBarLen = map.positionToBeat({ bar: 1, beat: 0 }) - map.positionToBeat({ bar: 0, beat: 0 });
+  const sampleBarPx = Math.max(1, sampleBarLen * zoom);
+
+  let labelStride = 1;
+
+  if (sampleBarPx < 11) {
+    labelStride = 8;
+  } else if (sampleBarPx < 22) {
+    labelStride = 4;
+  } else if (sampleBarPx < 44) {
+    labelStride = 2;
+  }
+
+  for (let bar = 0; bar <= totalBars; bar++) {
+    const barStart = map.positionToBeat({ bar, beat: 0 });
+
+    if (barStart > length + 1e-6) {
+      break;
+    }
+
+    const nextBarStart = map.positionToBeat({ bar: bar + 1, beat: 0 });
+    const barLen = Math.max(0.25, nextBarStart - barStart);
+    const barPx = barLen * zoom;
+    const isLabeled = bar % labelStride === 0;
+
+    if (isLabeled || barPx >= 10) {
+      ticks.push({ beat: barStart, kind: 'bar', label: isLabeled ? String(bar + 1) : undefined });
+    }
+
+    if (barStart >= length) {
+      break;
+    }
+
+    // Active meter at barStart
+    let active = meter[0];
+
+    for (const m of meter) {
+      if (m.beat <= barStart + 1e-6) {
+        active = m;
+      }
+    }
+
+    const beatStep = 4 / active.denominator;
+    const beatPx = beatStep * zoom;
+
+    if (beatPx >= 16) {
+      const beatsInBar = Math.max(1, Math.round(barLen / beatStep));
+      const showBeatLabel = beatPx >= 46;
+      let subDiv = 1;
+
+      if (beatPx >= 112) {
+        subDiv = 4;
+      } else if (beatPx >= 56) {
+        subDiv = 2;
+      }
+
+      for (let b = 0; b < beatsInBar; b++) {
+        const beatPos = barStart + b * beatStep;
+
+        if (b > 0 && beatPos < length) {
+          ticks.push({
+            beat: beatPos,
+            kind: 'beat',
+            label: showBeatLabel ? `${bar + 1}.${b + 1}` : undefined,
+          });
+        }
+
+        if (subDiv > 1) {
+          const subStep = beatStep / subDiv;
+
+          for (let sub = 1; sub < subDiv; sub++) {
+            const subPos = beatPos + sub * subStep;
+
+            if (subPos < nextBarStart - 1e-6 && subPos < length) {
+              ticks.push({ beat: subPos, kind: 'sub' });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return ticks;
+};
 
 export const pick = <T>(items: T[], value: T, mode: string, span: (anchor: T) => T[], eq = (a: T, b: T) => a === b) => {
   const has = items.some(i => eq(i, value));
@@ -54,6 +195,16 @@ export const bounds = (p: Project, s: Selection): Span => {
 
       return { start: c.start + Math.min(...notes.map(n => n.beat)), end: c.start + Math.max(...notes.map(n => n.beat + n.duration)) };
     }
+    case 'multinotes': {
+      const spans = s.items.map(ref => {
+        const c = getClip(p, ref);
+        const n = c.notes[ref.index];
+
+        return [c.start + n.beat, c.start + n.beat + n.duration] as const;
+      });
+
+      return { start: Math.min(...spans.map(x => x[0])), end: Math.max(...spans.map(x => x[1])) };
+    }
     case 'clips': {
       const clips = s.items.map(i => getClip(p, i));
 
@@ -73,9 +224,11 @@ export const slice = (start: number, end: number, tracks: number[]): Slice => {
 };
 
 type Fragment = { track: number; clip: Clip };
+type MultiNotePart = { track: number; clip: number; offset: number; note: Note };
 export type BufferData =
   | { kind: 'tracks'; tracks: Track[] }
   | { kind: 'notes'; notes: Note[]; start: number }
+  | { kind: 'multinotes'; parts: MultiNotePart[]; start: number; end: number }
   | { kind: 'clips' | 'time'; tracks: number[]; parts: Fragment[]; start: number; end: number };
 
 // Right-edge trimming hides later notes. Keep hidden material on the final fragment.
@@ -123,6 +276,17 @@ export const copy = (p: Project, s: Selection): BufferData => {
     return { kind: s.kind, start: start - c.start, notes: s.items.map(i => c.notes[i]) };
   }
 
+  if (s.kind === 'multinotes') {
+    const parts = s.items.map(ref => {
+      const c = getClip(p, ref);
+      const n = c.notes[ref.index];
+
+      return { track: ref.track, clip: ref.clip, offset: c.start + n.beat - start, note: n };
+    });
+
+    return { kind: 'multinotes', parts, start, end };
+  }
+
   const refs = s.kind === 'clips' ? s.items : clipsIn(p, s);
   const tracks = s.kind === 'time' ? s.tracks : [...new Set(refs.map(i => i.track))];
   const parts = refs.map(ref => ({ track: ref.track, clip: s.kind === 'clips' ? getClip(p, ref) : fragment(getClip(p, ref), start, end) }));
@@ -167,6 +331,32 @@ export const remove = (p: Project, s: Selection) => {
       const c = getClip(p, s),
         selected = new Set(s.items);
       c.notes = c.notes.filter((_, i) => !selected.has(i));
+      break;
+    }
+    case 'multinotes': {
+      const byClip = new Map<Clip, Set<number>>();
+
+      for (const ref of s.items) {
+        const c = p.tracks[ref.track]?.clips[ref.clip];
+
+        if (!c) {
+          continue;
+        }
+
+        let set = byClip.get(c);
+
+        if (!set) {
+          set = new Set<number>();
+          byClip.set(c, set);
+        }
+
+        set.add(ref.index);
+      }
+
+      for (const [c, set] of byClip) {
+        c.notes = c.notes.filter((_, i) => !set.has(i));
+      }
+
       break;
     }
     case 'tracks':
@@ -229,6 +419,40 @@ export const paste = (p: Project, data: BufferData, at: Ref, beat: number): Sele
     return { ...at, kind: 'notes', items };
   }
 
+  if (b.kind === 'multinotes') {
+    const placed: NoteRef[] = [];
+
+    for (const part of b.parts) {
+      const targetTrack = p.tracks[part.track];
+
+      if (!targetTrack) {
+        continue;
+      }
+
+      const absBeat = beat + part.offset;
+      let clipIdx = targetTrack.clips.findIndex(c => absBeat >= c.start && absBeat < c.start + c.length);
+
+      if (clipIdx < 0 && targetTrack.clips[part.clip]) {
+        const orig = targetTrack.clips[part.clip];
+
+        if (absBeat >= orig.start && absBeat < orig.start + orig.length) {
+          clipIdx = part.clip;
+        }
+      }
+
+      if (clipIdx < 0) {
+        throw Error('Paste would put notes outside a clip');
+      }
+
+      const dest = targetTrack.clips[clipIdx];
+      detach(part.note);
+      part.note.beat = absBeat - dest.start;
+      placed.push({ track: part.track, clip: clipIdx, index: dest.notes.push(part.note) - 1 });
+    }
+
+    return normalizeNotes(placed);
+  }
+
   const offset = at.track - Math.min(...b.tracks);
   const tracks = b.tracks.map(i => i + offset);
 
@@ -254,7 +478,7 @@ export const paste = (p: Project, data: BufferData, at: Ref, beat: number): Sele
   return b.kind === 'time' ? range : { kind: 'clips', items };
 };
 
-export const shift = (p: Project, s: Selection, beats: number, steps: number, resize = false): Selection => {
+export const shift = (p: Project, s: Selection, beats: number, steps: number, resize = false, edge: 'end' | 'start' = 'end'): Selection => {
   if (!Number.isInteger(steps) || !Number.isFinite(beats)) {
     throw Error('Invalid move');
   }
@@ -263,23 +487,88 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
     throw Error('Use horizontal movement to resize or integer rows to reorder tracks');
   }
 
-  if (s.kind === 'notes') {
-    const c = getClip(p, s);
+  if (s.kind === 'notes' || s.kind === 'multinotes') {
+    const entries = noteEntries(s);
+    const relocated: Array<{ from: NoteRef; toClip: number; note: Note }> = [];
+    const nextRefs: NoteRef[] = [];
 
-    for (const i of s.items) {
-      const n = c.notes[i];
+    for (const ref of entries) {
+      const trackObj = p.tracks[ref.track];
+      const c = trackObj.clips[ref.clip];
+      const n = c.notes[ref.index];
 
       if (resize) {
-        n.duration += beats;
-      } else {
-        n.beat += beats;
-        n.note += steps;
+        if (edge === 'start') {
+          const oldEnd = n.beat + n.duration;
+          const nextBeat = Math.max(0, Math.min(oldEnd - 0.001, n.beat + beats));
+          n.beat = nextBeat;
+          n.duration = oldEnd - nextBeat;
+        } else {
+          n.duration = Math.max(0.001, n.duration + beats);
+        }
 
-        if (n.beat >= c.length) {
-          throw Error('Outside clip');
+        nextRefs.push(ref);
+      } else {
+        const absBeat = c.start + n.beat + beats;
+        const nextPitch = n.note + steps;
+
+        if (nextPitch < 0 || nextPitch > 127) {
+          throw Error('Pitch out of range');
+        }
+
+        if (absBeat >= c.start && absBeat < c.start + c.length) {
+          n.beat = absBeat - c.start;
+          n.note = nextPitch;
+          nextRefs.push(ref);
+        } else {
+          const destClip = trackObj.clips.findIndex(other => absBeat >= other.start && absBeat < other.start + other.length);
+
+          if (destClip < 0) {
+            throw Error('Outside clip');
+          }
+
+          relocated.push({ from: ref, toClip: destClip, note: { ...n, beat: absBeat - trackObj.clips[destClip].start, note: nextPitch } });
         }
       }
     }
+
+    if (relocated.length) {
+      // Remove relocated notes from source clips without shifting indices prematurely
+      const toRemove = new Map<string, Set<number>>();
+      const stayedNotes = nextRefs.map(ref => ({ ref, obj: p.tracks[ref.track].clips[ref.clip].notes[ref.index] }));
+
+      for (const item of relocated) {
+        const key = `${item.from.track}:${item.from.clip}`;
+        let set = toRemove.get(key);
+
+        if (!set) {
+          set = new Set<number>();
+          toRemove.set(key, set);
+        }
+
+        set.add(item.from.index);
+      }
+
+      for (const [key, set] of toRemove) {
+        const [tr, cl] = key.split(':').map(Number);
+        p.tracks[tr].clips[cl].notes = p.tracks[tr].clips[cl].notes.filter((_, idx) => !set.has(idx));
+      }
+
+      const finalRefs: NoteRef[] = stayedNotes.map(({ ref, obj }) => ({
+        track: ref.track,
+        clip: ref.clip,
+        index: p.tracks[ref.track].clips[ref.clip].notes.indexOf(obj),
+      }));
+
+      for (const item of relocated) {
+        const dest = p.tracks[item.from.track].clips[item.toClip];
+        finalRefs.push({ track: item.from.track, clip: item.toClip, index: dest.notes.push(item.note) - 1 });
+      }
+
+      return normalizeNotes(finalRefs);
+    }
+
+    return s;
   } else if (s.kind === 'clips') {
     if (steps && !resize) {
       const data = copy(p, s);
@@ -339,17 +628,12 @@ export const canSplit = (p: Project, s: Selection, beat: number): boolean => {
     return false;
   }
 
-  if (s.kind === 'notes') {
-    const c = p.tracks[s.track]?.clips[s.clip];
+  if (s.kind === 'notes' || s.kind === 'multinotes') {
+    return noteEntries(s).some(ref => {
+      const c = p.tracks[ref.track]?.clips[ref.clip];
+      const n = c?.notes[ref.index];
 
-    if (!c) {
-      return false;
-    }
-
-    return s.items.some(i => {
-      const n = c.notes[i];
-
-      return !!n && c.start + n.beat < beat && c.start + n.beat + n.duration > beat;
+      return !!c && !!n && c.start + n.beat < beat && c.start + n.beat + n.duration > beat;
     });
   }
 
@@ -373,28 +657,37 @@ export const canSplit = (p: Project, s: Selection, beat: number): boolean => {
 };
 
 export const split = (p: Project, s: Selection, beat: number): Selection => {
-  if (s.kind === 'notes') {
-    const c = getClip(p, s);
-    const items: number[] = [];
-    const incoming = new Map<string, string>();
+  if (s.kind === 'notes' || s.kind === 'multinotes') {
+    const entries = noteEntries(s);
+    const items: NoteRef[] = [];
+    const incomingByTrack = new Map<number, Map<string, string>>();
 
-    for (const i of s.items) {
-      const n = c.notes[i],
-        at = beat - c.start;
+    for (const ref of entries) {
+      const c = getClip(p, ref);
+      const n = c.notes[ref.index];
+      const at = beat - c.start;
 
       if (n.beat < at && n.beat + n.duration > at) {
         if (n.tie) {
-          incoming.set(n.tie, crypto.randomUUID());
+          let map = incomingByTrack.get(ref.track);
+
+          if (!map) {
+            map = new Map<string, string>();
+            incomingByTrack.set(ref.track, map);
+          }
+
+          map.set(n.tie, crypto.randomUUID());
         }
 
-        items.push(i, c.notes.push({ ...n, beat: at, duration: n.beat + n.duration - at }) - 1);
+        const addedIndex = c.notes.push({ ...n, beat: at, duration: n.beat + n.duration - at }) - 1;
         n.duration = at - n.beat;
+        items.push(ref, { track: ref.track, clip: ref.clip, index: addedIndex });
       }
     }
 
     // A new attack keeps its outgoing continuation. Earlier fragments form a separate chain.
-    if (incoming.size) {
-      for (const clip of p.tracks[s.track].clips) {
+    for (const [trackIdx, incoming] of incomingByTrack) {
+      for (const clip of p.tracks[trackIdx].clips) {
         for (const other of clip.notes) {
           if (other.tie && clip.start + other.beat < beat) {
             other.tie = incoming.get(other.tie) ?? other.tie;
@@ -407,7 +700,7 @@ export const split = (p: Project, s: Selection, beat: number): Selection => {
       throw Error('Place the cursor inside a selected note');
     }
 
-    return { ...s, items };
+    return normalizeNotes(items);
   }
 
   if (s.kind === 'none') {

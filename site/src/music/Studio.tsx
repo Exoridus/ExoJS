@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
-import { canSplit, type Slice, slice } from './editing';
+import { canSplit } from './editing';
 import { download } from './files';
 import { formatGmProgram, gmPrograms } from './gm';
 import { Inspector } from './Inspector';
@@ -28,6 +28,24 @@ import {
 import { colors, Session } from './session';
 import { Arrangement, type Menu, Piano, type SharedTimeline, type Show } from './Timeline';
 import { analyzeStereo, dbfsToMeterRatio, drawVectorscope, formatDbfs, linearToDbfs } from './vectorscope';
+
+const readStoredBool = (key: string, fallback: boolean) => {
+  try {
+    const v = localStorage.getItem(key);
+
+    if (v === 'true') {
+      return true;
+    }
+
+    if (v === 'false') {
+      return false;
+    }
+
+    return fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 const dimension = (key: string, fallback: number, min: number, max: number) => {
   try {
@@ -210,61 +228,6 @@ const Automation = ({ s }: { s: Session }) => {
       {beat > 0 && tempo?.beat === beat && (
         <Item icon="remove" label="Remove tempo point" run={() => s.run({ name: 'remove_tempo_point', beat })} />
       )}
-    </>
-  );
-};
-
-const Sections = ({ s, close }: { s: Session; close: () => void }) => {
-  const p = s.read();
-  const map = new TimeSignatureMap(p.meter);
-  const [name, setName] = useState('');
-
-  return (
-    <>
-      <h3>Section markers</h3>
-      {!p.markers.length && <p>No markers yet</p>}
-      {Array.from(p.markers.entries()).map(([i, m]) => (
-        <div className="row marker-row" key={`${m.name}:${i}`}>
-          <Item
-            icon="marker"
-            label={m.name}
-            shortcut={`Bar ${String(map.barAt(m.beat) + 1)}`}
-            run={() => {
-              s.seek(m.beat);
-              close();
-            }}
-          />
-          <Action
-            icon="remove"
-            label={`Remove ${m.name}`}
-            onClick={() =>
-              s.change(d => {
-                d.markers.splice(i, 1);
-              }, 'record')
-            }
-          />
-        </div>
-      ))}
-      <form
-        className="row"
-        onSubmit={e => {
-          e.preventDefault();
-
-          if (name.trim()) {
-            s.change(d => d.markers.push({ name: name.trim(), beat: s.engine.beat }), 'record');
-            setName('');
-          }
-        }}
-      >
-        <input
-          aria-label="Section name"
-          maxLength={128}
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder="Section at playhead"
-        />
-        <Action type="submit" icon="plus" label="Add section" />
-      </form>
     </>
   );
 };
@@ -472,14 +435,36 @@ const Options = ({
   s,
   name,
   close,
+  openMenu,
   requestPitchFit,
   requestCenterC4,
+  zoomTo,
+  fitTimeline,
+  velocityOpen,
+  setVelocityOpen,
+  inspect,
+  toggleInspect,
+  focus,
+  toggleFocus,
+  theme,
+  toggleTheme,
 }: {
   s: Session;
   name: Menu;
   close: () => void;
+  openMenu: (next: Menu) => void;
   requestPitchFit: () => void;
   requestCenterC4: () => void;
+  zoomTo: (zoom: number) => void;
+  fitTimeline: () => void;
+  velocityOpen: boolean;
+  setVelocityOpen: (open: boolean) => void;
+  inspect: boolean;
+  toggleInspect: () => void;
+  focus: boolean;
+  toggleFocus: () => void;
+  theme: 'dark' | 'light';
+  toggleTheme: () => void;
 }) => {
   const p = s.read(),
     t = s.track,
@@ -503,31 +488,27 @@ const Options = ({
   };
 
   const selected = s.focus;
-  const r = s.range;
+  const selectedNotes = s.selectedNotes;
+  const firstNoteRef = selectedNotes[0];
+  const first = firstNoteRef ? p.tracks[firstNoteRef.track]?.clips[firstNoteRef.clip]?.notes[firstNoteRef.index] : undefined;
+  const firstTrack = firstNoteRef ? p.tracks[firstNoteRef.track] : t;
   const splitAllowed = canSplit(p, selected, s.engine.beat);
   const common = (
     <>
       <Item icon="copy" label="Copy" shortcut="Ctrl C" disabled={selected.kind === 'none'} run={run(() => s.editSelection('copy'))} />
       <Item icon="remove" label="Cut" shortcut="Ctrl X" disabled={selected.kind === 'none'} run={run(() => s.editSelection('cut'))} />
       <Item icon="roll" label="Paste at cursor" shortcut="Ctrl V" disabled={!s.clipboard} run={run(() => s.editSelection('paste'))} />
-      <Item
-        icon="split"
-        label={r ? 'Split at range edges' : 'Split at cursor'}
-        shortcut="Ctrl E"
-        disabled={!splitAllowed}
-        run={run(() => s.editSelection('split'))}
-      />
+      <Item icon="split" label="Split at cursor" shortcut="Ctrl E" disabled={!splitAllowed} run={run(() => s.editSelection('split'))} />
     </>
   );
-  const first = c.notes[s.selection[0]];
-  const edit = (
+  const editNotes = (
     <>
       <Item icon="copy" label="Copy notes" shortcut="Ctrl C" disabled={!first} run={run(() => s.editSelection('copy'))} />
       <Item icon="roll" label="Paste notes" shortcut="Ctrl V" disabled={!s.clipboard} run={run(() => s.editSelection('paste'))} />
       <Item icon="copy" label="Duplicate notes" shortcut="Ctrl D" disabled={!first} run={run(() => s.editSelection('duplicate'))} />
       <Item icon="time" label="Connect to next attack" disabled={!first} run={run(() => s.editSelection('legato'))} />
       <Item icon="time" label="Halve note length" disabled={!first} run={run(() => s.editSelection('shorten'))} />
-      <Item icon="cursor" label="Select all notes" shortcut="Ctrl A" run={run(() => s.options({ selection: c.notes.map((_, k) => k) }))} />
+      <Item icon="cursor" label="Select all notes" shortcut="Ctrl A" run={run(() => s.editSelection('all'))} />
       <Item icon="quantize" label="Quantize selection" shortcut="Q" disabled={!first} run={run(() => s.quantize())} />
       <Item
         icon="up"
@@ -539,7 +520,7 @@ const Options = ({
           });
 
           if (first && s.auditionNotes) {
-            void s.engine.pulseNoteAudition(s.read(), s.track, clamp(first.note + 1, 0, 127), first.velocity).catch(s.report);
+            void s.engine.pulseNoteAudition(s.read(), firstTrack, clamp(first.note + 1, 0, 127), first.velocity).catch(s.report);
           }
         })}
       />
@@ -553,7 +534,7 @@ const Options = ({
           });
 
           if (first && s.auditionNotes) {
-            void s.engine.pulseNoteAudition(s.read(), s.track, clamp(first.note - 1, 0, 127), first.velocity).catch(s.report);
+            void s.engine.pulseNoteAudition(s.read(), firstTrack, clamp(first.note - 1, 0, 127), first.velocity).catch(s.report);
           }
         })}
       />
@@ -567,29 +548,40 @@ const Options = ({
   switch (name) {
     case 'Automation':
       return <Automation s={s} />;
-    case 'Sections':
-      return <Sections s={s} close={close} />;
-    case 'Selection':
+    case 'File':
       return (
         <>
-          <h3>{r ? `Audition · ${r.tracks.length} ${r.tracks.length === 1 ? 'track' : 'tracks'}` : 'Selection'}</h3>
-          {r ? (
-            <>
-              {field('From beat', r.start, n => s.applySelection(slice(n, r.end, r.tracks)), 0, r.end - 0.001, 0.125)}
-              {field('To beat', r.end, n => s.applySelection(slice(r.start, n, r.tracks)), r.start + 0.001, 4096, 0.125)}
-              <Item icon="play" label="Play selection" shortcut="Space" run={run(() => s.toggle())} />
-              <Item icon="loop" label={s.repeat ? 'Play once' : 'Repeat selection'} shortcut="Shift L" run={run(() => s.toggleLoop())} />
-            </>
-          ) : (
-            <Item
-              icon="time"
-              label="Select time from cursor"
-              run={run(() => {
-                const a = clamp(s.engine.beat, 0, 4096 - s.grid);
-                s.applySelection(slice(a, a + s.grid, s.selectedTracks));
-              })}
-            />
-          )}
+          <h3>Project</h3>
+          <Title
+            name={p.title}
+            label="Project name"
+            set={v =>
+              s.change(d => {
+                d.title = v;
+              }, 'record')
+            }
+          />
+          <Item icon="plus" label="New project" run={run(() => s.replace(project()))} />
+          <Item icon="open" label="Open project or MIDI" shortcut="Ctrl O" run={run(() => pick('Open'))} />
+          <Item icon="save" label="Save" shortcut="Ctrl S" run={run(() => void s.local(true).catch(s.report))} />
+          <Item icon="open" label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
+          <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
+          <Item icon="export" label="Project JSON" run={run(() => void s.export('JSON').catch(s.report))} />
+          <Item icon="audio" label="Export audio / MIDI / ExoJS…" run={() => openMenu('Export')} />
+          <hr />
+          <h3>Reference score</h3>
+          {demos.map(({ title, genre }, k) => (
+            <Item key={title} icon="note" label={title} shortcut={genre} run={run(() => s.replace(project(k)))} />
+          ))}
+        </>
+      );
+    case 'Edit':
+      return (
+        <>
+          <h3>Edit</h3>
+          <Item icon="undo" label="Undo" shortcut="Ctrl Z" disabled={!s.history.past.length} run={run(() => s.undo())} />
+          <Item icon="redo" label="Redo" shortcut="Ctrl Shift Z" disabled={!s.history.future.length} run={run(() => s.undo(true))} />
+          <hr />
           {common}
           <Item
             icon="copy"
@@ -605,31 +597,72 @@ const Options = ({
             disabled={selected.kind === 'none'}
             run={run(() => s.editSelection('delete'))}
           />
+          <hr />
+          <Item icon="cursor" label="Select all" shortcut="Ctrl A" run={run(() => s.editSelection('all'))} />
           <Item
-            icon="loop"
-            label="Set project loop"
-            shortcut="Ctrl L"
-            disabled={selected.kind === 'tracks' || selected.kind === 'none'}
-            run={run(() => s.editSelection('loop'))}
+            icon="close"
+            label="Clear selection"
+            shortcut="Esc"
+            disabled={selected.kind === 'none'}
+            run={run(() => s.editSelection('clear'))}
           />
-          <Item icon="close" label="Clear selection" shortcut="Esc" run={run(() => s.editSelection('clear'))} />
+          <hr />
+          <Item icon="quantize" label="Quantize selection" shortcut="Q" disabled={!first} run={run(() => s.quantize())} />
+          <Item icon="time" label="Connect to next attack" disabled={!first} run={run(() => s.editSelection('legato'))} />
+          <Item icon="time" label="Halve note length" disabled={!first} run={run(() => s.editSelection('shorten'))} />
+          <Item
+            icon="up"
+            label="Transpose up"
+            disabled={!first}
+            run={run(() => {
+              s.notes(n => {
+                n.note = clamp(n.note + 1, 0, 127);
+              });
+            })}
+          />
+          <Item
+            icon="down"
+            label="Transpose down"
+            disabled={!first}
+            run={run(() => {
+              s.notes(n => {
+                n.note = clamp(n.note - 1, 0, 127);
+              });
+            })}
+          />
         </>
       );
-    case 'Project':
+    case 'View':
       return (
         <>
-          <h3>Project</h3>
-          <Item icon="plus" label="New project" run={run(() => s.replace(project()))} />
-          <Item icon="open" label="Open project or MIDI" shortcut="Ctrl O" run={run(() => pick('Open'))} />
-          <Item icon="save" label="Save" shortcut="Ctrl S" run={run(() => void s.local(true).catch(s.report))} />
-          <Item icon="open" label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
-          <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
-          <Item icon="export" label="Project JSON" run={run(() => void s.export('JSON').catch(s.report))} />
+          <h3>View</h3>
+          <Item icon="plus" label="Zoom in" shortcut="+" run={run(() => zoomTo(s.zoom * 1.25))} />
+          <Item icon="minus" label="Zoom out" shortcut="-" run={run(() => zoomTo(s.zoom * 0.8))} />
+          <Item icon="fit" label="Fit timeline" run={run(fitTimeline)} />
+          <Item icon="fit" label="Fit pitch range" run={run(requestPitchFit)} />
+          <Item icon="roll" label="Center at C4" run={run(requestCenterC4)} />
           <hr />
-          <h3>Reference score</h3>
-          {demos.map(({ title, genre }, k) => (
-            <Item key={title} icon="note" label={title} shortcut={genre} run={run(() => s.replace(project(k)))} />
-          ))}
+          <Item
+            icon="follow"
+            label={s.follow ? 'Follow playhead ✓' : 'Follow playhead'}
+            run={run(() => s.options({ follow: !s.follow }))}
+          />
+          <Item icon="magnet" label={s.snap ? 'Snap to grid ✓' : 'Snap to grid'} run={run(() => s.options({ snap: !s.snap }))} />
+          <Item
+            icon="sound"
+            label={s.auditionNotes ? 'Audition notes ✓' : 'Audition notes'}
+            run={run(() => s.options({ auditionNotes: !s.auditionNotes }))}
+          />
+          <Item
+            icon="velocity"
+            label={velocityOpen ? 'Velocity lane ✓' : 'Velocity lane'}
+            run={run(() => setVelocityOpen(!velocityOpen))}
+          />
+          <Item icon="panel" label={inspect ? 'Inspector ✓' : 'Inspector'} run={run(toggleInspect)} />
+          <Item icon={focus ? 'shrink' : 'expand'} label={focus ? 'Exit focus mode' : 'Focus mode'} run={run(toggleFocus)} />
+          <Item icon="theme" label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} run={run(toggleTheme)} />
+          <hr />
+          <Item icon="key" label="Keyboard shortcuts" run={() => openMenu('Shortcuts')} />
         </>
       );
     case 'Export':
@@ -828,7 +861,7 @@ const Options = ({
     case 'Notes':
       return (
         <>
-          <h3>{s.selection.length} notes selected</h3>
+          <h3>{selectedNotes.length} notes selected</h3>
           {first &&
             field(
               'Velocity',
@@ -841,7 +874,7 @@ const Options = ({
               1,
               0.01,
             )}
-          {edit}
+          {editNotes}
         </>
       );
     case 'Shortcuts':
@@ -853,15 +886,15 @@ const Options = ({
             ['Undo / redo', 'Ctrl Z / Ctrl Shift Z'],
             ['Toggle item', 'Ctrl + click'],
             ['Extend selection', 'Shift + click'],
-            ['Audition range', 'Shift + ruler'],
-            ['Repeat / loop', 'Shift L'],
+            ['Marquee select', 'Drag empty lane / Select tool'],
+            ['Toggle loop', 'Shift L'],
             ['Loop selection', 'Ctrl L'],
             ['Reset project loop', 'Ctrl Shift L'],
             ['Duplicate / split', 'Ctrl D / E'],
             ['Cut / clear', 'Ctrl X / Esc'],
-            ['Box select', 'Shift + drag'],
-            ['Move note', 'Arrows'],
-            ['Resize note', 'Shift + ↔'],
+            ['Move note / clip', 'Arrows / drag'],
+            ['Resize note', 'Drag left or right edge'],
+            ['Free drag (no snap)', 'Hold Alt'],
             ['Quantize', 'Q'],
             ['Copy / paste', 'Ctrl C / V'],
             ['Duplicate clip', 'Alt + drag'],
@@ -898,30 +931,30 @@ export default function Studio() {
     scrollXRef = useRef(0),
     expectedScrollRef = useRef(new WeakMap<HTMLElement, number>());
   const [dragLoop, setDragLoop] = useState<number[]>();
-  const [dragRange, setDragRange] = useState<Slice>();
   const [pop, setPop] = useState<{ name: Menu; at: Anchor }>();
   const [inspect, setInspect] = useState(() => innerWidth > 850);
   const [focus, setFocus] = useState(false);
+  const [velocityOpen, setVelocityOpen] = useState(() => readStoredBool('studio-vel-open', true));
   const [pitchFitNonce, setPitchFitNonce] = useState(0);
   const [centerC4Nonce, setCenterC4Nonce] = useState(0);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   );
-  const [split, setSplit] = useState(() => dimension('rows', 40, 20, 75)),
+  const [split, setSplit] = useState(() => dimension('rows', 40, 18, 82)),
     [width, setWidth] = useState(() => dimension('side', 332, 300, 640));
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
         localStorage.setItem('studio-rows', String(split));
         localStorage.setItem('studio-side', String(width));
+        localStorage.setItem('studio-vel-open', String(velocityOpen));
       } catch {
         return;
       }
     }, 180);
 
     return () => clearTimeout(timer);
-  }, [split, width]);
-  const [hidden, setHidden] = useState('');
+  }, [split, width, velocityOpen]);
   const close = useCallback(() => setPop(undefined), []);
   const requestPitchFit = useCallback(() => setPitchFitNonce(n => n + 1), []);
   const requestCenterC4 = useCallback(() => setCenterC4Nonce(n => n + 1), []);
@@ -1065,10 +1098,6 @@ export default function Studio() {
     }
   }, [z, s.version, syncScroll]);
 
-  useLayoutEffect(() => {
-    syncScroll(scrollXRef.current);
-  }, [hidden, syncScroll]);
-
   useEffect(() => {
     s.setZoomHandler(action => {
       if (action === 'fit') {
@@ -1145,8 +1174,6 @@ export default function Studio() {
   const shared: SharedTimeline = {
     dragLoop,
     setDragLoop,
-    dragRange,
-    setDragRange,
     syncScroll,
     onPaneScroll,
     zoomTo,
@@ -1155,6 +1182,8 @@ export default function Studio() {
     pitchFitNonce,
     requestCenterC4,
     centerC4Nonce,
+    velocityOpen,
+    setVelocityOpen,
   };
 
   const show: Show = (name, e: MouseEvent<HTMLElement>) => {
@@ -1194,7 +1223,8 @@ export default function Studio() {
 
       const track = a.querySelector<HTMLElement>('.ruler strong');
       const avail = Math.max(240, a.clientWidth - (track?.offsetWidth ?? 156));
-      const fitZoom = clamp(Math.floor(avail / Math.min(20, Math.max(12, s.extent))), 32, 96);
+      const ideal = avail / Math.max(8, s.extent);
+      const fitZoom = ideal >= 8 ? clamp(Math.floor(ideal), 8, 96) : 12;
 
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => s.options({ fitZoom }));
@@ -1406,8 +1436,8 @@ export default function Studio() {
 
   const toggle = () => setInspect(!inspect);
   const playing = s.engine.playback?.state === 'playing';
-  const signature = `${String(p.meter[0].numerator)}/${String(p.meter[0].denominator)}`;
   const initialStats = s.engine.stats();
+  const totalSelectedNotes = s.selectedNotes.length;
 
   return (
     <div
@@ -1429,30 +1459,16 @@ export default function Studio() {
         <FileInput s={s} key={label} label={label} />
       ))}
       <div className="transport">
-        <div className="project row">
+        <div className="project row menu-bar">
           <a className="brand-home" href={import.meta.env.BASE_URL} aria-label="ExoJS home" title="Back to ExoJS">
             <Icon name="home" />
           </a>
-          <button
-            type="button"
-            className="project-menu"
-            aria-label="Project"
-            title="Project menu"
-            aria-expanded={pop?.name === 'Project'}
-            onClick={e => show('Project', e)}
-          >
-            <Icon name="menu" />
+          <button type="button" className="menu-btn" aria-label="File" aria-expanded={pop?.name === 'File'} onClick={e => show('File', e)}>
+            File
           </button>
-          <Title
-            name={p.title}
-            label="Project name"
-            set={v =>
-              s.change(d => {
-                d.title = v;
-              }, 'record')
-            }
-          />
-          {s.saved !== p && !!s.history.past.length && <span className="dirty-dot" title="Unsaved edits" aria-label="Unsaved edits" />}
+          <button type="button" className="menu-btn" aria-label="Edit" aria-expanded={pop?.name === 'Edit'} onClick={e => show('Edit', e)}>
+            Edit
+          </button>
           <Action icon="undo" label="Undo" title={shortcut('Undo (Ctrl Z)')} disabled={!s.history.past.length} onClick={() => s.undo()} />
           <Action
             icon="redo"
@@ -1461,6 +1477,19 @@ export default function Studio() {
             disabled={!s.history.future.length}
             onClick={() => s.undo(true)}
           />
+          <button type="button" className="menu-btn" aria-label="View" aria-expanded={pop?.name === 'View'} onClick={e => show('View', e)}>
+            View
+          </button>
+          <button
+            type="button"
+            className="project-badge"
+            data-project-title={p.title}
+            title={`${p.title} · Open File menu to rename`}
+            onClick={e => show('File', e)}
+          >
+            <span>{p.title}</span>
+            {s.saved !== p && !!s.history.past.length && <span className="dirty-dot" title="Unsaved edits" aria-label="Unsaved edits" />}
+          </button>
         </div>
         <div className="player row">
           <Action icon="stop" label="Stop" onClick={() => s.run({ name: 'playback_control', action: 'stop' })} />
@@ -1486,34 +1515,9 @@ export default function Studio() {
           />
           <div className="clock">
             <output aria-label="Bar and beat" aria-live="off" />
-            {field('BPM', p.tempo[0].bpm, n => s.run({ name: 'set_tempo', bpm: n }), 20, 400, 1)}
-            <select
-              aria-label="Meter"
-              value={`${p.meter[0].numerator}/${p.meter[0].denominator}`}
-              onChange={e => {
-                if (p.meter.length > 1 && !window.confirm('Replace all meter changes?')) {
-                  return;
-                }
-
-                const [numerator, denominator] = e.target.value.split('/').map(Number);
-                s.change(d => {
-                  d.meter = [{ beat: 0, numerator, denominator }];
-                });
-              }}
-            >
-              {[...new Set([signature, '2/4', '3/4', '4/4', '5/4', '6/8', '7/8'])].map(m => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
           </div>
           <div className="loop-controls">
-            <Action
-              icon="loop"
-              label="Loop"
-              title={s.range ? 'Repeat selection (Shift L)' : 'Project loop (Shift L)'}
-              aria-pressed={s.range ? s.repeat : p.loop}
-              onClick={() => s.toggleLoop()}
-            />
+            <Action icon="loop" label="Loop" title="Project loop (Shift L)" aria-pressed={p.loop} onClick={() => s.toggleLoop()} />
             <Action label="Loop range" icon="down" onClick={e => show('Loop', e)} />
           </div>
           <Action icon="click" aria-pressed={s.engine.click} label="Metronome" onClick={() => s.metronome()} />
@@ -1550,9 +1554,7 @@ export default function Studio() {
             <Icon name="export" />
             <span>Export</span>
           </button>
-          <Action icon="theme" label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={toggleTheme} />
           <Action icon="panel" label="Inspector" aria-pressed={inspect} onClick={toggle} />
-          <Action icon={focus ? 'shrink' : 'expand'} label={focus ? 'Exit focus mode' : 'Focus mode'} onClick={() => setFocus(!focus)} />
         </div>
       </div>
       {s.errorBanner && (
@@ -1562,25 +1564,10 @@ export default function Studio() {
         </div>
       )}
       <div className="work">
-        <div className="editors" data-hidden={hidden}>
-          <Arrangement
-            s={s}
-            show={show}
-            shared={shared}
-            arrangeRef={arrangeRef}
-            collapsed={hidden === 'arrange'}
-            toggle={() => setHidden(hidden === 'arrange' ? '' : 'arrange')}
-          />
-          <Split name="Resize arrangement" min={20} max={75} value={split} set={setSplit} />
-          <Piano
-            s={s}
-            show={show}
-            shared={shared}
-            rollRef={rollRef}
-            stripRef={stripRef}
-            collapsed={hidden === 'piano'}
-            toggle={() => setHidden(hidden === 'piano' ? '' : 'piano')}
-          />
+        <div className="editors">
+          <Arrangement s={s} show={show} shared={shared} arrangeRef={arrangeRef} />
+          <Split name="Resize arrangement" min={18} max={82} value={split} set={setSplit} />
+          <Piano s={s} show={show} shared={shared} rollRef={rollRef} stripRef={stripRef} />
           <div
             className="timeline-scrollbar"
             ref={hbarRef}
@@ -1615,7 +1602,7 @@ export default function Studio() {
           {formatMib(initialStats.bytes)}
         </span>
         <small>{s.saved === p ? 'Saved locally' : !!s.history.past.length && 'Unsaved edits'}</small>
-        <span>{s.selection.length ? `${s.selection.length} selected` : `${c.notes.length} notes`}</span>
+        <span>{totalSelectedNotes ? `${totalSelectedNotes} selected` : `${c.notes.length} notes`}</span>
         <button type="button" onClick={e => show('Shortcuts', e)}>
           <Icon name="key" />
           Shortcuts
@@ -1626,8 +1613,19 @@ export default function Studio() {
           <Options
             s={s}
             name={pop.name}
+            openMenu={next => setPop(prev => (prev ? { name: next, at: prev.at } : undefined))}
             requestPitchFit={requestPitchFit}
             requestCenterC4={requestCenterC4}
+            zoomTo={zoomTo}
+            fitTimeline={fitTimeline}
+            velocityOpen={velocityOpen}
+            setVelocityOpen={setVelocityOpen}
+            inspect={inspect}
+            toggleInspect={toggle}
+            focus={focus}
+            toggleFocus={() => setFocus(prev => !prev)}
+            theme={theme}
+            toggleTheme={toggleTheme}
             close={() => {
               close();
               pop.at.target.focus({ preventScroll: true });
