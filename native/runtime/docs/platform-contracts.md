@@ -61,7 +61,9 @@ Development, debug, profiling and release are explicit profiles. A development s
 
 For CEF, set `runtime.distribution` to `cef` and omit `runtime.path` so staging can place the pinned browser payload alongside the player. For WebView2, use `fixed` with the bundle-relative runtime directory or select `evergreen` in a nonrelease profile.
 
-The native browser adapter handles `https://app.exo.invalid` without a public server. The same HTTP-shaped resource service can be exercised by the software qualification server; that test server is not part of player distribution.
+The native browser adapter handles `https://app.exo.invalid` without a public server. The software qualification server exercises the same HTTP-shaped resource service outside the player.
+
+The pinned CEF host serves dedicated and shared workers and AudioWorklets from this origin. Service-worker registration remains unavailable. In native Windows execution, an ordinary fetch of the script returned JavaScript from the CEF context handler. Chromium sent the separate `Service-Worker: script` request through its network loader without calling the handler, and the reserved host returned `ERR_NAME_NOT_RESOLVED`. Content that depends on a service worker needs a separate delivery target. The installed desktop bundle already reads its assets locally.
 
 | Route                      | Request                                                                       | Result                                                                |
 | -------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |

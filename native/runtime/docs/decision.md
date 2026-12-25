@@ -8,7 +8,7 @@ Choose windowed CEF for new portable desktop distributions. Bundling Chromium gi
 
 The WebView2 reference uses the pinned Fixed Version Runtime for portable applications. Nonrelease WebView2 profiles can choose Evergreen. Both portable runtimes require publishing browser security updates with the application.
 
-Both adapters use the same C++ manifest parser, authorization, binary resource service, file roots and control operations. The CEF request context covers service and shared worker requests that can arrive without a browser frame. Windows owns DPI, window placement, instance ownership and profile paths. CEF startup, renderer bootstrap and native-window presentation require OS-specific work before Linux or macOS support can be advertised.
+Both adapters use the same C++ manifest parser, authorization, binary resource service, file roots and control operations. The CEF request context serves dedicated and shared worker resources. Service-worker registration at the reserved HTTPS origin requires separate upstream qualification. Windows owns DPI, window placement, instance ownership and profile paths. CEF startup, renderer bootstrap and native-window presentation require OS-specific work before Linux or macOS support can be advertised.
 
 The original CEF comparator proved sandbox startup, normal windowed rendering, a loopback page and owned shutdown. The production adapter adds installed HTTPS interception, capability services, persistent per-application state, app-controlled shutdown, fullscreen and pinned portable staging. The explicit CEF comparison mode and isolated Electron control remain available for focused measurements.
 

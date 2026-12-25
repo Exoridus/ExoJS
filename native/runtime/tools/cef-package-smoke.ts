@@ -115,7 +115,7 @@ try {
   const configuration = JSON.parse(await readFile(join(consumer, 'application.json'), 'utf8'));
   configuration.id = 'org.exojs.desktop.cef-package.' + token;
   configuration.profile = 'release';
-  configuration.entry = 'package-smoke.html';
+  configuration.entry = 'Package Smoke.html';
   configuration.runtime = { distribution: 'cef', rendering: 'webgl2' };
   const consumerBuild = JSON.parse(await readFile(join(consumer, 'consumer-build.json'), 'utf8'));
   if (consumerBuild.dirty !== false || consumerBuild.sourceCommit !== result.sourceCommit) {

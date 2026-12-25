@@ -410,20 +410,33 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     } finally {
       shared.port.close();
     }
-    const registration = await navigator.serviceWorker.register('/service-worker.js');
-    try {
-      const deadline = Date.now() + 5000;
-      while (registration.active?.state !== 'activated' && Date.now() < deadline) {
-        await new Promise(resolveActivation => setTimeout(resolveActivation, 25));
+    const workerScript = await fetch('/service-worker.js');
+    expect(
+      workerScript.ok && workerScript.headers.get('Content-Type')?.startsWith('text/javascript') === true,
+      'The installed origin serves the service worker module as JavaScript',
+    );
+    const registration = await navigator.serviceWorker.register('/service-worker.js').catch(error => {
+      if (!(error instanceof TypeError) || !error.message.includes('An unknown error occurred when fetching the script')) throw error;
+      // CEF can send the registration fetch directly to Chromium's network loader.
+      partial.serviceWorker = { status: 'registration-unavailable', message: error.message };
+      return null;
+    });
+    if (registration) {
+      try {
+        const deadline = Date.now() + 5000;
+        while (registration.active?.state !== 'activated' && Date.now() < deadline) {
+          await new Promise(resolveActivation => setTimeout(resolveActivation, 25));
+        }
+        const active = registration.active;
+        if (!active) throw new Error('CEF service worker did not activate.');
+        expect(
+          (await readWorker(port => active.postMessage(null, [port]))) === 49,
+          'Service workers fetch ranges without a browser-frame request',
+        );
+        partial.serviceWorker = { status: 'passed' };
+      } finally {
+        await registration.unregister();
       }
-      const active = registration.active;
-      if (!active) throw new Error('CEF service worker did not activate.');
-      expect(
-        (await readWorker(port => active.postMessage(null, [port]))) === 49,
-        'Service workers fetch ranges without a browser-frame request',
-      );
-    } finally {
-      await registration.unregister();
     }
   }
   const wasmResponse = await fetch('/answer.wasm');
@@ -515,6 +528,7 @@ async function exercisePage(round: number, expectedProfile: 'debug' | 'release' 
     metadata,
     metadataElapsedMs,
     cancellationObservations,
+    serviceWorker: partial.serviceWorker,
     activeCancellationObserved: cancellationObservations.some(value => value.requested),
     incompleteCancelledReadsObserved: cancellationObservations.filter(value => value.requested && !value.fullRequestedRangeReceived).length,
     nativeReadElapsedMs,

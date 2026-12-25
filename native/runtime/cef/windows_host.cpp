@@ -44,8 +44,10 @@ class WindowClient final : public CefClient, public CefLifeSpanHandler,
                            public CefLoadHandler, public CefContextMenuHandler,
                            public CefDisplayHandler, public CefKeyboardHandler, public CefDownloadHandler {
 public:
-    WindowClient(const LaunchOptions& options, std::string url, Services* services, Log& log)
-        : options_(options), url_(std::move(url)), origin_(url_origin(url_)), services_(services), log_(log),
+    WindowClient(const LaunchOptions& options, std::string url, Services* services, std::filesystem::path profile,
+                 std::jthread& shutdown_watchdog, Log& log)
+        : options_(options), url_(std::move(url)), origin_(services ? std::string(application_origin) : url_origin(url_)),
+          services_(services), profile_(std::move(profile)), shutdown_watchdog_(shutdown_watchdog), log_(log),
           manifest_(services ? services->resources.manifest() : Manifest{}) {
         if (services_) {
             control_ = std::make_shared<std::function<void(ControlRequest)>>([this](ControlRequest control) {
@@ -107,8 +109,9 @@ public:
         CefBrowserSettings settings;
         CefRefPtr<CefRequestContext> context;
         if (services_) {
-            const auto global = CefRequestContext::GetGlobalContext();
-            context = CefRequestContext::CreateContext(global, new LocalContext(*services_));
+            CefRequestContextSettings context_settings;
+            CefString(&context_settings.cache_path) = profile_.native();
+            context = CefRequestContext::CreateContext(context_settings, new LocalContext(*services_));
             if (!context) throw std::runtime_error("Cannot create managed CEF request context");
         }
         if (!CefBrowserHost::CreateBrowser(window_info, this, url_, settings, nullptr, context)) {
@@ -140,6 +143,7 @@ public:
     void OnBeforeClose(CefRefPtr<CefBrowser> browser) override {
         --browser_count_;
         if (browser_ && browser->GetIdentifier() == browser_->GetIdentifier()) {
+            arm_shutdown_watchdog();
             control_.reset();
             if (services_) services_->workers.close();
             browser_ = nullptr;
@@ -240,7 +244,8 @@ private:
         if (closing_) return;
         closing_ = true;
         close_requested_ = Clock::now();
-        deadlines_.begin_shutdown(close_requested_);
+        deadlines_.startup_complete();
+        arm_shutdown_watchdog();
         log_.event("host.shutdown-requested");
         if (services_ && browser_ && loaded_) {
             const auto frame = browser_->GetMainFrame();
@@ -249,6 +254,18 @@ private:
         } else {
             close_browser();
         }
+    }
+
+    void arm_shutdown_watchdog() {
+        if (shutdown_watchdog_.joinable()) return;
+        // The native window can disappear before CEF has released its last browser or worker.
+        shutdown_watchdog_ = std::jthread([](std::stop_token stop) {
+            std::mutex mutex;
+            std::condition_variable_any wake;
+            std::unique_lock lock(mutex);
+            wake.wait_for(lock, stop, std::chrono::seconds(10), [] { return false; });
+            if (!stop.stop_requested()) std::_Exit(70);
+        });
     }
 
     void close_browser() {
@@ -270,10 +287,7 @@ private:
         if (deadlines_.startup_expired(now)) fail("CEF startup timed out");
         if (closing_ && (!services_ || !loaded_ || now - close_requested_ >= std::chrono::milliseconds(1500) ||
             (acknowledged_ && now - *acknowledged_ >= std::chrono::milliseconds(50)))) close_browser();
-        if (deadlines_.shutdown_expired(now)) {
-            log_.event("host.exit", {{"code", 70}, {"cefShutdownReturned", false}, {"forced", true}});
-            std::_Exit(70);
-        }
+        if (closing_ && !browser_ && !browser_count_) CefQuitMessageLoop();
     }
 
     void resize() {
@@ -348,6 +362,8 @@ private:
     std::string url_;
     std::string origin_;
     Services* services_;
+    std::filesystem::path profile_;
+    std::jthread& shutdown_watchdog_;
     Log& log_;
     Manifest manifest_;
     std::shared_ptr<std::function<void(ControlRequest)>> control_;
@@ -367,9 +383,10 @@ private:
 
 class BrowserApp final : public CefApp, public CefBrowserProcessHandler {
 public:
-    BrowserApp(HINSTANCE instance, int show, const LaunchOptions& options, std::string url, Services* services, Log& log)
+    BrowserApp(HINSTANCE instance, int show, const LaunchOptions& options, std::string url, Services* services,
+               const std::filesystem::path& profile, std::jthread& shutdown_watchdog, Log& log)
         : instance_(instance), show_(show), options_(options), services_(services),
-          client_(new WindowClient(options, std::move(url), services, log)), log_(log) {}
+          client_(new WindowClient(options, std::move(url), services, profile, shutdown_watchdog, log)), log_(log) {}
 
     CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override { return this; }
 
@@ -470,9 +487,12 @@ int run(HINSTANCE instance, int show, void* sandbox_info) {
     settings.command_line_args_disabled = true;
     settings.remote_debugging_port = static_cast<int>(options.debug_port);
     CefString(&settings.root_cache_path) = profile.native();
-    CefString(&settings.cache_path) = (profile / L"default").native();
+    // The global CEF context owns Default even when its cache is unspecified.
+    const auto browser_profile = profile / (options.comparison ? L"default" : L"application");
+    if (options.comparison) CefString(&settings.cache_path) = browser_profile.native();
     CefString(&settings.log_file) = (data / L"logs" / (session + L"-chromium.log")).native();
-    CefRefPtr<BrowserApp> app = new BrowserApp(instance, show, options, std::move(url), services.get(), log);
+    std::jthread shutdown_watchdog;
+    CefRefPtr<BrowserApp> app = new BrowserApp(instance, show, options, std::move(url), services.get(), browser_profile, shutdown_watchdog, log);
     if (!CefInitialize(arguments, settings, app, sandbox_info)) return CefGetExitCode();
     if (options.doctor) {
         const nlohmann::json result{{"host", host}, {"hostVersion", "0.1.0"}, {"browserVersion", browser_version},
@@ -487,6 +507,7 @@ int run(HINSTANCE instance, int show, void* sandbox_info) {
     if (services) services->workers.join();
     app = nullptr;
     CefShutdown();
+    shutdown_watchdog.request_stop();
     log.event("browser.exited", {{"host", host}, {"cefShutdownReturned", true}});
     log.event("host.exit", {{"code", exit_code}, {"cefShutdownReturned", true}, {"browserStorage", "persistent"},
         {"pendingRequests", services ? services->active.load() : 0},

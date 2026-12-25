@@ -530,7 +530,15 @@ export const stagePortable = async ({
         manifestSha256: createHash('sha256').update(manifestBytes).digest('hex'),
       },
       host: { file: executableName, ...hostIdentity, client },
-      runtime: runtimeIdentity,
+      runtime: cef
+        ? {
+            ...runtimeIdentity,
+            pinnedTreeSha256: runtimeIdentity.treeSha256,
+            treeSha256: hashInventory(runtimeFiles),
+            installedBytes: runtimeIdentity.installedBytes - hostIdentity.bytes,
+            files: runtimeFiles,
+          }
+        : runtimeIdentity,
       content: { files: contentFiles, totalBytes: contentFiles.reduce((sum, item) => sum + item.bytes, 0) },
       notices: noticeFiles,
       qualification: {
@@ -549,8 +557,8 @@ export const stagePortable = async ({
       output: destination,
       executable: path.join(destination, executableName),
       artifact: path.join(destination, 'artifact.json'),
-      runtimeBytes: runtimeIdentity.installedBytes,
-      hostBytes: hostIdentity.bytes,
+      runtimeBytes: artifact.runtime.installedBytes,
+      hostBytes: hostIdentity.bytes + (client?.bytes ?? 0),
       applicationBytes: artifact.content.totalBytes,
       qualification: artifact.qualification,
     };
