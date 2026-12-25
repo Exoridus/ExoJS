@@ -65,7 +65,11 @@ export class Session {
   activePane: 'arrange' | 'piano' = 'arrange';
   instrumentError = '';
   errorBanner = '';
-  private prevLoop?: { loop: boolean; start: number; end: number };
+  private prevLoop = {
+    loop: this.history.current.loop,
+    start: this.history.current.start,
+    end: this.history.current.end,
+  };
   private preparing?: symbol;
   private switchAbort?: AbortController;
   private switchToken = 0;
@@ -259,12 +263,12 @@ export class Session {
 
         return;
       case 'all':
-        if (s.kind === 'tracks') {
+        if (this.activePane === 'piano') {
+          this.applySelection({ kind: 'notes', ...this.ref, items: this.clip.notes.map((_, i) => i) });
+        } else if (s.kind === 'tracks') {
           this.applySelection({ kind: 'tracks', items: p.tracks.map((_, i) => i) });
-        } else if (s.kind === 'clips' || (s.kind === 'none' && this.activePane === 'arrange')) {
-          this.applySelection({ kind: 'clips', items: p.tracks.flatMap((t, track) => t.clips.map((_, clip) => ({ track, clip }))) });
         } else {
-          this.options({ selection: this.clip.notes.map((_, i) => i) });
+          this.applySelection({ kind: 'clips', items: p.tracks.flatMap((t, track) => t.clips.map((_, clip) => ({ track, clip }))) });
         }
 
         return;
@@ -764,6 +768,7 @@ export class Session {
     this.errorBanner = '';
     this.engine.reset();
     this.history = new History(p);
+    this.prevLoop = { loop: p.loop, start: p.start, end: p.end };
     this.index = this.ci = this.ri = 0;
     this.selection = [];
     this.clearKeys();
@@ -1169,7 +1174,7 @@ export class Session {
       } else if (k === '-') {
         e.preventDefault();
         this.onZoom?.(0.8);
-      } else if (k === 'q') {
+      } else if (k === 'q' && this.activePane === 'piano') {
         this.quantize();
       } else if (k === 'l' && e.shiftKey) {
         this.toggleLoop();
@@ -1179,7 +1184,7 @@ export class Session {
       } else if ((k === 'delete' || k === 'backspace') && inFocusedPane()) {
         e.preventDefault();
         this.editSelection('delete');
-      } else if (k.startsWith('arrow') && this.focus.kind === 'time') {
+      } else if (k.startsWith('arrow') && this.activePane === 'arrange' && this.focus.kind === 'time') {
         e.preventDefault();
         const r = this.focus;
         const delta = (Number(k === 'arrowright') - Number(k === 'arrowleft')) * this.grid;

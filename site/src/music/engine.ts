@@ -894,10 +894,26 @@ export class Engine {
     const pin = this.beginPin();
 
     try {
-      const built = await this.buildTimeline(p, rev, pin.keys);
+      let builtSuspended = this.loopSuspended;
+      let built = await this.buildTimeline(p, rev, pin.keys);
 
       if (!built) {
         return;
+      }
+
+      if (this.loopSuspended !== builtSuspended && rev === this.revision) {
+        built.timeline.destroy();
+
+        for (const ins of built.instruments) {
+          ins.destroy();
+        }
+
+        builtSuspended = this.loopSuspended;
+        built = await this.buildTimeline(p, rev, pin.keys);
+
+        if (!built) {
+          return;
+        }
       }
 
       const { timeline, sequence, instruments, keys } = built;
@@ -950,10 +966,26 @@ export class Engine {
     const pin = this.beginPin();
 
     try {
-      const built = await this.buildTimeline(p, rev, pin.keys);
+      let builtSuspended = this.loopSuspended;
+      let built = await this.buildTimeline(p, rev, pin.keys);
 
       if (!built) {
         return;
+      }
+
+      if (this.loopSuspended !== builtSuspended && rev === this.revision) {
+        built.timeline.destroy();
+
+        for (const ins of built.instruments) {
+          ins.destroy();
+        }
+
+        builtSuspended = this.loopSuspended;
+        built = await this.buildTimeline(p, rev, pin.keys);
+
+        if (!built) {
+          return;
+        }
       }
 
       const { timeline, sequence, instruments, keys } = built;
@@ -969,7 +1001,7 @@ export class Engine {
           return;
         }
 
-        const beat = beatOverride ?? this.beat;
+        const beat = this.pendingBeat ?? beatOverride ?? this.beat;
         const activeLoop = p.loop && !this.loopSuspended;
         const limit = activeLoop ? p.end : (timeline.length ?? p.end);
         const restart = activeLoop ? p.start : 0;
@@ -988,15 +1020,15 @@ export class Engine {
         this.playback = player;
         this.attachTrackMeters(player, p.tracks.length);
       } finally {
-        if (rev === this.revision) {
-          this.pendingBeat = undefined;
-        }
-
         for (const instrument of instruments) {
           instrument.destroy();
         }
       }
     } finally {
+      if (rev === this.revision) {
+        this.pendingBeat = undefined;
+      }
+
       pin.end();
       this.releaseUnused(p);
     }
@@ -1053,16 +1085,31 @@ export class Engine {
       return;
     }
 
+    if (this.playback.ended) {
+      this.stopPlayback(false, true);
+      this.position = beat;
+      this.explicitSeek = true;
+      this.loopSuspended = nextSuspended;
+
+      return;
+    }
+
     if (prevSuspended !== nextSuspended && p && report) {
       if (this.playback.state === 'playing') {
         this.pendingBeat = beat;
-        void this.resync(p, report, beat).catch(report);
+        void this.resync(p, report).catch(report);
       } else {
         this.stopPlayback(false, true);
         this.position = beat;
         this.explicitSeek = true;
         this.loopSuspended = nextSuspended;
       }
+
+      return;
+    }
+
+    if (this.pendingBeat !== undefined && this.playback.state === 'playing') {
+      this.pendingBeat = beat;
 
       return;
     }

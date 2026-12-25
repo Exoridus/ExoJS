@@ -972,9 +972,11 @@ export default function Studio() {
           continue;
         }
 
-        if (Math.abs(el.scrollLeft - target) > 0.5) {
-          expected.set(el, target);
-          el.scrollLeft = target;
+        const clamped = Math.min(target, Math.max(0, el.scrollWidth - el.clientWidth));
+
+        if (Math.abs(el.scrollLeft - clamped) > 0.5) {
+          expected.set(el, clamped);
+          el.scrollLeft = clamped;
         }
       }
     },
@@ -1246,6 +1248,13 @@ export default function Studio() {
     const leftBuf = new Float32Array(1024);
     const rightBuf = new Float32Array(1024);
     const trackPeakHold = new Float32Array(32);
+    const rootStyle = getComputedStyle(el);
+    const scopeColors = {
+      trace: rootStyle.getPropertyValue('--accent').trim() || '#58a6ff',
+      grid: rootStyle.getPropertyValue('--line').trim() || '#444c56',
+      label: rootStyle.getPropertyValue('--muted').trim() || '#8b949e',
+      warn: rootStyle.getPropertyValue('--danger').trim() || '#f85149',
+    };
     let peakHoldL = 0;
     let peakHoldR = 0;
     let id = 0;
@@ -1253,6 +1262,8 @@ export default function Studio() {
     const frame = () => {
       const e = s.engine,
         b = e.beat;
+      const cssW = vectorCanvas ? Math.max(80, Math.round(vectorCanvas.clientWidth || 148)) : 148;
+      const cssH = vectorCanvas ? Math.max(80, Math.round(vectorCanvas.clientHeight || 148)) : 148;
       el.style.setProperty('--pos', `${b * z}px`);
       const position = map.beatToPosition(b);
       readout.value = `${String(position.bar + 1).padStart(3, '0')} · ${String((position.beat + 1).toFixed(2))}`;
@@ -1288,8 +1299,6 @@ export default function Studio() {
         e.readStereoSamples(leftBuf, rightBuf);
         const metrics = analyzeStereo(leftBuf, rightBuf);
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const cssW = Math.max(80, Math.round(vectorCanvas.clientWidth || 148));
-        const cssH = Math.max(80, Math.round(vectorCanvas.clientHeight || 148));
         const targetW = Math.round(cssW * dpr);
         const targetH = Math.round(cssH * dpr);
 
@@ -1299,13 +1308,7 @@ export default function Studio() {
         }
 
         vectorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const cs = getComputedStyle(el);
-        drawVectorscope(vectorCtx, cssW, cssH, leftBuf, rightBuf, metrics, {
-          trace: cs.getPropertyValue('--accent').trim() || '#58a6ff',
-          grid: cs.getPropertyValue('--line').trim() || '#444c56',
-          label: cs.getPropertyValue('--muted').trim() || '#8b949e',
-          warn: cs.getPropertyValue('--danger').trim() || '#f85149',
-        });
+        drawVectorscope(vectorCtx, cssW, cssH, leftBuf, rightBuf, metrics, scopeColors);
 
         peakHoldL = Math.max(metrics.peakL, peakHoldL * 0.96);
         peakHoldR = Math.max(metrics.peakR, peakHoldR * 0.96);

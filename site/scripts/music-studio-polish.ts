@@ -280,13 +280,16 @@ for (const type of [chromium, firefox]) {
     const barAfterLoopPlay = (await page.locator('.studio output').textContent()) ?? '';
     assert.ok(barAfterLoopPlay.startsWith('002'), `Play from Stop must start inside nonzero loop [4,8], got ${barAfterLoopPlay}`);
 
-    // Explicit seek after loop end (beat 12 = bar 4) during playback must NOT snap back into [4, 8].
-    await page.mouse.click(rulerBox.x + zLoop * 12, rulerBox.y + rulerBox.height / 2);
+    // Explicit seek after loop end (beat 12 = bar 4) during playback, followed immediately by a scrub past beat 14, must NOT snap back into [4, 8].
+    await page.mouse.move(rollRulerBox.x + zLoop * 12, rollRulerBox.y + rollRulerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rollRulerBox.x + zLoop * 14, rollRulerBox.y + rollRulerBox.height / 2, { steps: 6 });
+    await page.mouse.up();
     await page.waitForTimeout(350);
     const barAfterOutsideSeek = (await page.locator('.studio output').textContent()) ?? '';
     assert.ok(
       barAfterOutsideSeek.startsWith('004'),
-      `Explicit outside-loop seek must stay past loop end without snapping back, got ${barAfterOutsideSeek}`,
+      `Explicit outside-loop scrub must stay past loop end without snapping back, got ${barAfterOutsideSeek}`,
     );
     assert.equal(await page.locator('.loop-range').getAttribute('data-suspended'), 'true', 'Loop indicator should show suspended state');
 
