@@ -1,3 +1,4 @@
+import { Time } from '@codexo/exojs';
 import { midiToNoteName, noteNameToMidi } from '@codexo/exojs/audio-fx';
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 
@@ -386,14 +387,14 @@ const Envelope = ({
 
       if (kind === 'attack') {
         const nextAttack = clamp(Number((startEnv.attack + dxSvg / startScale).toFixed(4)), 0, 10);
-        applyEnv({ ...startEnv, attack: nextAttack });
+        applyEnv({ ...startEnv, attack: Time.seconds(nextAttack) });
       } else if (kind === 'decay') {
         const nextDecay = clamp(Number((startEnv.decay + dxSvg / startScale).toFixed(4)), 0, 10);
         const nextSustain = clamp(Number((startEnv.sustainLevel - dySvg / 56).toFixed(3)), 0, 1);
-        applyEnv({ ...startEnv, decay: nextDecay, sustainLevel: nextSustain });
+        applyEnv({ ...startEnv, decay: Time.seconds(nextDecay), sustainLevel: nextSustain });
       } else {
         const nextRelease = clamp(Number((startEnv.release + dxSvg / startScale).toFixed(4)), 0, 20);
-        applyEnv({ ...startEnv, release: nextRelease });
+        applyEnv({ ...startEnv, release: Time.seconds(nextRelease) });
       }
     };
 

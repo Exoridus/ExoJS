@@ -120,15 +120,11 @@ export class Engine {
   private playAbort = new AbortController();
   private trackMeters: AudioAnalyser[] = [];
   private trackWave = new Float32Array(256);
+  private fxChainKey = '000';
+  private compressorActive = false;
 
   constructor() {
-    this.eq.enabled = false;
-    this.compressor.enabled = false;
-    this.limiter.enabled = false;
     this.audio.master.addEffect(this.filter);
-    this.audio.master.addEffect(this.eq);
-    this.audio.master.addEffect(this.compressor);
-    this.audio.master.addEffect(this.limiter);
   }
 
   get beat() {
@@ -659,22 +655,41 @@ export class Engine {
     this.audio.master.pan = p.pan;
     this.filter.frequency = p.cutoff;
     const fx = p.fx ?? defaultMixerFx();
-    this.eq.enabled = fx.eq.enabled;
     this.eq.low = fx.eq.low;
     this.eq.mid = fx.eq.mid;
     this.eq.high = fx.eq.high;
-    this.compressor.enabled = fx.compressor.enabled;
     this.compressor.threshold = fx.compressor.threshold;
     this.compressor.ratio = fx.compressor.ratio;
     this.compressor.attack = fx.compressor.attack;
     this.compressor.release = fx.compressor.release;
-    this.limiter.enabled = fx.limiter.enabled;
     this.limiter.threshold = fx.limiter.threshold;
     this.limiter.release = fx.limiter.release;
+    this.compressorActive = fx.compressor.enabled;
+
+    const nextKey = `${Number(fx.eq.enabled)}${Number(fx.compressor.enabled)}${Number(fx.limiter.enabled)}`;
+
+    if (nextKey !== this.fxChainKey) {
+      this.fxChainKey = nextKey;
+      this.audio.master.removeEffect(this.eq);
+      this.audio.master.removeEffect(this.compressor);
+      this.audio.master.removeEffect(this.limiter);
+
+      if (fx.eq.enabled) {
+        this.audio.master.addEffect(this.eq);
+      }
+
+      if (fx.compressor.enabled) {
+        this.audio.master.addEffect(this.compressor);
+      }
+
+      if (fx.limiter.enabled) {
+        this.audio.master.addEffect(this.limiter);
+      }
+    }
   }
 
   get compressorReduction() {
-    return this.compressor.enabled ? this.compressor.reduction : 0;
+    return this.compressorActive ? this.compressor.reduction : 0;
   }
 
   private async buildTimeline(p: Project, rev: number, pinSet: Set<string>) {
@@ -1153,6 +1168,14 @@ export class Engine {
   destroy() {
     this.reset();
     this.meter.destroy();
+    this.audio.master.removeEffect(this.filter);
+    this.audio.master.removeEffect(this.eq);
+    this.audio.master.removeEffect(this.compressor);
+    this.audio.master.removeEffect(this.limiter);
+    this.filter.destroy();
+    this.eq.destroy();
+    this.compressor.destroy();
+    this.limiter.destroy();
     this.audio.destroy();
   }
 }
