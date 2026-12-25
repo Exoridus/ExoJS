@@ -154,6 +154,8 @@ for (const type of [chromium, firefox]) {
     await page.mouse.move(rect.x + z * 2.25, rect.y + rect.height + 20, { steps: 8 });
     await page.mouse.up();
     assert.equal(await page.locator('.rail .time-band').count(), 2);
+    const hovered = page.locator('.rail .time-tool').nth(1);
+    assert.equal(await hovered.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
     await shot('slice');
     await page.evaluate(() => {
       (window as Window & { starts?: number[] }).starts!.length = 0;

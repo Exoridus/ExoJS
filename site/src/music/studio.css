@@ -1542,7 +1542,7 @@ html[data-theme='light'] .studio {
   display: none;
 }
 
-.studio .rail .time-tool {
+.studio .rail button.time-tool {
   position: absolute;
   inset: 0;
   width: 100%;

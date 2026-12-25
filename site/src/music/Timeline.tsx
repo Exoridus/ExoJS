@@ -106,7 +106,10 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
   const sel = s.focus;
   const tempo = new TempoMap(p.tempo);
   const marked = new Set(sel.kind === 'clips' ? sel.items.map(x => x.track * 512 + x.clip) : []);
-  const selectionLabel = sel.kind === 'none' || sel.kind === 'time' ? 'Edit' : `${sel.items.length} ${sel.kind}`;
+  const selectionLabel =
+    sel.kind === 'none' || sel.kind === 'time'
+      ? 'Edit'
+      : `${sel.items.length} ${sel.items.length === 1 ? sel.kind.slice(0, -1) : sel.kind}`;
   const snap = (x: number) => clamp(Math.round(x / z / s.grid) * s.grid, 0, 4096);
   const position = (start: number, end: number) => ({ left: start * z, width: (end - start) * z });
 

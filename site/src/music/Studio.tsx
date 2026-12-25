@@ -252,7 +252,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
     case 'Selection':
       return (
         <>
-          <h3>{r ? `Audition · ${r.tracks.length} tracks` : 'Selection'}</h3>
+          <h3>{r ? `Audition · ${r.tracks.length} ${r.tracks.length === 1 ? 'track' : 'tracks'}` : 'Selection'}</h3>
           {r ? (
             <>
               {field('From beat', r.start, n => s.applySelection(slice(n, r.end, r.tracks)), 0, r.end - 0.001, 0.125)}
