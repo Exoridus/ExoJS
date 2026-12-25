@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { execute, type Host, type Manager, register } from '../src/music/commands';
+import { audition, copy, paste, remove, type Selection, shift, slice, split } from '../src/music/editing';
 import { readMidi, samples, writeMidi } from '../src/music/files';
 import { demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
 
@@ -77,6 +78,7 @@ test('SMF preserves program, note, velocity, tempo and controllers and rejects t
 test('shared commands are atomic and abort removes every tool', async () => {
   const h = new History(project());
   const host: Host = {
+    dispatch: () => assert.fail(),
     read: () => h.current,
     edit: change => h.edit(change),
     transport: () => Promise.resolve(),
@@ -102,7 +104,7 @@ test('shared commands are atomic and abort removes every tool', async () => {
     true,
     e => assert.fail(String(e)),
   );
-  assert.equal(tools.size, 21);
+  assert.equal(tools.size, 34);
   const summary = tools.get('get_project_summary')!;
   await summary.execute({});
   await assert.rejects(summary.execute({ unexpected: true }));
@@ -229,4 +231,104 @@ test('legacy project regions remain valid and catalog samples have a measured ro
 
   assert.equal(files.size, catalog.samples.length);
   assert.ok(preset('Grand', true).length < preset('Grand').length);
+});
+
+test('disjoint clips copy as independent patterns, preserve offsets and undo together', () => {
+  const h = new History(project(0));
+  const original = h.current;
+  const s: Selection = {
+    kind: 'clips',
+    items: [
+      { track: 2, clip: 1 },
+      { track: 0, clip: 0 },
+    ],
+  };
+  const data = copy(original, s);
+  h.edit(p => paste(p, data, { track: 1, clip: 0 }, 128));
+  assert.equal(h.current.tracks[1].clips.at(-1)?.start, 128);
+  assert.equal(h.current.tracks[3].clips.at(-1)?.start, 160);
+  assert.notEqual(h.current.tracks[1].clips.at(-1)?.notes[0], original.tracks[0].clips[0].notes[0]);
+  assert.equal(h.past.length, 1);
+  h.undo();
+  assert.equal(h.current, original);
+  h.undo(true);
+  assert.throws(() => h.edit(p => paste(p, data, { track: 4, clip: 0 }, 0)));
+  assert.equal(h.past.length, 1);
+  assert.throws(() => h.edit(p => shift(p, s, -1, 0)));
+  assert.equal(h.current.tracks[2].clips[1].start, 32);
+});
+
+test('slicing across sustained notes preserves playback and separates moved fragments', () => {
+  const p = project(0);
+  const before = score(p).toJSON();
+  const selection: Selection = { kind: 'tracks', items: [0, 2, 4] };
+  const splitRefs = split(p, selection, 0.625);
+  assert.deepEqual(score(validate(JSON.parse(JSON.stringify(p)))).toJSON(), before);
+  assert.equal(splitRefs.kind, 'clips');
+  assert.equal(p.tracks[1].clips.length, 3);
+  p.tracks[0].clips[1].start += 0.125;
+  assert.equal(score(p).tracks[0].notes[1].beat, 0.75);
+  assert.equal(score(p).tracks[0].notes[0].duration, 0.625);
+});
+
+test('pasting tied fragments together keeps the copied attack independent', () => {
+  const p = project(0);
+  const c = p.tracks[0].clips[0];
+  c.notes = [c.notes[0]];
+  c.length = c.notes[0].duration;
+  const parts = split(p, { kind: 'clips', items: [{ track: 0, clip: 0 }] }, c.length / 2);
+  paste(p, copy(p, parts), { track: 0, clip: 0 }, c.length);
+  const notes = score(p).tracks[0].notes;
+  assert.equal(notes[0].duration, c.length);
+  assert.equal(notes[1].beat, c.length);
+  assert.equal(notes[1].duration, c.length);
+});
+
+test('time clipboard includes empty time, overwrites only chosen tracks and preserves trailing gates', () => {
+  const p = project(0);
+  const second = structuredClone(p.tracks[1]);
+  const empty = slice(100, 101, [0, 2]);
+  const data = copy(p, empty);
+  paste(p, data, { track: 0, clip: 0 }, 0.25);
+  assert.equal(score(p).tracks[0].notes[0].duration, 0.25);
+  assert.equal(score(p).tracks[0].notes[1].beat, 1.25);
+  assert.deepEqual(p.tracks[1], second);
+  const r = slice(3.25, 4.75, [0, 2]);
+  const content = copy(p, r);
+  remove(p, r);
+  paste(p, content, { track: 0, clip: 0 }, 99.5);
+  const next = score(validate(p)).tracks[2].notes.filter(n => n.beat >= 99.5);
+  assert.equal(next[0].beat, 99.5);
+  assert.equal(next.at(-1)!.beat + next.at(-1)!.duration, 101);
+});
+
+test('audition crops gates and expression in score seconds without editing the intro, loop or export', () => {
+  const p = project(0);
+  p.loop = true;
+  p.start = 2.25;
+  p.end = 7.625;
+  p.tempo.push({ beat: 1, bpm: 100 });
+  p.tracks[0].controls = [{ beat: 0, expression: 0, transition: 2 }];
+  const original = JSON.stringify(p);
+  const pass = audition(p, slice(0.375, 1.5, [0, 2]), false);
+  const a = score(pass);
+  assert.equal(a.length, 1.5);
+  assert.equal(a.tracks[0].notes[0].beat, 0.375);
+  assert.equal(a.tracks[0].notes.at(-1)?.duration, 0.5);
+  assert.equal(a.tracks[1].notes.length, 0);
+  assert.ok(Math.abs(a.tracks[0].controls![0].expression! - 1 / 6) < 1e-8);
+  assert.equal(pass.loop, false);
+  assert.equal(audition(p, slice(1, 2, [0]), true).loop, true);
+  assert.equal(JSON.stringify(p), original);
+  assert.equal(score(audition(p, slice(110, 112, [0, 1]), false)).tracks[0].notes.length, 0);
+  assert.deepEqual(score(p).toJSON().tracks[0].controls, p.tracks[0].controls);
+});
+
+test('expression ramps export as CC11 and programmatic edits keep tempo changes', () => {
+  const p = project(0);
+  const seq = readMidi(Uint8Array.from(writeMidi(p)).buffer).p;
+  const points = seq.tracks[0].events.filter(e => e.number === 11);
+  assert.ok(points.some(x => x.beat === 32 && Math.abs(x.value - 0.65) < 0.01));
+  assert.ok(points.some(x => x.beat === 34.25 && x.value === 1));
+  assert.ok(points.some(x => x.beat > 32 && x.beat < 34 && x.value > 0.65 && x.value < 1));
 });

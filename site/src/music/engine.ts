@@ -227,7 +227,7 @@ export class Engine {
     this.filter.frequency = p.cutoff;
   }
 
-  async play(p: Project, report: (error: Error) => void) {
+  async play(p: Project, report: (error: Error) => void, from?: number) {
     const revision = this.revision;
     await this.unlock();
 
@@ -288,7 +288,7 @@ export class Engine {
       }
 
       const player = this.audio.play(timeline, {
-        beat: this.position >= (timeline.length ?? p.end) ? 0 : this.position,
+        beat: from ?? (this.position >= (p.loop ? p.end : (timeline.length ?? p.end)) ? 0 : this.position),
         seekPolicy: 'retrigger',
         lookAhead: playbackLookAhead(p, sequence),
       });

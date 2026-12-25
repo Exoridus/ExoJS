@@ -4,6 +4,7 @@ import { type ButtonHTMLAttributes, type ReactNode, useLayoutEffect, useRef } fr
 import type { Session } from './session';
 
 const paths = {
+  time: 'M4 3v18m16-18v18M4 12h16M8 9l-3 3 3 3m8-6 3 3-3 3',
   menu: 'M3 6h18M3 12h18M3 18h18',
   more: 'M5 11v2m7-2v2m7-2v2',
   down: 'm6 9 6 6 6-6',
@@ -57,6 +58,10 @@ export const Icon = ({ name }: { name: Glyph }) => (
     <path d={paths[name]} />
   </svg>
 );
+export const shortcut = (text: string) =>
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+    ? text.replaceAll('Ctrl', '⌘').replaceAll('Alt', '⌥')
+    : text;
 export const Action = ({ icon, label, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { icon: Glyph; label: string }) => (
   <button type="button" className="action" aria-label={label} title={label} {...props}>
     <Icon name={icon} />
@@ -201,6 +206,7 @@ export const Popup = ({ at, close, children, label }: { at: Anchor; close: () =>
   );
 };
 
+const keys = shortcut;
 export const Item = ({
   icon,
   label,
@@ -217,7 +223,7 @@ export const Item = ({
   <button className="item" aria-label={label} disabled={disabled} onClick={run}>
     <Icon name={icon} />
     {label}
-    {shortcut && <kbd>{shortcut}</kbd>}
+    {shortcut && <kbd>{keys(shortcut)}</kbd>}
   </button>
 );
 

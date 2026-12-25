@@ -1,4 +1,4 @@
-import { type Clip, library, preset, type Project, score, track, validate } from './project';
+import { type Clip, compileNotes, library, type Note, preset, type Project, score, track, validate } from './project';
 
 const note = { track: 0, clip: 0, beat: 0, note: 0, duration: 1, velocity: 1 };
 const schema = {
@@ -8,6 +8,19 @@ const schema = {
   inspect_track: { track: 0, offset: 0 },
   inspect_pattern: { track: 0, clip: 0, offset: 0 },
   inspect_note: { track: 0, clip: 0, index: 0 },
+  inspect_selection: {},
+  select_track: { track: 0, mode: '' },
+  select_clip: { track: 0, clip: 0, mode: '' },
+  select_note: { track: 0, clip: 0, index: 0, mode: '' },
+  select_time: { start: 0, end: 4, first: 0, last: 0 },
+  edit_selection: { action: '' },
+  move_selection: { beats: 0, steps: 0, resize: false },
+  seek: { beat: 0 },
+  repeat_selection: { enabled: false },
+  set_expression: { track: 0, beat: 0, value: 1, transition: 0 },
+  remove_expression: { track: 0, beat: 0 },
+  set_tempo_point: { beat: 0, bpm: 120 },
+  remove_tempo_point: { beat: 0 },
   save_project: {},
   reopen_project: {},
   undo: {},
@@ -26,9 +39,24 @@ const schema = {
 };
 type Name = keyof typeof schema;
 export type Command = { [K in Name]: { name: K } & (typeof schema)[K] }[Name];
+export type EditCommand = Extract<
+  Command,
+  {
+    name:
+      | 'select_track'
+      | 'select_clip'
+      | 'select_note'
+      | 'select_time'
+      | 'edit_selection'
+      | 'move_selection'
+      | 'seek'
+      | 'repeat_selection';
+  }
+>;
 export type Host = {
+  dispatch(c: EditCommand): void;
   read(): Project;
-  edit(change: (p: Project) => void): void;
+  edit(change: (p: Project) => void, mode?: string): void;
   transport(action: string): Promise<void>;
   save(): void;
   local(save: boolean): Promise<void>;
@@ -36,7 +64,7 @@ export type Host = {
   status(): { playing: string; beat: number; canUndo: boolean; canRedo: boolean; saved: boolean };
 };
 
-const indices = ['track', 'clip', 'index', 'offset'];
+const indices = ['track', 'clip', 'index', 'offset', 'first', 'last'];
 
 const parse = (name: Name, input: unknown): Command => {
   if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.hasOwn(schema, name)) {
@@ -69,15 +97,16 @@ const parse = (name: Name, input: unknown): Command => {
   return { name, ...input } as Command;
 };
 
-const inspectNote = (clip: Clip, index: number, tempo: ReturnType<typeof score>['tempo']) => {
+const inspectNote = (clip: Clip, index: number, tempo: ReturnType<typeof score>['tempo'], timing: Map<Note, Note>) => {
   const n = clip.notes[index];
 
   if (!n) {
     throw Error('Unknown note');
   }
 
-  const start = clip.start + n.beat;
-  const gate = Math.max(0, Math.min(n.duration, clip.length - n.beat));
+  const event = timing.get(n);
+  const start = event?.beat ?? 0;
+  const gate = event?.duration ?? 0;
 
   return {
     index,
@@ -108,6 +137,18 @@ export const execute = async (host: Host, c: Command) => {
   }
 
   switch (c.name) {
+    case 'inspect_selection':
+      return host.status();
+    case 'seek':
+    case 'select_track':
+    case 'select_clip':
+    case 'select_note':
+    case 'select_time':
+    case 'edit_selection':
+    case 'move_selection':
+    case 'repeat_selection':
+      host.dispatch(c);
+      break;
     case 'get_project_summary':
       return {
         title: p.title,
@@ -135,6 +176,10 @@ export const execute = async (host: Host, c: Command) => {
         pan: t.pan,
         muted: t.muted,
         solo: t.solo,
+        controls: t.controls
+          .slice(c.offset, c.offset + 32)
+          .map(({ beat, expression, pan, pitchBend, transition }) => ({ beat, expression, pan, pitchBend, transition })),
+        controlCount: t.controls.length,
         count: t.clips.length,
         patterns: t.clips
           .slice(c.offset, c.offset + 32)
@@ -145,10 +190,11 @@ export const execute = async (host: Host, c: Command) => {
     case 'inspect_note': {
       const clip = p.tracks[c.track].clips[c.clip];
       const { tempo } = score(p);
+      const { timing } = compileNotes(p.tracks[c.track]);
       const ref = { track: c.track, clip: c.clip };
 
       if (c.name === 'inspect_note') {
-        return { ...ref, ...inspectNote(clip, c.index, tempo) };
+        return { ...ref, ...inspectNote(clip, c.index, tempo, timing) };
       }
 
       return {
@@ -156,7 +202,7 @@ export const execute = async (host: Host, c: Command) => {
         start: clip.start,
         length: clip.length,
         count: clip.notes.length,
-        notes: clip.notes.slice(c.offset, c.offset + 32).map((_, i) => ({ ...ref, ...inspectNote(clip, c.offset + i, tempo) })),
+        notes: clip.notes.slice(c.offset, c.offset + 32).map((_, i) => ({ ...ref, ...inspectNote(clip, c.offset + i, tempo, timing) })),
       };
     }
     case 'save_project':
@@ -185,52 +231,106 @@ export const execute = async (host: Host, c: Command) => {
       host.save();
       break;
     default:
-      host.edit(d => {
-        switch (c.name) {
-          case 'create_track':
-            d.tracks.push(track(c.instrument, d.tracks.length));
-            break;
-          case 'assign_instrument':
-            Object.assign(d.tracks[c.track], { instrument: c.instrument, regions: preset(c.instrument) });
-            break;
-          case 'set_tempo':
-            d.tempo[0].bpm = c.bpm;
-            break;
-          case 'set_loop':
-            d.loop = c.enabled;
-            d.start = c.start;
-            d.end = c.end;
-            break;
-          case 'set_track_mix':
-            Object.assign(d.tracks[c.track], { volume: c.volume, pan: c.pan, muted: c.muted, solo: c.solo });
-            break;
-          case 'create_clip':
-            d.tracks[c.track].clips.push({ start: c.start, length: c.length, notes: [] });
-            break;
-          case 'add_note':
-          case 'update_note': {
-            const clip = d.tracks[c.track].clips[c.clip];
+      host.edit(
+        d => {
+          switch (c.name) {
+            case 'create_track':
+              d.tracks.push(track(c.instrument, d.tracks.length));
+              break;
+            case 'assign_instrument':
+              Object.assign(d.tracks[c.track], { instrument: c.instrument, regions: preset(c.instrument) });
+              break;
+            case 'set_expression':
+            case 'remove_expression': {
+              const t = d.tracks[c.track];
+              const found = t.controls.some(v => v.beat === c.beat && v.expression !== undefined);
 
-            if (c.beat >= clip.length) {
-              throw Error('Outside clip');
-            }
-
-            const n = { beat: c.beat, note: c.note, duration: c.duration, velocity: c.velocity };
-
-            if (c.name === 'add_note') {
-              clip.notes.push(n);
-            } else {
-              if (!clip.notes[c.index]) {
-                throw Error('Unknown note');
+              if (c.name === 'remove_expression' && !found) {
+                throw Error('No expression point at this beat');
               }
 
-              clip.notes[c.index] = n;
-            }
+              const initial = t.controls.find(v => v.beat === c.beat && v.expression !== undefined && !v.transition);
+              t.controls = t.controls.flatMap(v => {
+                if (v.beat !== c.beat || v.expression === undefined) {
+                  return [v];
+                }
 
-            break;
+                if (v.pitchBend === undefined && v.pan === undefined) {
+                  return [];
+                }
+
+                const point = { ...v };
+                delete point.expression;
+
+                return [point];
+              });
+
+              if (c.name === 'set_expression') {
+                if (c.transition && initial) {
+                  t.controls.push({ beat: c.beat, expression: initial.expression });
+                }
+
+                t.controls.push({ beat: c.beat, expression: c.value, transition: c.transition });
+              }
+
+              t.controls.sort((a, b) => a.beat - b.beat);
+              t.expressionEdited = true;
+              break;
+            }
+            case 'set_tempo_point':
+            case 'remove_tempo_point':
+              if (c.name === 'remove_tempo_point' && (!c.beat || !d.tempo.some(t => t.beat === c.beat))) {
+                throw Error('Select a tempo change after beat zero');
+              }
+
+              d.tempo = d.tempo.filter(t => t.beat !== c.beat);
+
+              if (c.name === 'set_tempo_point') {
+                d.tempo.push({ beat: c.beat, bpm: c.bpm });
+              }
+
+              d.tempo.sort((a, b) => a.beat - b.beat);
+              break;
+            case 'set_tempo':
+              d.tempo[0].bpm = c.bpm;
+              break;
+            case 'set_loop':
+              d.loop = c.enabled;
+              d.start = c.start;
+              d.end = c.end;
+              break;
+            case 'set_track_mix':
+              Object.assign(d.tracks[c.track], { volume: c.volume, pan: c.pan, muted: c.muted, solo: c.solo });
+              break;
+            case 'create_clip':
+              d.tracks[c.track].clips.push({ start: c.start, length: c.length, notes: [] });
+              break;
+            case 'add_note':
+            case 'update_note': {
+              const clip = d.tracks[c.track].clips[c.clip];
+
+              if (c.beat >= clip.length) {
+                throw Error('Outside clip');
+              }
+
+              const n = { beat: c.beat, note: c.note, duration: c.duration, velocity: c.velocity };
+
+              if (c.name === 'add_note') {
+                clip.notes.push(n);
+              } else {
+                if (!clip.notes[c.index]) {
+                  throw Error('Unknown note');
+                }
+
+                Object.assign(clip.notes[c.index], n);
+              }
+
+              break;
+            }
           }
-        }
-      });
+        },
+        c.name === 'set_tempo' && p.tempo.length === 1 ? 'tempo' : 'edit',
+      );
   }
 
   return { ok: true, action: c.name, title: host.read().title, ...host.status() };
@@ -244,6 +344,15 @@ export interface Manager {
 }
 
 const help: Partial<Record<Name, string>> = {
+  inspect_selection: 'Read temporary selection, repeat and transport state. ',
+  select_track: 'Modes replace, toggle, extend. ',
+  select_note: 'Modes replace, toggle, extend within one pattern. ',
+  select_clip: 'Modes replace, toggle, extend across tracks. ',
+  select_time: 'Temporary audition and edit range on tracks first through last inclusive, independent of set_loop. ',
+  edit_selection: 'Actions copy, cut, paste, duplicate, delete, split, clear, all, loop, reset_loop, legato, shorten. Paste at cursor. ',
+  move_selection: 'Beats shift timing or resize. Integer steps transpose notes or move tracks. ',
+  repeat_selection: 'Repeat the temporary time range only. ',
+  set_expression: 'Track expression target 0-1 with transition starting at beat, in quarter notes. ',
   inspect_track: 'List up to 32 patterns (clips) from offset. ',
   inspect_pattern:
     'List up to 32 notes from offset. Beat is clip-relative. Playback is absolute, clipped to the pattern, or null outside it. ',

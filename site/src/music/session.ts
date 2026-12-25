@@ -1,4 +1,22 @@
-import { type Command, execute, type Manager, register } from './commands';
+import { type Command, type EditCommand, execute, type Manager, register } from './commands';
+import {
+  audition,
+  bounds,
+  type BufferData,
+  clear,
+  clipsIn,
+  copy,
+  getClip,
+  indices,
+  paste,
+  pick,
+  remove,
+  same,
+  type Selection,
+  shift,
+  slice,
+  split,
+} from './editing';
 import { Engine } from './engine';
 import { bundle, download, readMidi, samples, writeMidi } from './files';
 import { History, type Note, type Project, project, validate } from './project';
@@ -37,13 +55,351 @@ export class Session {
   index = 0;
   ci = 0;
   ri = 0;
-  selection: number[] = [];
-  clipboard: Note[] = [];
+  focus: Selection = clear;
+  clipboard?: BufferData;
+  repeat = false;
+  timeTool = false;
+  additive = false;
+  private preparing?: symbol;
+
+  private interrupt() {
+    this.preparing = undefined;
+    this.engine.stop(false);
+    this.clearKeys();
+    this.message = 'Stopped';
+  }
+
+  get selection() {
+    return this.focus.kind === 'notes' ? this.focus.items : [];
+  }
+
+  set selection(items: number[]) {
+    this.setFocus(items.length ? { kind: 'notes', ...this.ref, items } : clear);
+  }
+
+  get ref() {
+    return { track: this.index, clip: this.ci };
+  }
+
+  get range() {
+    return this.focus.kind === 'time' ? this.focus : undefined;
+  }
+
+  get selectedTracks() {
+    const s = this.focus;
+
+    if (s.kind === 'time') {
+      return s.tracks;
+    }
+
+    if (s.kind === 'tracks') {
+      return s.items;
+    }
+
+    if (s.kind === 'clips') {
+      return [...new Set(s.items.map(x => x.track))];
+    }
+
+    return [this.index];
+  }
+
+  private setFocus(next: Selection) {
+    if (this.range && this.focus !== next) {
+      if (next.kind !== 'time') {
+        this.interrupt();
+      }
+
+      this.repeat = false;
+    }
+
+    this.focus = next;
+  }
+
+  applySelection(next: Selection) {
+    if ('items' in next && !next.items.length) {
+      next = clear;
+    }
+
+    this.setFocus(next);
+
+    if (next.kind === 'time') {
+      this.interrupt();
+      this.engine.position = next.start;
+      this.select(next.tracks[0], 0, true);
+    } else if (next.kind === 'tracks') {
+      this.select(next.items.at(-1)!, 0, true);
+    } else if (next.kind === 'clips') {
+      const ref = next.items.at(-1)!;
+      this.select(ref.track, ref.clip, true);
+    } else if (next.kind === 'notes') {
+      this.select(next.track, next.clip, true);
+    } else {
+      this.refresh();
+    }
+  }
+
+  dispatch(c: EditCommand) {
+    const s = this.focus,
+      p = this.read();
+
+    switch (c.name) {
+      case 'select_track':
+        this.applySelection({ kind: 'tracks', items: pick(s.kind === 'tracks' ? s.items : [], c.track, c.mode, i => indices(i, c.track)) });
+
+        return;
+      case 'select_clip': {
+        const ref = { track: c.track, clip: c.clip };
+        const items = pick(
+          s.kind === 'clips' ? s.items : [],
+          ref,
+          c.mode,
+          anchor => {
+            const { start, end } = bounds(p, { kind: 'clips', items: [anchor, ref] });
+
+            return clipsIn(p, slice(start, end, indices(anchor.track, c.track)));
+          },
+          same,
+        );
+        this.applySelection({ kind: 'clips', items });
+
+        return;
+      }
+      case 'select_note': {
+        const notes = getClip(p, c).notes;
+
+        if (!notes[c.index]) {
+          throw Error('Unknown note');
+        }
+
+        const items = pick(s.kind === 'notes' && same(s, c) ? s.items : [], c.index, c.mode, anchor => {
+          const a = notes[anchor].beat,
+            b = notes[c.index].beat;
+
+          return notes.flatMap((n, i) => (n.beat >= Math.min(a, b) && n.beat <= Math.max(a, b) ? [i] : []));
+        });
+        this.applySelection({ kind: 'notes', track: c.track, clip: c.clip, items });
+
+        return;
+      }
+      case 'select_time':
+        if (!p.tracks[c.first] || !p.tracks[c.last]) {
+          throw Error('Unknown tracks');
+        }
+
+        this.applySelection(slice(c.start, c.end, indices(c.first, c.last)));
+
+        return;
+      case 'seek':
+        if (!Number.isFinite(c.beat) || c.beat < 0 || c.beat > 4096) {
+          throw Error('Invalid beat');
+        }
+
+        this.seek(c.beat);
+
+        return;
+      case 'repeat_selection':
+        if (!this.range) {
+          throw Error('Select time first');
+        }
+
+        this.interrupt();
+        this.repeat = c.enabled;
+        this.refresh();
+
+        return;
+      case 'move_selection':
+        this.transaction(d => shift(d, s, c.beats, c.steps, c.resize));
+
+        return;
+      case 'edit_selection':
+        this.action(c.action);
+    }
+  }
+
+  private transaction(change: (p: Project) => Selection) {
+    let result: Selection = clear;
+    this.edit(d => {
+      result = change(d);
+    });
+    this.applySelection(result);
+  }
+
+  action(action: string) {
+    const s = this.focus,
+      p = this.read(),
+      beat = this.engine.beat;
+
+    switch (action) {
+      case 'clear':
+        this.applySelection(clear);
+
+        return;
+      case 'all':
+        if (s.kind === 'tracks') {
+          this.applySelection({ kind: 'tracks', items: p.tracks.map((_, i) => i) });
+        } else if (s.kind === 'clips') {
+          this.applySelection({ kind: 'clips', items: p.tracks.flatMap((t, track) => t.clips.map((_, clip) => ({ track, clip }))) });
+        } else {
+          this.options({ selection: this.clip.notes.map((_, i) => i) });
+        }
+
+        return;
+      case 'cut':
+      case 'delete':
+      case 'copy': {
+        const data = action !== 'delete' ? copy(p, s) : undefined;
+
+        if (action !== 'copy') {
+          this.transaction(d => {
+            remove(d, s);
+
+            return clear;
+          });
+        }
+
+        if (data) {
+          this.clipboard = data;
+        }
+
+        this.refresh();
+
+        return;
+      }
+      case 'duplicate':
+      case 'paste': {
+        const duplicate = action === 'duplicate';
+        const buffer = duplicate ? copy(p, s) : this.clipboard;
+
+        if (!buffer) {
+          throw Error('Clipboard is empty');
+        }
+
+        const ref = this.ref;
+
+        if (buffer.kind === 'clips' || buffer.kind === 'time') {
+          ref.track = s.kind === 'none' ? Math.min(...buffer.tracks) : Math.min(...this.selectedTracks);
+        }
+
+        let at = this.range?.start ?? beat;
+
+        if (duplicate && buffer.kind !== 'tracks') {
+          at = bounds(p, s).end;
+
+          if (buffer.kind !== 'notes') {
+            ref.track = Math.min(...buffer.tracks);
+          }
+
+          if (buffer.kind === 'clips') {
+            const occupied = buffer.tracks.flatMap(i => p.tracks[i].clips);
+
+            if (occupied.some(c => c.start < at + buffer.end - buffer.start && c.start + c.length > at)) {
+              at = Math.max(...occupied.map(c => c.start + c.length));
+            }
+          }
+        } else if (buffer.kind === 'notes' && (at < this.clip.start || at >= this.clip.start + this.clip.length)) {
+          at = this.clip.start;
+        }
+
+        this.transaction(d => paste(d, buffer, ref, at));
+
+        return;
+      }
+      case 'split':
+        this.transaction(d => split(d, s, beat));
+
+        return;
+      case 'reset_loop':
+        this.edit(d => {
+          d.start = 0;
+          d.end = Math.max(...d.tracks.flatMap(t => t.clips.map(c => c.start + c.length)));
+          d.loop = false;
+        });
+
+        return;
+      case 'loop': {
+        const { start, end } = bounds(p, s);
+        this.edit(d => Object.assign(d, { loop: true, start, end }));
+        this.applySelection(clear);
+
+        return;
+      }
+      case 'shorten':
+      case 'legato': {
+        if (s.kind !== 'notes') {
+          throw Error('Select notes first');
+        }
+
+        this.edit(d => {
+          const c = getClip(d, s);
+          const ends = new Map<number, number>();
+          let end = c.length;
+
+          for (const start of [...new Set(c.notes.map(n => n.beat))].sort((a, b) => b - a)) {
+            if (start < c.length) {
+              ends.set(start, end);
+              end = start;
+            }
+          }
+
+          for (const i of s.items) {
+            const n = c.notes[i];
+            n.duration = action === 'shorten' ? n.duration / 2 : (ends.get(n.beat) ?? c.length) - n.beat;
+          }
+        });
+
+        return;
+      }
+      default:
+        throw Error('Unknown edit');
+    }
+  }
+
+  cloneClips(delta: number, steps: number) {
+    const s = this.focus;
+
+    if (s.kind !== 'clips') {
+      return;
+    }
+
+    const data = copy(this.read(), s);
+    const at = bounds(this.read(), s).start + delta;
+
+    try {
+      this.transaction(d => paste(d, data, { track: Math.min(...this.selectedTracks) + steps, clip: 0 }, at));
+    } catch (e) {
+      this.report(e);
+    }
+  }
+
+  editSelection(action: string) {
+    this.run({ name: 'edit_selection', action });
+  }
+
+  move(beats: number, steps = 0, resize = false) {
+    this.run({ name: 'move_selection', beats, steps, resize });
+  }
+
+  toggleLoop() {
+    const p = this.read();
+
+    if (this.range) {
+      this.run({ name: 'repeat_selection', enabled: !this.repeat });
+    } else {
+      this.run({ name: 'set_loop', enabled: !p.loop, start: p.start, end: p.end });
+    }
+  }
+
   grid = 0.25;
   fitZoom = 60;
   fitRoll = 120;
   manualZoom?: number;
   manualRoll?: number;
+
+  get extent() {
+    const p = this.read();
+
+    return Math.max(p.end, ...p.tracks.map(t => Math.max(...t.clips.map(c => c.start + c.length))));
+  }
 
   get zoom() {
     return this.manualZoom ?? this.fitZoom;
@@ -85,6 +441,12 @@ export class Session {
   status = () => ({
     playing: this.engine.playback?.state ?? 'stopped',
     beat: this.engine.beat,
+    selection:
+      this.focus.kind === 'notes' || this.focus.kind === 'clips'
+        ? { ...this.focus, count: this.focus.items.length, items: this.focus.items.slice(0, 64) }
+        : this.focus,
+    repeatSelection: this.repeat,
+    cursor: this.ref,
     canUndo: !!this.history.past.length,
     canRedo: !!this.history.future.length,
     saved: this.saved === this.read(),
@@ -141,7 +503,19 @@ export class Session {
     }
   }
 
-  select(i: number, c = 0) {
+  select(i: number, clip?: number, keep = false) {
+    const c = clip ?? 0;
+
+    if (!keep) {
+      this.setFocus(clip !== undefined ? { kind: 'clips', items: [{ track: i, clip: c }] } : { kind: 'tracks', items: [i] });
+    }
+
+    if (keep && this.index === i && this.ci === c) {
+      this.refresh();
+
+      return;
+    }
+
     if (i !== this.index) {
       this.engine.detach();
       this.ri = 0;
@@ -149,7 +523,6 @@ export class Session {
 
     this.index = i;
     this.ci = c;
-    this.selection = [];
     this.clearKeys();
     this.refresh();
 
@@ -163,7 +536,11 @@ export class Session {
     this.index = Math.min(this.index, p.tracks.length - 1);
     this.ci = Math.min(this.ci, this.track.clips.length - 1);
     this.ri = Math.min(this.ri, this.track.regions.length - 1);
-    this.selection = this.selection.filter(i => i < this.clip.notes.length);
+
+    if (this.focus.kind === 'notes') {
+      this.selection = this.selection.filter(i => i < this.clip.notes.length);
+    }
+
     const engine = this.engine;
     engine.mix(p);
 
@@ -177,7 +554,7 @@ export class Session {
       engine.playback.bpm = p.tempo[0].bpm;
     } else if (mode !== 'record') {
       this.clearKeys();
-      engine.stop(false);
+      this.interrupt();
       engine.detach();
       engine.releaseUnused(p);
 
@@ -226,7 +603,7 @@ export class Session {
     this.index = this.ci = this.ri = 0;
     this.selection = [];
     this.clearKeys();
-    this.clipboard = [];
+    this.clipboard = undefined;
     this.changed();
   }
 
@@ -299,6 +676,8 @@ export class Session {
     const e = this.engine;
 
     if (action === 'stop') {
+      this.preparing = undefined;
+
       for (const key of this.held.keys()) {
         this.finish(key);
       }
@@ -307,19 +686,47 @@ export class Session {
       this.clearKeys();
       this.message = 'Stopped';
     } else if (action === 'pause') {
+      if (this.preparing) {
+        this.interrupt();
+      }
+
       e.playback?.pause();
       this.message = 'Paused';
     } else if (e.playback?.state !== 'playing') {
+      if (this.preparing) {
+        return;
+      }
+
+      const token = Symbol();
+      this.preparing = token;
       this.message = 'Preparing samples';
       this.refresh();
-      await e.play(this.read(), this.report);
-      this.message = e.playback?.state ?? 'Stopped';
+
+      try {
+        const r = this.range;
+        const p = r ? audition(this.read(), r, this.repeat) : this.read();
+        await e.play(p, this.report, r?.start);
+
+        if (this.preparing !== token) {
+          return;
+        }
+
+        this.message = e.playback?.state ?? 'Stopped';
+      } finally {
+        if (this.preparing === token) {
+          this.preparing = undefined;
+        }
+      }
     }
 
     this.refresh();
   };
 
   seek(beat: number) {
+    if (this.range) {
+      this.setFocus(clear);
+    }
+
     this.clearKeys();
     this.engine.seek(beat);
     this.refresh();
@@ -345,24 +752,6 @@ export class Session {
       clip.notes = clip.notes.filter((_, i) => !indices.includes(i));
     });
     this.selection = [];
-  }
-
-  copy() {
-    this.clipboard = this.selection.map(i => ({ ...this.clip.notes[i] }));
-  }
-
-  paste() {
-    const start = Math.min(...this.clipboard.map(n => n.beat));
-    const end = Math.max(...this.clipboard.map(n => n.beat + n.duration));
-
-    if (!this.clipboard.length) {
-      return;
-    }
-
-    const offset = end + end - start <= this.clip.length ? end - start : -start;
-    this.change(p => {
-      p.tracks[this.index].clips[this.ci].notes.push(...this.clipboard.map(n => ({ ...n, beat: n.beat + offset })));
-    });
   }
 
   quantize() {
@@ -465,7 +854,19 @@ export class Session {
     data: Partial<
       Pick<
         Session,
-        'panel' | 'ri' | 'grid' | 'fitZoom' | 'fitRoll' | 'manualZoom' | 'manualRoll' | 'follow' | 'recording' | 'selection' | 'message'
+        | 'panel'
+        | 'timeTool'
+        | 'additive'
+        | 'ri'
+        | 'grid'
+        | 'fitZoom'
+        | 'fitRoll'
+        | 'manualZoom'
+        | 'manualRoll'
+        | 'follow'
+        | 'recording'
+        | 'selection'
+        | 'message'
       >
     >,
   ) {
@@ -474,7 +875,7 @@ export class Session {
   }
 
   metronome() {
-    this.engine.stop(false);
+    this.interrupt();
     this.engine.click = !this.engine.click;
     this.refresh();
   }
@@ -500,6 +901,8 @@ export class Session {
 
       if (
         e.defaultPrevented ||
+        e.isComposing ||
+        (e.target instanceof HTMLElement && e.target.isContentEditable) ||
         e.repeat ||
         e.altKey ||
         document.querySelector('.studio .pop') ||
@@ -515,30 +918,46 @@ export class Session {
           void this.local(true).catch(this.report);
         } else if (k === 'o') {
           document.querySelector<HTMLInputElement>('.studio [data-file="Open"]')?.click();
-        } else if (k === 'a') {
-          this.options({ selection: this.clip.notes.map((_, i) => i) });
-        } else if (k === 'y') {
-          this.undo(true);
-        } else if (k === 'z') {
-          this.undo(e.shiftKey);
-        } else if (k === 'c') {
-          this.copy();
-        } else if (k === 'v') {
-          this.paste();
+        } else if (k === 'l' && e.shiftKey) {
+          this.editSelection('reset_loop');
+        } else if (k === 'y' || k === 'z') {
+          this.undo(k === 'y' || e.shiftKey);
         } else {
-          return;
+          const commands: Record<string, string> = { a: 'all', c: 'copy', x: 'cut', v: 'paste', d: 'duplicate', e: 'split', l: 'loop' };
+
+          if (!Object.hasOwn(commands, k)) {
+            return;
+          }
+
+          this.editSelection(commands[k]);
         }
 
         e.preventDefault();
-      } else if (k === ' ' && (!(e.target instanceof HTMLButtonElement) || e.target.matches('.clip,.note,.paper,.track-name'))) {
+      } else if (k === ' ' && (!(e.target instanceof HTMLButtonElement) || e.target.closest('.arrange,.roll,.velocity,.play'))) {
         e.preventDefault();
         this.toggle();
       } else if (k === 'q') {
         this.quantize();
-      } else if (k === 'escape') {
-        this.options({ selection: [] });
-      } else if (k === 'delete') {
-        this.remove();
+      } else if (k === 'l' && e.shiftKey) {
+        this.toggleLoop();
+      } else if (k === 'escape' && this.focus.kind !== 'none') {
+        e.preventDefault();
+        this.editSelection('clear');
+      } else if ((k === 'delete' || k === 'backspace') && this.focus.kind !== 'none') {
+        e.preventDefault();
+        this.editSelection('delete');
+      } else if (k.startsWith('arrow') && this.focus.kind === 'time') {
+        e.preventDefault();
+        const r = this.focus;
+        const delta = (Number(k === 'arrowright') - Number(k === 'arrowleft')) * this.grid;
+
+        if (e.shiftKey && delta) {
+          if (r.end + delta > r.start && r.end + delta <= 4096) {
+            this.applySelection(slice(r.start, r.end + delta, r.tracks));
+          }
+        } else {
+          this.move(delta, Number(k === 'arrowdown') - Number(k === 'arrowup'));
+        }
       } else if (n >= 0) {
         void this.engine.down(this.read(), this.track, 60 + n).catch(this.report);
       }

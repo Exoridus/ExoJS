@@ -3,7 +3,8 @@ import './studio.css';
 import { TimeSignatureMap } from '@codexo/exojs/audio-fx';
 import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup } from './controls';
+import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
+import { slice } from './editing';
 import { Inspector } from './Inspector';
 import { category, demos, library, preset, project } from './project';
 import { colors, Session } from './session';
@@ -127,6 +128,71 @@ const Browser = ({ s, add }: { s: Session; add: (name: string) => void }) => {
   );
 };
 
+const Automation = ({ s }: { s: Session }) => {
+  const t = s.track,
+    p = s.read();
+  const [beat, setBeat] = useState(() => Math.round(s.engine.beat / s.grid) * s.grid);
+  const point = t.controls
+    .slice()
+    .reverse()
+    .find(v => v.beat === beat && v.expression !== undefined);
+  const tempo = p.tempo
+    .slice()
+    .reverse()
+    .find(v => v.beat <= beat);
+  const [value, setValue] = useState(point?.expression ?? 0.8);
+  const [transition, setTransition] = useState(point?.transition ?? 0);
+  const [bpm, setBpm] = useState(tempo?.bpm ?? p.tempo[0].bpm);
+
+  const choose = (at: number) => {
+    setBeat(at);
+    const v = t.controls
+      .slice()
+      .reverse()
+      .find(x => x.beat === at && x.expression !== undefined);
+    setValue(v?.expression ?? 0.8);
+    setTransition(v?.transition ?? 0);
+    setBpm(
+      p.tempo
+        .slice()
+        .reverse()
+        .find(x => x.beat <= at)?.bpm ?? p.tempo[0].bpm,
+    );
+  };
+
+  const points = [
+    ...new Set([...t.controls.filter(v => v.expression !== undefined).map(v => v.beat), ...p.tempo.map(v => v.beat), beat]),
+  ].sort((a, b) => a - b);
+
+  return (
+    <>
+      <h3>Automation · {t.name}</h3>
+      <label>
+        Go to point
+        <select aria-label="Automation point" value={beat} onChange={e => choose(Number(e.target.value))}>
+          {points.map(x => (
+            <option key={x} value={x}>
+              {x} beats
+            </option>
+          ))}
+        </select>
+      </label>
+      {field('At beat', beat, choose, 0, 4096, 0.125)}
+      <h3>Track expression</h3>
+      {field('Target %', Math.round(value * 1000) / 10, n => setValue(n / 100), 0, 100, 0.1)}
+      {field('Ramp beats', transition, setTransition, 0, 4096, 0.125)}
+      <Item icon="wave" label="Set expression" run={() => s.run({ name: 'set_expression', track: s.index, beat, value, transition })} />
+      {point && <Item icon="remove" label="Remove expression" run={() => s.run({ name: 'remove_expression', track: s.index, beat })} />}
+      <h3>Project tempo</h3>
+      {field('Tempo BPM', bpm, setBpm, 1, 1000, 0.1)}
+      <Item icon="click" label="Set tempo point" run={() => s.run({ name: 'set_tempo_point', beat, bpm })} />
+      {beat > 0 && tempo?.beat === beat && (
+        <Item icon="remove" label="Remove tempo point" run={() => s.run({ name: 'remove_tempo_point', beat })} />
+      )}
+    </>
+  );
+};
+
 const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void }) => {
   const p = s.read(),
     t = s.track,
@@ -144,33 +210,91 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
     }
   };
 
-  const reorder = (delta: number) => {
-    s.change(d => {
-      const [v] = d.tracks.splice(i, 1);
-      d.tracks.splice(i + delta, 0, v);
-    });
-    s.select(i + delta, j);
-  };
-
   const run = (fn: () => void) => () => {
     close();
     fn();
   };
 
+  const selected = s.focus;
+  const r = s.range;
+  const common = (
+    <>
+      <Item icon="copy" label="Copy" shortcut="Ctrl C" disabled={selected.kind === 'none'} run={run(() => s.editSelection('copy'))} />
+      <Item icon="remove" label="Cut" shortcut="Ctrl X" disabled={selected.kind === 'none'} run={run(() => s.editSelection('cut'))} />
+      <Item icon="roll" label="Paste at cursor" shortcut="Ctrl V" disabled={!s.clipboard} run={run(() => s.editSelection('paste'))} />
+      <Item
+        icon="time"
+        label={r ? 'Split at range edges' : 'Split at cursor'}
+        shortcut="Ctrl E"
+        run={run(() => s.editSelection('split'))}
+      />
+    </>
+  );
   const first = c.notes[s.selection[0]];
   const edit = (
     <>
-      <Item icon="copy" label="Copy notes" shortcut="Ctrl C" disabled={!first} run={run(() => s.copy())} />
-      <Item icon="roll" label="Paste notes" shortcut="Ctrl V" disabled={!s.clipboard.length} run={run(() => s.paste())} />
+      <Item icon="copy" label="Copy notes" shortcut="Ctrl C" disabled={!first} run={run(() => s.editSelection('copy'))} />
+      <Item icon="roll" label="Paste notes" shortcut="Ctrl V" disabled={!s.clipboard} run={run(() => s.editSelection('paste'))} />
+      <Item icon="copy" label="Duplicate notes" shortcut="Ctrl D" disabled={!first} run={run(() => s.editSelection('duplicate'))} />
+      <Item icon="time" label="Connect to next attack" disabled={!first} run={run(() => s.editSelection('legato'))} />
+      <Item icon="time" label="Halve note length" disabled={!first} run={run(() => s.editSelection('shorten'))} />
       <Item icon="cursor" label="Select all notes" shortcut="Ctrl A" run={run(() => s.options({ selection: c.notes.map((_, k) => k) }))} />
       <Item icon="quantize" label="Quantize selection" shortcut="Q" disabled={!first} run={run(() => s.quantize())} />
       <Item icon="up" label="Transpose up" disabled={!first} run={run(() => s.notes(n => n.note++))} />
       <Item icon="down" label="Transpose down" disabled={!first} run={run(() => s.notes(n => n.note--))} />
-      <Item icon="remove" label="Delete notes" shortcut="Del" disabled={!first} run={run(() => s.remove())} />
+      <Item icon="remove" label="Delete notes" shortcut="Del" disabled={!first} run={run(() => s.editSelection('delete'))} />
     </>
   );
 
   switch (name) {
+    case 'Automation':
+      return <Automation s={s} />;
+    case 'Selection':
+      return (
+        <>
+          <h3>{r ? `Audition · ${r.tracks.length} tracks` : 'Selection'}</h3>
+          {r ? (
+            <>
+              {field('From beat', r.start, n => s.applySelection(slice(n, r.end, r.tracks)), 0, r.end - 0.001, 0.125)}
+              {field('To beat', r.end, n => s.applySelection(slice(r.start, n, r.tracks)), r.start + 0.001, 4096, 0.125)}
+              <Item icon="play" label="Play selection" shortcut="Space" run={run(() => s.toggle())} />
+              <Item icon="loop" label={s.repeat ? 'Play once' : 'Repeat selection'} shortcut="Shift L" run={run(() => s.toggleLoop())} />
+            </>
+          ) : (
+            <Item
+              icon="time"
+              label="Select time from cursor"
+              run={run(() => {
+                const a = clamp(s.engine.beat, 0, 4096 - s.grid);
+                s.applySelection(slice(a, a + s.grid, s.selectedTracks));
+              })}
+            />
+          )}
+          {common}
+          <Item
+            icon="copy"
+            label="Duplicate selection"
+            shortcut="Ctrl D"
+            disabled={selected.kind === 'none'}
+            run={run(() => s.editSelection('duplicate'))}
+          />
+          <Item
+            icon="remove"
+            label="Delete selection"
+            shortcut="Del"
+            disabled={selected.kind === 'none'}
+            run={run(() => s.editSelection('delete'))}
+          />
+          <Item
+            icon="loop"
+            label="Set project loop"
+            shortcut="Ctrl L"
+            disabled={selected.kind === 'tracks' || selected.kind === 'none'}
+            run={run(() => s.editSelection('loop'))}
+          />
+          <Item icon="close" label="Clear selection" shortcut="Esc" run={run(() => s.editSelection('clear'))} />
+        </>
+      );
     case 'Project':
       return (
         <>
@@ -228,7 +352,8 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             4096,
             0.125,
           )}
-          <p>Drag on the arrangement ruler to set the loop.</p>
+          <Item icon="loop" label="Reset project loop" shortcut="Ctrl Shift L" run={run(() => s.editSelection('reset_loop'))} />
+          <p>Drag the ruler to loop. Shift-drag to audition. Play from zero for the intro.</p>
         </>
       );
     case 'Add track':
@@ -275,20 +400,24 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
           <Item
             icon="copy"
             label="Duplicate track"
+            shortcut="Ctrl D"
             disabled={p.tracks.length >= 32}
-            run={run(() => {
-              s.change(d =>
-                d.tracks.push({ ...structuredClone(t), channel: d.tracks.length % 16, color: d.tracks.length % colors.length }),
-              );
-
-              if (s.read().tracks.length > p.tracks.length) {
-                s.select(p.tracks.length, j);
-              }
-            })}
+            run={run(() => s.editSelection('duplicate'))}
           />
-          <Item icon="up" label="Move track up" disabled={!i} run={run(() => reorder(-1))} />
-          <Item icon="down" label="Move track down" disabled={i === p.tracks.length - 1} run={run(() => reorder(1))} />
-          <Item icon="remove" label="Delete track" disabled={p.tracks.length === 1} run={run(() => s.change(d => d.tracks.splice(i, 1)))} />
+          <Item icon="up" label="Move track up" disabled={s.selectedTracks.includes(0)} run={run(() => s.move(0, -1))} />
+          <Item
+            icon="down"
+            label="Move track down"
+            disabled={s.selectedTracks.includes(p.tracks.length - 1)}
+            run={run(() => s.move(0, 1))}
+          />
+          <Item
+            icon="remove"
+            label="Delete track"
+            disabled={p.tracks.length === s.selectedTracks.length}
+            run={run(() => s.editSelection('delete'))}
+          />
+          {common}
         </>
       );
     case 'Clip':
@@ -331,34 +460,10 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
               }
             })}
           />
-          <Item
-            icon="copy"
-            label="Duplicate clip"
-            run={run(() => {
-              s.change(d => d.tracks[i].clips.push({ ...structuredClone(c), start: nextStart }));
-
-              if (s.track.clips.length > t.clips.length) {
-                s.select(i, t.clips.length);
-              }
-            })}
-          />
-          <Item
-            icon="loop"
-            label="Loop this clip"
-            run={run(() => s.run({ name: 'set_loop', start: c.start, end: c.start + c.length, enabled: true }))}
-          />
-          <Item
-            icon="remove"
-            label="Delete clip"
-            disabled={t.clips.length === 1}
-            run={run(() => {
-              s.change(d => d.tracks[i].clips.splice(j, 1));
-
-              if (s.track.clips.length < t.clips.length) {
-                s.select(i, s.ci);
-              }
-            })}
-          />
+          <Item icon="copy" label="Duplicate clip" shortcut="Ctrl D" run={run(() => s.editSelection('duplicate'))} />
+          <Item icon="loop" label="Loop this clip" shortcut="Ctrl L" run={run(() => s.editSelection('loop'))} />
+          <Item icon="remove" label="Delete clip" run={run(() => s.editSelection('delete'))} />
+          {common}
         </>
       );
     case 'Notes':
@@ -386,8 +491,15 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
           <h3>Keyboard &amp; gestures</h3>
           {[
             ['Play / pause', 'Space'],
-            ['Undo / redo', 'Ctrl Z / Ctrl Y'],
-            ['Select notes', 'Shift + click'],
+            ['Undo / redo', 'Ctrl Z / Ctrl Shift Z'],
+            ['Toggle item', 'Ctrl + click'],
+            ['Extend selection', 'Shift + click'],
+            ['Audition range', 'Shift + ruler'],
+            ['Repeat / loop', 'Shift L'],
+            ['Loop selection', 'Ctrl L'],
+            ['Reset project loop', 'Ctrl Shift L'],
+            ['Duplicate / split', 'Ctrl D / E'],
+            ['Cut / clear', 'Ctrl X / Esc'],
             ['Box select', 'Shift + drag'],
             ['Move note', 'Arrows'],
             ['Resize note', 'Shift + ↔'],
@@ -401,7 +513,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
           ].map(([key, v]) => (
             <p className="hint" key={key}>
               {key}
-              <kbd>{v}</kbd>
+              <kbd>{shortcut(v)}</kbd>
             </p>
           ))}
         </>
@@ -480,7 +592,7 @@ export default function Studio() {
       const options: Partial<Pick<Session, 'fitZoom' | 'fitRoll'>> = {};
 
       if (a.clientWidth) {
-        options.fitZoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / Math.max(16, p.end)), 12, 160);
+        options.fitZoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / Math.max(16, s.extent)), 12, 160);
       }
 
       if (r.clientWidth) {
@@ -496,7 +608,7 @@ export default function Studio() {
       resize.disconnect();
       cancelAnimationFrame(pending);
     };
-  }, [p.end, s]);
+  }, [s.history, s]);
   useEffect(() => {
     const esc = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) {
@@ -538,8 +650,8 @@ export default function Studio() {
       const position = map.beatToPosition(b);
       readout.value = `${String(position.bar + 1).padStart(3, '0')} · ${String((position.beat + 1).toFixed(2))}`;
 
-      if (e.playback?.state === 'ended') {
-        e.stop();
+      if (e.playback?.ended) {
+        e.stop(false);
         s.options({ message: 'Ended' });
       }
 
@@ -635,8 +747,14 @@ export default function Studio() {
               }, 'record')
             }
           />
-          <Action icon="undo" label="Undo" title="Undo (Ctrl Z)" disabled={!s.history.past.length} onClick={() => s.undo()} />
-          <Action icon="redo" label="Redo" title="Redo (Ctrl Shift Z)" disabled={!s.history.future.length} onClick={() => s.undo(true)} />
+          <Action icon="undo" label="Undo" title={shortcut('Undo (Ctrl Z)')} disabled={!s.history.past.length} onClick={() => s.undo()} />
+          <Action
+            icon="redo"
+            label="Redo"
+            title={shortcut('Redo (Ctrl Shift Z)')}
+            disabled={!s.history.future.length}
+            onClick={() => s.undo(true)}
+          />
         </div>
         <div className="player row">
           <Action icon="stop" label="Stop" onClick={() => s.run({ name: 'playback_control', action: 'stop' })} />
@@ -662,18 +780,7 @@ export default function Studio() {
           />
           <div className="clock">
             <output aria-label="Bar and beat" aria-live="off" />
-            {field(
-              'BPM',
-              p.tempo[0].bpm,
-              n =>
-                (p.tempo.length === 1 || window.confirm('Replace all tempo changes?')) &&
-                s.change(d => {
-                  d.tempo = [{ beat: 0, bpm: n }];
-                }, 'tempo'),
-              20,
-              400,
-              1,
-            )}
+            {field('BPM', p.tempo[0].bpm, n => s.run({ name: 'set_tempo', bpm: n }), 20, 400, 1)}
             <select
               aria-label="Meter"
               value={`${p.meter[0].numerator}/${p.meter[0].denominator}`}
@@ -697,8 +804,9 @@ export default function Studio() {
             <Action
               icon="loop"
               label="Loop"
-              aria-pressed={p.loop}
-              onClick={() => s.run({ name: 'set_loop', enabled: !p.loop, start: p.start, end: p.end })}
+              title={s.range ? 'Repeat selection (Shift L)' : 'Project loop (Shift L)'}
+              aria-pressed={s.range ? s.repeat : p.loop}
+              onClick={() => s.toggleLoop()}
             />
             <Action label="Loop range" icon="down" onClick={e => show('Loop', e)} />
           </div>

@@ -2,6 +2,7 @@ import { MidiFile, parseSfz } from '@codexo/exojs/audio-fx';
 import { strToU8, zipSync } from 'fflate';
 
 import catalog from './catalog.json';
+import { expressionCurve } from './editing';
 import { sampleBytes } from './engine';
 import { playbackLookAhead, type Project, project, region, score, track, validate } from './project';
 
@@ -118,6 +119,10 @@ export const writeMidi = (p: Project) => {
 
     if (!channels.has(c)) {
       for (const e of t.events) {
+        if (t.expressionEdited && e.type === 'controller' && (e.number === 7 || e.number === 11)) {
+          continue;
+        }
+
         const v = Math.round(e.value * 127);
 
         if (e.type === 'controller') {
@@ -135,6 +140,26 @@ export const writeMidi = (p: Project) => {
         if (e.type === 'pitch-bend') {
           const bend = Math.round(8192 + e.value * (e.value < 0 ? 8192 : 8191));
           events.push([e.beat, 224 + c, bend & 127, bend >> 7]);
+        }
+      }
+    }
+
+    if (t.expressionEdited) {
+      if (p.tracks.some((other, j) => i !== j && other.channel === c)) {
+        throw Error('Use separate MIDI channels for expression automation');
+      }
+
+      events.push([0, 176 + c, 7, 127]);
+
+      for (const { beat, end, from, to } of expressionCurve(t, sequence.tempo)) {
+        const start = sequence.tempo.beatToTime(beat);
+        const seconds = sequence.tempo.beatToTime(end) - start;
+        const count = Math.ceil((end - beat) * 24);
+
+        for (let j = 0; j <= count; j++) {
+          const at = count ? beat + ((end - beat) * j) / count : beat;
+          const value = seconds ? from + ((to - from) * (sequence.tempo.beatToTime(at) - start)) / seconds : to;
+          events.push([at, 176 + c, 11, Math.round(value * 127)]);
         }
       }
     }

@@ -1541,3 +1541,70 @@ html[data-theme='light'] .studio {
 .studio .library-sound .item svg {
   display: none;
 }
+
+.studio .rail .time-tool {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  touch-action: none;
+  cursor: crosshair;
+}
+.studio .time-tool[data-front='true'] {
+  z-index: 2;
+}
+.studio .time-band {
+  position: absolute;
+  z-index: 3;
+  inset-block: 0;
+  background: color-mix(in oklab, var(--amber) 22%, transparent);
+  border-inline: 2px solid var(--amber);
+  pointer-events: none;
+}
+.studio .dynamics {
+  position: absolute;
+  bottom: 5px;
+  pointer-events: none;
+  stroke: var(--tone);
+  opacity: 0.65;
+  fill: none;
+}
+.studio .tempo-flag {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  top: 3px;
+  background: var(--mint);
+  width: 6px;
+  height: 6px;
+}
+.studio .pane-bar .edit-scope {
+  max-width: 155px;
+}
+.studio .loop-range::after,
+.studio .loop-range::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 8px;
+  background: var(--accent);
+  cursor: ew-resize;
+}
+.studio .loop-range::before {
+  left: 0;
+}
+.studio .loop-range::after {
+  right: 0;
+}
+@media (width <= 680px) {
+  .studio .top-pane .pane-bar h2,
+  .studio .top-pane .pane-bar > svg {
+    display: none;
+  }
+  .studio .top-pane .pane-bar .slide {
+    min-width: 40px;
+    flex-shrink: 1;
+  }
+}

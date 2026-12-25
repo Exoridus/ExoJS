@@ -40,13 +40,48 @@ Use list_instruments, inspect_instrument and assign_instrument for mappings. cre
 
 Check canUndo, canRedo and saved before using undo, redo, save_project or reopen_project. Reopening replaces the current session after confirmation. validate_project checks the model. export_project downloads portable JSON to the browser. The native ZIP and MIDI exports remain in Export. A CLI or classic MCP host can implement Host with History, its own approval policy, an explicit output destination and a browser host for playback.
 
+## Selection, playback and editing
+
+The Arrangement toolbar switches between object and time editing. The Edit menu follows the selection. Use the command key on macOS in place of Ctrl. Commands skip text, numbers, selectors, content-editable elements and open popups.
+
+| Gesture                             | Result                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Space                               | Play or pause from either editor, a track header or the ruler. Stop returns to zero.                                                                               |
+| Ctrl+click, Shift+click             | Toggle individual items or extend from the first selection. Enter with the same modifiers works on focused notes, clips and tracks. Use Add to selection on touch. |
+| Select time, then drag across lanes | Select a snapped interval including silence. Shift-drag across lanes selects intersecting clips.                                                                   |
+| Shift-drag the ruler                | Audition on selected track headers or across the arrangement. Use Selection actions to enter precise boundaries.                                                   |
+| Click the ruler, Left/Right         | Seek or step by the current grid. Shift+Right on the ruler extends a time range.                                                                                   |
+| Drag the ruler or its loop edges    | Author or resize a project loop. Turn off Select time for this gesture.                                                                                            |
+| Shift+L                             | Toggle repeat for the temporary range, or toggle the project loop when there is no range.                                                                          |
+| Ctrl+L, Ctrl+Shift+L                | Promote the selection to an authored loop, or reset the authored loop. Stop then Play includes the intro once.                                                     |
+| Ctrl+C/X/V/D, Delete                | Copy, cut, paste at the cursor, duplicate, delete. Clip duplication appends after occupied material if the adjacent space is busy.                                 |
+| Ctrl+E                              | Split selected clips or notes at the cursor, or split at both edges of a time range.                                                                               |
+| Arrows, Shift+Left/Right            | Move selected items, transpose notes, change tracks or resize by the grid.                                                                                         |
+| Ctrl+Z, Ctrl+Shift+Z, Escape        | Undo, redo, clear the selection.                                                                                                                                   |
+
+Time edits replace the destination interval on the corresponding tracks, including silent gaps. They do not ripple later material. Track automation, tempo and markers stay at project time. Clipboard copies own independent notes. A track always keeps at least one editable pattern, even after deleting its last clip. Splitting a clip across a held note adds an optional tie identifier to the two fragments. Matching contiguous fragments of equal pitch and velocity compile into one attack. Moving them apart separates their gates. Explicitly splitting a note creates two attacks.
+
+An amber time selection is temporary. Space plays only its tracks from the left edge, retaining mute and solo settings and allowing release tails. The native timeline restarts intersecting sustained samples at the selection edge. Seek and resume can also retrigger envelopes. Repeat returns to the same selection start. The blue project loop uses the native half-open interval. Attacks before its start play once, notes release at its end and only attacks inside the body repeat. Place the left boundary at an attack when that voice must return each pass. Save, recovery and native export use only the project loop. MIDI export has no portable equivalent for this transport setting.
+
+### Dynamics and tempo
+
+Choose **Expression and tempo** beside Edit. Pick a point or enter its absolute beat. Set a track expression target and ramp length in beats, or add a project tempo change. A zero-length ramp sets the initial level. A ramp at that same beat keeps the initial level. The native sampler applies expression to held notes independently of velocity layers. Ramps interpolate in score seconds over the tempo map. The note menu can connect selected gates to the next attack or halve their lengths. These edit written durations, without adding sample articulations. A change to the BPM field retains later tempo changes.
+
+Version 1 keeps the existing track controls. The optional expressionEdited flag tells the MIDI writer to encode the combined gain curve as CC11 at up to 24 steps per beat and reset CC7 to unity. Use distinct MIDI channels for edited expression. The original source MIDI remains available. JSON and the native sequence retain the ramps.
+
+### Shared editing commands
+
+Use select_track, select_clip or select_note with mode replace, toggle or extend. Use select_time with first and last track indices and absolute start and end. inspect_selection returns up to 64 item addresses, total count, cursor, playback and temporary repeat state. seek and repeat_selection change session state. edit_selection covers copy, cut, paste, duplicate, delete, split, loop, reset_loop, legato, shorten, all and clear. move_selection takes a beat delta, integer steps and a resize flag. Steps are semitones for notes and rows for tracks or clips. Each mutation validates one history draft. Changes to object selection, time selection, seeking and clipboard alone do not add history. Reinspect addresses after structural edits. set_expression and remove_expression edit a track at a beat. set_tempo_point and remove_tempo_point edit the shared tempo map.
+
+Run `node --import tsx scripts/music-studio-workflow.ts [studio URL]` from the site package. Chromium with experimental WebMCP enabled and Firefox exercise the same keyboard, pointer, touch, audition and persistence paths. Chromium verifies scheduled sample starts across a tempo change and a fractional loop and checks the exported project against an unrelated active audition. Set STUDIO_WORKFLOW to a private output directory to record the Chromium pass and state trace.
+
 ## Reference score
 
 Edvard Grieg, Peer Gynt Suite No. 1, Op. 46, II, The Death of Åse, bars 1-24, through the quarter rest before rehearsal A. [First edition, Leipzig, Edition Peters No. 2433, 1888, plate 7188](<https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard)#IMSLP912194>), printed pp. 17-18. The [facsimile](https://ks15.imslp.org/files/imglnks/usimg/c/c0/IMSLP912194-PMLP2533-grieg_peer_gynt_suite_no.1_peters.pdf#page=19) is an undated Frankfurt reprint of those plates. IMSLP lists the edition as public domain. The transcription uses the original engraved music only. PDF SHA-256 `237e4ec337644892af830981fdd545bd7b8483b4864e68ce0066641bbc4d23c9`.
 
 [Score data](grieg.json) groups the five staves into bars. Each event stores length in eighth notes, velocity and one or more simultaneous MIDI pitches. Rests occupy the remainder of the bar. Tied notes sound through their written span. The bass sounds an octave below the bass staff. Three eight-bar clips per track preserve the divided string parts. Timing follows the printed Andante doloroso, quarter note = 50, common time. For the written orchestration leave all five tracks active. Game thresholds are optional preview settings.
 
-Dynamics and hairpins are interpreted as attack velocities. The string sections use sustained vibrato recordings and the bass uses sustained non-vibrato takes. Region gains tame differences in level across sampled pitches and layers, measured from 160 ms to two seconds. A softened attack, release overlap, seating pans and a 4.2 kHz master filter approximate the muted color. These samples do not reproduce physical mutes, bow changes, continuous swells or recorded legato transitions. The printed notes remain editable without a backing recording.
+Dynamics use attack velocities and editable expression ramps on the engraved hairpins in bars 9-10, 13-16 and 19. The percentage targets are interpretive. The score events and the printed tempo are unchanged. The string sections use sustained vibrato recordings and the bass uses sustained non-vibrato takes. Region gains tame differences in level across sampled pitches and layers, measured from 160 ms to two seconds. A softened attack, release overlap, seating pans and a 4.2 kHz master filter approximate the muted color. These samples do not reproduce physical mutes, bow changes, timbral changes within sustained samples or recorded legato transitions. The printed notes remain editable without a backing recording.
 
 ## Instrument library
 

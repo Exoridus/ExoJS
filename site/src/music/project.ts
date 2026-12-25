@@ -5,7 +5,7 @@ import catalog from './catalog.json';
 import grieg from './grieg.json';
 import mappings from './presets.json';
 
-export type Note = { beat: number; note: number; duration: number; velocity: number };
+export type Note = { tie?: string; beat: number; note: number; duration: number; velocity: number };
 export type Clip = { start: number; length: number; notes: Note[] };
 
 export const region = (sample: string, rootNote = 60, low = 0, high = 127) => ({
@@ -113,6 +113,7 @@ export const track = (name: string, index: number) => ({
   program: 0,
   bankMsb: 0,
   bankLsb: 0,
+  expressionEdited: undefined as true | undefined,
   events: [] as MidiFileControlEvent[],
   controls: [] as MusicalControlChange[],
   clips: [{ start: 0, length: 16, notes: [] } as Clip],
@@ -134,6 +135,24 @@ export const project = (demo = -1) => {
           r.envelope.release = Time.seconds(0.38);
         }
 
+        // The engraved hairpins continue through sustained notes between attacks.
+        t.controls = [
+          [32, 0.65, 0],
+          [32, 1, 2.25],
+          [35, 0.65, 1],
+          [36, 1, 2.25],
+          [48, 0.6, 0],
+          [48, 0.92, 2.25],
+          [51, 0.6, 1],
+          [52, 0.92, 2.25],
+          [56, 0.68, 0],
+          [56, 1, 4],
+          [62, 0.5, 0],
+          [62, 1, 1],
+          [72, 0.65, 0],
+          [72, 1, 3.75],
+        ].map(([beat, expression, transition]) => ({ beat, expression, transition }));
+        t.expressionEdited = true;
         t.clips = [0, 8, 16].map(first => {
           const notes: Note[] = [];
           // Each group holds eighth-note length, attack velocity and simultaneous sounding pitches.
@@ -214,18 +233,44 @@ export const playbackLookAhead = (p: Project, sequence: MusicalSequence) => {
   return ahead;
 };
 
+// A clip boundary inside a sounding note is not a new attack. Moving either
+// fragment away, or changing pitch or velocity, makes it independent.
+export const compileNotes = (t: Track) => {
+  const events = t.clips.flatMap(c =>
+    c.notes.filter(n => n.beat < c.length).map(n => ({ n, beat: c.start + n.beat, duration: Math.min(n.duration, c.length - n.beat) })),
+  );
+  const ties = new Map<string, Note>();
+  const notes: Note[] = [];
+  const timing = new Map<Note, Note>();
+
+  for (const { n, beat, duration } of events.sort((a, b) => a.beat - b.beat)) {
+    const last = n.tie ? ties.get(n.tie) : undefined;
+
+    if (last?.note === n.note && last.velocity === n.velocity && Math.abs(last.beat + last.duration - beat) < 1e-8) {
+      last.duration = beat + duration - last.beat;
+      timing.set(n, last);
+    } else {
+      const event = { note: n.note, velocity: n.velocity, beat, duration };
+      notes.push(event);
+      timing.set(n, event);
+
+      if (n.tie) {
+        ties.set(n.tie, event);
+      }
+    }
+  }
+
+  return { notes, timing };
+};
+
 export const score = (p: Project) => {
   let length = p.end;
   const tracks = p.tracks.map(t => {
-    const notes = t.clips.flatMap(c => {
+    for (const c of t.clips) {
       length = Math.max(length, c.start + c.length);
+    }
 
-      return c.notes
-        .filter(n => n.beat < c.length)
-        .map(n => ({ ...n, beat: c.start + n.beat, duration: Math.min(n.duration, c.length - n.beat) }));
-    });
-
-    return { name: t.name, notes, controls: t.controls };
+    return { name: t.name, notes: compileNotes(t).notes, controls: t.controls };
   });
 
   return new MusicalSequence({ tempo: new TempoMap(p.tempo), timeSignatures: new TimeSignatureMap(p.meter), length, tracks });
@@ -308,6 +353,7 @@ export const validate = (p: Project) => {
         num(v, 0, 127, true);
       }
 
+      check(t.expressionEdited === undefined || t.expressionEdited === true);
       list(t.events, 50000);
       list(t.controls, 50000);
       list(t.regions, 64, 1);
@@ -359,6 +405,10 @@ export const validate = (p: Project) => {
         check(count <= 50000);
 
         for (const n of c.notes) {
+          if (n.tie !== undefined) {
+            label(n.tie);
+          }
+
           num(n.note, 0, 127, true);
           num(n.velocity, 0.000001);
           num(n.beat, 0, 4096);

@@ -1,12 +1,22 @@
-import { midiToNoteName, TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { midiToNoteName, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
 import { type CSSProperties, type MouseEvent, type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
 import { Action, clamp, field, Icon, MuteSolo, range } from './controls';
+import { clipsIn, expressionCurve, indices, type Slice, slice } from './editing';
 import { colors, type Session } from './session';
 
-export type Menu = 'Project' | 'Export' | 'Loop' | 'Track' | 'Clip' | 'Notes' | 'Add track' | 'Shortcuts';
+export type Menu = 'Project' | 'Export' | 'Loop' | 'Track' | 'Clip' | 'Notes' | 'Add track' | 'Shortcuts' | 'Selection' | 'Automation';
 export type Show = (name: Menu, e: MouseEvent<HTMLElement>) => void;
 type Props = { s: Session; show: Show; collapsed: boolean; toggle: () => void };
+
+const mode = (s: Session, e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
+  if (e.shiftKey) {
+    return 'extend';
+  }
+
+  return e.ctrlKey || e.metaKey || s.additive ? 'toggle' : 'replace';
+};
+
 const row = 20;
 const black = (n: number) => [1, 3, 6, 8, 10].includes(n % 12);
 
@@ -37,25 +47,28 @@ const drag = (
   zoom: number,
   grid: number,
   done: (dx: number, dy: number, resize: boolean) => void,
-  vertical = false,
+  stepY = 0,
+  click?: () => void,
 ) => {
   const target = e.currentTarget,
     rect = target.getBoundingClientRect();
   const resize = rect.right - e.clientX < Math.min(9, rect.width * 0.36);
   const dx = (x: number) => Math.round(x / zoom / grid) * grid;
-  const dy = (y: number) => (vertical ? -Math.round(y / row) : 0);
+  const dy = (y: number) => (stepY ? -Math.round(y / stepY) : 0);
   gesture(
     e,
     (x, y) => {
       if (resize) {
         target.style.width = x ? `${Math.max(3, rect.width + dx(x) * zoom)}px` : `${rect.width}px`;
       } else {
-        target.style.translate = x || y ? `${dx(x) * zoom}px ${-dy(y) * row}px` : '';
+        target.style.translate = x || y ? `${dx(x) * zoom}px ${-dy(y) * stepY}px` : '';
       }
     },
     (x, y) => {
       if (dx(x) || dy(y)) {
-        done(dx(x), dy(y), resize);
+        done(dx(x), resize ? 0 : dy(y), resize);
+      } else {
+        click?.();
       }
     },
   );
@@ -86,8 +99,52 @@ const ticks = (s: Session, start: number, length: number, zoom: number, lines = 
 export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
   const p = s.read(),
     z = s.zoom;
-  const length = Math.max(p.end, ...p.tracks.map(t => Math.max(...t.clips.map(c => c.start + c.length))));
+  const length = s.extent;
   const [rename, setRename] = useState(-1);
+  const [dragRange, setDragRange] = useState<Slice>();
+  const r = dragRange ?? s.range;
+  const sel = s.focus;
+  const tempo = new TempoMap(p.tempo);
+  const marked = new Set(sel.kind === 'clips' ? sel.items.map(x => x.track * 512 + x.clip) : []);
+  const selectionLabel = sel.kind === 'none' || sel.kind === 'time' ? 'Edit' : `${sel.items.length} ${sel.kind}`;
+  const snap = (x: number) => clamp(Math.round(x / z / s.grid) * s.grid, 0, 4096);
+  const position = (start: number, end: number) => ({ left: start * z, width: (end - start) * z });
+
+  const selectTime = (e: PointerEvent<HTMLButtonElement>, i: number) => {
+    if (e.button !== 0) {
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left,
+      y = e.clientY - rect.top;
+
+    const at = (dx: number, dy: number) => {
+      const start = snap(Math.min(x, x + dx)),
+        end = snap(Math.max(x, x + dx));
+      const last = clamp(i + Math.floor((y + dy) / (rect.height + 1)), 0, p.tracks.length - 1);
+
+      return end > start ? slice(start, end, indices(i, last)) : undefined;
+    };
+
+    gesture(
+      e,
+      (dx, dy) => setDragRange(at(dx, dy)),
+      (dx, dy) => {
+        const range = at(dx, dy);
+
+        if (!range) {
+          s.select(i);
+          s.seek(snap(x));
+        } else if (e.shiftKey) {
+          s.applySelection({ kind: 'clips', items: clipsIn(p, range) });
+        } else {
+          s.applySelection(range);
+        }
+      },
+    );
+  };
+
   const [loop, setLoop] = useState<number[]>();
   const start = loop?.[0] ?? p.start,
     end = loop?.[1] ?? p.end;
@@ -98,18 +155,45 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
     }
 
     const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
-    const point = (v: number) => clamp(Math.round(v / z / s.grid) * s.grid, 0, 4096);
-    const bounds = (dx: number) => [point(Math.min(x, x + dx)), point(Math.max(x, x + dx))];
+    const time = e.shiftKey || s.timeTool;
+    const left = !time && p.loop && x <= ((p.start + p.end) * z) / 2 && Math.abs(x - p.start * z) < 8;
+    const right = !time && p.loop && Math.abs(x - p.end * z) < 8;
+
+    const bounds = (dx: number) => {
+      if (left) {
+        return [Math.max(0, Math.min(snap(x + dx), p.end - s.grid)), p.end];
+      }
+
+      if (right) {
+        return [p.start, Math.min(4096, Math.max(snap(x + dx), p.start + s.grid))];
+      }
+
+      return [snap(Math.min(x, x + dx)), snap(Math.max(x, x + dx))];
+    };
+
+    const tracks = s.focus.kind === 'tracks' ? s.selectedTracks : indices(0, p.tracks.length - 1);
     gesture(
       e,
-      dx => setLoop(dx ? bounds(dx) : undefined),
+      dx => {
+        const [a, b] = bounds(dx);
+
+        if (time) {
+          setDragRange(dx && b > a ? slice(a, b, tracks) : undefined);
+        } else {
+          setLoop(dx ? bounds(dx) : undefined);
+        }
+      },
       dx => {
         const [a, b] = bounds(dx);
 
         if (Math.abs(dx) >= 5 && b > a) {
-          s.run({ name: 'set_loop', enabled: true, start: a, end: b });
+          if (time) {
+            s.applySelection(slice(a, b, tracks));
+          } else {
+            s.run({ name: 'set_loop', enabled: true, start: a, end: b });
+          }
         } else {
-          s.seek(clamp(x / z, 0, length));
+          s.seek(Math.min(snap(x), length));
         }
       },
     );
@@ -121,6 +205,32 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
         <Action label={collapsed ? 'Show arrangement' : 'Collapse arrangement'} icon={collapsed ? 'down' : 'up'} onClick={toggle} />
         <h2>Arrangement</h2>
         <Action label="Add track" icon="plus" onClick={e => show('Add track', e)} />
+        <div className="segments">
+          <Action
+            label="Select time"
+            title="Drag across tracks · Shift-drag for clips"
+            icon="time"
+            aria-pressed={s.timeTool}
+            onClick={() => s.options({ timeTool: !s.timeTool })}
+          />
+          <Action
+            label="Add to selection"
+            title="Toggle several items · Ctrl or Cmd + click"
+            icon="cursor"
+            aria-pressed={s.additive}
+            onClick={() => s.options({ additive: !s.additive, timeTool: false })}
+          />
+        </div>
+        <button className="choice edit-scope" aria-label="Selection actions" onClick={e => show('Selection', e)}>
+          <span>{r ? `${(s.repeat ? 'Repeat ' : 'Hear ') + r.start} – ${r.end}` : selectionLabel}</span>
+          <Icon name="down" />
+        </button>
+        <Action
+          label="Expression and tempo"
+          title="Edit expression and tempo at the cursor"
+          icon="wave"
+          onClick={e => show('Automation', e)}
+        />
         <div className="grow" />
         <Action label="Follow playhead" aria-pressed={s.follow} icon="follow" onClick={() => s.options({ follow: !s.follow })} />
         <Icon name="minus" />
@@ -135,12 +245,23 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
             </strong>
             <button
               aria-label="Seek"
-              title="Click to seek · Drag to loop · Arrow keys to step"
+              title="Click to seek · Drag to loop · Shift-drag to audition · Drag loop edges to resize"
               onPointerDown={seek}
               onKeyDown={e => {
                 if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                   e.preventDefault();
-                  s.seek(clamp(s.engine.beat + (e.key === 'ArrowLeft' ? -1 : 1) * s.grid, 0, length));
+                  const delta = (e.key === 'ArrowLeft' ? -1 : 1) * s.grid;
+
+                  if (e.shiftKey) {
+                    const start = s.range?.start ?? s.engine.beat,
+                      end = clamp((s.range?.end ?? start) + delta, 0, length);
+
+                    if (start !== end) {
+                      s.applySelection(slice(Math.min(start, end), Math.max(start, end), s.range?.tracks ?? s.selectedTracks));
+                    }
+                  } else {
+                    s.seek(clamp(s.engine.beat + delta, 0, length));
+                  }
                 }
               }}
               onClick={e => {
@@ -150,7 +271,11 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
               }}
             >
               {(p.loop || loop) && <i className="loop-range" style={{ left: start * z, width: (end - start) * z }} />}
+              {r && <i className="time-band" style={position(r.start, r.end)} />}
               {ticks(s, 0, length, z)}
+              {p.tempo.slice(1).map(point => (
+                <i key={point.beat} className="tempo-flag" title={`${point.bpm} BPM`} style={{ left: point.beat * z }} />
+              ))}
               {Array.from(p.markers.entries()).map(([i, m]) => (
                 <i key={m.name + i} title={m.name} className="marker" style={{ left: m.beat * z }} />
               ))}
@@ -160,9 +285,9 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
             <div className="lane" key={i} style={{ '--tone': colors[t.color] } as CSSProperties}>
               <div
                 className="head"
-                data-current={i === s.index}
+                data-current={s.selectedTracks.includes(i)}
                 onContextMenu={e => {
-                  s.select(i);
+                  s.run({ name: 'select_track', track: i, mode: 'keep' });
                   show('Track', e);
                 }}
               >
@@ -198,11 +323,22 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
                 ) : (
                   <button
                     className="track-name"
-                    aria-pressed={s.index === i}
+                    aria-pressed={sel.kind === 'tracks' && sel.items.includes(i)}
                     title={`${t.name} · Double-click to rename`}
-                    onClick={() => s.select(i)}
+                    onClick={e => s.run({ name: 'select_track', track: i, mode: mode(s, e) })}
                     onDoubleClick={() => setRename(i)}
                     onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        s.run({ name: 'select_track', track: i, mode: mode(s, e) });
+                      }
+
+                      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        s.run({ name: 'select_track', track: i, mode: 'keep' });
+                        s.move(0, e.key === 'ArrowDown' ? 1 : -1);
+                      }
+
                       if (e.key === 'F2') {
                         setRename(i);
                       }
@@ -219,43 +355,64 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
                   label={`Track options ${i + 1}`}
                   icon="more"
                   onClick={e => {
-                    s.select(i);
+                    s.run({ name: 'select_track', track: i, mode: 'keep' });
                     show('Track', e);
                   }}
                 />
               </div>
-              <div className="rail" data-current={s.index === i}>
+              <div className="rail" data-current={s.selectedTracks.includes(i)}>
+                <button
+                  className="time-tool"
+                  data-front={s.timeTool}
+                  aria-label={`Select time on ${t.name}`}
+                  title="Drag to audition · Shift-drag to select clips"
+                  onPointerDown={e => selectTime(e, i)}
+                  onClick={e => {
+                    if (!e.detail) {
+                      s.run({ name: 'select_time', first: i, last: i, start: s.engine.beat, end: s.engine.beat + s.grid });
+                    }
+                  }}
+                  onContextMenu={e => show('Selection', e)}
+                />
+                {r?.tracks.includes(i) && <i className="time-band" style={position(r.start, r.end)} />}
+
                 {Array.from(t.clips.entries()).map(([j, c]) => (
                   <button
                     key={j}
                     className="clip"
                     aria-label={`${t.name} clip ${j + 1}`}
-                    aria-pressed={s.index === i && s.ci === j}
+                    aria-pressed={marked.has(i * 512 + j)}
                     onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(s, e) });
+                      }
+
+                      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
+                        s.move(0, e.key === 'ArrowDown' ? 1 : -1);
+                      }
+
                       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                         e.preventDefault();
-                        s.select(i, j);
-                        const delta = e.key === 'ArrowRight' ? s.grid : -s.grid;
-                        s.change(d => {
-                          const clip = d.tracks[i].clips[j];
-
-                          if (e.shiftKey) {
-                            clip.length = Math.max(s.grid, c.length + delta);
-                          } else {
-                            clip.start = Math.max(0, c.start + delta);
-                          }
-                        });
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
+                        s.move(e.key === 'ArrowRight' ? s.grid : -s.grid, 0, e.shiftKey);
                       }
                     }}
                     data-muted={t.muted}
                     style={{ left: c.start * z, width: Math.max(5, c.length * z - 2) }}
                     onContextMenu={e => {
-                      s.select(i, j);
-                      show('Clip', e);
+                      if (s.range?.tracks.includes(i)) {
+                        show('Selection', e);
+                      } else {
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
+                        show('Clip', e);
+                      }
                     }}
                     onClick={e => {
                       if (!e.detail) {
-                        s.select(i, j);
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(s, e) });
                       }
                     }}
                     onPointerDown={e => {
@@ -263,20 +420,27 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
                         return;
                       }
 
-                      s.select(i, j);
-                      drag(e, z, s.grid, (dx, _, resize) => {
-                        s.change(d => {
-                          const clip = d.tracks[i].clips[j];
+                      const choice = mode(s, e);
+                      s.run({ name: 'select_clip', track: i, clip: j, mode: choice === 'replace' ? 'keep' : choice });
 
-                          if (resize) {
-                            clip.length = Math.max(s.grid, c.length + dx);
-                          } else if (e.altKey) {
-                            d.tracks[i].clips.push({ ...structuredClone(c), start: Math.max(0, c.start + dx) });
+                      if (choice !== 'replace') {
+                        return;
+                      }
+
+                      drag(
+                        e,
+                        z,
+                        s.grid,
+                        (dx, dy, resize) => {
+                          if (e.altKey && !resize) {
+                            s.cloneClips(dx, -dy);
                           } else {
-                            clip.start = Math.max(0, c.start + dx);
+                            s.move(dx, -dy, resize);
                           }
-                        });
-                      });
+                        },
+                        e.currentTarget.parentElement!.clientHeight + 1,
+                        () => s.run({ name: 'select_clip', track: i, clip: j, mode: 'replace' }),
+                      );
                     }}
                   >
                     <span>
@@ -295,6 +459,15 @@ export const Arrangement = ({ s, show, collapsed, toggle }: Props) => {
                     </svg>
                   </button>
                 ))}
+                {t.controls.some(v => v.expression !== undefined) && (
+                  <svg className="dynamics" width={length * z} height="16" aria-hidden="true">
+                    <polyline
+                      points={expressionCurve(t, tempo)
+                        .map(v => [`${v.beat * z},${15 - v.from * 13}`, `${v.end * z},${15 - v.to * 13}`].join(' '))
+                        .join(' ')}
+                    />
+                  </svg>
+                )}
               </div>
             </div>
           ))}
@@ -330,23 +503,8 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
       el.scrollLeft = 0;
     }
   }, [s, s.index, s.ci, s.history, collapsed, rollRef]);
-  const apply = (dx: number, dy: number, resize: boolean) =>
-    s.notes(n => {
-      if (resize) {
-        n.duration = Math.max(s.grid, n.duration + dx);
-      } else {
-        n.beat = clamp(n.beat + dx, 0, c.length - 0.001);
-        n.note = clamp(n.note + dy, 0, 127);
-      }
-    });
-
-  const choose = (i: number, add = false) => {
-    if (add) {
-      s.options({ selection: selected.has(i) ? s.selection.filter(k => k !== i) : [...s.selection, i] });
-    } else if (!selected.has(i)) {
-      s.options({ selection: [i] });
-    }
-  };
+  const apply = (dx: number, dy: number, resize: boolean) => s.move(dx, dy, resize);
+  const choose = (i: number, selectionMode = 'keep') => s.run({ name: 'select_note', ...s.ref, index: i, mode: selectionMode });
 
   const draw = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) {
@@ -361,7 +519,7 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
       return;
     }
 
-    if (tool === 'cursor' || e.shiftKey) {
+    if (tool === 'cursor' || e.shiftKey || e.ctrlKey || e.metaKey) {
       const bounds = (dx: number, dy: number) => ({
         left: Math.min(x, x + dx),
         top: Math.min(y, y + dy),
@@ -381,7 +539,7 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
               ? [i]
               : [],
           );
-          s.options({ selection: e.shiftKey ? [...new Set([...s.selection, ...indices])] : indices });
+          s.options({ selection: e.shiftKey || e.ctrlKey || e.metaKey ? [...new Set([...s.selection, ...indices])] : indices });
         },
       );
 
@@ -416,7 +574,14 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
       <div className="pane-bar tools">
         <Action label={collapsed ? 'Show piano roll' : 'Collapse piano roll'} icon={collapsed ? 'up' : 'down'} onClick={toggle} />
         <h2>Piano roll</h2>
-        <button className="choice" onClick={e => show('Clip', e)} aria-label="Clip options">
+        <button
+          className="choice"
+          onClick={e => {
+            s.run({ name: 'select_clip', ...s.ref, mode: 'keep' });
+            show('Clip', e);
+          }}
+          aria-label="Clip options"
+        >
           <span>
             {t.name} {String(s.ci + 1).padStart(2, '0')}
           </span>
@@ -470,6 +635,9 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
                 s.seek(c.start + (e.detail ? clamp((e.clientX - e.currentTarget.getBoundingClientRect().left) / zoom, 0, c.length) : 0))
               }
             >
+              {s.range?.tracks.includes(s.index) && (
+                <i className="time-band" style={{ left: (s.range.start - c.start) * zoom, width: (s.range.end - s.range.start) * zoom }} />
+              )}
               {ticks(s, c.start, c.length, zoom)}
             </button>
           </div>
@@ -497,7 +665,7 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
                         }
                       }
 
-                      if (!e.repeat && ['Enter', ' '].includes(e.key)) {
+                      if (!e.repeat && e.key === 'Enter') {
                         void s.engine.down(p, t, key).catch(s.report);
                       }
                     }}
@@ -552,10 +720,15 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
                       }}
                       onClick={e => {
                         if (!e.detail) {
-                          choose(i, e.shiftKey);
+                          choose(i, mode(s, e));
                         }
                       }}
                       onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          choose(i, mode(s, e));
+                        }
+
                         if (!e.key.startsWith('Arrow')) {
                           return;
                         }
@@ -576,8 +749,12 @@ export const Piano = ({ s, show, toggle, collapsed, rollRef }: { rollRef: RefObj
                         if (tool === 'erase') {
                           s.remove([i]);
                         } else {
-                          choose(i, e.shiftKey);
-                          drag(e, zoom, s.grid, apply, true);
+                          const choice = mode(s, e);
+                          choose(i, choice === 'replace' ? 'keep' : choice);
+
+                          if (choice === 'replace') {
+                            drag(e, zoom, s.grid, apply, row, () => choose(i, 'replace'));
+                          }
                         }
                       }}
                     >
