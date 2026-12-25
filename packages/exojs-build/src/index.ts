@@ -131,6 +131,7 @@ export { type AssetReloadPlugin, assetReloadPlugin, type AssetReloadPluginOption
 export { createDecoratorPlugin, type DecoratorPlugin } from './decoratorPlugin.js';
 export { exojs, type ExojsPlugin, type ExojsPluginOptions } from './exojs.js';
 export { type AssetPackNonceSequence, FileNonceSequence } from './FileNonceSequence.js';
+export { type CookedGeometryLod, cookGeometryLods, type GeometryLodOptions } from './geometryLod.js';
 export { GltfAssetProcessor } from './GltfAssetProcessor.js';
 export type { AssetPackSigning, AssetPackVerificationOptions } from './packCrypto.js';
 export type { InlineSourcePlugin, PluginLoadContext, SourcePlugin } from './pluginTypes.js';

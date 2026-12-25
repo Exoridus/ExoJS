@@ -1988,6 +1988,28 @@
   ],
   "spatial": [
     {
+      "slug": "geometry-districts",
+      "path": "spatial/geometry-districts.js",
+      "language": "typescript",
+      "title": "Terraced Gardens",
+      "description": "Orbit 25 groves of instanced trees. Inspect color-coded group detail, switch to natural shading and compare triangle counts as the camera moves.",
+      "backend": "core",
+      "tags": ["spatial", "geometry", "lod", "instancing"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "adaptive-geometry",
+      "path": "spatial/adaptive-geometry.js",
+      "language": "typescript",
+      "title": "The Solar Foundry",
+      "description": "Watch automatically cooked rings load from an ExoPack. Compare adaptive and full detail in both camera modes, and inspect triangle counts and resident geometry bytes.",
+      "backend": "core",
+      "tags": ["spatial", "geometry", "lod", "diagnostics"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "retained-archipelago",
       "path": "spatial/retained-archipelago.js",
       "language": "typescript",

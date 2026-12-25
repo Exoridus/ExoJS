@@ -7,6 +7,7 @@ export default defineRuntimeModule({
     'src/index.ts',
     'src/lighting/index.ts',
     'src/clustered-lights/index.ts',
+    'src/GeometryLod.ts',
     'src/gpu.ts',
     'src/gltf/index.ts',
     'src/gltf/formats.ts',

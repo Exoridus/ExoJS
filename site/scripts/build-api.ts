@@ -171,6 +171,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-spatial/src/',
   },
   {
+    importPath: '@codexo/exojs/spatial/lod',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/GeometryLod.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/GeometryLod.ts',
+  },
+  {
     importPath: '@codexo/exojs/spatial/gpu',
     subsystem: 'spatial',
     entryPoint: 'packages/exojs-spatial/src/gpu.ts',
