@@ -61,10 +61,77 @@ describe('spatial vector and quaternion references', () => {
     expect(Math.abs(result.x * value.x + result.y * value.y + result.z * value.z + result.w * value.w)).toBeCloseTo(1, 14);
   });
 
+  // Powers of two scale exactly. Squares leave the double range below 2 ** -537 and above 2 ** 511.
+  const magnitudes = [-1074, -1040, -600, -540, -400, -335, -334, -20, 0, 20, 329, 330, 400, 510, 512, 700, 1021].map(
+    exponent => 2 ** exponent,
+  );
+
+  test.each(magnitudes)('normalizes rotations and axes of magnitude %s to the same unit values', magnitude => {
+    const norm = Math.sqrt(30);
+    const { x, y, z, w } = new Quaternion(magnitude, -2 * magnitude, 3 * magnitude, 4 * magnitude).normalize();
+    expect(x).toBeCloseTo(1 / norm, 15);
+    expect(y).toBeCloseTo(-2 / norm, 15);
+    expect(z).toBeCloseTo(3 / norm, 15);
+    expect(w).toBeCloseTo(4 / norm, 15);
+
+    const axis = new Vector3(magnitude, -2 * magnitude, 2 * magnitude);
+    const turned = new Quaternion().setFromAxisAngle(axis, 1.3);
+    const sine = Math.sin(0.65);
+    expect(turned.x).toBeCloseTo(sine / 3, 15);
+    expect(turned.y).toBeCloseTo((-2 * sine) / 3, 15);
+    expect(turned.z).toBeCloseTo((2 * sine) / 3, 15);
+    expectVector(axis.normalize(), [1 / 3, -2 / 3, 2 / 3], 15);
+  });
+
+  test('slerp gives the same rotation for every pair of input magnitudes', () => {
+    const start = [1, -2, 3, 4] as const;
+    const end = [-2, 1, 1, 3] as const;
+    const reference = new Quaternion(...start).slerp(new Quaternion(...end), 0.37);
+    expect(Math.hypot(reference.x, reference.y, reference.z, reference.w)).toBeCloseTo(1, 15);
+
+    for (const a of magnitudes) {
+      for (const b of magnitudes) {
+        const target = new Quaternion(end[0] * b, end[1] * b, end[2] * b, end[3] * b);
+        const result = new Quaternion(start[0] * a, start[1] * a, start[2] * a, start[3] * a).slerp(target, 0.37);
+        expect(result.x).toBeCloseTo(reference.x, 14);
+        expect(result.y).toBeCloseTo(reference.y, 14);
+        expect(result.z).toBeCloseTo(reference.z, 14);
+        expect(result.w).toBeCloseTo(reference.w, 14);
+        expect(target.w).toBe(end[3] * b);
+      }
+    }
+  });
+
+  test('normalization keeps the dominant component beside negligible ones', () => {
+    for (const [large, small] of [
+      [1, 2 ** -1074],
+      [2 ** 1000, 2 ** -1000],
+      [2 ** -400, 2 ** -1000],
+      [2 ** 400, 2 ** 100],
+    ] as const) {
+      const { x, y, z, w } = new Quaternion(small, 0, -large, 0).normalize();
+      expect([x, y, z, w]).toEqual([small / large, 0, -1, 0]);
+    }
+  });
+
   test('invalid quaternion and vector normalizations fail explicitly', () => {
-    expect(() => new Quaternion(0, 0, 0, 0).normalize()).toThrow(RangeError);
     expect(() => new Quaternion().setFromAxisAngle(new Vector3(), 1)).toThrow(RangeError);
     expect(() => new Vector3(Infinity, 0, 0).normalize()).toThrow(RangeError);
+
+    for (const [x, w] of [
+      [0, 0],
+      [NaN, 1],
+      [1, Infinity],
+      [-Infinity, NaN],
+    ] as const) {
+      const invalid = new Quaternion(x, 0, 0, w);
+      const valid = new Quaternion(0, 2, 0, 0);
+      expect(() => invalid.normalize()).toThrow(RangeError);
+      expect(() => invalid.slerp(valid, 0.5)).toThrow(RangeError);
+      expect(() => valid.slerp(invalid, 0.5)).toThrow(RangeError);
+      expect([invalid.x, invalid.w]).toEqual([x, w]);
+      expect(valid.y).toBe(2);
+    }
   });
 });
 
