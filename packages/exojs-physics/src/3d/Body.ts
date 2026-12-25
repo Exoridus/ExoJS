@@ -393,6 +393,18 @@ export class Body extends Hull implements PhysicsBody3D {
     this.previousRotation.copy(this.rotation);
   }
 
+  /** Update bounds and mass center after translating a moving body with its orientation fixed. */
+  public refreshPosition(): void {
+    if (this._hasOffset) {
+      this.colliderPosition.rotate(this.offset, this.rotation).add(this.position);
+    } else {
+      this.colliderPosition.copy(this.position);
+    }
+
+    this.updateBounds();
+    this.compound?.update(this);
+  }
+
   public refresh(): void {
     const position = this._hasOffset ? this._scratch.rotate(this.offset, this.rotation).add(this.position) : this.position;
     this.update(position, this._q.mul(this.rotation, this.localRotation));
@@ -548,18 +560,10 @@ export class Body extends Hull implements PhysicsBody3D {
       !this.turn.y &&
       !this.turn.z
     ) {
-      // Translation leaves the world principal and support axes unchanged.
       const d = this._scratch.copy(this.linearVelocity).add(this.push).scale(h);
       this.position.add(d);
 
-      if (this._hasOffset) {
-        this.colliderPosition.rotate(this.offset, this.rotation).add(this.position);
-      } else {
-        this.colliderPosition.copy(this.position);
-      }
-
-      this.updateBounds();
-      this.compound?.update(this);
+      this.refreshPosition();
       this.push.copy(zero);
       this.split = false;
 

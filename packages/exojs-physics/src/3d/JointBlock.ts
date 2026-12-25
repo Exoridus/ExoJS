@@ -406,18 +406,16 @@ export class Block {
     const wbx = wb.x,
       wby = wb.y,
       wbz = wb.z;
-    const ja0 = rowX._ja,
-      jb0 = rowX._jb;
-    const ja1 = rowY._ja,
-      jb1 = rowY._jb;
-    const ja2 = rowZ._ja,
-      jb2 = rowZ._jb;
-    const u =
-      (split ? rowX.target : 0) - (jb0.x * wbx + jb0.y * wby + jb0.z * wbz - (ja0.x * wax + ja0.y * way + ja0.z * waz) + vb.x - va.x);
-    const v =
-      (split ? rowY.target : 0) - (jb1.x * wbx + jb1.y * wby + jb1.z * wbz - (ja1.x * wax + ja1.y * way + ja1.z * waz) + vb.y - va.y);
-    const w =
-      (split ? rowZ.target : 0) - (jb2.x * wbx + jb2.y * wby + jb2.z * wbz - (ja2.x * wax + ja2.y * way + ja2.z * waz) + vb.z - va.z);
+    // For Cartesian rows J_i = r cross e_i. Recover each lever once for omega cross r.
+    const rax = rowY._ja.z,
+      ray = -rowX._ja.z,
+      raz = rowX._ja.y;
+    const rbx = rowY._jb.z,
+      rby = -rowX._jb.z,
+      rbz = rowX._jb.y;
+    const u = (split ? rowX.target : 0) - (wby * rbz - wbz * rby - (way * raz - waz * ray) + vb.x - va.x);
+    const v = (split ? rowY.target : 0) - (wbz * rbx - wbx * rbz - (waz * rax - wax * raz) + vb.y - va.y);
+    const w = (split ? rowZ.target : 0) - (wbx * rby - wby * rbx - (wax * ray - way * rax) + vb.z - va.z);
     const dx = this._xx * u + this._xy * v + this._xz * w;
     const dy = this._xy * u + this._yy * v + this._yz * w;
     const dz = this._xz * u + this._yz * v + this._zz * w;

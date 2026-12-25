@@ -18,6 +18,7 @@ import type { PhysicsBody3D } from './PhysicsBody3D';
 import type { RayHit3D } from './RayQuery';
 import type { ShapeHit3D } from './ShapeCast';
 import { checkLoads, dropJoint, prepareJoints, projectJoints, relax, releaseJoints } from './SoftStep';
+import { root, union } from './SolverIslands';
 import { Tree } from './Tree';
 import type { PhysicsEvent3D, QueryFilter3D, ShapeQuery3D, WorldOptions3D } from './WorldOptions3D';
 import { WorldQueries3D } from './WorldQueries3D';
@@ -28,15 +29,6 @@ const count = (n: number): number => {
   }
 
   return scalar(n, 1, 128);
-};
-
-const root = (b: Body): Body => {
-  while (b.island !== b) {
-    b.island = b.island.island;
-    b = b.island;
-  }
-
-  return b;
 };
 
 /** Synchronous, isolated rigid-body world. One unit is one meter. May be registered directly as a fixed-update system. */
@@ -64,7 +56,7 @@ export class PhysicsWorld3D {
   private _hybridHost?: HybridWorldHost;
   private _guardDisplacement?: (b: Body, dx: number, dy: number, dz: number) => void;
   private _refresh: ContactRefresh | undefined = new ContactRefresh();
-  private _adaptive: AdaptiveSolver | undefined = new AdaptiveSolver();
+  private _adaptive: AdaptiveSolver | undefined;
   private _thinDirty = true;
   private readonly _contactScratch = new ContactScratch();
   private _queryState?: WorldQueries3D;
@@ -113,6 +105,7 @@ export class PhysicsWorld3D {
     this._sleepTime = scalar(options.sleepTime ?? 0.5, 0);
     this._threshold = scalar(options.restitutionThreshold ?? 1, 0);
     this._profile = options.profile ?? false;
+    this._adaptive = new AdaptiveSolver(options.quality);
     const modifier = options.contactModifier;
 
     if (modifier) {
@@ -129,6 +122,12 @@ export class PhysicsWorld3D {
         }
       };
     }
+  }
+
+  /** Apply convergence settings at the next solve. Existing body state, warm starts and the collision timestep are preserved. */
+  public setQuality(quality: NonNullable<WorldOptions3D['quality']>): void {
+    this._check();
+    this._adaptive = new AdaptiveSolver(quality);
   }
 
   public get bodies(): readonly PhysicsBody3D[] {
@@ -1038,31 +1037,10 @@ export class PhysicsWorld3D {
     }
   };
 
-  // Rebuild only awake connectivity. Sleeping components retain their
-  // contact graph and pay traversal cost only on an explicit wake.
-  private _union(a: Body, b: Body): void {
-    if (a.invMass && b.invMass) {
-      const x = root(a),
-        y = root(b);
-
-      if (x !== y) {
-        if (x.rank > y.rank) {
-          y.island = x;
-        } else {
-          x.island = y;
-
-          if (x.rank === y.rank) {
-            y.rank++;
-          }
-        }
-      }
-    }
-  }
-
   private _connectJoints(): void {
     if (this._jointRows) {
       for (const j of this._jointRows) {
-        this._union(j.a, j.b);
+        union(j.a, j.b);
 
         if (j.driven || (!j.a.invMass && j.a.moving()) || (!j.b.invMass && j.b.moving())) {
           j.a.quiet = j.b.quiet = 0;
@@ -1107,7 +1085,7 @@ export class PhysicsWorld3D {
         continue;
       }
 
-      this._union(a, b);
+      union(a, b);
 
       if (p.driven) {
         a.quiet = b.quiet = 0;

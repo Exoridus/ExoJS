@@ -1,0 +1,113 @@
+{
+  "title": "CustomSolverQuality3D",
+  "description": "Controls deterministic convergence checks within the configured iteration budget.",
+  "symbol": "CustomSolverQuality3D",
+  "kind": "interface",
+  "subsystem": "physics",
+  "importPath": "@codexo/exojs/physics/3d",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Controls deterministic convergence checks within the configured iteration budget."
+      ],
+      "importLine": "import { CustomSolverQuality3D } from '@codexo/exojs/physics/3d'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "checkInterval",
+          "signature": "checkInterval: number",
+          "signatureTokens": [
+            {
+              "text": "checkInterval",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Check residuals after each group of this many iterations (1 to 128)."
+        },
+        {
+          "name": "contactTolerance",
+          "signature": "contactTolerance: number",
+          "signatureTokens": [
+            {
+              "text": "contactTolerance",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum contact velocity residual, from 0 to 0.001."
+        },
+        {
+          "name": "jointTolerance",
+          "signature": "jointTolerance: number",
+          "signatureTokens": [
+            {
+              "text": "jointTolerance",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum velocity residual for joints and split motion, from 0 to 0.001."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-physics/src/3d/WorldOptions3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/WorldOptions3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-physics/src/3d/WorldOptions3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/3d/WorldOptions3D.ts"
+}

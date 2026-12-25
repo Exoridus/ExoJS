@@ -1,8 +1,11 @@
 import type { Body } from './Body';
 import { ChainSolver } from './ChainSolver';
 import type { Joint } from './Joint3D';
+import { scalar } from './math';
 import type { Pair } from './Pair';
 import { solve } from './SoftStep';
+import { SolverIslands } from './SolverIslands';
+import type { WorldOptions3D } from './WorldOptions3D';
 
 export interface AdaptiveSolverDiagnostics {
   substepsSolved: number;
@@ -14,11 +17,6 @@ export interface AdaptiveSolverDiagnostics {
   maxIterationsUsed: number;
 }
 
-const MIN_ADAPTIVE_NOMINAL = 12;
-const CHECK_STRIDE = 4;
-const JOINT_VEL_TOL_SQ = 1e-10;
-const CONTACT_VEL_TOL_SQ = 1e-12;
-const SPLIT_TOL_SQ = 1e-10;
 const DEEP_PENETRATION_THRESHOLD = 0.004;
 
 /**
@@ -43,6 +41,39 @@ export class AdaptiveSolver {
 
   private _snap = new Float64Array(0);
   private _chain?: ChainSolver;
+  private _islands?: SolverIslands;
+
+  private readonly _stride;
+  private readonly _firstCheck;
+  private readonly _minBudget;
+  private readonly _jointTolSq;
+  private readonly _contactTolSq;
+  private readonly _precision;
+
+  public constructor(quality: WorldOptions3D['quality'] = 'precision') {
+    this._precision = quality === 'precision';
+
+    if (typeof quality === 'object') {
+      if (!Number.isInteger(quality.checkInterval)) {
+        throw new RangeError('Expected an integer solver check interval.');
+      }
+
+      this._stride = scalar(quality.checkInterval, 1, 128);
+      this._jointTolSq = scalar(quality.jointTolerance, 0, 0.001) ** 2;
+      this._contactTolSq = scalar(quality.contactTolerance, 0, 0.001) ** 2;
+    } else {
+      if (!this._precision && quality !== 'balanced' && quality !== 'performance') {
+        throw new RangeError('Unknown physics quality profile.');
+      }
+
+      this._stride = quality === 'performance' ? 2 : 4;
+      this._jointTolSq = quality === 'performance' ? 1e-8 : 1e-10;
+      this._contactTolSq = quality === 'performance' ? 1e-10 : 1e-12;
+    }
+
+    this._firstCheck = this._precision ? 8 : this._stride;
+    this._minBudget = this._precision ? 12 : this._firstCheck + 1;
+  }
 
   public resetDiagnostics(): void {
     const d = this.diagnostics;
@@ -63,21 +94,46 @@ export class AdaptiveSolver {
     }
 
     this._precondition(joints);
+    this.diagnostics.substepsSolved++;
 
-    if (!this.enabled || nominalIterations < MIN_ADAPTIVE_NOMINAL || this._hasDeepPenetration(contacts)) {
+    if (!this._precision && this.enabled && nominalIterations >= this._minBudget && (joints?.length ?? 0) + contacts.length > 1) {
+      const islands = (this._islands ??= new SolverIslands());
+
+      if (islands.collect(active, joints, contacts)) {
+        try {
+          for (let i = 0; i < islands.count; i++) {
+            const island = islands.groups[i]!;
+            this._solveGroup(nominalIterations, island.bodies, island.joints, island.contacts);
+          }
+        } finally {
+          islands.clear();
+        }
+
+        return;
+      }
+    }
+
+    this._solveGroup(nominalIterations, active, joints, contacts);
+  }
+
+  private _solveGroup(nominalIterations: number, active: readonly Body[], joints: Joint[] | undefined, contacts: Pair[]): void {
+    const hasJoints = (joints?.length ?? 0) > 0;
+
+    if (!this.enabled || nominalIterations < this._minBudget || this._hasDeepPenetration(contacts)) {
       solve(nominalIterations, joints, contacts);
       this._record(nominalIterations, false, 0);
 
       return;
     }
 
-    const velTolSq = hasJoints ? JOINT_VEL_TOL_SQ : CONTACT_VEL_TOL_SQ;
+    const velTolSq = hasJoints ? this._jointTolSq : this._contactTolSq;
     const tolerance = Math.sqrt(velTolSq);
+    const contactTolerance = this._precision ? tolerance : Math.sqrt(this._contactTolSq);
     let used = 0;
     let early = false;
 
     for (let i = 0; i < nominalIterations; i++) {
-      const check = i >= CHECK_STRIDE && (i + 1) % CHECK_STRIDE === 0 && i + 1 < nominalIterations;
+      const check = i + 1 >= this._firstCheck && (i + 1) % this._stride === 0 && i + 1 < nominalIterations;
 
       if (check) {
         this._captureSnapshot(active);
@@ -86,7 +142,7 @@ export class AdaptiveSolver {
       this._solvePass(joints, contacts);
       used++;
 
-      if (check && this._withinDeltaBounds(active, velTolSq) && this._constraintsConverged(joints, contacts, tolerance)) {
+      if (check && this._withinDeltaBounds(active, velTolSq) && this._constraintsConverged(joints, contacts, tolerance, contactTolerance)) {
         early = true;
         break;
       }
@@ -131,7 +187,7 @@ export class AdaptiveSolver {
     }
   }
 
-  private _constraintsConverged(joints: Joint[] | undefined, contacts: Pair[], tolerance: number): boolean {
+  private _constraintsConverged(joints: Joint[] | undefined, contacts: Pair[], tolerance: number, contactTolerance: number): boolean {
     // A later row can undo an earlier correction with zero net body change.
     if (joints) {
       for (let i = 0; i < joints.length; i++) {
@@ -142,7 +198,7 @@ export class AdaptiveSolver {
     }
 
     for (let i = 0; i < contacts.length; i++) {
-      if (!contacts[i]!.converged(tolerance)) {
+      if (!contacts[i]!.converged(contactTolerance)) {
         return false;
       }
     }
@@ -237,7 +293,7 @@ export class AdaptiveSolver {
         const dty = b.turn.y - s[o + 10]!;
         const dtz = b.turn.z - s[o + 11]!;
 
-        if (dpx * dpx + dpy * dpy + dpz * dpz + r2 * (dtx * dtx + dty * dty + dtz * dtz) > SPLIT_TOL_SQ) {
+        if (dpx * dpx + dpy * dpy + dpz * dpz + r2 * (dtx * dtx + dty * dty + dtz * dtz) > this._jointTolSq) {
           return false;
         }
       }
@@ -248,7 +304,6 @@ export class AdaptiveSolver {
 
   private _record(used: number, early: boolean, extra: number): void {
     const d = this.diagnostics;
-    d.substepsSolved++;
     d.totalIterations += used;
 
     if (early) {

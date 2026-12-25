@@ -514,7 +514,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Reach a kinematic pose in the next fixed step, then stop."
+          "description": "Move toward a kinematic pose during the next fixed step. If a sweep cannot advance safely, motion stops short and the target is cleared."
         },
         {
           "name": "setVelocity",
