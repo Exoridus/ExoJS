@@ -173,6 +173,11 @@
       "import": "./dist/esm/exopack.js",
       "default": "./dist/esm/exopack.js"
     },
+    "./spatial/lod": {
+      "types": "./dist/esm/spatial/GeometryLod.d.ts",
+      "import": "./dist/esm/spatial/GeometryLod.js",
+      "default": "./dist/esm/spatial/GeometryLod.js"
+    },
     "./spatial/gpu": {
       "types": "./dist/esm/spatial/gpu.d.ts",
       "import": "./dist/esm/spatial/gpu.js",

@@ -87,6 +87,12 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
       expect(modules.filter(path => /\/dist\/esm\/(?:physics|vfx)\//.test(path))).toEqual([]);
     });
 
+    test('keeps detail selection opt-in and independent of the renderer', () => {
+      const modules = emittedModules('spatial-lod', "import {GeometryLod} from '@codexo/exojs/spatial/lod';globalThis.lod=GeometryLod;");
+      expect(modules.some(path => path.endsWith('/spatial/GeometryLod.js'))).toBe(true);
+      expect(modules.filter(path => path.includes('/spatial/rendering/'))).toEqual([]);
+    });
+
     test('includes GPU visibility only when its optional provider is imported', () => {
       const base =
         "import {Node3D,SpatialView,InstancedMesh3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,SpatialView,InstancedMesh3D};";

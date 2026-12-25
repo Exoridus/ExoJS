@@ -228,7 +228,7 @@ actor.setMorphWeight('Wayfarer', 'Smile', 0.5);
 
 The generated descriptor narrows model/instance helpers to unique authored node, mesh, material, animation, scene and morph-target names. Numeric indices remain available. Duplicate names are omitted from generated name unions. Analysis only extracts metadata; it does not fetch external resources, decode images or initialize the renderer. Runtime loading still performs complete validation.
 
-The build plugin keeps multi-file relative references under its asset root and generates adjacent declarations. Enable `allowArbitraryExtensions`; use the existing `exo assets types` command or build plugin declaration check for generated-type freshness. See the [build package's typed-import documentation](../../packages/exojs-build/README.md#typed-asset-imports).
+The build plugin keeps multi-file relative references under its asset root and generates adjacent declarations. Enable `allowArbitraryExtensions`; use the existing `exo assets types` command or build plugin declaration check for generated-type freshness. See the [build package's typed-import documentation](../../packages/exojs-build/GUIDE.md#typed-asset-imports).
 
 ## Fixtures and qualification
 
