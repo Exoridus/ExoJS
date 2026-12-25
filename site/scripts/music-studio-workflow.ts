@@ -248,6 +248,12 @@ for (const type of [chromium, firefox]) {
       await call({ name: 'playback_control', action: 'play' });
       await page.waitForFunction(() => new Set((window as Window & { starts?: number[] }).starts).size >= 6);
       await shot('looping');
+      // Selection vs transport independence: calling WebMCP select_time during active playback must NOT stop playback or jump playhead!
+      await call({ name: 'select_time', first: 1, last: 3, start: 6, end: 8 });
+      const duringPlaySel = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
+      assert.equal(duringPlaySel.playing, 'playing', 'WebMCP select_time must not stop active playback');
+      assert.ok(duringPlaySel.beat < 3, `WebMCP select_time must not jump playhead to range start, got ${duringPlaySel.beat}`);
+      await call({ name: 'edit_selection', action: 'clear' });
       await call({ name: 'playback_control', action: 'stop' });
       const starts = await page.evaluate(() => (window as Window & { starts?: number[] }).starts!);
       const unique = [...new Set(starts)].sort((a, b) => a - b);
@@ -256,7 +262,8 @@ for (const type of [chromium, firefox]) {
       await call({ name: 'select_time', first: 1, last: 3, start: 3, end: 5 });
       await call({ name: 'repeat_selection', enabled: true });
       const download = page.waitForEvent('download');
-      await button('Export').click();
+      await button('File').click();
+      await button('Export…').click();
       await button('ExoJS + TypeScript').click();
       const zip = unzipSync(await readFile(await (await download).path()));
       const asset = (name: string) => JSON.parse(new TextDecoder().decode(zip[`assets/${name}`]));

@@ -13,6 +13,7 @@ import {
 
 import { Action, clamp, field, MuteSolo, range, shortcut } from './controls';
 import {
+  barAlignedClipBounds,
   buildRulerTicks,
   canSplit,
   clipsIn,
@@ -25,6 +26,7 @@ import {
   slice,
   snapValue,
 } from './editing';
+import { gainToDbLabel } from './gm';
 import type { Clip, Project } from './project';
 import { colors, type Session } from './session';
 
@@ -397,7 +399,7 @@ const Ruler = ({
   const showLoop = p.loop || !!shared.dragLoop || s.hasAuthoredLoop || p.start > 0 || p.end < s.extent;
   const active = p.loop || !!shared.dragLoop;
   const suspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
-  const ticks = buildRulerTicks(p.meter, length, z);
+  const ticks = buildRulerTicks(p.meter, length, z, primary ? p.tempo : undefined);
   const snapPos = (px: number, free = false) => clamp(snapValue(px / z, s.grid, s.snap, free), 0, 4096);
 
   const hitZone = (x: number) => {
@@ -505,16 +507,18 @@ const Ruler = ({
       return [snapPos(Math.min(x, x + dx), free), snapPos(Math.max(x, x + dx), free)];
     };
 
+    const dragThreshold = zone === 'loop-create' ? 9 : 5;
+
     gesture(
       e,
       dx => {
         const [a, b] = boundsFor(dx);
-        shared.setDragLoop(Math.abs(dx) >= 5 && b > a ? [a, b] : undefined);
+        shared.setDragLoop(Math.abs(dx) >= dragThreshold && b > a ? [a, b] : undefined);
       },
       dx => {
         const [a, b] = boundsFor(dx);
 
-        if (Math.abs(dx) >= 5 && b > a) {
+        if (Math.abs(dx) >= dragThreshold && b > a) {
           s.commitLoop(a, b);
         } else {
           s.seekFromRuler(Math.min(snapPos(x, free), length));
@@ -581,6 +585,7 @@ const Ruler = ({
       {ticks.map(tick => (
         <span className={`tick ${tick.kind}`} key={`${tick.kind}:${tick.beat}`} style={{ left: tick.beat * z }}>
           {tick.label}
+          {tick.timeLabel && <em className="tick-time">{tick.timeLabel}</em>}
         </span>
       ))}
       {p.tempo.slice(1).map(point => (
@@ -782,78 +787,102 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                   show('Track', e);
                 }}
               >
-                {rename === i ? (
-                  <input
-                    aria-label="Track name"
-                    maxLength={128}
-                    defaultValue={t.name}
-                    ref={el => {
-                      el?.focus();
-                      el?.select();
-                    }}
-                    onBlur={e => {
-                      const name = e.target.value.trim();
+                <div className="head-main">
+                  <div className="row head-top">
+                    {rename === i ? (
+                      <input
+                        aria-label="Track name"
+                        maxLength={128}
+                        defaultValue={t.name}
+                        ref={el => {
+                          el?.focus();
+                          el?.select();
+                        }}
+                        onBlur={e => {
+                          const name = e.target.value.trim();
 
-                      if (name && name !== t.name) {
-                        s.change(d => {
-                          d.tracks[i].name = name;
-                        });
-                      }
+                          if (name && name !== t.name) {
+                            s.change(d => {
+                              d.tracks[i].name = name;
+                            });
+                          }
 
-                      setRename(-1);
-                    }}
-                    onKeyDown={e => {
-                      if (e.key === 'Escape') {
-                        e.currentTarget.value = t.name;
-                        e.currentTarget.blur();
-                      } else if (e.key === 'Enter') {
-                        e.currentTarget.blur();
-                      }
-                    }}
-                  />
-                ) : (
-                  <button
-                    className="track-name"
-                    aria-pressed={sel.kind === 'tracks' && sel.items.includes(i)}
-                    title={`${t.name} · Double-click to rename`}
-                    onClick={e => {
-                      s.run({ name: 'select_track', track: i, mode: mode(e) });
-                      shared.requestPitchFit();
-                    }}
-                    onDoubleClick={() => setRename(i)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        s.run({ name: 'select_track', track: i, mode: mode(e) });
-                        shared.requestPitchFit();
-                      }
+                          setRename(-1);
+                        }}
+                        onKeyDown={e => {
+                          if (e.key === 'Escape') {
+                            e.currentTarget.value = t.name;
+                            e.currentTarget.blur();
+                          } else if (e.key === 'Enter') {
+                            e.currentTarget.blur();
+                          }
+                        }}
+                      />
+                    ) : (
+                      <button
+                        className="track-name"
+                        aria-pressed={sel.kind === 'tracks' && sel.items.includes(i)}
+                        title={`${t.name} · Double-click to rename`}
+                        onClick={e => {
+                          s.run({ name: 'select_track', track: i, mode: mode(e) });
+                          shared.requestPitchFit();
+                        }}
+                        onDoubleClick={() => setRename(i)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            s.run({ name: 'select_track', track: i, mode: mode(e) });
+                            shared.requestPitchFit();
+                          }
 
-                      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        s.run({ name: 'select_track', track: i, mode: 'keep' });
-                        s.move(0, e.key === 'ArrowDown' ? 1 : -1);
-                      }
+                          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            s.run({ name: 'select_track', track: i, mode: 'keep' });
+                            s.move(0, e.key === 'ArrowDown' ? 1 : -1);
+                          }
 
-                      if (e.key === 'F2') {
-                        setRename(i);
-                      }
-                    }}
-                  >
-                    <b>{t.name}</b>
-                    <small>
+                          if (e.key === 'F2') {
+                            setRename(i);
+                          }
+                        }}
+                      >
+                        <b>{t.name}</b>
+                      </button>
+                    )}
+                    <div className="row head-actions">
+                      <MuteSolo s={s} index={i} />
+                      <Action
+                        label={`Track options ${i + 1}`}
+                        icon="more"
+                        onClick={e => {
+                          s.run({ name: 'select_track', track: i, mode: 'keep' });
+                          show('Track', e);
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="row head-bottom">
+                    <small title={`${t.instrument} · Ch ${t.channel + 1}`}>
                       {t.instrument} · Ch {t.channel + 1}
                     </small>
-                  </button>
-                )}
-                <MuteSolo s={s} index={i} />
-                <Action
-                  label={`Track options ${i + 1}`}
-                  icon="more"
-                  onClick={e => {
-                    s.run({ name: 'select_track', track: i, mode: 'keep' });
-                    show('Track', e);
-                  }}
-                />
+                    <input
+                      type="range"
+                      className="head-vol"
+                      aria-label={`${t.name} track volume`}
+                      title={`${t.name} volume (${gainToDbLabel(t.volume)})`}
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={t.volume}
+                      onPointerDown={e => e.stopPropagation()}
+                      onChange={e =>
+                        s.change(d => {
+                          d.tracks[i].volume = e.target.valueAsNumber;
+                        }, 'mix')
+                      }
+                    />
+                  </div>
+                </div>
               </div>
               <div className="rail" data-current={s.selectedTracks.includes(i)}>
                 <GridLines p={p} length={length} zoom={z} />
@@ -1328,8 +1357,77 @@ export const Piano = ({
 
     const rawBeat = x / zoom;
     const targetRef = resolveDrawClip(rawBeat);
+    const free = e.altKey;
+    const note = clamp(127 - Math.floor(y / row), 0, 127);
 
     if (!targetRef) {
+      // Auto-create a bar-aligned clip on the active draw-target track without overlapping neighboring clips.
+      const createdBounds = barAlignedClipBounds(p, s.index, rawBeat, s.snap && !free ? s.grid : 0.25);
+
+      if (!createdBounds) {
+        return;
+      }
+
+      const rawLocal = rawBeat - createdBounds.start;
+      const localBeat =
+        s.snap && !free
+          ? clamp(Math.floor(rawLocal / s.grid) * s.grid, 0, Math.max(0, createdBounds.length - 0.02))
+          : clamp(snapValue(rawLocal, s.grid, false, true), 0, Math.max(0, createdBounds.length - 0.02));
+      const minDur = s.snap && !free ? s.grid : Math.min(0.25, s.grid);
+      const maxDuration = Math.max(0.02, createdBounds.length - localBeat);
+
+      const durationForNew = (dx: number) => {
+        if (Math.abs(dx) < 4) {
+          return clamp(s.grid, 0.02, maxDuration);
+        }
+
+        const rawDur = dx / zoom;
+        const dur =
+          s.snap && !free ? Math.max(s.grid, Math.round(rawDur / s.grid) * s.grid) : Math.max(0.02, snapValue(rawDur, s.grid, false, true));
+
+        return clamp(Math.max(s.snap && !free ? minDur : 0.02, dur), 0.02, maxDuration);
+      };
+
+      setBox({
+        left: (createdBounds.start + localBeat) * zoom,
+        top: (127 - note) * row,
+        width: clamp(s.grid, 0.02, maxDuration) * zoom,
+        height: row,
+      });
+
+      if (s.auditionNotes) {
+        void s.engine.startNoteAudition(p, t, note, 0.8).catch(s.report);
+      }
+
+      gesture(
+        e,
+        dx =>
+          setBox({
+            left: (createdBounds.start + localBeat) * zoom,
+            top: (127 - note) * row,
+            width: durationForNew(dx) * zoom,
+            height: row,
+          }),
+        dx => {
+          setBox(undefined);
+
+          if (s.auditionNotes) {
+            s.engine.stopNoteAudition(0.16);
+          }
+
+          const duration = durationForNew(dx);
+          skipRecenterRef.current = true;
+          s.createClipAndAddNote(s.index, createdBounds.start, createdBounds.length, localBeat, note, duration, 0.8);
+        },
+        () => {
+          setBox(undefined);
+
+          if (s.auditionNotes) {
+            s.engine.stopNoteAudition(0.16);
+          }
+        },
+      );
+
       return;
     }
 
@@ -1341,7 +1439,6 @@ export const Piano = ({
       s.setDrawTarget(targetRef);
     }
 
-    const free = e.altKey;
     const rawLocal = rawBeat - targetClip.start;
     const localBeat =
       s.snap && !free
@@ -1352,9 +1449,17 @@ export const Piano = ({
       return;
     }
 
-    const note = clamp(127 - Math.floor(y / row), 0, 127);
+    // Bounded auto-extend ceiling: allow dragging note duration beyond clip edge up to next sibling clip on same track.
+    let rightLimit = 4096;
+
+    for (const other of targetTrack.clips) {
+      if (other !== targetClip && other.start >= targetClip.start + targetClip.length - 1e-6 && other.start < rightLimit) {
+        rightLimit = other.start;
+      }
+    }
+
     const minDur = s.snap && !free ? s.grid : Math.min(0.25, s.grid);
-    const maxDuration = Math.max(0.02, targetClip.length - localBeat);
+    const maxDuration = Math.max(0.02, rightLimit - (targetClip.start + localBeat));
 
     const durationFor = (dx: number) => {
       if (Math.abs(dx) < 4) {
@@ -1396,6 +1501,24 @@ export const Piano = ({
         }
 
         const duration = durationFor(dx);
+        const absEnd = targetClip.start + localBeat + duration;
+
+        if (absEnd > targetClip.start + targetClip.length) {
+          // Single undoable transaction: extend clip within valid bounds + insert note.
+          const beforeCount = s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length;
+          s.change(d => {
+            const cl = d.tracks[targetRef.track].clips[targetRef.clip];
+            cl.length = Math.max(cl.length, localBeat + duration);
+            cl.notes.push({ beat: localBeat, note, duration, velocity: 0.8 });
+          });
+
+          if (s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length > beforeCount) {
+            s.setSelectedNotes([{ track: targetRef.track, clip: targetRef.clip, index: beforeCount }]);
+          }
+
+          return;
+        }
+
         const beforeCount = s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length;
         s.run({ name: 'add_note', track: targetRef.track, clip: targetRef.clip, beat: localBeat, note, duration, velocity: 0.8 });
 
@@ -1749,7 +1872,7 @@ export const Piano = ({
                               return [clamp(dx, -minLocalBeat, minDur - minEdgeDur), 0];
                             }
 
-                            // Clamp horizontal movement across the track's full clip coverage (allowing cross-clip drags on same track!).
+                            // Clamp horizontal movement across valid timeline bounds (allowing cross-clip relocation and bounded auto-extend).
                             let minAllowedDx = -Infinity;
                             let maxAllowedDx = Infinity;
 
@@ -1758,10 +1881,8 @@ export const Piano = ({
                               const clObj = trObj.clips[item.clip];
                               const noteObj = clObj.notes[item.index];
                               const absBeat = clObj.start + noteObj.beat;
-                              const trackMin = Math.min(...trObj.clips.map(cl => cl.start));
-                              const trackMax = Math.max(...trObj.clips.map(cl => cl.start + cl.length)) - 0.02;
-                              minAllowedDx = Math.max(minAllowedDx, trackMin - absBeat);
-                              maxAllowedDx = Math.min(maxAllowedDx, trackMax - absBeat);
+                              minAllowedDx = Math.max(minAllowedDx, -absBeat);
+                              maxAllowedDx = Math.min(maxAllowedDx, 4096 - 0.02 - absBeat);
                             }
 
                             return [clamp(dx, minAllowedDx, maxAllowedDx), clamp(dy, -minPitch, 127 - maxPitch)];

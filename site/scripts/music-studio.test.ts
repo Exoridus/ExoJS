@@ -6,10 +6,12 @@ import { test } from 'node:test';
 import { execute, type Host, type Manager, register } from '../src/music/commands';
 import {
   audition,
+  barAlignedClipBounds,
   bounds,
   buildRulerTicks,
   canSplit,
   copy,
+  formatElapsedTime,
   normalizeNotes,
   paste,
   remove,
@@ -23,7 +25,14 @@ import { readMidi, samples, writeMidi } from '../src/music/files';
 import { formatGmProgram, gainToDbLabel, gmPrograms } from '../src/music/gm';
 import { defaultMixerFx, demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
 import { encodeWav } from '../src/music/render';
-import { analyzeStereo, drawVectorscope, formatDbfs, goniometerPoint, linearToDbfs } from '../src/music/vectorscope';
+import {
+  analyzeStereo,
+  createVectorscopeState,
+  drawVectorscope,
+  formatDbfs,
+  goniometerPoint,
+  linearToDbfs,
+} from '../src/music/vectorscope';
 
 test('scheduling reserves voices for sounding notes and loop boundaries', () => {
   for (const index of demos.keys()) {
@@ -608,4 +617,88 @@ test('multi-clip note selections move across clip boundaries, single-edge resize
   remove(p, pasted);
   assert.equal(p.tracks[0].clips[0].notes.length, beforeRemove0 - 1);
   assert.equal(p.tracks[1].clips[0].notes.length, beforeRemove1 - 1);
+});
+
+test('bar-aligned clip creation and bounded note auto-extend never overwrite neighboring clips', () => {
+  const p = project();
+  p.tracks[0].clips = [
+    { start: 0, length: 4, notes: [{ beat: 3, note: 60, duration: 1, velocity: 0.8 }] },
+    { start: 12, length: 4, notes: [{ beat: 0, note: 64, duration: 1, velocity: 0.8 }] },
+  ];
+
+  // Empty gap [4, 12): drawing at beat 5.5 creates bar-aligned clip [4, 8).
+  const gapBounds = barAlignedClipBounds(p, 0, 5.5, 0.25);
+  assert.deepEqual(gapBounds, { start: 4, length: 4 });
+
+  // Inside existing clip returns undefined (draw into existing clip instead).
+  assert.equal(barAlignedClipBounds(p, 0, 2, 0.25), undefined);
+
+  // Extending note right past clip 0 end [0, 4) grows clip 0 cleanly without touching clip 1 at beat 12.
+  shift(p, { kind: 'notes', track: 0, clip: 0, items: [0] }, 3, 0, false);
+  assert.equal(p.tracks[0].clips[0].length, 7);
+  assert.equal(p.tracks[0].clips[0].notes[0].beat, 6);
+  assert.equal(p.tracks[0].clips[1].start, 12);
+
+  // Resizing note right edge past clip 0 clamps strictly at neighbor start (beat 12).
+  shift(p, { kind: 'notes', track: 0, clip: 0, items: [0] }, 10, 0, true, 'end');
+  assert.equal(p.tracks[0].clips[0].length, 12);
+  assert.equal(p.tracks[0].clips[1].start, 12);
+
+  // Elapsed time formatting and ruler tempo captions stay clean.
+  assert.equal(formatElapsedTime(0), '0:00.0');
+  assert.equal(formatElapsedTime(115.2), '1:55.2');
+  assert.equal(formatElapsedTime(65.8, false), '1:05');
+  const timedTicks = buildRulerTicks(p.meter, 32, 24, [{ beat: 0, bpm: 120 }]);
+  assert.ok(timedTicks.some(t => t.timeLabel === '0:00'));
+
+  // Adaptive vectorscope state boosts quiet stereo signal smoothly and resets trails on silence.
+  const state = createVectorscopeState();
+  const quietL = new Float32Array(256).fill(0.03);
+  const quietR = new Float32Array(256).fill(-0.02);
+  const ops: string[] = [];
+  const fakeCtx = {
+    save: () => ops.push('save'),
+    restore: () => ops.push('restore'),
+    clearRect: () => ops.push('clear'),
+    beginPath: () => ops.push('begin'),
+    arc: () => ops.push('arc'),
+    moveTo: () => ops.push('move'),
+    lineTo: () => ops.push('line'),
+    stroke: () => ops.push('stroke'),
+    fill: () => ops.push('fill'),
+    setLineDash: () => ops.push('dash'),
+    fillText: () => ops.push('text'),
+    strokeStyle: '',
+    fillStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+    font: '',
+    textAlign: 'center',
+    textBaseline: 'middle',
+  } as unknown as CanvasRenderingContext2D;
+  drawVectorscope(
+    fakeCtx,
+    148,
+    148,
+    quietL,
+    quietR,
+    analyzeStereo(quietL, quietR),
+    { trace: '#58a6ff', grid: '#444', label: '#888', warn: '#f85149' },
+    state,
+  );
+  assert.ok(state.gain > 1.2, `Expected adaptive vectorscope gain > 1.2 for quiet signal, got ${state.gain}`);
+  assert.equal(state.trails.length, 1);
+
+  const zero = new Float32Array(256);
+  drawVectorscope(
+    fakeCtx,
+    148,
+    148,
+    zero,
+    zero,
+    analyzeStereo(zero, zero),
+    { trace: '#58a6ff', grid: '#444', label: '#888', warn: '#f85149' },
+    state,
+  );
+  assert.equal(state.trails.length, 0, 'Silence must clear trails with zero artificial activity');
 });

@@ -323,12 +323,19 @@ html[data-theme='light'] .studio {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.studio .bar-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  margin-inline: 3px;
+  flex: none;
+}
 .studio .meter-group,
 .studio .snap-group {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 4px;
+  gap: 5px;
+  padding: 0 6px;
   border-inline: 1px solid var(--line);
 }
 .studio .meter-group label {
@@ -337,20 +344,26 @@ html[data-theme='light'] .studio {
   font: 11px var(--mono);
 }
 .studio .meter-group input[type='number'] {
-  width: 46px;
+  width: 48px;
   height: 24px;
-  padding: 0 4px;
+  padding: 0 5px;
   font: 600 12px var(--mono);
 }
 .studio .meter-group select,
 .studio .snap-group select {
+  appearance: none;
   height: 24px;
-  width: 60px;
-  padding: 0 22px 0 7px;
+  width: auto;
+  min-width: 52px;
+  padding: 0 18px 0 7px;
   font: 600 11px var(--mono);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 16 16' fill='none' stroke='%238b949e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 10px;
 }
 .studio .snap-group select {
-  width: 68px;
+  min-width: 62px;
 }
 .studio .draw-target-select,
 .studio .draw-target-pill {
@@ -424,37 +437,25 @@ html[data-theme='light'] .studio {
   border-radius: 5px;
   background: var(--canvas);
   border: 1px solid var(--line);
-  gap: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-inline: 6px;
-  padding: 0 6px;
+  padding: 0 10px;
 }
 .studio .clock output {
-  font: 600 15px var(--mono);
+  font: 600 14px var(--mono);
   color: var(--strong);
-  min-width: 110px;
+  min-width: 96px;
   text-align: center;
   white-space: nowrap;
 }
-.studio .clock label {
-  flex-direction: row-reverse;
-  gap: 3px;
-  font: 10px var(--mono);
-  border-inline: 1px solid var(--line);
-  padding: 0 8px 0 2px;
-}
-.studio .clock input[type='number'],
-.studio .clock select {
-  background: transparent;
-  font: 600 13px var(--mono);
-  height: 21px;
-  padding: 0;
-}
-.studio .clock input[type='number'] {
-  width: 39px;
-}
-.studio .clock select {
-  margin-left: 6px;
-  max-width: 66px;
+.studio .clock .clock-time {
+  font: 500 11px var(--mono);
+  color: var(--muted);
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+  white-space: nowrap;
 }
 .studio option {
   background: var(--panel);
@@ -495,13 +496,6 @@ html[data-theme='light'] .studio {
 .studio meter[data-clip='true'] {
   outline: 2px solid var(--danger);
 }
-.studio .export {
-  margin-inline: 8px;
-  color: var(--text);
-  border: 1px solid var(--line);
-  padding: 0 10px;
-  gap: 7px;
-}
 .studio .work {
   flex: 1;
   display: flex;
@@ -510,11 +504,14 @@ html[data-theme='light'] .studio {
 }
 .studio .editors {
   display: grid;
-  grid-template-rows: var(--split) 5px minmax(0, 1fr) 14px;
+  grid-template-rows: var(--split) 5px minmax(0, 1fr);
   flex: 1;
   min-width: 0;
   min-height: 0;
-  --head: 156px;
+  --head: 168px;
+}
+.studio .editors[data-hscroll='true'] {
+  grid-template-rows: var(--split) 5px minmax(0, 1fr) 14px;
 }
 .studio .timeline-scrollbar {
   overflow-x: auto;
@@ -695,33 +692,100 @@ html[data-theme='light'] .studio {
 }
 .studio .head {
   border-left: 3px solid var(--tone);
-  padding-left: 9px;
+  padding: 5px 7px 5px 9px;
 }
 .studio .head[data-current='true'] {
   background: color-mix(in oklab, var(--tone) 10%, var(--panel));
+}
+.studio .head-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+.studio .head-top {
+  gap: 4px;
+  min-width: 0;
+}
+.studio .head-bottom {
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
 }
 .studio .head .track-name {
   flex: 1;
   min-width: 0;
   display: block;
-  padding: 2px;
+  padding: 0 2px;
   text-align: left;
   background: none;
   color: var(--strong);
-  height: 46px;
+  height: 22px;
 }
-.studio .head .track-name b,
-.studio .head small {
+.studio .head .track-name b {
   display: block;
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .studio .head small {
-  font-size: 11px;
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
   font-weight: 400;
+  line-height: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .studio .head .action {
-  width: 20px;
+  width: 18px;
+  height: 20px;
+}
+.studio .head-actions {
+  gap: 2px;
+  flex: none;
+}
+.studio .head input[type='range'].head-vol {
+  width: 52px;
+  flex: none;
+  height: 12px;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  accent-color: var(--tone);
+  cursor: ew-resize;
+}
+.studio .head-vol::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--control);
+}
+.studio .head-vol::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.studio .head-vol::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--control);
+}
+.studio .head-vol::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tone);
 }
 .studio .muted,
 .studio .solo {
@@ -780,6 +844,16 @@ html[data-theme='light'] .studio {
   border-left: 1px solid var(--control);
   font: 600 11px/28px var(--mono);
   color: var(--text);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+.studio .ruler .tick-time {
+  font: 500 9.5px/28px var(--mono);
+  font-style: normal;
+  color: var(--muted);
+  opacity: 0.85;
 }
 .studio .ruler .tick.beat {
   top: 11px;
@@ -1166,12 +1240,23 @@ html[data-theme='light'] .studio {
   gap: 0;
 }
 .studio .tabs button {
+  position: relative;
   flex: 1;
   color: var(--muted);
   height: 39px;
   border-radius: 0;
   border-bottom: 2px solid transparent;
   gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 0 6px;
+}
+.studio .tabs .fx-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
 }
 .studio .tabs button[aria-pressed='true'] {
   color: var(--accent);
@@ -1215,54 +1300,72 @@ html[data-theme='light'] .studio {
 }
 .studio section,
 .studio details {
-  padding: 14px 16px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--line);
 }
 .studio section > * + *,
 .studio details > * + *,
 .studio .pop > * + label {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 .studio summary {
   font-weight: 550;
   font-size: 12px;
 }
 .studio section > .row select,
-.studio .identity > div,
 .studio .pair select {
   min-width: 0;
   flex: 1;
 }
-.studio .identity {
-  display: flex;
-  align-items: center;
-  gap: 11px;
+.studio .inst-header {
+  padding-block: 10px;
 }
-.studio .identity > svg {
-  border-radius: 6px;
-  padding: 8px;
-  width: 40px;
-  height: 40px;
-  color: var(--tone);
-  background: color-mix(in oklab, var(--tone) 15%, var(--panel));
+.studio .inst-preset-row {
+  gap: 6px;
 }
-.studio .identity select {
-  font-size: 17px;
+.studio .inst-preset-row .preset-select {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
   font-weight: 600;
-  background: none;
-  padding: 0;
-  width: 100%;
+  height: 28px;
+  color: var(--strong);
+}
+.studio .inst-preset-row .quality-select {
+  flex: none;
+  width: 66px;
+  height: 28px;
+  font-size: 11px;
+}
+.studio .inst-subbar {
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio .inst-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+.studio .attribution-note {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+.studio .sample-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .studio .sample {
   position: relative;
   background: var(--canvas);
+  border: 1px solid var(--line);
   border-radius: 5px;
   overflow: hidden;
 }
 .studio .sample .wave {
-  height: 110px;
+  height: 92px;
   width: 100%;
-  padding: 0 0 15px;
+  padding: 0 0 18px;
   display: block;
   background: var(--canvas);
 }
@@ -1276,20 +1379,152 @@ html[data-theme='light'] .studio {
 .studio .sample .wave:hover {
   background-color: var(--canvas);
 }
-
-.studio .sample span {
+.studio .wave-loop-band {
+  position: absolute;
+  top: 0;
+  bottom: 18px;
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  border-inline: 1.5px solid var(--accent);
+  pointer-events: none;
+  z-index: 2;
+}
+.studio .wave-marker {
+  position: absolute;
+  top: 0;
+  bottom: 18px;
+  width: 10px;
+  margin-left: -5px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  cursor: ew-resize;
+  z-index: 4;
+  touch-action: none;
+}
+.studio .wave-marker::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 2px;
+  width: 6px;
+  height: 9px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.studio .wave-marker:hover::before,
+.studio .wave-marker:focus-visible::before {
+  background: var(--strong);
+}
+.studio .wave-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 18px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--warning);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.studio .wave-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  padding: 0 7px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  position: absolute;
-  left: 9px;
-  bottom: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  background: color-mix(in oklab, var(--canvas) 86%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--line) 55%, transparent);
+  font: 10.5px var(--mono);
   color: var(--muted);
-  font: 11px var(--mono);
   pointer-events: none;
+  z-index: 5;
 }
-.studio .sample span svg {
-  width: 11px;
+.studio .wave-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio .wave-name svg {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+.studio .wave-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.studio .wave-loop-readout {
+  color: var(--accent);
+}
+.studio .env-title-group {
+  gap: 6px;
+}
+.studio .env-hold-btn {
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border-radius: 4px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.studio .env-hold-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.studio .env-hold-btn:hover {
+  background: var(--hover);
+  color: var(--strong);
+}
+.studio .env-hold-btn[aria-pressed='true'] {
+  background: var(--tone);
+  color: var(--on-accent);
+  border-color: var(--tone);
+}
+.studio .keymap-head {
+  gap: 6px;
+}
+.studio .keymap-summary {
+  flex: 1;
+  text-align: right;
+  font: 11px var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.studio .keymap-summary b {
+  color: var(--strong);
+}
+.studio .octave-arrows {
+  gap: 2px;
+}
+.studio .arrow-step {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: 600 13px/1 var(--mono);
+}
+.studio .arrow-step:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--strong);
+}
+.studio .eq-cutoff {
+  padding-top: 6px;
+  border-top: 1px solid var(--subtle);
 }
 .studio section .segments button {
   flex: 1;
@@ -1582,7 +1817,7 @@ html[data-theme='light'] .studio {
   border-color: var(--danger);
 }
 .studio .channel[data-selected='true'] {
-  outline: 1px solid var(--tone);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
   background: color-mix(in oklab, var(--tone) 9%, var(--lane));
 }
 .studio .memory-pill {
@@ -1749,7 +1984,7 @@ html[data-theme='light'] .studio {
   background: var(--canvas);
   color: var(--tone);
   width: 100%;
-  height: 78px;
+  height: 66px;
   border-radius: 4px;
 }
 .studio .stages {
@@ -1781,25 +2016,30 @@ html[data-theme='light'] .studio {
 }
 .studio .channels {
   display: flex;
-  overflow: auto;
-  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 5px;
+  padding-bottom: 4px;
 }
 .studio .channel {
-  min-width: 76px;
-  max-width: 205px;
-  flex: 1;
+  min-width: 60px;
+  max-width: 160px;
+  flex: 1 0 60px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   background: var(--lane);
   border-radius: 4px;
   border-top: 3px solid var(--tone);
-  padding: 5px 6px 12px;
+  padding: 6px 4px 10px;
+  box-sizing: border-box;
 }
 .studio .channel > button {
   width: 100%;
   display: block;
+  padding: 0 2px;
+  font-size: 11px;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--tone);
@@ -2309,6 +2549,20 @@ html[data-theme='light'] .studio {
   background: var(--mint);
   width: 6px;
   height: 6px;
+}
+@media (width <= 1180px) {
+  .studio .arrange-bar {
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .studio .zoom-controls .slide {
+    width: 48px;
+  }
+  .studio .meter-group,
+  .studio .snap-group {
+    padding: 0 4px;
+    gap: 3px;
+  }
 }
 @media (width <= 680px) {
   .studio .top-pane .pane-bar h2 {

@@ -135,7 +135,8 @@ try {
   assert.equal(project.tempo[0].bpm, 54);
   assert.equal(project.tracks[0].instrument, 'Solo violin');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('button', { name: 'Export…', exact: true }).click();
   await page.getByRole('button', { name: 'ExoJS + TypeScript' }).click();
   const files = unzipSync(await readFile(await (await download).path()));
   const score = JSON.parse(new TextDecoder().decode(files['assets/score.sequence.json']));

@@ -191,10 +191,6 @@ export class Session {
 
   private setFocus(next: Selection) {
     if (this.range && this.focus !== next) {
-      if (next.kind !== 'time') {
-        this.interrupt();
-      }
-
       this.repeat = false;
     }
 
@@ -218,8 +214,7 @@ export class Session {
     }
 
     if (next.kind === 'time') {
-      this.interrupt();
-      this.engine.position = next.start;
+      // Editing/range selection must stay independent of transport: never stop playback or move playhead.
       const track = next.tracks[0];
       const clips = p.tracks[track].clips;
       const active = clips.findIndex(c => c.start <= next.start && next.start < c.start + c.length);
@@ -309,7 +304,6 @@ export class Session {
           throw Error('Select time first');
         }
 
-        this.interrupt();
         this.repeat = c.enabled;
         this.refresh();
 
@@ -522,6 +516,49 @@ export class Session {
 
   editSelection(action: string) {
     this.run({ name: 'edit_selection', action });
+  }
+
+  createClipAndAddNote(
+    trackIndex: number,
+    start: number,
+    length: number,
+    localBeat: number,
+    note: number,
+    duration: number,
+    velocity: number,
+  ): NoteRef | undefined {
+    let created: NoteRef | undefined;
+
+    try {
+      this.edit(d => {
+        const trackObj = d.tracks[trackIndex];
+
+        if (!trackObj) {
+          return;
+        }
+
+        const clipIdx =
+          trackObj.clips.push({
+            start,
+            length,
+            notes: [{ beat: localBeat, note, duration, velocity }],
+          }) - 1;
+        created = { track: trackIndex, clip: clipIdx, index: 0 };
+      });
+    } catch (e) {
+      this.report(e);
+
+      return undefined;
+    }
+
+    if (created) {
+      this.index = created.track;
+      this.ci = created.clip;
+      this.pianoClips = this.normalizePianoClips(this.read(), [...this.pianoClips, { track: created.track, clip: created.clip }]);
+      this.applySelection({ kind: 'notes', track: created.track, clip: created.clip, items: [created.index] });
+    }
+
+    return created;
   }
 
   move(beats: number, steps = 0, resize = false, edge: 'end' | 'start' = 'end') {

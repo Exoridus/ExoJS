@@ -29,6 +29,15 @@ const parseNoteInput = (raw: string): number | undefined => {
   }
 };
 
+const formatSec = (seconds: number): string => {
+  const v = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+
+  return `${v
+    .toFixed(v >= 10 ? 2 : 3)
+    .replace(/0+$/, '')
+    .replace(/\.$/, '')}s`;
+};
+
 const NoteField = ({ name, value, set }: { name: string; value: number; set: (n: number) => void }) => {
   const formatted = String(midiToNoteName(value));
   const [draft, setDraft] = useState(formatted);
@@ -227,6 +236,34 @@ const KeyRangeEditor = ({
 
   return (
     <div className="keymap-editor">
+      <div className="row section-head keymap-head">
+        <h3>Key mapping</h3>
+        <small className="keymap-summary">
+          {String(midiToNoteName(low))}–{String(midiToNoteName(high))} · Root <b>{String(midiToNoteName(root))}</b>
+        </small>
+        <div className="row octave-arrows">
+          <button
+            type="button"
+            className="arrow-step"
+            aria-label="Shift root down one octave"
+            title="Shift root down 12 semitones"
+            disabled={root < 12}
+            onClick={() => patch({ rootNote: clamp(root - 12, 0, 127) })}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="arrow-step"
+            aria-label="Shift root up one octave"
+            title="Shift root up 12 semitones"
+            disabled={root > 115}
+            onClick={() => patch({ rootNote: clamp(root + 12, 0, 127) })}
+          >
+            ›
+          </button>
+        </div>
+      </div>
       <div
         ref={trackRef}
         className="keymap interactive piano-mini"
@@ -333,50 +370,34 @@ const KeyRangeEditor = ({
           </span>
         ))}
       </div>
-      <div className="keymap-bar">
-        <small>
-          Range {String(midiToNoteName(low))}–{String(midiToNoteName(high))} · Root {String(midiToNoteName(root))}
-        </small>
-        <div className="row octave-jumps">
-          <button
-            type="button"
-            className="mini-btn"
-            aria-label="Shift root down one octave"
-            title="Shift root down 12 semitones"
-            onClick={() => patch({ rootNote: clamp(root - 12, 0, 127) })}
-          >
-            -Oct
-          </button>
-          <button
-            type="button"
-            className="mini-btn"
-            aria-label="Shift root up one octave"
-            title="Shift root up 12 semitones"
-            onClick={() => patch({ rootNote: clamp(root + 12, 0, 127) })}
-          >
-            +Oct
-          </button>
-        </div>
-      </div>
     </div>
   );
 };
 
-const Wave = ({ s, sample }: { s: Session; sample: string }) => {
-  const ref = useRef<SVGPathElement>(null);
+const InteractiveWave = ({ s, region: r, patch }: { s: Session; region: Region; patch: (data: Partial<Region>) => void }) => {
+  const pathRef = useRef<SVGPathElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const posTextRef = useRef<HTMLSpanElement>(null);
+  const [duration, setDuration] = useState<number>(() => s.engine.getSampleDuration(r.sample) ?? 0);
+  const [dragLoop, setDragLoop] = useState<[number, number] | null>(null);
+  const [auditioning, setAuditioning] = useState(false);
   const data = s.read().samples;
+
   useEffect(() => {
     const abort = new AbortController();
     void s.engine
-      .sound(s.read(), sample, abort.signal)
+      .sound(s.read(), r.sample, abort.signal)
       .then(sound => {
-        const shape = ref.current;
-        const pcm = sound.audioBuffer?.getChannelData(0);
+        const shape = pathRef.current;
+        const buf = sound.audioBuffer;
+        const pcm = buf?.getChannelData(0);
 
-        if (abort.signal.aborted || !shape || !pcm) {
+        if (abort.signal.aborted || !shape || !pcm || !buf) {
           return;
         }
 
+        setDuration(buf.duration);
         let path = '';
 
         for (let i = 0; i < 480; i++) {
@@ -401,31 +422,216 @@ const Wave = ({ s, sample }: { s: Session; sample: string }) => {
     return () => {
       abort.abort();
     };
-  }, [s, sample, data]);
+  }, [s, r.sample, data]);
+
+  // Real audio-clock audition progress indicator (never fabricated when idle).
+  useEffect(() => {
+    let id = 0;
+
+    const tick = () => {
+      const state = s.engine.getSampleAuditionState(r.sample, r);
+      const head = headRef.current;
+      const posText = posTextRef.current;
+
+      if (head) {
+        if (state) {
+          head.style.opacity = '1';
+          head.style.left = `${clamp(state.ratio * 100, 0, 100)}%`;
+        } else {
+          head.style.opacity = '0';
+        }
+      }
+
+      if (posText) {
+        if (state) {
+          posText.textContent = `${formatSec(state.positionSec)} / ${formatSec(state.durationSec)}`;
+        } else {
+          posText.textContent = duration ? formatSec(duration) : '';
+        }
+      }
+
+      id = requestAnimationFrame(tick);
+    };
+
+    id = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(id);
+  }, [s, r, duration]);
+
+  const effectiveDuration = Math.max(duration, r.loop?.[1] ?? 0, 0.05);
+  const loopBounds = dragLoop ?? r.loop;
+  const loopStartPct = loopBounds ? clamp((loopBounds[0] / effectiveDuration) * 100, 0, 100) : 0;
+  const loopEndPct = loopBounds ? clamp((loopBounds[1] / effectiveDuration) * 100, loopStartPct, 100) : 100;
+
+  const startLoopDrag = (edge: 'start' | 'end') => (e: PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!r.loop) {
+      return;
+    }
+
+    const node = e.currentTarget;
+    const container = wrapRef.current;
+
+    if (!container) {
+      return;
+    }
+
+    node.setPointerCapture(e.pointerId);
+    const [origStart, origEnd] = r.loop;
+    const maxSec = Math.max(duration || origEnd, 0.05);
+    let latest: [number, number] = [origStart, origEnd];
+
+    const move = (ev: globalThis.PointerEvent) => {
+      const rect = container.getBoundingClientRect();
+      const sec = Number(clamp(((ev.clientX - rect.left) / Math.max(1, rect.width)) * maxSec, 0, maxSec).toFixed(3));
+      latest = edge === 'start' ? [Math.min(sec, origEnd - 0.01), origEnd] : [origStart, Math.max(sec, origStart + 0.01)];
+      setDragLoop(latest);
+    };
+
+    const finish = () => {
+      node.removeEventListener('pointermove', move);
+      node.removeEventListener('pointerup', finish);
+      node.removeEventListener('lostpointercapture', cancel);
+      setDragLoop(null);
+
+      if (latest[0] !== origStart || latest[1] !== origEnd) {
+        patch({ loop: latest });
+      }
+    };
+
+    const cancel = () => {
+      node.removeEventListener('pointermove', move);
+      node.removeEventListener('pointerup', finish);
+      node.removeEventListener('lostpointercapture', cancel);
+      setDragLoop(null);
+    };
+
+    node.addEventListener('pointermove', move);
+    node.addEventListener('pointerup', finish);
+    node.addEventListener('lostpointercapture', cancel);
+  };
 
   return (
-    <button
-      type="button"
-      className="wave"
-      aria-label="Audition root note"
-      title="Hold to audition root note"
-      onKeyDown={e => {
-        if (!e.repeat && e.key === 'Enter') {
-          void s.engine.down(s.read(), s.track, s.region.rootNote, s.region.velocityRange[1]).catch(s.report);
-        }
-      }}
-      onKeyUp={() => s.engine.up(s.region.rootNote)}
-      onBlur={() => s.engine.up(s.region.rootNote)}
-      onPointerDown={e => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        void s.engine.down(s.read(), s.track, s.region.rootNote, s.region.velocityRange[1]).catch(s.report);
-      }}
-      onLostPointerCapture={() => s.engine.up(s.region.rootNote)}
-    >
-      <svg aria-label="Sample waveform" viewBox="0 0 480 120" preserveAspectRatio="none">
-        <path ref={ref} stroke="currentColor" strokeWidth="1.25" />
-      </svg>
-    </button>
+    <div className="sample-stage">
+      <div className="sample interactive-sample" ref={wrapRef}>
+        <button
+          type="button"
+          className="wave"
+          aria-label="Audition root note"
+          aria-pressed={auditioning}
+          title={`Hold to audition ${r.sample} (${String(midiToNoteName(r.rootNote))})`}
+          onKeyDown={e => {
+            if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              setAuditioning(true);
+              void s.engine.down(s.read(), s.track, r.rootNote, r.velocityRange[1]).catch(s.report);
+            }
+          }}
+          onKeyUp={() => {
+            setAuditioning(false);
+            s.engine.up(r.rootNote);
+          }}
+          onBlur={() => {
+            setAuditioning(false);
+            s.engine.up(r.rootNote);
+          }}
+          onPointerDown={e => {
+            if (e.button !== 0) {
+              return;
+            }
+
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setAuditioning(true);
+            void s.engine.down(s.read(), s.track, r.rootNote, r.velocityRange[1]).catch(s.report);
+          }}
+          onPointerUp={() => {
+            setAuditioning(false);
+            s.engine.up(r.rootNote);
+          }}
+          onLostPointerCapture={() => {
+            setAuditioning(false);
+            s.engine.up(r.rootNote);
+          }}
+        >
+          <svg aria-label="Sample waveform" viewBox="0 0 480 120" preserveAspectRatio="none">
+            <path ref={pathRef} stroke="currentColor" strokeWidth="1.25" />
+          </svg>
+        </button>
+        {loopBounds && (
+          <>
+            <div
+              className="wave-loop-band"
+              style={{ left: `${loopStartPct}%`, width: `${Math.max(1, loopEndPct - loopStartPct)}%` }}
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              className="wave-marker start"
+              style={{ left: `${loopStartPct}%` }}
+              aria-label="Sample loop start"
+              title={`Loop start: ${formatSec(loopBounds[0])} · Drag or use arrow keys`}
+              onPointerDown={startLoopDrag('start')}
+              onKeyDown={e => {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  const step = (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 0.1 : 0.01);
+                  patch({ loop: [Number(clamp(loopBounds[0] + step, 0, loopBounds[1] - 0.01).toFixed(3)), loopBounds[1]] });
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="wave-marker end"
+              style={{ left: `${loopEndPct}%` }}
+              aria-label="Sample loop end"
+              title={`Loop end: ${formatSec(loopBounds[1])} · Drag or use arrow keys`}
+              onPointerDown={startLoopDrag('end')}
+              onKeyDown={e => {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  const step = (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 0.1 : 0.01);
+                  patch({ loop: [loopBounds[0], Number(clamp(loopBounds[1] + step, loopBounds[0] + 0.01, effectiveDuration).toFixed(3))] });
+                }
+              }}
+            />
+          </>
+        )}
+        <div ref={headRef} className="wave-playhead" data-wave-playhead aria-hidden="true" />
+        <div className="wave-overlay">
+          <span className="wave-name">
+            <Icon name="play" />
+            {r.sample}
+          </span>
+          <span className="wave-meta">
+            {loopBounds && (
+              <span className="wave-loop-readout" title="Active sample loop boundaries">
+                {formatSec(loopBounds[0])}–{formatSec(loopBounds[1])}
+              </span>
+            )}
+            <span ref={posTextRef} className="wave-time" data-wave-time />
+          </span>
+        </div>
+      </div>
+      <div className="segments compact sample-modes">
+        {['Sustain', 'One shot', 'Loop'].map((name, i) => (
+          <button
+            type="button"
+            key={name}
+            aria-label={i === 2 ? 'Loop sample' : name}
+            aria-pressed={(r.loop ? 2 : Number(r.oneShot)) === i}
+            onClick={() => {
+              const defEnd = Number(Math.max(0.1, duration ? duration * 0.85 : 0.5).toFixed(3));
+              const defStart = Number(Math.min(defEnd - 0.05, duration ? duration * 0.2 : 0).toFixed(3));
+              patch({ oneShot: i === 1, loop: i === 2 ? (r.loop ?? [Math.max(0, defStart), defEnd]) : undefined });
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 };
 
@@ -448,7 +654,6 @@ const Envelope = ({
   const svgRef = useRef<SVGSVGElement>(null);
   const [holding, setHolding] = useState(false);
 
-  // Map time stages cleanly across x in [10..246], reserving a fixed sustain span of 56px.
   const totalTime = Math.max(0.5, env.attack + env.decay + env.release);
   const timeScale = 180 / totalTime;
   const x0 = 10;
@@ -505,16 +710,61 @@ const Envelope = ({
   };
 
   const testNote = r.rootNote;
+  const testVelocity = clamp(r.velocityRange[1], 0.05, 1);
+  const noteLabel = String(midiToNoteName(testNote));
 
   return (
-    <section>
+    <section className="env-section">
       <div className="row section-head">
-        <h3>Envelope (ADSR)</h3>
+        <div className="row env-title-group">
+          <h3>Envelope (ADSR)</h3>
+          <button
+            type="button"
+            className="env-hold-btn"
+            aria-pressed={holding}
+            aria-label="Hold to test envelope"
+            title={`Press and hold to audition ${noteLabel} · Changes apply on next note attack/release`}
+            onPointerDown={e => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setHolding(true);
+              void s.engine.down(s.read(), s.track, testNote, testVelocity).catch(s.report);
+            }}
+            onPointerUp={() => {
+              setHolding(false);
+              s.engine.up(testNote);
+            }}
+            onLostPointerCapture={() => {
+              setHolding(false);
+              s.engine.up(testNote);
+            }}
+            onKeyDown={e => {
+              if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                setHolding(true);
+                void s.engine.down(s.read(), s.track, testNote, testVelocity).catch(s.report);
+              }
+            }}
+            onKeyUp={() => {
+              setHolding(false);
+              s.engine.up(testNote);
+            }}
+            onBlur={() => {
+              setHolding(false);
+              s.engine.up(testNote);
+            }}
+          >
+            <Icon name="sound" />
+          </button>
+        </div>
         <div className="segments compact">
           <button
             type="button"
             aria-pressed={scope === 'instrument'}
-            title="Apply ADSR edits to all sample layers on this track"
+            title={
+              allSame
+                ? 'Apply ADSR edits to all sample layers on this track'
+                : 'Layers currently differ; editing here unifies all layers on this track'
+            }
             onClick={() => setScope('instrument')}
           >
             All layers
@@ -529,9 +779,6 @@ const Envelope = ({
           </button>
         </div>
       </div>
-      {!allSame && scope === 'instrument' && (
-        <small className="hint-note">Layers currently differ; editing here unifies all layers on this track.</small>
-      )}
       <svg
         ref={svgRef}
         className="envelope interactive"
@@ -568,47 +815,6 @@ const Envelope = ({
           );
         })}
       </div>
-      <div className="row env-footer">
-        <button
-          type="button"
-          className="test-note-btn"
-          aria-pressed={holding}
-          aria-label="Hold to test envelope"
-          title="Press and hold to hear Attack/Decay/Sustain, release to hear Release"
-          onPointerDown={e => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setHolding(true);
-            void s.engine.down(s.read(), s.track, testNote, 0.85).catch(s.report);
-          }}
-          onPointerUp={() => {
-            setHolding(false);
-            s.engine.up(testNote);
-          }}
-          onLostPointerCapture={() => {
-            setHolding(false);
-            s.engine.up(testNote);
-          }}
-          onKeyDown={e => {
-            if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              setHolding(true);
-              void s.engine.down(s.read(), s.track, testNote, 0.85).catch(s.report);
-            }
-          }}
-          onKeyUp={() => {
-            setHolding(false);
-            s.engine.up(testNote);
-          }}
-          onBlur={() => {
-            setHolding(false);
-            s.engine.up(testNote);
-          }}
-        >
-          <Icon name="sound" />
-          Hold test ({String(midiToNoteName(testNote))})
-        </button>
-        <small>Changes apply on next note attack/release.</small>
-      </div>
     </section>
   );
 };
@@ -630,6 +836,7 @@ const Instrument = ({ s }: { s: Session }) => {
       z.envelope.release === r.envelope.release,
   );
   const [envScope, setEnvScope] = useState<'instrument' | 'sample'>(() => (allEnvSame ? 'instrument' : 'sample'));
+  const [subView, setSubView] = useState<'sound' | 'details'>('sound');
 
   const patch = (data: Partial<Region>) => s.change(d => Object.assign(d.tracks[s.index].regions[s.ri], data));
   const update = (data: Partial<Track>) => s.change(d => Object.assign(d.tracks[s.index], data));
@@ -648,33 +855,30 @@ const Instrument = ({ s }: { s: Session }) => {
 
   return (
     <>
-      <section>
-        <div className="identity">
-          <Icon name="wave" />
-          <div>
-            <h3>Instrument</h3>
-            <select aria-label="Preset" value={t.instrument} onChange={e => s.switchPreset(s.index, e.target.value, false)}>
-              {!library.includes(t.instrument) && <option>{t.instrument}</option>}
-              {Array.from(new Set(library.map(category)), group => (
-                <optgroup key={group} label={group}>
-                  {library
-                    .filter(name => category(name) === group)
-                    .map(name => (
-                      <option key={name}>{name}</option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-          <Action icon="open" label="Import sample or SFZ" onClick={() => pick('Sample / SFZ')} />
-        </div>
-        {bank && (
-          <div className="row">
-            <small>
-              {category(t.instrument)} · {t.regions.length} samples
-            </small>
+      <section className="inst-header">
+        <div className="row inst-preset-row">
+          <select
+            className="preset-select"
+            aria-label="Preset"
+            value={t.instrument}
+            onChange={e => s.switchPreset(s.index, e.target.value, false)}
+          >
+            {!library.includes(t.instrument) && <option>{t.instrument}</option>}
+            {Array.from(new Set(library.map(category)), group => (
+              <optgroup key={group} label={group}>
+                {library
+                  .filter(name => category(name) === group)
+                  .map(name => (
+                    <option key={name}>{name}</option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+          {bank && (
             <select
+              className="quality-select"
               aria-label="Sample quality"
+              title={`${category(t.instrument)} · ${t.regions.length} samples`}
               value={quality}
               onChange={e => s.switchPreset(s.index, t.instrument, e.target.value === 'Lite')}
             >
@@ -682,8 +886,34 @@ const Instrument = ({ s }: { s: Session }) => {
               <option>Full</option>
               {lite.length < full.length && <option>Lite</option>}
             </select>
+          )}
+          <Action icon="open" label="Import sample or SFZ" onClick={() => pick('Sample / SFZ')} />
+        </div>
+        <div className="row inst-subbar">
+          <small className="inst-meta">
+            {category(t.instrument)} · {t.regions.length} {t.regions.length === 1 ? 'sample' : 'samples'}
+          </small>
+          <div className="segments compact" role="tablist" aria-label="Instrument view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === 'sound'}
+              aria-pressed={subView === 'sound'}
+              onClick={() => setSubView('sound')}
+            >
+              Sound
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === 'details'}
+              aria-pressed={subView === 'details'}
+              onClick={() => setSubView('details')}
+            >
+              Details
+            </button>
           </div>
-        )}
+        </div>
         {s.instrumentError && (
           <div className="inline-error" role="alert">
             <span>{s.instrumentError}</span>
@@ -700,104 +930,108 @@ const Instrument = ({ s }: { s: Session }) => {
           </div>
         )}
         {t.regions.some(z => z.sample.startsWith('grand-')) && (
-          <small>
-            Salamander Grand Piano v3 · Alexander Holm ·{' '}
+          <small className="attribution-note">
+            Salamander Grand v3 · Alexander Holm ·{' '}
             <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
               CC BY 3.0
             </a>{' '}
             ·{' '}
             <a href="https://sfzinstruments.github.io/pianos/salamander/" target="_blank" rel="noreferrer">
               Source
-            </a>{' '}
-            · edited samples
+            </a>
           </small>
         )}
-        <div className="sample">
-          <Wave s={s} sample={r.sample} />
-          <span>
-            <Icon name="play" />
-            {r.sample}
-          </span>
-        </div>
-        <div className="pair compact-pair">
-          {field('Max voices', t.maxVoices, n => update({ maxVoices: n }), 1, 128, 1)}
-          {field('Cents', r.tune, n => patch({ tune: n }), -1200, 1200, 1)}
-        </div>
       </section>
 
-      <Envelope s={s} region={r} allSame={allEnvSame} scope={envScope} setScope={setEnvScope} applyEnv={applyEnv} />
+      {subView === 'sound' ? (
+        <>
+          <section className="sample-section">
+            <div className="row layer-row">
+              <select
+                aria-label="Region"
+                value={s.ri}
+                onChange={e => {
+                  s.options({ ri: Number(e.target.value) });
+                }}
+              >
+                {Array.from(t.regions.entries()).map(([i, v]) => (
+                  <option key={v.sample + i} value={i}>
+                    {i + 1}/{t.regions.length} · {String(midiToNoteName(v.rootNote))} ({v.sample})
+                  </option>
+                ))}
+              </select>
+              <Action label="Add sample layer" icon="plus" onClick={() => pick('Layer')} />
+              <Action
+                label="Remove layer"
+                icon="remove"
+                disabled={t.regions.length === 1}
+                onClick={() => update({ regions: t.regions.filter((_, i) => i !== s.ri) })}
+              />
+            </div>
+            <InteractiveWave s={s} region={r} patch={patch} />
+          </section>
 
-      <section className="key-mapping-section">
-        <h3>Sample layer &amp; key mapping</h3>
-        <div className="row">
-          <select
-            aria-label="Region"
-            value={s.ri}
-            onChange={e => {
-              s.options({ ri: Number(e.target.value) });
-            }}
-          >
-            {Array.from(t.regions.entries()).map(([i, v]) => (
-              <option key={v.sample + i} value={i}>
-                Layer {i + 1} · {String(midiToNoteName(v.rootNote))} ({v.sample})
-              </option>
-            ))}
-          </select>
-          <Action label="Add sample layer" icon="plus" onClick={() => pick('Layer')} />
-          <Action
-            label="Remove layer"
-            icon="remove"
-            disabled={t.regions.length === 1}
-            onClick={() => update({ regions: t.regions.filter((_, i) => i !== s.ri) })}
-          />
-        </div>
-        <KeyRangeEditor
-          region={r}
-          patch={patch}
-          onAudition={note => void s.engine.pulseNoteAudition(s.read(), t, note, r.velocityRange[1]).catch(s.report)}
-        />
-        <div className="pair">
-          <NoteField name="Root" value={r.rootNote} set={rootNote => patch({ rootNote })} />
-          {field('Transpose', r.transpose, n => patch({ transpose: n }), -127, 127, 1)}
-          <NoteField name="Low" value={r.keyRange[0]} set={n => patch({ keyRange: [Math.min(n, r.keyRange[1]), r.keyRange[1]] })} />
-          <NoteField name="High" value={r.keyRange[1]} set={n => patch({ keyRange: [r.keyRange[0], Math.max(n, r.keyRange[0])] })} />
-        </div>
-        <div className="segments">
-          {['Sustain', 'One shot', 'Loop'].map((name, i) => (
-            <button
-              type="button"
-              key={name}
-              aria-label={i === 2 ? 'Loop sample' : name}
-              aria-pressed={(r.loop ? 2 : Number(r.oneShot)) === i}
-              onClick={() => patch({ oneShot: i === 1, loop: i === 2 ? (r.loop ?? [0, 0.1]) : undefined })}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        {r.loop && (
-          <div className="pair">
-            {field('Start s', r.loop[0], n => patch({ loop: [n, r.loop![1]] }), 0, 600, 0.001)}
-            {field('End s', r.loop[1], n => patch({ loop: [r.loop![0], n] }), 0, 600, 0.001)}
-          </div>
-        )}
-        <div className="pair">
-          {field('Vel min', r.velocityRange[0], n => patch({ velocityRange: [n, r.velocityRange[1]] }))}
-          {field('Vel max', r.velocityRange[1], n => patch({ velocityRange: [r.velocityRange[0], n] }))}
-          {field('Layer gain', r.gain, n => patch({ gain: n }))}
-          {field('Layer pan', r.pan, n => patch({ pan: n }), -1)}
-        </div>
-      </section>
+          <Envelope s={s} region={r} allSame={allEnvSame} scope={envScope} setScope={setEnvScope} applyEnv={applyEnv} />
+
+          <section className="key-mapping-section">
+            <KeyRangeEditor
+              region={r}
+              patch={patch}
+              onAudition={note => void s.engine.pulseNoteAudition(s.read(), t, note, r.velocityRange[1]).catch(s.report)}
+            />
+          </section>
+        </>
+      ) : (
+        <>
+          <section>
+            <h3>Voice &amp; tuning</h3>
+            <div className="pair">
+              {field('Max voices', t.maxVoices, n => update({ maxVoices: n }), 1, 128, 1)}
+              {field('Cents', r.tune, n => patch({ tune: n }), -1200, 1200, 1)}
+              {field('Transpose', r.transpose, n => patch({ transpose: n }), -127, 127, 1)}
+              <label className="fx-toggle">
+                <input
+                  type="checkbox"
+                  aria-label="Fixed pitch"
+                  checked={r.fixedPitch}
+                  onChange={e => patch({ fixedPitch: e.target.checked })}
+                />
+                <span>Fixed pitch</span>
+              </label>
+            </div>
+          </section>
+          <section>
+            <h3>Exact key range</h3>
+            <div className="pair">
+              <NoteField name="Root" value={r.rootNote} set={rootNote => patch({ rootNote })} />
+              <NoteField name="Low" value={r.keyRange[0]} set={n => patch({ keyRange: [Math.min(n, r.keyRange[1]), r.keyRange[1]] })} />
+              <NoteField name="High" value={r.keyRange[1]} set={n => patch({ keyRange: [r.keyRange[0], Math.max(n, r.keyRange[0])] })} />
+            </div>
+          </section>
+          <section>
+            <h3>Layer dynamics &amp; loop</h3>
+            {r.loop && (
+              <div className="pair">
+                {field('Start s', Number(r.loop[0].toFixed(3)), n => patch({ loop: [n, r.loop![1]] }), 0, 600, 0.001)}
+                {field('End s', Number(r.loop[1].toFixed(3)), n => patch({ loop: [r.loop![0], n] }), 0, 600, 0.001)}
+              </div>
+            )}
+            <div className="pair">
+              {field('Vel min', Number(r.velocityRange[0].toFixed(3)), n => patch({ velocityRange: [n, r.velocityRange[1]] }))}
+              {field('Vel max', Number(r.velocityRange[1].toFixed(3)), n => patch({ velocityRange: [r.velocityRange[0], n] }))}
+              {field('Layer gain', Number(r.gain.toFixed(3)), n => patch({ gain: n }))}
+              {field('Layer pan', Number(r.pan.toFixed(3)), n => patch({ pan: n }), -1)}
+            </div>
+          </section>
+        </>
+      )}
     </>
   );
 };
 
-const Mixer = ({ s }: { s: Session }) => {
+const EqDynamics = ({ s }: { s: Session }) => {
   const p = s.read();
   const fx = p.fx ?? defaultMixerFx();
-  const channelsRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const patchFx = (mutate: (draft: MixerFx) => void) => {
     s.change(d => {
@@ -807,29 +1041,178 @@ const Mixer = ({ s }: { s: Session }) => {
     }, 'mix');
   };
 
-  useEffect(() => {
-    const el = channelsRef.current;
+  return (
+    <>
+      <section className="fx-card">
+        <div className="row section-head">
+          <label className="fx-toggle">
+            <input
+              type="checkbox"
+              aria-label="Enable 3-band EQ"
+              checked={fx.eq.enabled}
+              onChange={e =>
+                patchFx(d => {
+                  d.eq.enabled = e.target.checked;
+                })
+              }
+            />
+            <h3>3-Band EQ</h3>
+          </label>
+          <small>250 · 1k · 4k Hz</small>
+        </div>
+        <div className="fx-sliders" data-disabled={!fx.eq.enabled}>
+          {(['low', 'mid', 'high'] as const).map((band, idx) => (
+            <div className="row" key={band}>
+              {field(
+                ['Low dB', 'Mid dB', 'High dB'][idx],
+                fx.eq[band],
+                n =>
+                  patchFx(d => {
+                    d.eq[band] = n;
+                  }),
+                -18,
+                18,
+                0.5,
+                true,
+              )}
+              <b>
+                {fx.eq[band] > 0 ? '+' : ''}
+                {fx.eq[band].toFixed(1)}
+              </b>
+            </div>
+          ))}
+        </div>
+        <div className="eq-cutoff">
+          {field(
+            'Low pass Hz',
+            p.cutoff,
+            n =>
+              s.change(d => {
+                d.cutoff = n;
+              }, 'mix'),
+            20,
+            20000,
+            1,
+          )}
+        </div>
+      </section>
 
-    if (!el) {
-      return;
-    }
+      <section className="fx-card">
+        <div className="row section-head">
+          <label className="fx-toggle">
+            <input
+              type="checkbox"
+              aria-label="Enable compressor"
+              checked={fx.compressor.enabled}
+              onChange={e =>
+                patchFx(d => {
+                  d.compressor.enabled = e.target.checked;
+                })
+              }
+            />
+            <h3>Compressor</h3>
+          </label>
+          <span className="gr-readout" data-comp-gr aria-label="Gain reduction">
+            GR 0.0 dB
+          </span>
+        </div>
+        <div className="pair" data-disabled={!fx.compressor.enabled}>
+          {field(
+            'Thresh dB',
+            fx.compressor.threshold,
+            n =>
+              patchFx(d => {
+                d.compressor.threshold = n;
+              }),
+            -60,
+            0,
+            0.5,
+          )}
+          {field(
+            'Ratio',
+            fx.compressor.ratio,
+            n =>
+              patchFx(d => {
+                d.compressor.ratio = n;
+              }),
+            1,
+            20,
+            0.5,
+          )}
+          {field(
+            'Attack ms',
+            Math.round(fx.compressor.attack * 1000),
+            n =>
+              patchFx(d => {
+                d.compressor.attack = n / 1000;
+              }),
+            1,
+            250,
+            1,
+          )}
+          {field(
+            'Release ms',
+            Math.round(fx.compressor.release * 1000),
+            n =>
+              patchFx(d => {
+                d.compressor.release = n / 1000;
+              }),
+            10,
+            1000,
+            5,
+          )}
+        </div>
+      </section>
 
-    const syncOverflow = () => {
-      setCanScrollLeft(el.scrollLeft > 2);
-      setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-    };
+      <section className="fx-card">
+        <div className="row section-head">
+          <label className="fx-toggle">
+            <input
+              type="checkbox"
+              aria-label="Enable peak limiter"
+              checked={fx.limiter.enabled}
+              onChange={e =>
+                patchFx(d => {
+                  d.limiter.enabled = e.target.checked;
+                })
+              }
+            />
+            <h3>Peak protection</h3>
+          </label>
+        </div>
+        <small className="hint-note">Web Audio DynamicsCompressor peak guard (not a lookahead brick-wall limiter).</small>
+        <div className="pair" data-disabled={!fx.limiter.enabled}>
+          {field(
+            'Ceiling dB',
+            fx.limiter.threshold,
+            n =>
+              patchFx(d => {
+                d.limiter.threshold = n;
+              }),
+            -24,
+            0,
+            0.5,
+          )}
+          {field(
+            'Lim rel ms',
+            Math.round(fx.limiter.release * 1000),
+            n =>
+              patchFx(d => {
+                d.limiter.release = n / 1000;
+              }),
+            10,
+            500,
+            5,
+          )}
+        </div>
+      </section>
+    </>
+  );
+};
 
-    const raf = requestAnimationFrame(syncOverflow);
-    el.addEventListener('scroll', syncOverflow, { passive: true });
-    const observer = new ResizeObserver(syncOverflow);
-    observer.observe(el);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      el.removeEventListener('scroll', syncOverflow);
-      observer.disconnect();
-    };
-  }, [p.tracks.length]);
+const Mixer = ({ s }: { s: Session }) => {
+  const p = s.read();
+  const channelsRef = useRef<HTMLDivElement>(null);
 
   // Keep selected channel visible when tracks overflow horizontally.
   useEffect(() => {
@@ -911,204 +1294,11 @@ const Mixer = ({ s }: { s: Session }) => {
           )}
           <b>{p.pan === 0 ? 'C' : (p.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(p.pan) * 100)}</b>
         </div>
-        {field(
-          'Low pass Hz',
-          p.cutoff,
-          n =>
-            s.change(d => {
-              d.cutoff = n;
-            }, 'mix'),
-          20,
-          20000,
-          1,
-        )}
       </section>
-
-      <details>
-        <summary>
-          Master EQ &amp; dynamics{' '}
-          <small className="fx-badges">
-            {[fx.eq.enabled ? 'EQ' : '', fx.compressor.enabled ? 'Comp' : '', fx.limiter.enabled ? 'Lim' : '']
-              .filter(Boolean)
-              .join(' · ') || 'Bypassed'}
-          </small>
-        </summary>
-        <div className="fx-block">
-          <div className="row section-head">
-            <label className="fx-toggle">
-              <input
-                type="checkbox"
-                aria-label="Enable 3-band EQ"
-                checked={fx.eq.enabled}
-                onChange={e =>
-                  patchFx(d => {
-                    d.eq.enabled = e.target.checked;
-                  })
-                }
-              />
-              <span>3-Band EQ (250 / 1k / 4k Hz)</span>
-            </label>
-          </div>
-          <div className="fx-sliders" data-disabled={!fx.eq.enabled}>
-            {(['low', 'mid', 'high'] as const).map((band, idx) => (
-              <div className="row" key={band}>
-                {field(
-                  ['Low dB', 'Mid dB', 'High dB'][idx],
-                  fx.eq[band],
-                  n =>
-                    patchFx(d => {
-                      d.eq[band] = n;
-                    }),
-                  -18,
-                  18,
-                  0.5,
-                  true,
-                )}
-                <b>
-                  {fx.eq[band] > 0 ? '+' : ''}
-                  {fx.eq[band].toFixed(1)}
-                </b>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="fx-block">
-          <div className="row section-head">
-            <label className="fx-toggle">
-              <input
-                type="checkbox"
-                aria-label="Enable compressor"
-                checked={fx.compressor.enabled}
-                onChange={e =>
-                  patchFx(d => {
-                    d.compressor.enabled = e.target.checked;
-                  })
-                }
-              />
-              <span>Compressor</span>
-            </label>
-            <span className="gr-readout" data-comp-gr aria-label="Gain reduction">
-              GR 0.0 dB
-            </span>
-          </div>
-          <div className="pair" data-disabled={!fx.compressor.enabled}>
-            {field(
-              'Thresh dB',
-              fx.compressor.threshold,
-              n =>
-                patchFx(d => {
-                  d.compressor.threshold = n;
-                }),
-              -60,
-              0,
-              0.5,
-            )}
-            {field(
-              'Ratio',
-              fx.compressor.ratio,
-              n =>
-                patchFx(d => {
-                  d.compressor.ratio = n;
-                }),
-              1,
-              20,
-              0.5,
-            )}
-            {field(
-              'Attack ms',
-              Math.round(fx.compressor.attack * 1000),
-              n =>
-                patchFx(d => {
-                  d.compressor.attack = n / 1000;
-                }),
-              1,
-              250,
-              1,
-            )}
-            {field(
-              'Release ms',
-              Math.round(fx.compressor.release * 1000),
-              n =>
-                patchFx(d => {
-                  d.compressor.release = n / 1000;
-                }),
-              10,
-              1000,
-              5,
-            )}
-          </div>
-        </div>
-
-        <div className="fx-block">
-          <div className="row section-head">
-            <label className="fx-toggle">
-              <input
-                type="checkbox"
-                aria-label="Enable peak limiter"
-                checked={fx.limiter.enabled}
-                onChange={e =>
-                  patchFx(d => {
-                    d.limiter.enabled = e.target.checked;
-                  })
-                }
-              />
-              <span>Peak protection</span>
-            </label>
-          </div>
-          <small className="hint-note">Web Audio DynamicsCompressor peak guard (not a lookahead brick-wall limiter).</small>
-          <div className="pair" data-disabled={!fx.limiter.enabled}>
-            {field(
-              'Ceiling dB',
-              fx.limiter.threshold,
-              n =>
-                patchFx(d => {
-                  d.limiter.threshold = n;
-                }),
-              -24,
-              0,
-              0.5,
-            )}
-            {field(
-              'Lim rel ms',
-              Math.round(fx.limiter.release * 1000),
-              n =>
-                patchFx(d => {
-                  d.limiter.release = n / 1000;
-                }),
-              10,
-              500,
-              5,
-            )}
-          </div>
-        </div>
-      </details>
 
       <section className="channels-section">
         <div className="row section-head">
           <h3>Channels ({p.tracks.length})</h3>
-          {(canScrollLeft || canScrollRight) && (
-            <div className="row">
-              <button
-                type="button"
-                className="mini-btn"
-                aria-label="Scroll mixer left"
-                disabled={!canScrollLeft}
-                onClick={() => channelsRef.current?.scrollBy({ left: -160, behavior: 'smooth' })}
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                className="mini-btn"
-                aria-label="Scroll mixer right"
-                disabled={!canScrollRight}
-                onClick={() => channelsRef.current?.scrollBy({ left: 160, behavior: 'smooth' })}
-              >
-                ›
-              </button>
-            </div>
-          )}
         </div>
         <div className="channels" ref={channelsRef}>
           {Array.from(p.tracks.entries()).map(([i, t]) => (
@@ -1164,28 +1354,45 @@ const Mixer = ({ s }: { s: Session }) => {
 };
 
 export const Inspector = ({ s, toggle }: { s: Session; toggle: () => void }) => {
-  const activePanel = s.panel === 'Mixer' ? 'Mixer' : 'Instrument';
+  const p = s.read();
+  const fx = p.fx ?? defaultMixerFx();
+  const fxActive = fx.eq.enabled || fx.compressor.enabled || fx.limiter.enabled;
+  const activePanel = s.panel === 'Mixer' || s.panel === 'EQ' ? s.panel : 'Instrument';
+  let panelContent = <Instrument s={s} />;
+
+  if (activePanel === 'Mixer') {
+    panelContent = <Mixer s={s} />;
+  } else if (activePanel === 'EQ') {
+    panelContent = <EqDynamics s={s} />;
+  }
 
   return (
     <aside aria-label="Inspector">
       <div className="tabs">
-        {(['Instrument', 'Mixer'] as const).map((name, i) => (
+        {(
+          [
+            ['Instrument', 'Instrument', 'wave'],
+            ['Mixer', 'Mixer', 'mix'],
+            ['EQ', 'EQ & Dynamics', 'eq'],
+          ] as const
+        ).map(([id, label, icon]) => (
           <button
             type="button"
-            key={name}
-            aria-pressed={activePanel === name}
+            key={id}
+            aria-pressed={activePanel === id}
             onClick={() => {
-              s.options({ panel: name });
+              s.options({ panel: id });
             }}
           >
-            <Icon name={(['wave', 'mix'] as const)[i]} />
-            {name}
+            <Icon name={icon} />
+            <span>{label}</span>
+            {id === 'EQ' && fxActive && <i className="fx-dot" aria-hidden="true" />}
           </button>
         ))}
         <Action className="dismiss" icon="close" label="Close inspector" onClick={toggle} />
       </div>
       <div className={activePanel === 'Mixer' ? 'details mixer-details' : 'details'} key={activePanel}>
-        {activePanel === 'Mixer' ? <Mixer s={s} /> : <Instrument s={s} />}
+        {panelContent}
       </div>
     </aside>
   );

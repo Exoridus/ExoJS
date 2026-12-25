@@ -247,14 +247,27 @@ for (const type of [chromium, firefox]) {
     assert.ok(Math.abs(beatAfter - beatBefore) < 0.35, `Pointer-anchored beat drifted: ${beatBefore} -> ${beatAfter}`);
     assert.equal(await page.locator('.note[aria-pressed=true]').count(), 1, 'Zoom must preserve note selection');
 
-    // Fit timeline shows full arrangement and stays aligned.
+    // Fit timeline shows full arrangement, stays aligned, and hides the redundant horizontal scrollbar strip when no overflow exists!
     await button('Fit timeline').click();
     await page.waitForTimeout(60);
     const zFit = Number(await input('Timeline zoom').inputValue());
     assert.ok(zFit < zWheel);
     await assertAligned('after fit');
+    assert.equal(await page.locator('.timeline-scrollbar').count(), 0, 'No blank horizontal scrollbar strip when timeline fits');
+    await button('Hide velocity lane').click();
+    assert.equal(
+      await page.locator('.timeline-scrollbar').count(),
+      0,
+      'No blank horizontal scrollbar strip when timeline fits and velocity is collapsed',
+    );
+    await button('Velocity lane').click();
+    assert.match(
+      (await page.locator('[data-elapsed-time]').textContent()) ?? '',
+      /^\d+:\d{2}\.\d \/ \d+:\d{2}\.\d$/,
+      'Transport clock must display elapsed and total wall-clock time',
+    );
 
-    // 4. Consolidated single-band rulers: adaptive ticks, Arrangement edits loop + top-down handles, inactive loop persists bounds, Piano Roll ruler passive seek/scrub only.
+    // 4. Consolidated single-band rulers: adaptive ticks + elapsed time, 9px loop drag threshold, Arrangement edits loop + top-down handles, Piano Roll ruler passive seek/scrub only.
     for (let i = 0; i < 6; i++) {
       await button('Zoom in').click();
     }
@@ -264,24 +277,57 @@ for (const type of [chromium, firefox]) {
     const rollRulerBox = await button('Seek within clip').boundingBox();
     assert.ok(rulerBox && rollRulerBox);
 
-    // Verify adaptive ticks render clean non-float labels.
-    const rulerLabels = await page
-      .locator('.arrange .ruler-track .tick')
-      .evaluateAll(els => els.map(el => el.textContent?.trim() ?? '').filter(Boolean));
-    assert.ok(rulerLabels.length >= 4);
+    // Verify adaptive ticks render clean non-float bar/beat labels AND readable elapsed-time captions.
+    const rulerCheck = await page.locator('.arrange .ruler-track .tick').evaluateAll(els => {
+      const bars: string[] = [];
+      const times: string[] = [];
+
+      for (const el of els) {
+        const textNode = Array.from(el.childNodes)
+          .filter(n => n.nodeType === Node.TEXT_NODE)
+          .map(n => n.textContent?.trim() ?? '')
+          .join('');
+
+        if (textNode) {
+          bars.push(textNode);
+        }
+
+        const timeEl = el.querySelector('.tick-time');
+
+        if (timeEl?.textContent?.trim()) {
+          times.push(timeEl.textContent.trim());
+        }
+      }
+
+      return { bars, times };
+    });
+    assert.ok(rulerCheck.bars.length >= 4);
     assert.ok(
-      rulerLabels.every(t => /^\d+(?:\.\d+)?$/.test(t)),
-      `Unexpected ruler labels: ${rulerLabels.join(',')}`,
+      rulerCheck.bars.every(t => /^\d+(?:\.\d+)?$/.test(t)),
+      `Unexpected ruler labels: ${rulerCheck.bars.join(',')}`,
+    );
+    assert.ok(rulerCheck.times.length >= 2, 'Arrangement ruler must show spaced elapsed-time captions');
+    assert.ok(
+      rulerCheck.times.every(t => /^\d+:\d{2}$/.test(t)),
+      `Unexpected ruler time labels: ${rulerCheck.times.join(',')}`,
     );
 
     // Split at cursor starts disabled when prerequisites are unmet.
     await page.keyboard.press('Escape');
     assert.equal(await button('Split at cursor').isDisabled(), true, 'Split at cursor must be disabled with no eligible selection');
 
-    // Click to seek on arrangement ruler; drag on Piano Roll ruler scrubs passively without activating loop.
-    await page.mouse.click(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
+    // Clear 9px drag threshold: a small 4px click-jitter on Arrangement ruler seeks cleanly and MUST NOT create a micro-loop!
+    await page.mouse.move(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rulerBox.x + zLoop * 4 + 4, rulerBox.y + rulerBox.height / 2, { steps: 2 });
+    await page.mouse.up();
     await page.waitForTimeout(60);
     assert.equal(await page.locator('.studio output').textContent(), '002 · 1.00');
+    assert.equal(
+      await page.locator('.loop-range[data-active="true"]').count(),
+      0,
+      'Sub-threshold 4px ruler jitter must not spawn a micro-loop',
+    );
     await assertAligned('after ruler click seek');
     await page.mouse.move(rollRulerBox.x + zLoop * 1, rollRulerBox.y + rollRulerBox.height / 2);
     await page.mouse.down();
@@ -616,6 +662,61 @@ for (const type of [chromium, firefox]) {
     assert.ok(await button('Play').isVisible());
     await page.keyboard.press('Escape');
     await button('Stop').click();
+
+    // 5b. Auto-create bar-aligned clip when drawing into empty space past existing clips + interactive waveform loop marker & live audition playhead.
+    await button('Fit timeline').click();
+    await page.waitForTimeout(60);
+    // Delete the 3rd clip on Violin I so beats 64..96 are open empty space on track 0.
+    await page.locator('.clip').nth(2).click();
+    await page.keyboard.press('Delete');
+    const clipsBeforeAuto = await page.locator('.clip').count();
+    await page.locator('.clip').nth(0).click();
+    const fitZoomVal = Number(await input('Timeline zoom').inputValue());
+    const sheetBounds = (await page.locator('.sheet-body').boundingBox())!;
+    const rollVisBox = (await page.locator('.roll').boundingBox())!;
+    // Draw a note at beat 74 (bar 19, empty space beyond Violin I's 2 clips) -> auto-creates a bar-aligned clip!
+    await page.mouse.click(sheetBounds.x + fitZoomVal * 74, rollVisBox.y + 80);
+    await page.waitForTimeout(80);
+    assert.equal(await page.locator('.clip').count(), clipsBeforeAuto + 1, 'Drawing into empty track space must auto-create a clip');
+    await button('Undo').click();
+    assert.equal(await page.locator('.clip').count(), clipsBeforeAuto, 'One-step Undo must remove auto-created clip');
+    await button('Undo').click();
+
+    // Interactive sample waveform: Hold-to-test envelope drives live audio-clock playhead; dragging loop start updates bounds and undoes cleanly.
+    const loopReadoutBefore = (await page.locator('.wave-loop-readout').textContent()) ?? '';
+    const startHandle = page.getByRole('button', { name: 'Sample loop start', exact: true });
+    const shBox = (await startHandle.boundingBox())!;
+    await page.mouse.move(shBox.x + shBox.width / 2, shBox.y + shBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(shBox.x + shBox.width / 2 - 28, shBox.y + shBox.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+    const loopReadoutAfter = (await page.locator('.wave-loop-readout').textContent()) ?? '';
+    assert.notEqual(loopReadoutAfter, loopReadoutBefore, 'Dragging waveform loop start marker must update sample loop bounds');
+    await button('Undo').click();
+    assert.equal(
+      (await page.locator('.wave-loop-readout').textContent()) ?? '',
+      loopReadoutBefore,
+      'Undo must restore original sample loop bounds',
+    );
+
+    const holdBtn = page.getByRole('button', { name: 'Hold to test envelope', exact: true });
+    const hb = (await holdBtn.boundingBox())!;
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+    await page.mouse.down();
+    await page.waitForFunction(
+      () => {
+        const head = document.querySelector<HTMLElement>('[data-wave-playhead]');
+
+        return Boolean(head && head.style.opacity === '1' && Number.parseFloat(head.style.left) > 0);
+      },
+      undefined,
+      { timeout: 4000 },
+    );
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector<HTMLElement>('[data-wave-playhead]')?.style.opacity === '0', undefined, {
+      timeout: 4000,
+    });
 
     // 6. Responsive alignment check across reduced viewport sizes.
     for (const width of [1024, 430]) {

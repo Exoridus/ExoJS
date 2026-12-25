@@ -64,7 +64,17 @@ export const analyzeStereo = (left: Float32Array, right: Float32Array): StereoMe
 /** Maps a stereo (L, R) pair onto normalized goniometer (side X, mid Y) coordinates. */
 export const goniometerPoint = (l: number, r: number): [number, number] => [(r - l) * INV_SQRT2, (l + r) * INV_SQRT2];
 
-/** Render a bounded-cost stereo Lissajous goniometer with L/R/M/S graticule. */
+export type VectorscopeState = {
+  gain: number;
+  trails: Array<{ points: Float32Array; count: number; warn: boolean }>;
+};
+
+export const createVectorscopeState = (): VectorscopeState => ({
+  gain: 1,
+  trails: [],
+});
+
+/** Render a bounded-cost stereo Lissajous goniometer with adaptive display gain, trails, and L/R/M/S graticule. */
 export const drawVectorscope = (
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -73,6 +83,7 @@ export const drawVectorscope = (
   right: Float32Array,
   metrics: StereoMetrics,
   colors: { trace: string; grid: string; label: string; warn: string },
+  state?: VectorscopeState,
 ) => {
   ctx.clearRect(0, 0, width, height);
   const cx = width / 2;
@@ -80,13 +91,19 @@ export const drawVectorscope = (
   const radius = Math.max(12, Math.min(cx, cy) - 10);
   const diag = radius * INV_SQRT2;
 
-  // Graticule: outer circle, M/S axes, L/R diagonals
+  // Graticule: outer circle, inner -6 dB reference ring, M/S axes, L/R diagonals
   ctx.save();
   ctx.strokeStyle = colors.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.stroke();
+
+  ctx.globalAlpha = 0.45;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 
   ctx.setLineDash([2, 3]);
   ctx.beginPath();
@@ -112,8 +129,13 @@ export const drawVectorscope = (
   ctx.fillText('R', cx + diag + 6, cy - diag - 4);
 
   if (metrics.silent) {
+    if (state) {
+      state.gain = Math.max(1, state.gain * 0.92);
+      state.trails.length = 0;
+    }
+
     ctx.fillStyle = colors.trace;
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.5;
     ctx.beginPath();
     ctx.arc(cx, cy, 2, 0, Math.PI * 2);
     ctx.fill();
@@ -125,29 +147,105 @@ export const drawVectorscope = (
   // Bounded point count (at most 512 samples per frame)
   const n = Math.min(left.length, right.length);
   const stride = Math.max(1, Math.floor(n / 512));
-  ctx.strokeStyle = metrics.correlation < -0.25 ? colors.warn : colors.trace;
-  ctx.lineWidth = 1.25;
-  ctx.globalAlpha = 0.85;
-  ctx.beginPath();
 
-  let started = false;
+  // Measure frame vector peak for stable adaptive display gain (preserves exact L/R/M/S angles).
+  let maxVec = 0;
 
   for (let i = 0; i < n; i += stride) {
     const [sx, my] = goniometerPoint(left[i], right[i]);
     const amp = Math.hypot(sx, my);
-    // Perceptual radial compression preserves exact L/R/M/S angle while keeping quiet passages legible.
-    const gain = amp > 1e-6 ? Math.min(1, amp ** 0.48) / amp : 0;
-    const px = cx + Math.max(-1, Math.min(1, sx * gain)) * radius;
-    const py = cy - Math.max(-1, Math.min(1, my * gain)) * radius;
 
-    if (!started) {
+    if (amp > maxVec) {
+      maxVec = amp;
+    }
+  }
+
+  const targetGain = maxVec > 1e-5 ? Math.max(1, Math.min(24, 0.78 / maxVec)) : 1;
+  let displayGain = targetGain;
+
+  if (state) {
+    // Fast attack when louder signals arrive, smooth release during swells so scope never pumps.
+    const alpha = targetGain < state.gain ? 0.35 : 0.08;
+    state.gain = state.gain + (targetGain - state.gain) * alpha;
+    displayGain = state.gain;
+  }
+
+  const pointCount = Math.ceil(n / stride);
+  const currentPts = new Float32Array(pointCount * 2);
+  let idx = 0;
+
+  for (let i = 0; i < n; i += stride) {
+    const [sx, my] = goniometerPoint(left[i], right[i]);
+    const gx = sx * displayGain;
+    const gy = my * displayGain;
+    const rad = Math.hypot(gx, gy);
+    const clipScale = rad > 0.98 ? 0.98 / rad : 1;
+    currentPts[idx++] = cx + gx * clipScale * radius;
+    currentPts[idx++] = cy - gy * clipScale * radius;
+  }
+
+  const warn = metrics.correlation < -0.25;
+
+  // Draw phosphor persistence trails from previous frames (oldest faintest).
+  if (state) {
+    for (let t = 0; t < state.trails.length; t++) {
+      const trail = state.trails[t];
+      const alpha = ((t + 1) / (state.trails.length + 1)) * 0.28;
+      ctx.strokeStyle = trail.warn ? colors.warn : colors.trace;
+      ctx.lineWidth = 1.1;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+
+      for (let p = 0; p < trail.count; p++) {
+        const px = trail.points[p * 2];
+        const py = trail.points[p * 2 + 1];
+
+        if (p === 0) {
+          ctx.moveTo(px, py);
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+
+      ctx.stroke();
+    }
+
+    state.trails.push({ points: currentPts, count: pointCount, warn });
+
+    if (state.trails.length > 3) {
+      state.trails.shift();
+    }
+  }
+
+  ctx.strokeStyle = warn ? colors.warn : colors.trace;
+  ctx.lineWidth = 1.4;
+  ctx.globalAlpha = 0.92;
+  ctx.beginPath();
+
+  for (let p = 0; p < pointCount; p++) {
+    const px = currentPts[p * 2];
+    const py = currentPts[p * 2 + 1];
+
+    if (p === 0) {
       ctx.moveTo(px, py);
-      started = true;
     } else {
       ctx.lineTo(px, py);
     }
   }
 
   ctx.stroke();
+
+  // Subtle adaptive scale readout in bottom-right corner when gain boost is active.
+  const gainDb = 20 * Math.log10(Math.max(1, displayGain));
+
+  if (gainDb >= 1) {
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = colors.label;
+    ctx.font = '600 8.5px Consolas, monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`+${Math.round(gainDb)}dB`, width - 4, height - 3);
+  }
+
   ctx.restore();
 };

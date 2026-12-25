@@ -1314,6 +1314,56 @@ export class Engine {
     this.keyVoices.clear();
   }
 
+  getSampleDuration(sample: string): number | undefined {
+    return this.cache.get(sample)?.sound.audioBuffer?.duration;
+  }
+
+  /** Returns live audio-clock audition progress for the given sample/region, or null when idle. */
+  getSampleAuditionState(
+    sample: string,
+    region: Region,
+  ): { positionSec: number; durationSec: number; ratio: number; active: boolean } | null {
+    const durationSec = this.cache.get(sample)?.sound.audioBuffer?.duration;
+
+    if (!durationSec || !Number.isFinite(durationSec) || durationSec <= 0) {
+      return null;
+    }
+
+    let voice: AuditionVoice | undefined;
+
+    for (const v of this.keyVoices.values()) {
+      if (!v.released && v.keys.includes(sample)) {
+        voice = v;
+      }
+    }
+
+    if (!voice && this.auditionVoice && !this.auditionVoice.released && this.auditionVoice.keys.includes(sample)) {
+      voice = this.auditionVoice;
+    }
+
+    if (!voice) {
+      return null;
+    }
+
+    const now = getAudioContext().currentTime;
+    const rate = region.fixedPitch ? 1 : 2 ** ((voice.note - region.rootNote + region.transpose + region.tune / 100) / 12);
+    let pos = Math.max(0, (now - voice.startedAt) * rate);
+
+    if (region.loop && region.loop[1] > region.loop[0]) {
+      const [loopStart, loopEnd] = region.loop;
+
+      if (pos >= loopStart) {
+        pos = loopStart + ((pos - loopStart) % (loopEnd - loopStart));
+      }
+    } else if (pos > durationSec) {
+      return null;
+    }
+
+    const clamped = Math.max(0, Math.min(durationSec, pos));
+
+    return { positionSec: clamped, durationSec, ratio: clamped / durationSec, active: true };
+  }
+
   reset(keepCatalog = false) {
     this.stop();
     this.detach();

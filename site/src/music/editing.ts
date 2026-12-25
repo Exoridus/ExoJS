@@ -66,11 +66,73 @@ export type RulerTick = {
   beat: number;
   kind: 'bar' | 'beat' | 'sub';
   label?: string;
+  timeLabel?: string;
 };
 
-/** Generates aligned meter-aware bar, beat, and subdivision ticks adapted to zoom density. */
-export const buildRulerTicks = (meter: Project['meter'], length: number, zoom: number): RulerTick[] => {
+export const formatElapsedTime = (seconds: number, withTenths = true): string => {
+  const s = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+  const mins = Math.floor(s / 60);
+  const rem = s - mins * 60;
+
+  if (withTenths) {
+    return `${mins}:${rem.toFixed(1).padStart(4, '0')}`;
+  }
+
+  return `${mins}:${String(Math.floor(rem)).padStart(2, '0')}`;
+};
+
+/** Computes a bar-aligned clip around rawBeat on trackIndex, clamped safely between any neighboring clips. */
+export const barAlignedClipBounds = (
+  p: Project,
+  trackIndex: number,
+  rawBeat: number,
+  minDuration = 0.25,
+): { start: number; length: number } | undefined => {
+  const track = p.tracks[trackIndex];
+
+  if (!track || rawBeat < 0 || rawBeat >= 4096) {
+    return undefined;
+  }
+
+  const map = new TimeSignatureMap(p.meter);
+  const bar = map.barAt(rawBeat);
+  const barStart = map.positionToBeat({ bar, beat: 0 });
+  const barEnd = Math.min(4096, map.positionToBeat({ bar: bar + 1, beat: 0 }));
+
+  let leftBound = 0;
+  let rightBound = 4096;
+
+  for (const clip of track.clips) {
+    const end = clip.start + clip.length;
+
+    if (rawBeat >= clip.start && rawBeat < end) {
+      return undefined;
+    }
+
+    if (end <= rawBeat && end > leftBound) {
+      leftBound = end;
+    }
+
+    if (clip.start >= rawBeat && clip.start < rightBound) {
+      rightBound = clip.start;
+    }
+  }
+
+  const start = Math.max(leftBound, Math.min(rawBeat, barStart));
+  const end = Math.min(rightBound, Math.max(barEnd, rawBeat + minDuration));
+  const length = end - start;
+
+  if (length < 0.02) {
+    return undefined;
+  }
+
+  return { start, length };
+};
+
+/** Generates aligned meter-aware bar, beat, and subdivision ticks adapted to zoom density, with optional elapsed-time captions. */
+export const buildRulerTicks = (meter: Project['meter'], length: number, zoom: number, tempo?: Project['tempo']): RulerTick[] => {
   const map = new TimeSignatureMap(meter);
+  const tempoMap = tempo ? new TempoMap(tempo) : undefined;
   const ticks: RulerTick[] = [];
   const totalBars = Math.max(1, map.barAt(length) + 1);
   const sampleBarLen = map.positionToBeat({ bar: 1, beat: 0 }) - map.positionToBeat({ bar: 0, beat: 0 });
@@ -86,6 +148,8 @@ export const buildRulerTicks = (meter: Project['meter'], length: number, zoom: n
     labelStride = 2;
   }
 
+  const timeStride = Math.max(labelStride, Math.ceil(92 / sampleBarPx / labelStride) * labelStride);
+
   for (let bar = 0; bar <= totalBars; bar++) {
     const barStart = map.positionToBeat({ bar, beat: 0 });
 
@@ -97,9 +161,15 @@ export const buildRulerTicks = (meter: Project['meter'], length: number, zoom: n
     const barLen = Math.max(0.25, nextBarStart - barStart);
     const barPx = barLen * zoom;
     const isLabeled = bar % labelStride === 0;
+    const showTime = !!tempoMap && isLabeled && bar % timeStride === 0;
 
     if (isLabeled || barPx >= 10) {
-      ticks.push({ beat: barStart, kind: 'bar', label: isLabeled ? String(bar + 1) : undefined });
+      ticks.push({
+        beat: barStart,
+        kind: 'bar',
+        label: isLabeled ? String(bar + 1) : undefined,
+        timeLabel: showTime ? formatElapsedTime(tempoMap.beatToTime(barStart), false) : undefined,
+      });
     }
 
     if (barStart >= length) {
@@ -505,6 +575,24 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
           n.duration = oldEnd - nextBeat;
         } else {
           n.duration = Math.max(0.001, n.duration + beats);
+          const neededEnd = c.start + n.beat + n.duration;
+
+          if (neededEnd > c.start + c.length) {
+            // Bounded auto-extend: grow clip right edge up to next sibling clip on same track, never overwriting neighbors.
+            let rightLimit = 4096;
+
+            for (const other of trackObj.clips) {
+              if (other !== c && other.start >= c.start + c.length - 1e-6 && other.start < rightLimit) {
+                rightLimit = other.start;
+              }
+            }
+
+            const extendedEnd = Math.min(rightLimit, neededEnd);
+
+            if (extendedEnd > c.start + c.length) {
+              c.length = extendedEnd - c.start;
+            }
+          }
         }
 
         nextRefs.push(ref);
@@ -523,11 +611,61 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
         } else {
           const destClip = trackObj.clips.findIndex(other => absBeat >= other.start && absBeat < other.start + other.length);
 
-          if (destClip < 0) {
+          if (destClip >= 0) {
+            relocated.push({
+              from: ref,
+              toClip: destClip,
+              note: { ...n, beat: absBeat - trackObj.clips[destClip].start, note: nextPitch },
+            });
+          } else if (absBeat >= c.start + c.length && absBeat < 4096) {
+            // Bounded auto-extend right into open space without overlapping any sibling clip.
+            let rightLimit = 4096;
+
+            for (const other of trackObj.clips) {
+              if (other !== c && other.start >= c.start + c.length - 1e-6 && other.start < rightLimit) {
+                rightLimit = other.start;
+              }
+            }
+
+            if (absBeat >= rightLimit) {
+              throw Error('Outside clip');
+            }
+
+            const neededEnd = Math.min(rightLimit, Math.max(absBeat + n.duration, absBeat + 0.25));
+            c.length = Math.max(c.length, neededEnd - c.start);
+            n.beat = absBeat - c.start;
+            n.note = nextPitch;
+            nextRefs.push(ref);
+          } else if (absBeat >= 0 && absBeat < c.start) {
+            // Bounded auto-extend left into open space without overlapping any sibling clip.
+            let leftLimit = 0;
+
+            for (const other of trackObj.clips) {
+              const otherEnd = other.start + other.length;
+
+              if (other !== c && otherEnd <= c.start + 1e-6 && otherEnd > leftLimit) {
+                leftLimit = otherEnd;
+              }
+            }
+
+            if (absBeat < leftLimit) {
+              throw Error('Outside clip');
+            }
+
+            const shiftLeft = c.start - absBeat;
+            c.start = absBeat;
+            c.length += shiftLeft;
+
+            for (const existing of c.notes) {
+              existing.beat += shiftLeft;
+            }
+
+            n.beat = 0;
+            n.note = nextPitch;
+            nextRefs.push(ref);
+          } else {
             throw Error('Outside clip');
           }
-
-          relocated.push({ from: ref, toClip: destClip, note: { ...n, beat: absBeat - trackObj.clips[destClip].start, note: nextPitch } });
         }
       }
     }

@@ -1,6 +1,6 @@
 import './studio.css';
 
-import { TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
 import {
   type CSSProperties,
   type MouseEvent,
@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
-import { canSplit } from './editing';
+import { canSplit, formatElapsedTime } from './editing';
 import { download } from './files';
 import { formatGmProgram, gmPrograms } from './gm';
 import { Inspector } from './Inspector';
@@ -27,7 +27,7 @@ import {
 } from './render';
 import { colors, Session } from './session';
 import { Arrangement, type Menu, Piano, type SharedTimeline, type Show } from './Timeline';
-import { analyzeStereo, dbfsToMeterRatio, drawVectorscope, formatDbfs, linearToDbfs } from './vectorscope';
+import { analyzeStereo, createVectorscopeState, dbfsToMeterRatio, drawVectorscope, formatDbfs, linearToDbfs } from './vectorscope';
 
 const readStoredBool = (key: string, fallback: boolean) => {
   try {
@@ -567,7 +567,7 @@ const Options = ({
           <Item icon="open" label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
           <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
           <Item icon="export" label="Project JSON" run={run(() => void s.export('JSON').catch(s.report))} />
-          <Item icon="audio" label="Export audio / MIDI / ExoJS…" run={() => openMenu('Export')} />
+          <Item icon="audio" label="Export…" shortcut="Ctrl Shift E" run={() => openMenu('Export')} />
           <hr />
           <h3>Reference score</h3>
           {demos.map(({ title, genre }, k) => (
@@ -941,7 +941,9 @@ export default function Studio() {
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   );
   const [split, setSplit] = useState(() => dimension('rows', 40, 18, 82)),
-    [width, setWidth] = useState(() => dimension('side', 332, 300, 640));
+    [width, setWidth] = useState(() => dimension('side', 368, 300, 640));
+  const [availWidth, setAvailWidth] = useState(0);
+  const hasHScroll = availWidth > 0 && s.extent * z > availWidth + 1;
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
@@ -1222,12 +1224,15 @@ export default function Studio() {
       }
 
       const track = a.querySelector<HTMLElement>('.ruler strong');
-      const avail = Math.max(240, a.clientWidth - (track?.offsetWidth ?? 156));
+      const avail = Math.max(240, a.clientWidth - (track?.offsetWidth ?? 168));
       const ideal = avail / Math.max(8, s.extent);
       const fitZoom = ideal >= 8 ? clamp(Math.floor(ideal), 8, 96) : 12;
 
       cancelAnimationFrame(pending);
-      pending = requestAnimationFrame(() => s.options({ fitZoom }));
+      pending = requestAnimationFrame(() => {
+        s.options({ fitZoom });
+        setAvailWidth(prev => (prev === avail ? prev : avail));
+      });
     });
     resize.observe(viewport);
 
@@ -1237,7 +1242,18 @@ export default function Studio() {
     };
   }, [s.history, s]);
   useEffect(() => {
-    const esc = (event: KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'e' && !event.defaultPrevented) {
+        event.preventDefault();
+        const fileBtn = rootRef.current?.querySelector<HTMLElement>('button[aria-label="File"]');
+
+        if (fileBtn) {
+          setPop({ name: 'Export', at: anchor(fileBtn) });
+        }
+
+        return;
+      }
+
       if (event.key !== 'Escape' || event.defaultPrevented) {
         return;
       }
@@ -1252,19 +1268,23 @@ export default function Studio() {
       }
     };
 
-    window.addEventListener('keydown', esc);
+    window.addEventListener('keydown', onKey);
 
-    return () => window.removeEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', onKey);
   }, [inspect, pop, close]);
 
   useEffect(() => {
     const map = new TimeSignatureMap(p.meter);
+    const tempoMap = new TempoMap(p.tempo);
+    const totalTimeLabel = formatElapsedTime(tempoMap.beatToTime(s.extent));
     const el = rootRef.current!;
     const meter = el.querySelector('meter')!;
     const readout = el.querySelector('output')!;
+    const elapsedEl = el.querySelector<HTMLElement>('[data-elapsed-time]');
     const view = el.querySelector<HTMLElement>('.arrange')!;
     const vectorCanvas = el.querySelector<HTMLCanvasElement>('[data-vectorscope]');
     const vectorCtx = vectorCanvas?.getContext('2d') ?? null;
+    const vectorState = createVectorscopeState();
     const masterPeakEl = el.querySelector<HTMLElement>('[data-master-peak]');
     const meterLEl = el.querySelector<HTMLElement>('[data-master-meter-l]');
     const meterREl = el.querySelector<HTMLElement>('[data-master-meter-r]');
@@ -1297,6 +1317,10 @@ export default function Studio() {
       el.style.setProperty('--pos', `${b * z}px`);
       const position = map.beatToPosition(b);
       readout.value = `${String(position.bar + 1).padStart(3, '0')} · ${String((position.beat + 1).toFixed(2))}`;
+
+      if (elapsedEl) {
+        elapsedEl.textContent = `${formatElapsedTime(tempoMap.beatToTime(b))} / ${totalTimeLabel}`;
+      }
 
       if (e.playback?.ended) {
         e.stop(false);
@@ -1338,7 +1362,7 @@ export default function Studio() {
         }
 
         vectorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawVectorscope(vectorCtx, cssW, cssH, leftBuf, rightBuf, metrics, scopeColors);
+        drawVectorscope(vectorCtx, cssW, cssH, leftBuf, rightBuf, metrics, scopeColors, vectorState);
 
         peakHoldL = Math.max(metrics.peakL, peakHoldL * 0.96);
         peakHoldR = Math.max(metrics.peakR, peakHoldR * 0.96);
@@ -1432,7 +1456,7 @@ export default function Studio() {
     frame();
 
     return () => cancelAnimationFrame(id);
-  }, [s, z, p.meter, p.tracks.length, s.panel, inspect, theme, syncScroll]);
+  }, [s, z, p.meter, p.tempo, s.extent, p.tracks.length, s.panel, inspect, theme, syncScroll]);
 
   const toggle = () => setInspect(!inspect);
   const playing = s.engine.playback?.state === 'playing';
@@ -1469,6 +1493,10 @@ export default function Studio() {
           <button type="button" className="menu-btn" aria-label="Edit" aria-expanded={pop?.name === 'Edit'} onClick={e => show('Edit', e)}>
             Edit
           </button>
+          <button type="button" className="menu-btn" aria-label="View" aria-expanded={pop?.name === 'View'} onClick={e => show('View', e)}>
+            View
+          </button>
+          <span className="bar-sep" aria-hidden="true" />
           <Action icon="undo" label="Undo" title={shortcut('Undo (Ctrl Z)')} disabled={!s.history.past.length} onClick={() => s.undo()} />
           <Action
             icon="redo"
@@ -1477,9 +1505,6 @@ export default function Studio() {
             disabled={!s.history.future.length}
             onClick={() => s.undo(true)}
           />
-          <button type="button" className="menu-btn" aria-label="View" aria-expanded={pop?.name === 'View'} onClick={e => show('View', e)}>
-            View
-          </button>
           <button
             type="button"
             className="project-badge"
@@ -1513,8 +1538,9 @@ export default function Studio() {
               s.options({ recording: !s.recording });
             }}
           />
-          <div className="clock">
+          <div className="clock" title="Musical bar · beat and elapsed / total time">
             <output aria-label="Bar and beat" aria-live="off" />
+            <span className="clock-time" data-elapsed-time aria-label="Elapsed time" />
           </div>
           <div className="loop-controls">
             <Action icon="loop" label="Loop" title="Project loop (Shift L)" aria-pressed={p.loop} onClick={() => s.toggleLoop()} />
@@ -1543,17 +1569,6 @@ export default function Studio() {
             <Action label="MIDI settings" title="MIDI input device & recording channel" icon="down" onClick={e => show('MIDI', e)} />
           </div>
           <meter min={0} max={1} low={0.8} high={0.98} optimum={0.5} aria-label="Master peak" />
-          <button
-            type="button"
-            className="export"
-            title="Export audio, MIDI, or ExoJS bundle"
-            aria-label="Export"
-            aria-expanded={pop?.name === 'Export'}
-            onClick={e => show('Export', e)}
-          >
-            <Icon name="export" />
-            <span>Export</span>
-          </button>
           <Action icon="panel" label="Inspector" aria-pressed={inspect} onClick={toggle} />
         </div>
       </div>
@@ -1564,18 +1579,20 @@ export default function Studio() {
         </div>
       )}
       <div className="work">
-        <div className="editors">
+        <div className="editors" data-hscroll={hasHScroll}>
           <Arrangement s={s} show={show} shared={shared} arrangeRef={arrangeRef} />
           <Split name="Resize arrangement" min={18} max={82} value={split} set={setSplit} />
           <Piano s={s} show={show} shared={shared} rollRef={rollRef} stripRef={stripRef} />
-          <div
-            className="timeline-scrollbar"
-            ref={hbarRef}
-            aria-label="Timeline horizontal scroll"
-            onScroll={e => onPaneScroll(e.currentTarget)}
-          >
-            <div style={{ width: `calc(var(--head) + ${s.extent * z}px)`, height: 1 }} />
-          </div>
+          {hasHScroll && (
+            <div
+              className="timeline-scrollbar"
+              ref={hbarRef}
+              aria-label="Timeline horizontal scroll"
+              onScroll={e => onPaneScroll(e.currentTarget)}
+            >
+              <div style={{ width: `calc(var(--head) + ${s.extent * z}px)`, height: 1 }} />
+            </div>
+          )}
         </div>
         {inspect && (
           <>

@@ -48,6 +48,7 @@ const paths = {
   audio: 'M3 12h3l2-6 4 12 3-8 2 2h4',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   magnet: 'M6 4v7a6 6 0 0 0 12 0V4h-3v7a3 3 0 0 1-6 0V4zM6 8h3m6 0h3',
+  eq: 'M3 16c2.5-8 5.5-8 8 0s5.5 5 10-7M3 20h18',
 };
 type Glyph = keyof typeof paths;
 export const Icon = ({ name }: { name: Glyph }) => (

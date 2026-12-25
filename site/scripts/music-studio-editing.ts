@@ -31,7 +31,8 @@ for (const type of [chromium, firefox]) {
 
     const exportFile = async (name: string) => {
       const download = page.waitForEvent('download');
-      await menu('Export', name);
+      await menu('File', 'Export…');
+      await page.getByRole('dialog', { name: 'Export', exact: true }).getByRole('button', { name, exact: true }).click();
 
       return readFile(await (await download).path());
     };
@@ -115,6 +116,7 @@ for (const type of [chromium, firefox]) {
     assert.equal(await page.locator('.head').count(), 3);
     await menu('File', 'The Death of Åse');
     const clip = page.locator('.clip').first();
+    await page.getByRole('tab', { name: 'Details', exact: true }).click();
     const cents = input('Cents');
     await page.locator('.clip').nth(3).click();
     const secondTuning = await cents.inputValue();
@@ -125,6 +127,7 @@ for (const type of [chromium, firefox]) {
     await clip.click();
     assert.equal(await cents.inputValue(), '39');
     await button('Undo').click();
+    await page.getByRole('tab', { name: 'Sound', exact: true }).click();
     const originalNotes = page.locator('.note');
     const pitches = () => originalNotes.evaluateAll(els => els.map(el => el.getAttribute('aria-label')));
     const original = await pitches();
@@ -209,7 +212,9 @@ for (const type of [chromium, firefox]) {
     await page.keyboard.press('Control+v');
     assert.equal(await notes.count(), count + copyCount);
     await button('Undo').click();
+    await page.getByRole('tab', { name: 'Details', exact: true }).click();
     await edit('Root', '67');
+    await page.getByRole('tab', { name: 'Sound', exact: true }).click();
     await edit('Attack', '45');
     await button('Loop').first().click();
     await input('Layer').setInputFiles('public/music/Upright1.wav');

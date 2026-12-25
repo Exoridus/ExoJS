@@ -373,8 +373,19 @@ for (const type of [chromium, firefox]) {
     assert.notEqual(scrollAfterVelWheel, scrollBeforeVelWheel, 'Velocity lane must scroll shared timeline after hide/show');
 
     // =========================================================================
-    // 5. Section 4 & 5: Non-collapsible piano-style Key Mapping/ADSR + Mixer meters/FX + WAV/Ogg export
+    // 5. Section 4 & 5: Non-collapsible piano-style Key Mapping/ADSR + interactive waveform + Mixer/EQ tabs + WAV/Ogg export
     // =========================================================================
+    // Shell: Export is inside File menu (no standalone top-right Export button); File, Edit, View are adjacent before Undo/Redo.
+    assert.equal(
+      await page.locator('.transport button[aria-label="Export"]').count(),
+      0,
+      'Standalone top-right Export button must be removed',
+    );
+    const menuOrder = await page
+      .locator('.menu-bar > button')
+      .evaluateAll(els => els.map(el => el.getAttribute('aria-label') ?? el.textContent?.trim() ?? ''));
+    assert.deepEqual(menuOrder.slice(0, 5), ['File', 'Edit', 'View', 'Undo', 'Redo'], `Unexpected menu order: ${menuOrder.join(',')}`);
+
     assert.equal(
       await page.locator('aside details summary', { hasText: 'Sample layer' }).count(),
       0,
@@ -382,10 +393,40 @@ for (const type of [chromium, firefox]) {
     );
     assert.equal(await page.locator('.keymap.piano-mini .mini-white').count(), 75, 'Mini-keyboard must render 75 white keys');
     assert.equal(await page.locator('.keymap.piano-mini .mini-black').count(), 53, 'Mini-keyboard must render 53 black keys');
+
+    // Interactive waveform: loop markers present when Loop active, Hold test icon in ADSR header drives real audio & playhead.
+    assert.equal(await page.locator('.wave-marker.start').count(), 1, 'Looped sample must show draggable loop start marker');
+    assert.equal(await page.locator('.wave-marker.end').count(), 1, 'Looped sample must show draggable loop end marker');
+    await resetTelemetry();
+    const holdBtn = button('Hold to test envelope');
+    const holdBox = (await holdBtn.boundingBox())!;
+    await page.mouse.move(holdBox.x + holdBox.width / 2, holdBox.y + holdBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(180);
+    const playheadOpacity = await page.locator('[data-wave-playhead]').evaluate(el => getComputedStyle(el).opacity);
+    await page.mouse.up();
+    assert.ok((await readStarts()) >= 1, 'Hold test icon button must audition envelope');
+    assert.equal(playheadOpacity, '1', 'Interactive waveform must display live audition progress playhead during hold');
+
+    // Check Instrument default Sound view fits cleanly with zero vertical overflow at 1920x1080!
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.waitForTimeout(80);
+    const instOverflow1080 = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('aside .details')!;
+
+      return el.scrollHeight - el.clientHeight;
+    });
+    assert.ok(instOverflow1080 <= 2, `Default Instrument workflow should not overflow vertically at 1920x1080, got ${instOverflow1080}px`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(80);
+
     const lowHandle = page.locator('.keymap-handle.low');
+    await page.getByRole('tab', { name: 'Details', exact: true }).click();
     const lowBefore = await input('Low').getAttribute('data-midi');
+    await page.getByRole('tab', { name: 'Sound', exact: true }).click();
     await lowHandle.focus();
     await page.keyboard.press('ArrowRight');
+    await page.getByRole('tab', { name: 'Details', exact: true }).click();
     const lowAfter = await input('Low').getAttribute('data-midi');
     assert.equal(Number(lowAfter), Number(lowBefore) + 1, 'Key range handle must step by 1 semitone');
     // NoteField keeps keyboard focus across repeated ArrowUp steps.
@@ -399,32 +440,33 @@ for (const type of [chromium, firefox]) {
     await rootInput.fill('C7');
     await page.keyboard.press('Escape');
     assert.equal(Number(await rootInput.getAttribute('data-midi')), rootBefore + 2, 'Escape in NoteField must cancel typed edit');
+    await page.getByRole('tab', { name: 'Sound', exact: true }).click();
 
-    // Hold test note button on ADSR produces audio.
-    await resetTelemetry();
-    const holdBtn = button('Hold to test envelope');
-    const holdBox = (await holdBtn.boundingBox())!;
-    await page.mouse.move(holdBox.x + holdBox.width / 2, holdBox.y + holdBox.height / 2);
-    await page.mouse.down();
-    await page.waitForTimeout(150);
-    await page.mouse.up();
-    assert.ok((await readStarts()) >= 1, 'Hold test button must audition envelope');
-
-    // MIDI input lives on top-bar MIDI settings; Inspector no longer has combined MIDI/SMF collapsible; SMF GM Program lives under Export.
+    // MIDI input lives on top-bar MIDI settings; Inspector no longer has combined MIDI/SMF collapsible; SMF GM Program lives under File -> Export.
     assert.equal(await page.locator('aside details summary', { hasText: 'MIDI input' }).count(), 0);
     await button('MIDI settings').click();
     await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByLabel('MIDI channel', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
 
-    await button('Export').click();
+    const openExportDialog = async () => {
+      await button('File').click();
+      await button('Export…').click();
+    };
+
+    await openExportDialog();
     await page.getByRole('dialog', { name: 'Export', exact: true }).locator('details summary', { hasText: 'SMF track routing' }).click();
     const gmText = await input('Program').locator('option').nth(48).textContent();
     assert.match(gmText ?? '', /048 · String Ensemble 1/);
     await page.keyboard.press('Escape');
 
-    // Mixer: no Game tab, real stereo vectorscope + L/R dB meters + responsive full-height faders + master FX.
+    // Mixer: dedicated EQ & Dynamics sibling tab (no collapsible accordion squeezing channels), all 5 demo tracks visible, real vectorscope + L/R meters.
     assert.equal(await page.getByRole('button', { name: 'Game', exact: true }).count(), 0);
     await button('Mixer').click();
+    assert.equal(
+      await page.locator('aside details summary', { hasText: 'Master EQ' }).count(),
+      0,
+      'Master EQ must be a dedicated tab, not a Mixer accordion',
+    );
     const mixerMetrics = await page.evaluate(() => {
       const details = document.querySelector<HTMLElement>('.mixer-details')!.getBoundingClientRect();
       const channel = document.querySelector<HTMLElement>('.channels .channel')!.getBoundingClientRect();
@@ -445,10 +487,11 @@ for (const type of [chromium, firefox]) {
     assert.equal(mixerMetrics.hasLrMeters, true, 'Mixer must show separate L/R meters');
     assert.equal(mixerMetrics.hasCorr, true, 'Mixer must show stereo correlation readout');
     assert.ok(mixerMetrics.bottomGap <= 36, `Channel strips should use available vertical space, bottomGap=${mixerMetrics.bottomGap}`);
-    await page.locator('details summary', { hasText: 'Master EQ' }).click();
+    await button('EQ & Dynamics').click();
     await input('Enable 3-band EQ').check();
     await input('Enable compressor').check();
     await input('Enable peak limiter').check();
+    await button('Mixer').click();
 
     // Set a compact 4-beat loop [0, 4] for fast deterministic WAV + Ogg/Opus export verification.
     await button('Loop range').click();
@@ -493,7 +536,7 @@ for (const type of [chromium, firefox]) {
     await button('Mute Violin II').first().click();
 
     // Deterministic offline WAV export of loop range [0, 4] (4 beats at 50 BPM = 4.8s).
-    await button('Export').click();
+    await openExportDialog();
     await page.getByRole('dialog', { name: 'Export', exact: true }).getByRole('button', { name: /Loop/ }).click();
     const wavDownload = page.waitForEvent('download');
     await button('Export WAV').click();
@@ -536,7 +579,7 @@ for (const type of [chromium, firefox]) {
     let oggVerified = false;
 
     if (isChromium) {
-      await button('Export').click();
+      await openExportDialog();
       const oggBtn = page.getByRole('dialog', { name: 'Export', exact: true }).getByRole('button', { name: 'Ogg/Opus', exact: true });
 
       if (await oggBtn.isEnabled()) {

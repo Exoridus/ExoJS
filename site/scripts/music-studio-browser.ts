@@ -91,7 +91,12 @@ for (const type of [chromium, firefox]) {
     };
 
     const fileMenu = (item: string) => menu('File', item);
-    const exportAs = (item: string) => menu('Export', item);
+
+    const exportAs = async (item: string) => {
+      await fileMenu('Export…');
+      await page.getByRole('dialog', { name: 'Export', exact: true }).getByRole('button', { name: item, exact: true }).click();
+    };
+
     page.setDefaultTimeout(12000);
     await play.waitFor();
     const status = page.locator('.studio [role=status]');
