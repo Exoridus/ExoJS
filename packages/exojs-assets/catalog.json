@@ -360,6 +360,24 @@
       "licenseUrl": "https://polyhaven.com/license",
       "source": "https://polyhaven.com/a/brick_wall_001",
       "note": "Downscaled to 128 pixels from the upstream 1K maps. The OpenGL normal map is encoded as unorm KTX2 with Zstandard. The packed ARM map uses red for occlusion, green for roughness and blue for metallic."
+    },
+    "exojs-meridian": {
+      "title": "Meridian characters and equipment",
+      "author": "ExoJS contributors",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS",
+      "attribution": "Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.",
+      "licenseFile": "licenses/meridian.txt",
+      "note": "AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project."
+    },
+    "exojs-meridian-world": {
+      "title": "Meridian courtyard and lighting",
+      "author": "ExoJS contributors",
+      "license": "MIT",
+      "licenseUrl": "https://opensource.org/license/mit",
+      "source": "https://github.com/Exoridus/ExoJS",
+      "note": "Original courtyard built with surfaces, models and skies from Poly Haven (CC0 1.0)."
     }
   },
   "media": {
@@ -2573,6 +2591,143 @@
       "provenance": "polyhaven-brick-wall-001",
       "title": "Brick wall normal",
       "description": "A linear tangent-space OpenGL normal map in a Zstandard-supercompressed KTX2 container."
+    },
+    {
+      "key": "meridianExplorer",
+      "type": "binary",
+      "path": "models/meridian/explorer.glb",
+      "category": "models",
+      "provenance": "exojs-meridian",
+      "description": "Runa, a rigged mountain scout with three detail levels and 49 clips."
+    },
+    {
+      "key": "meridianExplorerClips",
+      "type": "json",
+      "path": "models/meridian/explorer.clips.json",
+      "category": "models",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianWanderer",
+      "type": "binary",
+      "path": "models/meridian/wanderer.glb",
+      "category": "models",
+      "provenance": "exojs-meridian",
+      "description": "Orso, a rigged desert guide with three detail levels and 49 clips."
+    },
+    {
+      "key": "meridianWandererClips",
+      "type": "json",
+      "path": "models/meridian/wanderer.clips.json",
+      "category": "models",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianMantis",
+      "type": "binary",
+      "path": "models/meridian/mantis.glb",
+      "category": "models",
+      "provenance": "exojs-meridian",
+      "description": "Ixa, a rigged mantis duelist in dark chitin with 43 clips."
+    },
+    {
+      "key": "meridianMantisOriginal",
+      "type": "binary",
+      "path": "models/meridian/mantis.original.glb",
+      "category": "models",
+      "provenance": "exojs-meridian",
+      "description": "Ixa in her original finish."
+    },
+    {
+      "key": "meridianMantisClips",
+      "type": "json",
+      "path": "models/meridian/mantis.clips.json",
+      "category": "models",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianAxe",
+      "type": "binary",
+      "path": "models/meridian/axe.glb",
+      "category": "models",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianStaff",
+      "type": "binary",
+      "path": "models/meridian/staff.glb",
+      "category": "models",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianLantern",
+      "type": "binary",
+      "path": "models/meridian/lantern.glb",
+      "category": "models",
+      "provenance": "exojs-meridian"
+    },
+    {
+      "key": "meridianCourtyard",
+      "type": "binary",
+      "path": "models/meridian/courtyard.glb",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianCourtyardLayout",
+      "type": "json",
+      "path": "models/meridian/courtyard.json",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianCrate",
+      "type": "binary",
+      "path": "models/meridian/crate.glb",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianSkyDay",
+      "type": "binary",
+      "path": "models/meridian/sky-day.glb",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianSkyDusk",
+      "type": "binary",
+      "path": "models/meridian/sky-dusk.glb",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianSkies",
+      "type": "json",
+      "path": "models/meridian/skies.json",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianLightDay",
+      "type": "binary",
+      "path": "models/meridian/day.env",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianLightDusk",
+      "type": "binary",
+      "path": "models/meridian/dusk.env",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
+    },
+    {
+      "key": "meridianLightStudio",
+      "type": "binary",
+      "path": "models/meridian/studio.env",
+      "category": "models",
+      "provenance": "exojs-meridian-world"
     }
   ],
   "blocked": [

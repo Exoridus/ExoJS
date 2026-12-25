@@ -417,6 +417,27 @@ const syncBundlerClientTypes = (): void => {
   console.log('[vendor:sync] Copied @codexo/exojs-build client declarations -> vendor/exojs-build/client.d.ts');
 };
 
+/**
+ * Ships the meshopt decoder for examples that load compressed glTF. Only the
+ * decoder is copied: the package's other modules are authoring tools.
+ */
+const syncMeshoptDecoder = (): void => {
+  const sourceDir = path.dirname(requireFromSite.resolve('meshoptimizer/decoder'));
+  const targetDir = path.resolve(projectRoot, 'public', 'vendor', 'meshoptimizer');
+
+  fs.rmSync(targetDir, { recursive: true, force: true });
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  for (const file of ['meshopt_decoder.mjs', 'meshopt_decoder.d.ts', 'LICENSE.md']) {
+    fs.copyFileSync(path.resolve(sourceDir, file), path.resolve(targetDir, file));
+  }
+
+  fs.writeFileSync(path.resolve(targetDir, 'index.js'), "export { MeshoptDecoder } from './meshopt_decoder.mjs';\n", 'utf8');
+  fs.writeFileSync(path.resolve(targetDir, 'index.d.ts'), "export * from './meshopt_decoder';\n", 'utf8');
+
+  console.log('[vendor:sync] Copied the meshoptimizer decoder -> vendor/meshoptimizer/');
+};
+
 const syncAssetLibrary = (): void => {
   const packageRoot = path.resolve(projectRoot, '..', 'packages', 'exojs-assets');
   const distDir = path.resolve(packageRoot, 'dist');
@@ -470,6 +491,7 @@ const syncVendor = (): void => {
   ensureSourcePackage();
   syncWebGpuTypes();
   syncBundlerClientTypes();
+  syncMeshoptDecoder();
 
   const versionId = readRootPackageVersion();
 

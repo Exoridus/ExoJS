@@ -613,6 +613,28 @@ Files:
 - `models/Triangle.bin`
 - `models/Triangle.gltf`
 
+## Meridian characters and equipment
+
+- Author: ExoJS contributors
+- License: MIT (https://opensource.org/license/mit)
+- Source: https://github.com/Exoridus/ExoJS
+- Attribution: Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.
+- Note: AI-generated source models (Tripo Studio, paid plan; section 5.2.2 of https://www.tripo3d.ai/terms covers distribution and licensing of Paid Content), then retopologised, rigged, textured and animated for this project.
+
+Files:
+
+- `licenses/meridian.txt`
+- `models/meridian/axe.glb`
+- `models/meridian/explorer.clips.json`
+- `models/meridian/explorer.glb`
+- `models/meridian/lantern.glb`
+- `models/meridian/mantis.clips.json`
+- `models/meridian/mantis.glb`
+- `models/meridian/mantis.original.glb`
+- `models/meridian/staff.glb`
+- `models/meridian/wanderer.clips.json`
+- `models/meridian/wanderer.glb`
+
 ## Wayfarer animated courier
 
 - Author: ExoJS contributors
@@ -625,6 +647,25 @@ Files:
 - `licenses/wayfarer-character.txt`
 - `models/wayfarer.glb`
 - `previews/wayfarer.webp`
+
+## Meridian courtyard and lighting
+
+- Author: ExoJS contributors
+- License: MIT (https://opensource.org/license/mit)
+- Source: https://github.com/Exoridus/ExoJS
+- Note: Original courtyard built with surfaces, models and skies from Poly Haven (CC0 1.0).
+
+Files:
+
+- `models/meridian/courtyard.glb`
+- `models/meridian/courtyard.json`
+- `models/meridian/crate.glb`
+- `models/meridian/day.env`
+- `models/meridian/dusk.env`
+- `models/meridian/skies.json`
+- `models/meridian/sky-day.glb`
+- `models/meridian/sky-dusk.glb`
+- `models/meridian/studio.env`
 
 ## Big Buck Bunny, Sunflower version (60 fps)
 
@@ -1601,6 +1642,35 @@ or other rights required for any use of the Work.
     d. Affirmer understands and acknowledges that Creative Commons is not a party
 to this document and has no duty or obligation with respect to this CC0 or
 use of the Work.
+```
+
+### licenses/meridian.txt
+
+```text
+Meridian characters and equipment (Runa, Orso, Ixa)
+
+MIT License, ExoJS contributors.
+
+The source models are AI-generated with Tripo Studio under a paid plan and were then
+retopologised, rigged, textured and animated for this project. Section 5.2.2 of the Tripo
+Terms of Service (https://www.tripo3d.ai/terms) covers distribution and licensing of Paid
+Content. The character and equipment models keep their AI-generation identifiers in the
+glTF asset.extras.
+
+The human figures contain motion data that keeps its own license:
+
+- 100STYLE by Ian Mason, Sebastian Starke and Taku Komura, Zenodo record 8127870,
+  CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (retargeted and edited)
+- ACCAD Motion Capture Data, The Ohio State University, CC BY 3.0,
+  https://creativecommons.org/licenses/by/3.0/ (retargeted and edited)
+- Quaternius Universal Animation Library 1 and 2, standard edition, CC0 1.0
+
+Credit line for products that ship the human figures:
+
+Contains motion data from 100STYLE (Mason, Starke, Komura, CC BY 4.0) and from the ACCAD
+Motion Capture Lab, The Ohio State University (CC BY 3.0), retargeted and edited.
+
+The courtyard uses surfaces, models and skies from Poly Haven, CC0 1.0.
 ```
 
 ### licenses/music-action-synth-rock.txt

@@ -2124,6 +2124,22 @@
       "level": "advanced"
     },
     {
+      "slug": "meridian",
+      "path": "spatial/meridian.js",
+      "language": "typescript",
+      "title": "Meridian",
+      "description": "Play as a mountain scout, a desert guide or a mantis duelist in a lit courtyard: run, climb, fight, light fires and inspect every clip.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["spatial", "3d", "characters", "animation", "physics", "gltf"],
+      "capabilities": ["webgpu", "pointer", "keyboard"],
+      "level": "advanced",
+      "notes": [
+        "Downloads about 115 MB of models on first run.",
+        "Motion data: 100STYLE (CC BY 4.0) and ACCAD Motion Capture Lab (CC BY 3.0), retargeted and edited."
+      ]
+    },
+    {
       "slug": "ragdoll-lab",
       "path": "spatial/ragdoll-lab.js",
       "language": "typescript",

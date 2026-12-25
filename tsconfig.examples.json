@@ -113,7 +113,8 @@
       "@examples/advanced-lighting": ["./examples/shared/advanced-lighting.ts"],
       "@examples/radiance-showcase": ["./examples/shared/radiance-showcase.ts"],
       "@examples/terrain-noise": ["./examples/shared/terrain-noise.ts"],
-      "@examples/gallery-transitions": ["./examples/shared/gallery-transitions.ts"]
+      "@examples/gallery-transitions": ["./examples/shared/gallery-transitions.ts"],
+      "@examples/meridian": ["./examples/shared/meridian.ts"]
     }
   },
   "include": ["examples/**/*.ts", "examples/**/*.tsx", "examples/tilemap/worker-streamed-terrain.js", "src/typings.d.ts"],

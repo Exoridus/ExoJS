@@ -29,6 +29,13 @@ describe('playground example companions', () => {
     expect(findExampleCompanions(source, 'filters/glow.ts')).toEqual(['filters/helper.ts', 'filters/glow.frag']);
   });
 
+  it('follows a TypeScript file to the source behind its emitted .js specifier', () => {
+    const source = "import { Cast } from './meridian/cast.js';";
+
+    expect(findExampleCompanions(source, 'shared/meridian.ts')).toEqual(['shared/meridian/cast.ts']);
+    expect(findExampleCompanions(source, 'shared/meridian.js')).toEqual(['shared/meridian/cast.js']);
+  });
+
   it('points only at files that exist, for every catalog example', () => {
     const missing = Object.values(EXAMPLES_CATALOG)
       .flat()
