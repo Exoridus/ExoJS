@@ -185,7 +185,8 @@ const sampleChannel = (bound: BoundChannel, time: number): void => {
     }
   }
 
-  if (data.path === 'rotation') {
+  // Other interpolations already yield unit quaternions, because their keys are stored normalized.
+  if (cubic && data.path === 'rotation') {
     // Cubic quaternion tangents are ordinary four-component derivatives, never normalized or sign-flipped.
     bound.start.set(requireValue(value[0]), requireValue(value[1]), requireValue(value[2]), requireValue(value[3])).normalize();
     value[0] = bound.start.x;

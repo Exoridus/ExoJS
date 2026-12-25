@@ -1,7 +1,8 @@
-import { AnimationClip, AnimationController, AnimationSystem, Time } from '@codexo/exojs';
+import { AnimationClip, AnimationController, type AnimationPose, AnimationSystem, Time } from '@codexo/exojs';
 import { describe, expect, test } from 'vitest';
 
 import { QuaternionAnimationSource } from '#animation/QuaternionAnimationSource';
+import { QuaternionLayerBlending } from '#animation/quaternionBlending';
 import { SpatialAnimationTarget } from '#animation/SpatialAnimationTarget';
 import { Quaternion } from '#math/Quaternion';
 import { Node3D } from '#Node3D';
@@ -79,6 +80,33 @@ describe('native spatial animation through the existing controller and system', 
     expect(Math.cos(radiansY(node.rotation))).toBeCloseTo(Math.cos((170 * Math.PI) / 180), 12);
     controller.destroy();
     node.destroy();
+  });
+
+  test('layer blending normalizes rotations of any length and rejects unusable ones', () => {
+    const names = ['x', 'y', 'z', 'w'];
+    const pose = { size: 4, path: (index: number) => `rotation.${names[index]!}` } as unknown as AnimationPose;
+    const blending = new QuaternionLayerBlending(/^rotation\.[xyzw]$/);
+
+    const blend = (below: number, above: number) => {
+      const current = new Float64Array([below, -2 * below, 2 * below, 4 * below]);
+      const values = new Float64Array([-above, 2 * above, -2 * above, -4 * above]);
+      blending.apply(pose, current, values, new Float64Array(4).fill(0.25), false);
+
+      return { current, values };
+    };
+
+    for (const below of [2 ** -600, 2 ** -334, 1, 2 ** 330, 2 ** 1021]) {
+      for (const above of [2 ** -600, 2 ** -334, 1, 2 ** 330, 2 ** 1021]) {
+        const { current, values } = blend(below, above);
+        // The opposite sign is the same rotation, so the upper layer is flipped onto the lower one.
+        expect([...current]).toEqual([0.2, -0.4, 0.4, 0.8]);
+        expect([...values]).toEqual([0.05, -0.1, 0.1, 0.2]);
+      }
+    }
+
+    expect(() => blend(0, 1)).toThrow(RangeError);
+    expect(() => blend(1, NaN)).toThrow(RangeError);
+    expect(() => blend(Infinity, 1)).toThrow(RangeError);
   });
 
   test('antipodal authored keys are identical rotations and source snapshots are independent of later edits', () => {
