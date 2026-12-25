@@ -313,13 +313,32 @@ export const bundle = async (p: Project) => {
   files['index.html'] = strToU8(
     '<button>Play</button><select disabled aria-label="State"><option>Exploration</option><option>Combat</option><option selected>Boss</option></select><output></output><script type="module" src="./main.ts"></script>',
   );
+  const fx = p.fx;
+  const fxImports = [
+    fx?.eq.enabled ? 'EqualizerEffect' : '',
+    fx?.compressor.enabled ? 'CompressorEffect' : '',
+    fx?.limiter.enabled ? 'LimiterEffect' : '',
+  ]
+    .filter(Boolean)
+    .join(',');
+  const fxLines = [
+    fx?.eq.enabled ? `app.audio.master.addEffect(new EqualizerEffect({low:${fx.eq.low},mid:${fx.eq.mid},high:${fx.eq.high}}))` : '',
+    fx?.compressor.enabled
+      ? `app.audio.master.addEffect(new CompressorEffect({threshold:${fx.compressor.threshold},ratio:${fx.compressor.ratio},attack:${fx.compressor.attack},release:${fx.compressor.release},knee:12}))`
+      : '',
+    fx?.limiter.enabled
+      ? `app.audio.master.addEffect(new LimiterEffect({threshold:${fx.limiter.threshold},attack:0.003,release:${fx.limiter.release},ratio:20,knee:0}))`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
   files['main.ts'] = strToU8(`import {Application,getAudioContext,LowpassFilter} from '@codexo/exojs'
-import {audioInstrumentType,audioTimelineType,musicalSequenceType} from '@codexo/exojs/audio-fx'
+import {audioInstrumentType,audioTimelineType,musicalSequenceType${fxImports ? `,${fxImports}` : ''}} from '@codexo/exojs/audio-fx'
 const app=new Application({extensions:[{id:'studio.music',assets:[audioInstrumentType,musicalSequenceType,audioTimelineType]}]})
 app.audio.master.volume=${p.master}
 app.audio.master.pan=${p.pan}
 app.audio.master.addEffect(new LowpassFilter({frequency:${p.cutoff}}))
-const button=document.querySelector('button')!
+${fxLines ? `${fxLines}\n` : ''}const button=document.querySelector('button')!
 button.onclick=async()=>{
  button.disabled=true
  await getAudioContext().resume()

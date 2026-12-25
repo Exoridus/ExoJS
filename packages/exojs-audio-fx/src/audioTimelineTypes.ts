@@ -69,6 +69,8 @@ export interface AudioTimelinePlayback extends Voice, Pausable, MusicalClock {
   setTrackVolume(index: number, volume: number, transition?: MusicalMixTransition): MusicalBoundary | null;
   setTrackMute(index: number, muted: boolean, transition?: MusicalMixTransition): MusicalBoundary | null;
   setTrackSolo(index: number, solo: boolean, transition?: MusicalMixTransition): MusicalBoundary | null;
+  /** Read-only access to a track's native audio bus for metering or analysis while playback is active. */
+  getTrackBus(index: number): AudioBus | undefined;
   /** Route a cue through the native audio graph on a retained authored boundary. */
   cue(
     source: AudioTimelineSource,

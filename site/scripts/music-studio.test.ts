@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import { execute, type Host, type Manager, register } from '../src/music/commands';
 import { audition, copy, paste, remove, type Selection, shift, slice, split } from '../src/music/editing';
 import { readMidi, samples, writeMidi } from '../src/music/files';
-import { demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
+import { formatGmProgram, gainToDbLabel, gmPrograms } from '../src/music/gm';
+import { defaultMixerFx, demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
+import { encodeWav } from '../src/music/render';
 
 test('scheduling reserves voices for sounding notes and loop boundaries', () => {
   for (const index of demos.keys()) {
@@ -347,4 +349,68 @@ test('expression ramps export as CC11 and programmatic edits keep tempo changes'
   assert.ok(points.some(x => x.beat === 32 && Math.abs(x.value - 0.65) < 0.01));
   assert.ok(points.some(x => x.beat === 34.25 && x.value === 1));
   assert.ok(points.some(x => x.beat > 32 && x.beat < 34 && x.value > 0.65 && x.value < 1));
+});
+
+test('optional default-neutral mixer FX validates bounds and preserves v1 project compatibility', () => {
+  const legacy = project(0);
+  assert.equal(legacy.fx, undefined);
+  validate(legacy);
+
+  const fx = defaultMixerFx();
+  assert.equal(fx.eq.enabled, false);
+  assert.equal(fx.compressor.enabled, false);
+  assert.equal(fx.limiter.enabled, false);
+
+  const h = new History(legacy);
+  h.edit(d => {
+    d.fx = {
+      eq: { enabled: true, low: 3, mid: -2, high: 1.5 },
+      compressor: { enabled: true, threshold: -16, ratio: 4, attack: 0.015, release: 0.18 },
+      limiter: { enabled: true, threshold: -1, release: 0.06 },
+    };
+  });
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(h.current))).fx, h.current.fx);
+  assert.throws(() =>
+    h.edit(d => {
+      d.fx!.compressor.ratio = 50;
+    }),
+  );
+  assert.equal(h.current.fx?.compressor.ratio, 4);
+});
+
+test('encodeWav produces valid RIFF/WAVE 16-bit PCM headers, peak bounds, and GM/dB labels', () => {
+  const sampleRate = 48000;
+  const length = 480;
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+
+  for (let i = 0; i < length; i++) {
+    left[i] = 0.5 * Math.sin((2 * Math.PI * 440 * i) / sampleRate);
+    right[i] = i === 10 ? 1.25 : -0.5 * Math.sin((2 * Math.PI * 440 * i) / sampleRate);
+  }
+
+  const fakeBuffer = {
+    numberOfChannels: 2,
+    length,
+    sampleRate,
+    duration: length / sampleRate,
+    getChannelData: (c: number) => (c === 0 ? left : right),
+  } as unknown as AudioBuffer;
+
+  const { bytes, peak, clippedSamples } = encodeWav(fakeBuffer);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(new TextDecoder().decode(bytes.subarray(0, 4)), 'RIFF');
+  assert.equal(new TextDecoder().decode(bytes.subarray(8, 12)), 'WAVE');
+  assert.equal(view.getUint16(20, true), 1);
+  assert.equal(view.getUint16(22, true), 2);
+  assert.equal(view.getUint32(24, true), sampleRate);
+  assert.equal(view.getUint16(34, true), 16);
+  assert.equal(bytes.length, 44 + length * 4);
+  assert.ok(Math.abs(peak - 1.25) < 1e-6);
+  assert.equal(clippedSamples, 1);
+
+  assert.equal(gmPrograms.length, 128);
+  assert.equal(formatGmProgram(48), '048 · String Ensemble 1');
+  assert.equal(gainToDbLabel(0), '-∞ dB');
+  assert.equal(gainToDbLabel(1), '+0.0 dB');
 });

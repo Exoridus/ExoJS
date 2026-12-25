@@ -5,6 +5,18 @@ import catalog from './catalog.json';
 import grieg from './grieg.json';
 import mappings from './presets.json';
 
+export type MixerFx = {
+  eq: { enabled: boolean; low: number; mid: number; high: number };
+  compressor: { enabled: boolean; threshold: number; ratio: number; attack: number; release: number };
+  limiter: { enabled: boolean; threshold: number; release: number };
+};
+
+export const defaultMixerFx = (): MixerFx => ({
+  eq: { enabled: false, low: 0, mid: 0, high: 0 },
+  compressor: { enabled: false, threshold: -18, ratio: 3, attack: 0.01, release: 0.2 },
+  limiter: { enabled: false, threshold: -1, release: 0.08 },
+});
+
 export type Note = { tie?: string; beat: number; note: number; duration: number; velocity: number };
 export type Clip = { start: number; length: number; notes: Note[] };
 
@@ -189,6 +201,7 @@ export const project = (demo = -1) => {
     master: 0.72,
     pan: 0,
     cutoff: reference ? 4200 : 18000,
+    fx: undefined as MixerFx | undefined,
     tracks,
     samples: {} as Record<string, string>,
     markers: reference
@@ -301,6 +314,23 @@ export const validate = (p: Project) => {
   num(p.master);
   num(p.pan, -1);
   num(p.cutoff, 20, 20000);
+
+  if (p.fx !== undefined) {
+    check(p.fx && typeof p.fx === 'object');
+    check(p.fx.eq && typeof p.fx.eq.enabled === 'boolean');
+    num(p.fx.eq.low, -24, 24);
+    num(p.fx.eq.mid, -24, 24);
+    num(p.fx.eq.high, -24, 24);
+    check(p.fx.compressor && typeof p.fx.compressor.enabled === 'boolean');
+    num(p.fx.compressor.threshold, -60, 0);
+    num(p.fx.compressor.ratio, 1, 20);
+    num(p.fx.compressor.attack, 0.001, 1);
+    num(p.fx.compressor.release, 0.01, 1);
+    check(p.fx.limiter && typeof p.fx.limiter.enabled === 'boolean');
+    num(p.fx.limiter.threshold, -24, 0);
+    num(p.fx.limiter.release, 0.01, 1);
+  }
+
   num(p.start, 0, 4096);
   num(p.end, p.start + 0.001, 4096);
   list(p.tempo, 4096, 1);

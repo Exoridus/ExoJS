@@ -197,7 +197,7 @@ for (const type of [chromium, firefox]) {
     await page.keyboard.press('Control+v');
     assert.equal(await notes.count(), count + 2);
     await button('Undo').click();
-    await input('Root').selectOption('67');
+    await edit('Root', '67');
     await edit('Attack', '45');
     await button('Loop').first().click();
     await input('Layer').setInputFiles('public/music/Upright1.wav');
@@ -208,27 +208,18 @@ for (const type of [chromium, firefox]) {
     await button('Mute Violin II').first().click();
     await button('Solo Violin I').first().click();
     await input('Timeline zoom').press('ArrowRight');
-    const manual = await input('Timeline zoom').inputValue();
     const rulerWidths = await page.evaluate(() =>
       Array.from(document.querySelectorAll('.ruler-track'), el => Math.round(el.getBoundingClientRect().width)),
     );
     assert.equal(rulerWidths.length, 2);
     assert.equal(rulerWidths[0], rulerWidths[1]);
-    await button('Expand inspector').click();
-    await page.waitForTimeout(100);
-    assert.equal(await input('Timeline zoom').inputValue(), manual);
-    await button('Restore inspector').click();
-    await button('Game').click();
-    await input('Transition').selectOption('beat');
-    await button('Play').click();
-    await button('Combat').click();
-    await page
-      .locator('[role=status]')
-      .getByText(/Combat/)
-      .waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Game', exact: true }).count(), 0);
+    await button('Section markers').click();
     await edit('Section name', 'Verse');
-    await button('Stop').click();
-    const json = await exportFile('Project JSON');
+    await page.keyboard.press('Escape');
+    const jsonDownload = page.waitForEvent('download');
+    await menu('Project', 'Project JSON');
+    const json = await readFile(await (await jsonDownload).path());
     const project = JSON.parse(json.toString());
     assert.equal(project.tempo[0].bpm, 110);
     assert.equal(project.meter[0].numerator, 3);

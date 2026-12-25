@@ -41,6 +41,12 @@ const paths = {
   copy: 'M9 9h12v12H9zM5 15H3V3h12v2',
   marker: 'M5 21V4h14l-3 5 3 5H5',
   note: 'M9 17V5l11-2v12M9 9l11-2M9 17a3 3 0 1 1-6 1 3 3 0 0 1 6-1m11-2a3 3 0 1 1-6 1 3 3 0 0 1 6-1',
+  sound: 'M11 5 6 9H2v6h4l5 4zm4.5 3.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13',
+  fit: 'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4m8-5v6m-3-3h6',
+  split: 'M12 3v18M4 8h5v8H4zm11 0h5v8h-5z',
+  theme: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9',
+  audio: 'M3 12h3l2-6 4 12 3-8 2 2h4',
+  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
 };
 type Glyph = keyof typeof paths;
 export const Icon = ({ name }: { name: Glyph }) => (

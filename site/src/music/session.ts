@@ -19,7 +19,7 @@ import {
 } from './editing';
 import { Engine, trackLiveKey } from './engine';
 import { bundle, download, readMidi, samples, writeMidi } from './files';
-import { History, type Note, type Project, project, validate } from './project';
+import { History, type Note, preset, type Project, project, validate } from './project';
 
 const storage = (key: string, data?: Project) =>
   new Promise<Project | undefined>((resolve, reject) => {
@@ -60,7 +60,12 @@ export class Session {
   repeat = false;
   timeTool = false;
   additive = false;
+  auditionNotes = true;
+  instrumentError = '';
+  errorBanner = '';
   private preparing?: symbol;
+  private switchAbort?: AbortController;
+  private switchToken = 0;
 
   private interrupt() {
     this.preparing = undefined;
@@ -480,8 +485,86 @@ export class Session {
 
     this.message = e instanceof Error ? e.message : String(e);
     this.lastError = this.message;
+    this.errorBanner = this.message;
     this.refresh();
   };
+
+  dismissError() {
+    this.errorBanner = '';
+    this.instrumentError = '';
+    this.refresh();
+  }
+
+  switchPreset(trackIndex: number, instrument: string, lite = false) {
+    const prevProject = this.read();
+    const prevTrack = prevProject.tracks[trackIndex];
+
+    if (!prevTrack) {
+      return;
+    }
+
+    const prevRi = this.ri;
+    const regions = preset(instrument, lite);
+    this.switchAbort?.abort();
+    const abort = new AbortController();
+    this.switchAbort = abort;
+    const token = ++this.switchToken;
+    this.instrumentError = '';
+    this.errorBanner = '';
+    this.engine.cancelPreview();
+    this.ri = 0;
+
+    if (trackIndex === this.index) {
+      this.engine.detach();
+    }
+
+    try {
+      this.edit(d => {
+        Object.assign(d.tracks[trackIndex], { instrument, regions });
+      });
+    } catch (e) {
+      this.instrumentError = e instanceof Error ? e.message : String(e);
+      this.report(e);
+
+      return;
+    }
+
+    const nextProject = this.read();
+    const nextTrack = nextProject.tracks[trackIndex];
+    const probe = nextTrack.regions[0];
+
+    // Verify sample residency asynchronously so genuinely over-budget or missing assets
+    // roll back cleanly instead of leaving the UI claiming a playable instrument.
+    void (async () => {
+      try {
+        await this.engine.sound(nextProject, probe.sample, abort.signal);
+
+        if (this.switchToken !== token || abort.signal.aborted) {
+          return;
+        }
+
+        this.instrumentError = '';
+        this.refresh();
+      } catch (e) {
+        if (this.switchToken !== token || abort.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) {
+          return;
+        }
+
+        // Transactional rollback if the project has not been further edited since this switch.
+        if (this.read() === nextProject && this.history.past.at(-1) === prevProject) {
+          this.history.undo(false);
+          this.history.future = [];
+          this.ri = Math.min(prevRi, prevTrack.regions.length - 1);
+          this.engine.releaseUnused(this.read());
+        }
+
+        const msg = e instanceof Error ? e.message : String(e);
+        this.instrumentError = msg;
+        this.report(e);
+      }
+    })();
+  }
+
   run = (c: Command) => {
     void execute(this, c).catch(this.report);
   };
@@ -568,14 +651,17 @@ export class Session {
         engine.detach();
       }
 
-      engine.releaseUnused(p);
-
       if (wasPlaying) {
         const r = this.range;
         const target = r ? audition(p, r, this.repeat) : p;
+        // Release obsolete unpinned buffers AFTER resync finishes swapping out old playback.
         void engine.resync(target, this.report).catch(this.report);
-      } else if (wasPaused || wasPreparing) {
-        engine.stopPlayback(false);
+      } else {
+        if (wasPaused || wasPreparing) {
+          engine.stopPlayback(false);
+        }
+
+        engine.releaseUnused(p);
       }
 
       if (engine.input && !engine.live) {
@@ -605,6 +691,9 @@ export class Session {
       return;
     }
 
+    this.switchAbort?.abort();
+    this.instrumentError = '';
+    this.errorBanner = '';
     this.engine.reset(true);
     this.history.undo(redo);
     this.selection = [];
@@ -618,6 +707,9 @@ export class Session {
       return;
     }
 
+    this.switchAbort?.abort();
+    this.instrumentError = '';
+    this.errorBanner = '';
     this.engine.reset();
     this.history = new History(p);
     this.index = this.ci = this.ri = 0;
@@ -900,7 +992,18 @@ export class Session {
     data: Partial<
       Pick<
         Session,
-        'panel' | 'timeTool' | 'additive' | 'ri' | 'grid' | 'fitZoom' | 'manualZoom' | 'follow' | 'recording' | 'selection' | 'message'
+        | 'panel'
+        | 'timeTool'
+        | 'additive'
+        | 'auditionNotes'
+        | 'ri'
+        | 'grid'
+        | 'fitZoom'
+        | 'manualZoom'
+        | 'follow'
+        | 'recording'
+        | 'selection'
+        | 'message'
       >
     >,
   ) {
@@ -1015,9 +1118,7 @@ export class Session {
     };
 
     const release = () => {
-      this.engine.keys.clear();
-      this.engine.live?.allSoundOff();
-      this.engine.stopNoteAudition(0);
+      this.engine.allNotesOff();
       this.clearKeys();
     };
 
@@ -1026,6 +1127,7 @@ export class Session {
     window.addEventListener('blur', release);
 
     return () => {
+      this.switchAbort?.abort();
       off?.();
       this.disconnect();
       this.engine.destroy();

@@ -14,8 +14,16 @@ import {
 
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
 import { type Slice, slice } from './editing';
+import { download } from './files';
 import { Inspector } from './Inspector';
 import { category, demos, library, preset, project } from './project';
+import {
+  type AudioExportFormat,
+  type AudioExportProgress,
+  type AudioExportScope,
+  renderOfflineAudio,
+  supportsOggOpusExport,
+} from './render';
 import { colors, Session } from './session';
 import { Arrangement, type Menu, Piano, type SharedTimeline, type Show } from './Timeline';
 
@@ -28,6 +36,8 @@ const dimension = (key: string, fallback: number, min: number, max: number) => {
     return fallback;
   }
 };
+
+const formatMib = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} / 256 MiB`;
 
 const Split = ({
   name,
@@ -202,6 +212,215 @@ const Automation = ({ s }: { s: Session }) => {
   );
 };
 
+const Sections = ({ s, close }: { s: Session; close: () => void }) => {
+  const p = s.read();
+  const map = new TimeSignatureMap(p.meter);
+  const [name, setName] = useState('');
+
+  return (
+    <>
+      <h3>Section markers</h3>
+      {!p.markers.length && <p>No markers yet</p>}
+      {Array.from(p.markers.entries()).map(([i, m]) => (
+        <div className="row marker-row" key={`${m.name}:${i}`}>
+          <Item
+            icon="marker"
+            label={m.name}
+            shortcut={`Bar ${String(map.barAt(m.beat) + 1)}`}
+            run={() => {
+              s.seek(m.beat);
+              close();
+            }}
+          />
+          <Action
+            icon="remove"
+            label={`Remove ${m.name}`}
+            onClick={() =>
+              s.change(d => {
+                d.markers.splice(i, 1);
+              }, 'record')
+            }
+          />
+        </div>
+      ))}
+      <form
+        className="row"
+        onSubmit={e => {
+          e.preventDefault();
+
+          if (name.trim()) {
+            s.change(d => d.markers.push({ name: name.trim(), beat: s.engine.beat }), 'record');
+            setName('');
+          }
+        }}
+      >
+        <input
+          aria-label="Section name"
+          maxLength={128}
+          value={name}
+          onChange={e => setName(e.target.value)}
+          placeholder="Section at playhead"
+        />
+        <Action type="submit" icon="plus" label="Add section" />
+      </form>
+    </>
+  );
+};
+
+const ExportPanel = ({ s, close }: { s: Session; close: () => void }) => {
+  const p = s.read();
+  const [format, setFormat] = useState<AudioExportFormat>('wav');
+  const [scope, setScope] = useState<AudioExportScope>('whole');
+  const [includeTail, setIncludeTail] = useState(true);
+  const [oggSupported, setOggSupported] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<AudioExportProgress | null>(null);
+  const [error, setError] = useState('');
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void supportsOggOpusExport().then(ok => {
+      if (active) {
+        setOggSupported(ok);
+      }
+    });
+
+    return () => {
+      active = false;
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const startAudioExport = async () => {
+    abortRef.current?.abort();
+    const abort = new AbortController();
+    abortRef.current = abort;
+    setBusy(true);
+    setError('');
+    setProgress({ phase: 'preparing', progress: 0, detail: 'Preparing offline audio render' });
+
+    try {
+      const result = await renderOfflineAudio(p, s.engine, {
+        format,
+        scope,
+        includeTail,
+        signal: abort.signal,
+        onProgress: next => setProgress(next),
+      });
+
+      if (abort.signal.aborted) {
+        return;
+      }
+
+      const safeTitle = (p.title.trim().replaceAll(/[^a-zA-Z0-9_-]+/g, '-') || 'studio').toLowerCase();
+      const suffix = scope === 'loop' ? '-loop' : '';
+      download(`${safeTitle}${suffix}.${result.extension}`, result.bytes);
+      s.options({
+        message: `Exported ${result.extension.toUpperCase()} (${result.duration.toFixed(1)}s, peak ${(20 * Math.log10(Math.max(1e-5, result.peak))).toFixed(1)} dBFS)`,
+      });
+      close();
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        setProgress(null);
+      } else {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    } finally {
+      setBusy(false);
+      abortRef.current = null;
+    }
+  };
+
+  const run = (fn: () => void) => () => {
+    close();
+    fn();
+  };
+
+  return (
+    <div className="export-panel">
+      <h3>Export audio (offline)</h3>
+      <div className="segments">
+        <button type="button" aria-pressed={format === 'wav'} disabled={busy} onClick={() => setFormat('wav')}>
+          WAV (PCM)
+        </button>
+        <button
+          type="button"
+          aria-pressed={format === 'ogg'}
+          disabled={busy || !oggSupported}
+          title={oggSupported ? 'Deterministic offline Ogg/Opus via WebCodecs' : 'Ogg/Opus requires WebCodecs Opus support'}
+          onClick={() => setFormat('ogg')}
+        >
+          Ogg/Opus
+        </button>
+      </div>
+      <div className="segments">
+        <button
+          type="button"
+          aria-pressed={scope === 'whole'}
+          disabled={busy}
+          onClick={() => {
+            setScope('whole');
+            setIncludeTail(true);
+          }}
+        >
+          Whole song
+        </button>
+        <button
+          type="button"
+          aria-pressed={scope === 'loop'}
+          disabled={busy}
+          onClick={() => {
+            setScope('loop');
+            setIncludeTail(false);
+          }}
+        >
+          Loop ({p.start}–{p.end})
+        </button>
+      </div>
+      <label className="fx-toggle">
+        <input type="checkbox" checked={includeTail} disabled={busy} onChange={e => setIncludeTail(e.target.checked)} />
+        <span>Include release tail</span>
+      </label>
+      {progress && (
+        <div className="export-progress">
+          <progress value={progress.progress} max={1} />
+          <small>{progress.detail}</small>
+        </div>
+      )}
+      {error && (
+        <div className="inline-error" role="alert">
+          <span>{error}</span>
+        </div>
+      )}
+      <div className="row">
+        <button
+          type="button"
+          className="primary-btn"
+          disabled={busy}
+          aria-label={format === 'wav' ? 'Export WAV' : 'Export Ogg/Opus'}
+          onClick={() => void startAudioExport()}
+        >
+          <Icon name="audio" />
+          {format === 'wav' ? 'Export WAV' : 'Export Ogg/Opus'}
+        </button>
+        {busy && (
+          <button type="button" className="mini-btn" onClick={() => abortRef.current?.abort()}>
+            Cancel
+          </button>
+        )}
+      </div>
+      {!oggSupported && <p>WAV is deterministic 48 kHz 16-bit stereo. Ogg/Opus unavailable in this browser.</p>}
+      <hr />
+      <h3>Integration &amp; notation</h3>
+      <Item icon="export" label="MIDI file" run={run(() => void s.export('MIDI').catch(s.report))} />
+      {p.sourceMidi && <Item icon="export" label="Original MIDI" run={run(() => void s.export('Original MIDI').catch(s.report))} />}
+      <Item icon="game" label="ExoJS + TypeScript" run={run(() => void s.export('Native').catch(s.report))} />
+      <p>The ExoJS ZIP packages samples, instruments, sequences and a runnable player.</p>
+    </div>
+  );
+};
+
 const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void }) => {
   const p = s.read(),
     t = s.track,
@@ -232,7 +451,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
       <Item icon="remove" label="Cut" shortcut="Ctrl X" disabled={selected.kind === 'none'} run={run(() => s.editSelection('cut'))} />
       <Item icon="roll" label="Paste at cursor" shortcut="Ctrl V" disabled={!s.clipboard} run={run(() => s.editSelection('paste'))} />
       <Item
-        icon="time"
+        icon="split"
         label={r ? 'Split at range edges' : 'Split at cursor'}
         shortcut="Ctrl E"
         run={run(() => s.editSelection('split'))}
@@ -258,7 +477,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             n.note = clamp(n.note + 1, 0, 127);
           });
 
-          if (first) {
+          if (first && s.auditionNotes) {
             void s.engine.pulseNoteAudition(s.read(), s.track, clamp(first.note + 1, 0, 127), first.velocity).catch(s.report);
           }
         })}
@@ -272,7 +491,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             n.note = clamp(n.note - 1, 0, 127);
           });
 
-          if (first) {
+          if (first && s.auditionNotes) {
             void s.engine.pulseNoteAudition(s.read(), s.track, clamp(first.note - 1, 0, 127), first.velocity).catch(s.report);
           }
         })}
@@ -284,6 +503,8 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
   switch (name) {
     case 'Automation':
       return <Automation s={s} />;
+    case 'Sections':
+      return <Sections s={s} close={close} />;
     case 'Selection':
       return (
         <>
@@ -339,6 +560,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
           <Item icon="save" label="Save" shortcut="Ctrl S" run={run(() => void s.local(true).catch(s.report))} />
           <Item icon="open" label="Reopen" run={run(() => void s.local(false).catch(s.report))} />
           <Item icon="undo" label="Recover autosave" run={run(() => void s.local(false, true).catch(s.report))} />
+          <Item icon="export" label="Project JSON" run={run(() => void s.export('JSON').catch(s.report))} />
           <hr />
           <h3>Reference score</h3>
           {demos.map(({ title, genre }, k) => (
@@ -347,20 +569,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
         </>
       );
     case 'Export':
-      return (
-        <>
-          <h3>Export</h3>
-          {['Native', 'JSON', 'MIDI', ...(p.sourceMidi ? ['Original MIDI'] : [])].map((kind, k) => (
-            <Item
-              key={kind}
-              icon={k === 0 ? 'game' : 'export'}
-              label={['ExoJS + TypeScript', 'Project JSON', 'MIDI file', 'Original MIDI'][k]}
-              run={run(() => void s.export(kind).catch(s.report))}
-            />
-          ))}
-          <p>The ExoJS ZIP includes samples, instruments, sequences and a playable example.</p>
-        </>
-      );
+      return <ExportPanel s={s} close={close} />;
     case 'Loop':
       return (
         <>
@@ -409,6 +618,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
           <div className="swatches">
             {colors.map((color, k) => (
               <button
+                type="button"
                 key={color}
                 aria-label={`Color ${k + 1}`}
                 aria-pressed={t.color === k}
@@ -569,16 +779,21 @@ export default function Studio() {
     arrangeRef = useRef<HTMLDivElement>(null),
     rollRef = useRef<HTMLDivElement>(null),
     stripRef = useRef<HTMLDivElement>(null),
+    hbarRef = useRef<HTMLDivElement>(null),
     pendingScrollRef = useRef<number | null>(null),
-    lastScrollRef = useRef(0);
+    scrollXRef = useRef(0),
+    expectedScrollRef = useRef(new WeakMap<HTMLElement, number>());
   const [dragLoop, setDragLoop] = useState<number[]>();
   const [dragRange, setDragRange] = useState<Slice>();
   const [pop, setPop] = useState<{ name: Menu; at: Anchor }>();
   const [inspect, setInspect] = useState(() => innerWidth > 850);
-  const [wide, setWide] = useState(false),
-    [focus, setFocus] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [pitchFitNonce, setPitchFitNonce] = useState(0);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+  );
   const [split, setSplit] = useState(() => dimension('rows', 40, 20, 75)),
-    [width, setWidth] = useState(() => dimension('side', 326, 300, 610));
+    [width, setWidth] = useState(() => dimension('side', 332, 300, 640));
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
@@ -593,25 +808,81 @@ export default function Studio() {
   }, [split, width]);
   const [hidden, setHidden] = useState('');
   const close = useCallback(() => setPop(undefined), []);
+  const requestPitchFit = useCallback(() => setPitchFitNonce(n => n + 1), []);
 
-  const syncScroll = useCallback((left: number) => {
-    lastScrollRef.current = left;
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
 
-    for (const el of [arrangeRef.current, rollRef.current, stripRef.current]) {
-      if (el && Math.abs(el.scrollLeft - left) > 0.5) {
-        el.scrollLeft = left;
-      }
+    try {
+      localStorage.setItem('exo-theme', next);
+    } catch {
+      return;
     }
+  };
+
+  const getMaxScroll = useCallback(() => {
+    let scroller: HTMLElement | null = hbarRef.current;
+
+    if (arrangeRef.current?.clientWidth) {
+      scroller = arrangeRef.current;
+    } else if (rollRef.current?.clientWidth) {
+      scroller = rollRef.current;
+    }
+
+    if (!scroller) {
+      return 0;
+    }
+
+    return Math.max(0, scroller.scrollWidth - scroller.clientWidth);
   }, []);
+
+  const syncScroll = useCallback(
+    (left: number, source?: HTMLElement | null) => {
+      const maxScroll = getMaxScroll();
+      const target = clamp(left, 0, maxScroll);
+      scrollXRef.current = target;
+      const expected = expectedScrollRef.current;
+
+      for (const el of [arrangeRef.current, rollRef.current, stripRef.current, hbarRef.current]) {
+        if (!el || el === source) {
+          continue;
+        }
+
+        if (Math.abs(el.scrollLeft - target) > 0.5) {
+          expected.set(el, target);
+          el.scrollLeft = target;
+        }
+      }
+    },
+    [getMaxScroll],
+  );
+
+  const onPaneScroll = useCallback(
+    (el: HTMLElement) => {
+      const expected = expectedScrollRef.current.get(el);
+
+      if (expected !== undefined && Math.abs(el.scrollLeft - expected) <= 2) {
+        expectedScrollRef.current.delete(el);
+
+        return;
+      }
+
+      expectedScrollRef.current.delete(el);
+      syncScroll(el.scrollLeft, el);
+    },
+    [syncScroll],
+  );
 
   const timelineMetrics = useCallback(() => {
     const scroller = arrangeRef.current?.clientWidth ? arrangeRef.current : rollRef.current;
 
     if (!scroller) {
-      return { scroller: null, headWidth: 188, avail: 800 };
+      return { scroller: null, headWidth: 156, avail: 800 };
     }
 
-    const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
+    const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
 
     return { scroller, headWidth, avail: Math.max(120, scroller.clientWidth - headWidth) };
   }, []);
@@ -628,7 +899,7 @@ export default function Studio() {
       const { scroller, avail } = timelineMetrics();
 
       if (scroller) {
-        const currentScroll = pendingScrollRef.current ?? scroller.scrollLeft;
+        const currentScroll = pendingScrollRef.current ?? scrollXRef.current;
         let point = anchorPoint;
 
         if (!point) {
@@ -671,7 +942,7 @@ export default function Studio() {
   }, [z, s.version, syncScroll]);
 
   useLayoutEffect(() => {
-    syncScroll(lastScrollRef.current);
+    syncScroll(scrollXRef.current);
   }, [hidden, syncScroll]);
 
   useEffect(() => {
@@ -689,30 +960,43 @@ export default function Studio() {
   }, [s, zoomTo, fitTimeline]);
 
   useEffect(() => {
-    const nodes = [arrangeRef.current, rollRef.current].filter((el): el is HTMLDivElement => !!el);
+    const nodes = [arrangeRef.current, rollRef.current, stripRef.current].filter((el): el is HTMLDivElement => !!el);
 
     const onWheel = (e: WheelEvent) => {
       const scroller = e.currentTarget as HTMLDivElement;
+      let scale = 1;
+
+      if (e.deltaMode === 1) {
+        scale = 16;
+      } else if (e.deltaMode === 2) {
+        scale = 400;
+      }
+
+      const dx = e.deltaX * scale;
+      const dy = e.deltaY * scale;
 
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const rect = scroller.getBoundingClientRect();
-        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
+        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
         const avail = Math.max(1, scroller.clientWidth - headWidth);
         const viewportX = clamp(e.clientX - rect.left - headWidth, 0, avail);
-        const currentScroll = pendingScrollRef.current ?? scroller.scrollLeft;
+        const currentScroll = pendingScrollRef.current ?? scrollXRef.current;
         const beat = Math.max(0, (currentScroll + viewportX) / s.zoom);
-        const factor = Math.exp(-e.deltaY * 0.0025);
+        const factor = Math.exp(-dy * 0.0025);
         let next = Math.round(clamp(s.zoom * factor, 6, 240));
 
-        if (next === s.zoom && e.deltaY !== 0) {
-          next = clamp(s.zoom + (e.deltaY < 0 ? 2 : -2), 6, 240);
+        if (next === s.zoom && dy !== 0) {
+          next = clamp(s.zoom + (dy < 0 ? 2 : -2), 6, 240);
         }
 
         zoomTo(next, { beat, viewportX });
-      } else if (e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      } else if (e.shiftKey && Math.abs(dy) >= Math.abs(dx)) {
         e.preventDefault();
-        syncScroll(Math.max(0, scroller.scrollLeft + e.deltaY));
+        syncScroll(scrollXRef.current + dy);
+      } else if (Math.abs(dx) > 0 && Math.abs(dx) >= Math.abs(dy)) {
+        e.preventDefault();
+        syncScroll(scrollXRef.current + dx);
       }
     };
 
@@ -733,8 +1017,11 @@ export default function Studio() {
     dragRange,
     setDragRange,
     syncScroll,
+    onPaneScroll,
     zoomTo,
     fitTimeline,
+    requestPitchFit,
+    pitchFitNonce,
   };
 
   const show: Show = (name, e: MouseEvent<HTMLElement>) => {
@@ -750,12 +1037,7 @@ export default function Studio() {
   useEffect(() => s.mount(), [s]);
   useEffect(() => {
     const screen = matchMedia('(max-width: 850px)');
-
-    const adapt = () => {
-      setInspect(!screen.matches);
-      setWide(false);
-    };
-
+    const adapt = () => setInspect(!screen.matches);
     screen.addEventListener('change', adapt);
 
     return () => screen.removeEventListener('change', adapt);
@@ -778,7 +1060,7 @@ export default function Studio() {
       }
 
       const track = a.querySelector<HTMLElement>('.ruler strong');
-      const avail = Math.max(240, a.clientWidth - (track?.offsetWidth ?? 188));
+      const avail = Math.max(240, a.clientWidth - (track?.offsetWidth ?? 156));
       const fitZoom = clamp(Math.floor(avail / Math.min(20, Math.max(12, s.extent))), 32, 96);
 
       cancelAnimationFrame(pending);
@@ -802,8 +1084,6 @@ export default function Studio() {
         pop.at.target.focus({ preventScroll: true });
       } else if (innerWidth <= 850 && inspect) {
         setInspect(false);
-      } else if (wide) {
-        setWide(false);
       } else {
         setFocus(false);
       }
@@ -812,7 +1092,8 @@ export default function Studio() {
     window.addEventListener('keydown', esc);
 
     return () => window.removeEventListener('keydown', esc);
-  }, [inspect, wide, pop, close]);
+  }, [inspect, pop, close]);
+
   useEffect(() => {
     const map = new TimeSignatureMap(p.meter);
     const el = rootRef.current!;
@@ -820,8 +1101,12 @@ export default function Studio() {
     const readout = el.querySelector('output')!;
     const view = el.querySelector<HTMLElement>('.arrange')!;
     const scope = el.querySelector<HTMLCanvasElement>('.spectrum')?.getContext('2d');
+    const masterPeakEl = el.querySelector<HTMLElement>('[data-master-peak]');
+    const compGrEl = el.querySelector<HTMLElement>('[data-comp-gr]');
+    const memEl = el.querySelector<HTMLElement>('[data-memory-status]');
     const bins = new Uint8Array(512),
       wave = new Float32Array(1024);
+    const trackPeakHold = new Float32Array(32);
     let id = 0;
 
     const frame = () => {
@@ -839,13 +1124,23 @@ export default function Studio() {
       const scroller = view.clientWidth ? view : rollRef.current;
 
       if (scroller && s.follow && e.playback?.state === 'playing') {
-        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
+        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
         const avail = Math.max(120, scroller.clientWidth - headWidth);
         const x = b * z;
 
-        if (x > scroller.scrollLeft + avail - 48 || x < scroller.scrollLeft) {
+        if (x > scrollXRef.current + avail - 48 || x < scrollXRef.current) {
           syncScroll(Math.max(0, x - 48));
         }
+      }
+
+      if (memEl) {
+        const stats = e.stats();
+        memEl.textContent = formatMib(stats.bytes);
+        memEl.dataset.memoryBytes = String(stats.bytes);
+        memEl.dataset.memoryCached = String(stats.cachedEntries);
+        memEl.dataset.memoryPinned = String(stats.pinnedEntries);
+        memEl.dataset.memoryPending = String(stats.pendingCount);
+        memEl.dataset.memoryEvicted = String(stats.evictedCount);
       }
 
       if (!e.audio.locked) {
@@ -858,16 +1153,49 @@ export default function Studio() {
 
         meter.value = peak;
         meter.dataset.clip = String(peak >= 1);
-        meter.title = peak >= 1 ? 'Clipping' : `${(20 * Math.log10(Math.max(0.00001, peak))).toFixed(1)} dBFS`;
+        const dbfs = peak <= 0.00001 ? '-∞ dBFS' : `${(20 * Math.log10(peak)).toFixed(1)} dBFS`;
+        meter.title = peak >= 1 ? 'Clipping' : dbfs;
+
+        if (masterPeakEl) {
+          masterPeakEl.textContent = peak >= 1 ? 'CLIP' : dbfs;
+          masterPeakEl.dataset.clip = String(peak >= 1);
+        }
+
+        if (compGrEl) {
+          const gr = e.compressorReduction;
+          compGrEl.textContent = `GR ${gr.toFixed(1)} dB`;
+        }
 
         if (scope) {
           e.meter.getSpectrum(bins);
-          scope.clearRect(0, 0, 220, 90);
+          scope.clearRect(0, 0, 220, 72);
           scope.fillStyle = getComputedStyle(scope.canvas).color;
 
           for (let i = 0; i < 73; i++) {
-            scope.fillRect(i * 3, 90, 2, -bins[i * 2] / 3);
+            scope.fillRect(i * 3, 72, 2, (-bins[i * 2] / 255) * 68);
           }
+        }
+
+        const trackMeters = el.querySelectorAll<HTMLElement>('[data-track-meter]');
+
+        if (trackMeters.length) {
+          const peaks = e.readTrackPeaks(trackMeters.length);
+
+          trackMeters.forEach((node, idx) => {
+            const level = clamp(peaks[idx] ?? 0, 0, 1.5);
+            trackPeakHold[idx] = Math.max(level, trackPeakHold[idx] * 0.96);
+            const fill = node.querySelector<HTMLElement>('.track-meter-fill');
+            const hold = node.querySelector<HTMLElement>('.track-meter-peak');
+            node.dataset.clip = String(level >= 1);
+
+            if (fill) {
+              fill.style.height = `${Math.min(100, level * 100)}%`;
+            }
+
+            if (hold) {
+              hold.style.bottom = `${Math.min(98, trackPeakHold[idx] * 100)}%`;
+            }
+          });
         }
       }
 
@@ -877,11 +1205,12 @@ export default function Studio() {
     frame();
 
     return () => cancelAnimationFrame(id);
-  }, [s, z, p.meter, s.panel, inspect, syncScroll]);
+  }, [s, z, p.meter, p.tracks.length, s.panel, inspect, syncScroll]);
 
   const toggle = () => setInspect(!inspect);
   const playing = s.engine.playback?.state === 'playing';
   const signature = `${String(p.meter[0].numerator)}/${String(p.meter[0].denominator)}`;
+  const initialStats = s.engine.stats();
 
   return (
     <div
@@ -897,7 +1226,6 @@ export default function Studio() {
       className="studio"
       data-focus={focus}
       data-inspect={inspect}
-      data-wide={wide}
       style={{ '--tone': s.color, '--split': `${split}%`, '--inspector': `${width}px` } as CSSProperties}
     >
       {['Open', 'Layer', 'Sample / SFZ'].map(label => (
@@ -905,7 +1233,11 @@ export default function Studio() {
       ))}
       <div className="transport">
         <div className="project row">
+          <a className="brand-home" href={import.meta.env.BASE_URL} aria-label="ExoJS home" title="Back to ExoJS">
+            <Icon name="home" />
+          </a>
           <button
+            type="button"
             className="project-menu"
             aria-label="Project"
             title="Project menu"
@@ -923,6 +1255,7 @@ export default function Studio() {
               }, 'record')
             }
           />
+          {s.saved !== p && !!s.history.past.length && <span className="dirty-dot" title="Unsaved edits" aria-label="Unsaved edits" />}
           <Action icon="undo" label="Undo" title={shortcut('Undo (Ctrl Z)')} disabled={!s.history.past.length} onClick={() => s.undo()} />
           <Action
             icon="redo"
@@ -990,6 +1323,7 @@ export default function Studio() {
         </div>
         <div className="global row">
           <button
+            type="button"
             className="midi"
             aria-pressed={!!s.engine.input}
             title={s.engine.input?.name ?? 'Connect a MIDI input'}
@@ -1006,8 +1340,9 @@ export default function Studio() {
           </button>
           <meter min={0} max={1} low={0.8} high={0.98} optimum={0.5} aria-label="Master peak" />
           <button
+            type="button"
             className="export"
-            title="Export project"
+            title="Export audio, MIDI, or ExoJS bundle"
             aria-label="Export"
             aria-expanded={pop?.name === 'Export'}
             onClick={e => show('Export', e)}
@@ -1015,10 +1350,17 @@ export default function Studio() {
             <Icon name="export" />
             <span>Export</span>
           </button>
+          <Action icon="theme" label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={toggleTheme} />
           <Action icon="panel" label="Inspector" aria-pressed={inspect} onClick={toggle} />
           <Action icon={focus ? 'shrink' : 'expand'} label={focus ? 'Exit focus mode' : 'Focus mode'} onClick={() => setFocus(!focus)} />
         </div>
       </div>
+      {s.errorBanner && (
+        <div className="error-banner" role="alert">
+          <span>{s.errorBanner}</span>
+          <Action icon="close" label="Dismiss error" onClick={() => s.dismissError()} />
+        </div>
+      )}
       <div className="work">
         <div className="editors" data-hidden={hidden}>
           <Arrangement
@@ -1039,21 +1381,19 @@ export default function Studio() {
             collapsed={hidden === 'piano'}
             toggle={() => setHidden(hidden === 'piano' ? '' : 'piano')}
           />
+          <div
+            className="timeline-scrollbar"
+            ref={hbarRef}
+            aria-label="Timeline horizontal scroll"
+            onScroll={e => onPaneScroll(e.currentTarget)}
+          >
+            <div style={{ width: `calc(var(--head) + ${s.extent * z}px)`, height: 1 }} />
+          </div>
         </div>
         {inspect && (
           <>
-            <Split
-              side
-              name="Resize inspector"
-              min={300}
-              max={610}
-              value={width}
-              set={n => {
-                setWide(false);
-                setWidth(n);
-              }}
-            />
-            <Inspector s={s} toggle={toggle} wide={wide} expand={() => setWide(!wide)} />
+            <Split side name="Resize inspector" min={300} max={640} value={width} set={setWidth} />
+            <Inspector s={s} toggle={toggle} />
           </>
         )}
       </div>
@@ -1062,9 +1402,21 @@ export default function Studio() {
           {s.message}
         </span>
         <div className="grow" />
+        <span
+          className="memory-pill"
+          data-memory-status
+          data-memory-bytes={initialStats.bytes}
+          data-memory-cached={initialStats.cachedEntries}
+          data-memory-pinned={initialStats.pinnedEntries}
+          data-memory-pending={initialStats.pendingCount}
+          data-memory-evicted={initialStats.evictedCount}
+          title="Decoded sample PCM cache usage (256 MiB cap)"
+        >
+          {formatMib(initialStats.bytes)}
+        </span>
         <small>{s.saved === p ? 'Saved locally' : !!s.history.past.length && 'Unsaved edits'}</small>
         <span>{s.selection.length ? `${s.selection.length} selected` : `${c.notes.length} notes`}</span>
-        <button onClick={e => show('Shortcuts', e)}>
+        <button type="button" onClick={e => show('Shortcuts', e)}>
           <Icon name="key" />
           Shortcuts
         </button>

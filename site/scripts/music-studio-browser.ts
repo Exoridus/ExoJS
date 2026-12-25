@@ -246,7 +246,7 @@ for (const type of [chromium, firefox]) {
     await status.getByText('MIDI disconnected').waitFor();
     await button('Stop').click();
     const portable = page.waitForEvent('download');
-    await exportAs('Project JSON');
+    await fileMenu('Project JSON');
     const project = JSON.parse(await readFile(await (await portable).path(), 'utf8'));
     const clip = project.tracks[0].clips[0];
     clip.notes = Array.from({ length: 2000 }, (_, i) => clip.notes[i % clip.notes.length]);

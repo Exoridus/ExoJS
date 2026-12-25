@@ -1,0 +1,500 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+
+import { chromium, firefox } from 'playwright';
+
+const url = process.argv[2] ?? 'http://127.0.0.1:4389/ExoJS/tools/music-studio/';
+const evidenceDir = process.env.STUDIO_REMEDIATION;
+
+for (const type of [chromium, firefox]) {
+  const isChromium = type === chromium;
+  const browser = await type.launch();
+
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+    const errors: string[] = [];
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('dialog', d => void d.accept());
+
+    await page.addInitScript(() => {
+      const originalStart = AudioBufferSourceNode.prototype.start;
+      const telemetry = { starts: [] as number[] };
+      Object.assign(window, { telemetry });
+
+      AudioBufferSourceNode.prototype.start = function (...args: Parameters<typeof originalStart>) {
+        telemetry.starts.push(args[0] ?? this.context.currentTime);
+
+        return Reflect.apply(originalStart, this, args);
+      };
+    });
+
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const input = (name: string) => page.getByLabel(name, { exact: true });
+    const readMem = () =>
+      page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>('[data-memory-status]')!;
+
+        return {
+          text: el.textContent ?? '',
+          bytes: Number(el.dataset.memoryBytes ?? 0),
+          cached: Number(el.dataset.memoryCached ?? 0),
+          pinned: Number(el.dataset.memoryPinned ?? 0),
+          pending: Number(el.dataset.memoryPending ?? 0),
+          evicted: Number(el.dataset.memoryEvicted ?? 0),
+        };
+      });
+    const resetTelemetry = () =>
+      page.evaluate(() => {
+        (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length = 0;
+      });
+    const readStarts = () => page.evaluate(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length);
+
+    await page.goto(url);
+    await button('Play').waitFor();
+
+    // =========================================================================
+    // 1. Decoded sample residency across repeated multi-track switching
+    // =========================================================================
+    const memReceipts: Array<{
+      step: string;
+      bytes: number;
+      mib: number;
+      cached: number;
+      pinned: number;
+      pending: number;
+      evicted: number;
+      status: string;
+    }> = [];
+    const presetSelect = input('Preset');
+    const qualitySelect = input('Sample quality');
+    const trackHeads = page.locator('.arrange .head .track-name');
+
+    const recordStep = async (step: string) => {
+      const mem = await readMem();
+      const status = (await page.locator('.studio [role="status"]').textContent()) ?? '';
+      memReceipts.push({
+        step,
+        bytes: mem.bytes,
+        mib: Number((mem.bytes / (1024 * 1024)).toFixed(2)),
+        cached: mem.cached,
+        pinned: mem.pinned,
+        pending: mem.pending,
+        evicted: mem.evicted,
+        status,
+      });
+      assert.ok(mem.bytes <= 256 * 1024 * 1024, `${step}: exceeded 256 MiB (${mem.bytes})`);
+      assert.ok(!status.includes('Decoded sample limit'), `${step}: unexpected cap error (${status})`);
+    };
+
+    const switchPlan: Array<{ track: number; preset: string; quality?: 'Full' | 'Lite' }> = [
+      { track: 0, preset: 'Grand', quality: 'Full' },
+      { track: 1, preset: 'Upright', quality: 'Full' },
+      { track: 2, preset: 'Electric piano', quality: 'Full' },
+      { track: 3, preset: 'Cello', quality: 'Full' },
+      { track: 0, preset: 'Grand', quality: 'Lite' },
+      { track: 1, preset: 'Upright', quality: 'Lite' },
+      { track: 2, preset: 'Flute', quality: 'Full' },
+      { track: 0, preset: 'Upright', quality: 'Full' },
+      { track: 1, preset: 'Grand', quality: 'Full' },
+      { track: 2, preset: 'Electric piano', quality: 'Full' },
+    ];
+
+    for (const step of switchPlan) {
+      await trackHeads.nth(step.track).click();
+      await presetSelect.selectOption(step.preset);
+
+      if (step.quality && (await qualitySelect.isVisible())) {
+        await qualitySelect.selectOption(step.quality);
+      }
+
+      await page.locator('aside button.wave').click();
+      await page.waitForTimeout(260);
+      await recordStep(`t${step.track}:${step.preset}${step.quality ? `(${step.quality})` : ''}`);
+    }
+
+    // Play & stop after repeated switching, then delete and undo-restore a track, then save & reopen.
+    await button('Play').click();
+    await page.waitForFunction(() => Number(document.querySelector('meter')?.value) > 0.0001);
+    await recordStep('playing-after-switches');
+    await button('Stop').click();
+    await page.waitForTimeout(150);
+    await recordStep('stopped-after-switches');
+
+    await button('Track options 1').click();
+    await button('Delete track').click();
+    await page.waitForTimeout(120);
+    await recordStep('deleted-track-0');
+    await button('Undo').click();
+    await page.waitForTimeout(120);
+    await recordStep('restored-track-0');
+
+    // Transactional rollback on failed sample fetch (must not corrupt project or falsely claim playable preset).
+    await trackHeads.nth(0).click();
+    const beforeRollback = await presetSelect.inputValue();
+    await page.route('**/music/harp-*.ogg', route => route.fulfill({ status: 500, body: 'error' }));
+    await presetSelect.selectOption('Harp');
+    await page.locator('.inline-error').waitFor();
+    assert.equal(await presetSelect.inputValue(), beforeRollback, 'Failed preset switch must roll back cleanly');
+    await page.unroute('**/music/harp-*.ogg');
+    await button('Dismiss error').click();
+
+    // Reload reference score cleanly for remaining checks.
+    await button('Project').click();
+    await page.getByRole('dialog', { name: 'Project', exact: true }).getByRole('button', { name: 'The Death of Åse', exact: true }).click();
+    await page.waitForTimeout(200);
+
+    // =========================================================================
+    // 2. Rapid left/right wheel reversal alignment & single scrollbar
+    // =========================================================================
+    for (let i = 0; i < 6; i++) {
+      await button('Zoom in').click();
+    }
+
+    await page.waitForTimeout(80);
+
+    const scrollAudit = await page.evaluate(() => {
+      const arrange = document.querySelector<HTMLElement>('.arrange')!;
+      const roll = document.querySelector<HTMLElement>('.roll')!;
+      const hbar = document.querySelector<HTMLElement>('.timeline-scrollbar')!;
+
+      return {
+        arrangeOverflowX: getComputedStyle(arrange).overflowX,
+        rollOverflowX: getComputedStyle(roll).overflowX,
+        hbarOverflowX: getComputedStyle(hbar).overflowX,
+      };
+    });
+    assert.equal(scrollAudit.arrangeOverflowX, 'hidden', 'Arrangement should not show a duplicate horizontal scrollbar');
+    assert.equal(scrollAudit.rollOverflowX, 'hidden', 'Piano roll should not show a duplicate horizontal scrollbar');
+    assert.equal(scrollAudit.hbarOverflowX, 'auto', 'Shared timeline horizontal scrollbar must be visible/scrollable');
+
+    const arrangeBox = (await page.locator('.arrange').boundingBox())!;
+    await page.mouse.move(arrangeBox.x + 360, arrangeBox.y + 90);
+    await page.evaluate(() => {
+      const hbar = document.querySelector<HTMLElement>('.timeline-scrollbar')!;
+      hbar.scrollLeft = 500;
+    });
+    await page.waitForTimeout(60);
+
+    const wheelDeltas = [160, 160, -220, -220, 200, -240, 180, -180, 150, -150];
+    let maxWheelDivergence = 0;
+
+    for (const dx of wheelDeltas) {
+      await page.mouse.wheel(dx, 0);
+      const diff = await page.evaluate(() => {
+        const a = document.querySelector<HTMLElement>('.arrange')!.scrollLeft;
+        const r = document.querySelector<HTMLElement>('.roll')!.scrollLeft;
+        const v = document.querySelector<HTMLElement>('.velocity')?.scrollLeft ?? r;
+        const h = document.querySelector<HTMLElement>('.timeline-scrollbar')!.scrollLeft;
+
+        return Math.max(Math.abs(a - r), Math.abs(r - v), Math.abs(r - h));
+      });
+      maxWheelDivergence = Math.max(maxWheelDivergence, diff);
+    }
+
+    await page.waitForTimeout(100);
+    const settledDiff = await page.evaluate(() => {
+      const a = document.querySelector<HTMLElement>('.arrange')!.scrollLeft;
+      const r = document.querySelector<HTMLElement>('.roll')!.scrollLeft;
+      const h = document.querySelector<HTMLElement>('.timeline-scrollbar')!.scrollLeft;
+
+      return Math.max(Math.abs(a - r), Math.abs(r - h));
+    });
+    assert.ok(maxWheelDivergence <= 2, `Rapid wheel intermediate divergence too high: ${maxWheelDivergence}`);
+    assert.ok(settledDiff <= 1, `Settled scroll divergence: ${settledDiff}`);
+
+    // =========================================================================
+    // 3. Zero dead hit areas beside black keys + glissando + no pitch-rail
+    // =========================================================================
+    assert.equal(await page.locator('.pitch-rail').count(), 0, 'Duplicate pitch-rail gutter must be removed');
+    const keyProbe = await page.evaluate(() => {
+      const keys = document.querySelector<HTMLElement>('.keys')!;
+      const blackBtn = keys.querySelector<HTMLElement>('button.black')!;
+      blackBtn.scrollIntoView({ block: 'center' });
+      const keysRect = keys.getBoundingClientRect();
+      const blackRect = blackBtn.getBoundingClientRect();
+      const rightX = blackRect.right + Math.max(6, (keysRect.right - blackRect.right) * 0.5);
+      const midY = blackRect.top + blackRect.height / 2;
+      const rightHit = document.elementFromPoint(rightX, midY);
+      const blackHit = document.elementFromPoint(blackRect.left + blackRect.width * 0.4, midY);
+
+      return {
+        rightTag: rightHit?.tagName,
+        rightClass: rightHit?.className,
+        rightLabel: rightHit?.getAttribute('aria-label'),
+        blackTag: blackHit?.tagName,
+        blackClass: blackHit?.className,
+        blackLabel: blackHit?.getAttribute('aria-label'),
+      };
+    });
+    assert.equal(keyProbe.rightTag, 'BUTTON', 'Area right of black key must hit a white key button');
+    assert.equal(keyProbe.rightClass, 'white', 'Area right of black key must play a white natural key');
+    assert.equal(keyProbe.blackClass, 'black', 'Visible black key area must still play the black key');
+
+    // Glissando across 3 keys on the white key strip plays multiple notes cleanly.
+    const keysBox = (await page.locator('.keys').boundingBox())!;
+    const rollBox = (await page.locator('.roll').boundingBox())!;
+    const glissX = keysBox.x + keysBox.width * 0.8;
+    const glissY = rollBox.y + 120;
+    await resetTelemetry();
+    await page.mouse.move(glissX, glissY);
+    await page.mouse.down();
+    await page.mouse.move(glissX, glissY + 80, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(160);
+    assert.ok((await readStarts()) >= 2, 'Vertical glissando across white keys must sound multiple notes');
+
+    // =========================================================================
+    // 4. Pitch auto-fit on track switch + Audition Notes toggle
+    // =========================================================================
+    for (const idx of [0, 3, 4]) {
+      // Force roll viewport far out of range before clicking track head.
+      await page.evaluate(() => {
+        document.querySelector<HTMLElement>('.roll')!.scrollTop = 0;
+      });
+      await trackHeads.nth(idx).click();
+      await page.waitForTimeout(120);
+      const vis = await page.evaluate(() => {
+        const roll = document.querySelector<HTMLElement>('.roll')!;
+        const rect = roll.getBoundingClientRect();
+        const rulerH = roll.querySelector<HTMLElement>('.ruler')?.getBoundingClientRect().height ?? 32;
+        const top = rect.top + rulerH;
+        const bottom = rect.bottom;
+        const notes = Array.from(roll.querySelectorAll<HTMLElement>('.sheet-body button.note'));
+
+        return notes.filter(n => {
+          const r = n.getBoundingClientRect();
+
+          return r.bottom > top && r.top < bottom;
+        }).length;
+      });
+      assert.ok(vis > 0, `Track ${idx}: notes must be visible inside roll viewport after selection`);
+    }
+
+    // Audition Notes toggle (on by default): single-click auditions once, off suppresses note audition while keys still sound.
+    await trackHeads.nth(0).click();
+    await page.waitForTimeout(100);
+    assert.equal(await button('Audition notes').getAttribute('aria-pressed'), 'true');
+    const firstNote = page.locator('.note').first();
+    await firstNote.scrollIntoViewIfNeeded();
+    await resetTelemetry();
+    await firstNote.click();
+    await page.waitForTimeout(120);
+    assert.equal(await readStarts(), 1, 'Single-click on existing note must audition once');
+
+    // Turn Audition notes OFF: clicking note must NOT audition.
+    await button('Audition notes').click();
+    assert.equal(await button('Audition notes').getAttribute('aria-pressed'), 'false');
+    await resetTelemetry();
+    await firstNote.click();
+    await page.waitForTimeout(100);
+    assert.equal(await readStarts(), 0, 'With Audition notes off, clicking a note must not audition');
+    // Re-enable Audition notes.
+    await button('Audition notes').click();
+
+    // Resizable & collapsible velocity lane.
+    const velSplit = input('Resize velocity lane');
+    const velBefore = Number(await velSplit.inputValue());
+    await velSplit.focus();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    assert.ok(Number(await velSplit.inputValue()) > velBefore);
+    await button('Hide velocity lane').click();
+    assert.equal(await page.locator('.velocity').count(), 0);
+    await button('Velocity lane').click();
+    assert.equal(await page.locator('.velocity').count(), 1);
+
+    // =========================================================================
+    // 5. Section 4 & 5: Inspector range/ADSR/GM + Mixer meters/FX + WAV/Ogg export
+    // =========================================================================
+    const lowHandle = page.locator('.keymap-handle.low');
+    const lowBefore = await input('Low').getAttribute('data-midi');
+    await lowHandle.focus();
+    await page.keyboard.press('ArrowRight');
+    const lowAfter = await input('Low').getAttribute('data-midi');
+    assert.equal(Number(lowAfter), Number(lowBefore) + 1, 'Key range handle must step by 1 semitone');
+
+    // Hold test note button on ADSR produces audio.
+    await resetTelemetry();
+    const holdBtn = button('Hold to test envelope');
+    const holdBox = (await holdBtn.boundingBox())!;
+    await page.mouse.move(holdBox.x + holdBox.width / 2, holdBox.y + holdBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    assert.ok((await readStarts()) >= 1, 'Hold test button must audition envelope');
+
+    // GM Program dropdown shows descriptive names.
+    await page.locator('details summary', { hasText: 'MIDI input' }).click();
+    const gmText = await input('Program').locator('option').nth(48).textContent();
+    assert.match(gmText ?? '', /048 · String Ensemble 1/);
+
+    // Mixer: no Game tab, master FX opt-in & live per-track meters during playback.
+    assert.equal(await page.getByRole('button', { name: 'Game', exact: true }).count(), 0);
+    await button('Mixer').click();
+    await page.locator('details summary', { hasText: 'Master EQ' }).click();
+    await input('Enable 3-band EQ').check();
+    await input('Enable compressor').check();
+    await input('Enable peak limiter').check();
+
+    // Set a compact 4-beat loop [0, 4] for fast deterministic WAV + Ogg/Opus export verification.
+    await button('Loop range').click();
+    await input('In').fill('0');
+    await input('In').press('Enter');
+    await input('Out').fill('4');
+    await input('Out').press('Enter');
+    await page.keyboard.press('Escape');
+
+    // Verify live per-track meters read real audio during playback (unmuted > 0, muted == 0).
+    await button('Mute Violin II').first().click();
+    await button('Play').click();
+    await page.waitForFunction(() => {
+      const m0 = document.querySelector<HTMLElement>('[data-track-meter="0"] .track-meter-fill');
+
+      return m0 && Number.parseFloat(m0.style.height || '0') > 1;
+    });
+    const mutedMeter = await page.evaluate(() => {
+      const m1 = document.querySelector<HTMLElement>('[data-track-meter="1"] .track-meter-fill');
+
+      return Number.parseFloat(m1?.style.height || '0');
+    });
+    assert.ok(mutedMeter < 0.5, `Muted track meter should stay near 0, got ${mutedMeter}`);
+    await button('Stop').click();
+    await button('Mute Violin II').first().click();
+
+    // Deterministic offline WAV export of loop range [0, 4] (4 beats at 50 BPM = 4.8s).
+    await button('Export').click();
+    await page.getByRole('dialog', { name: 'Export', exact: true }).getByRole('button', { name: /Loop/ }).click();
+    const wavDownload = page.waitForEvent('download');
+    await button('Export WAV').click();
+    const wavBytes = await readFile(await (await wavDownload).path());
+    const wavView = new DataView(wavBytes.buffer, wavBytes.byteOffset, wavBytes.byteLength);
+    assert.equal(wavBytes.subarray(0, 4).toString('ascii'), 'RIFF');
+    assert.equal(wavBytes.subarray(8, 12).toString('ascii'), 'WAVE');
+    const wavChannels = wavView.getUint16(22, true);
+    const wavRate = wavView.getUint32(24, true);
+    const wavBits = wavView.getUint16(34, true);
+    const wavDataSize = wavView.getUint32(40, true);
+    const wavDuration = wavDataSize / (wavRate * wavChannels * (wavBits / 8));
+    assert.equal(wavChannels, 2);
+    assert.equal(wavRate, 48000);
+    assert.equal(wavBits, 16);
+    assert.ok(Math.abs(wavDuration - 4.8) < 0.05, `Expected 4.8s loop WAV, got ${wavDuration.toFixed(3)}s`);
+
+    // Verify audible non-silence, attack onset near start, and peak <= 1.0.
+    let wavPeak = 0;
+    let firstAttackSample = -1;
+
+    for (let off = 44; off < wavBytes.length; off += 4) {
+      const l = Math.abs(wavView.getInt16(off, true)) / 32768;
+      const r = Math.abs(wavView.getInt16(off + 2, true)) / 32768;
+      const m = Math.max(l, r);
+
+      if (m > wavPeak) {
+        wavPeak = m;
+      }
+
+      if (firstAttackSample < 0 && m > 0.01) {
+        firstAttackSample = (off - 44) / 4;
+      }
+    }
+
+    assert.ok(wavPeak > 0.03 && wavPeak <= 1, `WAV peak out of expected range: ${wavPeak}`);
+    assert.ok(firstAttackSample >= 0 && firstAttackSample / wavRate < 0.35, `Expected early attack, got ${firstAttackSample / wavRate}s`);
+
+    // On Chromium, verify feature-detected Ogg/Opus offline export produces a decodable Ogg Opus stream.
+    let oggVerified = false;
+
+    if (isChromium) {
+      await button('Export').click();
+      const oggBtn = page.getByRole('dialog', { name: 'Export', exact: true }).getByRole('button', { name: 'Ogg/Opus', exact: true });
+
+      if (await oggBtn.isEnabled()) {
+        await oggBtn.click();
+        await page.getByRole('dialog', { name: 'Export', exact: true }).getByRole('button', { name: /Loop/ }).click();
+        const oggDownload = page.waitForEvent('download');
+        await button('Export Ogg/Opus').click();
+        const oggBytes = await readFile(await (await oggDownload).path());
+        assert.equal(oggBytes.subarray(0, 4).toString('ascii'), 'OggS');
+        assert.ok(oggBytes.includes(Buffer.from('OpusHead')), 'Missing OpusHead packet');
+        // Decode exported Ogg/Opus back inside the browser to prove real playable audio.
+        const decodedDur = await page.evaluate(async b64 => {
+          const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          const ctx = new AudioContext();
+
+          try {
+            const buf = await ctx.decodeAudioData(raw.buffer);
+
+            return { duration: buf.duration, channels: buf.numberOfChannels };
+          } finally {
+            await ctx.close();
+          }
+        }, oggBytes.toString('base64'));
+        assert.ok(Math.abs(decodedDur.duration - 4.8) < 0.15, `Decoded Ogg/Opus duration mismatch: ${decodedDur.duration}`);
+        assert.equal(decodedDur.channels, 2);
+        oggVerified = true;
+      } else {
+        await page.keyboard.press('Escape');
+      }
+    }
+
+    // =========================================================================
+    // 6. Responsive & theme layout verification (dark & light)
+    // =========================================================================
+    for (const theme of ['dark', 'light'] as const) {
+      await page.evaluate(t => {
+        document.documentElement.setAttribute('data-theme', t);
+      }, theme);
+
+      for (const [w, h] of [
+        [1920, 916],
+        [1440, 900],
+        [1024, 768],
+        [430, 860],
+      ] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(80);
+        assert.ok(
+          await page.locator('.transport').evaluate(el => el.scrollWidth <= el.clientWidth + 1),
+          `${theme} ${w}x${h}: transport overflowed`,
+        );
+        assert.ok(await button('Play').isVisible(), `${theme} ${w}x${h}: Play button hidden`);
+      }
+    }
+
+    assert.deepEqual(errors, []);
+
+    const summary = {
+      browser: type.name(),
+      memReceipts,
+      maxWheelDivergence,
+      settledDiff,
+      wav: {
+        duration: Number(wavDuration.toFixed(3)),
+        sampleRate: wavRate,
+        channels: wavChannels,
+        peak: Number(wavPeak.toFixed(4)),
+        firstAttackSec: Number((firstAttackSample / wavRate).toFixed(4)),
+      },
+      oggVerified,
+    };
+
+    if (evidenceDir && isChromium) {
+      await writeFile(`${evidenceDir}/remediation-receipts.json`, JSON.stringify(summary, null, 2));
+    }
+
+    console.log(
+      type.name(),
+      'remediation suite passed:',
+      JSON.stringify({
+        maxWheelDivergence,
+        wav: summary.wav,
+        oggVerified,
+        peakMib: Math.max(...memReceipts.map(r => r.mib)),
+        maxEvicted: Math.max(...memReceipts.map(r => r.evicted)),
+      }),
+    );
+  } finally {
+    await browser.close();
+  }
+}

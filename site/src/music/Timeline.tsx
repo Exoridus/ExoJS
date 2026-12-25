@@ -1,11 +1,33 @@
 import { midiToNoteName, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
-import { type CSSProperties, type MouseEvent, type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
-import { Action, clamp, field, Icon, MuteSolo, range } from './controls';
+import { Action, clamp, field, Icon, MuteSolo, range, shortcut } from './controls';
 import { clipsIn, expressionCurve, indices, type Slice, slice } from './editing';
+import type { Clip, Track } from './project';
 import { colors, type Session } from './session';
 
-export type Menu = 'Project' | 'Export' | 'Loop' | 'Track' | 'Clip' | 'Notes' | 'Add track' | 'Shortcuts' | 'Selection' | 'Automation';
+export type Menu =
+  | 'Project'
+  | 'Export'
+  | 'Loop'
+  | 'Track'
+  | 'Clip'
+  | 'Notes'
+  | 'Add track'
+  | 'Shortcuts'
+  | 'Selection'
+  | 'Automation'
+  | 'Sections';
 export type Show = (name: Menu, e: MouseEvent<HTMLElement>) => void;
 
 export type SharedTimeline = {
@@ -13,9 +35,12 @@ export type SharedTimeline = {
   setDragLoop: (loop?: number[]) => void;
   dragRange?: Slice;
   setDragRange: (range?: Slice) => void;
-  syncScroll: (left: number) => void;
+  syncScroll: (left: number, source?: HTMLElement | null) => void;
+  onPaneScroll: (el: HTMLElement) => void;
   zoomTo: (zoom: number) => void;
   fitTimeline: () => void;
+  requestPitchFit: () => void;
+  pitchFitNonce: number;
 };
 
 type Props = { s: Session; show: Show; collapsed: boolean; toggle: () => void; shared: SharedTimeline };
@@ -30,6 +55,105 @@ const mode = (s: Session, e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boo
 
 const row = 20;
 const black = (n: number) => [1, 3, 6, 8, 10].includes(n % 12);
+const BLACK_RATIO = 0.58;
+
+type KeyGeom = {
+  key: number;
+  isBlack: boolean;
+  top: number;
+  height: number;
+};
+
+const keyGeometries: KeyGeom[] = range(128).map(i => {
+  const key = 127 - i;
+  const isBlack = black(key);
+
+  if (isBlack) {
+    return { key, isBlack: true, top: i * row, height: row };
+  }
+
+  const aboveBlack = key < 127 && black(key + 1);
+  const belowBlack = key > 0 && black(key - 1);
+  const top = i * row - (aboveBlack ? row / 2 : 0);
+  const bottom = (i + 1) * row + (belowBlack ? row / 2 : 0);
+
+  return { key, isBlack: false, top, height: bottom - top };
+});
+
+const whiteGeometries = keyGeometries.filter(g => !g.isBlack);
+const blackGeometries = keyGeometries.filter(g => g.isBlack);
+
+const keyAtPoint = (x: number, y: number, width: number): number => {
+  const clampedY = clamp(y, 0, 128 * row - 0.01);
+
+  if (x <= width * BLACK_RATIO) {
+    const semitone = clamp(127 - Math.floor(clampedY / row), 0, 127);
+
+    if (black(semitone)) {
+      return semitone;
+    }
+  }
+
+  for (const g of whiteGeometries) {
+    if (clampedY >= g.top && clampedY < g.top + g.height) {
+      return g.key;
+    }
+  }
+
+  return 60;
+};
+
+const clipPitchRange = (c: Clip, t: Track): [number, number] => {
+  const visible = c.notes.filter(n => n.beat < c.length);
+  const source = visible.length ? visible : t.clips.flatMap(clip => clip.notes.filter(n => n.beat < clip.length));
+
+  if (!source.length) {
+    return [56, 68];
+  }
+
+  let low = 127;
+  let high = 0;
+
+  for (const n of source) {
+    if (n.note < low) {
+      low = n.note;
+    }
+
+    if (n.note > high) {
+      high = n.note;
+    }
+  }
+
+  return [low, high];
+};
+
+const readStoredNumber = (key: string, fallback: number, min: number, max: number) => {
+  try {
+    const v = Number(localStorage.getItem(key));
+
+    return Number.isFinite(v) && v >= min && v <= max ? v : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const readStoredBool = (key: string, fallback: boolean) => {
+  try {
+    const v = localStorage.getItem(key);
+
+    if (v === 'true') {
+      return true;
+    }
+
+    if (v === 'false') {
+      return false;
+    }
+
+    return fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 const gesture = (
   e: PointerEvent<HTMLElement>,
@@ -416,6 +540,7 @@ export const Arrangement = ({
         if (!range) {
           s.select(i);
           s.seek(snap(x));
+          shared.requestPitchFit();
         } else if (e.shiftKey) {
           s.applySelection({ kind: 'clips', items: clipsIn(p, range) });
         } else {
@@ -434,20 +559,38 @@ export const Arrangement = ({
         <div className="segments">
           <Action
             label="Select time"
-            title="Drag across tracks · Shift-drag for clips"
+            title="Select time range · Shift-drag for clips"
             icon="time"
             aria-pressed={s.timeTool}
             onClick={() => s.options({ timeTool: !s.timeTool })}
           />
           <Action
             label="Add to selection"
-            title="Toggle several items · Ctrl or Cmd + click"
+            title={shortcut('Multi-select (Ctrl + click)')}
             icon="cursor"
             aria-pressed={s.additive}
             onClick={() => s.options({ additive: !s.additive, timeTool: false })}
           />
         </div>
-        <button className="choice edit-scope" aria-label="Selection actions" onClick={e => show('Selection', e)}>
+        <Action
+          label="Split at cursor"
+          title={shortcut('Split at cursor (Ctrl E)')}
+          icon="split"
+          onClick={() => s.editSelection('split')}
+        />
+        <Action
+          label="Duplicate selection"
+          title={shortcut('Duplicate selection (Ctrl D)')}
+          icon="copy"
+          disabled={sel.kind === 'none'}
+          onClick={() => s.editSelection('duplicate')}
+        />
+        <button
+          className="choice edit-scope"
+          aria-label="Selection actions"
+          title="More selection actions"
+          onClick={e => show('Selection', e)}
+        >
           <span>{r ? `${(s.repeat ? 'Repeat ' : 'Hear ') + r.start} – ${r.end}` : selectionLabel}</span>
           <Icon name="down" />
         </button>
@@ -457,6 +600,7 @@ export const Arrangement = ({
           icon="wave"
           onClick={e => show('Automation', e)}
         />
+        <Action label="Section markers" title="Jump to or add section markers" icon="marker" onClick={e => show('Sections', e)} />
         <div className="grow" />
         <Action label="Follow playhead" aria-pressed={s.follow} icon="follow" onClick={() => s.options({ follow: !s.follow })} />
         <div className="zoom-controls">
@@ -468,7 +612,7 @@ export const Arrangement = ({
           </button>
         </div>
       </div>
-      <div className="arrange" hidden={collapsed} ref={arrangeRef} onScroll={e => shared.syncScroll(e.currentTarget.scrollLeft)}>
+      <div className="arrange" hidden={collapsed} ref={arrangeRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
         <div className="lanes" style={{ '--width': `${length * z}px`, '--beat': `${z}px` } as CSSProperties}>
           <div className="lane ruler">
             <strong>
@@ -520,12 +664,16 @@ export const Arrangement = ({
                     className="track-name"
                     aria-pressed={sel.kind === 'tracks' && sel.items.includes(i)}
                     title={`${t.name} · Double-click to rename`}
-                    onClick={e => s.run({ name: 'select_track', track: i, mode: mode(s, e) })}
+                    onClick={e => {
+                      s.run({ name: 'select_track', track: i, mode: mode(s, e) });
+                      shared.requestPitchFit();
+                    }}
                     onDoubleClick={() => setRename(i)}
                     onKeyDown={e => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
                         s.run({ name: 'select_track', track: i, mode: mode(s, e) });
+                        shared.requestPitchFit();
                       }
 
                       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -582,6 +730,7 @@ export const Arrangement = ({
                       if (e.key === 'Enter') {
                         e.preventDefault();
                         s.run({ name: 'select_clip', track: i, clip: j, mode: mode(s, e) });
+                        shared.requestPitchFit();
                       }
 
                       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -609,6 +758,7 @@ export const Arrangement = ({
                     onClick={e => {
                       if (!e.detail) {
                         s.run({ name: 'select_clip', track: i, clip: j, mode: mode(s, e) });
+                        shared.requestPitchFit();
                       }
                     }}
                     onPointerDown={e => {
@@ -618,6 +768,7 @@ export const Arrangement = ({
 
                       const choice = mode(s, e);
                       s.run({ name: 'select_clip', track: i, clip: j, mode: choice === 'replace' ? 'keep' : choice });
+                      shared.requestPitchFit();
 
                       if (choice !== 'replace') {
                         return;
@@ -635,7 +786,10 @@ export const Arrangement = ({
                           }
                         },
                         e.currentTarget.parentElement!.clientHeight + 1,
-                        () => s.run({ name: 'select_clip', track: i, clip: j, mode: 'replace' }),
+                        () => {
+                          s.run({ name: 'select_clip', track: i, clip: j, mode: 'replace' });
+                          shared.requestPitchFit();
+                        },
                       );
                     }}
                   >
@@ -698,14 +852,95 @@ export const Piano = ({
     zoom = s.zoom,
     length = s.extent;
   const [tool, setTool] = useState<'pencil' | 'cursor' | 'erase'>('pencil');
-  const [velocity, setVelocity] = useState(true);
+  const [velocity, setVelocity] = useState(() => readStoredBool('studio-vel-open', true));
+  const [velHeight, setVelHeight] = useState(() => readStoredNumber('studio-vel-height', 68, 44, 220));
   const [box, setBox] = useState<CSSProperties>();
-  const lastViewRef = useRef({ index: -1, ci: -1, history: s.history });
+  const [activeKeys, setActiveKeys] = useState<number[]>([]);
+  const pointerKeysRef = useRef(new Map<number, number>());
+  const lastViewRef = useRef({ index: -1, ci: -1, history: s.history, nonce: -1 });
   const skipRecenterRef = useRef(false);
   const selected = new Set(s.selection);
   const first = c.notes[s.selection[0]];
   const loopStart = shared.dragLoop?.[0] ?? p.start;
   const loopEnd = shared.dragLoop?.[1] ?? p.end;
+  const [lowPitch, highPitch] = clipPitchRange(c, t);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('studio-vel-open', String(velocity));
+      localStorage.setItem('studio-vel-height', String(velHeight));
+    } catch {
+      return;
+    }
+  }, [velocity, velHeight]);
+
+  const syncActiveKeys = useCallback(() => {
+    setActiveKeys([...new Set(pointerKeysRef.current.values())]);
+  }, []);
+
+  const releasePointerKey = useCallback(
+    (pointerId: number) => {
+      const prev = pointerKeysRef.current.get(pointerId);
+
+      if (prev === undefined) {
+        return;
+      }
+
+      pointerKeysRef.current.delete(pointerId);
+      const stillHeld = [...pointerKeysRef.current.values()].includes(prev);
+
+      if (!stillHeld) {
+        s.engine.up(prev);
+      }
+
+      syncActiveKeys();
+    },
+    [s, syncActiveKeys],
+  );
+
+  useEffect(() => {
+    const onBlur = () => {
+      if (pointerKeysRef.current.size) {
+        for (const k of new Set(pointerKeysRef.current.values())) {
+          s.engine.up(k);
+        }
+
+        pointerKeysRef.current.clear();
+        setActiveKeys([]);
+      }
+    };
+
+    window.addEventListener('blur', onBlur);
+
+    return () => window.removeEventListener('blur', onBlur);
+  }, [s]);
+
+  const fitPitchViewport = useCallback(
+    (el: HTMLElement) => {
+      const [lo, hi] = clipPitchRange(s.clip, s.track);
+      const rulerHeight = el.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 32;
+      const visibleHeight = Math.max(80, el.clientHeight - rulerHeight);
+      const mid = (lo + hi) / 2;
+      const topPadding = (127 - Math.min(127, hi + 2)) * row;
+      const centered = (127 - mid) * row - visibleHeight / 2 + row / 2;
+      // Keep the highest note visible below the sticky ruler even for wide chord voicings.
+      const target = (hi - lo + 4) * row > visibleHeight ? topPadding : centered;
+      el.scrollTop = clamp(Math.round(target), 0, Math.max(0, 128 * row - visibleHeight));
+    },
+    [s],
+  );
+
+  const jumpFullRange = useCallback(() => {
+    const el = rollRef.current;
+
+    if (!el) {
+      return;
+    }
+
+    const rulerHeight = el.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 32;
+    const visibleHeight = Math.max(80, el.clientHeight - rulerHeight);
+    el.scrollTop = clamp(Math.round((127 - 60) * row - visibleHeight / 2), 0, Math.max(0, 128 * row - visibleHeight));
+  }, [rollRef]);
 
   useLayoutEffect(() => {
     if (velocity && stripRef.current && rollRef.current) {
@@ -717,9 +952,10 @@ export const Piano = ({
     const el = rollRef.current;
     const prev = lastViewRef.current;
     const switched = prev.index !== s.index || prev.ci !== s.ci || prev.history !== s.history;
+    const requested = prev.nonce !== shared.pitchFitNonce;
 
-    if (el && !collapsed && switched) {
-      lastViewRef.current = { index: s.index, ci: s.ci, history: s.history };
+    if (el && !collapsed && (switched || requested)) {
+      lastViewRef.current = { index: s.index, ci: s.ci, history: s.history, nonce: shared.pitchFitNonce };
 
       if (skipRecenterRef.current) {
         skipRecenterRef.current = false;
@@ -727,19 +963,21 @@ export const Piano = ({
         return;
       }
 
-      el.scrollTop = (127 - (s.clip.notes[0]?.note ?? 60)) * row - el.clientHeight / 2 + row;
+      fitPitchViewport(el);
 
-      // Keep the newly selected clip visible horizontally without discarding zoom/scroll.
-      const headWidth = el.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
-      const avail = Math.max(120, el.clientWidth - headWidth);
-      const clipLeft = c.start * zoom;
-      const clipRight = (c.start + c.length) * zoom;
+      if (switched) {
+        // Keep the newly selected clip visible horizontally without discarding zoom/scroll.
+        const headWidth = el.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
+        const avail = Math.max(120, el.clientWidth - headWidth);
+        const clipLeft = c.start * zoom;
+        const clipRight = (c.start + c.length) * zoom;
 
-      if (clipRight <= el.scrollLeft + 24 || clipLeft >= el.scrollLeft + avail - 24) {
-        shared.syncScroll(Math.max(0, clipLeft - 24));
+        if (clipRight <= el.scrollLeft + 24 || clipLeft >= el.scrollLeft + avail - 24) {
+          shared.syncScroll(Math.max(0, clipLeft - 24));
+        }
       }
     }
-  }, [s, s.index, s.ci, s.history, c.start, c.length, zoom, collapsed, rollRef, shared]);
+  }, [s, s.index, s.ci, s.history, c.start, c.length, zoom, collapsed, rollRef, shared, fitPitchViewport]);
 
   const apply = (dx: number, dy: number, resize: boolean) => s.move(dx, dy, resize);
   const choose = (i: number, selectionMode = 'keep') => s.run({ name: 'select_note', ...s.ref, index: i, mode: selectionMode });
@@ -812,7 +1050,10 @@ export const Piano = ({
     const durationFor = (dx: number) => clamp(Math.max(s.grid, Math.round(dx / zoom / s.grid) * s.grid), s.grid, maxDuration);
 
     setBox({ left: (targetClip.start + localBeat) * zoom, top: (127 - note) * row, width: s.grid * zoom, height: row });
-    void s.engine.startNoteAudition(p, t, note, 0.8).catch(s.report);
+
+    if (s.auditionNotes) {
+      void s.engine.startNoteAudition(p, t, note, 0.8).catch(s.report);
+    }
 
     gesture(
       e,
@@ -825,7 +1066,11 @@ export const Piano = ({
         }),
       dx => {
         setBox(undefined);
-        s.engine.stopNoteAudition(0.22);
+
+        if (s.auditionNotes) {
+          s.engine.stopNoteAudition(0.22);
+        }
+
         const duration = durationFor(dx);
         const beforeCount = s.read().tracks[s.index].clips[targetClipIndex].notes.length;
         s.run({ name: 'add_note', track: s.index, clip: targetClipIndex, beat: localBeat, note, duration, velocity: 0.8 });
@@ -836,8 +1081,85 @@ export const Piano = ({
       },
       () => {
         setBox(undefined);
-        s.engine.stopNoteAudition(0.22);
+
+        if (s.auditionNotes) {
+          s.engine.stopNoteAudition(0.22);
+        }
       },
+    );
+  };
+
+  const handleKeysPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) {
+      return;
+    }
+
+    const container = e.currentTarget;
+    container.setPointerCapture(e.pointerId);
+    const rect = container.getBoundingClientRect();
+    const key = keyAtPoint(e.clientX - rect.left, e.clientY - rect.top, rect.width);
+    pointerKeysRef.current.set(e.pointerId, key);
+    syncActiveKeys();
+    void s.engine.down(p, t, key).catch(s.report);
+  };
+
+  const handleKeysPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!pointerKeysRef.current.has(e.pointerId)) {
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nextKey = keyAtPoint(e.clientX - rect.left, e.clientY - rect.top, rect.width);
+    const prevKey = pointerKeysRef.current.get(e.pointerId);
+
+    if (nextKey === prevKey) {
+      return;
+    }
+
+    pointerKeysRef.current.set(e.pointerId, nextKey);
+
+    if (prevKey !== undefined && ![...pointerKeysRef.current.values()].includes(prevKey)) {
+      s.engine.up(prevKey);
+    }
+
+    syncActiveKeys();
+    void s.engine.down(p, t, nextKey).catch(s.report);
+  };
+
+  const renderKeyButton = (g: KeyGeom) => {
+    const key = g.key;
+    const name = String(midiToNoteName(key));
+    const isOctave = key % 12 === 0;
+    const isFocusTarget = key === (s.clip.notes[0]?.note ?? 60);
+
+    return (
+      <button
+        key={key}
+        type="button"
+        tabIndex={isFocusTarget ? 0 : -1}
+        aria-label={`Play ${name}`}
+        title={name}
+        className={g.isBlack ? 'black' : 'white'}
+        data-octave={isOctave}
+        data-active={activeKeys.includes(key)}
+        style={{ top: g.top, height: g.height }}
+        onKeyDown={e => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const targetKey = clamp(key + (e.key === 'ArrowUp' ? 1 : -1), 0, 127);
+            const targetName = String(midiToNoteName(targetKey));
+            e.currentTarget.parentElement?.querySelector<HTMLElement>(`button[aria-label="Play ${targetName}"]`)?.focus();
+          }
+
+          if (!e.repeat && e.key === 'Enter') {
+            void s.engine.down(p, t, key).catch(s.report);
+          }
+        }}
+        onKeyUp={() => s.engine.up(key)}
+        onBlur={() => s.engine.up(key)}
+      >
+        {isOctave ? name : !g.isBlack && name}
+      </button>
     );
   };
 
@@ -873,6 +1195,13 @@ export const Piano = ({
             />
           ))}
         </div>
+        <Action
+          icon="sound"
+          label="Audition notes"
+          title="Audition notes when clicking, drawing, or changing pitch"
+          aria-pressed={s.auditionNotes}
+          onClick={() => s.options({ auditionNotes: !s.auditionNotes })}
+        />
         <select aria-label="Grid" title="Snap grid" value={s.grid} onChange={e => s.options({ grid: Number(e.target.value) })}>
           {[1, 0.5, 0.25, 0.125].map(n => (
             <option key={n} value={n}>
@@ -881,70 +1210,50 @@ export const Piano = ({
           ))}
         </select>
         <Action icon="quantize" label="Quantize" title="Quantize (Q)" disabled={!first} onClick={() => s.quantize()} />
+        <Action
+          icon="fit"
+          label="Fit pitch range"
+          title={`Center clip range (${String(midiToNoteName(lowPitch))}–${String(midiToNoteName(highPitch))})`}
+          onClick={() => {
+            if (rollRef.current) {
+              fitPitchViewport(rollRef.current);
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="fit-btn"
+          aria-label="Full MIDI range"
+          title="Center keyboard at Middle C (full C-1 to G9 accessible)"
+          onClick={jumpFullRange}
+        >
+          C4
+        </button>
         <Action icon="velocity" label="Velocity lane" aria-pressed={velocity} onClick={() => setVelocity(!velocity)} />
         <Action label="Note actions" icon="more" onClick={e => show('Notes', e)} />
       </div>
-      <div className="roll" hidden={collapsed} ref={rollRef} onScroll={e => shared.syncScroll(e.currentTarget.scrollLeft)}>
+      <div className="roll" hidden={collapsed} ref={rollRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
         <div className="score">
           <div className="lane ruler">
-            <strong>
-              <span>Pitch</span>
-              <Icon name="key" />
+            <strong className="roll-corner">
+              <span>
+                {String(midiToNoteName(lowPitch))}–{String(midiToNoteName(highPitch))}
+              </span>
             </strong>
             <Ruler s={s} length={length} z={zoom} label="Seek within clip" primary={false} shared={shared} />
           </div>
           <div className="sheet">
             <div className="keys-column">
-              <div className="pitch-rail" aria-hidden="true">
-                {range(128).map(i => {
-                  const key = 127 - i;
-
-                  return (
-                    <span key={key} data-octave={key % 12 === 0}>
-                      {key % 12 === 0 ? midiToNoteName(key) : ''}
-                    </span>
-                  );
-                })}
-              </div>
-              <div className="keys">
-                {range(128).map(i => {
-                  const key = 127 - i,
-                    name = String(midiToNoteName(key));
-
-                  return (
-                    <button
-                      key={key}
-                      tabIndex={key === (s.clip.notes[0]?.note ?? 60) ? 0 : -1}
-                      aria-label={`Play ${name}`}
-                      title={name}
-                      className={black(key) ? 'black' : 'white'}
-                      data-octave={key % 12 === 0}
-                      onKeyDown={e => {
-                        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                          e.preventDefault();
-                          const node = e.key === 'ArrowUp' ? e.currentTarget.previousElementSibling : e.currentTarget.nextElementSibling;
-
-                          if (node instanceof HTMLElement) {
-                            node.focus();
-                          }
-                        }
-
-                        if (!e.repeat && e.key === 'Enter') {
-                          void s.engine.down(p, t, key).catch(s.report);
-                        }
-                      }}
-                      onKeyUp={() => s.engine.up(key)}
-                      onBlur={() => s.engine.up(key)}
-                      onPointerDown={e => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        void s.engine.down(p, t, key).catch(s.report);
-                      }}
-                      onLostPointerCapture={() => s.engine.up(key)}
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
+              <div
+                className="keys"
+                onPointerDown={handleKeysPointerDown}
+                onPointerMove={handleKeysPointerMove}
+                onPointerUp={e => releasePointerKey(e.pointerId)}
+                onPointerCancel={e => releasePointerKey(e.pointerId)}
+                onLostPointerCapture={e => releasePointerKey(e.pointerId)}
+              >
+                {whiteGeometries.map(renderKeyButton)}
+                {blackGeometries.map(renderKeyButton)}
               </div>
             </div>
             <div className="sheet-body">
@@ -956,7 +1265,10 @@ export const Piano = ({
                 onClick={e => {
                   if (!e.detail) {
                     s.run({ name: 'add_note', track: s.index, clip: s.ci, beat: 0, note: 60, duration: s.grid, velocity: 0.8 });
-                    void s.engine.pulseNoteAudition(p, t, 60, 0.8).catch(s.report);
+
+                    if (s.auditionNotes) {
+                      void s.engine.pulseNoteAudition(p, t, 60, 0.8).catch(s.report);
+                    }
                   }
                 }}
               >
@@ -1039,7 +1351,7 @@ export const Piano = ({
 
                         apply(dx, dy, e.shiftKey);
 
-                        if (dy && !e.shiftKey) {
+                        if (dy && !e.shiftKey && s.auditionNotes) {
                           void s.engine.pulseNoteAudition(p, t, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
                         }
                       }}
@@ -1064,31 +1376,45 @@ export const Piano = ({
                             let lastPreviewStep = 0;
                             let auditioned = false;
 
-                            drag(e, zoom, s.grid, apply, row, () => choose(i, 'replace'), {
-                              clampMove: (dx, dy, resize) => {
-                                if (resize) {
-                                  const minDelta = Math.min(s.grid, minDur) - minDur;
+                            drag(
+                              e,
+                              zoom,
+                              s.grid,
+                              apply,
+                              row,
+                              () => {
+                                choose(i, 'replace');
 
-                                  return [Math.max(dx, minDelta), 0];
-                                }
-
-                                const maxDx = Math.max(0, c.length - s.grid - maxBeat);
-
-                                return [clamp(dx, -minBeat, maxDx), clamp(dy, -minPitch, 127 - maxPitch)];
-                              },
-                              onStep: (_dx, dy, resize) => {
-                                if (!resize && dy !== lastPreviewStep) {
-                                  lastPreviewStep = dy;
-                                  auditioned = true;
-                                  void s.engine.startNoteAudition(p, t, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
+                                if (s.auditionNotes) {
+                                  void s.engine.pulseNoteAudition(p, t, n.note, n.velocity).catch(s.report);
                                 }
                               },
-                              onEnd: () => {
-                                if (auditioned) {
-                                  s.engine.stopNoteAudition(0.22);
-                                }
+                              {
+                                clampMove: (dx, dy, resize) => {
+                                  if (resize) {
+                                    const minDelta = Math.min(s.grid, minDur) - minDur;
+
+                                    return [Math.max(dx, minDelta), 0];
+                                  }
+
+                                  const maxDx = Math.max(0, c.length - s.grid - maxBeat);
+
+                                  return [clamp(dx, -minBeat, maxDx), clamp(dy, -minPitch, 127 - maxPitch)];
+                                },
+                                onStep: (_dx, dy, resize) => {
+                                  if (!resize && dy !== lastPreviewStep && s.auditionNotes) {
+                                    lastPreviewStep = dy;
+                                    auditioned = true;
+                                    void s.engine.startNoteAudition(p, t, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
+                                  }
+                                },
+                                onEnd: () => {
+                                  if (auditioned) {
+                                    s.engine.stopNoteAudition(0.22);
+                                  }
+                                },
                               },
-                            });
+                            );
                           }
                         }
                       }}
@@ -1110,55 +1436,81 @@ export const Piano = ({
         </div>
       </div>
       {velocity && !collapsed && (
-        <div className="velocity" ref={stripRef}>
-          <div className="vrow">
-            <strong>Velocity</strong>
-            <div className="vbars">
-              {Array.from(c.notes.entries()).map(
-                ([i, n]) =>
-                  n.beat < c.length && (
-                    <button
-                      key={i}
-                      aria-pressed={selected.has(i)}
-                      aria-label={`Velocity ${i + 1}`}
-                      onKeyDown={e => {
-                        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                          e.preventDefault();
+        <>
+          <input
+            type="range"
+            className="split vel-split"
+            aria-label="Resize velocity lane"
+            title="Drag or use arrow keys to resize velocity lane"
+            min={44}
+            max={220}
+            value={velHeight}
+            onChange={e => setVelHeight(e.target.valueAsNumber)}
+            onPointerDown={e => {
+              e.preventDefault();
+              const node = e.currentTarget;
+              node.focus();
+              node.setPointerCapture(e.pointerId);
+              const startHeight = velHeight;
+              const startY = e.clientY;
+              const move = (ev: globalThis.PointerEvent) => setVelHeight(clamp(Math.round(startHeight + (startY - ev.clientY)), 44, 220));
+              node.addEventListener('pointermove', move);
+              node.addEventListener('lostpointercapture', () => node.removeEventListener('pointermove', move), { once: true });
+            }}
+          />
+          <div className="velocity" ref={stripRef} style={{ height: `${velHeight}px` }}>
+            <div className="vrow">
+              <strong>
+                <span>Velocity</span>
+                <Action icon="down" label="Hide velocity lane" onClick={() => setVelocity(false)} />
+              </strong>
+              <div className="vbars">
+                {Array.from(c.notes.entries()).map(
+                  ([i, n]) =>
+                    n.beat < c.length && (
+                      <button
+                        key={i}
+                        aria-pressed={selected.has(i)}
+                        aria-label={`Velocity ${i + 1}`}
+                        onKeyDown={e => {
+                          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            choose(i);
+                            s.notes(v => {
+                              v.velocity = clamp(v.velocity + (e.key === 'ArrowUp' ? 1 : -1) / 127, 1 / 127, 1);
+                            });
+                          }
+                        }}
+                        title={`Velocity ${Math.round(n.velocity * 127)}`}
+                        style={{ left: (c.start + n.beat) * zoom, height: `${n.velocity * 80}%` }}
+                        onClick={() => choose(i)}
+                        onPointerDown={e => {
+                          const target = e.currentTarget;
                           choose(i);
-                          s.notes(v => {
-                            v.velocity = clamp(v.velocity + (e.key === 'ArrowUp' ? 1 : -1) / 127, 1 / 127, 1);
-                          });
-                        }
-                      }}
-                      title={`Velocity ${Math.round(n.velocity * 127)}`}
-                      style={{ left: (c.start + n.beat) * zoom, height: `${n.velocity * 80}%` }}
-                      onClick={() => choose(i)}
-                      onPointerDown={e => {
-                        const target = e.currentTarget;
-                        choose(i);
-                        const h = target.parentElement!.clientHeight * 0.8;
-                        const value = (dy: number) => clamp(n.velocity - dy / h, 1 / 127, 1);
-                        gesture(
-                          e,
-                          (_, dy) => {
-                            target.style.height = `${value(dy) * 80}%`;
-                          },
-                          (_, dy) => {
-                            if (dy) {
-                              s.notes(v => {
-                                v.velocity = value(dy);
-                              });
-                            }
-                          },
-                        );
-                      }}
-                    />
-                  ),
-              )}
-              <i className="cursor" />
+                          const h = target.parentElement!.clientHeight * 0.8;
+                          const value = (dy: number) => clamp(n.velocity - dy / h, 1 / 127, 1);
+                          gesture(
+                            e,
+                            (_, dy) => {
+                              target.style.height = `${value(dy) * 80}%`;
+                            },
+                            (_, dy) => {
+                              if (dy) {
+                                s.notes(v => {
+                                  v.velocity = value(dy);
+                                });
+                              }
+                            },
+                          );
+                        }}
+                      />
+                    ),
+                )}
+                <i className="cursor" />
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
