@@ -82,6 +82,11 @@ export class Session {
   private switchToken = 0;
   private activeResync?: Promise<void>;
   private activeListen?: Promise<unknown>;
+  private auditionScope?: Extract<Selection, { kind: 'time' }>;
+
+  clearAuditionScope() {
+    this.auditionScope = undefined;
+  }
 
   private interrupt() {
     this.preparing = undefined;
@@ -192,6 +197,7 @@ export class Session {
   private setFocus(next: Selection) {
     if (this.range && this.focus !== next) {
       this.repeat = false;
+      this.auditionScope = undefined;
     }
 
     this.focus = next;
@@ -592,15 +598,11 @@ export class Session {
   toggleLoop() {
     const p = this.read();
 
-    if (this.range) {
-      this.run({ name: 'repeat_selection', enabled: !this.repeat });
-    } else {
-      if (!p.loop) {
-        this.hasAuthoredLoop = true;
-      }
-
-      this.run({ name: 'set_loop', enabled: !p.loop, start: p.start, end: p.end });
+    if (!p.loop) {
+      this.hasAuthoredLoop = true;
     }
+
+    this.run({ name: 'set_loop', enabled: !p.loop, start: p.start, end: p.end });
   }
 
   grid = 0.25;
@@ -761,8 +763,8 @@ export class Session {
           const restored = this.read();
 
           if (wasPlaying || this.engine.playback?.state === 'playing') {
-            const r = this.range;
-            const target = r ? audition(restored, r, this.repeat) : restored;
+            const scope = this.auditionScope;
+            const target = scope ? audition(restored, scope, this.repeat) : restored;
             void this.engine.resync(target, this.report).catch(this.report);
           } else {
             this.engine.releaseUnused(restored);
@@ -910,8 +912,8 @@ export class Session {
       this.activeListen = undefined;
 
       if (wasPlaying) {
-        const r = this.range;
-        const target = r ? audition(p, r, this.repeat) : p;
+        const scope = this.auditionScope;
+        const target = scope ? audition(p, scope, this.repeat) : p;
         // Release obsolete unpinned buffers AFTER resync finishes swapping out old playback.
         const resyncPromise = engine.resync(target, this.report, beatOverride);
         this.activeResync = resyncPromise;
@@ -954,6 +956,7 @@ export class Session {
     }
 
     this.switchAbort?.abort();
+    this.auditionScope = undefined;
     this.instrumentError = '';
     this.errorBanner = '';
     this.engine.reset(true);
@@ -976,6 +979,7 @@ export class Session {
     }
 
     this.switchAbort?.abort();
+    this.auditionScope = undefined;
     this.instrumentError = '';
     this.errorBanner = '';
     this.engine.reset();
@@ -1060,19 +1064,14 @@ export class Session {
 
     if (action === 'stop') {
       this.preparing = undefined;
+      this.auditionScope = undefined;
 
       for (const key of this.held.keys()) {
         this.finish(key);
       }
 
       const p = this.read();
-      let resetBeat = 0;
-
-      if (this.range) {
-        resetBeat = this.range.start;
-      } else if (p.loop) {
-        resetBeat = p.start;
-      }
+      const resetBeat = p.loop ? p.start : 0;
 
       e.stop(true, resetBeat);
       this.clearKeys();
@@ -1084,9 +1083,46 @@ export class Session {
 
       e.playback?.pause();
       this.message = 'Paused';
+    } else if (action === 'audition') {
+      const r = this.range;
+
+      if (!r) {
+        throw Error('Select time first');
+      }
+
+      this.interrupt();
+      const token = Symbol();
+      this.preparing = token;
+      this.auditionScope = r;
+      this.message = 'Preparing samples';
+      this.refresh();
+
+      try {
+        await e.play(audition(this.read(), r, this.repeat), this.report, r.start);
+
+        if (this.preparing !== token) {
+          return;
+        }
+
+        this.message = e.playback?.state ?? 'Stopped';
+      } catch (err) {
+        this.auditionScope = undefined;
+
+        throw err;
+      } finally {
+        if (this.preparing === token) {
+          this.preparing = undefined;
+        }
+      }
     } else if (e.playback?.state !== 'playing') {
       if (this.preparing) {
         return;
+      }
+
+      // Ordinary play always uses the authored project and authored loop, never an editing time selection.
+      if (this.auditionScope) {
+        this.auditionScope = undefined;
+        e.stop(false);
       }
 
       const token = Symbol();
@@ -1095,9 +1131,7 @@ export class Session {
       this.refresh();
 
       try {
-        const r = this.range;
-        const p = r ? audition(this.read(), r, this.repeat) : this.read();
-        await e.play(p, this.report, r?.start);
+        await e.play(this.read(), this.report);
 
         if (this.preparing !== token) {
           return;
@@ -1115,10 +1149,7 @@ export class Session {
   };
 
   seek(beat: number) {
-    if (this.range) {
-      this.setFocus(clear);
-    }
-
+    this.auditionScope = undefined;
     this.clearKeys();
     this.engine.seek(beat, this.read(), this.report);
     this.refresh();

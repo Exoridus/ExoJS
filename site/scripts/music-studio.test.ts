@@ -521,6 +521,7 @@ test('stereo vectorscope classifies mono, stereo, opposite-phase, silence, and b
     arc: recordOp,
     stroke: recordOp,
     fill: recordOp,
+    fillRect: recordOp,
     setLineDash: recordOp,
     moveTo: recordOp,
     lineTo() {
@@ -689,6 +690,7 @@ test('bar-aligned clip creation and bounded note auto-extend never overwrite nei
     lineTo: () => ops.push('line'),
     stroke: () => ops.push('stroke'),
     fill: () => ops.push('fill'),
+    fillRect: () => ops.push('fillRect'),
     setLineDash: () => ops.push('dash'),
     fillText: () => ops.push('text'),
     strokeStyle: '',

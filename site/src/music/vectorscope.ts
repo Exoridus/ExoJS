@@ -127,6 +127,9 @@ export const drawVectorscope = (
   ctx.fillText('M', cx, cy - radius - 5);
   ctx.fillText('L', cx - diag - 6, cy - diag - 4);
   ctx.fillText('R', cx + diag + 6, cy - diag - 4);
+  ctx.globalAlpha = 0.65;
+  ctx.fillText('S', cx + radius + 5, cy);
+  ctx.globalAlpha = 1;
 
   if (metrics.silent) {
     if (state) {
@@ -135,7 +138,7 @@ export const drawVectorscope = (
     }
 
     ctx.fillStyle = colors.trace;
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.45;
     ctx.beginPath();
     ctx.arc(cx, cy, 2, 0, Math.PI * 2);
     ctx.fill();
@@ -148,24 +151,31 @@ export const drawVectorscope = (
   const n = Math.min(left.length, right.length);
   const stride = Math.max(1, Math.floor(n / 512));
 
-  // Measure frame vector peak for stable adaptive display gain (preserves exact L/R/M/S angles).
+  // Measure RMS and frame vector peak for stable, expressive adaptive display gain (preserving exact L/R/M/S angles).
   let maxVec = 0;
+  let sumSq = 0;
+  let samples = 0;
 
   for (let i = 0; i < n; i += stride) {
     const [sx, my] = goniometerPoint(left[i], right[i]);
-    const amp = Math.hypot(sx, my);
+    const sq = sx * sx + my * my;
+    const amp = Math.sqrt(sq);
+    sumSq += sq;
+    samples++;
 
     if (amp > maxVec) {
       maxVec = amp;
     }
   }
 
-  const targetGain = maxVec > 1e-5 ? Math.max(1, Math.min(24, 0.78 / maxVec)) : 1;
+  const rms = samples > 0 ? Math.sqrt(sumSq / samples) : 0;
+  const refLevel = Math.max(rms, maxVec * 0.35);
+  const targetGain = refLevel > 1e-5 ? Math.max(1, Math.min(32, 0.48 / refLevel)) : 1;
   let displayGain = targetGain;
 
   if (state) {
-    // Fast attack when louder signals arrive, smooth release during swells so scope never pumps.
-    const alpha = targetGain < state.gain ? 0.35 : 0.08;
+    // Fast attack on louder peaks, smooth release during swells so stereo dynamics breathe without pumping.
+    const alpha = targetGain < state.gain ? 0.3 : 0.06;
     state.gain = state.gain + (targetGain - state.gain) * alpha;
     displayGain = state.gain;
   }
@@ -179,20 +189,22 @@ export const drawVectorscope = (
     const gx = sx * displayGain;
     const gy = my * displayGain;
     const rad = Math.hypot(gx, gy);
-    const clipScale = rad > 0.98 ? 0.98 / rad : 1;
-    currentPts[idx++] = cx + gx * clipScale * radius;
-    currentPts[idx++] = cy - gy * clipScale * radius;
+    // Soft radial knee near the rim preserves exact phase angle while keeping peaks legible inside the circle.
+    const scaledRad = rad > 0.9 ? 0.9 + 0.08 * Math.tanh((rad - 0.9) * 2.5) : rad;
+    const k = rad > 1e-9 ? scaledRad / rad : 0;
+    currentPts[idx++] = cx + gx * k * radius;
+    currentPts[idx++] = cy - gy * k * radius;
   }
 
   const warn = metrics.correlation < -0.25;
 
-  // Draw phosphor persistence trails from previous frames (oldest faintest).
+  // Draw 5-frame translucent phosphor persistence trails (oldest faintest) so Lissajous geometry stays readable.
   if (state) {
     for (let t = 0; t < state.trails.length; t++) {
       const trail = state.trails[t];
-      const alpha = ((t + 1) / (state.trails.length + 1)) * 0.28;
+      const alpha = ((t + 1) / (state.trails.length + 1)) * 0.22;
       ctx.strokeStyle = trail.warn ? colors.warn : colors.trace;
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 0.75;
       ctx.globalAlpha = alpha;
       ctx.beginPath();
 
@@ -212,14 +224,16 @@ export const drawVectorscope = (
 
     state.trails.push({ points: currentPts, count: pointCount, warn });
 
-    if (state.trails.length > 3) {
+    if (state.trails.length > 5) {
       state.trails.shift();
     }
   }
 
-  ctx.strokeStyle = warn ? colors.warn : colors.trace;
-  ctx.lineWidth = 1.4;
-  ctx.globalAlpha = 0.92;
+  // Translucent fine vector filament + crisp luminous phosphor points prevent opaque blob overdraw.
+  const activeColor = warn ? colors.warn : colors.trace;
+  ctx.strokeStyle = activeColor;
+  ctx.lineWidth = 0.85;
+  ctx.globalAlpha = 0.36;
   ctx.beginPath();
 
   for (let p = 0; p < pointCount; p++) {
@@ -234,6 +248,13 @@ export const drawVectorscope = (
   }
 
   ctx.stroke();
+
+  ctx.fillStyle = activeColor;
+  ctx.globalAlpha = 0.82;
+
+  for (let p = 0; p < pointCount; p++) {
+    ctx.fillRect(currentPts[p * 2] - 0.75, currentPts[p * 2 + 1] - 0.75, 1.5, 1.5);
+  }
 
   // Subtle adaptive scale readout in bottom-right corner when gain boost is active.
   const gainDb = 20 * Math.log10(Math.max(1, displayGain));

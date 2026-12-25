@@ -632,12 +632,15 @@ for (const type of [chromium, firefox]) {
 
     await button('Follow playhead').click();
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true', 'Follow Playhead must re-enable explicitly');
-    await page.evaluate(() => {
-      const h = document.querySelector<HTMLElement>('.timeline-scrollbar')!;
-      h.scrollLeft = 0;
-    });
+    const thumbBox = await page.locator('.timeline-scrollbar .hbar-thumb').boundingBox();
+    assert.ok(thumbBox && thumbBox.width >= 36 && thumbBox.height >= 5, 'Custom horizontal scrollbar thumb must be visibly rendered');
+    await page.mouse.move(thumbBox.x + thumbBox.width / 2, thumbBox.y + thumbBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(thumbBox.x + thumbBox.width / 2 + 120, thumbBox.y + thumbBox.height / 2, { steps: 4 });
+    await page.mouse.up();
     await page.waitForTimeout(40);
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'false', 'Scrollbar drag must also suspend Follow Playhead');
+    await assertAligned('after custom scrollbar thumb drag');
     await button('Follow playhead').click();
     await button('Fit timeline').click();
     await page.waitForTimeout(60);

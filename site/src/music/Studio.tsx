@@ -606,6 +606,9 @@ const Options = ({
             disabled={selected.kind === 'none'}
             run={run(() => s.editSelection('clear'))}
           />
+          {s.range && (
+            <Item icon="play" label="Audition time range" run={run(() => s.run({ name: 'playback_control', action: 'audition' }))} />
+          )}
           <hr />
           <Item icon="quantize" label="Quantize selection" shortcut="Q" disabled={!first} run={run(() => s.quantize())} />
           <Item icon="time" label="Connect to next attack" disabled={!first} run={run(() => s.editSelection('legato'))} />
@@ -928,6 +931,8 @@ export default function Studio() {
     rollRef = useRef<HTMLDivElement>(null),
     stripRef = useRef<HTMLDivElement>(null),
     hbarRef = useRef<HTMLDivElement>(null),
+    hbarTrackRef = useRef<HTMLDivElement>(null),
+    hbarThumbRef = useRef<HTMLDivElement>(null),
     pendingScrollRef = useRef<number | null>(null),
     scrollXRef = useRef(0),
     expectedScrollRef = useRef(new WeakMap<HTMLElement, number>());
@@ -990,6 +995,36 @@ export default function Studio() {
     return Math.max(0, scroller.scrollWidth - scroller.clientWidth);
   }, []);
 
+  const updateHbarThumb = useCallback(
+    (scrollPos: number) => {
+      const thumb = hbarThumbRef.current;
+      const track = hbarTrackRef.current;
+
+      if (!thumb || !track) {
+        return;
+      }
+
+      const total = Math.max(1, s.extent * z);
+      const visible = Math.max(1, availWidth);
+      const maxScroll = Math.max(0, total - visible);
+      const trackW = track.clientWidth;
+
+      if (maxScroll <= 0 || trackW <= 0) {
+        thumb.style.width = '100%';
+        thumb.style.transform = 'translateX(0px)';
+
+        return;
+      }
+
+      const thumbW = Math.max(36, Math.round((visible / total) * trackW));
+      const maxTravel = Math.max(0, trackW - thumbW);
+      const leftPx = Math.round((clamp(scrollPos, 0, maxScroll) / maxScroll) * maxTravel);
+      thumb.style.width = `${thumbW}px`;
+      thumb.style.transform = `translateX(${leftPx}px)`;
+    },
+    [s.extent, z, availWidth],
+  );
+
   const syncScroll = useCallback(
     (left: number, source?: HTMLElement | null, manual = false) => {
       const maxScroll = getMaxScroll();
@@ -1015,8 +1050,10 @@ export default function Studio() {
           el.scrollLeft = clamped;
         }
       }
+
+      updateHbarThumb(target);
     },
-    [getMaxScroll, s],
+    [getMaxScroll, s, updateHbarThumb],
   );
 
   const onPaneScroll = useCallback(
@@ -1098,8 +1135,10 @@ export default function Studio() {
       const target = pendingScrollRef.current;
       pendingScrollRef.current = null;
       syncScroll(target);
+    } else {
+      updateHbarThumb(scrollXRef.current);
     }
-  }, [z, s.version, syncScroll]);
+  }, [z, s.version, hasHScroll, availWidth, syncScroll, updateHbarThumb]);
 
   useEffect(() => {
     s.setZoomHandler(action => {
@@ -1251,8 +1290,20 @@ export default function Studio() {
         !event.altKey &&
         !event.repeat &&
         event.key.toLowerCase() === 'e' &&
-        !event.defaultPrevented
+        !event.defaultPrevented &&
+        !pop
       ) {
+        const target = event.target;
+        const textField =
+          (target instanceof HTMLElement && target.isContentEditable) ||
+          target instanceof HTMLTextAreaElement ||
+          target instanceof HTMLSelectElement ||
+          (target instanceof HTMLInputElement && target.type !== 'range');
+
+        if (textField) {
+          return;
+        }
+
         event.preventDefault();
         const fileBtn = rootRef.current?.querySelector<HTMLElement>('button[aria-label="File"]');
 
@@ -1333,13 +1384,14 @@ export default function Studio() {
 
       if (e.playback?.ended) {
         e.stop(false);
+        s.clearAuditionScope();
         s.options({ message: 'Ended' });
       }
 
       const scroller = view.clientWidth ? view : rollRef.current;
 
       if (scroller && s.follow && e.playback?.state === 'playing') {
-        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 156;
+        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 168;
         const avail = Math.max(120, scroller.clientWidth - headWidth);
         const x = b * z;
 
@@ -1599,7 +1651,61 @@ export default function Studio() {
               aria-label="Timeline horizontal scroll"
               onScroll={e => onPaneScroll(e.currentTarget)}
             >
-              <div style={{ width: `calc(var(--head) + ${s.extent * z}px)`, height: 1 }} />
+              <div className="hbar-spacer" style={{ width: `calc(var(--head) + ${s.extent * z}px)`, height: 1 }} />
+              <div className="hbar-overlay">
+                <div className="hbar-gutter" aria-hidden="true" />
+                <div
+                  className="hbar-track"
+                  ref={hbarTrackRef}
+                  onPointerDown={e => {
+                    if (e.button !== 0 || e.target !== e.currentTarget) {
+                      return;
+                    }
+
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const ratio = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+                    syncScroll(ratio * getMaxScroll(), null, true);
+                  }}
+                >
+                  <div
+                    className="hbar-thumb"
+                    ref={hbarThumbRef}
+                    onPointerDown={e => {
+                      if (e.button !== 0) {
+                        return;
+                      }
+
+                      e.stopPropagation();
+                      const node = e.currentTarget;
+                      const track = hbarTrackRef.current;
+
+                      if (!track) {
+                        return;
+                      }
+
+                      node.setPointerCapture(e.pointerId);
+                      const startX = e.clientX;
+                      const startScroll = scrollXRef.current;
+                      const maxScroll = getMaxScroll();
+                      const maxTravel = Math.max(1, track.clientWidth - node.offsetWidth);
+
+                      const move = (ev: globalThis.PointerEvent) => {
+                        syncScroll(startScroll + ((ev.clientX - startX) / maxTravel) * maxScroll, null, true);
+                      };
+
+                      const done = () => {
+                        node.removeEventListener('pointermove', move);
+                        node.removeEventListener('pointerup', done);
+                        node.removeEventListener('lostpointercapture', done);
+                      };
+
+                      node.addEventListener('pointermove', move);
+                      node.addEventListener('pointerup', done);
+                      node.addEventListener('lostpointercapture', done);
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           )}
         </div>

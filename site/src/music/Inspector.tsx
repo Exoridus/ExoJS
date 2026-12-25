@@ -1234,6 +1234,69 @@ const EqDynamics = ({ s }: { s: Session }) => {
 const Mixer = ({ s }: { s: Session }) => {
   const p = s.read();
   const channelsRef = useRef<HTMLDivElement>(null);
+  const channelsTrackRef = useRef<HTMLDivElement>(null);
+  const channelsThumbRef = useRef<HTMLDivElement>(null);
+  const [channelsOverflow, setChannelsOverflow] = useState(false);
+
+  const syncChannelsThumb = useCallback(() => {
+    const el = channelsRef.current;
+    const track = channelsTrackRef.current;
+    const thumb = channelsThumbRef.current;
+
+    if (!el || !track || !thumb) {
+      return;
+    }
+
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const trackW = track.clientWidth;
+
+    if (maxScroll <= 0 || trackW <= 0) {
+      thumb.style.width = '100%';
+      thumb.style.transform = 'translateX(0px)';
+
+      return;
+    }
+
+    const thumbW = Math.max(28, Math.round((el.clientWidth / el.scrollWidth) * trackW));
+    const maxTravel = Math.max(0, trackW - thumbW);
+    const leftPx = Math.round((clamp(el.scrollLeft, 0, maxScroll) / maxScroll) * maxTravel);
+    thumb.style.width = `${thumbW}px`;
+    thumb.style.transform = `translateX(${leftPx}px)`;
+  }, []);
+
+  useEffect(() => {
+    const el = channelsRef.current;
+
+    if (!el) {
+      return;
+    }
+
+    let pending = 0;
+
+    const measure = () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(() => {
+        const over = el.scrollWidth > el.clientWidth + 1;
+        setChannelsOverflow(prev => (prev === over ? prev : over));
+        syncChannelsThumb();
+      });
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(pending);
+    };
+  }, [p.tracks.length, syncChannelsThumb]);
+
+  useEffect(() => {
+    if (channelsOverflow) {
+      syncChannelsThumb();
+    }
+  }, [channelsOverflow, p.tracks.length, syncChannelsThumb]);
 
   // Keep selected channel visible when tracks overflow horizontally.
   useEffect(() => {
@@ -1321,7 +1384,7 @@ const Mixer = ({ s }: { s: Session }) => {
         <div className="row section-head">
           <h3>Channels ({p.tracks.length})</h3>
         </div>
-        <div className="channels" ref={channelsRef}>
+        <div className="channels" ref={channelsRef} onScroll={syncChannelsThumb}>
           {Array.from(p.tracks.entries()).map(([i, t]) => (
             <div className="channel" key={i} data-selected={i === s.index} style={{ '--tone': colors[t.color] } as CSSProperties}>
               <button type="button" title={t.name} aria-pressed={i === s.index} onClick={() => s.select(i)}>
@@ -1369,6 +1432,59 @@ const Mixer = ({ s }: { s: Session }) => {
             </div>
           ))}
         </div>
+        {channelsOverflow && (
+          <div
+            className="channels-hbar"
+            ref={channelsTrackRef}
+            aria-label="Scroll mixer channels"
+            onPointerDown={e => {
+              if (e.button !== 0 || e.target !== e.currentTarget || !channelsRef.current) {
+                return;
+              }
+
+              const el = channelsRef.current;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const ratio = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+              el.scrollLeft = ratio * Math.max(0, el.scrollWidth - el.clientWidth);
+              syncChannelsThumb();
+            }}
+          >
+            <div
+              className="hbar-thumb"
+              ref={channelsThumbRef}
+              onPointerDown={e => {
+                if (e.button !== 0 || !channelsRef.current || !channelsTrackRef.current) {
+                  return;
+                }
+
+                e.stopPropagation();
+                const node = e.currentTarget;
+                const el = channelsRef.current;
+                const track = channelsTrackRef.current;
+                node.setPointerCapture(e.pointerId);
+                const startX = e.clientX;
+                const startScroll = el.scrollLeft;
+                const maxScroll = Math.max(1, el.scrollWidth - el.clientWidth);
+                const maxTravel = Math.max(1, track.clientWidth - node.offsetWidth);
+
+                const move = (ev: globalThis.PointerEvent) => {
+                  el.scrollLeft = clamp(startScroll + ((ev.clientX - startX) / maxTravel) * maxScroll, 0, maxScroll);
+                  syncChannelsThumb();
+                };
+
+                const done = () => {
+                  node.removeEventListener('pointermove', move);
+                  node.removeEventListener('pointerup', done);
+                  node.removeEventListener('lostpointercapture', done);
+                };
+
+                node.addEventListener('pointermove', move);
+                node.addEventListener('pointerup', done);
+                node.addEventListener('lostpointercapture', done);
+              }}
+            />
+          </div>
+        )}
       </section>
     </>
   );

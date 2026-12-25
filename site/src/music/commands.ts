@@ -221,8 +221,8 @@ export const execute = async (host: Host, c: Command) => {
       validate(p);
       break;
     case 'playback_control':
-      if (!['play', 'pause', 'stop'].includes(c.action)) {
-        throw Error('Use play, pause or stop');
+      if (!['play', 'pause', 'stop', 'audition'].includes(c.action)) {
+        throw Error('Use play, pause, stop or audition');
       }
 
       await host.transport(c.action);
@@ -348,10 +348,11 @@ const help: Partial<Record<Name, string>> = {
   select_track: 'Modes replace, toggle, extend. ',
   select_note: 'Modes replace, toggle, extend within one pattern. ',
   select_clip: 'Modes replace, toggle, extend across tracks. ',
-  select_time: 'Temporary audition and edit range on tracks first through last inclusive, independent of set_loop. ',
+  select_time:
+    'Temporary editing and audition range on tracks first through last inclusive, independent of ordinary playback and set_loop. ',
   edit_selection: 'Actions copy, cut, paste, duplicate, delete, split, clear, all, loop, reset_loop, legato, shorten. Paste at cursor. ',
   move_selection: 'Beats shift timing or resize. Integer steps transpose notes or move tracks. ',
-  repeat_selection: 'Repeat the temporary time range only. ',
+  repeat_selection: 'Repeat the temporary time range when explicitly auditioned via playback_control audition. ',
   set_expression: 'Track expression target 0-1 with transition starting at beat, in quarter notes. ',
   inspect_track: 'List up to 32 patterns (clips) from offset. ',
   inspect_pattern:
@@ -381,7 +382,7 @@ export const register = (host: Host, manager: Manager, draft: boolean, onError: 
     const readOnly = name.startsWith('inspect_') || ['get_project_summary', 'list_instruments', 'validate_project'].includes(name);
     const description = `${
       help[name] ?? ''
-    }${name.replaceAll('_', ' ')} in ExoJS Music Studio. Zero-based indices, quarter-note beats, MIDI keys 0-127, velocity and volume 0-1. Playback actions are play, pause and stop.`;
+    }${name.replaceAll('_', ' ')} in ExoJS Music Studio. Zero-based indices, quarter-note beats, MIDI keys 0-127, velocity and volume 0-1. Playback actions are play, pause, stop and audition.`;
     const details = { description, inputSchema, outputSchema: { type: 'object' } };
     const metadata = draft
       ? {
