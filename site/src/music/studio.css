@@ -370,6 +370,7 @@ html[data-theme='light'] .studio {
   flex: 1;
   min-width: 0;
   min-height: 0;
+  --head: 188px;
 }
 .studio .editors[data-hidden='arrange'] {
   grid-template-rows: 39px 1fr;
@@ -418,10 +419,6 @@ html[data-theme='light'] .studio {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  --head: 194px;
-}
-.studio .lower-pane {
-  --head: 76px;
 }
 .studio .pane-bar {
   background: var(--panel);
@@ -433,13 +430,35 @@ html[data-theme='light'] .studio {
   overflow: auto;
   scrollbar-width: none;
 }
-.studio .pane-bar > .slide {
-  width: 84px;
+.studio .zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
   flex: none;
 }
+.studio .zoom-controls .action {
+  width: 24px;
+  height: 24px;
+}
+.studio .zoom-controls .slide {
+  width: 78px;
+  flex: none;
+}
+.studio .zoom-controls .slide span,
 .studio .pane-bar > .slide span,
 .studio .master .slide span:empty {
   display: none;
+}
+.studio .zoom-controls .fit-btn {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--raised);
+}
+.studio .pane-bar > .slide {
+  width: 84px;
+  flex: none;
 }
 .studio .pane-bar > svg {
   width: 13px;
@@ -484,6 +503,7 @@ html[data-theme='light'] .studio {
   min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   background: var(--canvas);
 }
 .studio .score,
@@ -492,6 +512,9 @@ html[data-theme='light'] .studio {
   width: calc(var(--head) + var(--width));
   min-width: 100%;
   position: relative;
+}
+.studio .vrow {
+  width: calc(var(--head) + var(--width) + 24px);
 }
 .studio .lanes {
   min-height: 100%;
@@ -503,12 +526,13 @@ html[data-theme='light'] .studio {
   align-items: stretch;
 }
 .studio .lane {
-  height: 68px;
+  flex: none;
+  height: 64px;
   border-bottom: 1px solid var(--line);
 }
 .studio .head,
 .studio .lane strong,
-.studio .keys,
+.studio .keys-column,
 .studio .vrow strong {
   background: var(--panel);
   position: sticky;
@@ -578,7 +602,7 @@ html[data-theme='light'] .studio {
   top: 0;
   z-index: 6;
   background: var(--panel);
-  height: 28px;
+  height: 32px;
 }
 .studio .ruler strong {
   justify-content: space-between;
@@ -601,34 +625,85 @@ html[data-theme='light'] .studio {
   border-radius: 0;
   cursor: crosshair;
   background-color: var(--lane);
-  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
-  background-size: var(--beat) 100%;
+  background-image:
+    linear-gradient(to bottom, color-mix(in oklab, var(--panel) 55%, transparent) 0 13px, var(--line) 13px 14px, transparent 14px),
+    linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    var(--beat) 100%;
   touch-action: none;
 }
 .studio .ruler button span {
   position: absolute;
-  top: 6px;
+  top: 14px;
   bottom: 0;
-  padding-left: 7px;
+  padding-left: 5px;
   border-left: 1px solid var(--control);
-  font: 11px var(--mono);
+  font: 11px/17px var(--mono);
   color: var(--text);
+  pointer-events: none;
 }
-.studio .loop-range {
+.studio .loop-range,
+.studio .loop-band {
   position: absolute;
-  inset-block: 0;
-  background: var(--tint);
+  top: 0;
+  height: 13px;
+  background: color-mix(in oklab, var(--accent) 34%, var(--panel));
   border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
   border-inline: 2px solid var(--accent);
+  pointer-events: none;
+  z-index: 2;
+}
+.studio .loop-range::after,
+.studio .loop-range::before,
+.studio .loop-band::after,
+.studio .loop-band::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: var(--accent);
+}
+.studio .loop-range::before,
+.studio .loop-band::before {
+  left: 0;
+}
+.studio .loop-range::after,
+.studio .loop-band::after {
+  right: 0;
+}
+.studio .loop-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in oklab, var(--accent) 42%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+.studio .playhead-cap {
+  position: absolute;
+  top: 13px;
+  left: var(--pos);
+  width: 11px;
+  height: 9px;
+  margin-left: -5px;
+  background: var(--warning);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
+  z-index: 7;
 }
 .studio .marker {
   position: absolute;
   bottom: 0;
   border: 4px solid transparent;
   border-bottom-color: var(--warning);
+  pointer-events: none;
 }
 .studio .rail {
-  flex: 1;
+  flex: none;
   background-color: var(--canvas);
 }
 .studio .rail[data-current='true'] {
@@ -687,20 +762,76 @@ html[data-theme='light'] .studio {
   pointer-events: none;
   top: 0;
   bottom: 0;
-  width: 1px;
+  width: 2px;
   background: var(--warning);
-  z-index: 3;
+  z-index: 5;
   left: calc(var(--head) + var(--pos));
 }
-.studio .sheet .cursor {
-  left: var(--local);
+.studio .sheet .cursor,
+.studio .vbars .cursor {
+  left: var(--pos);
+}
+.studio .keys-column {
+  display: flex;
+  height: 2560px;
+  border-left: 3px solid var(--tone);
+}
+.studio .pitch-rail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+.studio .pitch-rail span {
+  height: 20px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font: 600 10px var(--mono);
+  color: var(--muted);
+  border-bottom: 1px solid transparent;
+}
+.studio .pitch-rail span[data-octave='true'] {
+  color: var(--strong);
+  border-bottom-color: var(--line);
 }
 .studio .keys,
 .studio .paper {
   height: 2560px;
 }
 .studio .keys {
+  width: 64px;
+  flex: none;
   background: #e8eaf0;
+}
+.studio .clip-mask {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklch, var(--canvas) 55%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+.studio .clip-bound {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in oklab, var(--tone) 55%, var(--line));
+  pointer-events: none;
+  z-index: 2;
+}
+.studio .ghost-note {
+  position: absolute;
+  height: 19px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--tone) 32%, transparent);
+  border: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
+  pointer-events: none;
+  z-index: 2;
 }
 .studio .keys button {
   width: 100%;
@@ -784,18 +915,21 @@ html[data-theme='light'] .studio {
   color: var(--on-accent);
   cursor: grab;
   touch-action: none;
+  z-index: 3;
 }
 .studio button.note:is(:hover, [aria-pressed='true']) {
   background: var(--strong);
   color: var(--canvas);
   outline: 2px solid var(--tone);
   outline-offset: -2px;
+  z-index: 4;
 }
 .studio .marquee {
   position: absolute;
   background: color-mix(in oklab, var(--tone) 20%, transparent);
   border: 1px solid var(--tone);
   pointer-events: none;
+  z-index: 4;
 }
 .studio .velocity {
   overflow: hidden;
@@ -1234,8 +1368,8 @@ html[data-theme='light'] .studio {
   .studio .global meter {
     width: 46px;
   }
-  .studio .top-pane {
-    --head: 170px;
+  .studio .editors {
+    --head: 164px;
   }
   .studio .tools {
     gap: 3px;
@@ -1286,15 +1420,15 @@ html[data-theme='light'] .studio {
   .studio .tabs svg {
     display: block;
   }
-  .studio .top-pane {
-    --head: 150px;
+  .studio .editors {
+    --head: 144px;
   }
-  .studio .lower-pane {
-    --head: 58px;
+  .studio .keys {
+    width: 56px;
   }
   .studio .vrow strong {
-    padding: 0 3px;
-    font-size: 9px;
+    padding: 0 7px;
+    font-size: 10px;
   }
   .studio .velocity {
     height: 54px;
@@ -1335,8 +1469,11 @@ html[data-theme='light'] .studio {
     padding: 0 4px;
     gap: 3px;
   }
-  .studio .top-pane {
-    --head: 134px;
+  .studio .editors {
+    --head: 124px;
+  }
+  .studio .keys {
+    width: 48px;
   }
   .studio .head {
     padding: 0 2px 0 4px;
@@ -1582,29 +1719,12 @@ html[data-theme='light'] .studio {
 .studio .pane-bar .edit-scope {
   max-width: 155px;
 }
-.studio .loop-range::after,
-.studio .loop-range::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 6px;
-  height: 8px;
-  background: var(--accent);
-  cursor: ew-resize;
-}
-.studio .loop-range::before {
-  left: 0;
-}
-.studio .loop-range::after {
-  right: 0;
-}
 @media (width <= 680px) {
-  .studio .top-pane .pane-bar h2,
-  .studio .top-pane .pane-bar > svg {
+  .studio .top-pane .pane-bar h2 {
     display: none;
   }
-  .studio .top-pane .pane-bar .slide {
-    min-width: 40px;
+  .studio .zoom-controls .slide {
+    width: 44px;
     flex-shrink: 1;
   }
 }

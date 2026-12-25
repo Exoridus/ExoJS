@@ -17,6 +17,18 @@ export const sampleBytes = async (p: Project, key: string, signal?: AbortSignal)
   return response.arrayBuffer();
 };
 
+export const trackLiveKey = (t: Track) => JSON.stringify([t.regions, t.maxVoices, t.pan]);
+
+type AuditionVoice = {
+  noteOff: (time?: number) => void;
+  instrument: AudioInstrument;
+  startedAt: number;
+  note: number;
+  maxRelease: number;
+  released: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+};
+
 export class Engine {
   audio = new AudioSystem();
   filter = new LowpassFilter({ frequency: 18000 });
@@ -36,6 +48,10 @@ export class Engine {
   keys = new Set<number>();
   private preview?: AudioInstrument;
   private previewId = 0;
+  private auditionToken = 0;
+  private auditionVoice?: AuditionVoice;
+  private auditionHeld?: { token: number; note: number; releaseRequested: boolean; minSeconds: number };
+  private retiring = new Set<AudioInstrument>();
   private revision = 0;
   private liveRevision = 0;
 
@@ -128,10 +144,148 @@ export class Engine {
     }
   }
 
+  private disposeAuditionVoice(voice: AuditionVoice) {
+    if (voice.timer) {
+      clearTimeout(voice.timer);
+      voice.timer = undefined;
+    }
+
+    this.retiring.delete(voice.instrument);
+    voice.instrument.destroy();
+  }
+
+  private releaseAuditionVoice(voice: AuditionVoice, minSeconds = 0) {
+    if (voice.released) {
+      return;
+    }
+
+    voice.released = true;
+    const now = getAudioContext().currentTime;
+    const offAt = minSeconds > 0 ? Math.max(now, voice.startedAt + minSeconds) : now;
+    voice.noteOff(offAt);
+    const delayMs = Math.max(0, Math.ceil((offAt - now) * 1000));
+    const totalMs = Math.min(4000, delayMs + Math.ceil((voice.maxRelease + 0.15) * 1000));
+    this.retiring.add(voice.instrument);
+    voice.timer = setTimeout(() => {
+      voice.timer = undefined;
+      this.retiring.delete(voice.instrument);
+      voice.instrument.destroy();
+    }, totalMs);
+  }
+
   cancelPreview() {
     this.previewId++;
     this.preview?.destroy();
     this.preview = undefined;
+    this.auditionToken++;
+    this.auditionHeld = undefined;
+
+    if (this.auditionVoice) {
+      this.disposeAuditionVoice(this.auditionVoice);
+      this.auditionVoice = undefined;
+    }
+
+    for (const ins of this.retiring) {
+      ins.destroy();
+    }
+
+    this.retiring.clear();
+  }
+
+  async startNoteAudition(p: Project, t: Track, note: number, velocity = 0.8) {
+    const key = Math.max(0, Math.min(127, Math.round(note)));
+    const vel = Math.max(0.000001, Math.min(1, velocity));
+
+    if (this.auditionHeld && !this.auditionHeld.releaseRequested && this.auditionHeld.note === key) {
+      return;
+    }
+
+    if (this.auditionVoice) {
+      this.releaseAuditionVoice(this.auditionVoice, 0);
+      this.auditionVoice = undefined;
+    }
+
+    const token = ++this.auditionToken;
+    this.auditionHeld = { token, note: key, releaseRequested: false, minSeconds: 0.22 };
+    await this.unlock();
+
+    if (token !== this.auditionToken) {
+      return;
+    }
+
+    const matched = t.regions.filter(
+      r => key >= r.keyRange[0] && key <= r.keyRange[1] && vel >= r.velocityRange[0] && vel <= r.velocityRange[1],
+    );
+    const selected = matched.length ? matched : [t.regions[0]];
+    const regions = await Promise.all(
+      selected.map(async r => ({
+        ...r,
+        pan: Math.max(-1, Math.min(1, r.pan + t.pan)),
+        sound: await this.sound(p, r.sample),
+      })),
+    );
+
+    if (token !== this.auditionToken) {
+      return;
+    }
+
+    this.mix(p);
+    const ins = new AudioInstrument({ maxVoices: Math.max(2, regions.length), regions, velocityGain: 'squared' });
+
+    try {
+      await ins.prepare({ signal: this.controller.signal });
+    } catch (e) {
+      ins.destroy();
+
+      throw e;
+    }
+
+    if (token !== this.auditionToken) {
+      ins.destroy();
+
+      return;
+    }
+
+    const startedAt = getAudioContext().currentTime;
+    const handle = this.audio.play(ins, { note: key, noteVelocity: vel, volume: t.volume });
+    const maxRelease = Math.max(0.05, ...selected.map(r => r.envelope.release));
+    const voice: AuditionVoice = {
+      noteOff: time => handle.noteOff(time),
+      instrument: ins,
+      startedAt,
+      note: key,
+      maxRelease,
+      released: false,
+    };
+    this.auditionVoice = voice;
+
+    if (this.auditionHeld?.token === token && this.auditionHeld.releaseRequested) {
+      const min = this.auditionHeld.minSeconds;
+      this.auditionHeld = undefined;
+      this.auditionVoice = undefined;
+      this.releaseAuditionVoice(voice, min);
+    }
+  }
+
+  stopNoteAudition(minSeconds = 0.22) {
+    if (this.auditionHeld) {
+      this.auditionHeld.releaseRequested = true;
+      this.auditionHeld.minSeconds = minSeconds;
+    }
+
+    if (this.auditionVoice) {
+      const voice = this.auditionVoice;
+      this.auditionVoice = undefined;
+      this.auditionHeld = undefined;
+      this.releaseAuditionVoice(voice, minSeconds);
+    }
+  }
+
+  async pulseNoteAudition(p: Project, t: Track, note: number, velocity = 0.8, duration = 0.26) {
+    this.auditionHeld = undefined;
+    const promise = this.startNoteAudition(p, t, note, velocity);
+    this.stopNoteAudition(duration);
+    await promise;
   }
 
   async audition(p: Project, r: Region) {
@@ -227,6 +381,64 @@ export class Engine {
     this.filter.frequency = p.cutoff;
   }
 
+  private async buildTimeline(p: Project, rev: number) {
+    const instruments: AudioInstrument[] = [];
+
+    try {
+      this.mix(p);
+
+      for (const t of p.tracks) {
+        instruments.push(await this.instrument(p, t, true));
+
+        if (rev !== this.revision) {
+          for (const ins of instruments) {
+            ins.destroy();
+          }
+
+          return;
+        }
+      }
+
+      const sequence = score(p);
+      const timeline = AudioTimeline.fromSequence(
+        sequence,
+        p.tracks.map((t, i) => ({ source: instruments[i], volume: t.volume, muted: t.muted, solo: t.solo })),
+        { loop: p.loop && { start: p.start, end: p.end } },
+      );
+
+      if (this.click) {
+        const sound = await this.sound(p, 'Percussion2.wav');
+
+        if (rev !== this.revision) {
+          timeline.destroy();
+
+          for (const ins of instruments) {
+            ins.destroy();
+          }
+
+          return;
+        }
+
+        const click = timeline.addTrack(sound, { volume: 0.55 });
+        p.meter.forEach((meter, i) => {
+          const end = Math.min(p.meter[i + 1]?.beat ?? Infinity, timeline.length ?? p.end);
+
+          for (let b = meter.beat; b < end; b += 4 / meter.denominator) {
+            click.trigger(b);
+          }
+        });
+      }
+
+      return { timeline, sequence, instruments };
+    } catch (e) {
+      for (const ins of instruments) {
+        ins.destroy();
+      }
+
+      throw e;
+    }
+  }
+
   async play(p: Project, report: (error: Error) => void, from?: number) {
     const revision = this.revision;
     await this.unlock();
@@ -249,44 +461,22 @@ export class Engine {
 
     this.stop(false);
     const rev = this.revision;
-    const instruments: AudioInstrument[] = [];
+    const built = await this.buildTimeline(p, rev);
+
+    if (!built) {
+      return;
+    }
+
+    const { timeline, sequence, instruments } = built;
 
     try {
-      this.mix(p);
+      if (rev !== this.revision) {
+        timeline.destroy();
 
-      for (const t of p.tracks) {
-        instruments.push(await this.instrument(p, t, true));
-
-        if (rev !== this.revision) {
-          return;
-        }
+        return;
       }
 
-      const sequence = score(p);
-      const timeline = AudioTimeline.fromSequence(
-        sequence,
-        p.tracks.map((t, i) => ({ source: instruments[i], volume: t.volume, muted: t.muted, solo: t.solo })),
-        { loop: p.loop && { start: p.start, end: p.end } },
-      );
       this.timeline = timeline;
-
-      if (this.click) {
-        const sound = await this.sound(p, 'Percussion2.wav');
-
-        if (rev !== this.revision) {
-          return;
-        }
-
-        const click = timeline.addTrack(sound, { volume: 0.55 });
-        p.meter.forEach((meter, i) => {
-          const end = Math.min(p.meter[i + 1]?.beat ?? Infinity, timeline.length ?? p.end);
-
-          for (let b = meter.beat; b < end; b += 4 / meter.denominator) {
-            click.trigger(b);
-          }
-        });
-      }
-
       const player = this.audio.play(timeline, {
         beat: from ?? (this.position >= (p.loop ? p.end : (timeline.length ?? p.end)) ? 0 : this.position),
         seekPolicy: 'retrigger',
@@ -301,14 +491,55 @@ export class Engine {
     }
   }
 
-  stop(reset = true) {
-    this.cancelPreview();
+  async resync(p: Project, report: (error: Error) => void) {
+    const rev = ++this.revision;
+    const built = await this.buildTimeline(p, rev);
+
+    if (!built) {
+      return;
+    }
+
+    const { timeline, sequence, instruments } = built;
+
+    try {
+      if (rev !== this.revision) {
+        timeline.destroy();
+
+        return;
+      }
+
+      const beat = this.beat;
+      const limit = p.loop ? p.end : (timeline.length ?? p.end);
+      const restart = p.loop ? p.start : 0;
+      this.playback?.destroy();
+      this.timeline?.destroy();
+      this.timeline = timeline;
+      const player = this.audio.play(timeline, {
+        beat: beat >= limit ? restart : beat,
+        seekPolicy: 'retrigger',
+        lookAhead: playbackLookAhead(p, sequence),
+      });
+      player.onScheduleError.add(report);
+      this.playback = player;
+    } finally {
+      for (const instrument of instruments) {
+        instrument.destroy();
+      }
+    }
+  }
+
+  stopPlayback(reset = true) {
     this.revision++;
     this.position = reset ? 0 : this.beat;
     this.playback?.destroy();
     this.playback = undefined;
     this.timeline?.destroy();
     this.timeline = undefined;
+  }
+
+  stop(reset = true) {
+    this.cancelPreview();
+    this.stopPlayback(reset);
     this.keys.clear();
     this.live?.allSoundOff();
 
@@ -336,7 +567,7 @@ export class Engine {
     }
 
     this.mix(p);
-    const key = JSON.stringify([t.regions, t.maxVoices, t.pan]);
+    const key = trackLiveKey(t);
 
     if (key !== this.liveKey || !this.live) {
       const rev = this.liveRevision;
@@ -368,6 +599,7 @@ export class Engine {
 
   detach() {
     this.liveRevision++;
+    this.liveKey = '';
     this.midi?.destroy();
     this.midi = undefined;
     this.live?.destroy();

@@ -148,7 +148,7 @@ for (const type of [chromium, firefox]) {
     await button('Select time').click();
     const rect = await page.locator('.rail').first().boundingBox();
     assert.ok(rect);
-    const z = Number(await input('Arrangement zoom').inputValue());
+    const z = Number(await input('Timeline zoom').inputValue());
     await page.mouse.move(rect.x + z, rect.y + 18);
     await page.mouse.down();
     await page.mouse.move(rect.x + z * 2.25, rect.y + rect.height + 20, { steps: 8 });
@@ -189,7 +189,7 @@ for (const type of [chromium, firefox]) {
     await page.locator('.loop-range').waitFor();
     assert.equal(await page.locator('.time-band').count(), 0);
     await shot('reopened');
-    assert.equal(Number(await input('Arrangement zoom').inputValue()), z);
+    assert.equal(Number(await input('Timeline zoom').inputValue()), z);
     const ruler = await button('Seek').boundingBox();
     assert.ok(ruler);
     await page.mouse.move(ruler.x + z * 2.25, ruler.y + 5);

@@ -38,9 +38,30 @@ for (const type of [chromium, firefox]) {
 
     const drag = async (loc: Locator, dx: number, dy: number, edge = false) => {
       await loc.scrollIntoViewIfNeeded();
+      await loc.evaluate((el, rightEdge) => {
+        const scroller = el.closest<HTMLElement>('.arrange, .roll');
+
+        if (!scroller) {
+          return;
+        }
+
+        const head = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 0;
+        const rect = el.getBoundingClientRect();
+        const view = scroller.getBoundingClientRect();
+        const leftBound = view.left + head + 8;
+
+        if (rightEdge) {
+          if (rect.right > view.right - 16 || rect.right < leftBound + 16) {
+            scroller.scrollLeft += rect.right - (view.right - 64);
+          }
+        } else if (rect.left < leftBound || rect.left > view.right - 48) {
+          scroller.scrollLeft += rect.left - (leftBound + 24);
+        }
+      }, edge);
+      await page.waitForTimeout(30);
       const box = await loc.boundingBox();
       assert.ok(box);
-      const x = box.x + (edge ? box.width - 3 : box.width / 2);
+      const x = box.x + (edge ? box.width - 3 : Math.min(box.width / 2, 80));
       const y = box.y + box.height / 2;
       await page.mouse.move(x, y);
       await page.mouse.down();
@@ -137,7 +158,16 @@ for (const type of [chromium, firefox]) {
     assert.ok(Number(await input('Length').inputValue()) < length);
     await page.keyboard.press('Escape');
     await button('Undo').click();
-    await drag(button('Seek'), 100, 0);
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.arrange')!.scrollLeft = 0;
+    });
+    await page.waitForTimeout(30);
+    const rulerBox = await button('Seek').boundingBox();
+    assert.ok(rulerBox);
+    await page.mouse.move(rulerBox.x + 120, rulerBox.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(rulerBox.x + 220, rulerBox.y + 8, { steps: 5 });
+    await page.mouse.up();
     await button('Loop range').click();
     assert.ok(Number(await input('In').inputValue()) > 0);
     await page.keyboard.press('Escape');
@@ -177,14 +207,16 @@ for (const type of [chromium, firefox]) {
     await input('Violin I volume').press('ArrowDown');
     await button('Mute Violin II').first().click();
     await button('Solo Violin I').first().click();
-    await input('Arrangement zoom').press('ArrowRight');
-    await input('Piano zoom').press('ArrowRight');
-    const manual = await input('Arrangement zoom').inputValue();
-    const manualRoll = await input('Piano zoom').inputValue();
+    await input('Timeline zoom').press('ArrowRight');
+    const manual = await input('Timeline zoom').inputValue();
+    const rulerWidths = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.ruler-track'), el => Math.round(el.getBoundingClientRect().width)),
+    );
+    assert.equal(rulerWidths.length, 2);
+    assert.equal(rulerWidths[0], rulerWidths[1]);
     await button('Expand inspector').click();
     await page.waitForTimeout(100);
-    assert.equal(await input('Arrangement zoom').inputValue(), manual);
-    assert.equal(await input('Piano zoom').inputValue(), manualRoll);
+    assert.equal(await input('Timeline zoom').inputValue(), manual);
     await button('Restore inspector').click();
     await button('Game').click();
     await input('Transition').selectOption('beat');

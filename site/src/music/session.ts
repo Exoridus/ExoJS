@@ -17,7 +17,7 @@ import {
   slice,
   split,
 } from './editing';
-import { Engine } from './engine';
+import { Engine, trackLiveKey } from './engine';
 import { bundle, download, readMidi, samples, writeMidi } from './files';
 import { History, type Note, type Project, project, validate } from './project';
 
@@ -400,10 +400,9 @@ export class Session {
   }
 
   grid = 0.25;
-  fitZoom = 60;
-  fitRoll = 120;
+  fitZoom = 48;
   manualZoom?: number;
-  manualRoll?: number;
+  onZoom?: (action: number | 'fit') => void;
 
   get extent() {
     const p = this.read();
@@ -413,10 +412,6 @@ export class Session {
 
   get zoom() {
     return this.manualZoom ?? this.fitZoom;
-  }
-
-  get rollZoom() {
-    return this.manualRoll ?? this.fitRoll;
   }
 
   saved?: Project;
@@ -552,6 +547,8 @@ export class Session {
     }
 
     const engine = this.engine;
+    const wasPlaying = engine.playback?.state === 'playing';
+    const wasPaused = !!engine.playback?.paused;
     engine.mix(p);
 
     if (mode === 'mix') {
@@ -564,16 +561,28 @@ export class Session {
       engine.playback.bpm = p.tempo[0].bpm;
     } else if (mode !== 'record') {
       this.clearKeys();
-      this.interrupt();
-      engine.detach();
+      this.preparing = undefined;
+
+      if (engine.live && engine.liveKey !== trackLiveKey(this.track)) {
+        engine.detach();
+      }
+
       engine.releaseUnused(p);
 
-      if (engine.input) {
+      if (wasPlaying) {
+        const r = this.range;
+        const target = r ? audition(p, r, this.repeat) : p;
+        void engine.resync(target, this.report).catch(this.report);
+      } else if (wasPaused) {
+        engine.stopPlayback(false);
+      }
+
+      if (engine.input && !engine.live) {
         void engine.listen(p, this.track).catch(this.report);
       }
     }
 
-    this.message = 'Edited';
+    this.message = wasPlaying && mode !== 'mix' && mode !== 'tempo' && mode !== 'record' ? 'playing' : 'Edited';
     this.refresh();
     void storage('autosave', p).catch(this.report);
   }
@@ -882,23 +891,15 @@ export class Session {
     this.change(p => p.tracks[this.index].clips[held.clip].notes.push(n), 'record');
   }
 
+  setZoomHandler(handler?: (action: number | 'fit') => void) {
+    this.onZoom = handler;
+  }
+
   options(
     data: Partial<
       Pick<
         Session,
-        | 'panel'
-        | 'timeTool'
-        | 'additive'
-        | 'ri'
-        | 'grid'
-        | 'fitZoom'
-        | 'fitRoll'
-        | 'manualZoom'
-        | 'manualRoll'
-        | 'follow'
-        | 'recording'
-        | 'selection'
-        | 'message'
+        'panel' | 'timeTool' | 'additive' | 'ri' | 'grid' | 'fitZoom' | 'manualZoom' | 'follow' | 'recording' | 'selection' | 'message'
       >
     >,
   ) {
@@ -931,22 +932,23 @@ export class Session {
         return;
       }
 
-      if (
-        e.defaultPrevented ||
-        e.isComposing ||
-        (e.target instanceof HTMLElement && e.target.isContentEditable) ||
-        e.repeat ||
-        e.altKey ||
-        document.querySelector('.studio .pop') ||
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLSelectElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
+      const target = e.target;
+      const textField =
+        (target instanceof HTMLElement && target.isContentEditable) ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLInputElement && target.type !== 'range');
+
+      if (e.defaultPrevented || e.isComposing || e.repeat || e.altKey || document.querySelector('.studio .pop') || textField) {
         return;
       }
 
       if (e.ctrlKey || e.metaKey) {
-        if (k === 's') {
+        if (k === '=' || k === '+') {
+          this.onZoom?.(1.25);
+        } else if (k === '-') {
+          this.onZoom?.(0.8);
+        } else if (k === 's') {
           void this.local(true).catch(this.report);
         } else if (k === 'o') {
           document.querySelector<HTMLInputElement>('.studio [data-file="Open"]')?.click();
@@ -965,9 +967,15 @@ export class Session {
         }
 
         e.preventDefault();
-      } else if (k === ' ' && (!(e.target instanceof HTMLButtonElement) || e.target.closest('.arrange,.roll,.velocity,.play'))) {
+      } else if (k === ' ') {
         e.preventDefault();
         this.toggle();
+      } else if (k === '=' || k === '+') {
+        e.preventDefault();
+        this.onZoom?.(1.25);
+      } else if (k === '-') {
+        e.preventDefault();
+        this.onZoom?.(0.8);
       } else if (k === 'q') {
         this.quantize();
       } else if (k === 'l' && e.shiftKey) {
@@ -990,7 +998,7 @@ export class Session {
         } else {
           this.move(delta, Number(k === 'arrowdown') - Number(k === 'arrowup'));
         }
-      } else if (n >= 0) {
+      } else if (n >= 0 && !e.shiftKey) {
         void this.engine.down(this.read(), this.track, 60 + n).catch(this.report);
       }
     };

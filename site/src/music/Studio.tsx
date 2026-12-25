@@ -1,14 +1,23 @@
 import './studio.css';
 
 import { TimeSignatureMap } from '@codexo/exojs/audio-fx';
-import { type CSSProperties, type MouseEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type CSSProperties,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
-import { slice } from './editing';
+import { type Slice, slice } from './editing';
 import { Inspector } from './Inspector';
 import { category, demos, library, preset, project } from './project';
 import { colors, Session } from './session';
-import { Arrangement, type Menu, Piano, type Show } from './Timeline';
+import { Arrangement, type Menu, Piano, type SharedTimeline, type Show } from './Timeline';
 
 const dimension = (key: string, fallback: number, min: number, max: number) => {
   try {
@@ -240,8 +249,34 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
       <Item icon="time" label="Halve note length" disabled={!first} run={run(() => s.editSelection('shorten'))} />
       <Item icon="cursor" label="Select all notes" shortcut="Ctrl A" run={run(() => s.options({ selection: c.notes.map((_, k) => k) }))} />
       <Item icon="quantize" label="Quantize selection" shortcut="Q" disabled={!first} run={run(() => s.quantize())} />
-      <Item icon="up" label="Transpose up" disabled={!first} run={run(() => s.notes(n => n.note++))} />
-      <Item icon="down" label="Transpose down" disabled={!first} run={run(() => s.notes(n => n.note--))} />
+      <Item
+        icon="up"
+        label="Transpose up"
+        disabled={!first}
+        run={run(() => {
+          s.notes(n => {
+            n.note = clamp(n.note + 1, 0, 127);
+          });
+
+          if (first) {
+            void s.engine.pulseNoteAudition(s.read(), s.track, clamp(first.note + 1, 0, 127), first.velocity).catch(s.report);
+          }
+        })}
+      />
+      <Item
+        icon="down"
+        label="Transpose down"
+        disabled={!first}
+        run={run(() => {
+          s.notes(n => {
+            n.note = clamp(n.note - 1, 0, 127);
+          });
+
+          if (first) {
+            void s.engine.pulseNoteAudition(s.read(), s.track, clamp(first.note - 1, 0, 127), first.velocity).catch(s.report);
+          }
+        })}
+      />
       <Item icon="remove" label="Delete notes" shortcut="Del" disabled={!first} run={run(() => s.editSelection('delete'))} />
     </>
   );
@@ -506,7 +541,10 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             ['Quantize', 'Q'],
             ['Copy / paste', 'Ctrl C / V'],
             ['Duplicate clip', 'Alt + drag'],
-            ['Set loop', 'Drag ruler'],
+            ['Zoom timeline', 'Ctrl + scroll / + -'],
+            ['Horizontal scroll', 'Shift + scroll'],
+            ['Set / move loop', 'Drag ruler / loop'],
+            ['Scrub playhead', 'Drag lower ruler'],
             ['Audition', 'A W S E D F …'],
             ['Rename track', 'Double-click'],
             ['Close menu', 'Esc'],
@@ -526,10 +564,14 @@ export default function Studio() {
   useSyncExternalStore(s.subscribe, s.snapshot);
   const p = s.read(),
     c = s.clip,
-    z = s.zoom,
-    rz = s.rollZoom;
+    z = s.zoom;
   const rootRef = useRef<HTMLDivElement>(null),
-    rollRef = useRef<HTMLDivElement>(null);
+    arrangeRef = useRef<HTMLDivElement>(null),
+    rollRef = useRef<HTMLDivElement>(null),
+    stripRef = useRef<HTMLDivElement>(null),
+    pendingScrollRef = useRef<number | null>(null);
+  const [dragLoop, setDragLoop] = useState<number[]>();
+  const [dragRange, setDragRange] = useState<Slice>();
   const [pop, setPop] = useState<{ name: Menu; at: Anchor }>();
   const [inspect, setInspect] = useState(() => innerWidth > 850);
   const [wide, setWide] = useState(false),
@@ -550,6 +592,133 @@ export default function Studio() {
   }, [split, width]);
   const [hidden, setHidden] = useState('');
   const close = useCallback(() => setPop(undefined), []);
+
+  const syncScroll = useCallback((left: number) => {
+    for (const el of [arrangeRef.current, rollRef.current, stripRef.current]) {
+      if (el && Math.abs(el.scrollLeft - left) > 0.5) {
+        el.scrollLeft = left;
+      }
+    }
+  }, []);
+
+  const timelineMetrics = useCallback(() => {
+    const scroller = arrangeRef.current?.clientWidth ? arrangeRef.current : rollRef.current;
+
+    if (!scroller) {
+      return { scroller: null, headWidth: 188, avail: 800 };
+    }
+
+    const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
+
+    return { scroller, headWidth, avail: Math.max(120, scroller.clientWidth - headWidth) };
+  }, []);
+
+  const zoomTo = useCallback(
+    (nextZoom: number, anchorPoint?: { beat: number; viewportX: number }) => {
+      const clamped = Math.round(clamp(nextZoom, 6, 240));
+      const oldZoom = s.zoom;
+
+      if (clamped === oldZoom) {
+        return;
+      }
+
+      const { scroller, avail } = timelineMetrics();
+
+      if (scroller) {
+        let point = anchorPoint;
+
+        if (!point) {
+          const playX = s.engine.beat * oldZoom - scroller.scrollLeft;
+          point =
+            playX >= 0 && playX <= avail
+              ? { beat: s.engine.beat, viewportX: playX }
+              : { beat: (scroller.scrollLeft + avail / 2) / oldZoom, viewportX: avail / 2 };
+        }
+
+        pendingScrollRef.current = Math.max(0, point.beat * clamped - point.viewportX);
+      }
+
+      s.options({ manualZoom: clamped });
+    },
+    [s, timelineMetrics],
+  );
+
+  const fitTimeline = useCallback(() => {
+    const { avail } = timelineMetrics();
+    const fit = Math.floor(clamp(avail / Math.max(8, s.extent), 6, 240));
+    pendingScrollRef.current = 0;
+    s.options({ manualZoom: fit });
+  }, [s, timelineMetrics]);
+
+  useLayoutEffect(() => {
+    if (pendingScrollRef.current !== null) {
+      const target = pendingScrollRef.current;
+      pendingScrollRef.current = null;
+      syncScroll(target);
+    }
+  }, [z, syncScroll]);
+
+  useEffect(() => {
+    s.setZoomHandler(action => {
+      if (action === 'fit') {
+        fitTimeline();
+      } else {
+        zoomTo(s.zoom * action);
+      }
+    });
+
+    return () => {
+      s.setZoomHandler(undefined);
+    };
+  }, [s, zoomTo, fitTimeline]);
+
+  useEffect(() => {
+    const nodes = [arrangeRef.current, rollRef.current].filter((el): el is HTMLDivElement => !!el);
+
+    const onWheel = (e: WheelEvent) => {
+      const scroller = e.currentTarget as HTMLDivElement;
+
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const rect = scroller.getBoundingClientRect();
+        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
+        const avail = Math.max(1, scroller.clientWidth - headWidth);
+        const viewportX = clamp(e.clientX - rect.left - headWidth, 0, avail);
+        const beat = Math.max(0, (scroller.scrollLeft + viewportX) / s.zoom);
+        const factor = Math.exp(-e.deltaY * 0.0025);
+        let next = Math.round(clamp(s.zoom * factor, 6, 240));
+
+        if (next === s.zoom && e.deltaY !== 0) {
+          next = clamp(s.zoom + (e.deltaY < 0 ? 2 : -2), 6, 240);
+        }
+
+        zoomTo(next, { beat, viewportX });
+      } else if (e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        syncScroll(Math.max(0, scroller.scrollLeft + e.deltaY));
+      }
+    };
+
+    for (const node of nodes) {
+      node.addEventListener('wheel', onWheel, { passive: false });
+    }
+
+    return () => {
+      for (const node of nodes) {
+        node.removeEventListener('wheel', onWheel);
+      }
+    };
+  }, [s, zoomTo, syncScroll]);
+
+  const shared: SharedTimeline = {
+    dragLoop,
+    setDragLoop,
+    dragRange,
+    setDragRange,
+    syncScroll,
+    zoomTo,
+    fitTimeline,
+  };
 
   const show: Show = (name, e: MouseEvent<HTMLElement>) => {
     e.preventDefault();
@@ -585,22 +754,18 @@ export default function Studio() {
       }
 
       lastWidth = viewport.clientWidth;
-      const a = viewport.querySelector<HTMLElement>('.arrange')!;
-      const r = rollRef.current!;
-      const track = a.querySelector<HTMLElement>('.ruler strong')!;
-      const keys = r.querySelector<HTMLElement>('.keys')!;
-      const options: Partial<Pick<Session, 'fitZoom' | 'fitRoll'>> = {};
+      const a = arrangeRef.current?.clientWidth ? arrangeRef.current : rollRef.current;
 
-      if (a.clientWidth) {
-        options.fitZoom = clamp(Math.floor((a.clientWidth - track.offsetWidth) / Math.max(16, s.extent)), 12, 160);
+      if (!a?.clientWidth) {
+        return;
       }
 
-      if (r.clientWidth) {
-        options.fitRoll = clamp(Math.floor((r.clientWidth - keys.offsetWidth) / 8), 40, 240);
-      }
+      const track = a.querySelector<HTMLElement>('.ruler strong');
+      const avail = Math.max(240, a.clientWidth - (track?.offsetWidth ?? 188));
+      const fitZoom = clamp(Math.floor(avail / Math.min(20, Math.max(12, s.extent))), 32, 96);
 
       cancelAnimationFrame(pending);
-      pending = requestAnimationFrame(() => s.options(options));
+      pending = requestAnimationFrame(() => s.options({ fitZoom }));
     });
     resize.observe(viewport);
 
@@ -646,7 +811,6 @@ export default function Studio() {
       const e = s.engine,
         b = e.beat;
       el.style.setProperty('--pos', `${b * z}px`);
-      el.style.setProperty('--local', b >= c.start && b <= c.start + c.length ? `${(b - c.start) * rz}px` : '-5px');
       const position = map.beatToPosition(b);
       readout.value = `${String(position.bar + 1).padStart(3, '0')} · ${String((position.beat + 1).toFixed(2))}`;
 
@@ -655,21 +819,16 @@ export default function Studio() {
         s.options({ message: 'Ended' });
       }
 
-      if (s.follow && e.playback?.state === 'playing' && (b * z > view.scrollLeft + view.clientWidth - 210 || b * z < view.scrollLeft)) {
-        view.scrollLeft = Math.max(0, b * z - 60);
-      }
+      const scroller = view.clientWidth ? view : rollRef.current;
 
-      const local = (b - c.start) * rz;
-      const roll = rollRef.current;
+      if (scroller && s.follow && e.playback?.state === 'playing') {
+        const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
+        const avail = Math.max(120, scroller.clientWidth - headWidth);
+        const x = b * z;
 
-      if (
-        roll &&
-        s.follow &&
-        e.playback?.state === 'playing' &&
-        local >= 0 &&
-        (local > roll.scrollLeft + roll.clientWidth - 74 || local < roll.scrollLeft)
-      ) {
-        roll.scrollLeft = Math.max(0, local - 40);
+        if (x > scroller.scrollLeft + avail - 48 || x < scroller.scrollLeft) {
+          syncScroll(Math.max(0, x - 48));
+        }
       }
 
       if (!e.audio.locked) {
@@ -701,7 +860,7 @@ export default function Studio() {
     frame();
 
     return () => cancelAnimationFrame(id);
-  }, [s, z, rz, p.meter, c.start, c.length, s.panel, inspect]);
+  }, [s, z, p.meter, s.panel, inspect, syncScroll]);
 
   const toggle = () => setInspect(!inspect);
   const playing = s.engine.playback?.state === 'playing';
@@ -845,12 +1004,21 @@ export default function Studio() {
       </div>
       <div className="work">
         <div className="editors" data-hidden={hidden}>
-          <Arrangement s={s} show={show} collapsed={hidden === 'arrange'} toggle={() => setHidden(hidden === 'arrange' ? '' : 'arrange')} />
+          <Arrangement
+            s={s}
+            show={show}
+            shared={shared}
+            arrangeRef={arrangeRef}
+            collapsed={hidden === 'arrange'}
+            toggle={() => setHidden(hidden === 'arrange' ? '' : 'arrange')}
+          />
           <Split name="Resize arrangement" min={20} max={75} value={split} set={setSplit} />
           <Piano
             s={s}
             show={show}
+            shared={shared}
             rollRef={rollRef}
+            stripRef={stripRef}
             collapsed={hidden === 'piano'}
             toggle={() => setHidden(hidden === 'piano' ? '' : 'piano')}
           />

@@ -48,7 +48,7 @@ const Wave = ({ s, sample }: { s: Session; sample: string }) => {
       aria-label="Audition root note"
       title="Hold to audition root note"
       onKeyDown={e => {
-        if (!e.repeat && ['Enter', ' '].includes(e.key)) {
+        if (!e.repeat && e.key === 'Enter') {
           void s.engine.down(s.read(), s.track, s.region.rootNote, s.region.velocityRange[1]).catch(s.report);
         }
       }}
