@@ -346,30 +346,43 @@ for (const type of [chromium, firefox]) {
     const barAfterLoopPlay = (await page.locator('.studio output').textContent()) ?? '';
     assert.ok(barAfterLoopPlay.startsWith('002'), `Play from Stop must start inside nonzero loop [4,8], got ${barAfterLoopPlay}`);
 
-    // Explicit seek after loop end (beat 12 = bar 4) during playback, followed immediately by a scrub past beat 14, must NOT snap back into [4, 8].
-    await page.mouse.move(rollRulerBox.x + zLoop * 12, rollRulerBox.y + rollRulerBox.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(rollRulerBox.x + zLoop * 14, rollRulerBox.y + rollRulerBox.height / 2, { steps: 6 });
-    await page.mouse.up();
-    await page.waitForTimeout(350);
-    const barAfterOutsideSeek = (await page.locator('.studio output').textContent()) ?? '';
-    assert.ok(
-      barAfterOutsideSeek.startsWith('004'),
-      `Explicit outside-loop scrub must stay past loop end without snapping back, got ${barAfterOutsideSeek}`,
-    );
-    assert.equal(await page.locator('.loop-range').getAttribute('data-suspended'), 'true', 'Loop indicator should show suspended state');
-
-    // Committing a new loop [10, 14] during playback seeks immediately to new loop start (beat 10 = 003 · 3.00) and continues playing!
+    // While actively looping inside [4, 8] (NOT suspended), dragging a brand-new loop [10, 14] must seek to beat 10 without clamping to old loop end 8!
     await page.mouse.move(rulerBox.x + zLoop * 10, rulerBox.y + rulerBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(rulerBox.x + zLoop * 14, rulerBox.y + rulerBox.height / 2, { steps: 6 });
     await page.mouse.up();
-    await page.waitForTimeout(180);
+    await page.waitForTimeout(220);
+    assert.ok(await button('Pause').isVisible(), 'Committing new loop while actively looping must continue playing');
+    const barAfterActiveLoopCommit = (await page.locator('.studio output').textContent()) ?? '';
+    assert.ok(
+      barAfterActiveLoopCommit.startsWith('003 · 3'),
+      `Committing new loop [10,14] while actively looping in [4,8] must seek to beat 10 (003 · 3.x), got ${barAfterActiveLoopCommit}`,
+    );
+
+    // Explicit seek after loop end (beat 16 = bar 5) during playback, followed immediately by a scrub past beat 18, must NOT snap back into [10, 14].
+    await page.mouse.move(rollRulerBox.x + zLoop * 16, rollRulerBox.y + rollRulerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rollRulerBox.x + zLoop * 18, rollRulerBox.y + rollRulerBox.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(350);
+    const barAfterOutsideSeek = (await page.locator('.studio output').textContent()) ?? '';
+    assert.ok(
+      barAfterOutsideSeek.startsWith('005'),
+      `Explicit outside-loop scrub must stay past loop end without snapping back, got ${barAfterOutsideSeek}`,
+    );
+    assert.equal(await page.locator('.loop-range').getAttribute('data-suspended'), 'true', 'Loop indicator should show suspended state');
+
+    // Committing a new loop [6, 10] from suspended state also seeks to beat 6 and resumes looping cleanly.
+    await page.mouse.move(rulerBox.x + zLoop * 6, rulerBox.y + rulerBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(rulerBox.x + zLoop * 10, rulerBox.y + rulerBox.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(220);
     assert.ok(await button('Pause').isVisible(), 'Committing new loop during playback must continue playing');
     const barAfterNewLoop = (await page.locator('.studio output').textContent()) ?? '';
     assert.ok(
-      barAfterNewLoop.startsWith('003 · 3'),
-      `Committing new loop [10,14] during playback must seek to beat 10 (003 · 3.x), got ${barAfterNewLoop}`,
+      barAfterNewLoop.startsWith('002 · 3'),
+      `Committing new loop [6,10] during playback must seek to beat 6 (002 · 3.x), got ${barAfterNewLoop}`,
     );
 
     // Explicit ruler click while PAUSED seeks immediately and starts playback from that point!
@@ -513,11 +526,14 @@ for (const type of [chromium, firefox]) {
     assert.ok(Math.abs(nb1.x - nb0.x) <= 1, `Right-edge resize must keep left edge fixed (${nb0.x} -> ${nb1.x})`);
     assert.ok(nb1.width > nb0.width + 8, 'Right-edge resize must extend note duration');
     const right1 = nb1.x + nb1.width;
+    // Clear selection first so left-edge resize exercises an unselected note and proves zero leaked style.translate!
+    await page.keyboard.press('Escape');
     await page.mouse.move(nb1.x + 2, nb1.y + nb1.height / 2);
     await page.mouse.down();
     await page.mouse.move(nb1.x + 16, nb1.y + nb1.height / 2, { steps: 4 });
     await page.mouse.up();
     const nb2 = (await testNote.boundingBox())!;
+    assert.equal(await testNote.evaluate(el => el.style.translate), '', 'Left-edge resize must clear temporary translate on pointerup');
     assert.ok(
       Math.abs(nb2.x + nb2.width - right1) <= 1.5,
       `Left-edge resize must keep right edge fixed (${right1} -> ${nb2.x + nb2.width})`,

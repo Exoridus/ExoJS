@@ -2223,7 +2223,7 @@ html[data-theme='light'] .studio {
 .studio .keymap {
   gap: 0;
 }
-.studio .keymap i {
+.studio .mini-white:last-child {
   border-right: 0;
 }
 .studio .channel input[type='range'] {

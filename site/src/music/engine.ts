@@ -961,6 +961,12 @@ export class Engine {
 
   async resync(p: Project, report: (error: Error) => void, beatOverride?: number) {
     const rev = ++this.revision;
+
+    if (beatOverride !== undefined) {
+      this.position = beatOverride;
+      this.pendingBeat = beatOverride;
+    }
+
     this.playAbort.abort();
     this.playAbort = new AbortController();
     const pin = this.beginPin();

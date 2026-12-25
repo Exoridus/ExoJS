@@ -238,6 +238,7 @@ const dragItem = (
   click?: () => void,
   options?: {
     allowStartResize?: boolean;
+    allowAltFree?: boolean;
     origStart?: number;
     origLength?: number;
     groupSelector?: string;
@@ -256,7 +257,7 @@ const dragItem = (
     edge = 'start';
   }
 
-  const free = e.altKey;
+  const free = (edge !== 'none' || (options?.allowAltFree ?? true)) && e.altKey;
   const origStart = options?.origStart ?? 0;
   const origLength = options?.origLength ?? 0;
   const origEnd = origStart + origLength;
@@ -287,13 +288,22 @@ const dragItem = (
     return options?.clampMove ? options.clampMove(dx, dy, edge) : [dx, dy];
   };
 
-  const peers = options?.groupSelector
-    ? Array.from(target.closest('.lanes, .sheet-body')?.querySelectorAll<HTMLElement>(options.groupSelector) ?? [target])
-    : [target];
+  const isTargetSelected = target.getAttribute('aria-pressed') === 'true';
+  const peers =
+    options?.groupSelector && isTargetSelected
+      ? Array.from(
+          new Set([
+            ...Array.from(target.closest('.lanes, .sheet-body')?.querySelectorAll<HTMLElement>(options.groupSelector) ?? []),
+            target,
+          ]),
+        )
+      : [target];
 
   const savedWidth = target.style.width;
 
   const resetVisuals = () => {
+    target.style.translate = '';
+
     for (const el of peers) {
       el.style.translate = '';
     }
@@ -653,8 +663,8 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
         }
 
         const b = boxFor(dx, dy);
-        const startBeat = b.left / z;
-        const endBeat = Math.max(startBeat + 0.001, b.right / z);
+        const startBeat = clamp(b.left / z, 0, 4095.999);
+        const endBeat = clamp(Math.max(startBeat + 0.001, b.right / z), startBeat + 0.001, 4096);
         const firstTrack = clamp(Math.floor(b.top / rowHeight), 0, p.tracks.length - 1);
         const lastTrack = clamp(Math.floor(Math.max(b.top, b.bottom - 1) / rowHeight), 0, p.tracks.length - 1);
         const hit = clipsIn(p, slice(startBeat, endBeat, indices(firstTrack, lastTrack)));
@@ -927,6 +937,7 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                           shared.requestPitchFit();
                         },
                         {
+                          allowAltFree: false,
                           origStart: c.start,
                           origLength: c.length,
                           groupSelector: '.clip[aria-pressed="true"]',
@@ -1219,7 +1230,12 @@ export const Piano = ({
   };
 
   const resolveDrawClip = (rawBeat: number): Ref | undefined => {
-    // Prefer a displayed clip on the active draw-target track covering rawBeat.
+    // Prefer the explicitly chosen active draw target when it covers rawBeat.
+    if (rawBeat >= c.start && rawBeat < c.start + c.length) {
+      return { track: s.index, clip: s.ci };
+    }
+
+    // Otherwise prefer another displayed clip on the active draw-target track covering rawBeat.
     const sameTrackMatch = displayedClips.find(ref => {
       if (ref.track !== s.index) {
         return false;
@@ -1232,11 +1248,6 @@ export const Piano = ({
 
     if (sameTrackMatch) {
       return sameTrackMatch;
-    }
-
-    // Otherwise check if active draw target itself covers rawBeat.
-    if (rawBeat >= c.start && rawBeat < c.start + c.length) {
-      return { track: s.index, clip: s.ci };
     }
 
     // Otherwise check any sibling clip on the draw-target track.

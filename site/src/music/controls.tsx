@@ -183,7 +183,7 @@ export const Popup = ({ at, close, children, label }: { at: Anchor; close: () =>
       document.removeEventListener('pointerdown', outside, true);
       document.removeEventListener('focusin', outside);
     };
-  }, [at, close]);
+  }, [at, close, label]);
 
   return (
     <div

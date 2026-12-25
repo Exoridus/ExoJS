@@ -541,15 +541,15 @@ export class Session {
   commitLoop(start: number, end: number) {
     const wasPlaying = this.engine.playback?.state === 'playing';
     this.hasAuthoredLoop = true;
-    this.change(d => {
-      d.loop = true;
-      d.start = start;
-      d.end = end;
-    });
-
-    if (wasPlaying) {
-      this.seek(start);
-    }
+    this.change(
+      d => {
+        d.loop = true;
+        d.start = start;
+        d.end = end;
+      },
+      'edit',
+      wasPlaying ? start : undefined,
+    );
   }
 
   toggleLoop() {
@@ -808,7 +808,7 @@ export class Session {
     }
   }
 
-  changed(mode = 'edit') {
+  changed(mode = 'edit', beatOverride?: number) {
     const p = this.read();
     this.index = Math.min(this.index, p.tracks.length - 1);
     this.ci = Math.min(this.ci, this.track.clips.length - 1);
@@ -876,7 +876,7 @@ export class Session {
         const r = this.range;
         const target = r ? audition(p, r, this.repeat) : p;
         // Release obsolete unpinned buffers AFTER resync finishes swapping out old playback.
-        const resyncPromise = engine.resync(target, this.report);
+        const resyncPromise = engine.resync(target, this.report, beatOverride);
         this.activeResync = resyncPromise;
         void resyncPromise.catch(this.report);
       } else {
@@ -899,13 +899,13 @@ export class Session {
     void storage('autosave', p).catch(this.report);
   }
 
-  edit = (change: (p: Project) => void, mode = 'edit') => {
+  edit = (change: (p: Project) => void, mode = 'edit', beatOverride?: number) => {
     this.history.edit(change);
-    this.changed(mode);
+    this.changed(mode, beatOverride);
   };
-  change = (change: (p: Project) => void, mode = 'edit') => {
+  change = (change: (p: Project) => void, mode = 'edit', beatOverride?: number) => {
     try {
-      this.edit(change, mode);
+      this.edit(change, mode, beatOverride);
     } catch (e) {
       this.report(e);
     }
@@ -923,6 +923,12 @@ export class Session {
     this.history.undo(redo);
     this.selection = [];
     this.changed();
+    const current = this.read();
+
+    if (!current.loop && current.start === 0 && current.end >= this.extent) {
+      this.hasAuthoredLoop = false;
+      this.refresh();
+    }
   }
 
   replace(p: Project) {
