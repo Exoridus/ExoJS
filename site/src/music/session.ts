@@ -572,6 +572,7 @@ export class Session {
           }
 
           if (this.engine.input && trackIndex === this.index) {
+            this.engine.detach();
             void this.engine.listen(restored, this.track).catch(this.report);
           }
 

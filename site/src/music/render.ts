@@ -324,6 +324,7 @@ const encodeOggOpus = async (
   for (let i = 0; i < chunks.length; i += packetsPerPage) {
     const sliceChunks = chunks.slice(i, i + packetsPerPage);
     const isLast = i + packetsPerPage >= chunks.length;
+    const prevGranule = granule;
 
     for (const c of sliceChunks) {
       granule += BigInt(c.durationFrames);
@@ -332,7 +333,7 @@ const encodeOggOpus = async (
     const expectedEnd = BigInt(totalFrames + preSkip);
     let pageGranule = granule;
 
-    if (isLast && expectedEnd < granule) {
+    if (isLast && expectedEnd < granule && expectedEnd >= prevGranule) {
       pageGranule = expectedEnd;
     }
 
@@ -643,10 +644,10 @@ export const renderOfflineAudio = async (
           let releaseLevel = sustain;
           let midRamp = false;
 
-          if (releaseStart < noteStart + attack && attack > 0.0005) {
+          if (releaseStart <= noteStart + attack && attack > 0.0005) {
             releaseLevel = (peakLevel * (releaseStart - noteStart)) / attack;
             midRamp = true;
-          } else if (releaseStart < noteStart + attack + decay && decay > 0.0005) {
+          } else if (releaseStart <= noteStart + attack + decay && decay > 0.0005) {
             releaseLevel = peakLevel + ((sustain - peakLevel) * (releaseStart - noteStart - attack)) / decay;
             midRamp = true;
           }

@@ -329,6 +329,9 @@ for (const type of [chromium, firefox]) {
     await page.keyboard.press('ArrowUp');
     assert.equal(Number(await rootInput.getAttribute('data-midi')), rootBefore + 2, 'NoteField must keep focus across repeated arrows');
     assert.ok(await rootInput.evaluate(el => document.activeElement === el), 'NoteField must remain focused after stepping');
+    await rootInput.fill('C7');
+    await page.keyboard.press('Escape');
+    assert.equal(Number(await rootInput.getAttribute('data-midi')), rootBefore + 2, 'Escape in NoteField must cancel typed edit');
 
     // Hold test note button on ADSR produces audio.
     await resetTelemetry();

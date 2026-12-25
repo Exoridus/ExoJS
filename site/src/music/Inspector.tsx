@@ -32,6 +32,7 @@ const NoteField = ({ name, value, set }: { name: string; value: number; set: (n:
   const formatted = String(midiToNoteName(value));
   const [draft, setDraft] = useState(formatted);
   const [prevValue, setPrevValue] = useState(value);
+  const skipBlurRef = useRef(false);
 
   if (value !== prevValue) {
     setPrevValue(value);
@@ -54,10 +55,10 @@ const NoteField = ({ name, value, set }: { name: string; value: number; set: (n:
           if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault();
             const step = e.shiftKey ? 12 : 1;
-            const next = clamp(value + (e.key === 'ArrowUp' ? step : -step), 0, 127);
-            setDraft(String(midiToNoteName(next)));
-            set(next);
+            setDraft(formatted);
+            set(clamp(value + (e.key === 'ArrowUp' ? step : -step), 0, 127));
           } else if (e.key === 'Escape') {
+            skipBlurRef.current = true;
             setDraft(formatted);
             e.currentTarget.blur();
           } else if (e.key === 'Enter') {
@@ -66,13 +67,18 @@ const NoteField = ({ name, value, set }: { name: string; value: number; set: (n:
           }
         }}
         onBlur={() => {
+          if (skipBlurRef.current) {
+            skipBlurRef.current = false;
+            setDraft(formatted);
+
+            return;
+          }
+
           const parsed = parseNoteInput(draft);
+          setDraft(formatted);
 
           if (parsed !== undefined && parsed !== value) {
-            setDraft(String(midiToNoteName(parsed)));
             set(parsed);
-          } else {
-            setDraft(formatted);
           }
         }}
       />
