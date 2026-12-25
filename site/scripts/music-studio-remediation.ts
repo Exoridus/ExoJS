@@ -129,12 +129,16 @@ for (const type of [chromium, firefox]) {
     await page.waitForTimeout(120);
     await recordStep('restored-track-0');
 
-    // Transactional rollback on failed sample fetch (must not corrupt project or falsely claim playable preset).
+    // Transactional rollback on failed sample fetch (must not corrupt project, falsely claim playable preset, or shift layout).
     await trackHeads.nth(0).click();
     const beforeRollback = await presetSelect.inputValue();
+    const workTopBefore = await page.locator('.work').evaluate(el => el.getBoundingClientRect().top);
     await page.route('**/music/harp-*.ogg', route => route.fulfill({ status: 500, body: 'error' }));
     await presetSelect.selectOption('Harp');
     await page.locator('.inline-error').waitFor();
+    await page.locator('.toast-error').waitFor();
+    const workTopAfter = await page.locator('.work').evaluate(el => el.getBoundingClientRect().top);
+    assert.ok(Math.abs(workTopAfter - workTopBefore) <= 0.5, `Error feedback must not shift layout: ${workTopBefore} -> ${workTopAfter}`);
     assert.equal(await presetSelect.inputValue(), beforeRollback, 'Failed preset switch must roll back cleanly');
     await page.unroute('**/music/harp-*.ogg');
     await button('Dismiss error').click();
@@ -230,6 +234,61 @@ for (const type of [chromium, firefox]) {
     assert.equal(keyProbe.rightTag, 'BUTTON', 'Area right of black key must hit a white key button');
     assert.equal(keyProbe.rightClass, 'white', 'Area right of black key must play a white natural key');
     assert.equal(keyProbe.blackClass, 'black', 'Visible black key area must still play the black key');
+
+    // All white and black keys display pitch+octave labels vertically centered on exact 20px semitone rows.
+    const labelAudit = await page.evaluate(() => {
+      const keysEl = document.querySelector<HTMLElement>('.keys')!;
+      const keysTop = keysEl.getBoundingClientRect().top;
+      const whiteBtns = Array.from(keysEl.querySelectorAll<HTMLElement>('button.white'));
+      const blackBtns = Array.from(keysEl.querySelectorAll<HTMLElement>('button.black'));
+      let maxOffsetErr = 0;
+      let missingLabels = 0;
+
+      for (const btn of [...whiteBtns, ...blackBtns]) {
+        const label = btn.querySelector<HTMLElement>('.key-label');
+        const text = label?.textContent?.trim() ?? '';
+
+        if (!/^[A-G]#?-?\d+$/.test(text)) {
+          missingLabels++;
+          continue;
+        }
+
+        const aria = btn.getAttribute('aria-label') ?? '';
+        const match = /^Play ([A-G]#?)(-?\d+)$/.exec(aria);
+
+        if (match && label) {
+          const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+          const midi = (Number(match[2]) + 1) * 12 + names.indexOf(match[1]);
+          const expectedMid = (127 - midi) * 20 + 10;
+          const r = label.getBoundingClientRect();
+          const actualMid = r.top - keysTop + r.height / 2;
+          maxOffsetErr = Math.max(maxOffsetErr, Math.abs(actualMid - expectedMid));
+        }
+      }
+
+      return { whiteCount: whiteBtns.length, blackCount: blackBtns.length, missingLabels, maxOffsetErr };
+    });
+    assert.equal(labelAudit.whiteCount, 75);
+    assert.equal(labelAudit.blackCount, 53);
+    assert.equal(labelAudit.missingLabels, 0, 'Every white and black key must display pitch+octave');
+    assert.ok(labelAudit.maxOffsetErr <= 1.5, `Key labels must center on exact semitone rows, max err=${labelAudit.maxOffsetErr}`);
+
+    // Piano Roll header polish: collapse chevron at far right, no prominent Fit/C4 toolbar buttons.
+    const pianoHeader = await page.evaluate(() => {
+      const bar = document.querySelector<HTMLElement>('.lower-pane .pane-bar')!;
+      const collapse = bar.querySelector<HTMLElement>('[aria-label="Collapse piano roll"]')!;
+      const barRect = bar.getBoundingClientRect();
+      const colRect = collapse.getBoundingClientRect();
+
+      return {
+        rightGap: barRect.right - colRect.right,
+        hasFitBtn: !!bar.querySelector('[aria-label="Fit pitch range"]'),
+        hasC4Btn: !!bar.querySelector('[aria-label="Full MIDI range"]'),
+      };
+    });
+    assert.ok(pianoHeader.rightGap <= 20, `Collapse chevron must sit at far right, gap=${pianoHeader.rightGap}`);
+    assert.equal(pianoHeader.hasFitBtn, false, 'Prominent Fit pitch range button should be removed from Piano Roll bar');
+    assert.equal(pianoHeader.hasC4Btn, false, 'Prominent C4 button should be removed from Piano Roll bar');
 
     // Glissando across 3 keys on the white key strip plays multiple notes cleanly.
     const keysBox = (await page.locator('.keys').boundingBox())!;
@@ -345,14 +404,41 @@ for (const type of [chromium, firefox]) {
     await page.mouse.up();
     assert.ok((await readStarts()) >= 1, 'Hold test button must audition envelope');
 
-    // GM Program dropdown shows descriptive names.
-    await page.locator('details summary', { hasText: 'MIDI input' }).click();
+    // MIDI input lives on top-bar MIDI settings; Inspector no longer has combined MIDI/SMF collapsible; SMF GM Program lives under Export.
+    assert.equal(await page.locator('aside details summary', { hasText: 'MIDI input' }).count(), 0);
+    await button('MIDI settings').click();
+    await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByLabel('MIDI channel', { exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+
+    await button('Export').click();
+    await page.getByRole('dialog', { name: 'Export', exact: true }).locator('details summary', { hasText: 'SMF track routing' }).click();
     const gmText = await input('Program').locator('option').nth(48).textContent();
     assert.match(gmText ?? '', /048 · String Ensemble 1/);
+    await page.keyboard.press('Escape');
 
-    // Mixer: no Game tab, master FX opt-in & live per-track meters during playback.
+    // Mixer: no Game tab, real stereo vectorscope + L/R dB meters + responsive full-height faders + master FX.
     assert.equal(await page.getByRole('button', { name: 'Game', exact: true }).count(), 0);
     await button('Mixer').click();
+    const mixerMetrics = await page.evaluate(() => {
+      const details = document.querySelector<HTMLElement>('.mixer-details')!.getBoundingClientRect();
+      const channel = document.querySelector<HTMLElement>('.channels .channel')!.getBoundingClientRect();
+      const fader = document.querySelector<HTMLElement>('.channels .channel .fader')!.getBoundingClientRect();
+      const scope = document.querySelector<HTMLCanvasElement>('[data-vectorscope]');
+
+      return {
+        hasVectorscope: !!scope && scope.width > 0 && scope.height > 0,
+        hasSpectrum: !!document.querySelector('.spectrum'),
+        hasLrMeters: !!document.querySelector('[data-master-meter-l]') && !!document.querySelector('[data-master-meter-r]'),
+        hasCorr: !!document.querySelector('[data-stereo-corr]'),
+        faderHeight: fader.height,
+        bottomGap: details.bottom - channel.bottom,
+      };
+    });
+    assert.equal(mixerMetrics.hasVectorscope, true, 'Mixer must render stereo vectorscope canvas');
+    assert.equal(mixerMetrics.hasSpectrum, false, 'Old decorative spectrum canvas must be removed');
+    assert.equal(mixerMetrics.hasLrMeters, true, 'Mixer must show separate L/R meters');
+    assert.equal(mixerMetrics.hasCorr, true, 'Mixer must show stereo correlation readout');
+    assert.ok(mixerMetrics.bottomGap <= 36, `Channel strips should use available vertical space, bottomGap=${mixerMetrics.bottomGap}`);
     await page.locator('details summary', { hasText: 'Master EQ' }).click();
     await input('Enable 3-band EQ').check();
     await input('Enable compressor').check();
@@ -366,14 +452,31 @@ for (const type of [chromium, firefox]) {
     await input('Out').press('Enter');
     await page.keyboard.press('Escape');
 
-    // Verify live per-track meters read real audio during playback (unmuted > 0, muted == 0).
+    // Verify live per-track meters and stereo L/R meters read real audio during playback (unmuted > 0, muted == 0).
     await button('Mute Violin II').first().click();
     await button('Play').click();
     await page.waitForFunction(() => {
       const m0 = document.querySelector<HTMLElement>('[data-track-meter="0"] .track-meter-fill');
+      const ml = document.querySelector<HTMLElement>('[data-master-meter-l] .track-meter-fill');
+      const mr = document.querySelector<HTMLElement>('[data-master-meter-r] .track-meter-fill');
 
-      return m0 && Number.parseFloat(m0.style.height || '0') > 1;
+      return (
+        m0 &&
+        ml &&
+        mr &&
+        Number.parseFloat(m0.style.height || '0') > 1 &&
+        Number.parseFloat(ml.style.height || '0') > 1 &&
+        Number.parseFloat(mr.style.height || '0') > 1
+      );
     });
+    const stereoLive = await page.evaluate(() => ({
+      dbL: document.querySelector<HTMLElement>('[data-master-db-l]')?.textContent ?? '',
+      dbR: document.querySelector<HTMLElement>('[data-master-db-r]')?.textContent ?? '',
+      corr: document.querySelector<HTMLElement>('[data-stereo-corr]')?.textContent ?? '',
+    }));
+    assert.notEqual(stereoLive.dbL, '-∞', 'Left dB meter must report live level during playback');
+    assert.notEqual(stereoLive.dbR, '-∞', 'Right dB meter must report live level during playback');
+    assert.notEqual(stereoLive.corr, '0.00', 'Stereo correlation must reflect live signal');
     const mutedMeter = await page.evaluate(() => {
       const m1 = document.querySelector<HTMLElement>('[data-track-meter="1"] .track-meter-fill');
 

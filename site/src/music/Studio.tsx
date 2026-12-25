@@ -13,8 +13,9 @@ import {
 } from 'react';
 
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
-import { type Slice, slice } from './editing';
+import { canSplit, type Slice, slice } from './editing';
 import { download } from './files';
+import { formatGmProgram, gmPrograms } from './gm';
 import { Inspector } from './Inspector';
 import { category, demos, library, preset, project } from './project';
 import {
@@ -26,6 +27,7 @@ import {
 } from './render';
 import { colors, Session } from './session';
 import { Arrangement, type Menu, Piano, type SharedTimeline, type Show } from './Timeline';
+import { analyzeStereo, dbfsToMeterRatio, drawVectorscope, formatDbfs, linearToDbfs } from './vectorscope';
 
 const dimension = (key: string, fallback: number, min: number, max: number) => {
   try {
@@ -272,11 +274,14 @@ const ExportPanel = ({ s, close }: { s: Session; close: () => void }) => {
   const [format, setFormat] = useState<AudioExportFormat>('wav');
   const [scope, setScope] = useState<AudioExportScope>('whole');
   const [includeTail, setIncludeTail] = useState(true);
+  const [smfTrack, setSmfTrack] = useState(s.index);
   const [oggSupported, setOggSupported] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<AudioExportProgress | null>(null);
   const [error, setError] = useState('');
   const abortRef = useRef<AbortController | null>(null);
+  const trackIdx = Math.min(smfTrack, p.tracks.length - 1);
+  const routingTrack = p.tracks[trackIdx];
 
   useEffect(() => {
     let active = true;
@@ -415,13 +420,67 @@ const ExportPanel = ({ s, close }: { s: Session; close: () => void }) => {
       <h3>Integration &amp; notation</h3>
       <Item icon="export" label="MIDI file" run={run(() => void s.export('MIDI').catch(s.report))} />
       {p.sourceMidi && <Item icon="export" label="Original MIDI" run={run(() => void s.export('Original MIDI').catch(s.report))} />}
+      <details className="smf-routing">
+        <summary>SMF track routing</summary>
+        <label>
+          <span>Track</span>
+          <select aria-label="SMF routing track" value={trackIdx} onChange={e => setSmfTrack(Number(e.target.value))}>
+            {Array.from(p.tracks.entries()).map(([idx, tr]) => (
+              <option key={tr.name + idx} value={idx}>
+                {tr.name} (Ch {tr.channel + 1})
+              </option>
+            ))}
+          </select>
+        </label>
+        {field(
+          'SMF channel',
+          routingTrack.channel + 1,
+          n =>
+            s.change(d => {
+              d.tracks[trackIdx].channel = n - 1;
+            }),
+          1,
+          16,
+          1,
+        )}
+        <label className="gm-export-select">
+          <span>GM program</span>
+          <select
+            aria-label="Program"
+            value={routingTrack.program}
+            onChange={e =>
+              s.change(d => {
+                d.tracks[trackIdx].program = Number(e.target.value);
+              })
+            }
+          >
+            {gmPrograms.map((name, idx) => (
+              <option key={name} value={idx}>
+                {formatGmProgram(idx)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </details>
       <Item icon="game" label="ExoJS + TypeScript" run={run(() => void s.export('Native').catch(s.report))} />
       <p>The ExoJS ZIP packages samples, instruments, sequences and a runnable player.</p>
     </div>
   );
 };
 
-const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void }) => {
+const Options = ({
+  s,
+  name,
+  close,
+  requestPitchFit,
+  requestCenterC4,
+}: {
+  s: Session;
+  name: Menu;
+  close: () => void;
+  requestPitchFit: () => void;
+  requestCenterC4: () => void;
+}) => {
   const p = s.read(),
     t = s.track,
     c = s.clip,
@@ -445,6 +504,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
 
   const selected = s.focus;
   const r = s.range;
+  const splitAllowed = canSplit(p, selected, s.engine.beat);
   const common = (
     <>
       <Item icon="copy" label="Copy" shortcut="Ctrl C" disabled={selected.kind === 'none'} run={run(() => s.editSelection('copy'))} />
@@ -454,6 +514,7 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
         icon="split"
         label={r ? 'Split at range edges' : 'Split at cursor'}
         shortcut="Ctrl E"
+        disabled={!splitAllowed}
         run={run(() => s.editSelection('split'))}
       />
     </>
@@ -497,6 +558,9 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
         })}
       />
       <Item icon="remove" label="Delete notes" shortcut="Del" disabled={!first} run={run(() => s.editSelection('delete'))} />
+      <hr />
+      <Item icon="fit" label="Fit pitch range" run={run(requestPitchFit)} />
+      <Item icon="roll" label="Center at C4" run={run(requestCenterC4)} />
     </>
   );
 
@@ -597,7 +661,57 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             0.125,
           )}
           <Item icon="loop" label="Reset project loop" shortcut="Ctrl Shift L" run={run(() => s.editSelection('reset_loop'))} />
-          <p>Drag the ruler to loop. Shift-drag to audition. Play from zero for the intro.</p>
+          <p>Drag the Arrangement ruler to loop. Click either ruler to seek. Stop jumps to loop start.</p>
+        </>
+      );
+    case 'MIDI':
+      return (
+        <>
+          <h3>Live MIDI input</h3>
+          <div className="midi-status-row">
+            <small>
+              Device: <b>{s.engine.input ? (s.engine.input.name ?? 'Connected') : 'Not connected'}</b>
+            </small>
+            <button
+              type="button"
+              className="mini-btn"
+              onClick={() => {
+                if (s.engine.input) {
+                  s.disconnect();
+                  s.options({ message: 'MIDI off' });
+                } else {
+                  void s.connect().catch(s.report);
+                }
+              }}
+            >
+              {s.engine.input ? 'Disconnect' : 'Connect'}
+            </button>
+          </div>
+          {field(
+            'MIDI channel',
+            t.channel + 1,
+            n =>
+              s.change(d => {
+                d.tracks[i].channel = n - 1;
+              }),
+            1,
+            16,
+            1,
+          )}
+          <label className="fx-toggle">
+            <input
+              type="checkbox"
+              aria-label="Arm MIDI recording"
+              disabled={!s.engine.input}
+              checked={s.recording}
+              onChange={e => {
+                s.clearKeys();
+                s.options({ recording: e.target.checked });
+              }}
+            />
+            <span>Arm recording into {t.name}</span>
+          </label>
+          <p>Filters live MIDI recording for {t.name}. Configure SMF export programs under Export.</p>
         </>
       );
     case 'Add track':
@@ -753,8 +867,8 @@ const Options = ({ s, name, close }: { s: Session; name: Menu; close: () => void
             ['Duplicate clip', 'Alt + drag'],
             ['Zoom timeline', 'Ctrl + scroll / + -'],
             ['Horizontal scroll', 'Shift + scroll'],
-            ['Set / move loop', 'Drag ruler / loop'],
-            ['Scrub playhead', 'Drag lower ruler'],
+            ['Set / move loop', 'Drag Arrangement ruler'],
+            ['Seek / scrub', 'Click ruler / drag Piano ruler'],
             ['Audition', 'A W S E D F …'],
             ['Rename track', 'Double-click'],
             ['Close menu', 'Esc'],
@@ -789,6 +903,7 @@ export default function Studio() {
   const [inspect, setInspect] = useState(() => innerWidth > 850);
   const [focus, setFocus] = useState(false);
   const [pitchFitNonce, setPitchFitNonce] = useState(0);
+  const [centerC4Nonce, setCenterC4Nonce] = useState(0);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   );
@@ -809,6 +924,7 @@ export default function Studio() {
   const [hidden, setHidden] = useState('');
   const close = useCallback(() => setPop(undefined), []);
   const requestPitchFit = useCallback(() => setPitchFitNonce(n => n + 1), []);
+  const requestCenterC4 = useCallback(() => setCenterC4Nonce(n => n + 1), []);
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -839,10 +955,16 @@ export default function Studio() {
   }, []);
 
   const syncScroll = useCallback(
-    (left: number, source?: HTMLElement | null) => {
+    (left: number, source?: HTMLElement | null, manual = false) => {
       const maxScroll = getMaxScroll();
       const target = clamp(left, 0, maxScroll);
+      const moved = Math.abs(target - scrollXRef.current) > 0.5;
       scrollXRef.current = target;
+
+      if (manual && moved && s.follow) {
+        s.options({ follow: false });
+      }
+
       const expected = expectedScrollRef.current;
 
       for (const el of [arrangeRef.current, rollRef.current, stripRef.current, hbarRef.current]) {
@@ -856,7 +978,7 @@ export default function Studio() {
         }
       }
     },
-    [getMaxScroll],
+    [getMaxScroll, s],
   );
 
   const onPaneScroll = useCallback(
@@ -870,7 +992,7 @@ export default function Studio() {
       }
 
       expectedScrollRef.current.delete(el);
-      syncScroll(el.scrollLeft, el);
+      syncScroll(el.scrollLeft, el, true);
     },
     [syncScroll],
   );
@@ -1004,10 +1126,10 @@ export default function Studio() {
         zoomTo(next, { beat, viewportX });
       } else if (e.shiftKey && Math.abs(dy) >= Math.abs(dx)) {
         e.preventDefault();
-        syncScroll(scrollXRef.current + dy);
+        syncScroll(scrollXRef.current + dy, null, true);
       } else if (Math.abs(dx) > 0 && Math.abs(dx) >= Math.abs(dy)) {
         e.preventDefault();
-        syncScroll(scrollXRef.current + dx);
+        syncScroll(scrollXRef.current + dx, null, true);
       }
     };
 
@@ -1029,6 +1151,8 @@ export default function Studio() {
     fitTimeline,
     requestPitchFit,
     pitchFitNonce,
+    requestCenterC4,
+    centerC4Nonce,
   };
 
   const show: Show = (name, e: MouseEvent<HTMLElement>) => {
@@ -1107,13 +1231,23 @@ export default function Studio() {
     const meter = el.querySelector('meter')!;
     const readout = el.querySelector('output')!;
     const view = el.querySelector<HTMLElement>('.arrange')!;
-    const scope = el.querySelector<HTMLCanvasElement>('.spectrum')?.getContext('2d');
+    const vectorCanvas = el.querySelector<HTMLCanvasElement>('[data-vectorscope]');
+    const vectorCtx = vectorCanvas?.getContext('2d') ?? null;
     const masterPeakEl = el.querySelector<HTMLElement>('[data-master-peak]');
+    const meterLEl = el.querySelector<HTMLElement>('[data-master-meter-l]');
+    const meterREl = el.querySelector<HTMLElement>('[data-master-meter-r]');
+    const dbLEl = el.querySelector<HTMLElement>('[data-master-db-l]');
+    const dbREl = el.querySelector<HTMLElement>('[data-master-db-r]');
+    const corrEl = el.querySelector<HTMLElement>('[data-stereo-corr]');
+    const corrDotEl = el.querySelector<HTMLElement>('[data-stereo-corr-dot]');
     const compGrEl = el.querySelector<HTMLElement>('[data-comp-gr]');
     const memEl = el.querySelector<HTMLElement>('[data-memory-status]');
-    const bins = new Uint8Array(512),
-      wave = new Float32Array(1024);
+    const wave = new Float32Array(1024);
+    const leftBuf = new Float32Array(1024);
+    const rightBuf = new Float32Array(1024);
     const trackPeakHold = new Float32Array(32);
+    let peakHoldL = 0;
+    let peakHoldR = 0;
     let id = 0;
 
     const frame = () => {
@@ -1135,8 +1269,8 @@ export default function Studio() {
         const avail = Math.max(120, scroller.clientWidth - headWidth);
         const x = b * z;
 
-        if (x > scrollXRef.current + avail - 48 || x < scrollXRef.current) {
-          syncScroll(Math.max(0, x - 48));
+        if (x >= scrollXRef.current + avail - 16 || x < scrollXRef.current) {
+          syncScroll(Math.max(0, x - 24), null, false);
         }
       }
 
@@ -1148,6 +1282,69 @@ export default function Studio() {
         memEl.dataset.memoryPinned = String(stats.pinnedEntries);
         memEl.dataset.memoryPending = String(stats.pendingCount);
         memEl.dataset.memoryEvicted = String(stats.evictedCount);
+      }
+
+      if (vectorCanvas && vectorCtx) {
+        e.readStereoSamples(leftBuf, rightBuf);
+        const metrics = analyzeStereo(leftBuf, rightBuf);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const cssW = Math.max(80, Math.round(vectorCanvas.clientWidth || 148));
+        const cssH = Math.max(80, Math.round(vectorCanvas.clientHeight || 148));
+        const targetW = Math.round(cssW * dpr);
+        const targetH = Math.round(cssH * dpr);
+
+        if (vectorCanvas.width !== targetW || vectorCanvas.height !== targetH) {
+          vectorCanvas.width = targetW;
+          vectorCanvas.height = targetH;
+        }
+
+        vectorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const cs = getComputedStyle(el);
+        drawVectorscope(vectorCtx, cssW, cssH, leftBuf, rightBuf, metrics, {
+          trace: cs.getPropertyValue('--accent').trim() || '#58a6ff',
+          grid: cs.getPropertyValue('--line').trim() || '#444c56',
+          label: cs.getPropertyValue('--muted').trim() || '#8b949e',
+          warn: cs.getPropertyValue('--danger').trim() || '#f85149',
+        });
+
+        peakHoldL = Math.max(metrics.peakL, peakHoldL * 0.96);
+        peakHoldR = Math.max(metrics.peakR, peakHoldR * 0.96);
+
+        const updateLr = (bar: HTMLElement | null, dbNode: HTMLElement | null, hold: number, db: number, clip: boolean) => {
+          if (bar) {
+            bar.dataset.clip = String(clip);
+            const fill = bar.querySelector<HTMLElement>('.track-meter-fill');
+            const peakEl = bar.querySelector<HTMLElement>('.track-meter-peak');
+
+            if (fill) {
+              fill.style.height = `${dbfsToMeterRatio(db) * 100}%`;
+            }
+
+            if (peakEl) {
+              peakEl.style.bottom = `${Math.min(98, dbfsToMeterRatio(linearToDbfs(hold)) * 100)}%`;
+            }
+          }
+
+          if (dbNode) {
+            dbNode.textContent = clip ? 'CLIP' : formatDbfs(db);
+            dbNode.dataset.clip = String(clip);
+          }
+        };
+
+        updateLr(meterLEl, dbLEl, peakHoldL, metrics.dbL, metrics.clipL);
+        updateLr(meterREl, dbREl, peakHoldR, metrics.dbR, metrics.clipR);
+
+        if (corrEl) {
+          const sign = metrics.correlation > 0.005 ? '+' : '';
+          corrEl.textContent = metrics.silent ? '0.00' : `${sign}${metrics.correlation.toFixed(2)}`;
+          corrEl.dataset.phase = metrics.correlation < -0.25 ? 'warn' : 'ok';
+        }
+
+        if (corrDotEl) {
+          const pct = metrics.silent ? 50 : ((metrics.correlation + 1) / 2) * 100;
+          corrDotEl.style.left = `${clamp(pct, 2, 98)}%`;
+          corrDotEl.dataset.phase = metrics.correlation < -0.25 ? 'warn' : 'ok';
+        }
       }
 
       if (!e.audio.locked) {
@@ -1171,16 +1368,6 @@ export default function Studio() {
         if (compGrEl) {
           const gr = e.compressorReduction;
           compGrEl.textContent = `GR ${gr.toFixed(1)} dB`;
-        }
-
-        if (scope) {
-          e.meter.getSpectrum(bins);
-          scope.clearRect(0, 0, 220, 72);
-          scope.fillStyle = getComputedStyle(scope.canvas).color;
-
-          for (let i = 0; i < 73; i++) {
-            scope.fillRect(i * 3, 72, 2, (-bins[i * 2] / 255) * 68);
-          }
         }
 
         const trackMeters = el.querySelectorAll<HTMLElement>('[data-track-meter]');
@@ -1212,7 +1399,7 @@ export default function Studio() {
     frame();
 
     return () => cancelAnimationFrame(id);
-  }, [s, z, p.meter, p.tracks.length, s.panel, inspect, syncScroll]);
+  }, [s, z, p.meter, p.tracks.length, s.panel, inspect, theme, syncScroll]);
 
   const toggle = () => setInspect(!inspect);
   const playing = s.engine.playback?.state === 'playing';
@@ -1329,22 +1516,25 @@ export default function Studio() {
           <Action icon="click" aria-pressed={s.engine.click} label="Metronome" onClick={() => s.metronome()} />
         </div>
         <div className="global row">
-          <button
-            type="button"
-            className="midi"
-            aria-pressed={!!s.engine.input}
-            title={s.engine.input?.name ?? 'Connect a MIDI input'}
-            onClick={() => {
-              if (s.engine.input) {
-                s.disconnect();
-                s.options({ message: 'MIDI off' });
-              } else {
-                void s.connect().catch(s.report);
-              }
-            }}
-          >
-            MIDI
-          </button>
+          <div className="midi-controls">
+            <button
+              type="button"
+              className="midi"
+              aria-pressed={!!s.engine.input}
+              title={s.engine.input?.name ?? 'Connect a MIDI input'}
+              onClick={() => {
+                if (s.engine.input) {
+                  s.disconnect();
+                  s.options({ message: 'MIDI off' });
+                } else {
+                  void s.connect().catch(s.report);
+                }
+              }}
+            >
+              MIDI
+            </button>
+            <Action label="MIDI settings" title="MIDI input device & recording channel" icon="down" onClick={e => show('MIDI', e)} />
+          </div>
           <meter min={0} max={1} low={0.8} high={0.98} optimum={0.5} aria-label="Master peak" />
           <button
             type="button"
@@ -1363,7 +1553,7 @@ export default function Studio() {
         </div>
       </div>
       {s.errorBanner && (
-        <div className="error-banner" role="alert">
+        <div className="toast-error" role="alert">
           <span>{s.errorBanner}</span>
           <Action icon="close" label="Dismiss error" onClick={() => s.dismissError()} />
         </div>
@@ -1433,6 +1623,8 @@ export default function Studio() {
           <Options
             s={s}
             name={pop.name}
+            requestPitchFit={requestPitchFit}
+            requestCenterC4={requestCenterC4}
             close={() => {
               close();
               pop.at.target.focus({ preventScroll: true });

@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { execute, type Host, type Manager, register } from '../src/music/commands';
-import { audition, copy, paste, remove, type Selection, shift, slice, split } from '../src/music/editing';
+import { audition, canSplit, copy, paste, remove, type Selection, shift, slice, split } from '../src/music/editing';
 import { readMidi, samples, writeMidi } from '../src/music/files';
 import { formatGmProgram, gainToDbLabel, gmPrograms } from '../src/music/gm';
 import { defaultMixerFx, demos, History, library, playbackLookAhead, preset, project, score, validate } from '../src/music/project';
 import { encodeWav } from '../src/music/render';
+import { analyzeStereo, drawVectorscope, formatDbfs, goniometerPoint, linearToDbfs } from '../src/music/vectorscope';
 
 test('scheduling reserves voices for sounding notes and loop boundaries', () => {
   for (const index of demos.keys()) {
@@ -413,4 +414,106 @@ test('encodeWav produces valid RIFF/WAVE 16-bit PCM headers, peak bounds, and GM
   assert.equal(formatGmProgram(48), '048 · String Ensemble 1');
   assert.equal(gainToDbLabel(0), '-∞ dB');
   assert.equal(gainToDbLabel(1), '+0.0 dB');
+});
+
+test('canSplit checks exact selection and playhead prerequisites', () => {
+  const p = project(0);
+  const firstClip = p.tracks[0].clips[0];
+  const firstNote = firstClip.notes[0];
+
+  assert.equal(canSplit(p, { kind: 'none' }, 4), false);
+  assert.equal(canSplit(p, { kind: 'clips', items: [{ track: 0, clip: 0 }] }, firstClip.start), false);
+  assert.equal(canSplit(p, { kind: 'clips', items: [{ track: 0, clip: 0 }] }, firstClip.start + firstClip.length), false);
+  assert.equal(canSplit(p, { kind: 'clips', items: [{ track: 0, clip: 0 }] }, firstClip.start + 1), true);
+  assert.equal(canSplit(p, { kind: 'tracks', items: [0] }, firstClip.start), false);
+  assert.equal(canSplit(p, { kind: 'tracks', items: [0] }, firstClip.start + 2), true);
+  assert.equal(canSplit(p, { kind: 'notes', track: 0, clip: 0, items: [0] }, firstClip.start + firstNote.beat), false);
+  assert.equal(
+    canSplit(p, { kind: 'notes', track: 0, clip: 0, items: [0] }, firstClip.start + firstNote.beat + firstNote.duration / 2),
+    true,
+  );
+  assert.equal(canSplit(p, slice(firstClip.start + 1, firstClip.start + 3, [0]), 0), true);
+  assert.equal(canSplit(p, slice(200, 204, [0]), 0), false);
+});
+
+test('stereo vectorscope classifies mono, stereo, opposite-phase, silence, and bounds draw cost', () => {
+  const n = 2048;
+  const zero = new Float32Array(n);
+  const silence = analyzeStereo(zero, zero);
+  assert.equal(silence.silent, true);
+  assert.equal(silence.dbL, -Infinity);
+  assert.equal(formatDbfs(silence.dbL), '-∞');
+  assert.equal(silence.correlation, 0);
+
+  const monoL = new Float32Array(n);
+  const monoR = new Float32Array(n);
+  const oppR = new Float32Array(n);
+  const leftOnly = new Float32Array(n);
+  const rightOnly = new Float32Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const s = 0.5 * Math.sin((2 * Math.PI * 8 * i) / n);
+    monoL[i] = s;
+    monoR[i] = s;
+    oppR[i] = -s;
+    leftOnly[i] = s;
+    rightOnly[i] = s;
+  }
+
+  const mono = analyzeStereo(monoL, monoR);
+  assert.equal(mono.silent, false);
+  assert.ok(Math.abs(mono.correlation - 1) < 1e-5);
+  assert.ok(Math.abs(mono.dbL - linearToDbfs(0.5)) < 0.05);
+  assert.equal(mono.clipL, false);
+  const [monoSx, monoMy] = goniometerPoint(0.5, 0.5);
+  assert.ok(Math.abs(monoSx) < 1e-6);
+  assert.ok(monoMy > 0.7);
+
+  const opp = analyzeStereo(monoL, oppR);
+  assert.ok(Math.abs(opp.correlation + 1) < 1e-5);
+  const [oppSx, oppMy] = goniometerPoint(0.5, -0.5);
+  assert.ok(Math.abs(oppMy) < 1e-6);
+  assert.ok(Math.abs(oppSx) > 0.7);
+
+  const hardLeft = analyzeStereo(leftOnly, zero);
+  assert.ok(hardLeft.peakL > 0.49 && hardLeft.peakR === 0);
+  const [leftSx, leftMy] = goniometerPoint(1, 0);
+  assert.ok(leftSx < -0.7 && leftMy > 0.7, 'Hard left signal must plot on top-left (-X, +Y) L axis');
+  const [rightSx, rightMy] = goniometerPoint(0, 1);
+  assert.ok(rightSx > 0.7 && rightMy > 0.7, 'Hard right signal must plot on top-right (+X, +Y) R axis');
+
+  // Verify bounded rendering cost (<= 512 trace segments even for 2048-sample buffers).
+  let lineToCount = 0;
+  let opCount = 0;
+
+  const recordOp = () => {
+    opCount++;
+  };
+
+  const fakeCtx = {
+    clearRect: recordOp,
+    save: recordOp,
+    restore: recordOp,
+    beginPath: recordOp,
+    arc: recordOp,
+    stroke: recordOp,
+    fill: recordOp,
+    setLineDash: recordOp,
+    moveTo: recordOp,
+    lineTo() {
+      lineToCount++;
+    },
+    fillText: recordOp,
+    strokeStyle: '',
+    fillStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+    font: '',
+    textAlign: 'center',
+    textBaseline: 'middle',
+  } as unknown as CanvasRenderingContext2D;
+
+  drawVectorscope(fakeCtx, 148, 148, monoL, monoR, mono, { trace: '#58a6ff', grid: '#444', label: '#888', warn: '#f85149' });
+  assert.ok(opCount > 0);
+  assert.ok(lineToCount > 10 && lineToCount <= 520, `Vectorscope trace points must be bounded, got ${lineToCount}`);
 });

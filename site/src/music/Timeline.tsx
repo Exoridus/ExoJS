@@ -12,7 +12,7 @@ import {
 } from 'react';
 
 import { Action, clamp, field, Icon, MuteSolo, range, shortcut } from './controls';
-import { clipsIn, expressionCurve, indices, type Slice, slice } from './editing';
+import { canSplit, clipsIn, expressionCurve, indices, type Slice, slice } from './editing';
 import type { Clip, Track } from './project';
 import { colors, type Session } from './session';
 
@@ -20,6 +20,7 @@ export type Menu =
   | 'Project'
   | 'Export'
   | 'Loop'
+  | 'MIDI'
   | 'Track'
   | 'Clip'
   | 'Notes'
@@ -35,12 +36,14 @@ export type SharedTimeline = {
   setDragLoop: (loop?: number[]) => void;
   dragRange?: Slice;
   setDragRange: (range?: Slice) => void;
-  syncScroll: (left: number, source?: HTMLElement | null) => void;
+  syncScroll: (left: number, source?: HTMLElement | null, manual?: boolean) => void;
   onPaneScroll: (el: HTMLElement) => void;
   zoomTo: (zoom: number) => void;
   fitTimeline: () => void;
   requestPitchFit: () => void;
   pitchFitNonce: number;
+  requestCenterC4: () => void;
+  centerC4Nonce: number;
 };
 
 type Props = { s: Session; show: Show; collapsed: boolean; toggle: () => void; shared: SharedTimeline };
@@ -291,21 +294,20 @@ const Ruler = ({
   shared: SharedTimeline;
 }) => {
   const p = s.read();
-  const [cursor, setCursor] = useState<'crosshair' | 'ew-resize' | 'grab' | 'col-resize'>('crosshair');
+  const [cursor, setCursor] = useState<'pointer' | 'crosshair' | 'ew-resize' | 'grab' | 'col-resize'>('pointer');
   const start = shared.dragLoop?.[0] ?? p.start;
   const end = shared.dragLoop?.[1] ?? p.end;
+  const suspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
   const r = shared.dragRange ?? s.range;
   const snap = (px: number, free = false) => clamp(free ? px / z : Math.round(px / z / s.grid) * s.grid, 0, 4096);
 
-  const hitZone = (x: number, y: number, shiftKey: boolean) => {
-    const time = shiftKey || s.timeTool;
-
-    if (time) {
-      return 'time' as const;
+  const hitZone = (x: number, shiftKey: boolean) => {
+    if (!primary) {
+      return 'scrub' as const;
     }
 
-    if (y > 14) {
-      return 'scrub' as const;
+    if (shiftKey || s.timeTool) {
+      return 'time' as const;
     }
 
     if (p.loop) {
@@ -333,14 +335,14 @@ const Ruler = ({
     }
 
     const rect = e.currentTarget.getBoundingClientRect();
-    const zone = hitZone(e.clientX - rect.left, e.clientY - rect.top, e.shiftKey);
+    const zone = hitZone(e.clientX - rect.left, e.shiftKey);
     const cursors = {
       'loop-start': 'ew-resize',
       'loop-end': 'ew-resize',
       'loop-move': 'grab',
-      scrub: 'col-resize',
+      scrub: 'pointer',
       time: 'crosshair',
-      'loop-create': 'crosshair',
+      'loop-create': 'pointer',
     } as const;
     const next = cursors[zone];
 
@@ -356,11 +358,11 @@ const Ruler = ({
 
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
     const free = e.altKey;
-    const zone = hitZone(x, y, e.shiftKey);
+    const zone = hitZone(x, e.shiftKey);
 
     if (zone === 'scrub') {
+      setCursor('col-resize');
       s.seek(Math.min(snap(x, free), length));
       gesture(
         e,
@@ -370,10 +372,13 @@ const Ruler = ({
           }
         },
         dx => {
+          setCursor('pointer');
+
           if (dx) {
             s.seek(Math.min(snap(x + dx, free), length));
           }
         },
+        () => setCursor('pointer'),
       );
 
       return;
@@ -409,7 +414,7 @@ const Ruler = ({
         if (zone === 'time') {
           shared.setDragRange(dx && b > a ? slice(a, b, tracks) : undefined);
         } else {
-          shared.setDragLoop(dx ? [a, b] : undefined);
+          shared.setDragLoop(Math.abs(dx) >= 5 && b > a ? [a, b] : undefined);
         }
       },
       dx => {
@@ -432,17 +437,25 @@ const Ruler = ({
     <button
       type="button"
       className="ruler-track"
+      data-primary={primary}
       style={{ cursor }}
       aria-label={label}
-      title="Click to seek · Drag loop bar or edges · Drag lower ruler to scrub · Shift-drag to audition"
+      title={
+        primary
+          ? 'Click to seek · Drag to set, move, or resize loop · Shift-drag to audition'
+          : 'Click or drag to seek · Loop range is edited in the Arrangement ruler'
+      }
       onPointerMove={onMove}
       onPointerDown={onDown}
       onDoubleClick={e => {
+        if (!primary) {
+          return;
+        }
+
         const rect = e.currentTarget.getBoundingClientRect();
         const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
 
-        if (p.loop && y <= 14 && x >= p.start * z && x <= p.end * z) {
+        if (p.loop && x >= p.start * z && x <= p.end * z) {
           s.run({ name: 'set_loop', enabled: false, start: p.start, end: p.end });
         }
       }}
@@ -451,7 +464,7 @@ const Ruler = ({
           e.preventDefault();
           const delta = (e.key === 'ArrowLeft' ? -1 : 1) * s.grid;
 
-          if (e.shiftKey) {
+          if (primary && e.shiftKey) {
             const a = s.range?.start ?? s.engine.beat;
             const b = clamp((s.range?.end ?? a) + delta, 0, length);
 
@@ -473,6 +486,7 @@ const Ruler = ({
         <i
           className={primary ? 'loop-range' : 'loop-band'}
           data-active={p.loop || !!shared.dragLoop}
+          data-suspended={suspended}
           style={{ left: start * z, width: Math.max(4, (end - start) * z) }}
         />
       )}
@@ -513,6 +527,8 @@ export const Arrangement = ({
   const position = (start: number, end: number) => ({ left: start * z, width: (end - start) * z });
   const loopStart = shared.dragLoop?.[0] ?? p.start;
   const loopEnd = shared.dragLoop?.[1] ?? p.end;
+  const loopSuspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
+  const splitAllowed = canSplit(p, sel, s.engine.beat);
 
   const selectTime = (e: PointerEvent<HTMLButtonElement>, i: number) => {
     if (e.button !== 0) {
@@ -551,7 +567,7 @@ export const Arrangement = ({
   };
 
   return (
-    <div className="top-pane">
+    <div className="top-pane" onPointerDownCapture={() => s.setActivePane('arrange')} onFocusCapture={() => s.setActivePane('arrange')}>
       <div className="pane-bar">
         <Action label={collapsed ? 'Show arrangement' : 'Collapse arrangement'} icon={collapsed ? 'down' : 'up'} onClick={toggle} />
         <h2>Arrangement</h2>
@@ -574,8 +590,9 @@ export const Arrangement = ({
         </div>
         <Action
           label="Split at cursor"
-          title={shortcut('Split at cursor (Ctrl E)')}
+          title={splitAllowed ? shortcut('Split at cursor (Ctrl E)') : 'Select a clip, note, or time range covering the playhead to split'}
           icon="split"
+          disabled={!splitAllowed}
           onClick={() => s.editSelection('split')}
         />
         <Action
@@ -823,8 +840,18 @@ export const Arrangement = ({
           ))}
           {(p.loop || shared.dragLoop) && (
             <>
-              <i className="loop-guide" style={{ left: `calc(var(--head) + ${loopStart * z}px)` }} aria-hidden="true" />
-              <i className="loop-guide" style={{ left: `calc(var(--head) + ${loopEnd * z}px)` }} aria-hidden="true" />
+              <i
+                className="loop-guide"
+                data-suspended={loopSuspended}
+                style={{ left: `calc(var(--head) + ${loopStart * z}px)` }}
+                aria-hidden="true"
+              />
+              <i
+                className="loop-guide"
+                data-suspended={loopSuspended}
+                style={{ left: `calc(var(--head) + ${loopEnd * z}px)` }}
+                aria-hidden="true"
+              />
             </>
           )}
           <i className="cursor" />
@@ -858,11 +885,13 @@ export const Piano = ({
   const [activeKeys, setActiveKeys] = useState<number[]>([]);
   const pointerKeysRef = useRef(new Map<number, number>());
   const lastViewRef = useRef({ index: -1, ci: -1, history: s.history, nonce: -1 });
+  const lastCenterRef = useRef(0);
   const skipRecenterRef = useRef(false);
   const selected = new Set(s.selection);
   const first = c.notes[s.selection[0]];
   const loopStart = shared.dragLoop?.[0] ?? p.start;
   const loopEnd = shared.dragLoop?.[1] ?? p.end;
+  const loopSuspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
   const [lowPitch, highPitch] = clipPitchRange(c, t);
 
   useEffect(() => {
@@ -941,6 +970,13 @@ export const Piano = ({
     const visibleHeight = Math.max(80, el.clientHeight - rulerHeight);
     el.scrollTop = clamp(Math.round((127 - 60) * row - visibleHeight / 2), 0, Math.max(0, 128 * row - visibleHeight));
   }, [rollRef]);
+
+  useLayoutEffect(() => {
+    if (shared.centerC4Nonce !== lastCenterRef.current) {
+      lastCenterRef.current = shared.centerC4Nonce;
+      jumpFullRange();
+    }
+  }, [shared.centerC4Nonce, jumpFullRange]);
 
   useLayoutEffect(() => {
     if (velocity && stripRef.current && rollRef.current) {
@@ -1131,6 +1167,7 @@ export const Piano = ({
     const name = String(midiToNoteName(key));
     const isOctave = key % 12 === 0;
     const isFocusTarget = key === (s.clip.notes[0]?.note ?? 60);
+    const rowOffset = (127 - key) * row - g.top;
 
     return (
       <button
@@ -1158,7 +1195,9 @@ export const Piano = ({
         onKeyUp={() => s.engine.up(key)}
         onBlur={() => s.engine.up(key)}
       >
-        {isOctave ? name : !g.isBlack && name}
+        <span className="key-label" style={g.isBlack ? undefined : { top: rowOffset }}>
+          {name}
+        </span>
       </button>
     );
   };
@@ -1166,11 +1205,11 @@ export const Piano = ({
   return (
     <div
       className="lower-pane"
+      onPointerDownCapture={() => s.setActivePane('piano')}
+      onFocusCapture={() => s.setActivePane('piano')}
       style={{ '--beat': `${zoom}px`, '--snap': `${zoom * s.grid}px`, '--width': `${length * zoom}px` } as CSSProperties}
     >
       <div className="pane-bar tools">
-        <Action label={collapsed ? 'Show piano roll' : 'Collapse piano roll'} icon={collapsed ? 'up' : 'down'} onClick={toggle} />
-        <h2>Piano roll</h2>
         <button
           className="choice"
           onClick={e => {
@@ -1210,27 +1249,15 @@ export const Piano = ({
           ))}
         </select>
         <Action icon="quantize" label="Quantize" title="Quantize (Q)" disabled={!first} onClick={() => s.quantize()} />
-        <Action
-          icon="fit"
-          label="Fit pitch range"
-          title={`Center clip range (${String(midiToNoteName(lowPitch))}–${String(midiToNoteName(highPitch))})`}
-          onClick={() => {
-            if (rollRef.current) {
-              fitPitchViewport(rollRef.current);
-            }
-          }}
-        />
-        <button
-          type="button"
-          className="fit-btn"
-          aria-label="Full MIDI range"
-          title="Center keyboard at Middle C (full C-1 to G9 accessible)"
-          onClick={jumpFullRange}
-        >
-          C4
-        </button>
         <Action icon="velocity" label="Velocity lane" aria-pressed={velocity} onClick={() => setVelocity(!velocity)} />
         <Action label="Note actions" icon="more" onClick={e => show('Notes', e)} />
+        <div className="grow" />
+        <Action
+          className="pane-collapse-right"
+          label={collapsed ? 'Show piano roll' : 'Collapse piano roll'}
+          icon={collapsed ? 'up' : 'down'}
+          onClick={toggle}
+        />
       </div>
       <div className="roll" hidden={collapsed} ref={rollRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
         <div className="score">
@@ -1425,8 +1452,8 @@ export const Piano = ({
               )}
               {(p.loop || shared.dragLoop) && (
                 <>
-                  <i className="loop-guide" style={{ left: loopStart * zoom }} aria-hidden="true" />
-                  <i className="loop-guide" style={{ left: loopEnd * zoom }} aria-hidden="true" />
+                  <i className="loop-guide" data-suspended={loopSuspended} style={{ left: loopStart * zoom }} aria-hidden="true" />
+                  <i className="loop-guide" data-suspended={loopSuspended} style={{ left: loopEnd * zoom }} aria-hidden="true" />
                 </>
               )}
               {box && <i className="marquee" style={box} />}

@@ -3,7 +3,7 @@ import { midiToNoteName, noteNameToMidi } from '@codexo/exojs/audio-fx';
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 
 import { Action, clamp, field, Icon, MuteSolo, pick } from './controls';
-import { formatGmProgram, gainToDbLabel, gmPrograms } from './gm';
+import { gainToDbLabel } from './gm';
 import { category, defaultMixerFx, library, type MixerFx, preset, type Region, type Track } from './project';
 import { colors, type Session } from './session';
 
@@ -693,45 +693,6 @@ const Instrument = ({ s }: { s: Session }) => {
           {field('Layer pan', r.pan, n => patch({ pan: n }), -1)}
         </div>
       </details>
-
-      <details>
-        <summary>MIDI input &amp; SMF export</summary>
-        <div className="midi-status-row">
-          <small>
-            Live Web MIDI input: <b>{s.engine.input ? (s.engine.input.name ?? 'Connected') : 'Not connected'}</b>
-          </small>
-          <button
-            type="button"
-            className="mini-btn"
-            onClick={() => {
-              if (s.engine.input) {
-                s.disconnect();
-                s.options({ message: 'MIDI off' });
-              } else {
-                void s.connect().catch(s.report);
-              }
-            }}
-          >
-            {s.engine.input ? 'Disconnect' : 'Connect'}
-          </button>
-        </div>
-        <small className="hint-note">
-          Channel filters live recording and sets per-track SMF export routing. GM program is exported to MIDI files.
-        </small>
-        <div className="pair">
-          {field('MIDI channel', t.channel + 1, n => update({ channel: n - 1 }), 1, 16, 1)}
-          <label className="gm-select">
-            <span>GM program</span>
-            <select aria-label="Program" value={t.program} onChange={e => update({ program: Number(e.target.value) })}>
-              {gmPrograms.map((name, idx) => (
-                <option key={name} value={idx}>
-                  {formatGmProgram(idx)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </details>
     </>
   );
 };
@@ -791,7 +752,40 @@ const Mixer = ({ s }: { s: Session }) => {
             -∞ dB
           </span>
         </div>
-        <canvas width={220} height={72} aria-label="Master spectrum" className="spectrum" />
+        <div className="stereo-monitor">
+          <canvas width={148} height={148} aria-label="Stereo vectorscope" className="vectorscope" data-vectorscope />
+          <div className="lr-panel">
+            <div className="lr-meters" aria-label="Master stereo level meters">
+              <div className="lr-col">
+                <div className="lr-bar" data-master-meter-l aria-label="Left channel meter">
+                  <i className="track-meter-fill" />
+                  <i className="track-meter-peak" />
+                </div>
+                <small>L</small>
+                <b data-master-db-l>-∞</b>
+              </div>
+              <div className="lr-col">
+                <div className="lr-bar" data-master-meter-r aria-label="Right channel meter">
+                  <i className="track-meter-fill" />
+                  <i className="track-meter-peak" />
+                </div>
+                <small>R</small>
+                <b data-master-db-r>-∞</b>
+              </div>
+            </div>
+            <div className="corr-wrap" title="Stereo phase correlation (-1 out of phase, 0 decorrelated, +1 mono)">
+              <div className="corr-head">
+                <small>-1</small>
+                <b data-stereo-corr>0.00</b>
+                <small>+1</small>
+              </div>
+              <div className="corr-track" aria-hidden="true">
+                <i className="corr-mid" />
+                <i className="corr-dot" data-stereo-corr-dot />
+              </div>
+            </div>
+          </div>
+        </div>
         <div className="row">
           {field(
             'Gain',
@@ -995,7 +989,7 @@ const Mixer = ({ s }: { s: Session }) => {
         </div>
       </details>
 
-      <section>
+      <section className="channels-section">
         <div className="row section-head">
           <h3>Channels ({p.tracks.length})</h3>
           {(canScrollLeft || canScrollRight) && (
@@ -1095,7 +1089,7 @@ export const Inspector = ({ s, toggle }: { s: Session; toggle: () => void }) => 
         ))}
         <Action className="dismiss" icon="close" label="Close inspector" onClick={toggle} />
       </div>
-      <div className="details" key={activePanel}>
+      <div className={activePanel === 'Mixer' ? 'details mixer-details' : 'details'} key={activePanel}>
         {activePanel === 'Mixer' ? <Mixer s={s} /> : <Instrument s={s} />}
       </div>
     </aside>

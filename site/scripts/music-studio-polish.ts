@@ -99,6 +99,7 @@ for (const type of [chromium, firefox]) {
     await page.goto(url);
     await button('Play').waitFor();
     await assertAligned('initial');
+    assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true', 'Follow playhead must start enabled');
 
     // 1. Immediate note placement audition without starting full playback, and no duplicates on duration drag/commit.
     const roll = page.locator('.roll');
@@ -207,30 +208,35 @@ for (const type of [chromium, firefox]) {
     assert.ok(zFit < zWheel);
     await assertAligned('after fit');
 
-    // 4. Ruler seek, draggable/resizable loop range, and lower-ruler scrub.
+    // 4. Consolidated single-band rulers: Arrangement edits loop + seeks; Piano Roll ruler is passive seek/scrub only.
     await button('Zoom in').click();
     await button('Zoom in').click();
     const zLoop = Number(await input('Timeline zoom').inputValue());
     const rulerBox = await button('Seek').boundingBox();
-    assert.ok(rulerBox);
+    const rollRulerBox = await button('Seek within clip').boundingBox();
+    assert.ok(rulerBox && rollRulerBox);
 
-    // Click to seek on arrangement ruler, and scrub lower ruler even when loop is off.
-    await page.mouse.click(rulerBox.x + zLoop * 4, rulerBox.y + 22);
+    // Split at cursor starts disabled when prerequisites are unmet.
+    await page.keyboard.press('Escape');
+    assert.equal(await button('Split at cursor').isDisabled(), true, 'Split at cursor must be disabled with no eligible selection');
+
+    // Click to seek on arrangement ruler; drag on Piano Roll ruler scrubs passively without creating a loop.
+    await page.mouse.click(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
     await page.waitForTimeout(60);
     assert.equal(await page.locator('.studio output').textContent(), '002 · 1.00');
     await assertAligned('after ruler click seek');
-    await page.mouse.move(rulerBox.x + zLoop * 1, rulerBox.y + 24);
+    await page.mouse.move(rollRulerBox.x + zLoop * 1, rollRulerBox.y + rollRulerBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(rulerBox.x + zLoop * 2.5, rulerBox.y + 24, { steps: 5 });
+    await page.mouse.move(rollRulerBox.x + zLoop * 2.5, rollRulerBox.y + rollRulerBox.height / 2, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(50);
     assert.equal(await page.locator('.studio output').textContent(), '001 · 3.50');
-    assert.equal(await page.locator('.loop-range').count(), 0, 'Lower-ruler scrub with loop off must not create a loop');
+    assert.equal(await page.locator('.loop-range').count(), 0, 'Piano Roll ruler drag must not create a loop');
 
-    // Drag top loop lane to create loop [2, 6].
-    await page.mouse.move(rulerBox.x + zLoop * 2, rulerBox.y + 6);
+    // Drag Arrangement ruler to create loop [2, 6].
+    await page.mouse.move(rulerBox.x + zLoop * 2, rulerBox.y + rulerBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(rulerBox.x + zLoop * 6, rulerBox.y + 6, { steps: 6 });
+    await page.mouse.move(rulerBox.x + zLoop * 6, rulerBox.y + rulerBox.height / 2, { steps: 6 });
     await page.mouse.up();
     await page.locator('.loop-range').waitFor();
     assert.equal(await page.locator('.loop-band').count(), 1, 'Piano roll ruler must mirror active loop');
@@ -242,20 +248,20 @@ for (const type of [chromium, firefox]) {
     assert.ok(Math.abs(loopRects[0].left - loopRects[1].left) <= 1);
     assert.ok(Math.abs(loopRects[0].width - loopRects[1].width) <= 1);
 
-    // Drag loop bar body right by 2 beats -> moves [2, 6] to [4, 8] preserving length.
-    await page.mouse.move(rulerBox.x + zLoop * 4, rulerBox.y + 6);
+    // Drag loop bar body in Arrangement ruler right by 2 beats -> moves [2, 6] to [4, 8] preserving length.
+    await page.mouse.move(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(rulerBox.x + zLoop * 6, rulerBox.y + 6, { steps: 6 });
+    await page.mouse.move(rulerBox.x + zLoop * 6, rulerBox.y + rulerBox.height / 2, { steps: 6 });
     await page.mouse.up();
     await button('Loop range').click();
     assert.equal(Number(await input('In').inputValue()), 4);
     assert.equal(Number(await input('Out').inputValue()), 8);
     await page.keyboard.press('Escape');
 
-    // Drag lower ruler directly under active loop start edge -> must scrub playhead without resizing loop.
-    await page.mouse.move(rulerBox.x + zLoop * 4, rulerBox.y + 24);
+    // Dragging inside the Piano Roll ruler over the active loop scrubs playhead and NEVER edits the loop.
+    await page.mouse.move(rollRulerBox.x + zLoop * 4, rollRulerBox.y + rollRulerBox.height / 2);
     await page.mouse.down();
-    await page.mouse.move(rulerBox.x + zLoop * 3, rulerBox.y + 24, { steps: 5 });
+    await page.mouse.move(rollRulerBox.x + zLoop * 3, rollRulerBox.y + rollRulerBox.height / 2, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(50);
     assert.equal(await page.locator('.studio output').textContent(), '001 · 4.00');
@@ -264,7 +270,88 @@ for (const type of [chromium, firefox]) {
     assert.equal(Number(await input('Out').inputValue()), 8);
     await page.keyboard.press('Escape');
 
+    // Loop [4, 8]: Stop jumps to loop start (beat 4 = 002 · 1.00), Play starts at beat 4, and explicit seek after loop (beat 10) suspends loop without snapping back!
+    await button('Stop').click();
+    await page.waitForTimeout(60);
+    assert.equal(await page.locator('.studio output').textContent(), '002 · 1.00', 'Stop must reset to nonzero loop start');
+    await button('Play').click();
+    await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.toLowerCase() === 'playing');
+    await page.waitForTimeout(180);
+    const barAfterLoopPlay = (await page.locator('.studio output').textContent()) ?? '';
+    assert.ok(barAfterLoopPlay.startsWith('002'), `Play from Stop must start inside nonzero loop [4,8], got ${barAfterLoopPlay}`);
+
+    // Explicit seek after loop end (beat 12 = bar 4) during playback must NOT snap back into [4, 8].
+    await page.mouse.click(rulerBox.x + zLoop * 12, rulerBox.y + rulerBox.height / 2);
+    await page.waitForTimeout(350);
+    const barAfterOutsideSeek = (await page.locator('.studio output').textContent()) ?? '';
+    assert.ok(
+      barAfterOutsideSeek.startsWith('004'),
+      `Explicit outside-loop seek must stay past loop end without snapping back, got ${barAfterOutsideSeek}`,
+    );
+    assert.equal(await page.locator('.loop-range').getAttribute('data-suspended'), 'true', 'Loop indicator should show suspended state');
+
+    // Explicit seek back inside loop (beat 5 = bar 2) resumes looping cleanly.
+    await page.mouse.click(rulerBox.x + zLoop * 5, rulerBox.y + rulerBox.height / 2);
+    await page.waitForTimeout(200);
+    assert.equal(
+      await page.locator('.loop-range').getAttribute('data-suspended'),
+      'false',
+      'Seeking back before loop end must resume loop',
+    );
+    await button('Stop').click();
+
+    // Disable loop cleanly for remaining checks, and verify Split at cursor enables when clip covers cursor.
+    await button('Loop').first().click();
+    await page.mouse.click(rulerBox.x + zLoop * 4, rulerBox.y + rulerBox.height / 2);
+    await page.locator('.clip').first().click();
+    assert.equal(await button('Split at cursor').isDisabled(), false, 'Split at cursor must enable when selected clip covers playhead');
+
+    // Focus-scoped Delete: selecting a clip in Arrangement, then focusing Piano Roll empty area and pressing Delete must NOT delete the clip.
+    const clipsBefore = await page.locator('.clip').count();
+    await page.locator('.roll .ruler-track').click({ position: { x: 40, y: 14 } });
+    await page.keyboard.press('Delete');
+    await page.waitForTimeout(50);
+    assert.equal(await page.locator('.clip').count(), clipsBefore, 'Delete while focused in Piano Roll must not delete Arrangement clip');
+
+    // Follow Playhead: re-enable explicitly, verify manual horizontal scroll suspends it without fighting or snapping back!
+    if ((await button('Follow playhead').getAttribute('aria-pressed')) !== 'true') {
+      await button('Follow playhead').click();
+    }
+
+    assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true');
+
+    for (let i = 0; i < 4; i++) {
+      await button('Zoom in').click();
+    }
+
+    await page.mouse.move(rollBox.x + 280, rollBox.y + 120);
+    await page.mouse.wheel(180, 0);
+    await page.waitForTimeout(80);
+    assert.equal(
+      await button('Follow playhead').getAttribute('aria-pressed'),
+      'false',
+      'Manual horizontal scroll must automatically suspend Follow Playhead',
+    );
+    const scrollAfterManual = await page.evaluate(() => document.querySelector<HTMLElement>('.arrange')!.scrollLeft);
+    assert.ok(scrollAfterManual > 0, 'Manual horizontal wheel must advance shared timeline');
+
+    // Re-enable Follow Playhead and verify playback pages forward when playhead approaches the right edge.
+    await button('Follow playhead').click();
+    assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true', 'Follow Playhead must re-enable explicitly');
+    await page.evaluate(() => {
+      const h = document.querySelector<HTMLElement>('.timeline-scrollbar')!;
+      h.scrollLeft = 0;
+    });
+    await page.waitForTimeout(40);
+    // Re-enable follow after programmatic hbar scroll above (which mimics user scrollbar drag -> suspends follow!).
+    assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'false', 'Scrollbar drag must also suspend Follow Playhead');
+    await button('Follow playhead').click();
+    await button('Fit timeline').click();
+    await page.waitForTimeout(60);
+
     // Collapsing and re-expanding a pane while horizontally scrolled preserves aligned scrollLeft.
+    await button('Zoom in').click();
+    await button('Zoom in').click();
     await page.evaluate(() => {
       document.querySelector<HTMLElement>('.arrange')!.scrollLeft = 220;
     });

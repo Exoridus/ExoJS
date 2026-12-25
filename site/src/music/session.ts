@@ -3,6 +3,7 @@ import {
   audition,
   bounds,
   type BufferData,
+  canSplit,
   clear,
   clipsIn,
   copy,
@@ -61,8 +62,10 @@ export class Session {
   timeTool = false;
   additive = false;
   auditionNotes = true;
+  activePane: 'arrange' | 'piano' = 'arrange';
   instrumentError = '';
   errorBanner = '';
+  private prevLoop?: { loop: boolean; start: number; end: number };
   private preparing?: symbol;
   private switchAbort?: AbortController;
   private switchToken = 0;
@@ -110,6 +113,10 @@ export class Session {
     return [this.index];
   }
 
+  setActivePane(pane: 'arrange' | 'piano') {
+    this.activePane = pane;
+  }
+
   private setFocus(next: Selection) {
     if (this.range && this.focus !== next) {
       if (next.kind !== 'time') {
@@ -128,6 +135,12 @@ export class Session {
     }
 
     this.setFocus(next);
+
+    if (next.kind === 'notes') {
+      this.activePane = 'piano';
+    } else if (next.kind !== 'none') {
+      this.activePane = 'arrange';
+    }
 
     if (next.kind === 'time') {
       this.interrupt();
@@ -248,7 +261,7 @@ export class Session {
       case 'all':
         if (s.kind === 'tracks') {
           this.applySelection({ kind: 'tracks', items: p.tracks.map((_, i) => i) });
-        } else if (s.kind === 'clips') {
+        } else if (s.kind === 'clips' || (s.kind === 'none' && this.activePane === 'arrange')) {
           this.applySelection({ kind: 'clips', items: p.tracks.flatMap((t, track) => t.clips.map((_, clip) => ({ track, clip }))) });
         } else {
           this.options({ selection: this.clip.notes.map((_, i) => i) });
@@ -651,6 +664,17 @@ export class Session {
     }
 
     const engine = this.engine;
+    const prevLoop = this.prevLoop;
+
+    if (prevLoop && (prevLoop.loop !== p.loop || prevLoop.start !== p.start || prevLoop.end !== p.end)) {
+      engine.loopSuspended = false;
+
+      if (!p.loop) {
+        engine.explicitSeek = false;
+      }
+    }
+
+    this.prevLoop = { loop: p.loop, start: p.start, end: p.end };
     const wasPlaying = engine.playback?.state === 'playing';
     const wasPaused = !!engine.playback?.paused;
     const wasPreparing = !!this.preparing;
@@ -822,7 +846,16 @@ export class Session {
         this.finish(key);
       }
 
-      e.stop();
+      const p = this.read();
+      let resetBeat = 0;
+
+      if (this.range) {
+        resetBeat = this.range.start;
+      } else if (p.loop) {
+        resetBeat = p.start;
+      }
+
+      e.stop(true, resetBeat);
       this.clearKeys();
       this.message = 'Stopped';
     } else if (action === 'pause') {
@@ -868,7 +901,7 @@ export class Session {
     }
 
     this.clearKeys();
-    this.engine.seek(beat);
+    this.engine.seek(beat, this.read(), this.report);
     this.refresh();
   }
 
@@ -1085,6 +1118,10 @@ export class Session {
         return;
       }
 
+      const inFocusedPane = () =>
+        (this.activePane === 'piano' && this.focus.kind === 'notes') ||
+        (this.activePane === 'arrange' && (this.focus.kind === 'tracks' || this.focus.kind === 'clips' || this.focus.kind === 'time'));
+
       if (e.ctrlKey || e.metaKey) {
         if (k === '=' || k === '+') {
           this.onZoom?.(1.25);
@@ -1105,7 +1142,21 @@ export class Session {
             return;
           }
 
-          this.editSelection(commands[k]);
+          const cmd = commands[k];
+
+          if (cmd === 'split') {
+            if (!inFocusedPane() || !canSplit(this.read(), this.focus, this.engine.beat)) {
+              e.preventDefault();
+
+              return;
+            }
+          } else if (cmd !== 'all' && cmd !== 'paste' && !inFocusedPane()) {
+            e.preventDefault();
+
+            return;
+          }
+
+          this.editSelection(cmd);
         }
 
         e.preventDefault();
@@ -1125,7 +1176,7 @@ export class Session {
       } else if (k === 'escape' && this.focus.kind !== 'none') {
         e.preventDefault();
         this.editSelection('clear');
-      } else if ((k === 'delete' || k === 'backspace') && this.focus.kind !== 'none') {
+      } else if ((k === 'delete' || k === 'backspace') && inFocusedPane()) {
         e.preventDefault();
         this.editSelection('delete');
       } else if (k.startsWith('arrow') && this.focus.kind === 'time') {

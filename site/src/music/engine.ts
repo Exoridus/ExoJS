@@ -120,15 +120,88 @@ export class Engine {
   private playAbort = new AbortController();
   private trackMeters: AudioAnalyser[] = [];
   private trackWave = new Float32Array(256);
+  private stereoSplitter?: ChannelSplitterNode;
+  private stereoSource?: AudioNode;
+  private leftAnalyser?: AnalyserNode;
+  private rightAnalyser?: AnalyserNode;
   private fxChainKey = '000';
   private compressorActive = false;
+  private pendingBeat?: number;
+  loopSuspended = false;
+  explicitSeek = false;
 
   constructor() {
     this.audio.master.addEffect(this.filter);
   }
 
-  get beat() {
-    return this.playback?.beat ?? this.position;
+  private ensureStereoTap() {
+    if (this.audio.locked) {
+      return false;
+    }
+
+    const source = this.audio.master.getOutputNode();
+
+    if (!source) {
+      return false;
+    }
+
+    if (this.stereoSource === source && this.leftAnalyser && this.rightAnalyser) {
+      return true;
+    }
+
+    this.clearStereoTap();
+    const ctx = getAudioContext();
+    const splitter = ctx.createChannelSplitter(2);
+    const left = ctx.createAnalyser();
+    const right = ctx.createAnalyser();
+    left.fftSize = 1024;
+    right.fftSize = 1024;
+    left.smoothingTimeConstant = 0;
+    right.smoothingTimeConstant = 0;
+    source.connect(splitter);
+    splitter.connect(left, 0);
+    splitter.connect(right, 1);
+    this.stereoSource = source;
+    this.stereoSplitter = splitter;
+    this.leftAnalyser = left;
+    this.rightAnalyser = right;
+
+    return true;
+  }
+
+  private clearStereoTap() {
+    try {
+      if (this.stereoSource && this.stereoSplitter) {
+        this.stereoSource.disconnect(this.stereoSplitter);
+      }
+
+      this.stereoSplitter?.disconnect();
+    } catch {
+      // Node already disconnected or context closed.
+    }
+
+    this.stereoSource = undefined;
+    this.stereoSplitter = undefined;
+    this.leftAnalyser = undefined;
+    this.rightAnalyser = undefined;
+  }
+
+  readStereoSamples(left: Float32Array<ArrayBuffer>, right: Float32Array<ArrayBuffer>): boolean {
+    if (!this.ensureStereoTap() || !this.leftAnalyser || !this.rightAnalyser) {
+      left.fill(0);
+      right.fill(0);
+
+      return false;
+    }
+
+    this.leftAnalyser.getFloatTimeDomainData(left);
+    this.rightAnalyser.getFloatTimeDomainData(right);
+
+    return true;
+  }
+
+  get beat(): number {
+    return this.pendingBeat ?? this.playback?.beat ?? this.position;
   }
 
   private isPinned(key: string): boolean {
@@ -712,11 +785,12 @@ export class Engine {
         }
       }
 
+      const effectiveLoop = p.loop && !this.loopSuspended ? { start: p.start, end: p.end } : false;
       const sequence = score(p);
       const timeline = AudioTimeline.fromSequence(
         sequence,
         p.tracks.map((t, i) => ({ source: instruments[i], volume: t.volume, muted: t.muted, solo: t.solo })),
-        { loop: p.loop && { start: p.start, end: p.end } },
+        { loop: effectiveLoop },
       );
 
       if (this.click) {
@@ -836,8 +910,21 @@ export class Engine {
         }
 
         this.timeline = timeline;
+        const activeLoop = p.loop && !this.loopSuspended;
+        const limit = activeLoop ? p.end : (timeline.length ?? p.end);
+        const defaultStart = activeLoop ? p.start : 0;
+        let startBeat = this.position;
+
+        if (from !== undefined) {
+          startBeat = from;
+        } else if (activeLoop && !this.explicitSeek && this.position < p.start) {
+          startBeat = p.start;
+        } else if (this.position >= limit) {
+          startBeat = defaultStart;
+        }
+
         const player = this.audio.play(timeline, {
-          beat: from ?? (this.position >= (p.loop ? p.end : (timeline.length ?? p.end)) ? 0 : this.position),
+          beat: startBeat,
           seekPolicy: 'retrigger',
           lookAhead: playbackLookAhead(p, sequence),
         });
@@ -856,7 +943,7 @@ export class Engine {
     }
   }
 
-  async resync(p: Project, report: (error: Error) => void) {
+  async resync(p: Project, report: (error: Error) => void, beatOverride?: number) {
     const rev = ++this.revision;
     this.playAbort.abort();
     this.playAbort = new AbortController();
@@ -882,9 +969,10 @@ export class Engine {
           return;
         }
 
-        const beat = this.beat;
-        const limit = p.loop ? p.end : (timeline.length ?? p.end);
-        const restart = p.loop ? p.start : 0;
+        const beat = beatOverride ?? this.beat;
+        const activeLoop = p.loop && !this.loopSuspended;
+        const limit = activeLoop ? p.end : (timeline.length ?? p.end);
+        const restart = activeLoop ? p.start : 0;
         this.playback?.destroy();
         this.timeline?.destroy();
         this.clearTrackMeters();
@@ -896,9 +984,14 @@ export class Engine {
           lookAhead: playbackLookAhead(p, sequence),
         });
         player.onScheduleError.add(report);
+        this.pendingBeat = undefined;
         this.playback = player;
         this.attachTrackMeters(player, p.tracks.length);
       } finally {
+        if (rev === this.revision) {
+          this.pendingBeat = undefined;
+        }
+
         for (const instrument of instruments) {
           instrument.destroy();
         }
@@ -909,14 +1002,22 @@ export class Engine {
     }
   }
 
-  stopPlayback(reset = true, bumpRevision = true) {
+  stopPlayback(reset = true, bumpRevision = true, resetBeat = 0) {
     if (bumpRevision) {
       this.revision++;
       this.playAbort.abort();
       this.playAbort = new AbortController();
     }
 
-    this.position = reset ? 0 : this.beat;
+    const currentBeat = this.beat;
+    this.pendingBeat = undefined;
+
+    if (reset) {
+      this.loopSuspended = false;
+      this.explicitSeek = false;
+    }
+
+    this.position = reset ? resetBeat : currentBeat;
     this.clearTrackMeters();
     this.playback?.destroy();
     this.playback = undefined;
@@ -925,9 +1026,9 @@ export class Engine {
     this.playbackKeys.clear();
   }
 
-  stop(reset = true) {
+  stop(reset = true, resetBeat = 0) {
     this.cancelPreview();
-    this.stopPlayback(reset);
+    this.stopPlayback(reset, true, resetBeat);
     this.keys.clear();
     this.live?.allSoundOff();
 
@@ -941,9 +1042,33 @@ export class Engine {
     }
   }
 
-  seek(beat: number) {
-    this.playback?.seekBeat(beat, 'retrigger');
+  seek(beat: number, p?: Project, report?: (error: Error) => void) {
+    const prevSuspended = this.loopSuspended;
+    const nextSuspended = !!(p?.loop && beat >= p.end);
+    this.explicitSeek = true;
+    this.loopSuspended = nextSuspended;
     this.position = beat;
+
+    if (!this.playback) {
+      return;
+    }
+
+    if (prevSuspended !== nextSuspended && p && report) {
+      if (this.playback.state === 'playing') {
+        this.pendingBeat = beat;
+        void this.resync(p, report, beat).catch(report);
+      } else {
+        this.stopPlayback(false, true);
+        this.position = beat;
+        this.explicitSeek = true;
+        this.loopSuspended = nextSuspended;
+      }
+
+      return;
+    }
+
+    this.pendingBeat = undefined;
+    this.playback.seekBeat(beat, 'retrigger');
   }
 
   async listen(p: Project, t: Track) {
@@ -1163,6 +1288,7 @@ export class Engine {
 
   destroy() {
     this.reset();
+    this.clearStereoTap();
     this.meter.destroy();
     this.audio.master.removeEffect(this.filter);
     this.audio.master.removeEffect(this.eq);

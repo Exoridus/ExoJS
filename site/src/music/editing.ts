@@ -334,6 +334,44 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
   return s;
 };
 
+export const canSplit = (p: Project, s: Selection, beat: number): boolean => {
+  if (s.kind === 'none') {
+    return false;
+  }
+
+  if (s.kind === 'notes') {
+    const c = p.tracks[s.track]?.clips[s.clip];
+
+    if (!c) {
+      return false;
+    }
+
+    return s.items.some(i => {
+      const n = c.notes[i];
+
+      return !!n && c.start + n.beat < beat && c.start + n.beat + n.duration > beat;
+    });
+  }
+
+  if (s.kind === 'clips') {
+    return s.items.some(ref => {
+      const c = p.tracks[ref.track]?.clips[ref.clip];
+
+      return !!c && c.start < beat && c.start + c.length > beat;
+    });
+  }
+
+  if (s.kind === 'tracks') {
+    return s.items.some(track => p.tracks[track]?.clips.some(c => c.start < beat && c.start + c.length > beat));
+  }
+
+  return s.tracks.some(track =>
+    p.tracks[track]?.clips.some(
+      c => (c.start < s.start && c.start + c.length > s.start) || (c.start < s.end && c.start + c.length > s.end),
+    ),
+  );
+};
+
 export const split = (p: Project, s: Selection, beat: number): Selection => {
   if (s.kind === 'notes') {
     const c = getClip(p, s);
