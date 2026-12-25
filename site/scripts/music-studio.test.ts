@@ -271,6 +271,22 @@ test('slicing across sustained notes preserves playback and separates moved frag
   assert.equal(score(p).tracks[0].notes[0].duration, 0.625);
 });
 
+test('explicitly splitting a note preserves its continuation across later clip edges', () => {
+  const p = project(0);
+  const c = p.tracks[0].clips[0];
+  c.notes = [{ ...c.notes[0], duration: 4 }];
+  split(p, { kind: 'clips', items: [{ track: 0, clip: 0 }] }, 2);
+  split(p, { kind: 'notes', track: 0, clip: 0, items: [0] }, 1);
+  const notes = score(validate(p)).toJSON().tracks[0].notes;
+  assert.deepEqual(
+    notes.filter(n => n.beat < 4).map(n => [n.beat, n.duration]),
+    [
+      [0, 1],
+      [1, 3],
+    ],
+  );
+});
+
 test('pasting tied fragments together keeps the copied attack independent', () => {
   const p = project(0);
   const c = p.tracks[0].clips[0];

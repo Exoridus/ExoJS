@@ -125,7 +125,11 @@ export class Session {
     if (next.kind === 'time') {
       this.interrupt();
       this.engine.position = next.start;
-      this.select(next.tracks[0], 0, true);
+      const track = next.tracks[0];
+      const clips = this.read().tracks[track].clips;
+      const active = clips.findIndex(c => c.start <= next.start && next.start < c.start + c.length);
+      const intersecting = active < 0 ? clips.findIndex(c => c.start < next.end && c.start + c.length > next.start) : active;
+      this.select(track, Math.max(0, intersecting), true);
     } else if (next.kind === 'tracks') {
       this.select(next.items.at(-1)!, 0, true);
     } else if (next.kind === 'clips') {
@@ -297,7 +301,13 @@ export class Session {
             }
           }
         } else if (buffer.kind === 'notes' && (at < this.clip.start || at >= this.clip.start + this.clip.length)) {
-          at = this.clip.start;
+          const index = this.track.clips.findIndex(c => c.start <= at && at < c.start + c.length);
+
+          if (index < 0) {
+            throw Error('Place the cursor inside a destination clip');
+          }
+
+          ref.clip = index;
         }
 
         this.transaction(d => paste(d, buffer, ref, at));
@@ -412,7 +422,7 @@ export class Session {
   saved?: Project;
   follow = true;
   recording = false;
-  held = new Map<number, { beat: number; velocity: number; released: boolean }>();
+  held = new Map<number, { beat: number; offset: number; clip: number; velocity: number; released: boolean }>();
   pedal = false;
 
   clearKeys() {
@@ -825,7 +835,20 @@ export class Session {
       }
     } else if (command === 144 && velocity) {
       this.finish(key);
-      this.held.set(key, { beat: this.engine.beat, velocity: velocity / 127, released: false });
+      const { beat, absoluteBeat } = this.engine.playback.read();
+      let clip = this.ci;
+
+      if (beat < this.clip.start || beat >= this.clip.start + this.clip.length) {
+        clip = this.range ? this.track.clips.findIndex(c => beat >= c.start && beat < c.start + c.length) : -1;
+
+        if (clip < 0) {
+          this.report(Error('Recording needs a clip at the playhead'));
+
+          return;
+        }
+      }
+
+      this.held.set(key, { beat, offset: absoluteBeat - beat, clip, velocity: velocity / 127, released: false });
     } else if (command === 128 || command === 144) {
       const note = this.held.get(key);
 
@@ -841,13 +864,22 @@ export class Session {
     const held = this.held.get(key);
     this.held.delete(key);
 
-    if (!held || held.beat < this.clip.start || held.beat >= this.clip.start + this.clip.length) {
+    if (!held || !this.engine.playback) {
       return;
     }
 
-    const end = this.engine.beat < held.beat ? this.read().end : this.engine.beat;
-    const n = { note: key, beat: held.beat - this.clip.start, velocity: held.velocity, duration: Math.max(0.02, end - held.beat) };
-    this.change(p => p.tracks[this.index].clips[this.ci].notes.push(n), 'record');
+    const { beat, absoluteBeat } = this.engine.playback.read();
+    const clip = this.track.clips[held.clip];
+    const boundary = this.range?.end ?? this.read().end;
+    const wrapped = absoluteBeat - beat > held.offset + 1e-8;
+    const end = wrapped ? boundary : beat;
+    const n = {
+      note: key,
+      beat: held.beat - clip.start,
+      velocity: held.velocity,
+      duration: Math.max(0.000001, Math.min(end, clip.start + clip.length) - held.beat),
+    };
+    this.change(p => p.tracks[this.index].clips[held.clip].notes.push(n), 'record');
   }
 
   options(

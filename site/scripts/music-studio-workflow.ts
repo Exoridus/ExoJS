@@ -210,6 +210,42 @@ for (const type of [chromium, firefox]) {
       assert.equal(state.repeatSelection, false);
       await assert.rejects(call({ name: 'select_time', first: 0, last: 50, start: 0, end: 4 }));
       await assert.rejects(call({ name: 'select_clip', track: 0, clip: 0, mode: 'unknown' }));
+      const pattern = () => call({ name: 'inspect_pattern', track: 0, clip: 1, offset: 0 });
+      const before = (await pattern()).count;
+      await call({ name: 'select_note', track: 0, clip: 1, index: 0, mode: 'replace' });
+      await call({ name: 'edit_selection', action: 'copy' });
+      await call({ name: 'select_time', first: 0, last: 0, start: 40, end: 42 });
+      await call({ name: 'edit_selection', action: 'paste' });
+      assert.equal((await pattern()).count, before + 1);
+      const inserted = await call({ name: 'inspect_note', track: 0, clip: 1, index: before });
+      assert.equal(inserted.beat, 8);
+      assert.equal(inserted.playback.beat, 40);
+      await call({ name: 'undo' });
+      await call({ name: 'select_time', first: 0, last: 0, start: 40, end: 41 });
+      await call({ name: 'repeat_selection', enabled: true });
+      await page.evaluate(() => {
+        const port = Object.assign(new EventTarget(), { name: 'Test input', state: 'connected', connection: 'open' });
+        Object.defineProperty(navigator, 'requestMIDIAccess', {
+          value: Promise.resolve.bind(Promise, { inputs: new Map([['test', port]]) }),
+        });
+        Object.assign(window, { port });
+      });
+      await button('MIDI').click();
+      await waitState('test input');
+      await button('Record').click();
+      await call({ name: 'playback_control', action: 'play' });
+      await page.evaluate(async key => {
+        const send = (status: number) =>
+          Reflect.get(window, 'port').dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.of(status, key, 90) }));
+        send(144);
+        await new Promise(resolve => setTimeout(resolve, 1350));
+        send(128);
+      }, inserted.note);
+      await call({ name: 'playback_control', action: 'stop' });
+      const recorded = await call({ name: 'inspect_note', track: 0, clip: 1, index: before });
+      assert.ok(Math.abs(recorded.playback.beat + recorded.duration - 41) < 1e-6);
+      await button('MIDI').click();
+      await call({ name: 'undo' });
       await call({ name: 'select_clip', track: 0, clip: 0, mode: 'replace' });
       await call({ name: 'select_clip', track: 2, clip: 0, mode: 'toggle' });
       await call({ name: 'seek', beat: 0.625 });

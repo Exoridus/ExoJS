@@ -338,14 +338,30 @@ export const split = (p: Project, s: Selection, beat: number): Selection => {
   if (s.kind === 'notes') {
     const c = getClip(p, s);
     const items: number[] = [];
+    const incoming = new Map<string, string>();
 
     for (const i of s.items) {
       const n = c.notes[i],
         at = beat - c.start;
 
       if (n.beat < at && n.beat + n.duration > at) {
-        items.push(i, c.notes.push({ ...n, tie: undefined, beat: at, duration: n.beat + n.duration - at }) - 1);
+        if (n.tie) {
+          incoming.set(n.tie, crypto.randomUUID());
+        }
+
+        items.push(i, c.notes.push({ ...n, beat: at, duration: n.beat + n.duration - at }) - 1);
         n.duration = at - n.beat;
+      }
+    }
+
+    // A new attack keeps its outgoing continuation. Earlier fragments form a separate chain.
+    if (incoming.size) {
+      for (const clip of p.tracks[s.track].clips) {
+        for (const other of clip.notes) {
+          if (other.tie && clip.start + other.beat < beat) {
+            other.tie = incoming.get(other.tie) ?? other.tie;
+          }
+        }
       }
     }
 
