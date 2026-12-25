@@ -6,10 +6,10 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 27,
+  "memberCount": 28,
   "counts": {
     "constructors": 1,
-    "methods": 20,
+    "methods": 21,
     "properties": 6,
     "events": 0
   },
@@ -1439,6 +1439,97 @@
           "params": [],
           "returnType": "void",
           "description": "Collapse presentation history after a clock reset or pause without changing simulation state."
+        },
+        {
+          "name": "setQuality",
+          "signature": "setQuality(quality: NonNullable<\"balanced\" | \"performance\" | \"precision\" | CustomSolverQuality3D | undefined>): void",
+          "signatureTokens": [
+            {
+              "text": "setQuality",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "quality",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NonNullable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"balanced\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"performance\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"precision\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CustomSolverQuality3D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "quality",
+              "type": "NonNullable<\"balanced\" | \"performance\" | \"precision\" | CustomSolverQuality3D | undefined>",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Apply convergence settings at the next solve. Existing body state, warm starts and the collision timestep are preserved."
         },
         {
           "name": "step",

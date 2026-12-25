@@ -946,7 +946,7 @@ export class Joint implements PhysicsJoint3D {
         guard(a, this._delta.x * s, this._delta.y * s, this._delta.z * s);
       } else {
         a.position.add(this._delta, s);
-        a.refresh();
+        a.refreshPosition();
         a.invalidateMotion();
       }
     }
@@ -958,7 +958,7 @@ export class Joint implements PhysicsJoint3D {
         guard(b, this._delta.x * s, this._delta.y * s, this._delta.z * s);
       } else {
         b.position.add(this._delta, s);
-        b.refresh();
+        b.refreshPosition();
         b.invalidateMotion();
       }
     }

@@ -65,7 +65,7 @@ export interface PhysicsBody3D {
   setMaterial(options: MaterialOptions3D): void;
   setVelocity(linear: Vector3Like, angular?: Vector3Like): void;
   teleport(position: Vector3Like, rotation?: QuaternionLike): void;
-  /** Reach a kinematic pose in the next fixed step, then stop. */
+  /** Move toward a kinematic pose during the next fixed step. If a sweep cannot advance safely, motion stops short and the target is cleared. */
   setTarget(position: Vector3Like, rotation?: QuaternionLike): void;
   applyForce(force: Vector3Like, worldPoint?: Vector3Like): void;
   applyTorque(torque: Vector3Like): void;

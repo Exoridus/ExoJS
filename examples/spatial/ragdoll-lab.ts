@@ -20,7 +20,9 @@ class RagdollScene extends SpatialShowcaseScene {
   protected override readonly subtitle =
     'Flex drives the orange elbows and knees. Compare the passive teal mannequin and inspect joint limits.';
   protected override readonly instructions = 'Click to strike  ·  Right-drag orbit  ·  Scroll zoom';
-  private readonly physics = new PhysicsWorld3D({ iterations: 24 });
+  private readonly physics = new PhysicsWorld3D({ iterations: 24, profile: true });
+  private readonly qualities = ['precision', 'balanced', 'performance'] as const;
+  private qualityIndex = 0;
   private readonly dolls: Array<ReturnType<typeof createRagdoll>> = [];
   private readonly bindings: PhysicsBinding3D[] = [];
   private readonly lines = new Graphics();
@@ -85,6 +87,11 @@ class RagdollScene extends SpatialShowcaseScene {
       }
     });
     this.reset();
+    const quality = this.command('Quality', 1142, () => {
+      this.qualityIndex = (this.qualityIndex + 1) % this.qualities.length;
+      this.physics.setQuality(this.qualities[this.qualityIndex]!);
+    });
+    quality.setPosition(1142, 44);
     this.command('Flex', 414, () => {
       this.live = true;
       this.flex = !this.flex;
@@ -210,7 +217,7 @@ class RagdollScene extends SpatialShowcaseScene {
 
     this.status.text = this.debug.drawCones
       ? 'Cyan swing    /    Amber twist    /    White axes'
-      : `${this.live ? 'Simulating' : 'Standing'}  /  24 bodies  /  ${this.flex ? '4 driven hinges' : 'passive'}`;
+      : `${this.live ? 'Simulating' : 'Standing'}  /  ${this.qualities[this.qualityIndex]}  /  solver ${this.physics.metrics.solver.toFixed(2)} ms  /  ${this.flex ? '4 driven hinges' : 'passive'}`;
   }
 
   public override destroy(): void {
