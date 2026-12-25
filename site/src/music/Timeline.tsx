@@ -663,8 +663,8 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
         }
 
         const b = boxFor(dx, dy);
-        const startBeat = clamp(b.left / z, 0, 4095.999);
-        const endBeat = clamp(Math.max(startBeat + 0.001, b.right / z), startBeat + 0.001, 4096);
+        const startBeat = clamp(b.left / z, 0, 4095.998);
+        const endBeat = clamp(Math.max(startBeat + 0.002, b.right / z), startBeat + 0.002, 4096);
         const firstTrack = clamp(Math.floor(b.top / rowHeight), 0, p.tracks.length - 1);
         const lastTrack = clamp(Math.floor(Math.max(b.top, b.bottom - 1) / rowHeight), 0, p.tracks.length - 1);
         const hit = clipsIn(p, slice(startBeat, endBeat, indices(firstTrack, lastTrack)));
