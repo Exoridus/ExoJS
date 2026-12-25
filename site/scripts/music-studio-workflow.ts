@@ -272,7 +272,7 @@ for (const type of [chromium, firefox]) {
       assert.ok(!('selection' in project));
 
       if (record) {
-        await writeFile(`${record}/workflow.json`, JSON.stringify({ calls, relative, sliceStarts, exportedLoop: timeline.loop }, null, 2));
+        await writeFile(`${record}/workflow.json`, JSON.stringify({ calls, relative, exportedLoop: timeline.loop }, null, 2));
       }
     }
 
