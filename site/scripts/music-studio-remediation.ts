@@ -239,7 +239,9 @@ for (const type of [chromium, firefox]) {
     await resetTelemetry();
     await page.mouse.move(glissX, glissY);
     await page.mouse.down();
+    await page.waitForTimeout(250);
     await page.mouse.move(glissX, glissY + 80, { steps: 8 });
+    await page.waitForTimeout(100);
     await page.mouse.up();
     await page.waitForTimeout(160);
     assert.ok((await readStarts()) >= 2, 'Vertical glissando across white keys must sound multiple notes');

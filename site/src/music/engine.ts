@@ -292,16 +292,12 @@ export class Engine {
         return sound;
       };
 
-      const entry: PendingLoad = {
-        request,
-        waiters: 0,
-        promise: Promise.resolve() as unknown as Promise<Sound>,
-      };
-      entry.promise = run().finally(() => {
-        if (this.pending.get(key) === entry) {
+      const promise = run().finally(() => {
+        if (this.pending.get(key)?.request === request) {
           this.pending.delete(key);
         }
       });
+      const entry: PendingLoad = { request, waiters: 0, promise };
       this.pending.set(key, entry);
       load = entry;
     }
@@ -688,8 +684,8 @@ export class Engine {
     }
   }
 
-  get compressorReduction() {
-    return this.compressorActive ? this.compressor.reduction : 0;
+  get compressorReduction(): number {
+    return this.compressorActive ? Number(this.compressor.reduction) : 0;
   }
 
   private async buildTimeline(p: Project, rev: number, pinSet: Set<string>) {
