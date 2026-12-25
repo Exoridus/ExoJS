@@ -292,7 +292,7 @@ for (const type of [chromium, firefox]) {
         `Stop/Play must stay in authored loop [1,2.25], got ${afterStopPlay.beat}`,
       );
 
-      // Explicit audition command MUST intentionally start at the selected time range [6,8], and Pause -> ordinary Play exits audition cleanly!
+      // Explicit audition command MUST intentionally start at [6,8]; Pause -> ordinary Play and Seek both exit audition cleanly!
       await call({ name: 'playback_control', action: 'audition' });
       await page.waitForTimeout(160);
       const duringExplicitAudition = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
@@ -301,17 +301,30 @@ for (const type of [chromium, firefox]) {
         duringExplicitAudition.beat >= 6 && duringExplicitAudition.beat <= 8.2,
         `Explicit audition must play selected range [6,8], got ${duringExplicitAudition.beat}`,
       );
-      // Seeking out of an active audition must switch back to the authored project at the sought beat.
+      // Pause during audition -> ordinary Play must discard the audition crop and play authored project!
+      await call({ name: 'playback_control', action: 'pause' });
+      await call({ name: 'playback_control', action: 'play' });
+      await page.waitForTimeout(180);
+      const afterAuditionPausePlay = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
+      assert.equal(afterAuditionPausePlay.playing, 'playing', 'Ordinary Play after paused audition must play authored project');
+      // Re-enter audition, clear selection while actively auditioning, then seek -> must stay on authored project!
+      await call({ name: 'playback_control', action: 'audition' });
+      await page.waitForTimeout(140);
+      await call({ name: 'edit_selection', action: 'clear' });
+      await page.waitForTimeout(180);
       await call({ name: 'seek', beat: 1.5 });
       await page.waitForTimeout(180);
-      const afterAuditionSeek = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
-      assert.equal(afterAuditionSeek.playing, 'playing', 'Seeking during audition must keep playing authored project');
+      const afterAuditionClearSeek = (await call({ name: 'inspect_selection' })) as { playing: string; beat: number };
+      assert.equal(
+        afterAuditionClearSeek.playing,
+        'playing',
+        'Clearing selection + seeking during audition must keep playing authored project',
+      );
       assert.ok(
-        afterAuditionSeek.beat >= 1 && afterAuditionSeek.beat < 3,
-        `Seek out of audition must play authored loop, got ${afterAuditionSeek.beat}`,
+        afterAuditionClearSeek.beat >= 1 && afterAuditionClearSeek.beat < 3,
+        `Seek after audition clear must play authored loop, got ${afterAuditionClearSeek.beat}`,
       );
 
-      await call({ name: 'edit_selection', action: 'clear' });
       await assert.rejects(call({ name: 'playback_control', action: 'audition' }));
       await call({ name: 'playback_control', action: 'stop' });
       await call({ name: 'select_time', first: 1, last: 3, start: 3, end: 5 });

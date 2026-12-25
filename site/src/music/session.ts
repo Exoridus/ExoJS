@@ -201,7 +201,12 @@ export class Session {
       if (this.auditionScope) {
         this.auditionScope = undefined;
 
-        if (this.engine.playback?.paused) {
+        if (this.engine.playback?.state === 'playing') {
+          const resyncPromise = this.engine.resync(this.read(), this.report);
+          this.activeResync = resyncPromise;
+          void resyncPromise.catch(this.report);
+        } else if (this.engine.playback?.paused || this.preparing) {
+          this.preparing = undefined;
           this.engine.stopPlayback(false);
         }
       }
@@ -883,6 +888,7 @@ export class Session {
     const prevLoop = this.prevLoop;
 
     if (prevLoop && (prevLoop.loop !== p.loop || prevLoop.start !== p.start || prevLoop.end !== p.end)) {
+      this.auditionScope = undefined;
       engine.loopSuspended = false;
 
       if (p.loop || p.start > 0 || p.end < this.extent) {
@@ -1072,12 +1078,12 @@ export class Session {
 
     if (action === 'stop') {
       this.preparing = undefined;
-      this.auditionScope = undefined;
 
       for (const key of this.held.keys()) {
         this.finish(key);
       }
 
+      this.auditionScope = undefined;
       const p = this.read();
       const resetBeat = p.loop ? p.start : 0;
 
@@ -1164,8 +1170,8 @@ export class Session {
     this.clearKeys();
     const p = this.read();
 
-    if (wasAudition && this.engine.playback) {
-      if (this.engine.playback.state === 'playing') {
+    if (wasAudition && (this.engine.playback || this.preparing)) {
+      if (this.engine.playback?.state === 'playing') {
         this.engine.explicitSeek = true;
         this.engine.loopSuspended = Boolean(p.loop && beat >= p.end);
         this.engine.position = beat;
@@ -1173,6 +1179,7 @@ export class Session {
         this.activeResync = resyncPromise;
         void resyncPromise.catch(this.report);
       } else {
+        this.preparing = undefined;
         this.engine.stopPlayback(false);
         this.engine.seek(beat, p, this.report);
       }
