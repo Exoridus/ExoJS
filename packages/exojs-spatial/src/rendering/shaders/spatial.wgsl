@@ -9,13 +9,13 @@ struct SpatialSceneUniforms {
   skyAmbient: vec4<f32>,     // rgb = sky, w = fogStart
   groundAmbient: vec4<f32>,  // rgb = ground, w = fogEnd
   fogColor: vec4<f32>,       // rgb = fog color, w = fogDensity
-  screenParams: vec4<f32>,   // xy = invScreenSize, z = numPointLights, w = useTextureArray
+  screenParams: vec4<f32>,   // xy = invScreenSize, z = min(pointLights, 8), w = useTextureArray
   pointLightPos: array<vec4<f32>, 8>,
   pointLightCol: array<vec4<f32>, 8>,
 };
 
 struct DrawControl {
-  useOrderIndex: u32,
+  localRecords: u32, // 1 = compose records with population
   shadowPass: u32,
   renderMode: u32,  // 0 = opaque/cutout, 1 = sorted transparent, 2 = WBOIT MRT, 3 = shadow depth
   textureArray: u32,
@@ -23,6 +23,7 @@ struct DrawControl {
   straightMask: u32,
   opaqueMask: u32,
   flipYMask: u32,
+  population: array<vec4<f32>, 3>, // xyz = linear column, w = translation component
 };
 
 struct SpatialInstance {
@@ -43,6 +44,7 @@ struct SpatialInstance {
 @group(1) @binding(1) var texArray: texture_2d_array<f32>;
 @group(1) @binding(2) var shadowMap: texture_depth_2d;
 @group(1) @binding(3) var opaqueDepth: texture_depth_2d;
+@group(1) @binding(4) var spatialLights: texture_2d<u32>;
 
 @group(2) @binding(0) var tex0: texture_2d<f32>;
 @group(2) @binding(12) var sampler0: sampler;
@@ -143,7 +145,14 @@ fn spatialVertexMain(in: VertexInput) -> VertexOutput {
   var vertexNormal = in.normal;
   // #exo-spatial-vertex-deformation
   let slot = orderIndices[in.instanceIndex];
-  let inst = instances[slot];
+  var inst = instances[slot];
+  if (ctrl.localRecords != 0u) {
+    let population = mat3x3<f32>(ctrl.population[0].xyz, ctrl.population[1].xyz, ctrl.population[2].xyz);
+    let origin = population * vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w) + vec3<f32>(ctrl.population[0].w, ctrl.population[1].w, ctrl.population[2].w);
+    inst.r0 = vec4<f32>(population * inst.r0.xyz, origin.x);
+    inst.r1 = vec4<f32>(population * inst.r1.xyz, origin.y);
+    inst.r2 = vec4<f32>(population * inst.r2.xyz, origin.z);
+  }
   let flags = i32(inst.materialMeta.y + 0.5);
   let instOrigin = vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w);
   let orientation = select(1.0, -1.0, dot(spatialColumn(inst.r0.xyz), cross(spatialColumn(inst.r1.xyz), spatialColumn(inst.r2.xyz))) < 0.0);
@@ -235,6 +244,17 @@ fn computeShadow(shadowCoord: vec4<f32>, normal: vec3<f32>) -> f32 {
   return mix(0.32, 1.0, lit / 9.0);
 }
 
+fn spatialPointLight(lightIndex: u32, worldPos: vec3<f32>, N: vec3<f32>) -> vec3<f32> {
+  let lp = spatialLightPosition(lightIndex);
+  let lc = spatialLightColor(lightIndex);
+  let toL = lp.xyz - worldPos;
+  let dist = length(toL);
+  var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
+  atten = atten * atten;
+  let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
+  return lc.rgb * (lc.w * atten * pNdl);
+}
+
 fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f32> {
   let flags = i32(in.materialMeta.y + 0.5);
   let emissive = in.materialMeta.z;
@@ -266,20 +286,17 @@ fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f3
     let spec = pow(max(dot(N, H), 0.0), 32.0) * specPower * shadow * step(0.01, ndl);
     let specular = scene.sunColor.rgb * spec;
 
-    let lightCount = i32(scene.screenParams.z + 0.5);
+    let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
     var pointContrib = vec3<f32>(0.0);
-    for (var i = 0; i < 8; i = i + 1) {
-      if (i >= lightCount) {
-        break;
+    // List mode walks the light records directly, so the per-light loop carries no mode branch.
+    if (lightCluster.x == spatialLightListMode) {
+      for (var lightIndex = 0u; lightIndex < lightCluster.y; lightIndex = lightIndex + 1u) {
+        pointContrib = pointContrib + spatialPointLight(lightIndex, in.worldPos, N);
       }
-      let lp = scene.pointLightPos[i];
-      let lc = scene.pointLightCol[i];
-      let toL = lp.xyz - in.worldPos;
-      let dist = length(toL);
-      var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
-      atten = atten * atten;
-      let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
-      pointContrib = pointContrib + lc.rgb * (lc.w * atten * pNdl);
+    } else {
+      for (var entry = 0u; entry < lightCluster.y; entry = entry + 1u) {
+        pointContrib = pointContrib + spatialPointLight(spatialLightIndex(lightCluster, entry), in.worldPos, N);
+      }
     }
 
     finalRgb = albedo * (ambient + diffuse + pointContrib) + specular + albedo * emissive;

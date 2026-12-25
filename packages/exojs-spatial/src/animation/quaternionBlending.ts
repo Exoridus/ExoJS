@@ -1,5 +1,10 @@
 import type { AnimationPose } from '@codexo/exojs';
 
+import { Quaternion } from '#math/Quaternion';
+
+const below = new Quaternion();
+const above = new Quaternion();
+
 const component = (values: ArrayLike<number>, index: number): number => {
   const value = values[index];
 
@@ -108,32 +113,19 @@ export class QuaternionLayerBlending {
         continue;
       }
 
-      const cx = component(current, x);
-      const cy = component(current, y);
-      const cz = component(current, z);
-      const cw = component(current, w);
-      const vx = component(values, x);
-      const vy = component(values, y);
-      const vz = component(values, z);
-      const vw = component(values, w);
-      const belowLength = Math.hypot(cx, cy, cz, cw);
-      const valueLength = Math.hypot(vx, vy, vz, vw);
-
-      if (!(belowLength > 0) || !Number.isFinite(belowLength) || !(valueLength > 0) || !Number.isFinite(valueLength)) {
-        throw new RangeError('Quaternion layer blends require finite nonzero orientations.');
-      }
-
-      const sign = cx * vx + cy * vy + cz * vz + cw * vw < 0 ? -1 : 1;
-      current[x] = cx / belowLength;
-      current[y] = cy / belowLength;
-      current[z] = cz / belowLength;
-      current[w] = cw / belowLength;
+      below.set(component(current, x), component(current, y), component(current, z), component(current, w)).normalize();
+      above.set(component(values, x), component(values, y), component(values, z), component(values, w)).normalize();
+      const factor = below.x * above.x + below.y * above.y + below.z * above.z + below.w * above.w < 0 ? -total : total;
+      current[x] = below.x;
+      current[y] = below.y;
+      current[z] = below.z;
+      current[w] = below.w;
       // Preserve source coverage for the ordinary numeric layer fold. Only the
       // direction and length of this coupled group change, never its weights.
-      values[x] = (vx / valueLength) * total * sign;
-      values[y] = (vy / valueLength) * total * sign;
-      values[z] = (vz / valueLength) * total * sign;
-      values[w] = (vw / valueLength) * total * sign;
+      values[x] = above.x * factor;
+      values[y] = above.y * factor;
+      values[z] = above.z * factor;
+      values[w] = above.w * factor;
     }
   }
 }

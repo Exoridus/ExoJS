@@ -66,6 +66,10 @@ const aliasConfig = [
     find: '@codexo/exojs/vfx/lighting',
     replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/lighting/index.ts', import.meta.url)),
   },
+  {
+    find: '@codexo/exojs/spatial/lod',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/GeometryLod.ts', import.meta.url)),
+  },
   { find: '@codexo/exojs/spatial/gpu', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/gpu.ts', import.meta.url)) },
   {
     find: '@codexo/exojs/spatial/gltf/formats',
@@ -83,6 +87,10 @@ const aliasConfig = [
   {
     find: '@codexo/exojs/spatial/lighting',
     replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/lighting/index.ts', import.meta.url)),
+  },
+  {
+    find: '@codexo/exojs/spatial/clustered-lights',
+    replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/clustered-lights/index.ts', import.meta.url)),
   },
   { find: '@codexo/exojs/spatial', replacement: fileURLToPath(new URL('./packages/exojs-spatial/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
@@ -243,7 +251,35 @@ const firefoxWebglWorkloads = [
   'test/rendering/browser/webgl2-lighting-showcases.test.ts',
 ];
 
+// The most expensive WebGPU specs, about half of the suite's running time on a
+// software adapter, run on a runner of their own.
+const webgpuWorkloads = [
+  'test/rendering/browser/webgpu-ktx2-native.test.ts',
+  'test/rendering/browser/webgpu-lightmap.test.ts',
+  'test/rendering/browser/webgpu-device-lifecycle.test.ts',
+  'test/rendering/browser/webgpu-text-effect-units.test.ts',
+  'test/rendering/browser/webgpu-transport-bounce.test.ts',
+  'test/rendering/browser/webgpu-canvas-presentation.test.ts',
+  'test/rendering/browser/webgpu-transport-trace.test.ts',
+  'test/rendering/browser/webgpu-graphics-stroke.test.ts',
+  'test/rendering/browser/webgpu-spatial-vfx.test.ts',
+  'test/rendering/browser/webgpu-radiance-medium.test.ts',
+  'test/rendering/browser/webgpu-fluid-pressure.test.ts',
+  'test/rendering/browser/webgpu-color-presentation.test.ts',
+  'test/rendering/browser/webgpu-fluid-coupling.test.ts',
+  'test/rendering/browser/webgpu-animated-image.test.ts',
+  'packages/exojs-spatial/test/browser/webgpu-native-renderer.test.ts',
+  'packages/exojs-spatial/test/browser/webgpu-spatial-population-motion.test.ts',
+];
+
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
+// These four files account for nearly half the uninstrumented SwiftShader runtime.
+const webglWorkloads = [
+  'test/rendering/browser/webgl2-lighting-audit.test.ts',
+  'test/rendering/browser/webgl2-vfx-fields.test.ts',
+  'test/rendering/browser/webgl2-transport-bounce.test.ts',
+  'test/rendering/browser/webgl2-ktx2-native.test.ts',
+];
 const webglLightingVisualTests = ['test/rendering/browser/webgl2-lighting-showcases.test.ts'];
 const webgpuLightingVisualTests = ['test/rendering/browser/webgpu-lighting-showcases.test.ts'];
 const webgpuRadianceVisualTests = ['test/rendering/browser/webgpu-radiance-rooms-visual.test.ts'];
@@ -375,11 +411,8 @@ export default defineConfig({
         'packages/exojs-react/src/**/*.ts',
       ],
       exclude: ['src/**/*.d.ts', 'packages/*/src/**/*.d.ts'],
-      // Hard regression gate for the `unit-tests` job (already required in
-      // `scripts/ci/lanes.ts`) - `.codecov.yml` posts project/patch coverage statuses
-      // but they are NOT wired up as required checks, so a coverage drop
-      // currently merges silently. These thresholds fail `pnpm test:coverage`
-      // itself (the exact command the CI job runs) below the floor.
+      // The local coverage command and the hosted merge enforce the same floor.
+      // Codecov project and patch statuses are informational.
       //
       // A ratchet floor, not a target: set a few points below the measured
       // baseline (statements 86.61%, branches 81.95%, functions 90.31%, lines
@@ -436,10 +469,13 @@ export default defineConfig({
       // after `pnpm build`, where `EXOJS_REQUIRE_PRODUCTION_BUILD=1` turns a
       // missing dist into a failure. Inside the parallel suite these files
       // could only skip, and a skip verifies nothing.
-      createJsdomTestProject({
-        name: 'release-dist',
-        include: releaseDistTests,
-      }),
+      {
+        test: {
+          ...createJsdomTestProject({ name: 'release-dist', include: releaseDistTests }).test,
+          // Concurrent npm extractions on Windows can spend the entire install deadline contending for disk.
+          ...(process.platform === 'win32' ? { maxWorkers: 2 } : {}),
+        },
+      },
       createJsdomTestProject({
         name: 'exojs-assets',
         include: ['packages/exojs-assets/test/**/*.test.ts'],
@@ -503,6 +539,7 @@ export default defineConfig({
       createJsdomTestProject({
         name: 'exojs-pathfinding',
         include: ['packages/exojs-pathfinding/test/**/*.test.ts'],
+        exclude: ['packages/exojs-pathfinding/test/allocation.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-spatial',
@@ -634,28 +671,39 @@ export default defineConfig({
       // and the numbers stop describing the code we ship - `mesh/1000` reads
       // 71 KB/frame instrumented against 0.65 KB/frame plain, a 100x gap on one
       // machine with one Node build. Kept out of `test:coverage` and run by
-      // `test:alloc` instead; both suites reject instrumented source, so this
+      // `test:alloc` instead; the suites reject instrumented source, so this
       // split cannot be undone silently.
       {
         test: {
           ...createJsdomTestProject({
             name: 'rendering-alloc',
-            include: ['test/perf/rendering/allocation.test.ts', 'packages/exojs-skeleton/test/allocation.test.ts'],
+            include: [
+              'test/perf/rendering/allocation.test.ts',
+              'packages/exojs-skeleton/test/allocation.test.ts',
+              'packages/exojs-pathfinding/test/allocation.test.ts',
+            ],
           }).test,
+          // Background compilation can outlast the warm-up on a busy runner and leave the measured loop boxing numbers.
+          execArgv: ['--expose-gc', '--no-concurrent-recompilation'],
           // The allocation samplers must not compete with one another.
           fileParallelism: false,
         },
       },
 
       // ── browser-webgl-chromium - WebGL2 via Chromium headless ────────────
-      {
+      ...[
+        {
+          name: 'browser-webgl-chromium',
+          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
+          exclude: [...configDefaults.exclude, ...webglLightingVisualTests, ...webglWorkloads],
+        },
+        { name: 'browser-webgl-workloads', include: webglWorkloads },
+      ].map(project => ({
         plugins: [assetLibrary()],
         test: {
-          name: 'browser-webgl-chromium',
+          ...project,
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
-          include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'],
-          exclude: [...configDefaults.exclude, ...webglLightingVisualTests],
           // `--use-angle=swiftshader` renders on the CPU, so several Chromium
           // instances racing for the same cores contend rather than gain
           // anything: 78 files at default (parallel) concurrency measured no
@@ -674,10 +722,10 @@ export default defineConfig({
             provider: playwright({
               launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
             }),
-            instances: [{ browser: 'chromium' }],
+            instances: [{ browser: 'chromium' as const }],
           },
         },
-      },
+      })),
 
       // Recording every native frame has a separate required deadline. Runtime,
       // shader and timer contracts remain in the Chromium Core project.
@@ -771,13 +819,18 @@ export default defineConfig({
       // covered). Locally it uses whatever GPU the machine has. The launch
       // recipe is in `scripts/ci/browser-profiles.ts`; the media specs are the
       // `browser-webgpu-media` project below.
-      {
-        test: {
+      ...[
+        {
           name: 'browser-webgpu',
+          include: webgpuCoreTests,
+          exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests, ...webgpuRadianceVisualTests, ...webgpuWorkloads],
+        },
+        { name: 'browser-webgpu-workloads', include: webgpuWorkloads },
+      ].map(project => ({
+        test: {
+          ...project,
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
-          include: webgpuCoreTests,
-          exclude: [...webgpuCoreExclude, ...webgpuLightingVisualTests, ...webgpuRadianceVisualTests],
           ...browserWorkers('EXOJS_CHROMIUM_WEBGPU_WORKERS', 4),
           browser: {
             ...browserDefaults,
@@ -787,10 +840,10 @@ export default defineConfig({
             provider: playwright({
               launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGPU_ARGS] },
             }),
-            instances: [{ browser: 'chromium' }],
+            instances: [{ browser: 'chromium' as const }],
           },
         },
-      },
+      })),
 
       // Full native recordings have their own required row. Runtime contracts,
       // shader compilation and GPU timestamp transport stay in Core.
@@ -1059,6 +1112,8 @@ export default defineConfig({
       {
         test: {
           name: 'browser-audio-chromium',
+          // Competing real-time contexts can starve MediaStream loopback even with contiguous worklet packets.
+          fileParallelism: false,
           globals: true,
           setupFiles: browserSetupFiles,
           include: ['packages/exojs-audio-fx/test/browser/**/*.test.ts', 'test/audio/browser/**/*.test.ts'],

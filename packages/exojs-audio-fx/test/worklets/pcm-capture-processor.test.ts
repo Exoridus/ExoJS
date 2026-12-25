@@ -13,6 +13,7 @@ interface Packet {
   discontinuity: boolean;
   epoch: number;
   testClockProbe?: boolean;
+  testStartupEmptyQuanta?: number;
   testClockDiagnostics?: unknown[];
 }
 
@@ -136,11 +137,47 @@ describe('PCM capture processor', () => {
     expect(s.diagnostics).toHaveLength(1);
     s.render(512, quantum);
     s.render(768, quantum);
+    s.render(1024, quantum);
     expect(s.diagnostics).toMatchObject([
       { type: 'test-ready' },
-      { type: 'test-clock', currentFrame: 512, expectedFrame: 640, frames: 128 },
-      { type: 'test-clock', currentFrame: 768, expectedFrame: 640, frames: 128 },
+      { type: 'test-clock', kind: 'late', currentFrame: 512, expectedFrame: 640, frames: 128 },
+      { type: 'test-clock', kind: 'gap', currentFrame: 1024, expectedFrame: 896, frames: 128 },
     ]);
+  });
+
+  it('separates graph startup from an empty input after the first sample', () => {
+    const s = sandbox(1, 512, 8, 'trace');
+    const quantum = [new Float32Array(128).fill(0.125)];
+    s.send({ type: 'state', epoch: 1, active: true, earliestFrame: 896 });
+    s.render(896, []);
+
+    for (let frame = 1024; frame < 1536; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets[0]).toMatchObject({
+      startFrame: 1024,
+      droppedFrames: 0,
+      testStartupEmptyQuanta: 1,
+      testClockDiagnostics: [],
+    });
+
+    s.render(1536, quantum);
+    s.render(1664, []);
+
+    for (let frame = 1792; frame < 2304; frame += 128) {
+      s.render(frame, quantum);
+    }
+
+    expect(s.packets[1]).toMatchObject({
+      startFrame: 1792,
+      droppedFrames: 256,
+      discontinuity: true,
+      testClockDiagnostics: [
+        { kind: 'empty', currentFrame: 1664 },
+        { kind: 'gap', currentFrame: 1792, expectedFrame: 1664 },
+      ],
+    });
   });
 
   it('reports native clock and pool evidence on the original failing packet without changing its PCM', () => {
@@ -156,46 +193,123 @@ describe('PCM capture processor', () => {
     expect(s.packets[0]!.data.every(value => value === 0.125)).toBe(true);
     s.render(384, quantum);
 
-    for (let frame = 640; frame < 1152; frame += 128) {
+    for (let frame = 768; frame < 1280; frame += 128) {
       s.render(frame, quantum);
     }
 
     expect(s.packets).toHaveLength(2);
     expect(s.packets[1]).toMatchObject({
-      startFrame: 640,
+      startFrame: 768,
       epoch: 7,
       sequence: 1,
       droppedFrames: 256,
       discontinuity: true,
       testClockProbe: true,
       testClockDiagnostics: [
-        { kind: 'clock', currentFrame: 384, expectedFrame: 512, inputFrames: 128, freeBlocks: 7, filledFrames: 0 },
-        { kind: 'clock', currentFrame: 640, expectedFrame: 512, inputFrames: 128, freeBlocks: 6, filledFrames: 128 },
+        { kind: 'late', currentFrame: 384, expectedFrame: 512, inputFrames: 128, freeBlocks: 7, filledFrames: 0 },
+        { kind: 'gap', currentFrame: 768, expectedFrame: 640, inputFrames: 128, freeBlocks: 6, filledFrames: 128 },
       ],
     });
     expect(s.packets[1]!.data.every(value => value === 0.125)).toBe(true);
   });
 
-  it('fails closed when the native clock repeats a quantum and then jumps forward', () => {
+  it.each([true, 'trace'] as const)('keeps the diagnostic clock aligned at startup and resume (%s)', probe => {
+    const s = sandbox(1, 256, 4, probe);
+    const quantum = [new Float32Array(128)];
+    s.send({ type: 'state', epoch: 1, active: true, earliestFrame: 2944 });
+    s.render(2432, quantum);
+    s.render(3072, quantum);
+    s.send({ type: 'state', epoch: 2, active: false });
+    s.render(3200, quantum);
+    s.send({ type: 'state', epoch: 3, active: true });
+    s.render(3200, quantum);
+    s.render(3456, quantum);
+    s.send({ type: 'state', epoch: 4, active: true });
+    s.render(3840, quantum);
+    s.render(3968, quantum);
+    expect(s.packets.map(packet => packet.startFrame)).toEqual([2944, 3328, 3840]);
+
+    const events = probe === 'trace' ? s.packets.flatMap(packet => packet.testClockDiagnostics ?? []) : s.diagnostics.slice(1);
+    expect(events).toMatchObject([
+      { kind: 'late', currentFrame: 2432, expectedFrame: 2944 },
+      { kind: 'late', currentFrame: 3200, expectedFrame: 3328 },
+    ]);
+  });
+
+  it('keeps contiguous PCM when the native clock reports a quantum late', () => {
     const s = sandbox(1, 512, 8);
     s.send({ type: 'state', epoch: 1, active: true });
+    // Every callback is the next render quantum. The clock misses its update for
+    // quantum 4, then for quanta 9 to 11, and catches up afterwards.
+    const clocks = [0, 1, 2, 3, 3, 5, 6, 7, 8, 8, 8, 8, 12, 13, 14, 15];
+
+    for (const [index, clock] of clocks.entries()) {
+      s.render(clock * 128, [Float32Array.from({ length: 128 }, (_, frame) => index * 128 + frame)]);
+    }
+
+    expect(s.packets).toHaveLength(4);
+
+    for (const [index, packet] of s.packets.entries()) {
+      expect(packet).toMatchObject({ startFrame: index * 512, sequence: index, droppedFrames: 0, discontinuity: index === 0 });
+      expect(Array.from(packet.data)).toEqual(Array.from({ length: 512 }, (_, frame) => index * 512 + frame));
+    }
+  });
+
+  it('accounts for a gap and a discarded partial block from the first observed input', () => {
+    const s = sandbox(1, 512, 8);
+    s.send({ type: 'state', epoch: 1, active: true });
+    s.render(0, [new Float32Array(128).fill(9)]);
+
+    for (let frame = 256; frame < 768; frame += 128) {
+      s.render(frame, [new Float32Array(128).fill(1)]);
+    }
+
+    expect(s.packets).toHaveLength(1);
+    expect(s.packets[0]).toMatchObject({ startFrame: 256, sequence: 0, droppedFrames: 256, discontinuity: true });
+    expect(s.packets[0]!.data.every(value => value === 1)).toBe(true);
+  });
+
+  it('bounds a stale first timestamp by the graph time when capture was requested', () => {
+    const s = sandbox(1, 256);
+    s.send({ type: 'state', epoch: 1, active: true, earliestFrame: 2944 });
+    s.render(2432, [new Float32Array(128).fill(1)]);
+    s.render(3072, [new Float32Array(128).fill(2)]);
+    expect(s.packets[0]).toMatchObject({ startFrame: 2944, droppedFrames: 0 });
+    expect(s.packets[0]!.data[0]).toBe(1);
+    expect(s.packets[0]!.data[128]).toBe(2);
+  });
+
+  it('tracks rendered input through pause and a late clock at resume', () => {
+    const s = sandbox(1, 256, 8);
     const quantum = [new Float32Array(128)];
+    s.send({ type: 'state', epoch: 1, active: true });
+    s.render(0, quantum);
+    s.send({ type: 'state', epoch: 2, active: false });
+    s.render(128, quantum);
+    s.send({ type: 'state', epoch: 3, active: true });
 
-    for (let frame = 0; frame < 512; frame += 128) {
+    for (const frame of [128, 128, 512, 640]) {
       s.render(frame, quantum);
     }
 
-    // A stale timestamp repeats the last quantum; the next native timestamp
-    // exposes the jump. Discard ambiguous PCM, never infer a replacement clock.
-    s.render(384, quantum);
+    expect(s.packets).toMatchObject([
+      { startFrame: 256, droppedFrames: 0, discontinuity: true },
+      { startFrame: 512, droppedFrames: 0, discontinuity: false },
+    ]);
+  });
 
-    for (let frame = 640; frame < 1152; frame += 128) {
+  it('still reports a genuine gap that follows a late clock', () => {
+    const s = sandbox(1, 512, 8);
+    const quantum = [new Float32Array(128)];
+    s.send({ type: 'state', epoch: 1, active: true });
+
+    for (const frame of [0, 128, 256, 384, 384, 768, 896, 1024, 1152]) {
       s.render(frame, quantum);
     }
 
+    // Quantum 512 was rendered with a late clock; 640 never arrived.
     expect(s.packets).toHaveLength(2);
-    expect(s.packets[0]).toMatchObject({ startFrame: 0, sequence: 0, droppedFrames: 0 });
-    expect(s.packets[1]).toMatchObject({ startFrame: 640, sequence: 1, droppedFrames: 256, discontinuity: true });
+    expect(s.packets[1]).toMatchObject({ startFrame: 768, sequence: 1, droppedFrames: 256, discontinuity: true });
   });
 
   it('discards partial blocks across missing input, render gaps and control epochs', () => {

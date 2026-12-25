@@ -102,7 +102,7 @@ const describeOwnedTree = async (root: number | undefined, signal?: AbortSignal)
     let diagnostic = 'snapshot failed';
     const observer = execFile(
       'powershell',
-      ['-NoProfile', '-NonInteractive', '-Command', script],
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-Command', script],
       {
         encoding: 'utf8',
         timeout: 10_000,

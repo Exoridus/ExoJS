@@ -203,16 +203,17 @@ describe('PhysicsWorld.remove', () => {
     expect(() => world.remove(survivor)).toThrow(/world has been destroyed/);
   });
 
-  it('rejects a body constrained by a joint', () => {
+  it('releases a constraint and allows re-registration with both bodies', () => {
     const world = new PhysicsWorld();
     const a = world.add(new PhysicsBody({ type: 'dynamic', colliders: [{ shape: new CircleShape(5) }] }));
     const b = world.add(new PhysicsBody({ type: 'dynamic', position: { x: 30, y: 0 }, colliders: [{ shape: new CircleShape(5) }] }));
     const joint = world.addJoint(new DistanceJoint({ bodyA: a, bodyB: b }));
 
-    expect(() => world.remove(a)).toThrow(/constrained by a joint/);
-
-    world.removeJoint(joint);
-    expect(() => world.remove(a)).not.toThrow();
+    world.remove(a);
+    expect(world.joints).toHaveLength(0);
+    world.add(a);
+    world.addJoint(joint);
+    expect(world.joints).toEqual([joint]);
   });
 
   it('lets destroyBody end a removed body', () => {
@@ -248,7 +249,7 @@ describe('PhysicsWorld.remove', () => {
     const b = world.add(new PhysicsBody({ type: 'dynamic', position: { x: 30, y: 0 }, colliders: [{ shape: new CircleShape(5) }] }));
 
     world.remove(a);
-    expect(() => world.addJoint(new DistanceJoint({ bodyA: a, bodyB: b }))).toThrow(/removed from its world/);
+    expect(() => world.addJoint(new DistanceJoint({ bodyA: a, bodyB: b }))).toThrow(/registered/);
     expect(world.joints).toHaveLength(0);
 
     world.add(a);
@@ -346,23 +347,14 @@ describe('PhysicsWorld.remove during event dispatch', () => {
     expect(world.joints).toHaveLength(0);
   });
 
-  it('rejects removing a body whose joint registration is pending', () => {
-    let error: unknown = null;
-
-    const { box } = onFirstContact((world, box) => {
+  it('releases pending joints on removal in the same dispatch', () => {
+    const { world, box } = onFirstContact((world, box) => {
       const partner = world.add(kinematicBox(40, -40));
-
       world.addJoint(new DistanceJoint({ bodyA: box, bodyB: partner }));
-
-      try {
-        world.remove(box);
-      } catch (caught) {
-        error = caught;
-      }
+      world.remove(box);
     });
-
-    expect((error as Error).message).toMatch(/constrained by a joint/);
-    expect(box.attached).toBe(true);
+    expect(world.joints).toHaveLength(0);
+    expect(box.attached).toBe(false);
   });
 
   it('lets destroyBody win over a pending removal', () => {

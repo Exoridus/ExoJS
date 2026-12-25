@@ -2,7 +2,7 @@ import type { Application, Scene } from '@codexo/exojs';
 import { type RenderPassDescriptor, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { AdapterIdentity } from '../vfx-performance-report.ts';
-import type { LightingObservation, LightingWindow } from './contracts.ts';
+import type { LightingCpuSample, LightingObservation, LightingWindow } from './contracts.ts';
 import { LightingGpuProbe } from './gpuProbe.ts';
 
 const scope = window as unknown as LightingWindow;
@@ -68,6 +68,7 @@ export const installMeasurement = (
   classify: (target: RenderPassDescriptor['target']) => string = () => 'lighting-and-composition',
   beforeFrame: () => void = () => undefined,
   snapshot: () => Record<string, unknown> = () => ({}),
+  frameMetrics: () => LightingCpuSample['lightAssignment'] = () => undefined,
 ): void => {
   const app = scene.app;
   const backend = app.backend;
@@ -126,6 +127,7 @@ export const installMeasurement = (
       const stats = backend.stats;
 
       if (frame > settings.warmup) {
+        const lightAssignment = frameMetrics();
         observation.samples.push({
           frame,
           cpuFrameMs: stats.frameTimeMs,
@@ -140,6 +142,7 @@ export const installMeasurement = (
           jsHeapUsedBytes: (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? null,
           drawCalls: stats.drawCalls,
           stagesMs: { ...probe?.cpuStages },
+          ...(lightAssignment === undefined ? {} : { lightAssignment }),
         });
       }
 

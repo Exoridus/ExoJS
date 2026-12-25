@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 5,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -119,6 +119,56 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "breakForce",
+          "signature": "breakForce?: number",
+          "signatureTokens": [
+            {
+              "text": "breakForce",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Detach if the net pivot impulse divided by the substep duration exceeds this many N."
+        },
+        {
+          "name": "breakTorque",
+          "signature": "breakTorque?: number",
+          "signatureTokens": [
+            {
+              "text": "breakTorque",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Detach above this direct angular load in N m, excluding the moment of pivot forces."
         },
         {
           "name": "collideConnected",

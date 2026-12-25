@@ -793,6 +793,7 @@ export class BeatDetector {
     this._workletNode?.port.postMessage({
       type: 'reset',
       epoch: this._epoch,
+      earliestFrame: Math.round(this._workletNode.context.currentTime * this._workletNode.context.sampleRate),
       manualMeter: this._options.manualMeter,
       stopped: this._stopReason !== null,
     });
@@ -847,6 +848,7 @@ export class BeatDetector {
           numberOfOutputs: 0,
           processorOptions: {
             epoch: this._epoch,
+            earliestFrame: Math.round(audioContext.currentTime * audioContext.sampleRate),
             fftSize: opts.fftSize,
             hopSize: opts.hopSize,
             minBpm: opts.minBpm,

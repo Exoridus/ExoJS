@@ -23,7 +23,7 @@ class EnemySensorScene extends Scene {
   }
 
   override init(): void {
-    const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    const world = this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     const player = new Sprite(this.playerTexture).setAnchor(0.5).setPosition(150, 225);
     const physics = player.addComponent(
       new PhysicsBodyComponent(world, {

@@ -1988,6 +1988,28 @@
   ],
   "spatial": [
     {
+      "slug": "geometry-districts",
+      "path": "spatial/geometry-districts.js",
+      "language": "typescript",
+      "title": "Terraced Gardens",
+      "description": "Orbit 25 groves of instanced trees. Inspect color-coded group detail, switch to natural shading and compare triangle counts as the camera moves.",
+      "backend": "core",
+      "tags": ["spatial", "geometry", "lod", "instancing"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "adaptive-geometry",
+      "path": "spatial/adaptive-geometry.js",
+      "language": "typescript",
+      "title": "The Solar Foundry",
+      "description": "Watch automatically cooked rings load from an ExoPack. Compare adaptive and full detail in both camera modes, and inspect triangle counts and resident geometry bytes.",
+      "backend": "core",
+      "tags": ["spatial", "geometry", "lod", "diagnostics"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "retained-archipelago",
       "path": "spatial/retained-archipelago.js",
       "language": "typescript",
@@ -2098,6 +2120,28 @@
       "description": "Guide a capsule courier up a mesh ramp, climb the stairs and ride the ferry to a grassy heightfield. Reverse the windmill motor and toggle continuous collision detection to see a fast ball bounce or miss the thin plates.",
       "backend": "core",
       "tags": ["spatial", "3d", "physics", "character", "joints", "ccd"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "ragdoll-lab",
+      "path": "spatial/ragdoll-lab.js",
+      "language": "typescript",
+      "title": "Ragdoll Lab",
+      "description": "Compare a passive mannequin with one driven at the knees and elbows. Launch them into each other and inspect the cone-twist limits.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "joints", "ragdoll"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "transfer-station",
+      "path": "spatial/transfer-station.js",
+      "language": "typescript",
+      "title": "Transfer Station",
+      "description": "Ride a conveyor carried by a four-bar linkage. Reverse the belt, jump from the moving deck and inspect the driven hinge and its stops.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "joints", "controller"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },

@@ -98,11 +98,13 @@ it('resolves optional spatial and 3D physics imports through the same Core packa
   expect(imports['@codexo/exojs']).toBe('./vendor/exojs/esm/index.js?no-cache=1');
 
   for (const subpath of [
+    'spatial/lod',
     'spatial/gltf',
     'spatial/gltf/formats',
     'spatial/pbr',
     'spatial/animation',
     'spatial/lighting',
+    'spatial/clustered-lights',
     'physics/3d',
     'physics/3d/debug',
   ]) {

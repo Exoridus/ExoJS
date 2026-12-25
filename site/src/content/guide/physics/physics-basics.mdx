@@ -36,9 +36,9 @@ Use the workspace `@codexo/exojs-assets` library for the media, click or tab to 
 
 ## Choose one clock
 
-For an ordinary ExoJS scene, register the world as a scene system with `SystemOrder.Physics` and build it with `fixedDelta: this.app.fixedTimeStep`. The world then steps exactly once per application fixed step, after the scene's `fixedUpdate` and its behaviours, so a command they issue in a step is applied by that step. A registered world simulates its own `fixedDelta` on every host step, so the two must agree: a world whose `fixedDelta` differs from the host step throws on its first step, before anything moves, instead of running too fast or too slow. Read discrete input for such commands through an action's `tick` view, which hands each press to exactly one fixed step.
+Register the world with `SystemOrder.Physics`. It consumes the application's fixed step after the scene's `fixedUpdate` and behaviours. Read discrete input through an action's `tick` view to deliver each press to exactly one step.
 
-A world can instead be driven manually with `world.step(frameDeltaSeconds)`. That API owns an accumulator and advances its configured fixed steps, at any rate, up to its `maxSubSteps` per call. It is useful outside a scene or when a host deliberately manages the world itself. Choose one stepping clock. Development builds report mixing hosted and manual steps. A world can have one system registry at a time. Remove it from its current registry before registering it elsewhere.
+An unregistered world advances exactly once per `world.step(seconds)`. For variable frames, create a `TimeStepper` from `@codexo/exojs/physics` and call `world.step(clock.fixedDelta)` once per tick returned by `clock.advance(delta)`. Its `maxSubSteps` limits catch-up ticks per frame. The world's `subStepCount` controls solver subdivisions within each tick. Manual stepping throws while registered.
 
 A world registered in `app.systems` instead of the scene's is an advanced setup with different scheduling: it steps before any scene code in each fixed step, so a scene command reaches it one step later, and it keeps stepping while the scene is paused.
 
@@ -72,7 +72,7 @@ Without a `position`, the body starts at the node's world position pivot: its lo
 
 Destroying a world destroys its attached bodies, releases movement controllers and clears their components' `activeWorld`. Replace a component whose body was destroyed to resume simulation.
 
-A component-managed body cannot take part in a joint yet, mouse joints included. Use `world.add` and `world.bind` for bodies that need joints. `world.attach`, `world.add` and `world.bind` remain available whenever you want to manage a body's lifetime yourself, and `world.remove(body)` takes a body out of the simulation without destroying it.
+Active component bodies support joints. Removing a body or disabling its component unregisters its joints. Register the joints again after both endpoints return.
 
 | Binding choice | What it creates/owns | When the node ends |
 | --- | --- | --- |
@@ -94,9 +94,9 @@ Use a component, `bind`, or `attach` to let the body drive the node's displayed 
 
 ## Smooth presentation without changing simulation
 
-Physics runs at fixed intervals, while rendering can happen between them. The world supports interpolation of bound-node presentation. Its alpha must come from the clock that actually drives that world: a manually stepped world uses its own accumulator by default, while a registered world needs the host's, `frameAlphaSource: () => this.app.frameAlpha`. Without one, a registered world presents its latest step unsmoothed and development builds warn.
+With `interpolation: true`, the world presents bound nodes using the application's frame fraction. After manually scheduled steps call `world.interpolate(clock.alpha)`. When resetting the scheduler also call `world.resetInterpolation()`.
 
-Use the world's interpolation configuration and frame-alpha source described in the [`PhysicsWorld` reference](/ExoJS/api/physics-world/). Interpolation blends previous and current simulated state for display; it does not create additional collision steps. Teleports should use the body's transform API so presentation history does not drag the object through an unintended path.
+Interpolation blends previous and current simulated state for display; it does not create additional collision steps. Teleports should use the body's transform API so presentation history does not drag the object through an unintended path.
 
 ## Sensors, contacts, and queries
 

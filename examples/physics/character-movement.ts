@@ -154,7 +154,7 @@ class CharacterMovementScene extends Scene {
   }
 
   override init(): void {
-    this.world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep }), { order: SystemOrder.Physics });
+    this.world = this.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
     this.inputs.attach(this.input);
 
     this.buildLevel();

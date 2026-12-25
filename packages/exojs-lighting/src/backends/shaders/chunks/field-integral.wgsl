@@ -7,7 +7,7 @@ fn fieldClipAxis(origin: f32, direction: f32, low: f32, high: f32, span: vec2<f3
     let cuts = (vec2<f32>(low, high) - origin) / direction;
     return vec2<f32>(max(span.x, min(cuts.x, cuts.y)), min(span.y, max(cuts.x, cuts.y)));
 }
-fn fieldAt(field: texture_2d<f32>, domain: vec4<f32>, controls: vec4<f32>, world: vec2<f32>) -> f32 {
+fn fieldSample(field: texture_2d<f32>, domain: vec4<f32>, controls: vec4<f32>, world: vec2<f32>) -> vec4<f32> {
     var uv = (world - domain.xy) / domain.zw;
     uv.y = 0.5 + (uv.y - 0.5) * controls.y;
     let size = vec2<i32>(textureDimensions(field));
@@ -17,7 +17,10 @@ fn fieldAt(field: texture_2d<f32>, domain: vec4<f32>, controls: vec4<f32>, world
     let f = fract(p);
     let value = mix(mix(textureLoad(field, a, 0), textureLoad(field, vec2<i32>(b.x, a.y), 0), f.x),
                     mix(textureLoad(field, vec2<i32>(a.x, b.y), 0), textureLoad(field, b, 0), f.x), f.y);
-    return clamp(value[i32(controls.z)] - controls.w, 0.0, 65504.0);
+    return value;
+}
+fn fieldAt(field: texture_2d<f32>, domain: vec4<f32>, controls: vec4<f32>, world: vec2<f32>) -> f32 {
+    return clamp(fieldSample(field, domain, controls, world)[i32(controls.z)] - controls.w, 0.0, 65504.0);
 }
 fn fieldIntegral(field: texture_2d<f32>, domain: vec4<f32>, controls: vec4<f32>, a: vec2<f32>, b: vec2<f32>) -> vec4<f32> {
     let ray = b - a;

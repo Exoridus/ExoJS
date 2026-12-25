@@ -1,16 +1,16 @@
 {
   "title": "ColliderOptions3D",
-  "description": "Additional collider in the body's authoring frame. Layers and masks default to the primary collider's values.",
+  "description": "Collider in the body's authoring frame. Children inherit filter defaults from the primary collider.",
   "symbol": "ColliderOptions3D",
   "kind": "interface",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 7,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Additional collider in the body's authoring frame. Layers and masks default to the primary collider's values."
+        "Collider in the body's authoring frame. Children inherit filter defaults from the primary collider."
       ],
       "importLine": "import { ColliderOptions3D } from '@codexo/exojs/physics/3d'",
       "sourceLink": null
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "group",
+          "signature": "group?: number",
+          "signatureTokens": [
+            {
+              "text": "group",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Identical nonzero groups override both masks. Positive allows and negative denies."
+        },
         {
           "name": "layer",
           "signature": "layer?: number",
@@ -126,7 +151,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Additive mass in kilograms. Defaults to one for solids and zero for sensors."
+          "description": "Mass in kilograms. Defaults to one, except added sensors default to zero. Primary mass must be positive."
         },
         {
           "name": "offset",

@@ -53,7 +53,7 @@ Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geo
 
 ## Filter light through a thin sheet
 
-An experimental Lightmap filter attenuates a ray where it crosses a world-space segment. The three coefficients are linear RGB multipliers in the range [0, 1]. For example, `[1, 0.2, 0.1]` preserves red and attenuates green and blue. Crossing several sheets multiplies their coefficients. The contribution from a ray blocked by an opaque caster still goes to zero.
+An experimental Lightmap filter attenuates a ray where it crosses a world-space segment. The three coefficients are linear RGB multipliers in the range [0, 1]. For example, `[1, 0.2, 0.1]` preserves red and attenuates green and blue. Crossing several sheets multiplies their coefficients. Only sheets strictly between the light and the receiver contribute, so the result is exact for any number of layers and independent of registration or depth order; a sheet behind the receiver never tints it. A closed transmissive outline is crossed twice. More than 64 active sheets fail with a `RangeError` instead of silently dropping filters. The contribution from a ray blocked by an opaque caster still goes to zero.
 
 ```ts
 import { Container } from '@codexo/exojs';

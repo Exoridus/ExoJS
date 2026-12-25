@@ -171,6 +171,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-spatial/src/',
   },
   {
+    importPath: '@codexo/exojs/spatial/lod',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/GeometryLod.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/GeometryLod.ts',
+  },
+  {
     importPath: '@codexo/exojs/spatial/gpu',
     subsystem: 'spatial',
     entryPoint: 'packages/exojs-spatial/src/gpu.ts',
@@ -217,6 +224,14 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     entryPoint: 'packages/exojs-spatial/src/lighting/index.ts',
     tsconfig: 'packages/exojs-spatial/tsconfig.json',
     sourceMarker: 'packages/exojs-spatial/src/lighting/',
+  },
+  {
+    importPath: '@codexo/exojs/spatial/clustered-lights',
+    subsystem: 'spatial',
+    entryPoint: 'packages/exojs-spatial/src/clustered-lights/index.ts',
+    tsconfig: 'packages/exojs-spatial/tsconfig.json',
+    sourceMarker: 'packages/exojs-spatial/src/clustered-lights/',
+    functionsTitle: 'Spatial Clustered Lights Functions',
   },
   {
     importPath: '@codexo/exojs/vfx',

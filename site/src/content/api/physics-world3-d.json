@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics/3d",
   "tier": "stable",
-  "memberCount": 22,
+  "memberCount": 28,
   "counts": {
     "constructors": 1,
-    "methods": 13,
-    "properties": 8,
+    "methods": 21,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -89,11 +89,11 @@
       "title": "Methods",
       "members": [
         {
-          "name": "advance",
-          "signature": "advance(seconds: number): number",
+          "name": "add",
+          "signature": "add(body: PhysicsBody3D): PhysicsBody3D",
           "signatureTokens": [
             {
-              "text": "advance",
+              "text": "add",
               "kind": "name"
             },
             {
@@ -101,7 +101,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "seconds",
+              "text": "body",
               "kind": "param"
             },
             {
@@ -109,8 +109,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
+              "text": "PhysicsBody3D",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -121,19 +121,66 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
+              "text": "PhysicsBody3D",
+              "kind": "type"
             }
           ],
           "params": [
             {
-              "name": "seconds",
-              "type": "number",
+              "name": "body",
+              "type": "PhysicsBody3D",
               "optional": false
             }
           ],
-          "returnType": "number",
-          "description": "Advance up to eight fixed steps and discard excess whole-step backlog."
+          "returnType": "PhysicsBody3D",
+          "description": ""
+        },
+        {
+          "name": "addJoint",
+          "signature": "addJoint(value: T): T",
+          "signatureTokens": [
+            {
+              "text": "addJoint",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "value",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "value",
+              "type": "T",
+              "optional": false
+            }
+          ],
+          "returnType": "T",
+          "description": "Connect two distinct live bodies in this world. At least one must be dynamic."
         },
         {
           "name": "castShape",
@@ -262,11 +309,11 @@
           "description": "Sweep a solid along a displacement at fixed orientation. Pass a previous result to reuse storage."
         },
         {
-          "name": "createBody",
-          "signature": "createBody(options: BodyOptions3D): PhysicsBody3D",
+          "name": "castShapeAll",
+          "signature": "castShapeAll(query: ShapeQuery3D, translation: Vector3Like, filter?: QueryFilter3D): ShapeHit3D[]",
           "signatureTokens": [
             {
-              "text": "createBody",
+              "text": "castShapeAll",
               "kind": "name"
             },
             {
@@ -274,7 +321,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "options",
+              "text": "query",
               "kind": "param"
             },
             {
@@ -282,7 +329,43 @@
               "kind": "punctuation"
             },
             {
-              "text": "BodyOptions3D",
+              "text": "ShapeQuery3D",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "translation",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "filter",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "QueryFilter3D",
               "kind": "type"
             },
             {
@@ -294,66 +377,33 @@
               "kind": "punctuation"
             },
             {
-              "text": "PhysicsBody3D",
+              "text": "ShapeHit3D",
               "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
             }
           ],
           "params": [
             {
-              "name": "options",
-              "type": "BodyOptions3D",
+              "name": "query",
+              "type": "ShapeQuery3D",
               "optional": false
-            }
-          ],
-          "returnType": "PhysicsBody3D",
-          "description": ""
-        },
-        {
-          "name": "createJoint",
-          "signature": "createJoint(options: JointOptions3D): PhysicsJoint3D",
-          "signatureTokens": [
-            {
-              "text": "createJoint",
-              "kind": "name"
             },
             {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "options",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "JointOptions3D",
-              "kind": "type"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "PhysicsJoint3D",
-              "kind": "type"
-            }
-          ],
-          "params": [
-            {
-              "name": "options",
-              "type": "JointOptions3D",
+              "name": "translation",
+              "type": "Vector3Like",
               "optional": false
+            },
+            {
+              "name": "filter",
+              "type": "QueryFilter3D",
+              "optional": true
             }
           ],
-          "returnType": "PhysicsJoint3D",
-          "description": "Connect two distinct live bodies in this world. At least one must be dynamic."
+          "returnType": "ShapeHit3D[]",
+          "description": "One caller-owned hit per collider, earliest first. Deeper starting overlaps win ties, then lower body and collider IDs."
         },
         {
           "name": "destroy",
@@ -386,7 +436,7 @@
         },
         {
           "name": "fixedUpdate",
-          "signature": "fixedUpdate(dt: number): void",
+          "signature": "fixedUpdate(dt: Seconds): void",
           "signatureTokens": [
             {
               "text": "fixedUpdate",
@@ -405,8 +455,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "number",
-              "kind": "keyword"
+              "text": "Seconds",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -424,12 +474,12 @@
           "params": [
             {
               "name": "dt",
-              "type": "number",
+              "type": "Seconds",
               "optional": false
             }
           ],
           "returnType": "void",
-          "description": ""
+          "description": "System phase. The registry supplies the duration of one fixed step."
         },
         {
           "name": "forEachContact",
@@ -563,6 +613,111 @@
           "description": "Visit borrowed contacts from the last collision pass. Mutations are disallowed during traversal."
         },
         {
+          "name": "onAttach",
+          "signature": "onAttach(context: SystemContext): void",
+          "signatureTokens": [
+            {
+              "text": "onAttach",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SystemContext",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "context",
+              "type": "SystemContext",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": ""
+        },
+        {
+          "name": "onDetach",
+          "signature": "onDetach(): void",
+          "signatureTokens": [
+            {
+              "text": "onDetach",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        },
+        {
+          "name": "onEnable",
+          "signature": "onEnable(): void",
+          "signatureTokens": [
+            {
+              "text": "onEnable",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        },
+        {
           "name": "onEvent",
           "signature": "onEvent(listener: (event: PhysicsEvent3D) => void): () => void",
           "signatureTokens": [
@@ -636,6 +791,81 @@
           ],
           "returnType": "() => void",
           "description": ""
+        },
+        {
+          "name": "onJointBreak",
+          "signature": "onJointBreak(listener: (event: JointBreakEvent3D) => void): () => void",
+          "signatureTokens": [
+            {
+              "text": "onJointBreak",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "listener",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "event",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JointBreakEvent3D",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "listener",
+              "type": "(event: JointBreakEvent3D) => void",
+              "optional": false
+            }
+          ],
+          "returnType": "() => void",
+          "description": "Receive one snapshot per broken attachment, after stepping and before collision callbacks."
         },
         {
           "name": "overlapAabb",
@@ -1088,11 +1318,105 @@
           "description": ""
         },
         {
-          "name": "step",
-          "signature": "step(): void",
+          "name": "remove",
+          "signature": "remove(body: PhysicsBody3D): void",
           "signatureTokens": [
             {
-              "text": "step",
+              "text": "remove",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "body",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBody3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "body",
+              "type": "PhysicsBody3D",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Detach the body and its incident joints. Re-add the joints explicitly."
+        },
+        {
+          "name": "removeJoint",
+          "signature": "removeJoint(value: PhysicsJoint3D): void",
+          "signatureTokens": [
+            {
+              "text": "removeJoint",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "value",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsJoint3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "value",
+              "type": "PhysicsJoint3D",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": ""
+        },
+        {
+          "name": "resetInterpolation",
+          "signature": "resetInterpolation(): void",
+          "signatureTokens": [
+            {
+              "text": "resetInterpolation",
               "kind": "name"
             },
             {
@@ -1114,7 +1438,145 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": ""
+          "description": "Collapse presentation history after a clock reset or pause without changing simulation state."
+        },
+        {
+          "name": "setQuality",
+          "signature": "setQuality(quality: NonNullable<\"balanced\" | \"performance\" | \"precision\" | CustomSolverQuality3D | undefined>): void",
+          "signatureTokens": [
+            {
+              "text": "setQuality",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "quality",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NonNullable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"balanced\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"performance\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"precision\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CustomSolverQuality3D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "quality",
+              "type": "NonNullable<\"balanced\" | \"performance\" | \"precision\" | CustomSolverQuality3D | undefined>",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Apply convergence settings at the next solve. Existing body state, warm starts and the collision timestep are preserved."
+        },
+        {
+          "name": "step",
+          "signature": "step(seconds: number): void",
+          "signatureTokens": [
+            {
+              "text": "step",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "seconds",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "seconds",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Simulate one interval of 1 microsecond to 1 second. Only valid outside a system registry."
         }
       ],
       "paragraphs": [],
@@ -1125,27 +1587,6 @@
       "id": "properties",
       "title": "Properties",
       "members": [
-        {
-          "name": "fixedDelta",
-          "signature": "fixedDelta: number",
-          "signatureTokens": [
-            {
-              "text": "fixedDelta",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
         {
           "name": "iterations",
           "signature": "iterations: number",
@@ -1311,27 +1752,6 @@
           "signatureTokens": [
             {
               "text": "activeCount",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "alpha",
-          "signature": "alpha: number",
-          "signatureTokens": [
-            {
-              "text": "alpha",
               "kind": "name"
             },
             {

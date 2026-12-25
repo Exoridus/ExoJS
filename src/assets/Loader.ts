@@ -74,7 +74,7 @@ import type { AnyAssetType, AssetLeaf } from './AssetType';
 import { AssetTypeRegistry, type InstalledAssetType } from './AssetTypeRegistry';
 import { AssetVariantSet } from './AssetVariantSet';
 import type { AssetLocator, CanonicalAsset, ResourceKey, SourceKey } from './canonicalKey';
-import { resourceKey, sourceKey } from './canonicalKey';
+import { DirectAssetIdentities, resourceKey, sourceKey } from './canonicalKey';
 import { createLeaf } from './catalogLeaf';
 import { LoadBatch } from './LoadBatch';
 import { LoaderScope, type LoaderScopeOptions } from './LoaderScope';
@@ -283,11 +283,7 @@ export class Loader {
   private readonly _residency: AssetResidency;
   private _destroyed = false;
   private _onReloaded?: Signal<[type: AssetConstructor, source: string, resource: unknown, generation: number]>;
-  // Direct sources are identified by reference, never serialized: they can be
-  // arbitrary objects, and two equal-looking ones may be distinct inputs.
-  private readonly _directIds = new WeakMap<object, number>();
-  private readonly _directSymbolIds = new Map<symbol, number>();
-  private _nextDirectId = 0;
+  private readonly _directIds = new DirectAssetIdentities();
   private _packMounts?: AssetPackMountState;
 
   /**
@@ -329,24 +325,6 @@ export class Loader {
   /** Select the current explicitly mounted representation for a resident asset's reload. @internal */
   public _reloadRepresentation(asset: CanonicalAsset): CanonicalAsset {
     return reloadAssetPackRepresentation(this._packMounts, asset);
-  }
-
-  /** The loader-local number identifying a direct source or source-free descriptor by reference. */
-  private _directId(value: object | symbol): number {
-    const ids = typeof value === 'symbol' ? this._directSymbolIds : undefined;
-    let id = ids === undefined ? this._directIds.get(value as object) : ids.get(value as symbol);
-
-    if (id === undefined) {
-      id = ++this._nextDirectId;
-
-      if (ids === undefined) {
-        this._directIds.set(value as object, id);
-      } else {
-        ids.set(value as symbol, id);
-      }
-    }
-
-    return id;
   }
 
   /**
@@ -429,9 +407,9 @@ export class Loader {
     if (!hasSource) {
       // A type that declares a resource identity makes equal source-free
       // requests one resource; otherwise only the descriptor object itself can.
-      identity = discriminator === undefined ? `descriptor-${this._directId(descriptor)}` : 'source-free';
+      identity = discriminator === undefined ? `descriptor-${this._directIds.get(descriptor)}` : 'source-free';
     } else if ((typeof source === 'object' && source !== null) || typeof source === 'function' || typeof source === 'symbol') {
-      identity = `value-${this._directId(source)}`;
+      identity = `value-${this._directIds.get(source)}`;
     } else {
       identity = `${source === null ? 'null' : typeof source}-${String(source)}`;
     }
@@ -2031,6 +2009,8 @@ export class Loader {
         errors.push(error);
       }
     }
+
+    this._directIds.clearSymbolIds();
 
     this.onProgress.destroy();
     this.onLoaded.destroy();

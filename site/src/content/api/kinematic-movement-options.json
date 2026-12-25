@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 1,
+  "memberCount": 2,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 1,
+    "properties": 2,
     "events": 0
   },
   "sections": [
@@ -48,6 +48,31 @@
           "params": [],
           "returnType": null,
           "description": "Speed in world units per second that a direction of length 1 moves at."
+        },
+        {
+          "name": "skinWidth",
+          "signature": "skinWidth?: number",
+          "signatureTokens": [
+            {
+              "text": "skinWidth",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Positive separation margin in pixels. Defaults to the smaller of 0.01 px and 0.1% of the smallest solid diameter or polygon area divided by its bounding diameter."
         }
       ],
       "paragraphs": [],

@@ -126,13 +126,20 @@ describe('KinematicMovementComponent', () => {
       world.onCollisionStart.add(callback);
     }
 
-    world.step(3 / 60 + 1e-9);
+    for (let i = 0; i < 3; i++) {
+      world.step(1 / 60);
+    }
+
     expect(calls).toBe(1);
-    expect(physics.body.y).toBeCloseTo(triggerStep === 1 ? 2 : 0, 9);
-    world.step(3 / 60);
-    expect(physics.body.y).toBeCloseTo(triggerStep === 1 ? 2 : 3, 9);
+    expect(physics.body.y).toBeCloseTo(triggerStep === 1 ? 1 : 0, 9);
+
+    for (let i = 0; i < 3; i++) {
+      world.step(1 / 60);
+    }
+
+    expect(physics.body.y).toBeCloseTo(1, 9);
     world.step(1 / 60);
-    expect(physics.body.y).toBeCloseTo(triggerStep === 1 ? 2 : 3, 9);
+    expect(physics.body.y).toBeCloseTo(1, 9);
   });
 
   it('moves at maxSpeed through the simulation, not by teleporting', async () => {
@@ -188,7 +195,7 @@ describe('KinematicMovementComponent', () => {
     expect(body.x).toBeCloseTo(2, 9);
   });
 
-  it('carries one command through every fixed step of a manual world.step call', async () => {
+  it('moves for the exact duration of a manual step', async () => {
     const world = new PhysicsWorld();
     const physics = new Container().addComponent(
       new PhysicsBodyComponent(world, { type: 'kinematic', position: { x: 0, y: 0 }, colliders: [{ shape: new CircleShape(10) }] }),
@@ -198,7 +205,7 @@ describe('KinematicMovementComponent', () => {
     world.add(physics.body);
     world._addStepController(movement);
     movement.move({ x: 1, y: 0 });
-    world.step(3 / 60 + 1e-9);
+    world.step(3 / 60);
 
     expect(physics.body.x).toBeCloseTo(3, 9);
 
@@ -206,7 +213,7 @@ describe('KinematicMovementComponent', () => {
     expect(physics.body.x).toBeCloseTo(3, 9);
   });
 
-  it('caps a command at its distance across a multi-step world.step call', () => {
+  it('caps a command at its distance during a longer manual step', () => {
     const world = new PhysicsWorld();
     const physics = new Container().addComponent(
       new PhysicsBodyComponent(world, { type: 'kinematic', position: { x: 0, y: 0 }, colliders: [{ shape: new CircleShape(10) }] }),
@@ -216,9 +223,11 @@ describe('KinematicMovementComponent', () => {
     world.add(physics.body);
     world._addStepController(movement);
     movement.move({ x: 1, y: 0 }, 2.5);
-    world.step(5 / 60 + 1e-9);
+    world.step(5 / 60);
 
     expect(physics.body.x).toBeCloseTo(2.5, 9);
+    expect(physics.body.linearVelocityX).toBeCloseTo(30, 9);
+    world.step(1 / 60);
     expect(physics.body.linearVelocityX).toBe(0);
     expect(() => movement.move({ x: 1, y: 0 }, -1)).toThrow(RangeError);
     expect(() => movement.move({ x: 1, y: 0 }, Number.NaN)).toThrow(RangeError);
@@ -425,7 +434,7 @@ describe('KinematicMovementComponent', () => {
 
     for (let i = 0; i < 30; i++) {
       frame();
-      reference.fixedUpdate(STEP);
+      reference.step(STEP);
     }
 
     expect(falling.body.y).toBe(control.body.y);

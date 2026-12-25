@@ -98,17 +98,32 @@ const rows = (...list: QualifiedRow[]): string => {
 };
 
 const coverageFlags =
-  '--coverage --coverage.reporter=lcov --coverage.reporter=text-summary ' +
   '--coverage.thresholds.statements=0 --coverage.thresholds.branches=0 --coverage.thresholds.functions=0 --coverage.thresholds.lines=0';
+
+// Only the merged unit report is subject to the project-wide thresholds.
+const coverageShard = (id: string, directory = 'blob'): string =>
+  `--coverage --coverage.reporter=text-summary ${coverageFlags} --reporter=blob --outputFile.blob=./test-results/${directory}/${id}.json`;
 
 const webgl2Row = (coverage: boolean): QualifiedRow => ({
   name: 'Chromium / WebGL2 Core',
   preflight: 'chromium-webgl2',
   requires: ['webgl2'],
-  // Istanbul instrumentation stretches a healthy run of this sequential suite
-  // from 270-370 s to 470-700 s, depending on the runner it lands on.
-  timeoutMinutes: coverage ? 15 : 10,
-  command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
+  timeoutMinutes: coverage ? 14 : 9,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageShard('webgl', 'webgl-blobs')}` : ''}`,
+});
+
+const webgl2WorkloadsRow = (coverage: boolean): QualifiedRow => ({
+  name: 'Chromium / WebGL2 Workloads',
+  preflight: 'chromium-webgl2',
+  requires: ['webgl2'],
+  timeoutMinutes: coverage ? 8 : 6,
+  command: `node scripts/ci/affected-run.ts --project=browser-webgl-workloads ${junit('webgl-workloads')}${coverage ? ` ${coverageShard('webgl-workloads', 'webgl-blobs')}` : ''}`,
+});
+
+const mergeWebglCoverage = qualifiedRow({
+  name: 'Chromium / WebGL2 Coverage',
+  timeoutMinutes: 2,
+  command: `node scripts/run-tests.ts --merge-reports=test-results/webgl-blobs --coverage --coverage.reporter=lcov --coverage.reporter=text-summary ${coverageFlags} --reporter=dot`,
 });
 
 const webgl2LightingVisualRow: QualifiedRow = {
@@ -123,17 +138,17 @@ const webgl2LightingVisualRow: QualifiedRow = {
 const chromiumHostRows: QualifiedRow[] = [
   {
     name: 'Chromium / Build Output',
-    timeoutMinutes: 6,
+    timeoutMinutes: 3,
     command: `node scripts/ci/affected-run.ts --project=browser-build-chromium ${junit('webgl-build')}`,
   },
   {
     name: 'Chromium / Assets',
-    timeoutMinutes: 6,
+    timeoutMinutes: 3,
     command: `node scripts/ci/affected-run.ts --project=browser-assets-chromium ${junit('webgl-assets')}`,
   },
   {
     name: 'Chromium / Core Surfaces',
-    timeoutMinutes: 6,
+    timeoutMinutes: 3,
     command: `node scripts/ci/affected-run.ts --project=browser-core-chromium ${junit('webgl-core')}`,
   },
 ];
@@ -157,11 +172,25 @@ export const LANES: readonly Lane[] = [
     run: `${supervisorTests}pnpm test && pnpm test:alloc && pnpm test:physics-perf`,
     // The WGSL tests validate through Naga when it is on PATH and skip
     // otherwise; CI installs it and refuses the skip.
-    ciRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test ${junit('unit')}`,
-    coverageRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test:coverage ${junit('unit')}`,
+    // Core and the packages run on separate runners: together they need most of
+    // a job's window, and nearly all of it once instrumented for coverage.
+    ciRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test:unit:core ${junit('unit')}`,
+    coverageRun: `${supervisorTests}EXOJS_REQUIRE_NAGA=1 pnpm test:unit:core ${junit('unit')} ${coverageShard('unit')}`,
     naga: true,
     junit: true,
-    affectedProjects: ['exojs*', 'rendering-perf'],
+    affectedProjects: ['exojs'],
+  },
+  {
+    id: 'unit-packages',
+    stage: 'test',
+    when: 'unit',
+    run: 'pnpm test:unit:packages',
+    ciRun: `pnpm test:unit:packages ${junit('unit-packages')}`,
+    coverageRun: `pnpm test:unit:packages ${junit('unit-packages')} ${coverageShard('unit-packages')}`,
+    // The local `unit` lane already runs every project in one process.
+    ciOnly: true,
+    junit: true,
+    affectedProjects: ['exojs-*', 'rendering-perf'],
   },
   {
     id: 'unit-perf',
@@ -170,6 +199,8 @@ export const LANES: readonly Lane[] = [
     // Coverage can consume the whole unit job window. Keep these checks in
     // their own hosted job and in the existing sequential local unit run.
     run: 'pnpm test:alloc && pnpm test:physics-perf',
+    ciRun: `pnpm test:alloc ${junit('unit-perf')} && pnpm test:physics-perf ${junit('physics-perf')}`,
+    junit: true,
     ciOnly: true,
   },
   {
@@ -177,14 +208,22 @@ export const LANES: readonly Lane[] = [
     stage: 'test',
     when: 'browserWebgl2',
     run: 'pnpm test:browser:webgl && pnpm test:browser:build && pnpm test:browser:assets && pnpm test:browser:core',
-    ciRun: rows(webgl2Row(false), ...chromiumHostRows),
-    coverageRun: rows(webgl2Row(true), ...chromiumHostRows),
+    ciRun: rows(webgl2Row(false), webgl2WorkloadsRow(false), ...chromiumHostRows),
+    coverageRun:
+      `(${rows(webgl2Row(true), webgl2WorkloadsRow(true), ...chromiumHostRows)}) && ` +
+      `test -s test-results/webgl-blobs/webgl.json && test -s test-results/webgl-blobs/webgl-workloads.json && ${mergeWebglCoverage}`,
     browser: 'chromium',
     apt: ['ffmpeg'],
     local: 'browser',
     junit: true,
-    affectedProjects: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
-    // Above the coverage run's rows (15 + 3 x 6), so a row deadline fires first.
+    affectedProjects: [
+      'browser-webgl-chromium',
+      'browser-webgl-workloads',
+      'browser-build-chromium',
+      'browser-assets-chromium',
+      'browser-core-chromium',
+    ],
+    // Under instrumentation, allow 14 + 8 for WebGL, 3 x 3 for host suites and 2 for the merge.
     timeoutMinutes: 35,
   },
   {
@@ -201,9 +240,9 @@ export const LANES: readonly Lane[] = [
         name: 'Chromium / WebGPU Core',
         preflight: 'chromium-webgpu',
         requires: ['webgpu-device'],
-        // A typical runner needs about 12 minutes; slower runners take up to
-        // 1.4 times as long for every file alike.
-        timeoutMinutes: 20,
+        // Every file alike takes up to 1.6 times as long on a slow runner. The
+        // specs in the workloads row carry half of the suite's running time.
+        timeoutMinutes: 15,
         env: webgpuEnv,
         xvfb: true,
         command: `node scripts/ci/affected-run.ts --project=browser-webgpu ${junit('webgpu')}`,
@@ -224,6 +263,25 @@ export const LANES: readonly Lane[] = [
     affectedProjects: ['browser-webgpu', 'browser-webgpu-media'],
     // Core and Media retain independent row deadlines inside the existing job cap.
     timeoutMinutes: 35,
+  },
+  {
+    id: 'webgpu-workloads',
+    stage: 'test',
+    when: 'browserWebgpu',
+    run: 'pnpm test:browser:webgpu:workloads --no-file-parallelism',
+    ciRun: rows({
+      name: 'Chromium / WebGPU Workloads',
+      preflight: 'chromium-webgpu',
+      requires: ['webgpu-device'],
+      timeoutMinutes: 15,
+      env: webgpuEnv,
+      xvfb: true,
+      command: `node scripts/ci/affected-run.ts --project=browser-webgpu-workloads ${junit('webgpu-workloads')}`,
+    }),
+    browser: 'chromium',
+    local: 'browser',
+    junit: true,
+    affectedProjects: ['browser-webgpu-workloads'],
   },
   {
     id: 'lighting-visual',
@@ -480,6 +538,8 @@ export interface CiPlan {
   skipBudget: boolean;
   /** Collect and upload coverage. */
   coverage: boolean;
+  /** Merge the unit lanes' coverage and hold it to the thresholds. */
+  unitCoverage: boolean;
   /** A final-candidate request overrides all selective and sampled paths. */
   fullQualification: boolean;
 }
@@ -568,6 +628,7 @@ export const planCi = ({
       smokeMatrix: [],
       skipBudget: false,
       coverage: false,
+      unitCoverage: false,
       fullQualification: false,
     };
   }
@@ -603,6 +664,7 @@ export const planCi = ({
     smokeMatrix: smoke ? smokeEntries(smokeSample) : [],
     skipBudget: effective.unit,
     coverage,
+    unitCoverage: coverage && effective.unit,
     fullQualification,
   };
 };

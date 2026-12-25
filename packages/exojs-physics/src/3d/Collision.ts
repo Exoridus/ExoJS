@@ -1,5 +1,6 @@
 import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
+import type { ConvexPairCache, SatOptions } from './ConvexSat';
 import type { Hull } from './geometry';
 import { Manifold } from './Manifold';
 import { clamp, dot, squared, Vec } from './math';
@@ -41,7 +42,7 @@ export class Collision extends Manifold {
   private _feature = 0;
   private _poly?: PolyContact;
 
-  public test(a: Hull, b: Hull): boolean {
+  public test(a: Hull, b: Hull, cache?: ConvexPairCache, options?: SatOptions): boolean {
     this.count = 0;
 
     if (a.surface || b.surface) {
@@ -53,7 +54,7 @@ export class Collision extends Manifold {
     }
 
     if (a.convex || b.convex) {
-      (this._poly ??= new PolyContact()).collide(a, b, this);
+      (this._poly ??= new PolyContact()).collide(a, b, this, cache, options);
     } else if (a.box && b.box) {
       this._boxes(a, b);
     } else if (a.box) {

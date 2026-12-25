@@ -11,26 +11,29 @@ out vec4 fragColor;
 /** Golden-angle step: consecutive taps spread evenly over the disc. */
 const float GOLDEN_ANGLE = 2.39996323;
 
-float emissionTexel(ivec2 texel, ivec2 size) {
+// Channel 4 selects the field's RGB as linear emission; channels 0-3 emit one scalar in every color channel.
+vec3 emissionTexel(ivec2 texel, ivec2 size) {
     if (any(lessThan(texel, ivec2(0))) || any(greaterThanEqual(texel, size))) {
-        return 0.0;
+        return vec3(0.0);
     }
-    return texelFetch(u_emission, texel, 0)[int(uniforms.u_emissionControls.z)];
+    vec4 value = texelFetch(u_emission, texel, 0);
+    int channel = int(uniforms.u_emissionControls.z);
+    return channel > 3 ? value.rgb : vec3(value[channel]);
 }
 
 // Manual bilinear reconstruction with zero outside the domain, so an edge texel
 // is not stretched past the field and no float-filterable format is needed.
-float emissionAt(vec2 world) {
+vec3 emissionAt(vec2 world) {
     vec2 uv = (world - uniforms.u_emissionDomain.xy) / uniforms.u_emissionDomain.zw;
     uv.y = 0.5 + (uv.y - 0.5) * uniforms.u_emissionControls.y;
     ivec2 size = textureSize(u_emission, 0);
     vec2 p = uv * vec2(size) - 0.5;
     if (any(lessThan(p, vec2(-1.0))) || any(greaterThan(p, vec2(size)))) {
-        return 0.0;
+        return vec3(0.0);
     }
     ivec2 a = ivec2(floor(p));
     vec2 f = p - floor(p);
-    float value = mix(mix(emissionTexel(a, size), emissionTexel(a + ivec2(1, 0), size), f.x),
+    vec3 value = mix(mix(emissionTexel(a, size), emissionTexel(a + ivec2(1, 0), size), f.x),
                       mix(emissionTexel(a + ivec2(0, 1), size), emissionTexel(a + ivec2(1, 1), size), f.x), f.y);
     return clamp(value - uniforms.u_emissionControls.w, 0.0, 65504.0);
 }
@@ -38,7 +41,7 @@ float emissionAt(vec2 world) {
 void main() {
     int count = int(uniforms.u_emissionControls.x);
     float radius = uniforms.u_emissionColor.w;
-    float total = 0.0;
+    vec3 total = vec3(0.0);
     float weights = 0.0;
     for (int i = 0; i < 64; i++) {
         if (i >= count) break;

@@ -8,7 +8,7 @@ Run from the repository root after installing dependencies and building the tool
 
 ```sh
 node scripts/ci/affected-plan.ts --base origin/next --explain -- --project="exojs*" --project=rendering-perf
-node scripts/ci/affected-plan.ts --base origin/next --explain -- --project=browser-webgpu --project=browser-webgpu-media
+node scripts/ci/affected-plan.ts --base origin/next --explain -- --project=browser-webgpu --project=browser-webgpu-media --project=browser-webgpu-workloads
 ```
 
 The default command only discovers tests. It reports the selected files, complete inventory, elapsed discovery time, dependency paths and conservative fallbacks in a JSON plan. `--explain` also prints individual reasons. `--scenarios` adds the documented Sprite, AnimatedSprite, shader, audio, documentation, configuration and deleted-file examples without editing source files.

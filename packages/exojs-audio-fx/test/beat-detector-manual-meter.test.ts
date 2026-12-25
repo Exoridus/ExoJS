@@ -38,14 +38,21 @@ describe('manual meter ownership', () => {
       detector.manualMeter = { cyclePulses: 3 };
       expect(post).toHaveBeenLastCalledWith({
         type: 'reset',
+        earliestFrame: 0,
         epoch: 1,
         manualMeter: { cyclePulses: 3, phasePulses: null, denominator: null },
         stopped: false,
       });
       detector.reset();
-      expect(post).toHaveBeenLastCalledWith({ type: 'reset', epoch: 2, manualMeter: detector.manualMeter, stopped: false });
+      expect(post).toHaveBeenLastCalledWith({
+        type: 'reset',
+        earliestFrame: 0,
+        epoch: 2,
+        manualMeter: detector.manualMeter,
+        stopped: false,
+      });
       detector.manualMeter = null;
-      expect(post).toHaveBeenLastCalledWith({ type: 'reset', epoch: 3, manualMeter: null, stopped: false });
+      expect(post).toHaveBeenLastCalledWith({ type: 'reset', earliestFrame: 0, epoch: 3, manualMeter: null, stopped: false });
     } finally {
       detector.destroy();
       vi.restoreAllMocks();

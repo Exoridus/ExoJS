@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 26,
+  "memberCount": 27,
   "counts": {
     "constructors": 2,
     "methods": 11,
-    "properties": 13,
+    "properties": 14,
     "events": 0
   },
   "sections": [
@@ -297,7 +297,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Moves the body along direction during the world's next advance, at maxSpeed times the direction's length. A direction longer than 1 is shortened to 1, so analog input below full deflection moves slower and a raw difference vector moves at full speed. The last call before the world advances wins. distance caps how far the command travels in total. A PhysicsWorld.step call that runs several fixed steps applies the same command to each of them, so a command meant to end on a point - the last stretch to a destination - passes the distance to it and stops there instead of overshooting by the extra steps. Defaults to no cap."
+          "description": "Moves the body along direction during the world's next advance, at maxSpeed times the direction's length. A direction longer than 1 is shortened to 1, so analog input below full deflection moves slower and a raw difference vector moves at full speed. The last call before the world advances wins. distance caps travel on this step. Submit a new command before each subsequent step to continue moving. Defaults to no cap."
         },
         {
           "name": "moveVelocity",
@@ -993,6 +993,27 @@
           "params": [],
           "returnType": null,
           "description": "The scene whose root or UI layer the component's node belongs to, or null while it belongs to none. A retained scene still counts."
+        },
+        {
+          "name": "skinWidth",
+          "signature": "skinWidth: number",
+          "signatureTokens": [
+            {
+              "text": "skinWidth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Current separation margin in world units."
         }
       ],
       "paragraphs": [],

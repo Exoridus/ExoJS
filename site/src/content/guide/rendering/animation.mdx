@@ -666,7 +666,7 @@ import type { Skeleton } from '@codexo/exojs/skeleton';
 declare const scene: Scene;
 declare const rig: Skeleton; // Constructed with { clock: 'fixed' } and added to this scene.
 
-const world = scene.systems.add(new PhysicsWorld({ fixedDelta: scene.app.fixedTimeStep }), { order: SystemOrder.Physics });
+const world = scene.systems.add(new PhysicsWorld(), { order: SystemOrder.Physics });
 const socket = rig.attach('hand');
 const hitNode = new Container();
 const physics = hitNode.addComponent(new PhysicsBodyComponent(world, {

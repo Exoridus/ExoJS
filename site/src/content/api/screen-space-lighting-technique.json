@@ -1,6 +1,6 @@
 {
   "title": "ScreenSpaceLightingTechnique",
-  "description": "Visibility bitmask is an experimental comparison with known underestimation, not a quality-equivalent alternative.",
+  "description": "Visibility bitmask is experimental: cheaper per pixel than ray-march but not quality-equivalent to it.",
   "symbol": "ScreenSpaceLightingTechnique",
   "kind": "type",
   "subsystem": "spatial",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Visibility bitmask is an experimental comparison with known underestimation, not a quality-equivalent alternative."
+        "Visibility bitmask is experimental: cheaper per pixel than ray-march but not quality-equivalent to it."
       ],
       "importLine": "import { ScreenSpaceLightingTechnique } from '@codexo/exojs/spatial/lighting'",
       "sourceLink": null

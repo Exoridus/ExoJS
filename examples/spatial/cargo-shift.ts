@@ -10,7 +10,7 @@ import {
   Texture,
   WrapModes,
 } from '@codexo/exojs';
-import { type BodyOptions3D, PhysicsBinding3D, type PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
+import { type BodyOptions3D, PhysicsBinding3D, PhysicsBody3D, PhysicsWorld3D } from '@codexo/exojs/physics/3d';
 import { PhysicsDebug3D } from '@codexo/exojs/physics/3d/debug';
 import {
   createBox3D,
@@ -34,7 +34,6 @@ const overlayNotes = [
   'Yellow awake · Gray asleep · Mint lift',
   'Pink bounds · White contacts · Red normals',
 ];
-const step = 1 / 60;
 const cargo = 2;
 const ball = 4;
 const cube = { type: 'box', halfExtents: { x: 0.5, y: 0.5, z: 0.5 } } as const;
@@ -123,7 +122,7 @@ class CargoScene extends SpatialShowcaseScene {
   protected override readonly heading = 'Cargo Shift';
   protected override readonly subtitle = 'Launch a buoy through the scanner and topple the freight pyramid.';
   protected override readonly instructions = 'Click cargo to kick nearby loads  ·  Right-drag orbit  ·  Scroll zoom';
-  private readonly physics = new PhysicsWorld3D({ fixedDelta: step });
+  private readonly physics = new PhysicsWorld3D();
   private readonly loads: Load[] = [];
   private readonly overlay = new Graphics();
   private readonly counts = new Label('', { fontSize: 16, fontWeight: '700', fillColor: new Color(0xffefd1) });
@@ -144,7 +143,6 @@ class CargoScene extends SpatialShowcaseScene {
   private stripe!: Material3D;
   private white!: Material3D;
   private time = 0;
-  private lag = 0;
   private scans = 0;
   private affected = 0;
 
@@ -174,14 +172,16 @@ class CargoScene extends SpatialShowcaseScene {
     this.buildDeck();
 
     // The scanner counts launched buoys only, even when other cargo crosses its plane.
-    this.physics.createBody({
-      type: 'static',
-      sensor: true,
-      layer: 8,
-      mask: ball,
-      shape: { type: 'box', halfExtents: { x: 3, y: 2, z: 0.05 } },
-      position: { x: -1.6, y: 2, z: 3.5 },
-    });
+    this.physics.add(
+      new PhysicsBody3D({
+        type: 'static',
+        sensor: true,
+        layer: 8,
+        mask: ball,
+        shape: { type: 'box', halfExtents: { x: 3, y: 2, z: 0.05 } },
+        position: { x: -1.6, y: 2, z: 3.5 },
+      }),
+    );
     this.physics.onEvent(event => {
       if (event.type === 'triggerenter') {
         this.scans++;
@@ -211,11 +211,13 @@ class CargoScene extends SpatialShowcaseScene {
     const green = this.material(new LitMaterial3D({ color: 0x12bda5 }));
     const glow = this.material(new UnlitMaterial3D({ color: 0x73ffe1, emissive: 1.2, castShadow: false }));
     this.mesh(this.geometry(createQuad3D(200, 200, { plane: 'xz', uvScaleU: 22, uvScaleV: 22 })), ocean, 0, -1.2, 0);
-    this.physics.createBody({
-      type: 'static',
-      shape: { type: 'box', halfExtents: { x: 8.5, y: 0.55, z: 5 } },
-      position: { x: 0, y: -0.55, z: 0 },
-    });
+    this.physics.add(
+      new PhysicsBody3D({
+        type: 'static',
+        shape: { type: 'box', halfExtents: { x: 8.5, y: 0.55, z: 5 } },
+        position: { x: 0, y: -0.55, z: 0 },
+      }),
+    );
     this.mesh(this.geometry(createBox3D(17, 1.1, 10)), base, 0, -0.55, 0);
     this.mesh(this.geometry(createQuad3D(17, 10, { plane: 'xz', uvScaleU: 17, uvScaleV: 10 })), deck, 0, 0.001, 0);
 
@@ -250,24 +252,26 @@ class CargoScene extends SpatialShowcaseScene {
       this.mesh(this.box, glow, 0, 0.203, sign * 1.52, pad).setScale(3.2, 0.005, 0.06);
     }
 
-    const body = this.physics.createBody({
-      type: 'kinematic',
-      shape: { type: 'box', halfExtents: { x: 1.9, y: 0.2, z: 1.8 } },
-      position: { x: 4.7, y: 0.22, z: -1 },
-    });
+    const body = this.physics.add(
+      new PhysicsBody3D({
+        type: 'kinematic',
+        shape: { type: 'box', halfExtents: { x: 1.9, y: 0.2, z: 1.8 } },
+        position: { x: 4.7, y: 0.22, z: -1 },
+      }),
+    );
     this.lift = { body, node: pad, binding: new PhysicsBinding3D(body, pad) };
     this.lift.binding.sync();
   }
 
   private spawn(options: BodyOptions3D, mesh: Mesh3D): void {
-    const body = this.physics.createBody({ layer: cargo, ...options });
+    const body = this.physics.add(new PhysicsBody3D(options));
     const binding = new PhysicsBinding3D(body, mesh);
     binding.sync();
     this.loads.push({ body, node: mesh, binding });
   }
 
   private pack(x: number, y: number, z: number, blue: boolean): void {
-    this.spawn({ shape: cube, position: { x, y, z } }, this.mesh(this.box, blue ? this.blue : this.crate, 0, 0, 0));
+    this.spawn({ shape: cube, layer: cargo, position: { x, y, z } }, this.mesh(this.box, blue ? this.blue : this.crate, 0, 0, 0));
   }
 
   private remove(index: number): void {
@@ -293,7 +297,7 @@ class CargoScene extends SpatialShowcaseScene {
       this.remove(i);
     }
 
-    this.lag = this.time = this.scans = this.affected = 0;
+    this.time = this.scans = this.affected = 0;
     this.nextDrop = this.nextLaunch = 0;
     this.lift.body.teleport({ x: 4.7, y: 0.22, z: -1 });
     this.lift.binding.sync();
@@ -312,12 +316,12 @@ class CargoScene extends SpatialShowcaseScene {
       const mesh = this.mesh(this.barrel, this.stripe, 0, 0, 0);
       this.mesh(this.cap, this.white, 0, 0.55, 0, mesh);
       this.mesh(this.cap, this.white, 0, -0.55, 0, mesh).setRotationEuler(0, Math.PI, 0);
-      this.spawn({ shape: canister, position: { x, y: 1.37, z: -1 } }, mesh);
+      this.spawn({ shape: canister, layer: cargo, position: { x, y: 1.37, z: -1 } }, mesh);
     }
 
     for (let i = 0; i < 3; i++) {
       this.spawn(
-        { shape: buoy, position: { x: 2 + i * 1.35, y: 1 + i * 0.7, z: 2.55 }, restitution: 0.45 },
+        { shape: buoy, layer: cargo, position: { x: 2 + i * 1.35, y: 1 + i * 0.7, z: 2.55 }, restitution: 0.45 },
         this.mesh(this.sphere, this.stripe, 0, 0, 0),
       );
     }
@@ -365,17 +369,16 @@ class CargoScene extends SpatialShowcaseScene {
     }
   }
 
-  protected override stepWorld(delta: number): void {
-    this.lag += delta;
-
-    while (this.lag >= step) {
+  public override fixedUpdate(step: Seconds): void {
+    if (this.playing) {
       this.time += step;
       this.lift.body.setTarget({ x: 4.7, y: 0.22 + 1.15 * (1 - Math.cos(this.time * 1.5)), z: -1 });
-      this.physics.step();
-      this.lag -= step;
+      this.physics.step(step);
     }
+  }
 
-    const alpha = this.mode === 0 ? this.lag / step : 1;
+  protected override stepWorld(): void {
+    const alpha = this.playing && this.mode === 0 ? this.app.frameAlpha : 1;
     this.lift.binding.sync(alpha);
 
     for (let i = this.loads.length - 1; i >= 0; i--) {

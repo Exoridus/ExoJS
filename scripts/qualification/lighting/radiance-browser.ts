@@ -71,6 +71,8 @@ const measureRadiance = (scene: MeasuredRadianceScene, field: FluidField | null,
     }
   }
 
+  let transportPasses = 0;
+
   const classify = (target: RenderPassDescriptor['target']): string => {
     if (target === backend.maskTexture) {
       return 'raster-occluder-mask';
@@ -89,7 +91,8 @@ const measureRadiance = (scene: MeasuredRadianceScene, field: FluidField | null,
     }
 
     if (target === cascade._chain[0]) {
-      return 'cascade-transport-and-merge';
+      // Every level renders into the same target, top level first; numbering them separates the per-level cost.
+      return `cascade-transport-and-merge-${transportPasses++}`;
     }
 
     if (target === cascade._chain[1]) {
@@ -125,28 +128,35 @@ const measureRadiance = (scene: MeasuredRadianceScene, field: FluidField | null,
     diagnosticContract: 'Reads internal cascade target identities solely to label native passes',
   };
 
-  installMeasurement(scene, classify, undefined, () => ({
-    lightFieldPixels: [backend.lightTexture.width, backend.lightTexture.height],
-    maskPixels: [backend.maskTexture.width, backend.maskTexture.height],
-    cascadeTargetPixels: cascade._chain.map(target => [target.width, target.height]),
-    transport: {
-      grid: backend.transport.grid,
-      counts: backend.transport.counts,
-      bytesCommittedLastBuild: transport.bytesCommitted,
-      tablesCommittedLastBuild: transport.tablesCommitted,
-      indexRebuiltLastBuild: transport.indexRebuilt,
-      tableStorageBytes:
-        backend.transport.segments.buffer.byteLength +
-        backend.transport.emitters.buffer.byteLength +
-        backend.transport.cells.buffer.byteLength +
-        backend.transport.indices.buffer.byteLength,
-      diagnosticNote:
-        'Committed means marked dirty, not an independently measured GPU transfer. Undefined fields on the baseline predate retention diagnostics.',
+  installMeasurement(
+    scene,
+    classify,
+    () => {
+      transportPasses = 0;
     },
-    activeNormalSurfaces: scene.lighting.activeSurfaceCount,
-    activeLights: scene.lighting.activeLightCount,
-    fieldStats: field === null ? null : { ...field.stats },
-  }));
+    () => ({
+      lightFieldPixels: [backend.lightTexture.width, backend.lightTexture.height],
+      maskPixels: [backend.maskTexture.width, backend.maskTexture.height],
+      cascadeTargetPixels: cascade._chain.map(target => [target.width, target.height]),
+      transport: {
+        grid: backend.transport.grid,
+        counts: backend.transport.counts,
+        bytesCommittedLastBuild: transport.bytesCommitted,
+        tablesCommittedLastBuild: transport.tablesCommitted,
+        indexRebuiltLastBuild: transport.indexRebuilt,
+        tableStorageBytes:
+          backend.transport.segments.buffer.byteLength +
+          backend.transport.emitters.buffer.byteLength +
+          backend.transport.cells.buffer.byteLength +
+          backend.transport.indices.buffer.byteLength,
+        diagnosticNote:
+          'Committed means marked dirty, not an independently measured GPU transfer. Undefined fields on the baseline predate retention diagnostics.',
+      },
+      activeNormalSurfaces: scene.lighting.activeSurfaceCount,
+      activeLights: scene.lighting.activeLightCount,
+      fieldStats: field === null ? null : { ...field.stats },
+    }),
+  );
 };
 
 class RadianceRoomsBenchmark extends RadianceRoomsNextScene {
@@ -192,6 +202,8 @@ class RadianceRoomsBenchmark extends RadianceRoomsNextScene {
 }
 
 class HistoricalRadianceBenchmark extends RadianceTransportFixture {
+  declare public lighting: RadianceLighting;
+
   public constructor() {
     super({
       lights: settings.lights,
@@ -209,11 +221,45 @@ class HistoricalRadianceBenchmark extends RadianceTransportFixture {
   }
 }
 
+/** The historical 2D geometry under a direct renderer: light count scaling for Lightmap and Forward. */
+class DirectLightingBenchmark extends RadianceTransportFixture {
+  public constructor() {
+    super({
+      lights: settings.lights,
+      occluders: settings.occluders,
+      sprites: settings.sprites,
+      resolution: settings.resolutionScale,
+      probeSpacing,
+      motion: 'lights',
+      renderer: settings.scenario === 'direct-forward' ? 'forward' : 'lightmap',
+      transmission: settings.scenario === 'direct-transmission',
+    });
+  }
+
+  public override init(): void {
+    super.init();
+
+    if (settings.shadowFiller === 'gpu') {
+      // Internal switch of the lightmap backend; the GPU march is opt-in until its picture is accepted.
+      (this.lighting.backend as unknown as { shadowFiller: 'cpu' | 'gpu' }).shadowFiller = 'gpu';
+    }
+
+    observation.metadata['workload'] = {
+      ...this.provenance,
+      shadowFiller: settings.shadowFiller,
+      outputResolution: [settings.width, settings.height],
+      timerScope: 'Complete application frame including scene draw, all lighting passes and final HDR composition',
+      gpuStageAvailability: 'WebGPU render-pass timestamps attribute passes by target; WebGL2 reports a full-frame TIME_ELAPSED query',
+    };
+    installMeasurement(this, undefined, undefined, () => ({ activeLights: this.lighting.activeLightCount }));
+  }
+}
+
 if (settings.arm !== 'baseline' && settings.arm !== 'candidate') {
   fail(new Error('Radiance qualification expects the baseline or candidate source arm.'));
 } else {
   const app = new Application({
-    scenes: { HistoricalRadianceBenchmark, RadianceRoomsBenchmark },
+    scenes: { DirectLightingBenchmark, HistoricalRadianceBenchmark, RadianceRoomsBenchmark },
     canvas: {
       width: settings.width,
       height: settings.height,
@@ -226,5 +272,10 @@ if (settings.arm !== 'baseline' && settings.arm !== 'candidate') {
     clearColor: Color.black,
     rendering: { color: { workingFormat: 'hdr', toneMapping: 'reinhard' }, webglAttributes: { antialias: false } },
   });
-  void start(app, settings.scenario === 'radiance-historical' ? HistoricalRadianceBenchmark : RadianceRoomsBenchmark).catch(fail);
+  const scene = settings.scenario.startsWith('direct-')
+    ? DirectLightingBenchmark
+    : settings.scenario === 'radiance-historical'
+      ? HistoricalRadianceBenchmark
+      : RadianceRoomsBenchmark;
+  void start(app, scene).catch(fail);
 }

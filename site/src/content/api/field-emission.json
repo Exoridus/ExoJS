@@ -113,7 +113,7 @@
       "members": [
         {
           "name": "channel",
-          "signature": "channel: 0 | 1 | 2 | 3",
+          "signature": "channel: \"rgb\" | 0 | 1 | 2 | 3",
           "signatureTokens": [
             {
               "text": "channel",
@@ -121,6 +121,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"rgb\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {

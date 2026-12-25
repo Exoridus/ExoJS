@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(bodyA: PhysicsBody, bodyB: PhysicsBody, collideConnected?: boolean): Joint",
+          "signature": "new(bodyA: PhysicsBody, bodyB: PhysicsBody, collideConnected?: boolean, options?: JointOptions): Joint",
           "signatureTokens": [
             {
               "text": "new",
@@ -89,6 +89,26 @@
               "kind": "keyword"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JointOptions",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -115,6 +135,11 @@
             {
               "name": "collideConnected",
               "type": "boolean",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "JointOptions",
               "optional": true
             }
           ],

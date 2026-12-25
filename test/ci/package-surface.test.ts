@@ -5,7 +5,12 @@ import { gzipSync } from 'node:zlib';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { comparePackageSurfaces, extractPackageDeclarations, readPackageSurface } from '../../scripts/ci/package-surface.ts';
+import {
+  comparePackageSurfaces,
+  extractPackageDeclarations,
+  readPackageSurface,
+  recordClockMigration,
+} from '../../scripts/ci/package-surface.ts';
 
 const roots: string[] = [];
 
@@ -71,6 +76,39 @@ describe('compiler-resolved public package surface', () => {
   it('records removed exports and public methods as proven breaking surfaces', () => {
     const results = compare('export interface A { run(): void; } export declare const value: number;', 'export interface A {}');
     expect(results.filter(finding => finding.classification === 'breaking').map(finding => finding.path)).toEqual(['.#A.run', '.#value']);
+  });
+
+  it('limits the clock migration to five members of the published Core archive', () => {
+    const findings = compare(
+      'export interface PhysicsWorldOptions { fixedDelta: number; maxSubSteps: number; frameAlphaSource(): number } export interface PhysicsWorld { timeStepper: object; frameAlphaSource(): number; step(): void }',
+      'export interface PhysicsWorldOptions {} export interface PhysicsWorld {}',
+    ).map(finding => ({ ...finding, path: finding.path.replace('.#', './physics#') }));
+    recordClockMigration('another-archive', findings);
+    expect(findings.some(finding => finding.approvedMigration)).toBe(false);
+    recordClockMigration('6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54', findings);
+    const removals = findings.filter(finding => finding.classification === 'breaking');
+    expect(removals).toHaveLength(6);
+    expect(removals.filter(finding => !finding.approvedMigration).map(finding => finding.path)).toEqual(['./physics#PhysicsWorld.step']);
+  });
+
+  it('distinguishes declared members from the record prototype', () => {
+    const results = compare('export interface A { toString(): string; valueOf(): number; __proto__: string }', 'export interface A {}');
+    expect(
+      results
+        .filter(finding => finding.classification === 'breaking')
+        .map(finding => finding.path)
+        .sort(),
+    ).toEqual(['.#A.__proto__', '.#A.toString', '.#A.valueOf']);
+  });
+
+  it('compares string enum instances with string aliases and checks runtime enum members', () => {
+    const mode = 'export declare enum Mode { Idle = "idle", Active = "active" }';
+    const results = compare('export type Mode = "idle" | "active";', mode);
+    expect(results.some(finding => finding.classification === 'breaking')).toBe(false);
+    expect(results).toContainEqual(expect.objectContaining({ path: '.#Mode', classification: 'review' }));
+    expect(compare(mode, 'export declare enum Mode { Idle = "idle" }')).toContainEqual(
+      expect.objectContaining({ path: '.#Mode.static Active', classification: 'breaking' }),
+    );
   });
 
   it('retains protected subclass contracts and identifies lost public access', () => {

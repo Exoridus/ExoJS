@@ -76,6 +76,20 @@ struct PbrDirectLight {
   diffuse: vec3<f32>,
 };
 
+fn pbrBrdfLookup(normalView: f32, roughness: f32) -> vec3<f32> {
+  return pbrBilinear(tex7, vec2<f32>(clamp(normalView, 0.0, 1.0), roughness), vec2<i32>(textureDimensions(tex7, 0)), 0, false).rgb;
+}
+
+// Reciprocal multiple-scattering lobe (Kulla and Conty); mirrors pbrMath.ts.
+fn pbrMultipleScattering(nv: f32, nl: f32, roughness: f32, f0: vec3<f32>) -> vec3<f32> {
+  let view = pbrBrdfLookup(nv, roughness);
+  let light = pbrBrdfLookup(nl, roughness).rg;
+  let missing = max(view.b, 1e-4);
+  let averageFresnel = f0 + (vec3<f32>(1.0) - f0) / 21.0;
+  let fresnel = averageFresnel * averageFresnel * (1.0 - missing) / (vec3<f32>(1.0) - averageFresnel * missing);
+  return fresnel * (max(1.0 - view.r - view.g, 0.0) * max(1.0 - light.x - light.y, 0.0) / (PBR_PI * missing));
+}
+
 fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>, light: vec3<f32>) -> PbrDirectLight {
   let nl = max(dot(normal, light), 0.0);
   let nv = max(dot(normal, view), 1e-4);
@@ -93,7 +107,7 @@ fn pbrDirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, 
   let viewTransmission = (vec3<f32>(1.0) - f0) * (1.0 - pow(1.0 - nv, 5.0));
   let lightTransmission = (vec3<f32>(1.0) - f0) * (1.0 - pow(1.0 - nl, 5.0));
   let diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
-  return PbrDirectLight((diffuse + fresnel * (distribution * visibility)) * nl, diffuse * nl);
+  return PbrDirectLight((diffuse + fresnel * (distribution * visibility) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl, diffuse * nl);
 }
 
 fn pbrBilinear(source: texture_2d<f32>, uv: vec2<f32>, size: vec2<i32>, row: i32, longitudeWrap: bool) -> vec4<f32> {
@@ -138,8 +152,12 @@ fn pbrIndirect(base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>
   let radiance = mix(pbrSpecularLevel(reflectedUv, first), pbrSpecularLevel(reflectedUv, last), fract(lod));
   let coefficients = pbrBilinear(tex7, vec2<f32>(max(dot(normal, view), 0.0), roughness), vec2<i32>(textureDimensions(tex7, 0)), 0, false).rg;
   let specularWeight = clamp(f0 * coefficients.x + coefficients.y, vec3<f32>(0.0), vec3<f32>(1.0));
-  let diffuse = base * (1.0 - metallic) * (vec3<f32>(1.0) - specularWeight) * irradiance / PBR_PI;
-  return (diffuse + radiance * specularWeight) * environment.y;
+  // Multiple scattering (Fdez-Aguera): the energy missing from the single-scattering split sum, lit by irradiance.
+  let missing = clamp(1.0 - coefficients.x - coefficients.y, 0.0, 1.0);
+  let averageFresnel = f0 + (vec3<f32>(1.0) - f0) / 21.0;
+  let multipleWeight = specularWeight * averageFresnel * missing / (vec3<f32>(1.0) - missing * averageFresnel);
+  let diffuse = base * (1.0 - metallic) * max(vec3<f32>(1.0) - specularWeight - multipleWeight, vec3<f32>(0.0)) * irradiance / PBR_PI;
+  return (diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI) * environment.y;
 }
 
 fn pbrShadow(in: VertexOutput, normal: vec3<f32>) -> f32 {
@@ -169,6 +187,16 @@ struct PbrShading {
   diffuseRadiance: vec3<f32>,
 };
 
+fn pbrPointLight(lightIndex: u32, worldPos: vec3<f32>, base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>) -> PbrDirectLight {
+  let point = spatialLightPosition(lightIndex);
+  let color = spatialLightColor(lightIndex);
+  let delta = point.xyz - worldPos;
+  let distance = length(delta);
+  let attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
+  let direct = pbrDirect(base, metallic, roughness, normal, view, delta / max(distance, 1e-5));
+  return PbrDirectLight(direct.color * color.rgb * (color.w * attenuation), direct.diffuse * color.rgb * (color.w * attenuation));
+}
+
 fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: bool) -> PbrShading {
   let parameters = pbrParameter(2);
   let flags = i32(in.materialMeta.y + 0.5);
@@ -189,16 +217,20 @@ fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: b
     let sun = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, light);
     finalRgb = sun.color * scene.sunColor.rgb * (scene.sunDir.w * shadow);
     if (capture) { diffuseRadiance = sun.diffuse * scene.sunColor.rgb * (scene.sunDir.w * shadow); }
-    for (var index = 0; index < 8; index++) {
-      if (index >= i32(scene.screenParams.z + 0.5)) { break; }
-      let point = scene.pointLightPos[index];
-      let color = scene.pointLightCol[index];
-      let delta = point.xyz - in.worldPos;
-      let distance = length(delta);
-      let attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
-      let direct = pbrDirect(surface.base.rgb, metallic, roughness, normal, view, delta / max(distance, 1e-5));
-      finalRgb += direct.color * color.rgb * (color.w * attenuation);
-      if (capture) { diffuseRadiance += direct.diffuse * color.rgb * (color.w * attenuation); }
+    let lightCluster = spatialLightCluster(in.worldPos, scene.viewProj * vec4<f32>(in.worldPos, 1.0));
+    // List mode walks the light records directly, so the per-light loop carries no mode branch.
+    if (lightCluster.x == spatialLightListMode) {
+      for (var lightIndex = 0u; lightIndex < lightCluster.y; lightIndex++) {
+        let lit = pbrPointLight(lightIndex, in.worldPos, surface.base.rgb, metallic, roughness, normal, view);
+        finalRgb += lit.color;
+        if (capture) { diffuseRadiance += lit.diffuse; }
+      }
+    } else {
+      for (var entry = 0u; entry < lightCluster.y; entry++) {
+        let lit = pbrPointLight(spatialLightIndex(lightCluster, entry), in.worldPos, surface.base.rgb, metallic, roughness, normal, view);
+        finalRgb += lit.color;
+        if (capture) { diffuseRadiance += lit.diffuse; }
+      }
     }
     let occlusion = mix(1.0, surface.occlusion, parameters.z);
     finalRgb += pbrIndirect(surface.base.rgb, metallic, roughness, normal, view) * occlusion;

@@ -37,12 +37,14 @@
       "@codexo/exojs-ldtk/formats": ["../../exojs-ldtk/src/formats.ts"],
       "@codexo/exojs/spatial": ["../../exojs-spatial/src/index.ts"],
       "@codexo/exojs/exopack": ["../../../src/exopack.ts"],
+      "@codexo/exojs/spatial/lod": ["../../exojs-spatial/src/GeometryLod.ts"],
       "@codexo/exojs/spatial/gpu": ["../../exojs-spatial/src/gpu.ts"],
       "@codexo/exojs/spatial/gltf": ["../../exojs-spatial/src/gltf/index.ts"],
       "@codexo/exojs/spatial/pbr": ["../../exojs-spatial/src/pbr/index.ts"],
       "@codexo/exojs/spatial/animation": ["../../exojs-spatial/src/animation/index.ts"],
       "@codexo/exojs/spatial/gltf/formats": ["../../../packages/exojs-spatial/src/gltf/formats.ts"],
       "@codexo/exojs/spatial/lighting": ["../../exojs-spatial/src/lighting/index.ts"],
+      "@codexo/exojs/spatial/clustered-lights": ["../../exojs-spatial/src/clustered-lights/index.ts"],
       "@examples/runtime": ["../../../examples/shared/runtime.ts"]
     }
   }

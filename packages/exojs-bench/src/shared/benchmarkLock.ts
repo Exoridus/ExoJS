@@ -15,6 +15,30 @@ export const benchmarkLockPath = (): string =>
 
 export const recoverBenchmarkLock = (): ReturnType<typeof recoverValidationLock> => recoverValidationLock(benchmarkLockPath(), 'benchmark');
 
+/**
+ * Takes the host lease for a process that measures in one stretch, or `null` when the process runs under a lease its
+ * parent holds. Throws while another owner holds the lease.
+ */
+export const acquireBenchmarkLease = (path = benchmarkLockPath()): { readonly path: string; release(): void } | null => {
+  if (process.env[LEASE] !== undefined) {
+    return null;
+  }
+
+  const lock = acquireValidationLock(path, 'benchmark');
+  // As in withBenchmarkLock: a hard exit can leave a browser measuring, so only an explicit release frees the lease,
+  // and child processes inherit it.
+  lock.retain();
+  process.env[LEASE] = lock.token;
+
+  return {
+    path,
+    release: () => {
+      delete process.env[LEASE];
+      lock.release();
+    },
+  };
+};
+
 export const withBenchmarkLock = async <T>(
   run: (retain: () => void) => Promise<T>,
   path = benchmarkLockPath(),

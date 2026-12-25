@@ -30,7 +30,7 @@ const sample = async (measureAllocations = false) => {
   );
   await director.change(BenchScene);
   const scene = director.currentScene!;
-  const world = scene.systems.add(new PhysicsWorld({ interpolation: true, frameAlphaSource: () => 0.5 }));
+  const world = scene.systems.add(new PhysicsWorld({ interpolation: true }));
   const parent = scene.root;
 
   if (rotated) {

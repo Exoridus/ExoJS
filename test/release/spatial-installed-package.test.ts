@@ -87,6 +87,12 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
       expect(modules.filter(path => /\/dist\/esm\/(?:physics|vfx)\//.test(path))).toEqual([]);
     });
 
+    test('keeps detail selection opt-in and independent of the renderer', () => {
+      const modules = emittedModules('spatial-lod', "import {GeometryLod} from '@codexo/exojs/spatial/lod';globalThis.lod=GeometryLod;");
+      expect(modules.some(path => path.endsWith('/spatial/GeometryLod.js'))).toBe(true);
+      expect(modules.filter(path => path.includes('/spatial/rendering/'))).toEqual([]);
+    });
+
     test('includes GPU visibility only when its optional provider is imported', () => {
       const base =
         "import {Node3D,SpatialView,InstancedMesh3D} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,SpatialView,InstancedMesh3D};";
@@ -97,6 +103,18 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js', 'dist/esm/spatial/index.js
         `${base}import {gpuSpatialVisibility} from '@codexo/exojs/spatial/gpu';globalThis.gpu=gpuSpatialVisibility;`,
       );
       expect(extended.some(path => path.includes('WebGpuSpatialVisibility'))).toBe(true);
+    });
+
+    test('includes clustered light binning only when its opt-in is imported', () => {
+      const base =
+        "import {Node3D,SpatialView,SpatialEnvironment} from '@codexo/exojs/spatial';globalThis.spatial={Node3D,SpatialView,SpatialEnvironment};";
+      const clustered = /ClusteredSpatialLightAssignment|clustered-lights/;
+      expect(emittedModules('spatial-lights', base).filter(path => clustered.test(path))).toEqual([]);
+      const extended = emittedModules(
+        'spatial-clustered',
+        `${base}import {enableClusteredLights} from '@codexo/exojs/spatial/clustered-lights';globalThis.lights=enableClusteredLights;`,
+      );
+      expect(extended.some(path => path.includes('ClusteredSpatialLightAssignment'))).toBe(true);
     });
   },
 );

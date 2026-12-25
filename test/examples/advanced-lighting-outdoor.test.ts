@@ -3,7 +3,7 @@ import { Box3, InstancedMesh3D, Mesh3D } from '@codexo/exojs/spatial';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import { AdvancedLightingScene } from '../../examples/shared/advanced-lighting.ts';
-import { lightingScenarios } from '../../scripts/qualification/lighting/contracts';
+import { lightingScenarioKind, lightingScenarios } from '../../scripts/qualification/lighting/contracts';
 
 const scenes: AdvancedLightingScene[] = [];
 
@@ -137,7 +137,10 @@ describe('outdoor spatial lighting qualification fixture', () => {
   });
 
   test('includes the distinct outdoor case in the spatial measurement matrix', () => {
-    const spatial = lightingScenarios.filter(scenario => !scenario.startsWith('radiance-'));
+    // interior-many-lights runs its own point-light arms instead of the GI comparison matrix.
+    const spatial = lightingScenarios.filter(
+      scenario => lightingScenarioKind(scenario) === 'spatial' && scenario !== 'interior-many-lights',
+    );
     expect(spatial).toContain('outdoor-static');
     expect(new Set(spatial).size).toBe(spatial.length);
     expect(spatial.length * 2 * 3 * 2 * 2 * 3).toBe(576);

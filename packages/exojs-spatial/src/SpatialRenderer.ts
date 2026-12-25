@@ -1,9 +1,10 @@
-import { DepthTexture, type RenderTexture, TextureFormat } from '@codexo/exojs';
+import { DepthTexture, logger, type RenderTexture, TextureFormat } from '@codexo/exojs';
 import { type RenderBackend, WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import { Frustum } from '#math/Frustum';
 import { type ClipDepthMode, Matrix4 } from '#math/Matrix4';
 import { Vector3 } from '#math/Vector3';
+import { SpatialLightAssignment } from '#rendering/lightAssignment/SpatialLightAssignment';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
 import {
   PreparedLayer,
@@ -64,6 +65,15 @@ export class SpatialRenderer {
     cachedShaders: 0,
     cachedPipelines: 0,
     transparencyFallback: 'none',
+    lightAssignmentOverflow: 0,
+    lightAssignmentOverflowClusters: 0,
+    assignedLights: 0,
+    clusterLightPairs: 0,
+    maxLightsPerCluster: 0,
+    occupiedClusters: 0,
+    lightAssignmentCpuMs: 0,
+    lightAssignmentUploadedBytes: 0,
+    lightAssignmentListViews: 0,
   };
 
   private readonly _layers = new Map<InstancedMesh3D, PreparedLayer>();
@@ -95,6 +105,12 @@ export class SpatialRenderer {
   private readonly _releases: Array<() => void> = [];
   private readonly _shadowMapSize: number;
   private readonly _shadowCache = new SpatialShadowCache();
+  private _lights = new SpatialLightAssignment();
+  private readonly _assignments = new Map<new () => SpatialLightAssignment, SpatialLightAssignment>([
+    [SpatialLightAssignment, this._lights],
+  ]);
+  private _overflowPreviousFrame = false;
+  private _overflowReported = false;
   private _destroyed = false;
   private _lost = false;
 
@@ -151,6 +167,8 @@ export class SpatialRenderer {
   /** Reset counters once before one or more views; retained memory and shader-cache gauges are unchanged. */
   public resetFrameMetrics(): void {
     const m = this.metrics;
+    this._overflowPreviousFrame = m.lightAssignmentOverflow > 0;
+    this._overflowReported = false;
     m.drawCalls =
       m.clearDrawCalls =
       m.geometryUploadedBytes =
@@ -164,6 +182,8 @@ export class SpatialRenderer {
     m.uniformUploadedBytes = m.textureUploadedBytes = m.proceduralUploadedBytes = m.totalUploadedBytes = m.dirtyUploadRanges = 0;
     m.visibilityCacheHits = m.shadowCacheHits = m.gpuVisibilityDispatches = m.gpuVisibilityInstances = 0;
     m.gpuIndirectDrawCalls = m.gpuVisibilityUploadedBytes = 0;
+    m.lightAssignmentOverflow = m.lightAssignmentOverflowClusters = m.assignedLights = m.clusterLightPairs = 0;
+    m.maxLightsPerCluster = m.occupiedClusters = m.lightAssignmentCpuMs = m.lightAssignmentUploadedBytes = m.lightAssignmentListViews = 0;
     m.visibilityCounts = 'cpu';
     m.transparencyFallback = 'none';
     m.weightedExecution = 'disabled';
@@ -220,6 +240,7 @@ export class SpatialRenderer {
     this._sortTransparent();
     this.metrics.sortedInstances += this._sortCount;
     this._packUniforms(view.camera, environment, target, this._shadow.length > 0);
+    this._assignLights(view, environment);
     const clear = options.clear !== undefined ? options.clear : view.clear;
 
     if (clear !== null) {
@@ -252,6 +273,7 @@ export class SpatialRenderer {
       mainFrustum: view.camera.frustum,
       shadowFrustum: this._lightFrustum,
       renderShadow,
+      lights: this._lights,
     };
 
     if (this._gl !== null) {
@@ -272,6 +294,46 @@ export class SpatialRenderer {
       this.metrics.textureUploadedBytes +
       this.metrics.gpuVisibilityUploadedBytes +
       this.metrics.proceduralUploadedBytes;
+  }
+
+  /** Shadow, capture, transparent and weighted passes of one view share its assignment. */
+  private _assignLights(view: SpatialRenderView, environment: SpatialEnvironment): void {
+    const started = performance.now();
+    const kind = environment._lightAssignment ?? SpatialLightAssignment;
+
+    if (this._lights.constructor !== kind) {
+      let next = this._assignments.get(kind);
+
+      if (next === undefined) {
+        next = new kind();
+        this._assignments.set(kind, next);
+      }
+
+      // The backend textures upload by version and hold the other assignment's image, so the count moves past both.
+      next.version = Math.max(next.version, this._lights.version) + 1;
+      this._lights = next;
+    }
+
+    const lights = this._lights;
+    lights.assign(view.camera, environment.pointLights, environment._pointLightAssignment);
+    const m = this.metrics;
+    m.lightAssignmentCpuMs += performance.now() - started;
+    m.assignedLights += lights.assignedLights;
+    m.clusterLightPairs += lights.pairs;
+    m.maxLightsPerCluster = Math.max(m.maxLightsPerCluster, lights.maxPerCluster);
+    m.occupiedClusters += lights.occupiedClusters;
+    m.lightAssignmentOverflow += lights.overflow;
+    m.lightAssignmentOverflowClusters += lights.overflowClusters;
+    m.lightAssignmentListViews += lights.listMode ? 1 : 0;
+
+    if (lights.overflow > 0 && !this._overflowPreviousFrame && !this._overflowReported) {
+      this._overflowReported = true;
+      logger.warn(
+        `Spatial light assignment dropped ${lights.overflow} cluster-light pairs in ${lights.overflowClusters} clusters that exceed 256 point lights. ` +
+          'Each full cluster keeps its highest intensity * radius^2 lights; reduce overlapping light radii or counts.',
+        { source: 'SpatialRenderer' },
+      );
+    }
   }
 
   private _prepareProcedural(nodes: readonly SpatialRenderNode3D[], requestedWeighted: boolean, weighted: boolean): void {
@@ -681,7 +743,7 @@ export class SpatialRenderer {
       return;
     }
 
-    const data = source.instanceData;
+    const data = source._records;
 
     for (let slot = 0; slot < source.count; slot++) {
       if (source.isActive(slot) && data[slot * 24 + 20]! >= available) {
@@ -741,7 +803,8 @@ export class SpatialRenderer {
     data[63] = env.fogDensity;
     data[64] = 1 / target.width;
     data[65] = 1 / target.height;
-    data[66] = env.pointLights.length;
+    // Custom shaders keep the eight-light scene block; built-in shading reads the clustered assignment.
+    data[66] = Math.min(env.pointLights.length, 8);
     data[67] = 0;
 
     this._packPointLights(env);

@@ -82,7 +82,63 @@ The full Cartesian matrix is intentionally substantial. Split it by scenario/bac
 
 Spatial scenarios cover static interiors, independently changing lights, dynamic geometry, camera motion, an open outdoor clearing, HD-2D, combined VFX and multiple views. `outdoor-static` uses native terrain, vegetation, rocks, low terraces and three finite emissive patches; it is not the enclosed interior with a different name. The workload metadata records its minimum visual requirements and the same three direct lights across comparison arms.
 
+Direct 2D scenarios run the same source-derived geometry under `LightmapLighting` (`direct-lightmap`, light quads with shadows) and `ForwardLighting` (`direct-forward`, one shared `LitMaterial`, no shadows) with up to 256 lights, and `direct-transmission` replaces every Lightmap occluder with a colored transmission sheet across its box diagonal. They are the light-count and sheet-count scaling evidence for deciding whether tiled or clustered light assignment is worth adding; Radiance cost is per probe and does not scale with light count the same way.
+
 Radiance scenarios distinguish vector, sparse/dense raster, mixed, normals, bounce, emission field, density medium, moving camera, moving geometry, moving lights and the recovered source-derived historical geometry. The surviving exact 24-box geometry and 2,000-sprite arrangement are reused, while the Radiance substitution and 144-box extension are labeled. This does not pretend to recover unavailable historical private recordings.
+
+## Clustered point lights
+
+The public `SpatialEnvironment` admits eight point lights unless `enableClusteredLights` raises its capacity; `interior-many-lights` enables it (the `list-only` arm raises only the internal admission limit) to replace the interior's three lamps with `--lights` deterministic point lights (up to 4096) and orbits the camera, so the renderer rebuilds the assignment every frame. Screen-space GI is disabled in this scenario. The other spatial scenarios keep their three lamps.
+
+The scenario compares three arms with identical geometry, camera motion, shadows and light lists:
+
+- `fixed-list` is a benchmark-only reference: its CPU build packs only the parameter texels and light records, without binning, its upload covers only those texels, and every lit fragment evaluates every light record;
+- `clustered` forces cluster lists: its CPU build bins lights into view clusters and packs headers, records and index lists, its upload covers every used row, and each lit fragment evaluates only its cluster's lights;
+- `list-only` is the default path of applications that never enable clustered lights: no cluster binning module, every lit fragment evaluates every light record through the built-in shaders;
+- `auto` is the built-in selection of an environment with clustered lights enabled: per view it counts the cluster-light pairs the light bounds produce and uses list mode (records only, every light per fragment, built-in shaders) above 0.125 of lights x clusters when the view rebins on consecutive frames, or above 0.75 when its assignment is reused. `lightAssignment.listViews` counts list-mode views.
+
+Each sample records the arm's CPU build (`lightAssignment.cpuMs`) and upload (`lightAssignment.uploadedBytes`); the GPU shade difference appears in the direct opaque pass timings. Each cell's metadata states the work its arm performs. `--light-layout` selects one placement per run and is recorded in each cell's settings and in `report.json`:
+
+- `uniform` (low overlap) spreads the lights on a grid over the floor, each radius reaching about two neighbours;
+- `hotspot` packs every light into a 1.6 m cube near the room centre, filling a few clusters beyond their 256-light bound;
+- `overlap` (high overlap) uses the uniform grid with radii covering the whole visible room, so every light reaches every cluster. This is the assignment worst case;
+- `mixed-10`, `mixed-15`, `mixed-25`, `mixed-50` and `mixed-75` give that share of the uniform lights the covering radius, which sweeps the pair ratio between the two;
+- `pulse` grows every radius from the uniform size to full coverage and back during the timed frames, so the selection crosses its threshold in both directions.
+
+```sh
+node --import tsx scripts/qualification/lighting/run.ts \
+  --scenarios interior-many-lights --backends webgl2,webgpu \
+  --resolutions 1920x1080 --lights 8,32,128,256 --light-layout uniform \
+  --repeats 3 --warmup 60 --frames 180 \
+  --expect-adapter "RTX 5070 Ti" \
+  --output .workspace/lighting-qualification/rtx5070ti-lights-uniform
+```
+
+Repeat with `overlap` (and optionally `hotspot`) into new directories. Every sample also records point lights, assigned lights, stored cluster-light pairs, the fullest cluster, occupied clusters, and dropped pairs and clusters. Dropped pairs are expected in `hotspot` and `overlap` above 256 lights; each full cluster keeps its highest intensity * radius^2 lights deterministically, the drops are reported, never hidden, and the renderer warns when they start. The fixed-list arm never drops lights, so it is also the visual reference for overflow; it reports zero cluster pairs.
+
+### Desktop result and selection thresholds
+
+RTX 5070 Ti, driver 621.47, headless Chromium, 1920x1080, moving camera, 3 repeats x 180 frames, WebGPU render-pass sums (median of repeat medians). WebGL2 reports only whole-frame spans, which jump between about 0.2 and 6 ms between cells; it was measured at the decision boundary only and agrees in direction.
+
+| Layout, 256 lights | Pair ratio | Clusters GPU / CPU frame | List (built-in) GPU / CPU frame |
+| ------------------ | ---------- | ------------------------ | ------------------------------- |
+| uniform            | 0.002      | 0.23 / 0.6 ms            | 1.38 / 0.5 ms (fixed-list 1.13) |
+| hotspot            | 0.014      | 1.08 / 0.7 ms            | 1.38 / 0.5 ms                   |
+| mixed-10           | 0.10       | 0.37 / 1.2 ms            | 1.38 / 0.5 ms                   |
+| mixed-15           | 0.15       | 0.45 / 1.5 ms            | 1.38 / 0.5 ms                   |
+| mixed-25           | 0.25       | 0.61 / 2.2 ms            | 1.38 / 0.5 ms                   |
+| mixed-75           | 0.75       | 1.39 / 5.3 ms            | 1.38 / 0.5 ms                   |
+| overlap            | 1.0        | 1.78 / 6.8 ms            | 1.38 / 0.5 ms                   |
+
+Rebinning costs about 7.5 ns of CPU per cluster-light pair per frame (binning, packing and upload calls), so a moving view breaks even between 0.10 and 0.15; a view whose assignment is reused pays only shading, which breaks even at 0.75. The `auto` arm matched the cheaper arm in every layout, and `pulse` switches modes without failed frames. Up to 16 uniform lights both paths cost the same GPU time (0.12 to 0.15 ms). Built-in shaders branch once per fragment between a loop over the light records (list mode) and a loop over the cluster's index list. At 256 lights this costs 1.32 ms against 1.13 ms for the `fixed-list` reference on WebGPU (the reference compiles without the cluster loop); on WebGL2 (ANGLE, D3D11) both cost 1.04 to 1.07 ms, so the remaining gap comes from WebGPU shader compilation, not from data layout or bindings. Hoisting the branch out of the per-light loop made list mode 4% and cluster lists 4 to 6% faster on WebGPU; the thresholds above were measured before that change and still hold within those margins.
+
+### Optional clustered assignment
+
+Cluster binning lives in its own module and is used only for environments passed to `enableClusteredLights` from `@codexo/exojs/spatial/clustered-lights` (capacity 8 to 4096 point lights, default 4096). Without that call an environment keeps eight point lights and applications do not bundle the binning; the subpath itself measures 3.04 kB gzip. Bundles of four spatial examples (esbuild, production) contain no binning bytes; a minimal application that enables it adds 1.95 kB gzip.
+
+WebGPU, 1080p, uniform layout, moving camera: `list-only` 0.110 / 0.130 / 0.169 / 1.322 ms at 4 / 8 / 16 / 256 lights against `auto` 0.114 / 0.131 / 0.142 / 0.218 ms. Up to eight lights the default path is as fast as clusters; from about 16 lights clusters pay off.
+
+Mobile qualification of clustered point lights is pending. No mobile GPU, browser or power class has been measured, and desktop results do not qualify mobile performance or limits.
 
 ## Measurement boundaries
 
@@ -94,6 +150,15 @@ The incremental spatial comparison uses paired deterministic frame identities fr
 
 Reports retain raw samples, medians, p95 and maxima. Negative differences are not clipped to zero. Missing/invalid timestamps cannot qualify a physical run. A statistically low incremental result does not automatically pass the visual acceptance gate. The 2 ms objective remains unqualified until an accepted production-quality scene, exact adapter, full measurement boundary and actual native images/motion are all available.
 
+## RTX 5070 Ti results
+
+One physical run on an RTX 5070 Ti (driver 621.47), Ryzen 7 3700X, headless Chromium 153.0.8010.12, Windows 11, 1920 x 1080 output, 2D lighting at resolution scale 0.5 unless stated, three repeats of 180 measured frames after 60 warmup frames. GPU figures are medians of per-repeat medians: WebGPU per-render-pass sums, WebGL2 full-frame elapsed queries. They describe this desktop adapter only; mobile cost is not inferred from them.
+
+- Direct light scaling (24 occluders, 2,000 sprites): Forward GPU time grows linearly with light count, about 3.7 µs per light on WebGPU and 4.6 µs on WebGL2 (0.94 and 1.18 ms at 256 lights). Lightmap stays below 0.61 ms GPU at 256 lights but becomes CPU bound: 6.0 ms CPU per frame on WebGPU and 3.7 ms on WebGL2 at 256 lights, against 1.5 and 1.1 ms with one light.
+- Radiance (8 and 32 lights, 24 and 144 boxes): the candidate matches the baseline within run-to-run noise. Cascade transport and merge take 89-96% of the WebGPU pass time, from 0.3 ms (low) to 6.4 ms of a 6.6 ms pass (mixed, high, 32 lights, 24 boxes); light count barely changes it, occluder count does. High-quality mixed scenes take 6.2-9.7 ms on WebGPU and 7.0-9.1 ms on WebGL2.
+- Spatial indirect lighting (1080p output): gather and ambient occlusion dominate every GI frame. WebGPU ray-march takes 5.0 ms (balanced) and 24-25 ms (high); the visibility bitmask takes 8.3-8.9 ms and 21-23 ms. Surface capture and composition stay near 0.1 ms each. The 2 ms objective is not met by either technique at these profiles.
+- Transmission (32 lights, `--occluders 64`, so 64 sheets): sheets add 0.03 ms GPU over the same opaque occluders at scale 0.5 and 0.11-0.19 ms at scale 1.
+
 ## Optionality and package cost
 
 ```sh
@@ -102,7 +167,7 @@ node --import tsx scripts/qualification/lighting/bundles.ts \
   --output .workspace/lighting-qualification/bundles
 ```
 
-This compares identical built consumer programs and asserts that ordinary 2D and direct spatial consumers include no indirect-lighting modules. It preserves actual emitted bundles, module contributions, source stamps and SHA-256 identities. The separately selected `spatial/lighting` entry has its own 18 kB gzip ceiling, initially measured at 17,703 bytes with the native core and renderer SDK external. Existing size ceilings are unchanged. The full-consumer increment is measured separately because shared math and shader code can already be present in a spatial application.
+This compares identical built consumer programs and asserts that ordinary 2D and direct spatial consumers include no indirect-lighting modules. It preserves actual emitted bundles, module contributions, source stamps and SHA-256 identities. The separately selected `spatial/lighting` entry has a 19.8 KB gzip ceiling on the integration baseline. Earlier builds measured 17,703 bytes initially and 18,695 bytes after the visibility-bitmask traversal correction, with the native core and renderer SDK external. The full-consumer increment is measured separately because shared math and shader code can already be present in a spatial application.
 
 ## Software diagnostics and compiler-only checks
 

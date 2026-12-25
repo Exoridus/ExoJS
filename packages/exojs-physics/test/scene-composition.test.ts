@@ -348,7 +348,7 @@ describe('scene physics composition', () => {
 
   it('interpolates in world space beneath a moving parent', async () => {
     const { scene, errors } = await setup();
-    const world = scene.systems.add(new PhysicsWorld({ interpolation: true, frameAlphaSource: () => 0.5 }));
+    const world = scene.systems.add(new PhysicsWorld({ interpolation: true }));
     const node = new Container();
     const parent = new Container();
     parent.setPosition(30, 40).setRotation(30);
@@ -359,7 +359,7 @@ describe('scene physics composition', () => {
 
     world.fixedUpdate(dt);
     parent.setPosition(50, 80).setRotation(90);
-    world.update(dt);
+    world.interpolate(0.5);
     const transform = node.getWorldTransform();
     expect(transform.x).toBeCloseTo(11);
     expect(transform.y).toBeCloseTo(20);

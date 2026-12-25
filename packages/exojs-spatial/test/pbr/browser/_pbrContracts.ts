@@ -274,7 +274,9 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
           imageLight.rotation = 0;
           material.roughnessFactor = 1;
           const rough = await scene.render();
-          expect(rough[0]).toBeLessThan(first[0]! * 0.6);
+          // Multiple scattering keeps a rough conductor's energy; roughness shows as lost directional contrast.
+          expect(rough[0]! / rough[1]!).toBeLessThan((first[0]! / first[1]!) * 0.5);
+          expect(rough[0]).toBeLessThan(first[0]!);
           material.occlusionTexture = { texture: occlusion };
           material.emissiveFactor = [0.1, 0.1, 0.1];
           expect(Math.abs((await scene.render())[0]! - 25.5)).toBeLessThan(1);

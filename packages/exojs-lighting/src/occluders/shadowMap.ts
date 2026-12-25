@@ -77,6 +77,25 @@ const maxParts = 8;
 /** Per bin, while a row is built: up to {@link maxParts} parts as `low, high, lowDistance, highDistance`. */
 let parts = new Float64Array(0);
 let partCounts = new Uint8Array(0);
+let emptyRowTemplate = new Float32Array(0);
+
+/** An unoccluded row of `bins` bins, shared and grown once. */
+const emptyRow = (bins: number): Float32Array => {
+  const length = bins * shadowRowStride;
+
+  if (emptyRowTemplate.length < length) {
+    emptyRowTemplate = new Float32Array(length);
+
+    for (let texel = 0; texel < length; texel += shadowRowStride) {
+      emptyRowTemplate[texel] = unoccluded;
+      emptyRowTemplate[texel + 2] = unoccluded;
+      emptyRowTemplate[texel + 3] = unoccluded;
+      emptyRowTemplate[texel + 4] = unoccluded;
+    }
+  }
+
+  return emptyRowTemplate.subarray(0, length);
+};
 
 /**
  * Fill one light's 1D shadow map: for every angular bin, where the occluders
@@ -147,21 +166,8 @@ export const buildShadowRow = (
   }
 
   partCounts.fill(0, 0, bins);
-
-  row.fill(0, 0, bins * shadowRowStride);
-
-  for (let bin = 0; bin < bins; bin++) {
-    const texel = bin * shadowRowStride;
-
-    row[texel] = unoccluded;
-    row[texel + 2] = unoccluded;
-    row[texel + 3] = unoccluded;
-    row[texel + 4] = unoccluded;
-    spans[bin * spanStride] = 0;
-    spans[bin * spanStride + 1] = 0;
-    spans[bin * spanStride + 4] = 0;
-    spans[bin * spanStride + 5] = 0;
-  }
+  // A bin's span scratch is cleared when its first part arrives (coverBin), so only the row needs a reset here.
+  row.set(emptyRow(bins));
 
   if (radius <= 0 || bins <= 0) {
     return;
@@ -302,6 +308,13 @@ const coverBin = (row: Float32Array, slot: number, low: number, high: number, lo
     row[texel + 3] = Math.min(row[texel + 3]!, highDistance);
 
     return;
+  }
+
+  if (partCounts[slot] === 0) {
+    spans[scratch] = 0;
+    spans[scratch + 1] = 0;
+    spans[scratch + 4] = 0;
+    spans[scratch + 5] = 0;
   }
 
   // Remembered whatever else happens to it: where faces meet inside the bin,

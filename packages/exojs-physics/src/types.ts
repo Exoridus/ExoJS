@@ -10,7 +10,11 @@
  * - `kinematic` - moved only by its game-driven velocity (teleported with
  *   `setTransform`); infinite mass, unaffected by contacts. Platforms, doors.
  */
-export type BodyType = 'dynamic' | 'static' | 'kinematic';
+export enum BodyType {
+  Static = 'static',
+  Dynamic = 'dynamic',
+  Kinematic = 'kinematic',
+}
 
 /**
  * Per-collider collision filter. A pair is considered for collision only when

@@ -17,9 +17,8 @@ const points = (...values: number[]): PointLike[] => {
   return out;
 };
 
-const move = (world: PhysicsWorld, collider: Collider, position: Readonly<PointLike>, angle = 0): void => {
+const move = (collider: Collider, position: Readonly<PointLike>, angle = 0): void => {
   collider.body.setTransform(position, angle);
-  world.step(0);
 };
 
 // A floor box whose top-right corner is (100, 90), and a vertical capsule whose
@@ -38,7 +37,7 @@ describe('rounded overlap near corners', () => {
     const radius = kind === 'capsule' ? 5 : 2;
 
     for (const gap of [radius + 0.01, radius - 0.01, -1]) {
-      move(world, b, { x: 20 + gap, y: 0 });
+      move(b, { x: 20 + gap, y: 0 });
 
       expect(testOverlap(a, b), `gap ${gap}`).toBe(gap < radius);
       expect(testOverlap(b, a), `reversed gap ${gap}`).toBe(gap < radius);
@@ -68,7 +67,7 @@ describe('rounded overlap near corners', () => {
       const dy = -Math.sin(angle);
 
       for (const distance of [7.99, 8.01]) {
-        move(world, capsule, { x: 100 + dx * distance, y: 90 + dy * distance - 12 });
+        move(capsule, { x: 100 + dx * distance, y: 90 + dy * distance - 12 });
 
         const expected = distance < 8;
 
@@ -85,7 +84,7 @@ describe('rounded overlap near corners', () => {
     const capsule = colliderAt(world, upright(), { x: 0, y: 0 });
     const tilt = 0.6;
 
-    move(world, capsule, { x: 0, y: 0 }, tilt);
+    move(capsule, { x: 0, y: 0 }, tilt);
 
     // The lower spine end, relative to the capsule's position, once turned by `tilt`.
     const spine = capsule.worldVertices;
@@ -96,7 +95,7 @@ describe('rounded overlap near corners', () => {
       const ex = 100 + Math.SQRT1_2 * distance;
       const ey = 90 - Math.SQRT1_2 * distance;
 
-      move(world, capsule, { x: ex - lower.x, y: ey - lower.y }, tilt);
+      move(capsule, { x: ex - lower.x, y: ey - lower.y }, tilt);
 
       expect(testOverlap(box, capsule), `distance ${distance}`).toBe(distance < 8);
       expect(testOverlap(capsule, box), `reversed, distance ${distance}`).toBe(distance < 8);
@@ -111,7 +110,7 @@ describe('rounded overlap near corners', () => {
     for (let x = -50; x <= 50; x += 2.5) {
       for (let y = -50; y <= 50; y += 2.5) {
         for (const angle of [0, 0.7, 1.9]) {
-          move(world, capsule, { x: x + 0.123, y: y + 0.0789 }, angle);
+          move(capsule, { x: x + 0.123, y: y + 0.0789 }, angle);
 
           const touching = collide(box, capsule, manifold);
 
@@ -138,7 +137,7 @@ describe('rounded overlap near corners', () => {
 
     for (const distance of [7.99, 8.01]) {
       // Lower cap centre up and to the right of the segment's end at (50, 0).
-      move(world, capsule, { x: 50 + Math.SQRT1_2 * distance, y: -Math.SQRT1_2 * distance - 12 });
+      move(capsule, { x: 50 + Math.SQRT1_2 * distance, y: -Math.SQRT1_2 * distance - 12 });
 
       expect(testOverlap(segment, capsule), `distance ${distance}`).toBe(distance < 8);
       expect(testOverlap(capsule, segment), `reversed, distance ${distance}`).toBe(distance < 8);
@@ -152,7 +151,7 @@ describe('rounded overlap near corners', () => {
 
     for (const distance of [7.99, 8.01]) {
       // The standing capsule's lower spine end diagonally beyond the lying one's right end.
-      move(world, standing, { x: 20 + Math.SQRT1_2 * distance, y: -Math.SQRT1_2 * distance - 20 });
+      move(standing, { x: 20 + Math.SQRT1_2 * distance, y: -Math.SQRT1_2 * distance - 20 });
 
       expect(testOverlap(lying, standing), `distance ${distance}`).toBe(distance < 8);
       expect(testOverlap(standing, lying), `reversed, distance ${distance}`).toBe(distance < 8);
@@ -206,11 +205,11 @@ describe('capsule sensors near corners', () => {
     world.step(1 / 60);
     expect(log).toEqual([]);
 
-    move(world, sensor, { x: 104, y: 72 });
+    move(sensor, { x: 104, y: 72 });
     world.step(1 / 60);
     expect(log).toEqual(['enter']);
 
-    move(world, sensor, { x: 104, y: 71 });
+    move(sensor, { x: 104, y: 71 });
     world.step(1 / 60);
     expect(log).toEqual(['enter', 'exit']);
   });

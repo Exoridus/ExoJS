@@ -1,15 +1,18 @@
 import { Scene, type Seconds } from '@codexo/exojs';
-import { PhysicsWorld } from '@codexo/exojs/physics';
+import { PhysicsWorld, TimeStepper } from '@codexo/exojs/physics';
 
 class VariableStepScene extends Scene {
-  private readonly world = new PhysicsWorld({ gravity: { x: 0, y: 1000 } });
+  private readonly world = new PhysicsWorld({ interpolation: true, gravity: { x: 0, y: 1000 } });
 
   // #region guide:variable-step
+  private readonly clock = new TimeStepper({ fixedDelta: 1 / 120, maxSubSteps: 8 });
+
   public override update(delta: Seconds): void {
-    // Also valid: world.step owns its own accumulator, so a raw variable delta
-    // from requestAnimationFrame still yields deterministic, frame-rate
-    // independent physics - you don't have to build your own accumulator.
-    this.world.step(delta);
+    for (let due = this.clock.advance(delta); due > 0; due--) {
+      this.world.step(this.clock.fixedDelta);
+    }
+
+    this.world.interpolate(this.clock.alpha);
   }
   // #endregion guide:variable-step
 }

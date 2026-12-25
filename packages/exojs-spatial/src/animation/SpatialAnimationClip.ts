@@ -96,20 +96,19 @@ const copyChannel = (input: SpatialAnimationChannel): ChannelData => {
   }
 
   if (path === 'rotation') {
-    const stride = itemSize * (cubic ? 3 : 1);
+    const rotation = new Quaternion();
 
-    for (let key = 0; key < times.length; key++) {
-      const offset = key * stride + (cubic ? itemSize : 0);
+    for (let offset = cubic ? itemSize : 0; offset < values.length; offset += itemSize * (cubic ? 3 : 1)) {
+      const key = values.subarray(offset, offset + itemSize);
 
-      if (
-        Math.hypot(
-          requireValue(values[offset]),
-          requireValue(values[offset + 1]),
-          requireValue(values[offset + 2]),
-          requireValue(values[offset + 3]),
-        ) === 0
-      ) {
+      if (key.every(value => value === 0)) {
         throw new RangeError('Spatial rotation keys must be nonzero quaternions.');
+      }
+
+      // Cubic keys keep their authored length because their tangents refer to it.
+      if (!cubic) {
+        rotation.set(requireValue(key[0]), requireValue(key[1]), requireValue(key[2]), requireValue(key[3])).normalize();
+        key.set([rotation.x, rotation.y, rotation.z, rotation.w]);
       }
     }
   }
@@ -162,17 +161,18 @@ const sampleChannel = (bound: BoundChannel, time: number): void => {
           nextTangent * requireValue(values[next - itemSize + component]);
       }
     } else if (data.path === 'rotation') {
-      bound.start
-        .set(
-          requireValue(values[offset]),
-          requireValue(values[offset + 1]),
-          requireValue(values[offset + 2]),
-          requireValue(values[offset + 3]),
-        )
-        .normalize();
-      bound.end
-        .set(requireValue(values[next]), requireValue(values[next + 1]), requireValue(values[next + 2]), requireValue(values[next + 3]))
-        .normalize();
+      bound.start.set(
+        requireValue(values[offset]),
+        requireValue(values[offset + 1]),
+        requireValue(values[offset + 2]),
+        requireValue(values[offset + 3]),
+      );
+      bound.end.set(
+        requireValue(values[next]),
+        requireValue(values[next + 1]),
+        requireValue(values[next + 2]),
+        requireValue(values[next + 3]),
+      );
       bound.start.slerp(bound.end, factor);
       value[0] = bound.start.x;
       value[1] = bound.start.y;
@@ -185,7 +185,8 @@ const sampleChannel = (bound: BoundChannel, time: number): void => {
     }
   }
 
-  if (data.path === 'rotation') {
+  // Other interpolations already yield unit quaternions, because their keys are stored normalized.
+  if (cubic && data.path === 'rotation') {
     // Cubic quaternion tangents are ordinary four-component derivatives, never normalized or sign-flipped.
     bound.start.set(requireValue(value[0]), requireValue(value[1]), requireValue(value[2]), requireValue(value[3])).normalize();
     value[0] = bound.start.x;

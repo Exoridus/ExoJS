@@ -378,7 +378,7 @@ describe('automatic retained spatial preparation', () => {
     right.addChild(b);
     const prepared = SpatialPreparation.acquire(root);
     prepared.prepare();
-    const untouched = vi.spyOn(b, 'syncWorldData');
+    const untouched = vi.spyOn(b, '_syncRecords');
     left.position.x = 2;
     prepared.prepare();
     expect(untouched).not.toHaveBeenCalled();
@@ -718,5 +718,29 @@ describe('automatic retained spatial preparation', () => {
     for (const geometry of geometries) {
       geometry.destroy();
     }
+  });
+
+  test('retries every member of a branch whose first preparation failed', () => {
+    const root = new Node3D();
+    const group = new Node3D();
+    root.addChild(group);
+    const geometry = createBox3D();
+    const material = new Material3D();
+
+    for (let index = 0; index < 3; index++) {
+      group.addChild(new Mesh3D(geometry, material).setPosition(index, 0, 0));
+    }
+
+    const prepared = SpatialPreparation.acquire(root);
+    prepared.prepare();
+    group.visible = false;
+    prepared.prepare();
+    group.visible = true;
+    group.setPosition(1e39, 0, 0);
+    expect(() => prepared.prepare()).toThrow(RangeError);
+    group.setPosition(0, 0, 0);
+    prepared.prepare();
+    expect(prepared.layers.reduce((sum, layer) => sum + layer.count, 0)).toBe(3);
+    prepared.release();
   });
 });

@@ -221,11 +221,11 @@ describe('end events when a collider leaves the world', () => {
     expect(exits).toHaveLength(1);
   });
 
-  it('holds removal ends across a step that runs no fixed step', () => {
+  it('holds removal ends across a presentation-only frame', () => {
     const { world, box, ends } = touchingPair();
 
     world.destroyBody(box);
-    world.step(DT / 10);
+    world.interpolate(0.1);
     expect(ends).toHaveLength(0);
 
     world.step(DT);

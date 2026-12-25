@@ -33,10 +33,9 @@ export interface PhysicsBodyComponentOptions extends BodyOptions, PhysicsBinding
  * in the scene. It keeps that world across activations. Removing that system
  * disables automatically resolved components. To use a different world,
  * replace this component with one authored for the destination. Pass a world
- * explicitly for scenes with several worlds or for a manually stepped world. A
- * component-managed body cannot be constrained by a joint, and
- * {@link PhysicsWorld.addJoint} rejects it; use a manually managed
- * {@link PhysicsBody} for jointed bodies.
+ * explicitly for scenes with several worlds or for a manually stepped world. Joints can constrain
+ * the active body. Disabling it removes those joints. Register them again
+ * after reactivation if needed.
  *
  * @example
  * ```ts
@@ -68,7 +67,6 @@ export class PhysicsBodyComponent extends Component {
     this._world = world;
     this.authority = options.authority ?? 'body';
     this.body = new PhysicsBody(options);
-    this.body._componentManaged = true;
     this._adoptNodePosition = options.position === undefined;
     this._adoptNodeAngle = options.angle === undefined;
   }

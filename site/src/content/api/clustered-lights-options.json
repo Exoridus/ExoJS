@@ -1,0 +1,73 @@
+{
+  "title": "ClusteredLightsOptions",
+  "description": "",
+  "symbol": "ClusteredLightsOptions",
+  "kind": "interface",
+  "subsystem": "spatial",
+  "importPath": "@codexo/exojs/spatial/clustered-lights",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { ClusteredLightsOptions } from '@codexo/exojs/spatial/clustered-lights'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "maxPointLights",
+          "signature": "maxPointLights?: number",
+          "signatureTokens": [
+            {
+              "text": "maxPointLights",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Most point lights the environment admits, from 8 to 4096. Defaults to 4096."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-spatial/src/clustered-lights/enableClusteredLights.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/clustered-lights/enableClusteredLights.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-spatial/src/clustered-lights/enableClusteredLights.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-spatial/src/clustered-lights/enableClusteredLights.ts"
+}

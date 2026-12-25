@@ -111,7 +111,7 @@ export class Vector3 implements Vector3Like {
     const x = this._x / maximum;
     const y = this._y / maximum;
     const z = this._z / maximum;
-    const length = Math.hypot(x, y, z);
+    const length = Math.sqrt(x * x + y * y + z * z);
 
     return this.set(x / length, y / length, z / length);
   }

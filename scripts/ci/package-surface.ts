@@ -40,9 +40,33 @@ export interface SurfaceFinding {
   classification: 'breaking' | 'review' | 'addition' | 'deprecation';
   path: string;
   detail: string;
+  approvedMigration?: string;
   before?: string;
   after?: string;
 }
+
+const removedMember = 'Public member removed or made inaccessible.';
+
+/** Only the published @codexo/exojs 0.22.0 tarball qualifies for the standalone clock migration. */
+export const recordClockMigration = (tarballSha256: string | undefined, findings: SurfaceFinding[]): void => {
+  if (tarballSha256 !== '6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54') {
+    return;
+  }
+
+  const removed = new Set([
+    './physics#PhysicsWorldOptions.fixedDelta',
+    './physics#PhysicsWorldOptions.maxSubSteps',
+    './physics#PhysicsWorldOptions.frameAlphaSource',
+    './physics#PhysicsWorld.timeStepper',
+    './physics#PhysicsWorld.frameAlphaSource',
+  ]);
+
+  for (const finding of findings) {
+    if (finding.classification === 'breaking' && finding.detail === removedMember && removed.has(finding.path)) {
+      finding.approvedMigration = 'Use the host clock or a standalone TimeStepper and PhysicsWorld.interpolate().';
+    }
+  }
+};
 
 const sha256 = (bytes: Uint8Array | string): string => createHash('sha256').update(bytes).digest('hex');
 const readManifest = (root: string): PackageManifest => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageManifest;
@@ -167,23 +191,22 @@ export const readPackageSurface = (root: string, dependencyRoot = root): Package
         throw new Error(`Unresolved public export: ${manifest.name}${entry.subpath}#${exported.name}`);
       }
 
-      const type =
-        (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias)) !== 0
-          ? checker.getDeclaredTypeOfSymbol(symbol)
-          : checker.getTypeOfSymbolAtLocation(symbol, declaration);
       const valueType = checker.getTypeOfSymbolAtLocation(symbol, declaration);
+      const hasInstance =
+        (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias | ts.SymbolFlags.Enum)) !== 0;
+      const type = hasInstance ? checker.getDeclaredTypeOfSymbol(symbol) : valueType;
       const kind = ts.SyntaxKind[declaration.kind];
-      const members: Record<string, string> = {};
+      const members: Record<string, string> = Object.create(null);
 
       for (const [prefix, owner] of [
         ['', type],
         ['static ', valueType],
       ] as const) {
-        if (prefix && (symbol.flags & ts.SymbolFlags.Class) === 0) {
+        if (prefix && (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Enum)) === 0) {
           continue;
         }
 
-        if (!prefix && (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias)) === 0) {
+        if (!prefix && !hasInstance) {
           continue;
         }
 
@@ -288,8 +311,8 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
     }
 
     for (const member of Object.keys(before.members)) {
-      if (!(member in after.members)) {
-        add('breaking', `${path}.${member}`, 'Public member removed or made inaccessible.');
+      if (!Object.hasOwn(after.members, member)) {
+        add('breaking', `${path}.${member}`, removedMember);
       } else if (!before.members[member].startsWith('protected ') && after.members[member].startsWith('protected ')) {
         add('breaking', `${path}.${member}`, 'Public member became protected and is no longer accessible to ordinary consumers.');
       } else if (before.members[member] !== after.members[member]) {
@@ -298,7 +321,7 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
     }
 
     for (const member of Object.keys(after.members)) {
-      if (!(member in before.members)) {
+      if (!Object.hasOwn(before.members, member)) {
         add('review', `${path}.${member}`, 'Public member added; check implementing/subclassing consumers.');
       }
     }

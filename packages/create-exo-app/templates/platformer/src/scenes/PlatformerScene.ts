@@ -125,7 +125,7 @@ export class PlatformerScene extends Scene {
     // scheduler, which steps it right after this scene's own fixedUpdate(). A
     // hosted world has to step at the host's rate, so it takes the application's
     // fixed step rather than its own default. Nothing here calls `step()`.
-    this._world = new PhysicsWorld({ gravity: { x: 0, y: 2400 }, fixedDelta: this.app.fixedTimeStep });
+    this._world = new PhysicsWorld({ gravity: { x: 0, y: 2400 } });
     this.systems.add(this._world, { order: SystemOrder.Physics });
 
     this._spawn = findMarker(LEVEL, 'S');

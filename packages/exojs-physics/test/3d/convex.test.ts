@@ -1,4 +1,4 @@
-import { createConvexHull3D, PhysicsWorld3D, type ShapeQuery3D } from '@codexo/exojs/physics/3d';
+import { createConvexHull3D, PhysicsBody3D, PhysicsWorld3D, type ShapeQuery3D } from '@codexo/exojs/physics/3d';
 import { describe, expect, it } from 'vitest';
 
 import { box, capsule, floor, sphere, step, turnZ, v } from './fixtures';
@@ -50,10 +50,10 @@ const intersectsSolid = (vertices: Point[], changes: number, distance: (p: Point
 
 const matches = (first: ShapeQuery3D, second: ShapeQuery3D, expected: boolean) => {
   const world = new PhysicsWorld3D();
-  const a = world.createBody({ ...first, type: 'static' });
+  const a = world.add(new PhysicsBody3D({ ...first, type: 'static' }));
   expect(world.overlapShape(second).length === 1).toBe(expected);
   a.destroy();
-  world.createBody({ ...second, type: 'static' });
+  world.add(new PhysicsBody3D({ ...second, type: 'static' }));
   expect(world.overlapShape(first).length === 1).toBe(expected);
 };
 
@@ -110,7 +110,7 @@ describe('3D convex narrowphase', () => {
   it('preserves asymmetric world bounds during translation and rotation', () => {
     const shape = createConvexHull3D([v(), v(4), v(0, 4), v(0, 0, 4)]);
     const world = new PhysicsWorld3D({ gravity: v() });
-    const body = world.createBody({ shape, offset: shape.center, linearVelocity: v(3) });
+    const body = world.add(new PhysicsBody3D({ shape, offset: shape.center, linearVelocity: v(3) }));
 
     for (const x of [0, 1.5, 3]) {
       expect(body.bounds.min.x).toBeCloseTo(x, 9);
@@ -128,7 +128,7 @@ describe('3D convex narrowphase', () => {
   it('resolves ray distances and outward face normals beyond the broadphase bounds test', () => {
     const world = new PhysicsWorld3D();
     const far = 1e8;
-    const octa = world.createBody({ shape: createConvexHull3D(tips), type: 'static', position: v(far, far, far) });
+    const octa = world.add(new PhysicsBody3D({ shape: createConvexHull3D(tips), type: 'static', position: v(far, far, far) }));
     const start = v(far + 0.25, far + 0.125, far + 3);
     const hit = world.raycast(start, v(0, 0, -3), 4);
     expect(hit?.body).toBe(octa);
@@ -177,10 +177,10 @@ describe('3D convex narrowphase', () => {
     matches(first, pose(-1e-5), false);
     matches(first, pose(1e-5), true);
     const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
-    world.createBody({ ...first, type: 'static' });
-    world.createBody(pose(0.01));
+    world.add(new PhysicsBody3D({ ...first, type: 'static' }));
+    world.add(new PhysicsBody3D(pose(0.01)));
     const depths: number[] = [];
-    world.step();
+    world.step(1 / 60);
     world.forEachContact((_a, _b, p, n, d) => {
       expect(n.x).toBeCloseTo(0, 7);
       expect(n.y).toBeCloseTo(-Math.SQRT1_2, 7);
@@ -203,13 +203,15 @@ describe('3D convex narrowphase', () => {
     const angle = 1e-8;
     const x = Math.cos(angle / 2),
       y = Math.sin(angle / 2);
-    world.createBody({ type: 'static', shape, rotation: turnX(Math.PI / 4) });
-    world.createBody({
-      shape,
-      rotation: { x: s * x, y: s * y, z: c * y, w: c * x },
-      position: v(0, 0, 0.2 * Math.SQRT2 - 1e-9),
-    });
-    world.step();
+    world.add(new PhysicsBody3D({ type: 'static', shape, rotation: turnX(Math.PI / 4) }));
+    world.add(
+      new PhysicsBody3D({
+        shape,
+        rotation: { x: s * x, y: s * y, z: c * y, w: c * x },
+        position: v(0, 0, 0.2 * Math.SQRT2 - 1e-9),
+      }),
+    );
+    world.step(1 / 60);
     const leverArms: number[] = [];
     world.forEachContact((_a, _b, p) => leverArms.push(p.x));
     expect(leverArms).toHaveLength(1);
@@ -224,9 +226,9 @@ describe('3D convex narrowphase', () => {
       const world = new PhysicsWorld3D({ gravity: v(), substeps: 1 });
       const solid = { shape: octa, type: 'static' } as const;
       const ball = { shape: sphere(0.2), position };
-      world.createBody(reverse ? ball : solid);
-      world.createBody(reverse ? solid : ball);
-      world.step();
+      world.add(new PhysicsBody3D(reverse ? ball : solid));
+      world.add(new PhysicsBody3D(reverse ? solid : ball));
+      world.step(1 / 60);
       const depths: number[] = [];
       world.forEachContact((a, _b, _p, n, d) => {
         const component = (a.type === 'static' ? 1 : -1) / Math.sqrt(3);
@@ -244,9 +246,9 @@ describe('3D convex narrowphase', () => {
     const world = new PhysicsWorld3D();
     floor(world);
     const shape = createConvexHull3D(corners(0.5, 0.5, 0.5));
-    const lower = world.createBody({ shape, position: v(0, 0.5) });
-    const upper = world.createBody({ shape, position: v(0, 1.499), rotation: turnZ(1e-10) });
-    world.step();
+    const lower = world.add(new PhysicsBody3D({ shape, position: v(0, 0.5) }));
+    const upper = world.add(new PhysicsBody3D({ shape, position: v(0, 1.499), rotation: turnZ(1e-10) }));
+    world.step(1 / 60);
     const patch = new Set<string>();
     world.forEachContact((a, b, p, n) => {
       if (a === lower && b === upper) {
@@ -272,7 +274,7 @@ it('preserves a pentagonal support patch with sleeping disabled', () => {
   );
 
   for (const y of [0.65, 1.75]) {
-    w.createBody({ shape, position: v(0, y), allowSleep: false });
+    w.add(new PhysicsBody3D({ shape, position: v(0, y), allowSleep: false }));
   }
 
   step(w, 120);

@@ -213,6 +213,9 @@ interface PixelClipBoundsState {
  */
 const NON_FILTERABLE_SAMPLER_KEY_BIT = 0x1_0000_0000;
 
+/** Granted features per device. The live set crosses into the browser on every lookup, too slow for per-draw checks. */
+const deviceFeatures = new WeakMap<GPUDevice, ReadonlySet<string>>();
+
 const managedTextureFormat: GPUTextureFormat = 'rgba8unorm';
 // Managed content + render textures use rgba8unorm = 4 bytes/px.
 const MANAGED_TEXTURE_BYTES_PER_PIXEL = 4;
@@ -4341,7 +4344,20 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   private _deviceFeatureEnabled(feature: GPUFeatureName): boolean {
-    return (this._device as { features?: GPUSupportedFeatures } | null)?.features?.has(feature) === true;
+    const device = this._device;
+
+    if (device === null) {
+      return false;
+    }
+
+    let features = deviceFeatures.get(device);
+
+    if (features === undefined) {
+      features = new Set((device as { features?: GPUSupportedFeatures }).features);
+      deviceFeatures.set(device, features);
+    }
+
+    return features.has(feature);
   }
 
   private _assertTextureFilterable(texture: Texture | RenderTexture, scaleMode: ScaleModes): void {

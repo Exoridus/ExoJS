@@ -48,6 +48,64 @@ Numerical shortcuts follow their storage domain. Validated Float32 geometry posi
 
 Source disposal releases retained frame selections as well as native GPU objects, so an old frame does not keep a destroyed large population alive. Texture-table entries use live references and reusable slots. Dynamic texture dimensions, whole-texture regions, explicit atlas frames, source flips and native ping-pong field handles have separate update paths; none is silently treated as an immutable upload.
 
+## Adaptive rigid geometry
+
+For static opaque triangle meshes, pass a standard 48-byte `Geometry3D` to
+`cookGeometryLods` from `@codexo/exojs-build` in a build script. This is opt-in.
+The glTF processor does not infer eligibility or rewrite animated models.
+
+```ts
+const levels = await cookGeometryLods('district/roof', geometry, { ratios: [0.5, 0.125] });
+await writeAssetPack(
+  'district.exopack',
+  levels.map(level => level.asset),
+);
+```
+
+Level zero preserves the original. Each subsequent level uses the original
+positions, normals, UVs and linear colors for attribute-aware simplification.
+Open borders stay locked. If simplification removes an entire index-connected
+component, the cooker restores its original triangles. Inspect small features
+on connected surfaces separately. A target that cannot reduce the triangle count adds
+no level. Optional `quantizeColors` rounds normalized color channels on reduced
+levels to an 8-bit grid. This can improve compression and leaves the GPU
+layout unchanged. Keep it off for precision-sensitive colors. Positions are
+never rounded independently across tiles.
+
+Each `<key>.<level>.geometry3d.json` entry contains a complete native asset.
+Its index options include `radius` and `error` in local units. Use
+`AssetPack.read` on the coarsest available entry first, check size and memory
+budgets before each refinement, and decode with `SpatialGeometryAssetType.fromJSON`.
+Keep the current geometry alive until its replacement has loaded successfully.
+Limit decoded geometry and in-flight work separately from the pack block cache.
+
+Import `GeometryLod` from `@codexo/exojs/spatial/lod`. Create one selector
+per object and view. Supply the errors in ascending
+level order and the original radius. Before rendering, pass the camera, world
+matrix, viewport pixel height and pixel tolerance to `select`. Set
+`mesh.geometry` to the corresponding resident geometry. The projection bounds
+the supplied estimate over the transformed sphere. Simplifier error is an
+estimate, so check silhouettes and shading at the intended resolution.
+Coarsening requires 20% headroom. Near-plane intersections select level zero.
+
+Exact picking and shadows follow the selected triangles. Use independent
+collision shapes and retain full detail for stable triangle IDs, skinned or
+morphed meshes, custom layouts and transparency. A shared mesh has one
+geometry across views. Choose the finest requested level for shared views.
+For a rigid instance group, enclose all instances in the local radius and
+switch visibility between fixed-geometry populations. See
+[The Solar Foundry](../../examples/spatial/adaptive-geometry.ts) and
+[Terraced Gardens](../../examples/spatial/geometry-districts.ts).
+
+Solar Foundry loads an automatically cooked ring. To reproduce the fixture,
+pass `createTorus3D(2.4, 0.12, 128, 48)` to `cookGeometryLods` with key
+`ring` and ratios `[0.25, 1 / 12]`. Encode the resulting assets with
+`encodeAssetPack` and `{ blockSize: 327680 }`. This keeps the three levels in
+disjoint blocks for coarse-first reads. The immutable filename includes
+the SHA-256 digest of the resulting bytes. The example retains all three
+complete levels within 1 MiB of typed arrays. Its 256 KiB block cache,
+temporary JSON data and GPU resources have separate lifetimes.
+
 ## Preparation and execution
 
 `SpatialView` shares `SpatialPreparation` for the same world root. Automatic retained preparation keeps node membership, mesh entries, compatible groups and sampler slots across frames. Local changes visit the affected hierarchy branches; unchanged branches retain their compiled rows. Parent motion reconciles descendant world matrices without regrouping unchanged appearance. Structural changes reconcile membership, and a move within one prepared root preserves the mesh's slot when its group remains compatible. Ordinary `Mesh3D` and `Sprite3D` parents need no additional wrapper.
@@ -134,6 +192,8 @@ The default lit shader uses a scale-normalized cofactor normal transform with pa
 Shadow coverage is an explicit orthographic volume. `shadowExtent` controls the lateral half-width and half-height; `sun.shadowNear`, `sun.shadowFar` and `sun.shadowDistance` control light-view clipping and eye placement relative to `shadowTarget`. Their defaults preserve the original 1/68/28 depth contract. Increasing lateral extent alone does not extend depth. Authors must include both receivers and off-camera casters; there are no cascades or automatic infinite-world coverage.
 
 One bounded shadow result is retained per shared renderer. Compatible views reuse it while light projection, caster records, geometry, materials and sampled textures remain unchanged. Billboard casters include the full camera pose in the cache contract. Authored shaders and sampled `RenderTexture` content conservatively redraw because their arbitrary uniforms or sampled-content epochs are not fully represented by ordinary resource versions. Cache validity commits after successful native submission and resets on loss/disposal. This is whole-map reuse, not a separate static/dynamic shadow-map composition system.
+
+Point lights reach built-in materials through a renderer-internal CPU light assignment (`cpu-clusters`). Each rendered view bins its environment's lights into a 16 x 9 x 24 grid: screen tiles over the view and exponential view-depth slices between the camera near plane and the furthest lit depth (linear slices for orthographic cameras). A sphere's tangent-plane screen bounds and depth range select the clusters it reaches; spheres crossing the near plane span every tile. Light records, cluster offsets/counts and index lists share one RGBA32UI texture, identical on WebGL2 and WebGPU, which keeps the fragment stage within the 16 sampled textures both backends guarantee. Shadow, capture, transparent and weighted passes of a view read the same assignment, and unchanged camera and light inputs reuse it without rebinning or uploading. The public environment still admits eight point lights; an internal admission limit lets tests and qualification fixtures exercise the assignment with up to 4096 lights until its cost is qualified. A cluster stores at most 256 lights; beyond that it keeps the highest intensity * radius^2 lights, and `view.metrics` reports dropped pairs and clusters, utilization, upload bytes and CPU time while the renderer warns when overflow starts. The scene uniform block keeps exposing the eight lights to custom shaders.
 
 WebGL2 weighted transparency uses independent MRT blending when available. The fallback uses two valid accumulation/revealage passes with explicit draw-buffer routing. WebGPU uses per-attachment blending. Missing sampled depth, unsupported floating-point targets, mixed sorted/weighted populations or a custom shader without the weighted entries select sorted rendering with a reported reason. Neither weighted output nor object sorting is exact general transparency.
 
