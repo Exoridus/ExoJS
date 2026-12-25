@@ -214,11 +214,18 @@ for (const type of [chromium, firefox]) {
     const rulerBox = await button('Seek').boundingBox();
     assert.ok(rulerBox);
 
-    // Click to seek on arrangement ruler.
+    // Click to seek on arrangement ruler, and scrub lower ruler even when loop is off.
     await page.mouse.click(rulerBox.x + zLoop * 4, rulerBox.y + 22);
     await page.waitForTimeout(60);
     assert.equal(await page.locator('.studio output').textContent(), '002 · 1.00');
     await assertAligned('after ruler click seek');
+    await page.mouse.move(rulerBox.x + zLoop * 1, rulerBox.y + 24);
+    await page.mouse.down();
+    await page.mouse.move(rulerBox.x + zLoop * 2.5, rulerBox.y + 24, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(50);
+    assert.equal(await page.locator('.studio output').textContent(), '001 · 3.50');
+    assert.equal(await page.locator('.loop-range').count(), 0, 'Lower-ruler scrub with loop off must not create a loop');
 
     // Drag top loop lane to create loop [2, 6].
     await page.mouse.move(rulerBox.x + zLoop * 2, rulerBox.y + 6);
@@ -245,8 +252,8 @@ for (const type of [chromium, firefox]) {
     assert.equal(Number(await input('Out').inputValue()), 8);
     await page.keyboard.press('Escape');
 
-    // Drag lower ruler while loop is active -> scrubs playhead without altering loop.
-    await page.mouse.move(rulerBox.x + zLoop * 1, rulerBox.y + 24);
+    // Drag lower ruler directly under active loop start edge -> must scrub playhead without resizing loop.
+    await page.mouse.move(rulerBox.x + zLoop * 4, rulerBox.y + 24);
     await page.mouse.down();
     await page.mouse.move(rulerBox.x + zLoop * 3, rulerBox.y + 24, { steps: 5 });
     await page.mouse.up();
@@ -255,6 +262,37 @@ for (const type of [chromium, firefox]) {
     await button('Loop range').click();
     assert.equal(Number(await input('In').inputValue()), 4);
     assert.equal(Number(await input('Out').inputValue()), 8);
+    await page.keyboard.press('Escape');
+
+    // Collapsing and re-expanding a pane while horizontally scrolled preserves aligned scrollLeft.
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.arrange')!.scrollLeft = 220;
+    });
+    await page.waitForTimeout(40);
+    await button('Collapse piano roll').click();
+    await button('Show piano roll').click();
+    await page.waitForTimeout(40);
+    await assertAligned('after collapse/expand while scrolled');
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.arrange')!.scrollLeft = 0;
+    });
+    await page.waitForTimeout(40);
+
+    // Arrow keys on a range slider while a time selection is active adjust the slider, not the time range.
+    await button('Select time').click();
+    const railBox = await page.locator('.rail').first().boundingBox();
+    assert.ok(railBox);
+    await page.mouse.move(railBox.x + zLoop * 1, railBox.y + 18);
+    await page.mouse.down();
+    await page.mouse.move(railBox.x + zLoop * 2, railBox.y + 18, { steps: 4 });
+    await page.mouse.up();
+    const rangeLabelBefore = await button('Selection actions').innerText();
+    const zoomBeforeArrow = Number(await input('Timeline zoom').inputValue());
+    await input('Timeline zoom').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.ok(Number(await input('Timeline zoom').inputValue()) > zoomBeforeArrow, 'Slider arrow key must adjust zoom slider');
+    assert.equal(await button('Selection actions').innerText(), rangeLabelBefore, 'Slider arrow key must not move time selection');
+    await button('Select time').click();
     await page.keyboard.press('Escape');
 
     // 5. Space toggles play/pause even when focus is on toolbar buttons, never in text/numeric fields; editing during playback preserves play.
@@ -269,10 +307,13 @@ for (const type of [chromium, firefox]) {
     assert.equal(await page.locator('.note').count(), countWhilePlaying + 1);
     assert.ok(await button('Pause').isVisible(), 'Editing during playback must preserve playing state');
 
-    // Space toggles pause even from another toolbar button.
+    // Edit while playing and immediately pause -> in-flight resync must not resurrect playback.
+    await page.mouse.click(placeX + 160, placeY + 40);
     await button('Velocity lane').focus();
     await page.keyboard.press('Space');
     await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.toLowerCase() === 'paused');
+    await page.waitForTimeout(300);
+    assert.ok(await button('Play').isVisible(), 'Pause during edit resync must stay paused');
 
     // Space in text/number field must not resume playback.
     await input('BPM').focus();

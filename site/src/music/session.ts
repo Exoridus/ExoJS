@@ -549,6 +549,7 @@ export class Session {
     const engine = this.engine;
     const wasPlaying = engine.playback?.state === 'playing';
     const wasPaused = !!engine.playback?.paused;
+    const wasPreparing = !!this.preparing;
     engine.mix(p);
 
     if (mode === 'mix') {
@@ -573,7 +574,7 @@ export class Session {
         const r = this.range;
         const target = r ? audition(p, r, this.repeat) : p;
         void engine.resync(target, this.report).catch(this.report);
-      } else if (wasPaused) {
+      } else if (wasPaused || wasPreparing) {
         engine.stopPlayback(false);
       }
 
@@ -933,13 +934,23 @@ export class Session {
       }
 
       const target = e.target;
+      const isRange = target instanceof HTMLInputElement && target.type === 'range';
       const textField =
         (target instanceof HTMLElement && target.isContentEditable) ||
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLSelectElement ||
-        (target instanceof HTMLInputElement && target.type !== 'range');
+        (target instanceof HTMLInputElement && !isRange);
 
       if (e.defaultPrevented || e.isComposing || e.repeat || e.altKey || document.querySelector('.studio .pop') || textField) {
+        return;
+      }
+
+      if (isRange) {
+        if (!e.ctrlKey && !e.metaKey && k === ' ') {
+          e.preventDefault();
+          this.toggle();
+        }
+
         return;
       }
 
@@ -1006,6 +1017,7 @@ export class Session {
     const release = () => {
       this.engine.keys.clear();
       this.engine.live?.allSoundOff();
+      this.engine.stopNoteAudition(0);
       this.clearKeys();
     };
 

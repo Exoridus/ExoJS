@@ -625,14 +625,15 @@ export default function Studio() {
       const { scroller, avail } = timelineMetrics();
 
       if (scroller) {
+        const currentScroll = pendingScrollRef.current ?? scroller.scrollLeft;
         let point = anchorPoint;
 
         if (!point) {
-          const playX = s.engine.beat * oldZoom - scroller.scrollLeft;
+          const playX = s.engine.beat * oldZoom - currentScroll;
           point =
             playX >= 0 && playX <= avail
               ? { beat: s.engine.beat, viewportX: playX }
-              : { beat: (scroller.scrollLeft + avail / 2) / oldZoom, viewportX: avail / 2 };
+              : { beat: (currentScroll + avail / 2) / oldZoom, viewportX: avail / 2 };
         }
 
         pendingScrollRef.current = Math.max(0, point.beat * clamped - point.viewportX);
@@ -646,9 +647,17 @@ export default function Studio() {
   const fitTimeline = useCallback(() => {
     const { avail } = timelineMetrics();
     const fit = Math.floor(clamp(avail / Math.max(8, s.extent), 6, 240));
+
+    if (fit === s.zoom) {
+      pendingScrollRef.current = null;
+      syncScroll(0);
+
+      return;
+    }
+
     pendingScrollRef.current = 0;
     s.options({ manualZoom: fit });
-  }, [s, timelineMetrics]);
+  }, [s, timelineMetrics, syncScroll]);
 
   useLayoutEffect(() => {
     if (pendingScrollRef.current !== null) {
@@ -657,6 +666,13 @@ export default function Studio() {
       syncScroll(target);
     }
   }, [z, syncScroll]);
+
+  useLayoutEffect(() => {
+    if (!hidden) {
+      const left = Math.max(arrangeRef.current?.scrollLeft ?? 0, rollRef.current?.scrollLeft ?? 0);
+      syncScroll(left);
+    }
+  }, [hidden, syncScroll]);
 
   useEffect(() => {
     s.setZoomHandler(action => {
@@ -684,7 +700,8 @@ export default function Studio() {
         const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 188;
         const avail = Math.max(1, scroller.clientWidth - headWidth);
         const viewportX = clamp(e.clientX - rect.left - headWidth, 0, avail);
-        const beat = Math.max(0, (scroller.scrollLeft + viewportX) / s.zoom);
+        const currentScroll = pendingScrollRef.current ?? scroller.scrollLeft;
+        const beat = Math.max(0, (currentScroll + viewportX) / s.zoom);
         const factor = Math.exp(-e.deltaY * 0.0025);
         let next = Math.round(clamp(s.zoom * factor, 6, 240));
 

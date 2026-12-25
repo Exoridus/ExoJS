@@ -180,6 +180,10 @@ const Ruler = ({
       return 'time' as const;
     }
 
+    if (y > 14) {
+      return 'scrub' as const;
+    }
+
     if (p.loop) {
       const mid = ((p.start + p.end) * z) / 2;
 
@@ -191,15 +195,9 @@ const Ruler = ({
         return 'loop-end' as const;
       }
 
-      if (y <= 14 && x > p.start * z + 10 && x < p.end * z - 10) {
+      if (x > p.start * z + 10 && x < p.end * z - 10) {
         return 'loop-move' as const;
       }
-
-      if (y > 14) {
-        return 'scrub' as const;
-      }
-    } else if (Math.abs(x - s.engine.beat * z) <= 9) {
-      return 'scrub' as const;
     }
 
     return 'loop-create' as const;
@@ -703,6 +701,7 @@ export const Piano = ({
   const [velocity, setVelocity] = useState(true);
   const [box, setBox] = useState<CSSProperties>();
   const lastViewRef = useRef({ index: -1, ci: -1, history: s.history });
+  const skipRecenterRef = useRef(false);
   const selected = new Set(s.selection);
   const first = c.notes[s.selection[0]];
   const loopStart = shared.dragLoop?.[0] ?? p.start;
@@ -721,6 +720,13 @@ export const Piano = ({
 
     if (el && !collapsed && switched) {
       lastViewRef.current = { index: s.index, ci: s.ci, history: s.history };
+
+      if (skipRecenterRef.current) {
+        skipRecenterRef.current = false;
+
+        return;
+      }
+
       el.scrollTop = (127 - (s.clip.notes[0]?.note ?? 60)) * row - el.clientHeight / 2 + row;
 
       // Keep the newly selected clip visible horizontally without discarding zoom/scroll.
@@ -791,6 +797,7 @@ export const Piano = ({
 
       targetClipIndex = sibling;
       targetClip = t.clips[sibling];
+      skipRecenterRef.current = true;
       s.select(s.index, sibling);
     }
 
@@ -975,7 +982,7 @@ export const Piano = ({
                     ([k, n]) =>
                       n.beat < other.length && (
                         <i
-                          key={`${other.start}:${n.beat}:${k}`}
+                          key={`${clipIndex}:${n.beat}:${k}`}
                           className="ghost-note"
                           aria-hidden="true"
                           style={{

@@ -51,7 +51,7 @@ export class Engine {
   private auditionToken = 0;
   private auditionVoice?: AuditionVoice;
   private auditionHeld?: { token: number; note: number; releaseRequested: boolean; minSeconds: number };
-  private retiring = new Set<AudioInstrument>();
+  private retiring = new Map<AudioInstrument, ReturnType<typeof setTimeout>>();
   private revision = 0;
   private liveRevision = 0;
 
@@ -150,7 +150,13 @@ export class Engine {
       voice.timer = undefined;
     }
 
-    this.retiring.delete(voice.instrument);
+    const pending = this.retiring.get(voice.instrument);
+
+    if (pending) {
+      clearTimeout(pending);
+      this.retiring.delete(voice.instrument);
+    }
+
     voice.instrument.destroy();
   }
 
@@ -165,12 +171,13 @@ export class Engine {
     voice.noteOff(offAt);
     const delayMs = Math.max(0, Math.ceil((offAt - now) * 1000));
     const totalMs = Math.min(4000, delayMs + Math.ceil((voice.maxRelease + 0.15) * 1000));
-    this.retiring.add(voice.instrument);
-    voice.timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       voice.timer = undefined;
       this.retiring.delete(voice.instrument);
       voice.instrument.destroy();
     }, totalMs);
+    voice.timer = timer;
+    this.retiring.set(voice.instrument, timer);
   }
 
   cancelPreview() {
@@ -185,7 +192,8 @@ export class Engine {
       this.auditionVoice = undefined;
     }
 
-    for (const ins of this.retiring) {
+    for (const [ins, timer] of this.retiring) {
+      clearTimeout(timer);
       ins.destroy();
     }
 
@@ -207,63 +215,72 @@ export class Engine {
 
     const token = ++this.auditionToken;
     this.auditionHeld = { token, note: key, releaseRequested: false, minSeconds: 0.22 };
-    await this.unlock();
-
-    if (token !== this.auditionToken) {
-      return;
-    }
-
-    const matched = t.regions.filter(
-      r => key >= r.keyRange[0] && key <= r.keyRange[1] && vel >= r.velocityRange[0] && vel <= r.velocityRange[1],
-    );
-    const selected = matched.length ? matched : [t.regions[0]];
-    const regions = await Promise.all(
-      selected.map(async r => ({
-        ...r,
-        pan: Math.max(-1, Math.min(1, r.pan + t.pan)),
-        sound: await this.sound(p, r.sample),
-      })),
-    );
-
-    if (token !== this.auditionToken) {
-      return;
-    }
-
-    this.mix(p);
-    const ins = new AudioInstrument({ maxVoices: Math.max(2, regions.length), regions, velocityGain: 'squared' });
 
     try {
-      await ins.prepare({ signal: this.controller.signal });
+      await this.unlock();
+
+      if (token !== this.auditionToken) {
+        return;
+      }
+
+      const matched = t.regions.filter(
+        r => key >= r.keyRange[0] && key <= r.keyRange[1] && vel >= r.velocityRange[0] && vel <= r.velocityRange[1],
+      );
+      const selected = matched.length ? matched : [t.regions[0]];
+      const regions = await Promise.all(
+        selected.map(async r => ({
+          ...r,
+          pan: Math.max(-1, Math.min(1, r.pan + t.pan)),
+          sound: await this.sound(p, r.sample),
+        })),
+      );
+
+      if (token !== this.auditionToken) {
+        return;
+      }
+
+      this.mix(p);
+      const ins = new AudioInstrument({ maxVoices: Math.max(2, regions.length), regions, velocityGain: 'squared' });
+
+      try {
+        await ins.prepare({ signal: this.controller.signal });
+
+        if (token !== this.auditionToken) {
+          ins.destroy();
+
+          return;
+        }
+
+        const startedAt = getAudioContext().currentTime;
+        const handle = this.audio.play(ins, { note: key, noteVelocity: vel, volume: t.volume });
+        const maxRelease = Math.max(0.05, ...selected.map(r => r.envelope.release));
+        const voice: AuditionVoice = {
+          noteOff: time => handle.noteOff(time),
+          instrument: ins,
+          startedAt,
+          note: key,
+          maxRelease,
+          released: false,
+        };
+        this.auditionVoice = voice;
+
+        if (this.auditionHeld?.token === token && this.auditionHeld.releaseRequested) {
+          const min = this.auditionHeld.minSeconds;
+          this.auditionHeld = undefined;
+          this.auditionVoice = undefined;
+          this.releaseAuditionVoice(voice, min);
+        }
+      } catch (e) {
+        ins.destroy();
+
+        throw e;
+      }
     } catch (e) {
-      ins.destroy();
+      if (this.auditionHeld?.token === token) {
+        this.auditionHeld = undefined;
+      }
 
       throw e;
-    }
-
-    if (token !== this.auditionToken) {
-      ins.destroy();
-
-      return;
-    }
-
-    const startedAt = getAudioContext().currentTime;
-    const handle = this.audio.play(ins, { note: key, noteVelocity: vel, volume: t.volume });
-    const maxRelease = Math.max(0.05, ...selected.map(r => r.envelope.release));
-    const voice: AuditionVoice = {
-      noteOff: time => handle.noteOff(time),
-      instrument: ins,
-      startedAt,
-      note: key,
-      maxRelease,
-      released: false,
-    };
-    this.auditionVoice = voice;
-
-    if (this.auditionHeld?.token === token && this.auditionHeld.releaseRequested) {
-      const min = this.auditionHeld.minSeconds;
-      this.auditionHeld = undefined;
-      this.auditionVoice = undefined;
-      this.releaseAuditionVoice(voice, min);
     }
   }
 
@@ -470,8 +487,12 @@ export class Engine {
     const { timeline, sequence, instruments } = built;
 
     try {
-      if (rev !== this.revision) {
+      if (rev !== this.revision || this.playback?.state !== 'playing') {
         timeline.destroy();
+
+        if (rev === this.revision && this.playback?.paused) {
+          this.stopPlayback(false);
+        }
 
         return;
       }
@@ -502,8 +523,12 @@ export class Engine {
     const { timeline, sequence, instruments } = built;
 
     try {
-      if (rev !== this.revision) {
+      if (rev !== this.revision || this.playback?.state !== 'playing') {
         timeline.destroy();
+
+        if (rev === this.revision && this.playback?.paused) {
+          this.stopPlayback(false);
+        }
 
         return;
       }
