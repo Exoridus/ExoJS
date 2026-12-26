@@ -20,13 +20,11 @@ export const syncSheet = (grid: ClothGrid, geometry: Geometry3D, alpha: number):
     }
   }
 
-  // Cloned SharedArrayBuffers can wrap the same bytes with distinct objects.
-  // For equal-sized shared stores, require disjoint writable ranges.
+  // Cloning or growing shared WebAssembly memory can leave distinct
+  // buffers of different lengths backed by the same bytes.
   const shared =
     indices.buffer === buffer.buffer ||
-    (indices.buffer.byteLength === buffer.buffer.byteLength &&
-      indices.buffer[Symbol.toStringTag] === 'SharedArrayBuffer' &&
-      buffer.buffer[Symbol.toStringTag] === 'SharedArrayBuffer');
+    (indices.buffer[Symbol.toStringTag] === 'SharedArrayBuffer' && buffer.buffer[Symbol.toStringTag] === 'SharedArrayBuffer');
   const start = indices.byteOffset - buffer.byteOffset;
   const end = start + indices.byteLength;
 

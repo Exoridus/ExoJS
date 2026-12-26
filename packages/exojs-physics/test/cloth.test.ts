@@ -245,6 +245,32 @@ describe('cloth render topology', () => {
     cloth.destroy();
   });
 
+  it.each(['vertices', 'indices'])('checks the shared prefix when %s predate WebAssembly memory growth', older => {
+    const cloth = new Cloth3D(base);
+    const memory = new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true });
+    const first = memory.buffer;
+    memory.grow(1);
+    const vertices = new Float32Array(older === 'vertices' ? first : memory.buffer, 0, 48).fill(1);
+    const storage = older === 'indices' ? first : memory.buffer;
+    const indices = new Uint16Array(storage, older === 'vertices' ? 0 : 48, 6);
+    indices.set([0, 3, 2, 0, 1, 3]);
+    const geometry = new Geometry3D(vertices, indices);
+    const before = vertices.slice();
+    expect(() => cloth.sync(geometry)).toThrow(RangeError);
+    expect(vertices).toEqual(before);
+    expect(geometry.version).toBe(1);
+
+    const separate = new Uint16Array(storage, vertices.byteLength, 6);
+    separate.set(indices);
+    geometry.update(vertices, separate);
+    cloth.sync(geometry);
+    expect(Array.from(separate)).toEqual([0, 3, 2, 0, 1, 3]);
+    expect(vertices[5]).toBe(-1);
+    expect(geometry.version).toBe(3);
+    geometry.destroy();
+    cloth.destroy();
+  });
+
   it('distinguishes separate same-sized ArrayBuffers from another realm', () => {
     const cloth = new Cloth3D(base);
     const [positions, triangles] = runInNewContext('[new ArrayBuffer(192), new ArrayBuffer(192)]') as [ArrayBuffer, ArrayBuffer];
