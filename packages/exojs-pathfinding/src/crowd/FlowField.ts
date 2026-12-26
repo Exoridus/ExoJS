@@ -58,7 +58,10 @@ export class FlowField {
     return this.destination;
   }
 
-  /** Only private crowd-owned trees can be recycled. Cache clients keep stable handles. */
+  /**
+   * Only private crowd-owned trees can be recycled. Cache clients keep stable handles.
+   * @internal
+   */
   protected redirect(goal: number): void {
     this.destination = goal;
     this.builtRevision = -1;
@@ -90,6 +93,11 @@ export class FlowField {
   /** True when all reachable cells have been settled, including an empty field for a blocked goal. */
   public get complete(): boolean {
     return this.current() && this.queue.size === 0;
+  }
+
+  /** True only for a partial build on the current grid and policy revisions. */
+  public get building(): boolean {
+    return this.current() && this.queue.size > 0;
   }
 
   private current(): boolean {

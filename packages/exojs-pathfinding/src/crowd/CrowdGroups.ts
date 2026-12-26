@@ -180,7 +180,7 @@ export class Group implements CrowdGroup {
   }
 
   public assignSlots(groups: readonly Group[]): void {
-    if (!this.enabled || this.radius === 0) {
+    if (!this.enabled || this.radius === 0 || !Number.isFinite(this.x) || !Number.isFinite(this.y)) {
       return;
     }
 
@@ -227,7 +227,7 @@ export class Group implements CrowdGroup {
 
       // Do not starve distant followers if a beacon crosses cells faster than
       // the budget can settle a tree. Explicit commands always supersede it.
-      if (goal < 0 || this.changed || !route.field || route.field.complete) {
+      if (goal < 0 || this.changed || route.field?.building !== true) {
         route.goal = goal;
       }
 

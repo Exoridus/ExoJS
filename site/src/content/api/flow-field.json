@@ -9,8 +9,8 @@
   "memberCount": 10,
   "counts": {
     "constructors": 1,
-    "methods": 5,
-    "properties": 4,
+    "methods": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -326,53 +326,6 @@
           "description": "Optimal next node, the goal itself on arrival, or -1 while unavailable."
         },
         {
-          "name": "redirect",
-          "signature": "redirect(goal: number): void",
-          "signatureTokens": [
-            {
-              "text": "redirect",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "goal",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "void",
-              "kind": "keyword"
-            }
-          ],
-          "params": [
-            {
-              "name": "goal",
-              "type": "number",
-              "optional": false
-            }
-          ],
-          "returnType": "void",
-          "description": "Only private crowd-owned trees can be recycled. Cache clients keep stable handles."
-        },
-        {
           "name": "targetAt",
           "signature": "targetAt(x: number, y: number, out: Vector): boolean",
           "signatureTokens": [
@@ -511,6 +464,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "building",
+          "signature": "building: boolean",
+          "signatureTokens": [
+            {
+              "text": "building",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "True only for a partial build on the current grid and policy revisions."
         },
         {
           "name": "complete",

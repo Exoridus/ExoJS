@@ -69,6 +69,57 @@ describe('crowd commands', () => {
     expect(first.x).toBe(before);
   });
 
+  it('tracks a new target on the same step as grid or policy invalidation', () => {
+    const grid = new GridSpace(10, 3);
+    const policy = new NavigationPolicy();
+    const crowd = new NavigationCrowd(grid);
+    const group = crowd.createGroup({ policy, goalRadius: 1 });
+    const body = new Body(5.5, 1.5);
+    const beacon = { x: 9.5, y: 1.5 };
+    group.add(body, body, { radius: 0.2 });
+    group.follow(beacon);
+    run(crowd);
+    expect(body.x).toBeGreaterThan(5.5);
+    beacon.x = 0.5;
+
+    for (let i = 0; i < 5; i++) {
+      grid.setCost(1, 0, 2 + i);
+      const before = body.x;
+      run(crowd);
+      expect(body.x).toBeLessThan(before);
+    }
+
+    beacon.x = 9.5;
+    policy.configure({ areaCosts: { mud: 3 } });
+    const before = body.x;
+    run(crowd);
+    expect(body.x).toBeGreaterThan(before);
+    beacon.x = NaN;
+    run(crowd);
+    beacon.x = 0.5;
+    run(crowd, 3);
+    expect(body.x).toBeLessThan(before);
+  });
+
+  it('prices entering anchors and abandons partial builds after a policy change', () => {
+    const grid = new GridSpace(5, 3);
+    const policy = new NavigationPolicy({ areaCosts: { mud: 15 } });
+    policy.conditions.setArea(grid.nodeAt(2, 1), 'mud');
+    const field = new FlowField(grid, grid.nodeAt(4, 1), 1, policy);
+    const start = grid.nodeAt(0, 1);
+    field.advance(1);
+    expect(field.building).toBe(true);
+    policy.configure({ areaCosts: { mud: 8 } });
+    expect(field.building).toBe(false);
+    expect(field.complete).toBe(false);
+    field.advance();
+    expect(field.cost(start)).toBeCloseTo(2 + 2 * Math.SQRT2);
+    policy.configure({});
+    expect(field.next(start)).toBe(-1);
+    field.advance();
+    expect(field.cost(start)).toBe(4);
+  });
+
   it('shares compatible widths and respects policy identity, weights and revision', () => {
     const grid = new GridSpace(8, 3);
     const policy = new NavigationPolicy();
