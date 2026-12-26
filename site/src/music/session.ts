@@ -86,6 +86,71 @@ export class Session {
   private activeResync?: Promise<void>;
   private activeListen?: Promise<unknown>;
   private auditionScope?: Extract<Selection, { kind: 'time' }>;
+  private focusPast: Array<{
+    before: { focus: Selection; index: number; ci: number; ri: number; pianoClips: Ref[]; activePane: 'arrange' | 'piano' };
+    after: { focus: Selection; index: number; ci: number; ri: number; pianoClips: Ref[]; activePane: 'arrange' | 'piano' };
+  }> = [];
+  private focusFuture: Array<{
+    before: { focus: Selection; index: number; ci: number; ri: number; pianoClips: Ref[]; activePane: 'arrange' | 'piano' };
+    after: { focus: Selection; index: number; ci: number; ri: number; pianoClips: Ref[]; activePane: 'arrange' | 'piano' };
+  }> = [];
+
+  private captureViewContext() {
+    return {
+      focus: structuredClone(this.focus),
+      index: this.index,
+      ci: this.ci,
+      ri: this.ri,
+      pianoClips: structuredClone(this.pianoClips),
+      activePane: this.activePane,
+    };
+  }
+
+  syncHistoryAfter() {
+    const entry = this.focusPast.at(-1);
+
+    if (entry) {
+      entry.after = this.captureViewContext();
+    }
+  }
+
+  private validateSelection(p: Project, sel: Selection): Selection {
+    switch (sel.kind) {
+      case 'none':
+        return clear;
+      case 'tracks': {
+        const items = sel.items.filter(i => i >= 0 && i < p.tracks.length);
+
+        return items.length ? { kind: 'tracks', items } : clear;
+      }
+      case 'clips': {
+        const items = sel.items.filter(r => Boolean(p.tracks[r.track]?.clips[r.clip]));
+
+        return items.length ? { kind: 'clips', items } : clear;
+      }
+      case 'notes': {
+        const c = p.tracks[sel.track]?.clips[sel.clip];
+
+        if (!c) {
+          return clear;
+        }
+
+        const items = sel.items.filter(idx => idx >= 0 && idx < c.notes.length);
+
+        return items.length ? { kind: 'notes', track: sel.track, clip: sel.clip, items } : clear;
+      }
+      case 'multinotes': {
+        const items = sel.items.filter(r => Boolean(p.tracks[r.track]?.clips[r.clip]?.notes[r.index]));
+
+        return normalizeNotes(items);
+      }
+      case 'time': {
+        const tracks = sel.tracks.filter(i => i >= 0 && i < p.tracks.length);
+
+        return tracks.length && sel.end > sel.start ? { ...sel, tracks } : clear;
+      }
+    }
+  }
 
   clearAuditionScope() {
     this.auditionScope = undefined;
@@ -352,6 +417,11 @@ export class Session {
       result = change(d);
     });
     this.applySelection(result);
+    const entry = this.focusPast.at(-1);
+
+    if (entry) {
+      entry.after = this.captureViewContext();
+    }
   }
 
   action(action: string) {
@@ -474,6 +544,7 @@ export class Session {
         this.hasAuthoredLoop = true;
         this.edit(d => Object.assign(d, { loop: true, start, end }));
         this.applySelection(clear);
+        this.syncHistoryAfter();
 
         return;
       }
@@ -585,6 +656,7 @@ export class Session {
       this.ci = created.clip;
       this.pianoClips = this.normalizePianoClips(this.read(), [...this.pianoClips, { track: created.track, clip: created.clip }]);
       this.applySelection({ kind: 'notes', track: created.track, clip: created.clip, items: [created.index] });
+      this.syncHistoryAfter();
     }
 
     return created;
@@ -790,6 +862,8 @@ export class Session {
         if (this.read() === nextProject && this.history.past.at(-1) === prevProject) {
           this.history.undo(false);
           this.history.future = [];
+          this.focusPast.pop();
+          this.focusFuture = [];
           this.ri = Math.min(prevRi, prevTrack.regions.length - 1);
           const restored = this.read();
 
@@ -965,8 +1039,18 @@ export class Session {
   }
 
   edit = (change: (p: Project) => void, mode = 'edit', beatOverride?: number) => {
+    const before = this.captureViewContext();
     this.history.edit(change);
+    const entry = { before, after: before };
+    this.focusPast.push(entry);
+
+    if (this.focusPast.length > 40) {
+      this.focusPast.shift();
+    }
+
+    this.focusFuture = [];
     this.changed(mode, beatOverride);
+    entry.after = this.captureViewContext();
   };
   change = (change: (p: Project) => void, mode = 'edit', beatOverride?: number) => {
     try {
@@ -981,6 +1065,14 @@ export class Session {
       return;
     }
 
+    const entry = (redo ? this.focusFuture : this.focusPast).pop();
+
+    if (entry) {
+      (redo ? this.focusPast : this.focusFuture).push(entry);
+    }
+
+    const savedCtx = redo ? entry?.after : entry?.before;
+
     this.switchAbort?.abort();
     this.auditionScope = undefined;
     this.instrumentError = '';
@@ -988,11 +1080,31 @@ export class Session {
     this.engine.reset(true);
     this.history.undo(redo);
     const restored = this.read();
-    this.index = Math.min(this.index, restored.tracks.length - 1);
-    this.ci = Math.min(this.ci, restored.tracks[this.index].clips.length - 1);
-    this.ri = Math.min(this.ri, restored.tracks[this.index].regions.length - 1);
-    this.setFocus(clear);
-    this.pianoClips = this.normalizePianoClips(restored, this.pianoClips, this.index);
+
+    if (savedCtx) {
+      this.index = Math.max(0, Math.min(savedCtx.index, restored.tracks.length - 1));
+      this.ci = Math.max(0, Math.min(savedCtx.ci, restored.tracks[this.index].clips.length - 1));
+      this.ri = Math.max(0, Math.min(savedCtx.ri, restored.tracks[this.index].regions.length - 1));
+      const restoredFocus = this.validateSelection(restored, savedCtx.focus);
+      this.setFocus(restoredFocus);
+
+      if (restoredFocus.kind === 'notes' || restoredFocus.kind === 'multinotes') {
+        this.activePane = 'piano';
+      } else if (restoredFocus.kind !== 'none') {
+        this.activePane = 'arrange';
+      } else {
+        this.activePane = savedCtx.activePane;
+      }
+
+      this.pianoClips = this.normalizePianoClips(restored, savedCtx.pianoClips, this.index);
+    } else {
+      this.index = Math.min(this.index, restored.tracks.length - 1);
+      this.ci = Math.min(this.ci, restored.tracks[this.index].clips.length - 1);
+      this.ri = Math.min(this.ri, restored.tracks[this.index].regions.length - 1);
+      this.setFocus(clear);
+      this.pianoClips = this.normalizePianoClips(restored, this.pianoClips, this.index);
+    }
+
     this.changed();
     const current = this.read();
 
@@ -1015,6 +1127,8 @@ export class Session {
     this.errorBanner = '';
     this.engine.reset();
     this.history = new History(p);
+    this.focusPast = [];
+    this.focusFuture = [];
     this.prevLoop = { loop: p.loop, start: p.start, end: p.end };
     this.hasAuthoredLoop = p.loop;
     this.index = this.ci = this.ri = 0;
@@ -1247,10 +1361,15 @@ export class Session {
       return;
     }
 
-    this.change(p => {
-      remove(p, normalizeNotes(entries));
-    });
-    this.applySelection(clear);
+    try {
+      this.transaction(p => {
+        remove(p, normalizeNotes(entries));
+
+        return clear;
+      });
+    } catch (e) {
+      this.report(e);
+    }
   }
 
   quantize() {

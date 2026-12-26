@@ -16,16 +16,20 @@ import {
   barAlignedClipBounds,
   buildRulerTicks,
   canSplit,
+  clampClipResize,
+  clipExpressionSegments,
   clipsIn,
   expressionCurve,
   indices,
   type NoteRef,
   type Ref,
   resolveClipAtBeat,
+  resolveClipGroupMove,
   same,
   sameNote,
   slice,
   snapValue,
+  trackOnlyExpressionPoints,
 } from './editing';
 import { gainToDbLabel } from './gm';
 import type { Clip, Project } from './project';
@@ -197,10 +201,30 @@ const gesture = (
   let finished = false;
   const move = (ev: globalThis.PointerEvent) => preview(ev.clientX - e.clientX, ev.clientY - e.clientY);
 
+  const onKeyDown = (ev: globalThis.KeyboardEvent) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      abort();
+    }
+  };
+
   const cleanup = () => {
     target.removeEventListener('pointermove', move);
     target.removeEventListener('pointerup', finish);
+    target.removeEventListener('pointercancel', abort);
     target.removeEventListener('lostpointercapture', abort);
+    window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('blur', abort);
+
+    if (target.hasPointerCapture?.(e.pointerId)) {
+      try {
+        target.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore if capture was already released.
+      }
+    }
+
     preview(0, 0);
   };
 
@@ -226,7 +250,10 @@ const gesture = (
 
   target.addEventListener('pointermove', move);
   target.addEventListener('pointerup', finish);
+  target.addEventListener('pointercancel', abort);
   target.addEventListener('lostpointercapture', abort);
+  window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('blur', abort);
 };
 
 type ResizeEdge = 'none' | 'start' | 'end';
@@ -786,243 +813,278 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
             </strong>
             <Ruler s={s} length={length} z={z} label="Seek" primary shared={shared} />
           </div>
-          {Array.from(p.tracks.entries()).map(([i, t]) => (
-            <div
-              className="lane"
-              key={i}
-              style={{ '--tone': colors[t.color] } as CSSProperties}
-              onPointerDown={e => startClipMarquee(e, i)}
-            >
+          {Array.from(p.tracks.entries()).map(([i, t]) => {
+            const trackCurve = t.controls.some(v => v.expression !== undefined) ? expressionCurve(t, tempo) : [];
+            const trackOnlyPts = trackOnlyExpressionPoints(t);
+
+            return (
               <div
-                className="head"
-                data-current={s.selectedTracks.includes(i)}
-                onContextMenu={e => {
-                  s.run({ name: 'select_track', track: i, mode: 'keep' });
-                  show('Track', e);
-                }}
+                className="lane"
+                key={i}
+                style={{ '--tone': colors[t.color] } as CSSProperties}
+                onPointerDown={e => startClipMarquee(e, i)}
               >
-                <div className="head-main">
-                  <div className="row head-top">
-                    {rename === i ? (
-                      <input
-                        aria-label="Track name"
-                        maxLength={128}
-                        defaultValue={t.name}
-                        ref={el => {
-                          el?.focus();
-                          el?.select();
-                        }}
-                        onBlur={e => {
-                          const name = e.target.value.trim();
+                <div
+                  className="head"
+                  data-current={s.selectedTracks.includes(i)}
+                  onContextMenu={e => {
+                    s.run({ name: 'select_track', track: i, mode: 'keep' });
+                    show('Track', e);
+                  }}
+                >
+                  <div className="head-main">
+                    <div className="row head-top">
+                      {rename === i ? (
+                        <input
+                          aria-label="Track name"
+                          maxLength={128}
+                          defaultValue={t.name}
+                          ref={el => {
+                            el?.focus();
+                            el?.select();
+                          }}
+                          onBlur={e => {
+                            const name = e.target.value.trim();
 
-                          if (name && name !== t.name) {
-                            s.change(d => {
-                              d.tracks[i].name = name;
-                            });
-                          }
+                            if (name && name !== t.name) {
+                              s.change(d => {
+                                d.tracks[i].name = name;
+                              });
+                            }
 
-                          setRename(-1);
-                        }}
-                        onKeyDown={e => {
-                          if (e.key === 'Escape') {
-                            e.currentTarget.value = t.name;
-                            e.currentTarget.blur();
-                          } else if (e.key === 'Enter') {
-                            e.currentTarget.blur();
-                          }
-                        }}
-                      />
-                    ) : (
-                      <button
-                        className="track-name"
-                        aria-pressed={sel.kind === 'tracks' && sel.items.includes(i)}
-                        title={`${t.name} · Double-click to rename`}
-                        onClick={e => {
-                          s.run({ name: 'select_track', track: i, mode: mode(e) });
-                          shared.requestPitchFit();
-                        }}
-                        onDoubleClick={() => setRename(i)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
+                            setRename(-1);
+                          }}
+                          onKeyDown={e => {
+                            if (e.key === 'Escape') {
+                              e.currentTarget.value = t.name;
+                              e.currentTarget.blur();
+                            } else if (e.key === 'Enter') {
+                              e.currentTarget.blur();
+                            }
+                          }}
+                        />
+                      ) : (
+                        <button
+                          className="track-name"
+                          aria-pressed={sel.kind === 'tracks' && sel.items.includes(i)}
+                          title={`${t.name} · Double-click to rename`}
+                          onClick={e => {
                             s.run({ name: 'select_track', track: i, mode: mode(e) });
                             shared.requestPitchFit();
-                          }
+                          }}
+                          onDoubleClick={() => setRename(i)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              s.run({ name: 'select_track', track: i, mode: mode(e) });
+                              shared.requestPitchFit();
+                            }
 
-                          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                            e.preventDefault();
+                            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              s.run({ name: 'select_track', track: i, mode: 'keep' });
+                              s.move(0, e.key === 'ArrowDown' ? 1 : -1);
+                            }
+
+                            if (e.key === 'F2') {
+                              setRename(i);
+                            }
+                          }}
+                        >
+                          <b>{t.name}</b>
+                        </button>
+                      )}
+                      <div className="row head-actions">
+                        <MuteSolo s={s} index={i} />
+                        <Action
+                          label={`Track options ${i + 1}`}
+                          icon="more"
+                          onClick={e => {
                             s.run({ name: 'select_track', track: i, mode: 'keep' });
-                            s.move(0, e.key === 'ArrowDown' ? 1 : -1);
-                          }
-
-                          if (e.key === 'F2') {
-                            setRename(i);
-                          }
-                        }}
-                      >
-                        <b>{t.name}</b>
-                      </button>
-                    )}
-                    <div className="row head-actions">
-                      <MuteSolo s={s} index={i} />
-                      <Action
-                        label={`Track options ${i + 1}`}
-                        icon="more"
-                        onClick={e => {
-                          s.run({ name: 'select_track', track: i, mode: 'keep' });
-                          show('Track', e);
-                        }}
+                            show('Track', e);
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="row head-bottom">
+                      <small title={`${t.instrument} · Ch ${t.channel + 1}`}>
+                        {t.instrument} · Ch {t.channel + 1}
+                      </small>
+                      <input
+                        type="range"
+                        className="head-vol"
+                        aria-label={`${t.name} track volume`}
+                        title={`${t.name} volume (${gainToDbLabel(t.volume)})`}
+                        min={0}
+                        max={1}
+                        step={0.01}
+                        value={t.volume}
+                        onPointerDown={e => e.stopPropagation()}
+                        onChange={e =>
+                          s.change(d => {
+                            d.tracks[i].volume = e.target.valueAsNumber;
+                          }, 'mix')
+                        }
                       />
                     </div>
                   </div>
-                  <div className="row head-bottom">
-                    <small title={`${t.instrument} · Ch ${t.channel + 1}`}>
-                      {t.instrument} · Ch {t.channel + 1}
-                    </small>
-                    <input
-                      type="range"
-                      className="head-vol"
-                      aria-label={`${t.name} track volume`}
-                      title={`${t.name} volume (${gainToDbLabel(t.volume)})`}
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={t.volume}
-                      onPointerDown={e => e.stopPropagation()}
-                      onChange={e =>
-                        s.change(d => {
-                          d.tracks[i].volume = e.target.valueAsNumber;
-                        }, 'mix')
-                      }
-                    />
-                  </div>
                 </div>
-              </div>
-              <div className="rail" data-current={s.selectedTracks.includes(i)}>
-                <GridLines p={p} length={length} zoom={z} />
-                {Array.from(t.clips.entries()).map(([j, c]) => (
-                  <button
-                    key={j}
-                    className="clip"
-                    aria-label={`${t.name} clip ${j + 1}`}
-                    aria-pressed={marked.has(i * 512 + j)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
-                      }
+                <div className="rail" data-current={s.selectedTracks.includes(i)}>
+                  <GridLines p={p} length={length} zoom={z} />
+                  {Array.from(t.clips.entries()).map(([j, c]) => (
+                    <button
+                      key={j}
+                      className="clip"
+                      aria-label={`${t.name} clip ${j + 1}`}
+                      aria-pressed={marked.has(i * 512 + j)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
+                        }
 
-                      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                        e.preventDefault();
+                        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
+                          s.move(0, e.key === 'ArrowDown' ? 1 : -1);
+                        }
+
+                        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                          e.preventDefault();
+                          const step = s.snap ? s.grid : 0.25;
+                          s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
+                          s.move(e.key === 'ArrowRight' ? step : -step, 0, e.shiftKey);
+                        }
+                      }}
+                      data-muted={t.muted}
+                      style={{ left: c.start * z, width: Math.max(5, c.length * z - 2) }}
+                      onContextMenu={e => {
                         s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
-                        s.move(0, e.key === 'ArrowDown' ? 1 : -1);
-                      }
+                        show('Clip', e);
+                      }}
+                      onClick={e => {
+                        if (!e.detail) {
+                          s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
+                        }
+                      }}
+                      onPointerDown={e => {
+                        if (e.button !== 0) {
+                          return;
+                        }
 
-                      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-                        e.preventDefault();
-                        const step = s.snap ? s.grid : 0.25;
-                        s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
-                        s.move(e.key === 'ArrowRight' ? step : -step, 0, e.shiftKey);
-                      }
-                    }}
-                    data-muted={t.muted}
-                    style={{ left: c.start * z, width: Math.max(5, c.length * z - 2) }}
-                    onContextMenu={e => {
-                      s.run({ name: 'select_clip', track: i, clip: j, mode: 'keep' });
-                      show('Clip', e);
-                    }}
-                    onClick={e => {
-                      if (!e.detail) {
-                        s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
-                      }
-                    }}
-                    onPointerDown={e => {
-                      if (e.button !== 0) {
-                        return;
-                      }
+                        e.stopPropagation();
+                        const choice = mode(e);
+                        s.run({ name: 'select_clip', track: i, clip: j, mode: choice === 'replace' ? 'keep' : choice });
 
-                      e.stopPropagation();
-                      const choice = mode(e);
-                      s.run({ name: 'select_clip', track: i, clip: j, mode: choice === 'replace' ? 'keep' : choice });
+                        if (choice !== 'replace') {
+                          return;
+                        }
 
-                      if (choice !== 'replace') {
-                        return;
-                      }
+                        const selectedClips =
+                          s.focus.kind === 'clips' && s.focus.items.some(ref => same(ref, { track: i, clip: j }))
+                            ? s.focus.items
+                            : [{ track: i, clip: j }];
+                        const minDur = s.snap && !e.altKey ? s.grid : 0.05;
 
-                      const selectedClips =
-                        s.focus.kind === 'clips' && s.focus.items.some(ref => same(ref, { track: i, clip: j }))
-                          ? s.focus.items
-                          : [{ track: i, clip: j }];
-                      const minStart = Math.min(...selectedClips.map(ref => p.tracks[ref.track].clips[ref.clip].start));
-                      const minTrack = Math.min(...selectedClips.map(ref => ref.track));
-                      const maxTrack = Math.max(...selectedClips.map(ref => ref.track));
-                      const minLen = Math.min(...selectedClips.map(ref => p.tracks[ref.track].clips[ref.clip].length));
-                      const minDur = s.snap && !e.altKey ? s.grid : 0.05;
-
-                      dragItem(
-                        e,
-                        z,
-                        s.grid,
-                        s.snap,
-                        (dx, dy, edge) => {
-                          if (e.altKey && edge === 'none') {
-                            s.cloneClips(dx, -dy);
-                          } else {
-                            s.move(dx, -dy, edge !== 'none');
-                          }
-                        },
-                        e.currentTarget.parentElement!.clientHeight + 1,
-                        () => {
-                          s.run({ name: 'select_clip', track: i, clip: j, mode: 'replace' });
-                        },
-                        {
-                          allowAltFree: false,
-                          origStart: c.start,
-                          origLength: c.length,
-                          groupSelector: '.clip[aria-pressed="true"]',
-                          clampMove: (dx, dy, edge) => {
-                            if (edge === 'end') {
-                              return [Math.max(dx, minDur - minLen), 0];
+                        dragItem(
+                          e,
+                          z,
+                          s.grid,
+                          s.snap,
+                          (dx, dy, edge) => {
+                            if (e.altKey && edge === 'none') {
+                              s.cloneClips(dx, -dy);
+                            } else {
+                              s.move(dx, -dy, edge !== 'none');
                             }
-
-                            const clampedDx = Math.max(-minStart, dx);
-                            const rowDelta = -dy;
-                            const clampedRowDelta = clamp(rowDelta, -minTrack, p.tracks.length - 1 - maxTrack);
-
-                            return [clampedDx, -clampedRowDelta];
                           },
-                        },
-                      );
-                    }}
-                  >
-                    <span>
-                      {t.name} {String(j + 1).padStart(2, '0')}
-                    </span>
-                    <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
-                      {Array.from(c.notes.slice(0, 600).entries()).map(([k, n]) => (
-                        <rect
-                          key={`${n.beat}:${k}`}
-                          x={(n.beat / c.length) * 100}
-                          y={clamp(15 + (c.notes[0].note - n.note) * 1.45, 0, 27)}
-                          width={(n.duration / c.length) * 100}
-                          height="2.5"
+                          e.currentTarget.parentElement!.clientHeight + 1,
+                          () => {
+                            s.run({ name: 'select_clip', track: i, clip: j, mode: 'replace' });
+                          },
+                          {
+                            allowAltFree: false,
+                            origStart: c.start,
+                            origLength: c.length,
+                            groupSelector: '.clip[aria-pressed="true"]',
+                            clampMove: (dx, dy, edge) => {
+                              if (edge === 'end') {
+                                return [clampClipResize(p, selectedClips, dx, minDur), 0];
+                              }
+
+                              const resolved = resolveClipGroupMove(p, selectedClips, dx, -dy, { clone: e.altKey });
+
+                              return [resolved.dx, -resolved.rowDelta];
+                            },
+                          },
+                        );
+                      }}
+                    >
+                      <span>
+                        {t.name} {String(j + 1).padStart(2, '0')}
+                      </span>
+                      <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+                        {Array.from(c.notes.slice(0, 600).entries()).map(([k, n]) => (
+                          <rect
+                            key={`${n.beat}:${k}`}
+                            x={(n.beat / c.length) * 100}
+                            y={clamp(15 + (c.notes[0].note - n.note) * 1.45, 0, 27)}
+                            width={(n.duration / c.length) * 100}
+                            height="2.5"
+                          />
+                        ))}
+                      </svg>
+                      {(() => {
+                        const segs = clipExpressionSegments(t, c, trackCurve);
+
+                        if (!segs.length) {
+                          return null;
+                        }
+
+                        return (
+                          <svg className="clip-dynamics" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">
+                            <polyline
+                              points={segs
+                                .map(v =>
+                                  [
+                                    `${(v.beat / c.length) * 100},${15 - v.from * 13}`,
+                                    `${(v.end / c.length) * 100},${15 - v.to * 13}`,
+                                  ].join(' '),
+                                )
+                                .join(' ')}
+                            />
+                          </svg>
+                        );
+                      })()}
+                    </button>
+                  ))}
+                  {trackOnlyPts.length > 0 && (
+                    <svg className="dynamics-track" width={length * z} height="16" aria-hidden="true">
+                      {trackCurve
+                        .filter(seg => !t.clips.some(cl => seg.beat >= cl.start - 1e-6 && seg.end <= cl.start + cl.length + 1e-6))
+                        .map(v => (
+                          <line
+                            key={`seg:${v.beat}:${v.end}:${v.from}:${v.to}`}
+                            x1={v.beat * z}
+                            y1={15 - v.from * 13}
+                            x2={v.end * z}
+                            y2={15 - v.to * 13}
+                          />
+                        ))}
+                      {trackOnlyPts.map(pt => (
+                        <circle
+                          key={`pt:${pt.beat}:${pt.expression}:${pt.transition}`}
+                          cx={(pt.beat + pt.transition) * z}
+                          cy={15 - pt.expression * 13}
+                          r="2.2"
                         />
                       ))}
                     </svg>
-                  </button>
-                ))}
-                {t.controls.some(v => v.expression !== undefined) && (
-                  <svg className="dynamics" width={length * z} height="16" aria-hidden="true">
-                    <polyline
-                      points={expressionCurve(t, tempo)
-                        .map(v => [`${v.beat * z},${15 - v.from * 13}`, `${v.end * z},${15 - v.to * 13}`].join(' '))
-                        .join(' ')}
-                    />
-                  </svg>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           {showLoop && loopEnd > loopStart && (
             <>
               <i
@@ -1557,6 +1619,7 @@ export const Piano = ({
 
           if (s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length > beforeCount) {
             s.setSelectedNotes([{ track: targetRef.track, clip: targetRef.clip, index: beforeCount }]);
+            s.syncHistoryAfter();
           }
 
           return;
@@ -1567,6 +1630,7 @@ export const Piano = ({
 
         if (s.read().tracks[targetRef.track].clips[targetRef.clip].notes.length > beforeCount) {
           s.setSelectedNotes([{ track: targetRef.track, clip: targetRef.clip, index: beforeCount }]);
+          s.syncHistoryAfter();
         }
       },
       () => {

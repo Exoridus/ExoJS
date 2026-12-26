@@ -152,9 +152,16 @@ for (const type of [chromium, firefox]) {
     assert.equal(await input('Start').inputValue(), '96');
     await page.keyboard.press('Escape');
     await button('Undo').click();
+    // Dragging clip 1 slightly right into adjacent clip 2 must clamp cleanly without overlapping.
     await drag(clip, 40, 0);
     await clip.click({ button: 'right' });
-    assert.ok(Number(await input('Start').inputValue()) > 0);
+    assert.equal(Number(await input('Start').inputValue()), 0);
+    await page.keyboard.press('Escape');
+    // Dragging clip 3 right into open space moves it cleanly and Undo restores it.
+    const lastClip = page.locator('.clip').nth(2);
+    await drag(lastClip, 40, 0);
+    await lastClip.click({ button: 'right' });
+    assert.ok(Number(await input('Start').inputValue()) > 64);
     await page.keyboard.press('Escape');
     await button('Undo').click();
     await clip.click({ button: 'right' });

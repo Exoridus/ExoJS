@@ -724,6 +724,49 @@ for (const type of [chromium, firefox]) {
     );
     assert.ok(Math.abs(clipOffsetBefore) >= 0);
 
+    // Non-overlapping single-lane clip drag, clip-bound expression curve ownership, Escape cancel, and Undo/Redo selection restore.
+    const v2Lane = page.locator('.arrange .lane').nth(2);
+    const v2Clip2 = v2Lane.locator('.clip').nth(1);
+    const v2Clip3 = v2Lane.locator('.clip').nth(2);
+    const v2Box0 = (await v2Clip2.boundingBox())!;
+    const v2Box3 = (await v2Clip3.boundingBox())!;
+    // Slight drag into Violin II 03 clamps flush without overlap or orphaned curve.
+    await page.mouse.move(v2Box0.x + v2Box0.width / 2, v2Box0.y + v2Box0.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(v2Box0.x + v2Box0.width / 2 + 64, v2Box0.y + v2Box0.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+    assert.ok(Math.abs(((await v2Clip2.boundingBox())?.x ?? 0) - v2Box0.x) <= 2, 'Dragging into neighbor must clamp without overlap');
+    assert.equal(await page.locator('.overlap-pill').count(), 0, 'Non-overlapping clamp must prevent overlap badge');
+    // Dragging past Violin II 03 vaults cleanly to [96,128) and moves clip-bound dynamics curve with the clip (zero orphan .dynamics-track).
+    await page.mouse.move(v2Box0.x + v2Box0.width / 2, v2Box0.y + v2Box0.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(v2Box3.x + v2Box3.width + 48, v2Box0.y + v2Box0.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    const v2Vaulted = (await v2Clip2.boundingBox())!;
+    const v2Box3After = (await v2Clip3.boundingBox())!;
+    assert.ok(v2Vaulted.x >= v2Box3After.x + v2Box3After.width - 4, 'Dragging past neighbor must vault cleanly into open space');
+    assert.equal(await v2Lane.locator('.dynamics-track').count(), 0, 'Moving clip must leave zero orphaned track curve in vacated space');
+    assert.equal(await v2Clip2.locator('.clip-dynamics').count(), 1, 'Moved clip must carry its clip-bound expression curve');
+    // Escape cancels mid-drag without mutating.
+    await page.mouse.move(v2Vaulted.x + v2Vaulted.width / 2, v2Vaulted.y + v2Vaulted.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(v2Vaulted.x - 120, v2Vaulted.y + v2Vaulted.height / 2, { steps: 4 });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await page.waitForTimeout(40);
+    assert.ok(Math.abs(((await v2Clip2.boundingBox())?.x ?? 0) - v2Vaulted.x) <= 2, 'Escape mid-drag must cancel without moving clip');
+    // Undo & Redo restore clip position, curves, and selection.
+    await button('Undo').click();
+    await page.waitForTimeout(80);
+    assert.equal(await v2Clip2.getAttribute('aria-pressed'), 'true', 'Undo must restore Violin II 02 selection');
+    await page.keyboard.press('Control+Shift+Z');
+    await page.waitForTimeout(80);
+    assert.equal(await v2Clip2.getAttribute('aria-pressed'), 'true', 'Redo must restore Violin II 02 selection');
+    await button('Undo').click();
+    await page.waitForTimeout(80);
+
     // Single-edge note resize: dragging right edge keeps left edge fixed; dragging left edge keeps right edge fixed!
     await page.locator('.clip').nth(0).click();
 

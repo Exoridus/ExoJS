@@ -1,3 +1,4 @@
+import { hasClipOverlap } from './editing';
 import { type Clip, compileNotes, library, type Note, preset, type Project, score, track, validate } from './project';
 
 const note = { track: 0, clip: 0, beat: 0, note: 0, duration: 1, velocity: 1 };
@@ -303,6 +304,10 @@ export const execute = async (host: Host, c: Command) => {
               Object.assign(d.tracks[c.track], { volume: c.volume, pan: c.pan, muted: c.muted, solo: c.solo });
               break;
             case 'create_clip':
+              if (hasClipOverlap(d.tracks[c.track], c.start, c.start + c.length)) {
+                throw Error('Clip would overlap another clip on this track');
+              }
+
               d.tracks[c.track].clips.push({ start: c.start, length: c.length, notes: [] });
               break;
             case 'add_note':

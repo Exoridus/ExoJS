@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { Action, type Anchor, anchor, clamp, field, FileInput, Icon, Item, pick, Popup, shortcut } from './controls';
-import { canSplit, formatElapsedTime } from './editing';
+import { canSplit, formatElapsedTime, shift } from './editing';
 import { download } from './files';
 import { formatGmProgram, gmPrograms } from './gm';
 import { Inspector } from './Inspector';
@@ -819,7 +819,11 @@ const Options = ({
             c.start,
             n =>
               s.change(d => {
-                d.tracks[i].clips[j].start = n;
+                const delta = n - d.tracks[i].clips[j].start;
+
+                if (Math.abs(delta) > 1e-6) {
+                  shift(d, { kind: 'clips', items: [{ track: i, clip: j }] }, delta, 0, false);
+                }
               }),
             0,
             4096,
@@ -830,7 +834,11 @@ const Options = ({
             c.length,
             n =>
               s.change(d => {
-                d.tracks[i].clips[j].length = n;
+                const delta = n - d.tracks[i].clips[j].length;
+
+                if (Math.abs(delta) > 1e-6) {
+                  shift(d, { kind: 'clips', items: [{ track: i, clip: j }] }, delta, 0, true);
+                }
               }),
             0.001,
             4096,

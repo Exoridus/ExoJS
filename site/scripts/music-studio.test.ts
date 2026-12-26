@@ -10,19 +10,25 @@ import {
   bounds,
   buildRulerTicks,
   canSplit,
+  clampClipResize,
+  clipExpressionSegments,
   copy,
+  expressionCurve,
   formatElapsedTime,
+  hasClipOverlap,
   navigationExtent,
   normalizeNotes,
   paste,
   quantizeNotes,
   remove,
   resolveClipAtBeat,
+  resolveClipGroupMove,
   type Selection,
   shift,
   slice,
   snapValue,
   split,
+  trackOnlyExpressionPoints,
 } from '../src/music/editing';
 import { readMidi, samples, writeMidi } from '../src/music/files';
 import { formatGmProgram, gainToDbLabel, gmPrograms } from '../src/music/gm';
@@ -810,4 +816,81 @@ test('track-centric destination resolution, atomic paste preflight, absolute-tim
   const longTicks = buildRulerTicks([{ beat: 0, numerator: 4, denominator: 4 }], 4096, 890 / 4096, [{ beat: 0, bpm: 120 }]);
   const longLabels = longTicks.filter(t => t.label);
   assert.ok(longLabels.length >= 4 && longLabels.length <= 32, `Expected bounded bar labels at 4096 beats, got ${longLabels.length}`);
+});
+
+test('non-overlapping clip moves/resizes preserve clip-bound expression curves while keeping track-only automation fixed', () => {
+  const h = new History(project(0));
+  const originalControls = structuredClone(h.current.tracks[1].controls);
+  const v2Clip2: Selection = { kind: 'clips', items: [{ track: 1, clip: 1 }] };
+
+  // 1. Moving Violin II 02 [32,64) slightly right into Violin II 03 [64,96) or left into Violin II 01 [0,32) is rejected/clamped without overlap.
+  assert.deepEqual(resolveClipGroupMove(h.current, [{ track: 1, clip: 1 }], 8, 0), { dx: 0, rowDelta: 0 });
+  assert.deepEqual(resolveClipGroupMove(h.current, [{ track: 1, clip: 1 }], -8, 0), { dx: 0, rowDelta: 0 });
+  assert.throws(() => h.edit(p => shift(p, v2Clip2, 8, 0)), /overlap/);
+  assert.throws(() => h.edit(p => shift(p, v2Clip2, -8, 0)), /overlap/);
+
+  // 2. Dragging past Violin II 03's midpoint vaults cleanly to [96,128) with zero overlap and moves Violin II 02's expression controls with it.
+  const vaulted = resolveClipGroupMove(h.current, [{ track: 1, clip: 1 }], 40, 0);
+  assert.deepEqual(vaulted, { dx: 64, rowDelta: 0 });
+  h.edit(p => shift(p, v2Clip2, vaulted.dx, vaulted.rowDelta));
+  const movedTrack = h.current.tracks[1];
+  assert.equal(movedTrack.clips[1].start, 96);
+  assert.equal(hasClipOverlap(movedTrack, 96, 128, new Set([movedTrack.clips[1]])), false);
+  // Vacated region [32,64) must contain ZERO orphaned expression points!
+  const orphaned = movedTrack.controls.filter(v => v.beat >= 32 && v.beat < 64);
+  assert.equal(orphaned.length, 0, 'Moving Violin II 02 must leave zero orphaned controls in vacated [32,64)');
+  // Moved clip [96,128) carries all 12 of Violin II 02's hairpin points!
+  const carried = movedTrack.controls.filter(v => v.beat >= 96 && v.beat < 128);
+  assert.equal(carried.length, 12, 'Violin II 02 must carry all 12 expression controls to [96,128)');
+  // Violin II 03 [64,96) keeps its own hairpin at beat 72 untouched.
+  assert.equal(movedTrack.controls.filter(v => v.beat >= 64 && v.beat < 96).length, 2);
+  assert.equal(trackOnlyExpressionPoints(movedTrack).length, 0);
+
+  // 3. Track-bound automation authored strictly outside all clips stays fixed at its beat and is visually distinct.
+  h.edit(p => {
+    p.tracks[1].controls.push({ beat: 40, expression: 0.4, transition: 4 });
+  });
+  assert.equal(trackOnlyExpressionPoints(h.current.tracks[1]).length, 1);
+  // Moving Violin II 02 further right to [128,160) leaves the track-only point at beat 40 untouched!
+  h.edit(p => shift(p, v2Clip2, 32, 0));
+  assert.equal(h.current.tracks[1].clips[1].start, 128);
+  assert.equal(trackOnlyExpressionPoints(h.current.tracks[1])[0]?.beat, 40);
+  assert.equal(h.current.tracks[1].controls.filter(v => v.beat >= 128 && v.beat < 160).length, 12);
+
+  // 4. Right-edge clip resize clamps flush against the next clip without overlapping.
+  const resizeDelta = clampClipResize(h.current, [{ track: 1, clip: 0 }], 80, 0.25);
+  assert.equal(resizeDelta, 32, 'Violin II 01 [0,32) can extend into vacated [32,64) up to Violin II 03 at 64, never past');
+  assert.throws(() => h.edit(p => shift(p, { kind: 'clips', items: [{ track: 1, clip: 0 }] }, 40, 0, true)), /overlap/);
+
+  // 5. Splitting a clip mid-hairpin preserves exact score expression and partitions curves cleanly between halves.
+  h.undo();
+  h.undo();
+  h.undo();
+  assert.deepEqual(h.current.tracks[1].controls, originalControls, 'Undo must restore exact original controls');
+  const beforeSplitCurve = expressionCurve(h.current.tracks[1], score(h.current).tempo);
+  h.edit(p => split(p, v2Clip2, 33)); // inside hairpin [32, 34.25]
+  const afterSplitCurve = expressionCurve(h.current.tracks[1], score(h.current).tempo);
+  assert.ok(
+    afterSplitCurve.some(seg => Math.abs(seg.beat - 33) < 1e-6),
+    'Clip split mid-ramp must partition control ramp at cut beat',
+  );
+  assert.ok(beforeSplitCurve.length < afterSplitCurve.length);
+  // Deleting the left split half removes only its controls and leaves the right half's controls intact.
+  h.edit(p => remove(p, { kind: 'clips', items: [{ track: 1, clip: 1 }] }));
+  assert.equal(h.current.tracks[1].controls.filter(v => v.beat >= 32 && v.beat < 33).length, 0);
+  assert.ok(h.current.tracks[1].controls.some(v => Math.abs(v.beat - 33) < 1e-6));
+
+  // 6. Clip-bound vs track-bound rendering helper reports segments inside clips with controls only and never leaks flush boundary steps.
+  const fresh = project(0);
+  const freshCurve = expressionCurve(fresh.tracks[1], score(fresh).tempo);
+  assert.equal(clipExpressionSegments(fresh.tracks[1], fresh.tracks[1].clips[0], freshCurve).length, 0);
+  assert.ok(clipExpressionSegments(fresh.tracks[1], fresh.tracks[1].clips[1], freshCurve).length > 0);
+  assert.ok(clipExpressionSegments(fresh.tracks[1], fresh.tracks[1].clips[2], freshCurve).length > 0);
+  split(fresh, { kind: 'clips', items: [{ track: 1, clip: 1 }] }, 48);
+  const splitCurve = expressionCurve(fresh.tracks[1], score(fresh).tempo);
+  const leftSegs = clipExpressionSegments(fresh.tracks[1], fresh.tracks[1].clips[1], splitCurve);
+  assert.ok(
+    leftSegs.every(seg => seg.beat < 16 - 1e-6),
+    'Flush step anchor at beat 48 must belong only to right clip [48,64), never leak onto left clip [32,48)',
+  );
 });

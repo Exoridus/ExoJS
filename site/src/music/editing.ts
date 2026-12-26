@@ -1,6 +1,8 @@
-import { TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
+import { type MusicalControlChange, TempoMap, TimeSignatureMap } from '@codexo/exojs/audio-fx';
 
 import type { Clip, Note, Project, Track } from './project';
+
+const EPS = 1e-6;
 
 export type Span = { start: number; end: number };
 export type Slice = Span & { kind: 'time'; tracks: number[] };
@@ -82,6 +84,337 @@ export const formatElapsedTime = (seconds: number, withTenths = true): string =>
 };
 
 export type DestinationResult = { kind: 'clip'; clip: number; ambiguous: boolean; candidates: number[] } | { kind: 'gap' };
+
+/** Returns true if [start, end) overlaps any clip on track not in ignore. */
+export const hasClipOverlap = (track: Track, start: number, end: number, ignore?: Set<Clip>): boolean =>
+  track.clips.some(c => !ignore?.has(c) && c.start < end - EPS && c.start + c.length > start + EPS);
+
+/** Clamps right-edge clip resize delta so no clip shrinks below minDur or overlaps a following clip. */
+export const clampClipResize = (p: Project, refs: Ref[], requestedDelta: number, minDur: number): number => {
+  let minDelta = -Infinity;
+  let maxDelta = Infinity;
+
+  for (const ref of refs) {
+    const t = p.tracks[ref.track];
+    const c = t?.clips[ref.clip];
+
+    if (!t || !c) {
+      continue;
+    }
+
+    minDelta = Math.max(minDelta, minDur - c.length);
+    let rightLimit = 4096;
+
+    for (const other of t.clips) {
+      if (other !== c && other.start >= c.start + c.length - EPS && other.start < rightLimit) {
+        rightLimit = other.start;
+      }
+    }
+
+    maxDelta = Math.min(maxDelta, rightLimit - (c.start + c.length));
+  }
+
+  if (minDelta > maxDelta) {
+    return 0;
+  }
+
+  return Math.max(minDelta, Math.min(maxDelta, requestedDelta));
+};
+
+/**
+ * Resolves a non-overlapping, non-destructive clip group move.
+ * Clamps cleanly against neighbor boundaries and vaults past an obstacle into open space
+ * once dragged past the obstacle's midpoint.
+ */
+export const resolveClipGroupMove = (
+  p: Project,
+  refs: Ref[],
+  requestedDx: number,
+  requestedRowDelta: number,
+  options?: { clone?: boolean },
+): { dx: number; rowDelta: number } => {
+  if (!refs.length) {
+    return { dx: 0, rowDelta: 0 };
+  }
+
+  const clips = refs.map(r => getClip(p, r));
+  const minTrack = Math.min(...refs.map(r => r.track));
+  const maxTrack = Math.max(...refs.map(r => r.track));
+  const minStart = Math.min(...clips.map(c => c.start));
+  const maxEnd = Math.max(...clips.map(c => c.start + c.length));
+  const rowDelta = Math.max(-minTrack, Math.min(p.tracks.length - 1 - maxTrack, requestedRowDelta));
+  const dx = Math.max(-minStart, Math.min(4096 - maxEnd, requestedDx));
+  const ignore = options?.clone ? undefined : new Set(clips);
+
+  const fits = (candDx: number, candRow: number): boolean => {
+    for (let i = 0; i < refs.length; i++) {
+      const destTrackIdx = refs[i].track + candRow;
+      const destTrack = p.tracks[destTrackIdx];
+
+      if (!destTrack) {
+        return false;
+      }
+
+      const ns = clips[i].start + candDx;
+      const ne = ns + clips[i].length;
+
+      if (ns < -EPS || ne > 4096 + EPS) {
+        return false;
+      }
+
+      if (hasClipOverlap(destTrack, ns, ne, ignore)) {
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  if (fits(dx, rowDelta)) {
+    return { dx, rowDelta };
+  }
+
+  const solveRow = (candRow: number): number | undefined => {
+    const candidates = new Set<number>([-minStart, 4096 - maxEnd]);
+
+    if (candRow === 0 && !options?.clone) {
+      candidates.add(0);
+    }
+
+    for (let i = 0; i < refs.length; i++) {
+      const destTrack = p.tracks[refs[i].track + candRow];
+
+      if (!destTrack) {
+        continue;
+      }
+
+      const c = clips[i];
+
+      for (const obs of destTrack.clips) {
+        if (ignore?.has(obs)) {
+          continue;
+        }
+
+        // Flush before obstacle or vault past obstacle end.
+        candidates.add(obs.start - (c.start + c.length));
+        candidates.add(obs.start + obs.length - c.start);
+      }
+    }
+
+    let best: number | undefined;
+    let bestDist = Infinity;
+
+    for (const candDx of candidates) {
+      if (!fits(candDx, candRow)) {
+        continue;
+      }
+
+      const dist = Math.abs(candDx - dx);
+
+      if (dist < bestDist - EPS || (Math.abs(dist - bestDist) <= EPS && Math.abs(candDx) < Math.abs(best ?? Infinity))) {
+        bestDist = dist;
+        best = candDx;
+      }
+    }
+
+    return best;
+  };
+
+  const resolvedOnTarget = solveRow(rowDelta);
+
+  if (resolvedOnTarget !== undefined) {
+    return { dx: resolvedOnTarget, rowDelta };
+  }
+
+  if (rowDelta !== 0) {
+    const resolvedOnOrigin = solveRow(0);
+
+    if (resolvedOnOrigin !== undefined) {
+      return { dx: resolvedOnOrigin, rowDelta: 0 };
+    }
+  }
+
+  return { dx: 0, rowDelta: 0 };
+};
+
+/**
+ * Splits any control ramp crossing cutBeat into two continuous segments so
+ * linear-in-score-seconds playback is invariant and clip boundaries partition cleanly.
+ */
+const splitControlsAt = (controls: MusicalControlChange[], tempo: TempoMap, cutBeat: number): MusicalControlChange[] => {
+  const sorted = controls.slice().sort((a, b) => a.beat - b.beat);
+  const crosses = sorted.some(v => v.beat < cutBeat - EPS && v.beat + (v.transition ?? 0) > cutBeat + EPS);
+
+  if (!crosses) {
+    return sorted;
+  }
+
+  const curves = new Map<string, { start: number; end: number; from: number; to: number }>();
+  const out: MusicalControlChange[] = [];
+
+  for (let idx = 0; idx < sorted.length; idx++) {
+    const v = sorted[idx];
+    const end = v.beat + (v.transition ?? 0);
+    const startSec = tempo.beatToTime(v.beat);
+    const endSec = tempo.beatToTime(end);
+    const preemptedBeforeCut = (key: 'expression' | 'pan' | 'pitchBend') =>
+      sorted.some((other, oi) => oi > idx && other[key] !== undefined && other.beat > v.beat + EPS && other.beat <= cutBeat + EPS);
+    const activeKeys = (['expression', 'pan', 'pitchBend'] as const).filter(key => v[key] !== undefined && !preemptedBeforeCut(key));
+    const cutCross = v.beat < cutBeat - EPS && end > cutBeat + EPS && activeKeys.length > 0;
+    const first: { -readonly [K in keyof MusicalControlChange]: MusicalControlChange[K] } = cutCross
+      ? { ...v, transition: cutBeat - v.beat }
+      : { ...v };
+    const second: { -readonly [K in keyof MusicalControlChange]: MusicalControlChange[K] } | undefined = cutCross
+      ? { beat: cutBeat, transition: end - cutBeat }
+      : undefined;
+
+    for (const key of ['expression', 'pan', 'pitchBend'] as const) {
+      const target = v[key];
+
+      if (target === undefined) {
+        continue;
+      }
+
+      const prev = curves.get(key);
+      let from = Number(key !== 'pan');
+
+      if (prev) {
+        from =
+          startSec >= prev.end
+            ? prev.to
+            : prev.from + ((prev.to - prev.from) * (startSec - prev.start)) / Math.max(EPS, prev.end - prev.start);
+      }
+
+      const to = key === 'pitchBend' ? 2 ** (target / 12) : target;
+      curves.set(key, { start: startSec, end: endSec, from, to });
+
+      if (cutCross && activeKeys.includes(key) && endSec > startSec) {
+        const cutSec = tempo.beatToTime(cutBeat);
+        const level = from + ((to - from) * (cutSec - startSec)) / (endSec - startSec);
+        first[key] = key === 'pitchBend' ? 12 * Math.log2(level) : level;
+
+        if (second) {
+          second[key] = target;
+        }
+      }
+    }
+
+    out.push(first);
+
+    if (second) {
+      out.push(second);
+    }
+  }
+
+  return out.sort((a, b) => a.beat - b.beat);
+};
+
+const extractControlsSpan = (
+  track: Track,
+  tempo: TempoMap,
+  start: number,
+  end: number,
+  removeFromTrack: boolean,
+): MusicalControlChange[] => {
+  if (!track.controls.length) {
+    return [];
+  }
+
+  let list = splitControlsAt(track.controls, tempo, start);
+  list = splitControlsAt(list, tempo, end);
+  const owned: MusicalControlChange[] = [];
+  const kept: MusicalControlChange[] = [];
+
+  for (const v of list) {
+    if (v.beat >= start - EPS && v.beat < end - EPS) {
+      owned.push({ ...v, beat: Math.max(0, v.beat - start) });
+    } else {
+      kept.push(v);
+    }
+  }
+
+  if (removeFromTrack) {
+    track.controls = kept;
+
+    if (owned.some(v => v.expression !== undefined)) {
+      track.expressionEdited = true;
+    }
+  }
+
+  return owned;
+};
+
+const insertControlsSpan = (track: Track, relControls: MusicalControlChange[], destStart: number) => {
+  if (!relControls.length) {
+    return;
+  }
+
+  for (const v of relControls) {
+    const absBeat = destStart + v.beat;
+
+    if (absBeat >= -EPS && absBeat <= 4096 + EPS) {
+      const clampedBeat = Math.max(0, Math.min(4096, absBeat));
+      const maxTrans = Math.max(0, 4096 - clampedBeat);
+      const next: MusicalControlChange = {
+        ...v,
+        beat: clampedBeat,
+        ...(v.transition !== undefined ? { transition: Math.min(v.transition, maxTrans) } : {}),
+      };
+
+      track.controls.push(next);
+
+      if (next.expression !== undefined) {
+        track.expressionEdited = true;
+      }
+    }
+  }
+
+  track.controls.sort((a, b) => a.beat - b.beat);
+};
+
+/** Returns clip-local expression polyline segments [beatOffset, endOffset, from, to] if the clip owns expression points. */
+export const clipExpressionSegments = (
+  t: Track,
+  c: Clip,
+  anchors: ReturnType<typeof expressionCurve>,
+): Array<{ beat: number; end: number; from: number; to: number }> => {
+  const clipEnd = c.start + c.length;
+  const hasOwn = t.controls.some(v => v.expression !== undefined && v.beat >= c.start - EPS && v.beat < clipEnd - EPS);
+
+  if (!hasOwn) {
+    return [];
+  }
+
+  const segs: Array<{ beat: number; end: number; from: number; to: number }> = [];
+
+  for (const a of anchors) {
+    const isStep = a.end <= a.beat + EPS;
+
+    if (isStep) {
+      if (a.beat < c.start - EPS || a.beat >= clipEnd - EPS) {
+        continue;
+      }
+    } else if (a.end <= c.start + EPS || a.beat >= clipEnd - EPS) {
+      continue;
+    }
+
+    const span = a.end - a.beat;
+    const s = Math.max(c.start, a.beat);
+    const e = Math.min(clipEnd, a.end);
+    const from = span > EPS ? a.from + ((a.to - a.from) * (s - a.beat)) / span : a.from;
+    const to = span > EPS ? a.from + ((a.to - a.from) * (e - a.beat)) / span : a.to;
+    segs.push({ beat: s - c.start, end: e - c.start, from, to });
+  }
+
+  return segs;
+};
+
+/** Returns track-level expression points strictly outside all clips on the track (for visually distinct track automation rendering). */
+export const trackOnlyExpressionPoints = (t: Track): Array<{ beat: number; expression: number; transition: number }> =>
+  t.controls
+    .filter(v => v.expression !== undefined && !t.clips.some(c => v.beat >= c.start - EPS && v.beat < c.start + c.length - EPS))
+    .map(v => ({ beat: v.beat, expression: v.expression!, transition: v.transition ?? 0 }))
+    .sort((a, b) => a.beat - b.beat);
 
 /**
  * Resolves the owning clip on a track at an absolute project beat.
@@ -327,7 +660,7 @@ export const slice = (start: number, end: number, tracks: number[]): Slice => {
   return { kind: 'time', start, end, tracks };
 };
 
-type Fragment = { track: number; clip: Clip };
+type Fragment = { track: number; clip: Clip; controls?: MusicalControlChange[] };
 type MultiNotePart = { track: number; clip: number; offset: number; note: Note };
 export type BufferData =
   | { kind: 'tracks'; tracks: Track[] }
@@ -391,16 +724,25 @@ export const copy = (p: Project, s: Selection): BufferData => {
     return { kind: 'multinotes', parts, start, end };
   }
 
+  const tempo = new TempoMap(p.tempo);
   const refs = s.kind === 'clips' ? s.items : clipsIn(p, s);
   const tracks = s.kind === 'time' ? s.tracks : [...new Set(refs.map(i => i.track))];
-  const parts = refs.map(ref => ({ track: ref.track, clip: s.kind === 'clips' ? getClip(p, ref) : fragment(getClip(p, ref), start, end) }));
+  const parts = refs.map(ref => {
+    const clip = s.kind === 'clips' ? getClip(p, ref) : fragment(getClip(p, ref), start, end);
+    const controls = extractControlsSpan(p.tracks[ref.track], tempo, clip.start, clip.start + clip.length, false);
+
+    return { track: ref.track, clip, controls };
+  });
 
   return { kind: s.kind, tracks, parts, start, end };
 };
 
 const eraseTime = (p: Project, r: Slice) => {
+  const tempo = new TempoMap(p.tempo);
+
   for (const i of r.tracks) {
     const t = p.tracks[i];
+    extractControlsSpan(t, tempo, r.start, r.end, true);
     t.clips = t.clips.flatMap(c => {
       if (!inTime(c, r)) {
         return [c];
@@ -467,10 +809,23 @@ export const remove = (p: Project, s: Selection) => {
       p.tracks = p.tracks.filter((_, i) => !s.items.includes(i));
       break;
     case 'clips': {
+      const tempo = new TempoMap(p.tempo);
       const clips = new Set(s.items.map(r => getClip(p, r)));
 
       for (const t of p.tracks) {
-        t.clips = t.clips.filter(c => !clips.has(c));
+        const removing = t.clips.filter(c => clips.has(c));
+        const keeping = t.clips.filter(c => !clips.has(c));
+
+        for (const c of removing) {
+          // Remove clip-bound controls not shared with any remaining clip on this track.
+          const extracted = extractControlsSpan(t, tempo, c.start, c.start + c.length, true);
+          const shared = extracted.filter(v =>
+            keeping.some(k => c.start + v.beat >= k.start - EPS && c.start + v.beat < k.start + k.length - EPS),
+          );
+          insertControlsSpan(t, shared, c.start);
+        }
+
+        t.clips = keeping;
       }
 
       break;
@@ -576,14 +931,34 @@ export const paste = (p: Project, data: BufferData, at: Ref, beat: number): Sele
 
   const range = slice(beat, beat + (b.end - b.start), tracks);
 
+  if (b.kind === 'clips') {
+    for (const { track, clip } of b.parts) {
+      const destTrack = p.tracks[track + offset];
+      const ns = beat + (clip.start - b.start);
+      const ne = ns + clip.length;
+
+      if (ns < -EPS || ne > 4096 + EPS) {
+        throw Error('Clip would exceed project bounds');
+      }
+
+      if (hasClipOverlap(destTrack, ns, ne)) {
+        throw Error('Destination overlaps an existing clip');
+      }
+    }
+  }
+
   if (b.kind === 'time') {
     eraseTime(p, range);
   }
 
-  const items = b.parts.map(({ track, clip }) => {
+  const items = b.parts.map(({ track, clip, controls }) => {
     clip.notes.forEach(detach);
     track += offset;
     clip.start = beat + (clip.start - b.start);
+
+    if (controls?.length) {
+      insertControlsSpan(p.tracks[track], controls, clip.start);
+    }
 
     return { track, clip: p.tracks[track].clips.push(clip) - 1 };
   });
@@ -754,26 +1129,84 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
 
     return s;
   } else if (s.kind === 'clips') {
-    if (steps && !resize) {
+    const tempo = new TempoMap(p.tempo);
+    const movingClips = new Set(s.items.map(r => getClip(p, r)));
+
+    if (resize) {
+      // Preflight non-overlapping right-edge resize before mutating.
+      for (const ref of s.items) {
+        const t = p.tracks[ref.track];
+        const c = getClip(p, ref);
+        const nextLen = c.length + beats;
+
+        if (nextLen < 0.001 || c.start + nextLen > 4096 + EPS) {
+          throw Error('Invalid clip length');
+        }
+
+        if (hasClipOverlap(t, c.start, c.start + nextLen, new Set([c]))) {
+          throw Error('Resize would overlap another clip');
+        }
+      }
+
+      for (const ref of s.items) {
+        getClip(p, ref).length += beats;
+      }
+
+      return s;
+    }
+
+    // Preflight non-overlapping destination for single-track and cross-track clip moves.
+    for (const ref of s.items) {
+      const destTrack = p.tracks[ref.track + steps];
+
+      if (!destTrack) {
+        throw Error('Not enough destination tracks');
+      }
+
+      const c = getClip(p, ref);
+      const ns = c.start + beats;
+      const ne = ns + c.length;
+
+      if (ns < -EPS || ne > 4096 + EPS) {
+        throw Error('Clip would exceed project bounds');
+      }
+
+      if (hasClipOverlap(destTrack, ns, ne, movingClips)) {
+        throw Error('Move would overlap another clip');
+      }
+    }
+
+    if (steps) {
       const data = copy(p, s);
       const at = bounds(p, s).start + beats;
-      const clips = new Set(s.items.map(r => getClip(p, r)));
+
+      for (const ref of s.items) {
+        const t = p.tracks[ref.track];
+        const c = getClip(p, ref);
+        extractControlsSpan(t, tempo, c.start, c.start + c.length, true);
+      }
 
       for (const t of p.tracks) {
-        t.clips = t.clips.filter(c => !clips.has(c));
+        t.clips = t.clips.filter(c => !movingClips.has(c));
       }
 
       return paste(p, data, { track: Math.min(...s.items.map(r => r.track)) + steps, clip: 0 }, at);
     }
 
-    for (const ref of s.items) {
+    // Same-track move: extract clip-bound controls first, shift clip starts, then reinsert at new beats.
+    const movedControls = s.items.map(ref => {
+      const t = p.tracks[ref.track];
       const c = getClip(p, ref);
 
-      if (resize) {
-        c.length += beats;
-      } else {
-        c.start += beats;
-      }
+      return { track: t, clip: c, controls: extractControlsSpan(t, tempo, c.start, c.start + c.length, true) };
+    });
+
+    for (const { clip } of movedControls) {
+      clip.start += beats;
+    }
+
+    for (const { track, clip, controls } of movedControls) {
+      insertControlsSpan(track, controls, clip.start);
     }
   } else if (s.kind === 'time') {
     if (resize) {
@@ -972,6 +1405,7 @@ export const split = (p: Project, s: Selection, beat: number): Selection => {
     throw Error('Select clips, tracks or time first');
   }
 
+  const tempo = new TempoMap(p.tempo);
   const items: Ref[] = [];
   const selected = s.kind === 'clips' ? new Set(s.items.map(ref => getClip(p, ref))) : undefined;
   p.tracks.forEach((t, track) => {
@@ -980,6 +1414,7 @@ export const split = (p: Project, s: Selection, beat: number): Selection => {
     }
 
     const fragments = new Set<Clip>();
+    const appliedCuts = new Set<number>();
     t.clips = t.clips.flatMap(c => {
       if (selected && !selected.has(c)) {
         return [c];
@@ -989,6 +1424,10 @@ export const split = (p: Project, s: Selection, beat: number): Selection => {
 
       if (!cuts.length) {
         return [c];
+      }
+
+      for (const cut of cuts) {
+        appliedCuts.add(cut);
       }
 
       for (const n of c.notes) {
@@ -1005,6 +1444,11 @@ export const split = (p: Project, s: Selection, beat: number): Selection => {
 
       return parts;
     });
+
+    for (const cut of [...appliedCuts].sort((a, b) => a - b)) {
+      t.controls = splitControlsAt(t.controls, tempo, cut);
+    }
+
     t.clips.forEach((c, clip) => {
       if (fragments.has(c) && (s.kind !== 'time' || inTime(c, s))) {
         items.push({ track, clip });
