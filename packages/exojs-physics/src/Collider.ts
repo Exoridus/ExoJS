@@ -114,6 +114,11 @@ export class Collider {
     return this._properties;
   }
 
+  /** @internal Material snapshots are immutable and replaced on edit. */
+  public _inheritMaterial(source: Collider): void {
+    this._properties = source._properties;
+  }
+
   public get friction(): number {
     return this._properties.friction;
   }

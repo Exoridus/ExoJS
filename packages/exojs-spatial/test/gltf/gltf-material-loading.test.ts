@@ -129,6 +129,9 @@ describe('glTF material and image ownership through native asset dependencies', 
     try {
       const model = await loader.load({ type: GltfAssetType, source });
       expect(model.textureDefinitions[0]!.source).toBe(0);
+      expect(model.diagnostics).toContainEqual(
+        expect.objectContaining({ code: 'decoder-fallback', path: `textures[0].extensions.${extension}` }),
+      );
       expect(fetch).not.toHaveBeenCalled();
 
       const required = { ...source, json: { ...source.json, extensionsRequired: [extension] } };
@@ -164,6 +167,7 @@ describe('glTF material and image ownership through native asset dependencies', 
       const model = await loader.load({ type: GltfAssetType, source });
       expect(model.textureDefinitions[0]!.source).toBe(supported ? 1 : 0);
       expect(fetch).toHaveBeenCalledTimes(supported ? 1 : 0);
+      expect(model.diagnostics.some(item => item.code === 'decoder-fallback')).toBe(!supported);
       expect(model.materials[0]!.baseColorTexture?.texture.colorSpace).toBe('srgb');
       expect(model.materials[0]!.normalTexture?.texture.colorSpace).toBe('none');
     } finally {

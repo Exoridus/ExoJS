@@ -1852,6 +1852,17 @@
       "level": "intro"
     },
     {
+      "slug": "silk-and-glass",
+      "path": "physics/silk-and-glass.js",
+      "language": "typescript",
+      "title": "Silk & Glass",
+      "description": "Push the suspended silk with a moving brush. Click the glass to steer two cuts, then recast the pieces.",
+      "backend": "core",
+      "tags": ["physics", "cloth", "fracture", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
       "slug": "sprite-follows-body",
       "path": "physics/sprite-follows-body.js",
       "language": "typescript",
@@ -2170,6 +2181,17 @@
       "description": "Ride a conveyor carried by a four-bar linkage. Reverse the belt, jump from the moving deck and inspect the driven hinge and its stops.",
       "backend": "core",
       "tags": ["spatial", "3d", "physics", "joints", "controller"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "wind-shrine",
+      "path": "spatial/wind-shrine.js",
+      "language": "typescript",
+      "title": "Wind Shrine",
+      "description": "Send a gust through a pin-supported sail and shatter a jade crystal into eight physical fragments. Orbit to inspect the cut faces.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "cloth", "fracture"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },

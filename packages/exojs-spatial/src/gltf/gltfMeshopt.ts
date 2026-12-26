@@ -73,8 +73,10 @@ const meshoptEntry = (extensions: unknown, path: string, tables: GltfTables): Me
 export const planMeshoptViews = (
   tables: GltfTables,
   bufferLengths: readonly number[],
-  budget: DecodeBudget,
+  hasFallback: (buffer: number) => boolean,
+  budget: DecodeBudget | undefined,
 ): ReadonlyArray<MeshoptView | undefined> => {
+  const reported = new Set<MeshoptExtension>();
   const fallbacks = new Map<number, MeshoptExtension>();
 
   for (const [index, buffer] of tables.buffers.entries()) {
@@ -101,6 +103,30 @@ export const planMeshoptViews = (
     }
 
     const ext = `${path}.extensions.${extension}`;
+
+    if (!tables.requiredExtensions.has(extension) && !hasFallback(parent)) {
+      fail(
+        ext,
+        `optional ${extension} needs an uncompressed fallback buffer. Supply its bytes or declare the extension in extensionsRequired.`,
+      );
+    }
+
+    // Unused compressed streams need neither a decode allocation nor a network request.
+    if (budget === undefined) {
+      if (!reported.has(extension)) {
+        reported.add(extension);
+        tables.diagnostics.push(
+          Object.freeze({
+            code: 'decoder-fallback',
+            path: ext,
+            message: `No ${extension} decoder installed. Using uncompressed views.`,
+          }),
+        );
+      }
+
+      return;
+    }
+
     const source = record(record(view.extensions, `${path}.extensions`)[extension], ext);
     const buffer = integer(source.buffer, `${ext}.buffer`, 0, bufferLengths.length - 1);
     const offset = integer(source.byteOffset ?? 0, `${ext}.byteOffset`);
