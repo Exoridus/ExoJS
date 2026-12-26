@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/pbr",
   "tier": "stable",
-  "memberCount": 44,
+  "memberCount": 56,
   "counts": {
     "constructors": 1,
     "methods": 7,
-    "properties": 34,
+    "properties": 46,
     "events": 2
   },
   "sections": [
@@ -693,6 +693,156 @@
           "description": ""
         },
         {
+          "name": "clearcoatFactor",
+          "signature": "clearcoatFactor: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatNormalScale",
+          "signature": "clearcoatNormalScale: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatNormalScale",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatNormalTexture",
+          "signature": "clearcoatNormalTexture: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "clearcoatNormalTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatRoughnessFactor",
+          "signature": "clearcoatRoughnessFactor: number",
+          "signatureTokens": [
+            {
+              "text": "clearcoatRoughnessFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatRoughnessTexture",
+          "signature": "clearcoatRoughnessTexture: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "clearcoatRoughnessTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clearcoatTexture",
+          "signature": "clearcoatTexture: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "clearcoatTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "color",
           "signature": "color: number",
           "signatureTokens": [
@@ -851,6 +1001,27 @@
           "description": ""
         },
         {
+          "name": "emissiveStrength",
+          "signature": "emissiveStrength: number",
+          "signatureTokens": [
+            {
+              "text": "emissiveStrength",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "emissiveTexture",
           "signature": "emissiveTexture: PbrTextureBinding | null",
           "signatureTokens": [
@@ -914,6 +1085,27 @@
           "signatureTokens": [
             {
               "text": "flags",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "ior",
+          "signature": "ior: number",
+          "signatureTokens": [
+            {
+              "text": "ior",
               "kind": "name"
             },
             {
@@ -1243,6 +1435,138 @@
             },
             {
               "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularColorFactor",
+          "signature": "specularColorFactor: readonly [number, number, number]",
+          "signatureTokens": [
+            {
+              "text": "specularColorFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularColorTexture",
+          "signature": "specularColorTexture: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "specularColorTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularFactor",
+          "signature": "specularFactor: number",
+          "signatureTokens": [
+            {
+              "text": "specularFactor",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "specularTexture",
+          "signature": "specularTexture: PbrTextureBinding | null",
+          "signatureTokens": [
+            {
+              "text": "specularTexture",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PbrTextureBinding",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
               "kind": "keyword"
             }
           ],

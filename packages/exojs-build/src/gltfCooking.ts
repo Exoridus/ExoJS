@@ -57,6 +57,10 @@ export interface Model {
   nodes?: ExtensionOwner[];
   materials?: Array<
     ExtensionOwner & {
+      extensions?: {
+        [specularExtension]?: { specularTexture?: Slot; specularColorTexture?: Slot };
+        [coatExtension]?: { clearcoatTexture?: Slot; clearcoatRoughnessTexture?: Slot; clearcoatNormalTexture?: Slot };
+      };
       alphaMode?: string;
       normalTexture?: Slot;
       occlusionTexture?: Slot;
@@ -164,13 +168,6 @@ export const inspectModel = (
   };
 };
 
-type LayeredMaterial = NonNullable<Model['materials']>[number] & {
-  extensions?: {
-    [specularExtension]?: { specularTexture?: Slot; specularColorTexture?: Slot };
-    [coatExtension]?: { clearcoatTexture?: Slot; clearcoatRoughnessTexture?: Slot; clearcoatNormalTexture?: Slot };
-  };
-};
-
 export interface BasisRole {
   color: boolean;
   needsBlue: boolean;
@@ -228,9 +225,7 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
     }
   };
 
-  const materials: readonly LayeredMaterial[] = model.materials ?? [];
-
-  for (const material of materials) {
+  for (const material of model.materials ?? []) {
     const pbr = material.pbrMetallicRoughness;
     add(pbr?.baseColorTexture, (material.alphaMode ?? 'OPAQUE') === 'OPAQUE' ? 'color' : 'keep');
     add(material.emissiveTexture, 'color');
