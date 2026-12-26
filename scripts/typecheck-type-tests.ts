@@ -25,10 +25,8 @@
  * the two real root programs (`tsconfig.examples.json`, `tsconfig.json`); only
  * the file set and the strictness override are declared here.
  *
- * `paths` is explicit on the engine-strict profile on purpose: the engine
- * tsconfig has none (it compiles `src/` only, which never imports the package by
- * name). Without it the `@codexo/exojs` import resolves only through a BUILT
- * `dist/` - green on a machine that has built, TS2307 on a clean CI checkout.
+ * Inherit the workspace source mappings from each root config. A profile-level
+ * `paths` replaces the whole map, making omitted subpaths depend on a local build.
  *
  * Run `pnpm typecheck:type-tests -- --show-config` to print each profile's
  * resolved compiler options and file set instead of compiling.
@@ -85,11 +83,6 @@ const PROFILES: readonly Profile[] = [
         declarationMap: false,
         sourceMap: false,
         jsx: 'react-jsx',
-        paths: {
-          '@codexo/exojs': ['./src/index.ts'],
-          '@codexo/exojs/jsx': ['./src/jsx/index.ts'],
-          '@codexo/exojs/jsx-runtime': ['./src/jsx/runtime.ts'],
-        },
       },
       include: [
         'test/type-tests/asset-define-decode.type-test.ts',
@@ -124,15 +117,6 @@ const profileConfig = (profile: Profile, directory: string): string => {
 
   if ('rootDir' in compilerOptions) {
     compilerOptions.rootDir = REPO_ROOT;
-  }
-
-  if ('paths' in compilerOptions) {
-    compilerOptions.paths = Object.fromEntries(
-      Object.entries(compilerOptions.paths as Record<string, string[]>).map(([name, targets]) => [
-        name,
-        targets.map(target => resolve(REPO_ROOT, target)),
-      ]),
-    );
   }
 
   const path = join(directory, `${profile.name}.json`);
