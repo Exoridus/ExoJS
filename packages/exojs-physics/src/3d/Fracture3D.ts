@@ -7,6 +7,7 @@ import {
   checkWorldAngular,
   component,
   differenceTail,
+  firstMomentTail,
   type FractureCut,
   type FractureImpact,
   type FragmentGroup,
@@ -161,6 +162,7 @@ const norm = (v: V): number => Math.hypot(v.x, v.y, v.z);
 
 const verifyActivation = (source: Body, children: Body[], impact?: FractureImpact<V>, inheritedScale = 0): number => {
   const center = new Vec(),
+    centerTail = new Vec(),
     offset = new Vec(),
     momentum = new Vec(),
     spin = new Vec();
@@ -184,12 +186,17 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
 
   // Opposing spin and orbital terms from an impulse can dwarf its net torque.
   const inputAngularScale = angularScale;
-  const worldAngular = impact && new Vec().copy(angular);
+  const worldAngular = new Vec().copy(angular);
 
   // Subtract the common velocity before summation. A world-space sum can
   // otherwise hide an unrepresentable rotational contribution to velocity.
   for (const child of children) {
-    offset.sub(child.centerOfMass, source.centerOfMass);
+    const position = child.centerOfMass,
+      origin = source.centerOfMass;
+    offset.sub(position, origin);
+    centerTail.x += firstMomentTail(center.x, child.mass, position.x, origin.x);
+    centerTail.y += firstMomentTail(center.y, child.mass, position.y, origin.y);
+    centerTail.z += firstMomentTail(center.z, child.mass, position.z, origin.z);
     total += child.mass;
     center.add(offset, child.mass);
     momentum.sub(child.linearVelocity, source.linearVelocity).scale(child.mass);
@@ -201,11 +208,9 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     // Cancel within this fragment before adding to the smaller running balance.
     angular.add(momentum.cross(offset, momentum).add(spin));
 
-    // After an impact, mass weighting and subtracting the common velocity can round differently.
-    if (worldAngular) {
-      momentum.copy(child.linearVelocity).scale(child.mass);
-      worldAngular.add(momentum.cross(offset, momentum).add(spin));
-    }
+    // Mass weighting and subtracting the common velocity can round differently.
+    momentum.copy(child.linearVelocity).scale(child.mass);
+    worldAngular.add(momentum.cross(offset, momentum).add(spin));
 
     if (impact && child === children[impact.fragment]) {
       const v = child.linearVelocity,
@@ -215,6 +220,7 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     }
   }
 
+  center.add(centerTail);
   const firstMomentScale = source.primaryMass * source.reach;
   checkResidual(total - source.primaryMass, source.primaryMass);
   checkResidual(norm(center), firstMomentScale);
@@ -225,7 +231,7 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   angular.add(offset.cross(center, source.linearVelocity));
   // Near zero torque, bound spurious spin using the smallest principal moment.
   const { x, y, z } = source.inertia;
-  const error = worldAngular ? Math.max(norm(angular), norm(worldAngular)) : norm(angular);
+  const error = Math.max(norm(angular), norm(worldAngular));
   checkWorldAngular(error, inputAngularScale, Math.min(x, y, z), 2 * firstMomentScale * norm(source.linearVelocity) + impactScale);
 
   return angularScale;

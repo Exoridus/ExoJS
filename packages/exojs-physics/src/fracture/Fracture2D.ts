@@ -11,6 +11,7 @@ import {
   checkWorldAngular,
   component,
   differenceTail,
+  firstMomentTail,
   type FractureCut,
   type FractureImpact,
   type FragmentGroup,
@@ -142,6 +143,8 @@ const verifyActivation = (
   let total = 0,
     mx = 0,
     my = 0,
+    mxTail = 0,
+    myTail = 0,
     px = -jx,
     py = -jy,
     angular = -inertia * spin - torque,
@@ -158,16 +161,16 @@ const verifyActivation = (
       dy = b.mass * (component(b.linearVelocityY) - vy);
     const rotation = b.inertia * component(b.angularVelocity);
     total += b.mass;
+    mxTail += firstMomentTail(mx, b.mass, b.worldCenterOfMassX, origin.x);
+    myTail += firstMomentTail(my, b.mass, b.worldCenterOfMassY, origin.y);
     mx += b.mass * x;
     my += b.mass * y;
     px += dx;
     py += dy;
     angular += rotation + (x * dy - y * dx);
 
-    // After an impact, mass weighting and subtracting the common velocity can round differently.
-    if (impact) {
-      worldAngular += rotation + (x * (b.mass * b.linearVelocityY) - y * (b.mass * b.linearVelocityX));
-    }
+    // Mass weighting and subtracting the common velocity can round differently.
+    worldAngular += rotation + (x * (b.mass * b.linearVelocityY) - y * (b.mass * b.linearVelocityX));
 
     // Add the lost part only after the large orbital and spin terms cancel.
     if (impact && b === children[impact.fragment]) {
@@ -180,6 +183,8 @@ const verifyActivation = (
     angularScale += Math.abs(rotation) + Math.hypot(x, y) * momentum;
   }
 
+  mx += mxTail;
+  my += myTail;
   const firstMomentScale = Math.sqrt(mass) * Math.sqrt(inertia);
   checkResidual(total - mass, mass);
   checkResidual(Math.hypot(mx, my), firstMomentScale);
@@ -190,7 +195,7 @@ const verifyActivation = (
   // moment error can carry significant angular momentum at high speed.
   const restored = angular + (mx * vy - my * vx);
   checkWorldAngular(
-    impact ? Math.max(Math.abs(restored), Math.abs(worldAngular)) : restored,
+    Math.max(Math.abs(restored), Math.abs(worldAngular)),
     inputAngularScale,
     inertia,
     2 * firstMomentScale * Math.hypot(vx, vy) + Math.hypot(rx, ry) * impulse,

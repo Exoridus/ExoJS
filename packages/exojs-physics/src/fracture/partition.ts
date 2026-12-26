@@ -89,6 +89,32 @@ export const differenceTail = (a: number, b: number): number => {
   return Math.abs(a) >= Math.abs(b) ? a - d - b : a - (d + b);
 };
 
+// Dekker split for binary64. A rounded mass * offset can cancel its
+// neighbor exactly while their remainders carry significant momentum.
+const highPart = (value: number): number => {
+  const split = (2 ** 27 + 1) * value;
+
+  return split - (split - value);
+};
+
+// Low part of sum + mass * (position - origin). Accumulate separately
+// until all fragments have contributed to the first moment.
+export const firstMomentTail = (sum: number, mass: number, position: number, origin: number): number => {
+  const offset = position - origin;
+  const product = mass * offset;
+  // Move 28 exponent bits to the offset if splitting a large 2D mass would overflow.
+  const scale = mass > 2 ** 996 ? 2 ** 28 : 1;
+  const a = mass / scale,
+    b = offset * scale;
+  const ah = highPart(a),
+    al = a - ah;
+  const bh = highPart(b),
+    bl = b - bh;
+  const productTail = ah * bh - product + al * bh + ah * bl + al * bl;
+
+  return mass * differenceTail(position, origin) + productTail + differenceTail(sum, -product);
+};
+
 // Translation and radial impacts can produce near-zero torque by cancellation.
 // Bound the roundoff allowance by the operands and the resulting spin.
 export const checkWorldAngular = (error: number, scale: number, inertia: number, cancellationScale: number): void => {

@@ -19,6 +19,20 @@ interface MotionCase {
 
 describe('representable fragments', () => {
   const far = 1.5 * 2 ** 25;
+  const drift = { x: 0, speed: 1e11, spin: 0, cutX: -0.36 };
+  const translations = [
+    { reason: 'subtracting the parent position hides first moment drift', x: 0.1, speed: 2 ** 39, spin: 0 },
+    { ...drift, reason: 'world momentum drifts without an impact' },
+    { ...drift, reason: 'world momentum drifts with zero impulse', impact: { fragment: 1, point: v(), impulse: v() } },
+    // Both ordinary product orders round to zero even though the represented first moment is nonzero.
+    { ...drift, reason: 'mass times offset hides drift at a power-of-two speed', speed: 2 ** 39 },
+    {
+      ...drift,
+      reason: 'a radial impulse hides first moment roundoff',
+      speed: 2 ** 39,
+      impact: { fragment: 1, point: v(), impulse: v(1) },
+    },
+  ];
   const impacts = [
     {
       reason: 'an off-center split loses world momentum in the mass-weighted velocity',
@@ -77,6 +91,7 @@ describe('representable fragments', () => {
   ];
 
   it.each<MotionCase & { width: number; height?: number; density: number }>([
+    ...translations.map(test => ({ width: 2, density: 1.5, ...test })),
     ...impacts.map(test => ({ width: 2, density: 1, ...test })),
     { width: 10, density: 1e-310, x: 0, speed: 0, spin: 0, reason: 'inverse mass overflows' },
     { width: 0.1, density: 1e-303, x: 0, speed: 0, spin: 0, reason: 'inverse inertia overflows' },
@@ -114,6 +129,7 @@ describe('representable fragments', () => {
   });
 
   it.each<MotionCase & { extent: number; side?: number; mass: number }>([
+    ...translations.map(test => ({ extent: 1, mass: 6, ...test })),
     ...impacts.map(test => ({ extent: 1, mass: 4, ...test })),
     { extent: 2 ** -13, x: 1.5 * 2 ** 39, mass: 1, speed: 0, spin: 1, reason: 'centers collapse' },
     { extent: 2 ** -13, side: 2 ** 13, x: 1.5 * 2 ** 39, mass: 1, speed: 0, spin: 1, reason: 'thin centers collapse' },
@@ -147,21 +163,25 @@ describe('representable fragments', () => {
     world.destroy();
   });
 
-  it('allows off-center cuts during ordinary translation without spin', () => {
-    const cuts = [{ ...cut, point: v(0.2) }];
+  it.each([
+    { x: 1e4, cutX: 0.2, speed: 4, density: 1, mass: 1 },
+    { x: 0, cutX: -0.36, speed: 4, density: 1.5, mass: 6 },
+    { x: 0, cutX: 0, speed: 2 ** 39, density: 1.5, mass: 6 },
+  ])('allows representable translation at speed $speed with cut $cutX', ({ x, cutX, speed, density, mass }) => {
+    const cuts = [{ ...cut, point: v(cutX) }];
     const world = new PhysicsWorld();
     const shape = new BoxShape(2, 2);
-    const parent = world.add(new PhysicsBody({ position: v(1e4), colliders: [{ shape }] }));
-    parent.linearVelocityY = 4;
+    const parent = world.add(new PhysicsBody({ position: v(x), colliders: [{ shape, density }] }));
+    parent.linearVelocityY = speed;
     const planar = new Fracture2D(shape, cuts).activate(world, parent);
-    expect(planar.bodies.map(b => b.linearVelocityY)).toEqual([4, 4]);
+    expect(planar.bodies.map(b => b.linearVelocityY)).toEqual([speed, speed]);
     world.destroy();
 
     const space = new PhysicsWorld3D();
     const cube = new BoxShape3D(v(1, 1, 1));
-    const solid = space.add(new PhysicsBody3D({ shape: cube, position: v(1e4), linearVelocity: v(0, 4) }));
+    const solid = space.add(new PhysicsBody3D({ shape: cube, position: v(x), mass, linearVelocity: v(0, speed) }));
     const spatial = new Fracture3D(cube, cuts).activate(space, solid);
-    expect(spatial.bodies.map(b => b.linearVelocity.y)).toEqual([4, 4]);
+    expect(spatial.bodies.map(b => b.linearVelocity.y)).toEqual([speed, speed]);
     space.destroy();
   });
 
@@ -264,6 +284,17 @@ describe('representable fragments', () => {
     const next = world.add(new PhysicsBody({ position: v(3), colliders: [{ shape }] }));
     expect(next.id).toBe(parent.id + 1);
     expect(next.colliders[0].id).toBe(parent.colliders[0].id + 1);
+    world.destroy();
+  });
+
+  it('keeps a finite planar mass representable when splitting it for the first moment check', () => {
+    const world = new PhysicsWorld();
+    const shape = new BoxShape(2, 2);
+    const parent = world.add(new PhysicsBody({ colliders: [{ shape, density: 1e301 }] }));
+    parent.linearVelocityY = 4;
+    const group = new Fracture2D(shape, [cut]).activate(world, parent);
+    expect(group.bodies.map(b => b.mass)).toEqual([2e301, 2e301]);
+    expect(group.bodies.map(b => b.linearVelocityY)).toEqual([4, 4]);
     world.destroy();
   });
 
