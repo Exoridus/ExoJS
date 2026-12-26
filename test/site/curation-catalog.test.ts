@@ -114,6 +114,7 @@ describe('curated curriculum preservation', () => {
         'examples/audio-fx/musical-timeline-studio.ts',
         'examples/audio-fx/beat-intelligence-lab.ts',
         'examples/audio-fx/musical-light-garden.ts',
+        'examples/spatial/streaming-budget.ts',
         'examples/spatial/adaptive-geometry.ts',
         'examples/spatial/geometry-districts.ts',
         'examples/spatial/retained-archipelago.ts',

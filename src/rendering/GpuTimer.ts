@@ -1,3 +1,5 @@
+import type { RenderStats } from './RenderStats';
+
 /**
  * Per-frame hardware GPU clock owned by a backend.
  *
@@ -21,7 +23,11 @@ export interface GpuTimer {
   readonly lastFrameMs: number | null;
 
   /** Open the timed window for the frame that is about to be recorded. */
-  beginFrame(): void;
+  beginFrame(frame?: number): void;
+
+  readonly sourceFrame: number | null;
+  readonly complete: boolean;
+  readonly scope: RenderStats['gpuTimingScope'];
 
   /** Close the timed window. Called after the frame's GPU work has been submitted. */
   endFrame(): void;
@@ -29,3 +35,22 @@ export interface GpuTimer {
   /** Release the timer's GPU objects. */
   destroy(): void;
 }
+
+/** Publish at frame close. Multiple flushes must not republish a cached result. @internal */
+export const publishGpuTiming = (stats: RenderStats, timer: GpuTimer | null): void => {
+  stats.gpuTimingScope = timer?.scope ?? null;
+  stats.gpuFrameTimeMs = timer?.lastFrameMs ?? null;
+  const source = timer?.sourceFrame ?? null;
+
+  if (source === null || stats.gpuFrameTimeMs === null) {
+    stats.gpuSampleMs = null;
+    stats.gpuSampleFrame = null;
+    stats.gpuSampleReceivedFrame = null;
+    stats.gpuSampleComplete = false;
+  } else if (stats.gpuSampleFrame !== source) {
+    stats.gpuSampleFrame = source;
+    stats.gpuSampleReceivedFrame = stats.frame;
+    stats.gpuSampleComplete = timer?.complete === true;
+    stats.gpuSampleMs = stats.gpuSampleComplete ? stats.gpuFrameTimeMs : null;
+  }
+};

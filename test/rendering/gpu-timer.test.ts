@@ -10,6 +10,8 @@
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
+import { publishGpuTiming } from '#rendering/GpuTimer';
+import { createRenderStats, resetRenderStats } from '#rendering/RenderStats';
 import { createWebGl2GpuTimer } from '#rendering/webgl2/createWebGl2GpuTimer';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import { WebGpuGpuTimer } from '#rendering/webgpu/WebGpuGpuTimer';
@@ -58,6 +60,56 @@ const makeGl = ({ extension = true }: { extension?: boolean } = {}) => {
     resolve: (query: FakeQuery, ms: number) => Object.assign(query, { available: true, elapsedNs: ms * 1e6 }),
   };
 };
+
+test('a paced 60 Hz frame with 1 ms CPU work supplies no GPU evidence', () => {
+  const stats = createRenderStats();
+
+  for (let frame = 0; frame < 60; frame++) {
+    resetRenderStats(stats);
+    stats.rawFrameDeltaMs = 1000 / 60;
+    stats.frameTimeMs = 1;
+    publishGpuTiming(stats, null);
+    expect(stats).toMatchObject({ gpuSampleMs: null, gpuFrameTimeMs: null, gpuTimingScope: null, frameTimeMs: 1 });
+  }
+});
+
+test('delayed GL results keep source ticks, reject the disjoint batch and recover', () => {
+  const { gl, state, resolve } = makeGl();
+  const timer = createWebGl2GpuTimer(gl)!;
+  const stats = createRenderStats();
+
+  const tick = () => {
+    resetRenderStats(stats);
+    timer.beginFrame(stats.frame);
+    const query = state.open!;
+    timer.endFrame();
+    publishGpuTiming(stats, timer);
+
+    return query;
+  };
+
+  const first = tick();
+  expect(stats).toMatchObject({ gpuTimingScope: 'gl-stream', gpuSampleMs: null });
+  const second = tick();
+  resolve(first, 22);
+  const third = tick();
+  expect(stats).toMatchObject({ gpuSampleMs: 22, gpuSampleFrame: 1, gpuSampleReceivedFrame: 3 });
+  tick();
+  expect(stats.gpuSampleMs).toBeNull();
+  resolve(second, 99);
+  resolve(third, 99);
+  state.disjoint = true;
+  tick();
+  state.disjoint = false;
+  expect(stats.gpuFrameTimeMs).toBeNull();
+  const next = tick();
+  resolve(next, 22);
+  tick();
+  expect(stats).toMatchObject({ gpuSampleMs: 22, gpuSampleFrame: 6, gpuSampleReceivedFrame: 7 });
+  timer.destroy();
+  publishGpuTiming(stats, null);
+  expect(stats).toMatchObject({ gpuTimingScope: null, gpuSampleFrame: null, gpuSampleMs: null });
+});
 
 describe('createWebGl2GpuTimer', () => {
   test('returns null when the context does not expose the timer extension', () => {
@@ -156,11 +208,11 @@ const bytesPerQuery = 8;
 const makeDevice = ({ feature = true }: { feature?: boolean } = {}) => {
   const timestamps: bigint[] = [];
   const submitted: unknown[] = [];
-  const mapping = { fails: false };
+  const mapping = { fails: false, wait: undefined as Promise<void> | undefined };
 
   const makeBuffer = (): GPUBuffer =>
     ({
-      mapAsync: () => (mapping.fails ? Promise.reject(new Error('device lost')) : Promise.resolve()),
+      mapAsync: () => (mapping.fails ? Promise.reject(new Error('device lost')) : (mapping.wait ?? Promise.resolve())),
       getMappedRange: (offset: number, size: number) => {
         const view = new BigUint64Array(size / bytesPerQuery);
 
@@ -221,6 +273,40 @@ describe('WebGpuGpuTimer', () => {
     }
   });
 
+  test('keeps the legacy cache but publishes a complete 22 ms measurement only once', async () => {
+    const { device, timestamps } = makeDevice();
+    const timer = WebGpuGpuTimer.create(device)!;
+    const stats = createRenderStats();
+    const cached = [];
+    const fresh = [];
+
+    for (const pairs of [[1n, 22000001n], [], [], [1n, 5000001n, 0n, 2n], []]) {
+      resetRenderStats(stats);
+      timer.beginFrame(stats.frame);
+      timestamps.splice(0, timestamps.length, ...pairs);
+
+      for (let i = 0; i < pairs.length; i += 2) {
+        timer.acquirePassWrites();
+      }
+
+      timer.endFrame();
+      publishGpuTiming(stats, timer);
+      cached.push(stats.gpuFrameTimeMs);
+      fresh.push(stats.gpuSampleMs);
+      await Promise.resolve();
+    }
+
+    expect(cached).toEqual([null, 22, 22, 22, 5]);
+    expect(fresh).toEqual([null, 22, null, null, null]);
+    expect(stats).toMatchObject({
+      gpuSampleFrame: 4,
+      gpuSampleReceivedFrame: 5,
+      gpuTimingScope: 'render-passes',
+      gpuSampleComplete: false,
+    });
+    timer.destroy();
+  });
+
   test('returns null when the device carries no timestamp-query feature', () => {
     expect(WebGpuGpuTimer.create(makeDevice({ feature: false }).device)).toBeNull();
   });
@@ -256,6 +342,37 @@ describe('WebGpuGpuTimer', () => {
 
     await vi.waitFor(() => expect(timer.lastFrameMs).not.toBeNull());
     expect(timer.lastFrameMs).toBeCloseTo(1.999, 3);
+  });
+
+  test('late mappings cannot overwrite newer samples or resurrect a destroyed timer', async () => {
+    const { device, timestamps, mapping } = makeDevice();
+    const timer = WebGpuGpuTimer.create(device)!;
+    let resume!: () => void;
+    mapping.wait = new Promise<void>(resolve => {
+      resume = resolve;
+    });
+
+    const submit = (frame: number) => {
+      timer.beginFrame(frame);
+      timer.acquirePassWrites();
+      timer.endFrame();
+    };
+
+    timestamps.push(1n, 5000001n);
+    submit(10);
+    mapping.wait = undefined;
+    submit(11);
+    await Promise.resolve();
+    timestamps[1] = 22000001n;
+    resume();
+    await Promise.resolve();
+    expect(timer.sourceFrame).toBe(11);
+    expect(timer.lastFrameMs).toBe(5);
+    submit(12);
+    timer.destroy();
+    await Promise.resolve();
+    expect(timer.sourceFrame).toBeNull();
+    expect(timer.lastFrameMs).toBeNull();
   });
 
   test('a rejected readback stops reporting the previous sample', async () => {

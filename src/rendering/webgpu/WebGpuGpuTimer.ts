@@ -64,6 +64,10 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
   /** Buffers not currently holding an unfinished mapping, and therefore reusable. */
   private readonly _freeBuffers: GPUBuffer[] = [];
 
+  public readonly scope = 'render-passes';
+  private _frame = 0;
+  private _settledFrame = -1;
+  private _complete = false;
   private _lastFrameMs: number | null = null;
   private _nextQuery = 0;
   private _timing = false;
@@ -113,11 +117,20 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
     return this._lastFrameMs;
   }
 
-  public beginFrame(): void {
+  public get sourceFrame(): number | null {
+    return this._lastFrameMs === null ? null : this._settledFrame;
+  }
+
+  public get complete(): boolean {
+    return this._complete && this._lastFrameMs !== null;
+  }
+
+  public beginFrame(frame = this._frame + 1): void {
     if (this._destroyed) {
       return;
     }
 
+    this._frame = frame;
     this._nextQuery = 0;
     this._exhausted = false;
     this._timing = true;
@@ -172,7 +185,7 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
       this._device.queue.submit([encoder.finish()]);
       this.accountant?.recordQueueSubmission();
 
-      void this._readBack(readback, resolved);
+      void this._readBack(readback, resolved, this._frame);
     } catch {
       this._freeBuffers.push(readback);
     }
@@ -199,16 +212,21 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
     this._freeBuffers.length = 0;
   }
 
-  private async _readBack(buffer: GPUBuffer, resolved: number): Promise<void> {
+  private async _readBack(buffer: GPUBuffer, resolved: number, frame: number): Promise<void> {
     const byteLength = resolved * bytesPerQuery;
 
     try {
       await buffer.mapAsync(GPUMapMode.READ, 0, byteLength);
     } catch {
-      // A rejected mapping means the device went away or the timer was
-      // destroyed underneath it; the buffer must not go back into rotation.
-      // The last sample no longer describes a timer that can still measure.
-      this._lastFrameMs = null;
+      if (!this._destroyed) {
+        if (frame > this._settledFrame) {
+          this._settledFrame = frame;
+          this._lastFrameMs = null;
+        }
+
+        // A failed mapping returns to unmapped. Loss destroys the timer separately.
+        this._freeBuffers.push(buffer);
+      }
 
       return;
     }
@@ -218,10 +236,14 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
     }
 
     try {
+      if (frame <= this._settledFrame) {
+        return;
+      }
+
       const timestamps = new BigUint64Array(buffer.getMappedRange(0, byteLength));
 
       let totalMs = 0;
-      let measured = false;
+      let measured = 0;
 
       for (let index = 0; index + 1 < resolved; index += 2) {
         const begin = timestamps[index]!;
@@ -234,12 +256,16 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
         }
 
         totalMs += Number(end - begin) / 1e6;
-        measured = true;
+        measured += 2;
       }
 
-      if (measured) {
+      if (measured > 0) {
+        this._settledFrame = frame;
+        this._complete = measured === resolved;
         this._lastFrameMs = totalMs;
       }
+    } catch {
+      // A lost mapping cannot supply a measurement.
     } finally {
       try {
         buffer.unmap();

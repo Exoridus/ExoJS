@@ -2786,6 +2786,10 @@ describe('WebGpuBackend', () => {
       const lostDevice = manager.device;
       const restored = vi.fn();
 
+      const stats = manager.stats;
+      Object.assign(stats, { gpuSampleMs: 22, gpuSampleFrame: 1, gpuFrameTimeMs: 22, gpuTimingScope: 'render-passes' });
+      const loss = vi.fn(() => stats.gpuSampleMs);
+      manager.onDeviceLost.add(loss);
       manager.onDeviceRestored.add(restored);
 
       environment.simulateDeviceLost({ message: 'gpu removed' });
@@ -2798,6 +2802,8 @@ describe('WebGpuBackend', () => {
       );
 
       expect(manager.deviceLost).toBe(false);
+      expect(loss).toHaveReturnedWith(null);
+      expect(stats).toMatchObject({ gpuSampleMs: null, gpuSampleFrame: null, gpuFrameTimeMs: null, gpuTimingScope: null });
       expect(manager.device).not.toBe(lostDevice);
     } finally {
       manager?.destroy();

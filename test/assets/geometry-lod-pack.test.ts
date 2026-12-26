@@ -77,3 +77,50 @@ test('a bounded ExoPack reader can render a coarse native primitive before fetch
     source.destroy();
   }
 });
+
+test('a deferred refinement starts no ExoPack blocks and failed reads return the grant', async () => {
+  const { StreamingBudget } = await import('@codexo/exojs/streaming');
+  const source = createTorus3D(1, 0.1, 24, 12);
+  const levels = await cookGeometryLods('ring', source, { ratios: [0.2] });
+  const pack = new AssetPack(
+    await encodeAssetPack(
+      levels.map(level => level.asset),
+      { blockSize: 4096 },
+    ),
+  );
+  const budget = new StreamingBudget(256 * 1024);
+  const base = budget.retain(128 * 1024)!;
+  const level = { kind: 'geometry', bytes: 64 * 1024, temporaryBytes: 128 * 1024, priority: 2 } as const;
+
+  try {
+    await pack.open();
+    const pending = budget.request(level);
+    expect(budget.reserve()).toBeNull();
+    expect(pack.stats.fetchedBlocks).toBe(0);
+    base.release();
+    expect(budget.reserve()).toBe(pending);
+    pending.begin();
+
+    try {
+      await expect(pack.read('missing', { signal: pending.signal })).rejects.toThrow();
+    } finally {
+      pending.finish();
+    }
+
+    expect(budget.inFlightBytes).toBe(0);
+    const retry = budget.request(level);
+    budget.reserve()!.begin();
+    const bytes = await pack.read(levels[0]!.asset.key, { signal: retry.signal, priority: level.priority });
+    const mesh = SpatialGeometryAssetType.fromJSON(JSON.parse(new TextDecoder().decode(bytes)));
+    const live = retry.commit(mesh.vertices.byteLength + mesh.indices.byteLength)!;
+    retry.finish();
+    expect(live.bytes).toBe(budget.residentBytes);
+    mesh.destroy();
+    live.release();
+    expect(budget.residentBytes).toBe(0);
+  } finally {
+    budget.destroy();
+    await pack.close();
+    source.destroy();
+  }
+});
