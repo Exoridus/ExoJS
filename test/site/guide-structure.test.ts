@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { resolveExampleAlias } from '../../site/src/lib/example-aliases';
-import { getAllExamples } from '../../site/src/lib/examples-catalog';
+import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 import {
   CORE_ONBOARDING_PATHS,
   getAdjacentChapters,
@@ -67,7 +67,7 @@ const readFrontmatter = (file: string): { title: string; description: string } =
   return { title: scalar('title'), description: scalar('description') };
 };
 
-const examplePaths = new Set(getAllExamples().map(entry => entry.path));
+const examplePaths = new Set(getRunnableExamples().map(entry => entry.path));
 const exampleExists = (ref: string): boolean => examplePaths.has(resolveExampleAlias(`${ref}.js`));
 
 const guideFiles = walkMdx(GUIDE_DIR);

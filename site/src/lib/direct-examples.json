@@ -161,17 +161,6 @@
       "backend": "core",
       "tags": ["assets", "cache", "offline", "indexeddb"],
       "level": "advanced"
-    },
-    {
-      "slug": "asset-browser",
-      "path": "debug-layer/asset-browser.js",
-      "language": "typescript",
-      "title": "Asset Browser",
-      "description": "Browse the asset library in the standalone tool: inspect metadata, zoom and pan, control media, and generate usage code.",
-      "backend": "core",
-      "tags": ["assets", "loader", "scopes", "spritesheet", "audio", "video", "tool"],
-      "capabilities": ["pointer"],
-      "level": "intermediate"
     }
   ],
   "input-ui": [

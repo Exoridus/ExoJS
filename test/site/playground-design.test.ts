@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 import { GALLERY_CAPTURE_RECIPES } from '../../site/scripts/gallery-capture-recipes';
 import { findExampleCompanions } from '../../site/src/lib/example-companions';
 import { getAllExamples, getRunnableExamples } from '../../site/src/lib/examples-catalog';
+import { buildPlaygroundLaunchHref } from '../../site/src/lib/playground-nav';
 
 // Widgets are the lesson in the first group. The second group edits a document or instrument.
 const widgets = new Set([
@@ -36,7 +37,14 @@ const sourcesFor = (path: string): string[] => {
   return sources;
 };
 
-it.each(getAllExamples())('keeps $path focused on its subject', ({ path }) => {
+// The Asset Browser launches its own authoring page outside the canvas.
+const assetTool = 'debug-layer/asset-browser.js';
+it('keeps the standalone tool out of the example renderer', () => {
+  expect(getAllExamples().some(entry => entry.path === assetTool)).toBe(true);
+  expect(buildPlaygroundLaunchHref(assetTool, '/')).toBe('/tools/asset-browser/');
+});
+
+it.each(getAllExamples().filter(entry => entry.path !== assetTool))('keeps $path focused on its subject', ({ path }) => {
   for (const source of sourcesFor(path)) {
     expect(source).not.toMatch(
       /\bdemoPanel\b|\bthis\.(?:command|action)\s*\(|\bmountControls\(\s*\{[^}]*\b(?:buttons|controls|sliders|actions)\s*:/,
