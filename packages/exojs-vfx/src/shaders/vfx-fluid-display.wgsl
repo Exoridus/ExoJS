@@ -51,8 +51,8 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
         let velocity = field(uVelocity, vUv).rg;
         let domainUv = vec2<f32>(vUv.x, 0.5 + (vUv.y - 0.5) * uOrientation);
         let p = domainUv * display.domain.zw;
-        var grain = ejs_grainNoise(p * 0.051 + vec2<f32>(-display.clock.x * 0.15, display.clock.x * 1.1));
-        grain = grain * 0.65 + ejs_grainNoise(p * 0.109 - velocity * 0.004) * 0.35;
+        var grain = exo_grainNoise(p * 0.051 + vec2<f32>(-display.clock.x * 0.15, display.clock.x * 1.1));
+        grain = grain * 0.65 + exo_grainNoise(p * 0.109 - velocity * 0.004) * 0.35;
         density *= mix(1.0, 0.55 + 0.9 * grain, display.style.w);
     }
     let alpha = 1.0 - exp(-density * min(display.style.y, 100.0));

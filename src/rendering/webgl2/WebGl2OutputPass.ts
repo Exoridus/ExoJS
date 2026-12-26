@@ -1,7 +1,7 @@
 import { Color } from '#core/Color';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import { shaderLinearToSrgb, spliceGlslPrologue } from '#rendering/colorShaderSources';
-import { defaultGlslVertexSource } from '#rendering/filters/ShaderFilter';
+import defaultGlslVertexSource from '#rendering/filters/shaders/default-vertex.vert';
 import type { ResolvedOutputTransformOptions } from '#rendering/OutputTransform';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import outputFragmentModule from '#rendering/shaders/output.frag';

@@ -1,10 +1,12 @@
+#include "exo/insideUv"
+#include "exo/random"
 @group(0) @binding(0) var<uniform> uResolution: vec2<f32>;
 @group(0) @binding(1) var uTexture: texture_2d<f32>;
 @group(0) @binding(2) var uSampler: sampler;
 @group(0) @binding(3) var<uniform> uOrientation: f32;
 
 fn sampleInside(uv: vec2<f32>) -> vec4<f32> {
-    let inside = ejs_insideUv(uv);
+    let inside = exo_insideUv(uv);
     return textureSampleLevel(uTexture, uSampler, uv, 0.0) * inside;
 }
 
@@ -27,7 +29,7 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
     let domainUv = vec2<f32>(vUv.x, 0.5 + (vUv.y - 0.5) * uOrientation);
     let pixel = vec2<u32>(floor(domainUv * uResolution));
     let frame = u32(floor(uniforms.uTime * 45.0) % 65536.0);
-    let noise = ejs_random(pixel.x ^ ejs_hash(pixel.y) ^ ejs_hash(frame));
+    let noise = exo_random(pixel.x ^ exo_hash(pixel.y) ^ exo_hash(frame));
     let scan = 1.0 - 0.14 * uniforms.uStrength * (0.5 + 0.5 * sin(domainUv.y * 900.0));
     let grain = (noise - 0.5) * 0.12 * uniforms.uStrength;
     let vignette = 1.0 - smoothstep(0.42, 0.8, length(domainUv - vec2<f32>(0.5))) * 0.65 * uniforms.uStrength;

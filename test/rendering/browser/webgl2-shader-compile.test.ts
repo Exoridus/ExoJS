@@ -164,18 +164,18 @@ const placeholderValues: Readonly<Record<string, Readonly<Record<string, number>
  * names resolve against is generated, and only the composed form compiles.
  */
 const generatedUniformBlocks: ReadonlyMap<string, string> = new Map([
-  ['alpha-mask.vert', generateGlslUniformDeclarations(alphaMaskShader.uniformSchema!)],
-  ['gallery-dissolve.frag', generateGlslUniformDeclarations(galleryDissolveShader.uniformSchema!)],
-  ['lit-sprite.frag', generateGlslUniformDeclarations(litSpriteShader.uniformSchema!)],
-  ['lit-sprite-density.frag', generateGlslUniformDeclarations(densityLitSpriteShader.uniformSchema!)],
-  ['angular-average.frag', generateGlslUniformDeclarations(angularAverageShader.uniformSchema!)],
-  ['shadow-march.frag', generateGlslUniformDeclarations(shadowMarchShader.uniformSchema!)],
-  ['sun-shadow-march.frag', generateGlslUniformDeclarations(sunShadowMarchShader.uniformSchema!)],
-  ['light-composite.frag', generateGlslUniformDeclarations(lightCompositeShader.uniformSchema!)],
+  ['alpha-mask.vert', generateGlslUniformDeclarations(alphaMaskShader.uniformLayout!)],
+  ['gallery-dissolve.frag', generateGlslUniformDeclarations(galleryDissolveShader.uniformLayout!)],
+  ['lit-sprite.frag', generateGlslUniformDeclarations(litSpriteShader.uniformLayout!)],
+  ['lit-sprite-density.frag', generateGlslUniformDeclarations(densityLitSpriteShader.uniformLayout!)],
+  ['angular-average.frag', generateGlslUniformDeclarations(angularAverageShader.uniformLayout!)],
+  ['shadow-march.frag', generateGlslUniformDeclarations(shadowMarchShader.uniformLayout!)],
+  ['sun-shadow-march.frag', generateGlslUniformDeclarations(sunShadowMarchShader.uniformLayout!)],
+  ['light-composite.frag', generateGlslUniformDeclarations(lightCompositeShader.uniformLayout!)],
   ['light-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(lightQuadUniforms, undefined)!)],
   ['sun-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(sunQuadUniforms, undefined)!)],
-  ['field-emission.vert', generateGlslUniformDeclarations(createFieldEmissionShader().uniformSchema!)],
-  ['field-emission.frag', generateGlslUniformDeclarations(createFieldEmissionShader().uniformSchema!)],
+  ['field-emission.vert', generateGlslUniformDeclarations(createFieldEmissionShader().uniformLayout!)],
+  ['field-emission.frag', generateGlslUniformDeclarations(createFieldEmissionShader().uniformLayout!)],
 ]);
 
 /**
@@ -209,43 +209,43 @@ const composedFragments: ReadonlyMap<string, string> = new Map([
   ...Object.entries(spatialLightingShaderSources).map(([name, { glsl }]): [string, string] => [`${name}.frag`, glsl.fragment]),
   [
     'cascade-transport.frag',
-    withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformSchema!)),
+    withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformLayout!)),
   ],
   [
     'cascade-gather-transport.frag',
-    withGlslUniformDeclarations(composedGather.glsl!.fragment, generateGlslUniformDeclarations(composedGather.uniformSchema!)),
+    withGlslUniformDeclarations(composedGather.glsl!.fragment, generateGlslUniformDeclarations(composedGather.uniformLayout!)),
   ],
   [
     'cascade-gather-transport-normals.frag',
-    withGlslUniformDeclarations(composedNormalGather.glsl!.fragment, generateGlslUniformDeclarations(composedNormalGather.uniformSchema!)),
+    withGlslUniformDeclarations(composedNormalGather.glsl!.fragment, generateGlslUniformDeclarations(composedNormalGather.uniformLayout!)),
   ],
   [
     'cascade-transport-emission.frag',
     withGlslUniformDeclarations(
       emissionCascadeShader.glsl!.fragment,
-      generateGlslUniformDeclarations(emissionCascadeShader.uniformSchema!),
+      generateGlslUniformDeclarations(emissionCascadeShader.uniformLayout!),
     ),
   ],
   [
     'cascade-transport-medium.frag',
-    withGlslUniformDeclarations(mediumCascadeShader.glsl!.fragment, generateGlslUniformDeclarations(mediumCascadeShader.uniformSchema!)),
+    withGlslUniformDeclarations(mediumCascadeShader.glsl!.fragment, generateGlslUniformDeclarations(mediumCascadeShader.uniformLayout!)),
   ],
   ...mediumGatherShaders.map(
     (shader, index) =>
       [
         index === 0 ? 'cascade-gather-transport-medium.frag' : 'cascade-gather-transport-normals-medium.frag',
-        withGlslUniformDeclarations(shader.glsl!.fragment, generateGlslUniformDeclarations(shader.uniformSchema!)),
+        withGlslUniformDeclarations(shader.glsl!.fragment, generateGlslUniformDeclarations(shader.uniformLayout!)),
       ] as [string, string],
   ),
   // Neither the chunk nor the preamble has a body of its own; the cascade's
   // composition is the smallest whole program that contains them.
   [
     'transport.frag',
-    withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformSchema!)),
+    withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformLayout!)),
   ],
   [
     'transport-filter.frag',
-    withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformSchema!)),
+    withGlslUniformDeclarations(composedCascade.glsl!.fragment, generateGlslUniformDeclarations(composedCascade.uniformLayout!)),
   ],
 ]);
 
@@ -370,7 +370,7 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
       source: galleryDissolveShader.glsl!.fragment,
       runtimeSource: withGlslUniformDeclarations(
         galleryDissolveShader.glsl!.fragment,
-        generateGlslUniformDeclarations(galleryDissolveShader.uniformSchema!),
+        generateGlslUniformDeclarations(galleryDissolveShader.uniformLayout!),
       ),
       stage: 'fragment',
     } satisfies ShaderEntry,
@@ -541,7 +541,7 @@ describe('WebGL2 GLSL shader sources', () => {
   });
 
   test.each([probeShader, blurShader])('linked shader $id agrees with the CPU block sizes, offsets and strides', source => {
-    const glsl = source._resolveGlsl()!;
+    const glsl = source._resolveGlsl(true)!;
     const vertex = compileShader(gl, 'vertex', glsl.vertex!);
     const fragment = compileShader(gl, 'fragment', glsl.fragment);
     const program = gl.createProgram()!;
@@ -552,7 +552,7 @@ describe('WebGL2 GLSL shader sources', () => {
       gl.linkProgram(program);
       expect(gl.getProgramParameter(program, gl.LINK_STATUS) ? null : gl.getProgramInfoLog(program)).toBeNull();
 
-      for (const block of source.uniformSchema!.blocks) {
+      for (const block of source.uniformLayout!.blocks) {
         const index = gl.getUniformBlockIndex(program, block.typeName);
         expect({ [block.typeName]: index }).not.toEqual({ [block.typeName]: gl.INVALID_INDEX });
         expect({ [block.typeName]: gl.getActiveUniformBlockParameter(program, index, gl.UNIFORM_BLOCK_DATA_SIZE) }).toEqual({

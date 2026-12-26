@@ -8,13 +8,13 @@
  * backend whose render texture stores the domain the other way up moves the
  * square the wrong way instead of not at all.
  */
-
 import type { ReadonlyRectangle, Rectangle } from '#math/Rectangle';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { Shader } from '#rendering/shader/Shader';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 
-const passThroughSource = createFilterShader({
+const passThroughSource = new Shader({
   glsl: {
     fragment: `#version 300 es
 precision mediump float;
@@ -61,7 +61,7 @@ export const PROBE_ROWS: ReadonlyArray<readonly [y: number, insideSquare: boolea
 /** Logical units {@link ShiftingPassThrough} moves its input down by, and reaches above and below. */
 export const V_SHIFT = 8;
 
-const shiftingSource = createFilterShader({
+const shiftingSource = new Shader({
   glsl: {
     fragment: `#version 300 es
 precision mediump float;

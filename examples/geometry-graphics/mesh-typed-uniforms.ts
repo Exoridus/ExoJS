@@ -28,7 +28,7 @@ const SIZE = 420;
 // mat3 as three 16-byte columns - and generates a matching GLSL block and WGSL
 // struct, so neither shader body declares a user uniform of its own.
 const shader = new Shader({
-  uniforms: {
+  uniformSchema: {
     time: UniformType.Float,
     warp: new UniformStruct({ amplitude: UniformType.Float, frequency: UniformType.Float }),
     uvTransform: UniformType.Mat3,

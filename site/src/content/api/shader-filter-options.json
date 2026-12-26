@@ -2,15 +2,15 @@
   "title": "ShaderFilterOptions",
   "description": "Construction options for a ShaderFilter.",
   "symbol": "ShaderFilterOptions",
-  "kind": "interface",
+  "kind": "type",
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 0,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 7,
+    "properties": 0,
     "events": 0
   },
   "sections": [
@@ -25,13 +25,73 @@
       "sourceLink": null
     },
     {
-      "id": "properties",
-      "title": "Properties",
+      "id": "definition",
+      "title": "Definition",
       "members": [
         {
-          "name": "autoUpgrade",
-          "signature": "autoUpgrade?: boolean",
+          "name": "ShaderFilterOptions",
+          "signature": "ShaderOptions<F, B> & { shader?: never } | { autoUpgrade?: never; glsl?: never; shader: Shader<F, B>; uniformBlockSchema?: never; uniformSchema?: never; wgsl?: never } & { textures?: Record<string, RenderTexture | Texture>; uniformBlocks?: B extends undefined ? never : UniformBlockInitialValues<Extract<B, UniformBlockRecord>>; uniforms?: ShaderFilterUniformValues<F, B> }",
           "signatureTokens": [
+            {
+              "text": "ShaderOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "F",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "B",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "shader",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
             {
               "text": "autoUpgrade",
               "kind": "name"
@@ -45,18 +105,13 @@
               "kind": "punctuation"
             },
             {
-              "text": "boolean",
+              "text": "never",
               "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Auto-upgrade legacy GLSL ES 1.00 fragment source to GLSL ES 3.00. Default true - Shadertoy/ISF-style and modern 3.00 sources are both accepted. Set to false for strict 3.00 input, which turns legacy constructs into compile errors instead of silently rewriting them. Only the fragment source is upgraded: a 1.00-style glsl.vertex fails to compile as written."
-        },
-        {
-          "name": "glsl",
-          "signature": "glsl?: { fragment: string; vertex?: string }",
-          "signatureTokens": [
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
             {
               "text": "glsl",
               "kind": "name"
@@ -70,19 +125,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "fragment",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
+              "text": "never",
               "kind": "keyword"
             },
             {
@@ -90,41 +133,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "vertex",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "GLSL ES 3.00 sources for the WebGL2 backend. vertex is optional and defaults to a pass-through fullscreen quad that writes the vUv varying; supply one only to change how the quad is built."
-        },
-        {
-          "name": "shader",
-          "signature": "shader?: Shader<F, B>",
-          "signatureTokens": [
-            {
               "text": "shader",
               "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -153,16 +163,79 @@
             {
               "text": ">",
               "kind": "punctuation"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "A ready-made source pair, the way Material takes one. Takes the place of ShaderFilterSourceOptions.glsl/ShaderFilterSourceOptions.wgsl and is used verbatim - no default vertex stage is filled in, and no GLSL upgrade is run."
-        },
-        {
-          "name": "textures",
-          "signature": "textures?: Record<string, RenderTexture | Texture>",
-          "signatureTokens": [
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "uniformBlockSchema",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "uniformSchema",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "wgsl",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
             {
               "text": "textures",
               "kind": "name"
@@ -206,16 +279,11 @@
             {
               "text": ">",
               "kind": "punctuation"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Textures bound after the uniform blocks, in declaration order, each followed by its sampler. Use this rather than texture-valued uniforms entries whenever the source declares a uniform schema."
-        },
-        {
-          "name": "uniformBlocks",
-          "signature": "uniformBlocks?: B extends undefined ? never : UniformBlockInitialValues<Extract<B, Readonly<Record<string, UniformBlock<Readonly<Record<string, UniformFieldDeclaration>>>>>>>",
-          "signatureTokens": [
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
             {
               "text": "uniformBlocks",
               "kind": "name"
@@ -285,63 +353,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "Readonly",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Record",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": ", ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "UniformBlock",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Readonly",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Record",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": ", ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "UniformFieldDeclaration",
+              "text": "UniformBlockRecord",
               "kind": "type"
             },
             {
@@ -353,34 +365,9 @@
               "kind": "punctuation"
             },
             {
-              "text": ">",
+              "text": "; ",
               "kind": "punctuation"
             },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Starting values per named block, for a source declaring uniformBlocks."
-        },
-        {
-          "name": "uniforms",
-          "signature": "uniforms?: ShaderFilterUniformValues<F, B>",
-          "signatureTokens": [
             {
               "text": "uniforms",
               "kind": "name"
@@ -416,36 +403,15 @@
             {
               "text": ">",
               "kind": "punctuation"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Starting values for the declared uniforms, or - on a source without a schema - the initial uniform record, updated at runtime through ShaderFilter.setUniform / ShaderFilter.setUniforms."
-        },
-        {
-          "name": "wgsl",
-          "signature": "wgsl?: string",
-          "signatureTokens": [
-            {
-              "text": "wgsl",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "WGSL source for the WebGPU backend - one module carrying both entry points, the same convention Shader uses for materials. The fragment entry point must be fragmentMain. A module that declares no @vertex stage gets the default fullscreen-quad vertex stage (vertexMain, plus its VsOut struct) prepended; a module that declares one must name it vertexMain and emit @location(0) vUv: vec2<f32>."
+          "description": ""
         }
       ],
       "paragraphs": [],

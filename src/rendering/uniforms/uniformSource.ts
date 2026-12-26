@@ -1,3 +1,5 @@
+import { maskShaderComments } from '#rendering/shader/shaderComments';
+
 /**
  * GLSL and WGSL declarations generated from a {@link UniformSchemaLayout}.
  *
@@ -9,7 +11,6 @@
  * what makes an array of structs stride correctly and what a uniform buffer
  * requires in the first place.
  */
-
 import type { UniformBlockLayout, UniformMemberLayout, UniformNodeLayout, UniformSchemaLayout, UniformStructLayout } from './uniformLayout';
 import { uniformTypeGlsl } from './UniformType';
 
@@ -154,22 +155,23 @@ const wgslDirective = /(?:enable|requires|diagnostic)\b[^;]*;/y;
 const precision = /precision\s+\w+\s+\w+\s*;/y;
 
 const insertAfterPreamble = (source: string, declarations: string, directive: RegExp, includePrecision = false): string => {
+  const scan = directive === wgslDirective && source.includes('/*') ? maskShaderComments(source) : source;
   let index = 0;
   let end = 0;
 
   while (index < source.length) {
     trivia.lastIndex = index;
 
-    if (trivia.test(source)) {
+    if (trivia.test(scan)) {
       index = trivia.lastIndex;
       continue;
     }
 
     directive.lastIndex = precision.lastIndex = index;
 
-    if (directive.test(source)) {
+    if (directive.test(scan)) {
       index = directive.lastIndex;
-    } else if (includePrecision && precision.test(source)) {
+    } else if (includePrecision && precision.test(scan)) {
       index = precision.lastIndex;
     } else {
       break;

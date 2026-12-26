@@ -48,8 +48,8 @@ void main(void) {
         float crossXy = devX.y - devO.y;
         float crossYx = devY.x - devO.x;
         if (abs(crossXy) < 1e-3 && abs(crossYx) < 1e-3) { // axis-aligned
-            lx = ejs_snapBoundary(lx, scaleX);
-            ly = ejs_snapBoundary(ly, scaleY);
+            lx = exo_snapBoundary(lx, scaleX);
+            ly = exo_snapBoundary(ly, scaleY);
         }
     }
 

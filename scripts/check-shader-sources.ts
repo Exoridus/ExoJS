@@ -269,7 +269,7 @@ const checkSubstitutions = (file: string, text: string): Problem[] => {
  * that only works in development.
  */
 const checkStripped = (file: string, text: string): Problem[] => {
-  const stripped = stripShaderSource(text);
+  const stripped = stripShaderSource(text, file.endsWith('.wgsl') ? 'wgsl' : 'glsl');
 
   if (stripped.trim() === '') {
     return [{ file, line: null, message: 'strips to nothing; the production build would ship an empty shader' }];

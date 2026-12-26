@@ -1,4 +1,7 @@
-import type { UniformBlockRecord, UniformFields } from '#rendering/uniforms/uniformDeclarations';
+import fullscreenVertex from '#rendering/filters/shaders/default-vertex.vert';
+import defaultVertex from '#rendering/filters/shaders/default-vertex.wgsl';
+import type { DeclarationSnapshot, UniformBlockRecord, UniformFields } from '#rendering/uniforms/uniformDeclarations';
+import { snapshotDeclaration } from '#rendering/uniforms/uniformDeclarations';
 import { filterUniformGroup, materialUniformGroup, type UniformSchemaLayout } from '#rendering/uniforms/uniformLayout';
 import type { UniformSchemaOptions } from '#rendering/uniforms/uniformSchema';
 import { buildUniformSchemaLayout } from '#rendering/uniforms/uniformSchema';
@@ -8,6 +11,10 @@ import {
   withGlslUniformDeclarations,
   withWgslUniformDeclarations,
 } from '#rendering/uniforms/uniformSource';
+
+import { maskShaderComments } from './shaderComments';
+import { resolveShaderIncludes } from './shaderIncludes';
+import { upgradeFragmentShaderToGl300 } from './upgradeFragmentShaderToGl300';
 
 /**
  * Construction options for {@link Shader}.
@@ -22,22 +29,26 @@ export interface ShaderOptions<
   B extends UniformBlockRecord | undefined = undefined,
 > extends UniformSchemaOptions<F, B> {
   /**
-   * GLSL ES 3.00 sources for the WebGL2 backend. `fragment` is required;
+   * A fragment string or GLSL ES 3.00 stages for WebGL2.
    * `vertex` may be omitted where the consumer owns the vertex stage - a
    * {@link SpriteMaterial} (the sprite vertex program is engine-owned) or a
    * {@link ShaderFilter} (the fullscreen quad). A mesh or particle material
    * needs both.
    */
-  readonly glsl?: {
-    readonly vertex?: string;
-    readonly fragment: string;
-  };
+  readonly glsl?:
+    | string
+    | {
+        readonly vertex?: string;
+        readonly fragment: string;
+      };
 
   /**
    * WGSL source for the WebGPU backend. Vertex and fragment entry
    * points live in the same source file (WGSL convention).
    */
   readonly wgsl?: string;
+  /** Upgrade legacy GLSL fragments when used by a fullscreen filter. Defaults to true. */
+  readonly autoUpgrade?: boolean;
 }
 
 /**
@@ -123,7 +134,7 @@ let nextShaderId = 1;
  *
  * # Declared user uniforms
  *
- * Supplying `uniforms` (one block) or `uniformBlocks` (several named ones)
+ * Supplying `uniformSchema` (one block) or `uniformBlockSchema` (several named ones)
  * makes this source the single source of truth for their names, types, layout
  * and defaults. The engine computes one canonical `std140` layout and prepends
  * the matching GLSL block and WGSL struct to the stages, so neither body
@@ -132,7 +143,7 @@ let nextShaderId = 1;
  *
  * ```ts
  * const shader = new Shader({
- *     uniforms: { u_time: UniformType.Float, u_tint: UniformType.Vec4 },
+ *     uniformSchema: { u_time: UniformType.Float, u_tint: UniformType.Vec4 },
  *     glsl: { vertex, fragment },
  *     wgsl,
  * });
@@ -175,13 +186,16 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
    * The canonical layout of the declared uniform blocks, or `null` for a source
    * that manages its own uniform declarations.
    */
-  public readonly uniformSchema: UniformSchemaLayout | null;
+  public readonly uniformLayout: UniformSchemaLayout | null;
 
   /** The implicit block's field declaration, as supplied. */
-  public readonly uniforms: F;
+  public readonly uniformSchema: DeclarationSnapshot<F>;
 
   /** The named block declarations, as supplied. */
-  public readonly uniformBlocks: B;
+  public readonly uniformBlockSchema: DeclarationSnapshot<B>;
+  /** Immutable source and declaration snapshot before includes and consumer defaults. */
+  public readonly definition: DeclarationSnapshot<ShaderOptions<F, B>>;
+  private _filterGlsl?: NonNullable<Shader['glsl']>;
 
   private readonly _id: number;
   private _wgslByGroup?: Map<number, string>;
@@ -193,12 +207,14 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
       throw new Error('Shader requires at least one of `glsl` or `wgsl`.');
     }
 
-    if (options.glsl !== undefined) {
-      if (options.glsl.vertex !== undefined && (typeof options.glsl.vertex !== 'string' || options.glsl.vertex.length === 0)) {
+    const glsl = typeof options.glsl === 'string' ? { fragment: options.glsl } : options.glsl;
+
+    if (glsl !== undefined) {
+      if (glsl.vertex !== undefined && (typeof glsl.vertex !== 'string' || glsl.vertex.length === 0)) {
         throw new Error('Shader.glsl.vertex must be a non-empty string when provided.');
       }
 
-      if (typeof options.glsl.fragment !== 'string' || options.glsl.fragment.length === 0) {
+      if (typeof glsl.fragment !== 'string' || glsl.fragment.length === 0) {
         throw new Error('Shader.glsl.fragment must be a non-empty string.');
       }
     }
@@ -207,11 +223,17 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
       throw new Error('Shader.wgsl must be a non-empty string.');
     }
 
-    this.glsl = options.glsl !== undefined ? { vertex: options.glsl.vertex ?? null, fragment: options.glsl.fragment } : null;
-    this.wgsl = options.wgsl ?? null;
-    this.uniforms = options.uniforms as F;
-    this.uniformBlocks = options.uniformBlocks as B;
-    this.uniformSchema = buildUniformSchemaLayout(options.uniforms, options.uniformBlocks);
+    this.definition = snapshotDeclaration(options) as DeclarationSnapshot<ShaderOptions<F, B>>;
+    this.glsl = glsl
+      ? Object.freeze({
+          vertex: glsl.vertex ? resolveShaderIncludes('glsl', glsl.vertex) : null,
+          fragment: resolveShaderIncludes('glsl', glsl.fragment),
+        })
+      : null;
+    this.wgsl = options.wgsl ? resolveShaderIncludes('wgsl', options.wgsl) : null;
+    this.uniformSchema = this.definition.uniformSchema as DeclarationSnapshot<F>;
+    this.uniformBlockSchema = this.definition.uniformBlockSchema as DeclarationSnapshot<B>;
+    this.uniformLayout = buildUniformSchemaLayout(this.uniformSchema, this.uniformBlockSchema);
     this._id = nextShaderId++;
   }
 
@@ -229,27 +251,33 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
    * declarations are inserted after the leading `#version`/`#extension` run.
    * @internal
    */
-  public _resolveGlsl(): { readonly vertex: string | null; readonly fragment: string } | null {
+  public _resolveGlsl(filter = false): { readonly vertex: string | null; readonly fragment: string } | null {
     if (this.glsl === null) {
       return null;
     }
 
-    if (this.uniformSchema === null) {
-      return this.glsl;
+    const cached = filter ? this._filterGlsl : this._resolvedGlsl;
+
+    if (cached) {
+      return cached;
     }
 
-    if (this._resolvedGlsl !== null) {
-      return this._resolvedGlsl;
-    }
-
-    const declarations = generateGlslUniformDeclarations(this.uniformSchema);
-
-    this._resolvedGlsl = {
-      vertex: this.glsl.vertex !== null ? withGlslUniformDeclarations(this.glsl.vertex, declarations) : null,
-      fragment: withGlslUniformDeclarations(this.glsl.fragment, declarations),
+    const declarations = this.uniformLayout && generateGlslUniformDeclarations(this.uniformLayout);
+    const fragment =
+      filter && this.definition.autoUpgrade !== false ? upgradeFragmentShaderToGl300(this.glsl.fragment) : this.glsl.fragment;
+    const vertex = this.glsl.vertex;
+    const resolved = {
+      vertex: vertex && declarations ? withGlslUniformDeclarations(vertex, declarations) : (vertex ?? (filter ? fullscreenVertex : null)),
+      fragment: declarations ? withGlslUniformDeclarations(fragment, declarations) : fragment,
     };
 
-    return this._resolvedGlsl;
+    if (filter) {
+      this._filterGlsl = resolved;
+    } else {
+      this._resolvedGlsl = resolved;
+    }
+
+    return resolved;
   }
 
   /**
@@ -265,7 +293,7 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
       return null;
     }
 
-    if (this.uniformSchema === null) {
+    if (!this.uniformLayout && group !== filterUniformGroup) {
       return this.wgsl;
     }
 
@@ -273,7 +301,16 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
     let resolved = this._wgslByGroup.get(group);
 
     if (resolved === undefined) {
-      resolved = withWgslUniformDeclarations(this.wgsl, generateWgslUniformDeclarations(this.uniformSchema, group));
+      resolved = this.wgsl;
+
+      if (group === filterUniformGroup && !/@vertex\b/.test(maskShaderComments(resolved))) {
+        resolved = withWgslUniformDeclarations(resolved, defaultVertex);
+      }
+
+      if (this.uniformLayout) {
+        resolved = withWgslUniformDeclarations(resolved, generateWgslUniformDeclarations(this.uniformLayout, group));
+      }
+
       this._wgslByGroup.set(group, resolved);
     }
 
@@ -297,7 +334,7 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
    * but-unused entries.
    */
   public getDeclaredUniforms(group: number = materialUniformGroup): { glsl: Record<string, string>; wgsl: Record<string, string> } {
-    const glsl = this._resolveGlsl();
+    const glsl = this._resolveGlsl(group === filterUniformGroup);
     const wgsl = this._resolveWgsl(group);
 
     return {
@@ -384,13 +421,11 @@ const glslBlockPattern = /\buniform\s+(\w+)\s*\{[^}]*\}\s*(\w+)\s*;/g;
 const wgslUserUniformPattern =
   /(?:@group\(\s*(\d+)\s*\)\s*@binding\(\s*\d+\s*\)|@binding\(\s*\d+\s*\)\s*@group\(\s*(\d+)\s*\))\s*var(?:<[^>]+>\s*|\s+)(\w+)\s*:\s*([^;]+);/g;
 
-const stripComments = (source: string): string => source.replaceAll(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
-
 const parseGlslUniforms = (vertex: string, fragment: string): Record<string, string> => {
   const result: Record<string, string> = {};
 
   for (const source of [vertex, fragment]) {
-    const stripped = stripComments(source);
+    const stripped = maskShaderComments(source, false);
 
     for (const [, type, names] of stripped.matchAll(glslUniformPattern)) {
       for (const name of names!.split(',')) {
@@ -411,7 +446,7 @@ const parseGlslUniforms = (vertex: string, fragment: string): Record<string, str
 const parseWgslUniforms = (source: string, group: number): Record<string, string> => {
   const result: Record<string, string> = {};
 
-  for (const [, first, second, name, type] of stripComments(source).matchAll(wgslUserUniformPattern)) {
+  for (const [, first, second, name, type] of maskShaderComments(source).matchAll(wgslUserUniformPattern)) {
     if (Number(first ?? second) === group && !/^sampler(?:_comparison)?$/.test(type!.trim())) {
       result[name!] = type!.trim();
     }
@@ -440,7 +475,7 @@ const glslFragmentOutputPattern = /\bout\s+(?:(?:mediump|highp|lowp)\s+)?[A-Za-z
  * whether the multi-attachment guard refuses a draw or lets it through.
  */
 const countGlslFragmentOutputs = (fragmentSource: string): number | null => {
-  const stripped = stripComments(fragmentSource);
+  const stripped = maskShaderComments(fragmentSource, false);
   const matches = stripped.match(glslFragmentOutputPattern);
 
   return matches !== null && matches.length > 0 ? matches.length : null;
@@ -459,7 +494,7 @@ const wgslLocationPattern = /@location\(\s*\d+\s*\)/g;
  * is not the right place to diagnose.
  */
 const countWgslFragmentOutputs = (source: string): number | null => {
-  const stripped = stripComments(source);
+  const stripped = maskShaderComments(source);
   const entryMatch = wgslFragmentEntryPattern.exec(stripped);
 
   if (entryMatch === null) {

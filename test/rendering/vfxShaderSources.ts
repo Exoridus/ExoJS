@@ -1,4 +1,4 @@
-import { createFilterShader } from '#rendering/filters/ShaderFilter';
+import { Shader } from '#rendering/shader/Shader';
 
 import { fluidDisplayShader } from '../../packages/exojs-vfx/src/FluidRenderer';
 import { opticalGlowShader } from '../../packages/exojs-vfx/src/OpticalGlow';
@@ -41,7 +41,7 @@ export const vfxShaderSources = [
     { name: 'vfx-feedback', fragment: feedbackFragment, wgsl: feedbackWgsl },
     { name: 'vfx-fluid-multigrid', fragment: multigridFragment, wgsl: multigridWgsl },
     { name: 'vfx-refraction', fragment: refractionFragment, wgsl: refractionWgsl },
-  ].map(({ name, fragment, wgsl }) => ({ name, shader: createFilterShader({ glsl: { fragment }, wgsl }) })),
+  ].map(({ name, fragment, wgsl }) => ({ name, shader: new Shader({ glsl: { fragment }, wgsl }) })),
 ];
 
 /** Complete native device-only shader, without the filter vertex prologue. */

@@ -25,10 +25,10 @@ fn shaderVert(input: ShaderVIn, @builtin(vertex_index) vid: u32) -> VOut {
     if (slot.m1.z == 2.0) {
         let s = deviceSnapScale(slot);
         if (s.z == 1.0) {
-            x0 = ejs_snapBoundary(x0, s.x);
-            x1 = ejs_snapBoundary(x1, s.x);
-            y0 = ejs_snapBoundary(y0, s.y);
-            y1 = ejs_snapBoundary(y1, s.y);
+            x0 = exo_snapBoundary(x0, s.x);
+            x1 = exo_snapBoundary(x1, s.x);
+            y0 = exo_snapBoundary(y0, s.y);
+            y1 = exo_snapBoundary(y1, s.y);
         }
     }
 

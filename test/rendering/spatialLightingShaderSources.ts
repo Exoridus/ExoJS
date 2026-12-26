@@ -26,7 +26,7 @@ const captureSources = (material: SpatialShader | null = null): SpatialLightingS
 
 const gatherSources = (bitmask: boolean): SpatialLightingShaderSource => {
   const shader = createScreenSpaceLightingShader(bitmask);
-  const glsl = shader._resolveGlsl();
+  const glsl = shader._resolveGlsl(true);
   const wgsl = shader._resolveWgsl(filterUniformGroup);
 
   if (glsl?.vertex === null || glsl === null || wgsl === null) {

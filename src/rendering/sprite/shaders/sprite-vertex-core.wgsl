@@ -55,8 +55,8 @@ fn spriteVertexCore(
         let scaleX = devX.x - devO.x;
         let scaleY = devY.y - devO.y;
         if (abs(devX.y - devO.y) < 1e-3 && abs(devY.x - devO.x) < 1e-3) {
-            localX = ejs_snapBoundary(localX, scaleX);
-            localY = ejs_snapBoundary(localY, scaleY);
+            localX = exo_snapBoundary(localX, scaleX);
+            localY = exo_snapBoundary(localY, scaleY);
         }
     }
 

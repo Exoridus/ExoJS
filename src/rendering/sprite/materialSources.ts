@@ -38,7 +38,7 @@
 
 import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import { shaderSrgbToLinear } from '#rendering/colorShaderSources';
-import { shaderSnapBoundary } from '#rendering/shader/nativeHelpers';
+import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 import spriteVertexGlslModule from '#rendering/webgl2/shaders/sprite.vert';
 
 import spriteFragmentMainWgslModule from './shaders/sprite-fragment-main.wgsl';
@@ -69,7 +69,7 @@ export const spriteMaterialTextureSlots = 8;
  * (tint read from the separate `u_tintTexture`, no per-instance color).
  * @internal
  */
-export const spriteVertexPrologueGlsl = `${shaderSrgbToLinear.glsl}\n${shaderSnapBoundary.glsl}`;
+export const spriteVertexPrologueGlsl = resolveShaderIncludes('glsl', `${shaderSrgbToLinear.glsl}\n#include "exo/snapBoundary"`);
 
 /** @internal */
 export const spriteVertexGlsl = spliceGlslPrologue(spriteVertexGlslModule, `#define EXO_MATERIAL\n${spriteVertexPrologueGlsl}`);
@@ -185,7 +185,7 @@ export const composeSpriteMaterialFragmentGlsl = (fragment: string, prologue: st
  * `matrix`, `group`, `viewport` - keep their meaning.
  * @internal
  */
-export const spriteVertexCoreWgsl = `${shaderSnapBoundary.wgsl}\n${spriteVertexCoreWgslModule}`;
+export const spriteVertexCoreWgsl = resolveShaderIncludes('wgsl', `#include "exo/snapBoundary"\n${spriteVertexCoreWgslModule}`);
 
 /**
  * The group(0) declarations every WGSL sprite path that reads the SHARED

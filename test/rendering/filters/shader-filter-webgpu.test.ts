@@ -1,4 +1,4 @@
-﻿import type { MockInstance } from 'vitest';
+import type { MockInstance } from 'vitest';
 
 import { Color } from '#core/Color';
 /// <reference types="@webgpu/types" />
@@ -9,13 +9,14 @@ import { Color } from '#core/Color';
  * to verify the filter's construction, apply() pipeline/bind-group setup,
  * uniform marshalling, missing-source guard, and lifecycle methods.
  */
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { ShaderFilterBackendError } from '#rendering/filters/ShaderFilterBackendError';
 import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { createRenderStats, resetRenderStats } from '#rendering/RenderStats';
 import { RenderTarget } from '#rendering/RenderTarget';
+import { Shader } from '#rendering/shader/Shader';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import type { View } from '#rendering/View';
@@ -401,9 +402,9 @@ const wgslPassOf = (filter: ShaderFilter): Record<string, unknown> | null =>
 describe('ShaderFilter on WebGPU', () => {
   test('shares immutable programs by device and shader, never the filter bindings', () => {
     const backend = makeWebGpuBackend(env);
-    const shader = createFilterShader({ wgsl: minimalFragSrc });
-    const a = ShaderFilter.from(shader);
-    const b = ShaderFilter.from(shader);
+    const shader = new Shader({ wgsl: minimalFragSrc });
+    const a = new ShaderFilter({ shader });
+    const b = new ShaderFilter({ shader });
     const input = new RenderTexture(16, 16);
     const output = new RenderTexture(16, 16);
 
@@ -485,13 +486,13 @@ describe('ShaderFilter on WebGPU', () => {
 
   // 2. Construction without any source - throws
   test('throws when constructed without any shader source', () => {
-    expect(() => new ShaderFilter()).toThrow('Shader requires at least one of `glsl` or `wgsl`.');
+    expect(() => new ShaderFilter({})).toThrow('Shader requires at least one of `glsl` or `wgsl`.');
   });
 
   // 3. The default vertex stage is prepended to a fragment-only module
   test('prepends the default vertex stage when the module declares none', () => {
     const filter = new ShaderFilter({ wgsl: minimalFragSrc });
-    const wgsl = filter.shader.wgsl!;
+    const wgsl = filter.shader._resolveWgsl(1)!;
 
     expect(wgsl).toContain('@vertex');
     expect(wgsl).toContain('fn vertexMain');
@@ -507,7 +508,7 @@ describe('ShaderFilter on WebGPU', () => {
   test('uses a module that declares its own @vertex stage verbatim', () => {
     const filter = new ShaderFilter({ wgsl: completeModuleSrc });
 
-    expect(filter.shader.wgsl).toBe(completeModuleSrc);
+    expect(filter.shader._resolveWgsl(1)).toBe(completeModuleSrc);
 
     filter.destroy();
   });

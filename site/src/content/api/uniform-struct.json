@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(fields: F): UniformStruct<F>",
+          "signature": "new(fields: F & CheckedFields<NoInfer<F>>): UniformStruct<F>",
           "signatureTokens": [
             {
               "text": "new",
@@ -52,6 +52,38 @@
             {
               "text": "F",
               "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CheckedFields",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NoInfer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "F",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -81,7 +113,7 @@
           "params": [
             {
               "name": "fields",
-              "type": "F",
+              "type": "F & CheckedFields<NoInfer<F>>",
               "optional": false
             }
           ],

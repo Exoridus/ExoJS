@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 6,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -48,43 +48,6 @@
           "params": [],
           "returnType": null,
           "description": ""
-        },
-        {
-          "name": "helpers",
-          "signature": "helpers?: readonly ShaderHelper[]",
-          "signatureTokens": [
-            {
-              "text": "helpers",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "readonly",
-              "kind": "keyword"
-            },
-            {
-              "text": " ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "ShaderHelper",
-              "kind": "type"
-            },
-            {
-              "text": "[]",
-              "kind": "punctuation"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Shared functions emitted once for the whole generated stage, before module preludes."
         },
         {
           "name": "key",

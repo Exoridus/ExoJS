@@ -88,7 +88,6 @@ export {
 } from './types';
 export type { ViewFollowOptions, ViewFollowTarget, ViewOptions, ViewShakeOptions } from './View';
 export { View } from './View';
-export { shaderAssociateSample, shaderLinearToSrgb, shaderOpaqueSample, shaderSrgbToLinear } from '#rendering/colorShaderSources';
 export type { BloomFilterOptions } from '#rendering/filters/BloomFilter';
 export { BloomFilter } from '#rendering/filters/BloomFilter';
 export type { BlurFilterOptions } from '#rendering/filters/BlurFilter';
@@ -109,12 +108,11 @@ export type {
   ShaderFilterLanguage,
   ShaderFilterOptions,
   ShaderFilterRawUniformName,
-  ShaderFilterSourceOptions,
   ShaderFilterUniformsView,
   ShaderFilterUniformValue,
   ShaderFilterUniformValues,
 } from '#rendering/filters/ShaderFilter';
-export { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+export { ShaderFilter } from '#rendering/filters/ShaderFilter';
 export { ShaderFilterBackendError } from '#rendering/filters/ShaderFilterBackendError';
 export { Geometry } from '#rendering/geometry/Geometry';
 export type { AttributeType, GeometryAttribute, GeometryOptions, GeometryUsage, Topology } from '#rendering/geometry/GeometryAttribute';
@@ -145,18 +143,8 @@ export { GraphicsPath, type PathContour } from '#rendering/primitives/GraphicsPa
 export { type GraphicsAppearancePatch, GraphicsShape, type GraphicsShapeSource } from '#rendering/primitives/GraphicsShape';
 export type { GraphicsStrokeOptions } from '#rendering/primitives/GraphicsStrokeOptions';
 export { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
-export {
-  shaderHash,
-  shaderInsideUv,
-  shaderLattice,
-  shaderNoiseGradient,
-  shaderRandom,
-  shaderSnapBoundary,
-} from '#rendering/shader/nativeHelpers';
 export type { AnyShader, FragmentOutputCounts, ShaderOptions } from '#rendering/shader/Shader';
 export { Shader } from '#rendering/shader/Shader';
-export type { ShaderHelper } from '#rendering/shader/shaderHelpers';
-export { withShaderHelpers } from '#rendering/shader/shaderHelpers';
 export type { AnimatedSpriteClipDefinition, AnimatedSpritePlayOptions } from '#rendering/sprite/AnimatedSprite';
 export { AnimatedSprite } from '#rendering/sprite/AnimatedSprite';
 export type { NineSliceInsets, NineSliceModes, NineSliceOptions } from '#rendering/sprite/nineSlice';
@@ -273,7 +261,7 @@ export type {
   UniformVec3Input,
   UniformVec4Input,
 } from '#rendering/uniforms/uniformDeclarations';
-export { UniformArray, UniformBlock, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
+export { UniformArray, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
 export type {
   UniformArrayLayout,
   UniformBlockLayout,

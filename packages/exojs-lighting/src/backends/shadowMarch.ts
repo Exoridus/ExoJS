@@ -1,6 +1,6 @@
+import { Shader } from '@codexo/exojs';
 import {
   CallbackRenderPass,
-  createFilterShader,
   DataTexture,
   type PassContext,
   RenderTexture,
@@ -34,24 +34,24 @@ export const marchedDepthLowScale = 1 / 2048;
  * the `(bin, light)` pair it walks a ray for.
  * @internal
  */
-export const shadowMarchShader = createFilterShader({
+export const shadowMarchShader = new Shader({
   glsl: { fragment: glslFragment },
   wgsl: wgslFragment,
-  uniforms: shadowMarchUniforms,
+  uniformSchema: shadowMarchUniforms,
 });
 
 /** Parallel rays through the same mask, with depths relative to the visible sun strips. @internal */
-export const sunShadowMarchShader = createFilterShader({
+export const sunShadowMarchShader = new Shader({
   glsl: { fragment: sunGlslFragment },
   wgsl: sunWgslFragment,
-  uniforms: shadowMarchUniforms,
+  uniformSchema: shadowMarchUniforms,
 });
 
 /** Rows per light in the data texture the march reads its lights from. */
 const lightRows = 2;
 
 const createFilter = (lights: DataTexture<TextureFormat.Rgba32F>, directional: boolean): ShaderFilter<typeof shadowMarchUniforms> =>
-  ShaderFilter.from(directional ? sunShadowMarchShader : shadowMarchShader, { textures: { uLights: lights } });
+  new ShaderFilter({ shader: directional ? sunShadowMarchShader : shadowMarchShader, textures: { uLights: lights } });
 
 /**
  * Fills polar or directional shadow rows by marching the occluder mask on the GPU, in

@@ -3,7 +3,7 @@
 import type { Color } from '#core/Color';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import { shaderLinearToSrgb } from '#rendering/colorShaderSources';
-import { defaultWgslVertexSource } from '#rendering/filters/ShaderFilter';
+import defaultWgslVertexSource from '#rendering/filters/shaders/default-vertex.wgsl';
 import type { ResolvedOutputTransformOptions } from '#rendering/OutputTransform';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';

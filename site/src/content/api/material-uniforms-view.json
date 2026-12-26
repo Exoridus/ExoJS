@@ -1,6 +1,6 @@
 {
   "title": "MaterialUniformsView",
-  "description": "What Material.uniforms exposes: typed accessors when the shader source declares `uniforms`, the mutable value record when it declares no schema, and nothing when it declares named blocks instead. The absence of a declaration is what is tested rather than its presence: under `strictNullChecks: false`, which snippet and guide programs use, `undefined` is assignable to every object type, so asking whether it extends `UniformFields` answers yes and hands an undeclared source the typed view.",
+  "description": "What Material.uniforms exposes: typed accessors when the shader source declares `uniformSchema`, the mutable value record when it declares no schema, and nothing when it declares named blocks instead. The absence of a declaration is what is tested rather than its presence: under `strictNullChecks: false`, which snippet and guide programs use, `undefined` is assignable to every object type, so asking whether it extends `UniformFields` answers yes and hands an undeclared source the typed view.",
   "symbol": "MaterialUniformsView",
   "kind": "type",
   "subsystem": "rendering",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "What Material.uniforms exposes: typed accessors when the shader source declares `uniforms`, the mutable value record when it declares no schema, and nothing when it declares named blocks instead.",
+        "What Material.uniforms exposes: typed accessors when the shader source declares `uniformSchema`, the mutable value record when it declares no schema, and nothing when it declares named blocks instead.",
         "The absence of a declaration is what is tested rather than its presence: under `strictNullChecks: false`, which snippet and guide programs use, `undefined` is assignable to every object type, so asking whether it extends `UniformFields` answers yes and hands an undeclared source the typed view."
       ],
       "importLine": "import { MaterialUniformsView } from '@codexo/exojs'",

@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 precision highp sampler2D;
+#include "exo/insideUv"
 uniform sampler2D uTexture;
 uniform float uOrientation;
 in vec2 vUv;
@@ -11,7 +12,7 @@ void main() {
     vec2 uv = vUv - vec2(uniforms.uShift.x, uniforms.uShift.y * uOrientation);
     // Outside the source there is nothing to cast a shadow: clamp-to-edge
     // sampling would smear the border texel across the shifted band instead.
-    float inside = ejs_insideUv(uv);
+    float inside = exo_insideUv(uv);
     float alpha = texture(uTexture, uv).a * uniforms.uColor.a * inside;
     fragColor = vec4(uniforms.uColor.rgb * alpha, alpha);
 }

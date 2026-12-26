@@ -1,4 +1,4 @@
-import { shaderSrgbToLinear } from '@codexo/exojs';
+import { shaderSrgbToLinear } from '@codexo/exojs/renderer-sdk';
 import {
   AbstractWebGl2Renderer,
   BlendModes,

@@ -62,6 +62,14 @@ describe('createShaderPlugin', () => {
     expect(minified).toContain('fragColor=vec4(vUv,abs(sin(u_time)),1.0);');
   });
 
+  it('handles nested comments in bare WGSL imports while keeping GLSL comment boundaries', () => {
+    const source = sourceFromModule(load(createShaderPlugin({ minify: true }), fixture('demo.wgsl'))!);
+    expect(source).not.toContain('exo/missing');
+    expect(source.match(/@vertex/g)).toHaveLength(1);
+    expect(stripShaderSource('/* outer /* inner */ float x;', 'glsl')).toBe('float x;');
+    expect(stripShaderSource('/* outer /* inner */ hidden */\n#include "exo/hash"', 'wgsl')).toBe('#include "exo/hash"');
+  });
+
   it('drops spaces beside punctuation without forming new tokens', () => {
     const source = [
       '#define SPREAD (a)',

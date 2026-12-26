@@ -2,6 +2,8 @@
 precision highp float;
 precision highp int;
 precision highp sampler2D;
+#include "exo/insideUv"
+#include "exo/random"
 uniform sampler2D uTexture;
 uniform vec2 uResolution;
 uniform float uOrientation;
@@ -9,7 +11,7 @@ in vec2 vUv;
 out vec4 fragColor;
 
 vec4 sampleInside(vec2 uv) {
-    float inside = ejs_insideUv(uv);
+    float inside = exo_insideUv(uv);
     return texture(uTexture, uv) * inside;
 }
 
@@ -32,7 +34,7 @@ void main() {
     vec2 domainUv = vec2(vUv.x, 0.5 + (vUv.y - 0.5) * uOrientation);
     uvec2 pixel = uvec2(floor(domainUv * uResolution));
     uint frame = uint(mod(floor(uniforms.uTime * 45.0), 65536.0));
-    float noise = ejs_random(pixel.x ^ ejs_hash(pixel.y) ^ ejs_hash(frame));
+    float noise = exo_random(pixel.x ^ exo_hash(pixel.y) ^ exo_hash(frame));
     float scan = 1.0 - 0.14 * uniforms.uStrength * (0.5 + 0.5 * sin(domainUv.y * 900.0));
     float grain = (noise - 0.5) * 0.12 * uniforms.uStrength;
     float vignette = 1.0 - smoothstep(0.42, 0.8, length(domainUv - 0.5)) * 0.65 * uniforms.uStrength;

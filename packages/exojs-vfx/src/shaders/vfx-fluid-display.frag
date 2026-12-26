@@ -55,8 +55,8 @@ void main() {
         vec2 velocity = field(uVelocity, vUv).rg;
         vec2 domainUv = vec2(vUv.x, 0.5 + (vUv.y - 0.5) * uOrientation);
         vec2 p = domainUv * uDomain.zw;
-        float grain = ejs_grainNoise(p * 0.051 + vec2(-uClock.x * 0.15, uClock.x * 1.1));
-        grain = grain * 0.65 + ejs_grainNoise(p * 0.109 - velocity * 0.004) * 0.35;
+        float grain = exo_grainNoise(p * 0.051 + vec2(-uClock.x * 0.15, uClock.x * 1.1));
+        grain = grain * 0.65 + exo_grainNoise(p * 0.109 - velocity * 0.004) * 0.35;
         density *= mix(1.0, 0.55 + 0.9 * grain, uStyle.w);
     }
     float alpha = 1.0 - exp(-density * min(uStyle.y, 100.0));

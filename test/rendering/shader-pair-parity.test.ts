@@ -158,13 +158,13 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
   });
 
   test('binds the same entry points the pipeline asks for', () => {
-    expect(wgslEntryPoint(source.wgsl!, 'vertex')?.name).toBe('vertexMain');
-    expect(wgslEntryPoint(source.wgsl!, 'fragment')?.name).toBe('fragmentMain');
+    expect(wgslEntryPoint(source._resolveWgsl(1)!, 'vertex')?.name).toBe('vertexMain');
+    expect(wgslEntryPoint(source._resolveWgsl(1)!, 'fragment')?.name).toBe('fragmentMain');
   });
 
   test('declares the same fullscreen-quad attributes on both sides', () => {
-    const glslAttributes = glslStageVariables(source.glsl!.vertex ?? '', 'in');
-    const wgslAttributes = wgslEntryPoint(source.wgsl!, 'vertex')!.parameters;
+    const glslAttributes = glslStageVariables(source._resolveGlsl(true)!.vertex ?? '', 'in');
+    const wgslAttributes = wgslEntryPoint(source._resolveWgsl(1)!, 'vertex')!.parameters;
 
     expect(glslAttributes.map(a => a.name)).toEqual(['aPosition', 'aUv']);
     expect(wgslAttributes.map(a => a.name)).toEqual(['aPosition', 'aUv']);
@@ -177,7 +177,7 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
 
   test('passes the same varying into the fragment stage', () => {
     const glslVarying = glslStageVariables(source.glsl!.fragment, 'in').find(v => v.name === 'vUv');
-    const wgslVarying = wgslEntryPoint(source.wgsl!, 'fragment')!.parameters.find(p => p.name === 'vUv');
+    const wgslVarying = wgslEntryPoint(source._resolveWgsl(1)!, 'fragment')!.parameters.find(p => p.name === 'vUv');
 
     expect(glslVarying).toBeDefined();
     expect(wgslVarying).toBeDefined();
@@ -187,7 +187,7 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
 
   test('takes the filter input through the same auto-bound slots', () => {
     const glslInput = glslUniforms(source.glsl!.fragment).find(u => u.name === 'uTexture');
-    const autoBindings = wgslBindings(source.wgsl!).filter(b => b.group === 0);
+    const autoBindings = wgslBindings(source._resolveWgsl(1)!).filter(b => b.group === 0);
 
     expect(glslInput?.type).toBe('sampler2D');
     // group 0 is the filter's own: resolution at 0, input texture at 1, its
@@ -211,9 +211,9 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
   });
 
   test('generated filter blocks match the schema, native types and actual member reads', () => {
-    const glsl = source._resolveGlsl()!.fragment;
+    const glsl = source._resolveGlsl(true)!.fragment;
     const wgsl = source._resolveWgsl(filterUniformGroup)!;
-    const blocks = source.uniformSchema!.blocks;
+    const blocks = source.uniformLayout!.blocks;
     expect(blocks).toHaveLength(1);
     expect(source.detectUniformDrift(filterUniformGroup)).toEqual({ onlyInGlsl: [], onlyInWgsl: [] });
 
@@ -250,7 +250,7 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
   test('user textures and samplers follow blocks in contiguous fragment-visible pairs', () => {
     const glslTextures = glslUniforms(source.glsl!.fragment).filter(u => !autoBoundNames.has(u.name) && glslSamplerTypes.has(u.type));
     const wgsl = source._resolveWgsl(filterUniformGroup)!;
-    const start = source.uniformSchema!.blocks.length;
+    const start = source.uniformLayout!.blocks.length;
     const bindings = wgslBindings(wgsl);
     expect(new Set(bindings.map(b => `${b.group}/${b.binding}`)).size).toBe(bindings.length);
     expect(bindings.every(b => b.group === 0 || b.group === filterUniformGroup)).toBe(true);

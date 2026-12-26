@@ -4,7 +4,7 @@ import { Matrix } from '#math/Matrix';
 import { affineMat4FloatCount, packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
 import { tintSampleWgsl } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
-import { shaderSnapBoundary } from '#rendering/shader/nativeHelpers';
+import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 import type { NineSliceSprite } from '#rendering/sprite/NineSliceSprite';
 import { computeShaderOffset, computeShaderTiling, type RepeatingSpriteQuad } from '#rendering/sprite/repeatingPlan';
 import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
@@ -61,7 +61,10 @@ export const geoPathEntries: string = geoPathEntriesModule;
  * and {@link geoPathEntries}, in that order.
  * @internal
  */
-export const scalableSpriteShaderSource = `${tintSampleWgsl}\n${shaderSnapBoundary.wgsl}\n${commonWgsl}${shaderPathEntries}${geoPathEntries}`;
+export const scalableSpriteShaderSource = resolveShaderIncludes(
+  'wgsl',
+  `${tintSampleWgsl}\n#include "exo/snapBoundary"\n${commonWgsl}${shaderPathEntries}${geoPathEntries}`,
+);
 
 // ---------------------------------------------------------------------------
 // Layout constants

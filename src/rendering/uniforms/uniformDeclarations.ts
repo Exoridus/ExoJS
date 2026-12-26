@@ -1,6 +1,6 @@
 /**
  * The declaration vocabulary of a typed uniform schema: the wrappers a caller
- * writes ({@link UniformStruct}, {@link UniformArray}, {@link UniformBlock})
+ * writes ({@link UniformStruct}, {@link UniformArray})
  * and the type-level mapping from a declaration to the values its fields
  * accept.
  *
@@ -14,7 +14,7 @@ import { Matrix } from '#math/Matrix';
 import type { PointLike } from '#math/PointLike';
 import type { Vector } from '#math/Vector';
 
-import { UniformType } from './UniformType';
+import { UniformType, uniformTypeInfo } from './UniformType';
 
 /** A `vec2<f32>` value: a tuple, a {@link Vector}, or any `x`/`y` carrier. */
 export type UniformVec2Input = readonly [number, number] | Vector | Readonly<PointLike>;
@@ -58,10 +58,17 @@ export type UniformFieldDeclaration = UniformFieldType | UniformFieldOptions;
 export type UniformFields = Readonly<Record<string, UniformFieldDeclaration>>;
 
 /** The named blocks of an explicit multi-block schema. */
-export type UniformBlockRecord = Readonly<Record<string, UniformBlock>>;
+export type UniformBlockRecord = Readonly<Record<string, UniformFields>>;
 
 /** The field type behind a declaration entry, with any metadata stripped. */
 export type UniformFieldTypeOf<D> = D extends UniformFieldType ? D : D extends UniformFieldOptions<infer T> ? T : never;
+
+/** Validate metadata against the type of its own field, after inference. */
+export type CheckedFields<F> = {
+  readonly [K in keyof F]: F[K] extends { readonly type: infer T extends UniformFieldType }
+    ? { readonly type: T; readonly default?: UniformInput<T> }
+    : F[K];
+};
 
 /** The values a struct's fields accept, all optional. */
 export type UniformStructInput<F extends UniformFields> = {
@@ -118,17 +125,32 @@ const reservedFieldNames = new Set<string>([
 /** @internal */
 export const validateUniformBlockKey = (key: string): void => {
   if (!identifierPattern.test(key) || key.startsWith('gl_') || key.includes('__')) {
-    throw new Error(`Shader \`uniformBlocks.${key}\` is not a valid shader identifier (no leading digit, no \`gl_\` prefix, no \`__\`).`);
+    throw new Error(
+      `Shader \`uniformBlockSchema.${key}\` is not a valid shader identifier (no leading digit, no \`gl_\` prefix, no \`__\`).`,
+    );
   }
 };
 
 /** @internal */
 export const validateUniformFields = (fields: UniformFields, path: string): void => {
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+    throw new Error(`Invalid uniform fields at ${path || 'uniforms'}.`);
+  }
+
   for (const name of Object.keys(fields)) {
     if (!identifierPattern.test(name) || name.startsWith('gl_') || name.includes('__')) {
       throw new Error(
         `Uniform field \`${path}${name}\` is not a valid shader identifier (no leading digit, no \`gl_\` prefix, no \`__\`).`,
       );
+    }
+
+    const declaration = fields[name];
+    const type = declaration && uniformFieldTypeOf(declaration);
+
+    if (
+      !(type instanceof UniformStruct || type instanceof UniformArray || (typeof type === 'string' && Object.hasOwn(uniformTypeInfo, type)))
+    ) {
+      throw new Error(`Invalid uniform type at ${path}${name}.`);
     }
 
     if (reservedFieldNames.has(name)) {
@@ -152,11 +174,11 @@ export const validateUniformFields = (fields: UniformFields, path: string): void
  * keeps `{ type, default }` metadata distinguishable from a group of fields.
  * @advanced
  */
-export class UniformStruct<F extends UniformFields = UniformFields> {
+export class UniformStruct<const F extends UniformFields = UniformFields> {
   public readonly kind = 'struct' as const;
   public readonly fields: F;
 
-  public constructor(fields: F) {
+  public constructor(fields: F & CheckedFields<NoInfer<F>>) {
     validateUniformFields(fields, '');
     this.fields = fields;
   }
@@ -191,24 +213,6 @@ export class UniformArray<E extends UniformArrayElement = UniformArrayElement> {
 
     this.element = element;
     this.length = length;
-  }
-}
-
-/**
- * One explicitly named uniform block.
- *
- * Use this only with `uniformBlocks`, where the record key supplies both the
- * shader-visible instance name and the runtime namespace. A shader that needs a
- * single block declares `uniforms` instead and lets the engine name it.
- * @advanced
- */
-export class UniformBlock<F extends UniformFields = UniformFields> {
-  public readonly kind = 'block' as const;
-  public readonly fields: F;
-
-  public constructor(fields: F) {
-    validateUniformFields(fields, '');
-    this.fields = fields;
   }
 }
 
@@ -309,4 +313,32 @@ export const collectUniformDefaults = (fields: UniformFields): Record<string, un
   }
 
   return any ? defaults : null;
+};
+
+// Default values are stored as data, so a consumer cannot accidentally call a
+// method on a matrix, color or scene-owned vector that has become a tuple.
+export type DeclarationSnapshot<T> = T extends Color
+  ? readonly [number, number, number, number]
+  : T extends Matrix | Float32Array
+    ? readonly number[]
+    : T extends { readonly type: UniformType.Vec2; readonly default: PointLike }
+      ? { readonly type: UniformType.Vec2; readonly default: readonly [number, number] }
+      : T extends object
+        ? { readonly [K in keyof T]: DeclarationSnapshot<T[K]> }
+        : T;
+
+/** Copy only declaration data. In particular a vector default may be owned by a scene node. @internal */
+export const snapshotDeclaration = <T>(value: T): T => {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+
+  const copy = Array.isArray(value) ? [] : (Object.create(Object.getPrototypeOf(value) as object | null) as Record<string, unknown>);
+
+  for (const [key, item] of Object.entries(value)) {
+    const data = key === 'default' && 'type' in value ? snapshotUniformDefault(item, value.type as UniformFieldType) : item;
+    Object.defineProperty(copy, key, { value: snapshotDeclaration(data), enumerable: true });
+  }
+
+  return Object.freeze(copy) as T;
 };

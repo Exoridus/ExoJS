@@ -1,5 +1,6 @@
 import { spliceGlslPrologue, transferGlsl, transferWgsl } from '#rendering/colorShaderSources';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { Shader } from '#rendering/shader/Shader';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import { assertNumericTexture } from '#rendering/texture/numericTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
@@ -8,7 +9,7 @@ import { ScaleModes, TextureFormat, WrapModes } from '#rendering/types';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { Filter } from './Filter';
-import { createFilterShader, ShaderFilter } from './ShaderFilter';
+import { ShaderFilter } from './ShaderFilter';
 import glsl3dFragmentModule from './shaders/lut-3d.frag';
 import wgsl3dFragmentModule from './shaders/lut-3d.wgsl';
 import glslRgb1dFragmentModule from './shaders/lut-rgb1d.frag';
@@ -61,20 +62,20 @@ const wgsl3dFragment = `${transferWgsl}\n${wgsl3dFragmentModule}`;
  * the filter runs rather than a copy of it.
  * @internal
  */
-export const lutRgb1dShaderSource = createFilterShader({
+export const lutRgb1dShaderSource = new Shader({
   glsl: { fragment: glslRgb1dFragment },
   wgsl: wgslRgb1dFragment,
-  uniforms: { uDomain: UniformType.Float },
+  uniformSchema: { uDomain: UniformType.Float },
 });
 
 /**
  * The cube-lookup source pair, built once and shared by every `'3d'` instance.
  * @internal
  */
-export const lut3dShaderSource = createFilterShader({
+export const lut3dShaderSource = new Shader({
   glsl: { fragment: glsl3dFragment },
   wgsl: wgsl3dFragment,
-  uniforms: { uDomain: UniformType.Float, uLutSize: UniformType.Float },
+  uniformSchema: { uDomain: UniformType.Float, uLutSize: UniformType.Float },
 });
 
 /**
@@ -223,7 +224,8 @@ export class LutFilter extends Filter {
     const domain = this._colorSpace === 'srgb' ? 1 : 0;
 
     if (is3d) {
-      const shaderFilter = ShaderFilter.from(lut3dShaderSource, {
+      const shaderFilter = new ShaderFilter({
+        shader: lut3dShaderSource,
         uniforms: { uDomain: domain, uLutSize: this._size },
         textures: { uLut: this._lut },
       });
@@ -231,7 +233,7 @@ export class LutFilter extends Filter {
       this._shaderFilter = shaderFilter;
       this._lutSizeUniform = shaderFilter.uniforms.uLutSize;
     } else {
-      this._shaderFilter = ShaderFilter.from(lutRgb1dShaderSource, { uniforms: { uDomain: domain }, textures: { uLut: this._lut } });
+      this._shaderFilter = new ShaderFilter({ shader: lutRgb1dShaderSource, uniforms: { uDomain: domain }, textures: { uLut: this._lut } });
     }
 
     this._observedLut = this._lut;

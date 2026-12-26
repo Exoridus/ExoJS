@@ -81,7 +81,7 @@ const createShader = (family: number, batch: boolean): Shader<typeof uniformFiel
   );
 
   return new Shader({
-    uniforms: uniformFields,
+    uniformSchema: uniformFields,
     glsl: {
       vertex: glslVertex,
       fragment: spliceGlslPrologue(

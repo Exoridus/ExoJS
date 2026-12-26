@@ -4,8 +4,7 @@ import { type ReadonlyRectangle, Rectangle } from '#math/Rectangle';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import { drawDrawableDirect } from '#rendering/plan/drawDrawableDirect';
 import type { RenderBackend } from '#rendering/RenderBackend';
-import { shaderInsideUv } from '#rendering/shader/nativeHelpers';
-import { withShaderHelpers } from '#rendering/shader/shaderHelpers';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { BlendModes } from '#rendering/types';
@@ -13,7 +12,7 @@ import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { BlurFilter } from './BlurFilter';
 import { Filter } from './Filter';
-import { createFilterShader, ShaderFilter } from './ShaderFilter';
+import { ShaderFilter } from './ShaderFilter';
 import glslFragment from './shaders/drop-shadow.frag';
 import wgslFragment from './shaders/drop-shadow.wgsl';
 
@@ -21,10 +20,10 @@ import wgslFragment from './shaders/drop-shadow.wgsl';
  * The silhouette source pair, built once and shared by every instance.
  * @internal
  */
-export const dropShadowShader = createFilterShader({
-  glsl: { fragment: withShaderHelpers('glsl', glslFragment, shaderInsideUv) },
-  wgsl: withShaderHelpers('wgsl', wgslFragment, shaderInsideUv),
-  uniforms: { uShift: UniformType.Vec2, uColor: UniformType.Vec4 },
+export const dropShadowShader = new Shader({
+  glsl: { fragment: glslFragment },
+  wgsl: wgslFragment,
+  uniformSchema: { uShift: UniformType.Vec2, uColor: UniformType.Vec4 },
 });
 
 /** Construction-time options for a {@link DropShadowFilter}. */
@@ -71,7 +70,7 @@ export class DropShadowFilter extends Filter {
    * `uShift` is the offset in UV units of the pass target, `uColor` the straight
    * shadow colour with its opacity in alpha.
    */
-  private readonly _silhouette = ShaderFilter.from(dropShadowShader);
+  private readonly _silhouette = new ShaderFilter({ shader: dropShadowShader });
   private readonly _blur: BlurFilter;
   // One sprite per draw: both are batched and resolved at flush, so a single
   // sprite re-pointed between the two draws would sample the same texture twice.

@@ -1,21 +1,17 @@
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
-import { Shader } from '#rendering/shader/Shader';
-import { upgradeFragmentShaderToGl300 } from '#rendering/shader/upgradeFragmentShaderToGl300';
+import { Shader, type ShaderOptions } from '#rendering/shader/Shader';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import type { UniformFieldAccessors } from '#rendering/uniforms/uniformAccessors';
 import type { UniformBlockData } from '#rendering/uniforms/UniformBlockData';
 import type { UniformBlockRecord, UniformFields, UniformStructInput } from '#rendering/uniforms/uniformDeclarations';
 import { filterUniformGroup } from '#rendering/uniforms/uniformLayout';
-import type { UniformBlockDataRecord, UniformBlockInitialValues, UniformSchemaOptions } from '#rendering/uniforms/uniformSchema';
-import { createUniformBlockData, uniformBlockRecord } from '#rendering/uniforms/uniformSchema';
-import { withWgslUniformDeclarations } from '#rendering/uniforms/uniformSource';
+import type { UniformBlockDataRecord, UniformBlockInitialValues } from '#rendering/uniforms/uniformSchema';
+import { applyInitialBlockValues, createUniformBlockData, uniformBlockRecord } from '#rendering/uniforms/uniformSchema';
 
 import { Filter } from './Filter';
 import { ShaderFilterBackendError } from './ShaderFilterBackendError';
-import defaultGlslVertexSourceModule from './shaders/default-vertex.vert';
-import defaultWgslVertexSourceModule from './shaders/default-vertex.wgsl';
 import { WebGl2ShaderFilterPass } from './WebGl2ShaderFilterPass';
 import { WebGpuShaderFilterPass } from './WebGpuShaderFilterPass';
 
@@ -48,44 +44,9 @@ export interface ShaderFilterPass {
 /** The shader languages a {@link ShaderFilter} can carry. */
 export type ShaderFilterLanguage = 'glsl' | 'wgsl';
 
-/** WebGl2Shader sources for a {@link ShaderFilter}, one entry per language. */
-export interface ShaderFilterSourceOptions {
-  /**
-   * GLSL ES 3.00 sources for the WebGL2 backend.
-   *
-   * `vertex` is optional and defaults to a pass-through fullscreen quad that
-   * writes the `vUv` varying; supply one only to change how the quad is built.
-   */
-  readonly glsl?: {
-    readonly fragment: string;
-    readonly vertex?: string;
-  };
-
-  /**
-   * WGSL source for the WebGPU backend - one module carrying both entry points,
-   * the same convention {@link Shader} uses for materials.
-   *
-   * The fragment entry point must be `fragmentMain`. A module that declares no
-   * `@vertex` stage gets the default fullscreen-quad vertex stage (`vertexMain`,
-   * plus its `VsOut` struct) prepended; a module that declares one must name it
-   * `vertexMain` and emit `@location(0) vUv: vec2<f32>`.
-   */
-  readonly wgsl?: string;
-
-  /**
-   * Auto-upgrade legacy GLSL ES 1.00 fragment source to GLSL ES 3.00. Default
-   * `true` - Shadertoy/ISF-style and modern 3.00 sources are both accepted.
-   *
-   * Set to `false` for strict 3.00 input, which turns legacy constructs into
-   * compile errors instead of silently rewriting them. Only the fragment source
-   * is upgraded: a 1.00-style `glsl.vertex` fails to compile as written.
-   */
-  readonly autoUpgrade?: boolean;
-}
-
 /**
  * What {@link ShaderFilter.uniforms} exposes: typed accessors when the shader
- * source declares `uniforms`, the read-only value record when it declares no
+ * source declares `uniformSchema`, the read-only value record when it declares no
  * schema, and nothing when it declares named blocks instead.
  */
 export type ShaderFilterUniformsView<F, B> = F extends undefined
@@ -108,18 +69,17 @@ export type ShaderFilterUniformValues<F, B> = F extends undefined
 export type ShaderFilterRawUniformName<F, B> = F extends undefined ? (B extends undefined ? string : never) : never;
 
 /** Construction options for a {@link ShaderFilter}. */
-export interface ShaderFilterOptions<
-  F extends UniformFields | undefined = undefined,
-  B extends UniformBlockRecord | undefined = undefined,
-> extends ShaderFilterSourceOptions {
-  /**
-   * A ready-made source pair, the way {@link Material} takes one. Takes the
-   * place of {@link ShaderFilterSourceOptions.glsl}/{@link ShaderFilterSourceOptions.wgsl}
-   * and is used verbatim - no default vertex stage is filled in, and no GLSL
-   * upgrade is run.
-   */
-  readonly shader?: Shader<F, B>;
-
+export type ShaderFilterOptions<F extends UniformFields | undefined = undefined, B extends UniformBlockRecord | undefined = undefined> = (
+  | (ShaderOptions<F, B> & { readonly shader?: never })
+  | {
+      readonly shader: Shader<F, B>;
+      readonly glsl?: never;
+      readonly wgsl?: never;
+      readonly autoUpgrade?: never;
+      readonly uniformSchema?: never;
+      readonly uniformBlockSchema?: never;
+    }
+) & {
   /**
    * Starting values for the declared uniforms, or - on a source without a
    * schema - the initial uniform record, updated at runtime through
@@ -127,7 +87,7 @@ export interface ShaderFilterOptions<
    */
   readonly uniforms?: ShaderFilterUniformValues<F, B>;
 
-  /** Starting values per named block, for a source declaring `uniformBlocks`. */
+  /** Starting values per named block, for a source declaring `uniformBlockSchema`. */
   readonly uniformBlocks?: B extends undefined ? never : UniformBlockInitialValues<Extract<B, UniformBlockRecord>>;
 
   /**
@@ -136,7 +96,7 @@ export interface ShaderFilterOptions<
    * entries whenever the source declares a uniform schema.
    */
   readonly textures?: Record<string, Texture | RenderTexture>;
-}
+};
 
 /**
  * What a filter pass binds, owned by the filter and read live on every draw.
@@ -147,74 +107,6 @@ export interface ShaderFilterBindings {
   readonly blocks: readonly UniformBlockData[];
   readonly textures: Readonly<Record<string, Texture | RenderTexture>>;
 }
-
-/**
- * Default fullscreen-quad GLSL vertex shader. Positions are already in clip
- * space (-1..1), so no projection matrix is needed.
- * @internal
- */
-export const defaultGlslVertexSource: string = defaultGlslVertexSourceModule;
-
-/**
- * Default fullscreen-quad WGSL vertex stage, prepended to a fragment-only WGSL
- * module. Same geometry and same `vUv` semantics as {@link defaultGlslVertexSource}.
- * @internal
- */
-export const defaultWgslVertexSource: string = defaultWgslVertexSourceModule;
-
-/** `@vertex` outside a comment - see {@link createFilterShader}. */
-const wgslVertexStagePattern = /@vertex\b/;
-
-/** Strip line and block comments so a commented-out `@vertex` does not count. */
-const stripComments = (source: string): string => source.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/\/\/[^\n]*/g, '');
-
-/** Prepend the default vertex stage to a module that declares none. */
-const withWgslVertexStage = (source: string): string =>
-  wgslVertexStagePattern.test(stripComments(source)) ? source : withWgslUniformDeclarations(source, defaultWgslVertexSource);
-
-/**
- * Build the {@link Shader} behind a filter pass: fills in the default
- * vertex stage per language, upgrades legacy GLSL when asked, and carries any
- * uniform declaration through to the source.
- *
- * This is how a filter declares typed uniforms: {@link ShaderFilterOptions.uniforms}
- * carries starting VALUES, so the declaration has to reach the source, and the
- * source is what the filter is then built from with {@link ShaderFilter.from}.
- *
- * ```ts
- * const shader = createFilterShader({
- *   glsl: { fragment },
- *   wgsl,
- *   uniforms: { uTime: UniformType.Float },
- * });
- *
- * const filter = ShaderFilter.from(shader, { uniforms: { uTime: 0 } });
- * ```
- * @advanced
- */
-export const createFilterShader = <
-  const F extends UniformFields | undefined = undefined,
-  const B extends UniformBlockRecord | undefined = undefined,
->(
-  options: ShaderFilterSourceOptions & UniformSchemaOptions<F, B>,
-): Shader<F, B> => {
-  const autoUpgrade = options.autoUpgrade !== false;
-  const glsl =
-    options.glsl !== undefined
-      ? {
-          vertex: options.glsl.vertex ?? defaultGlslVertexSource,
-          fragment: autoUpgrade ? upgradeFragmentShaderToGl300(options.glsl.fragment) : options.glsl.fragment,
-        }
-      : undefined;
-  const wgsl = options.wgsl !== undefined ? withWgslVertexStage(options.wgsl) : undefined;
-
-  return new Shader<F, B>({
-    ...(glsl !== undefined ? { glsl } : {}),
-    ...(wgsl !== undefined ? { wgsl } : {}),
-    ...(options.uniforms !== undefined ? { uniforms: options.uniforms } : {}),
-    ...(options.uniformBlocks !== undefined ? { uniformBlocks: options.uniformBlocks } : {}),
-  });
-};
 
 /**
  * A {@link Filter} that renders its input through a user-supplied shader, in
@@ -322,18 +214,18 @@ export const createFilterShader = <
  *
  * ## User uniforms
  *
- * A source built with {@link createFilterShader} can declare its uniforms,
+ * A reusable {@link Shader} can declare its uniforms,
  * in which case the engine generates both languages' declarations from one
  * layout and {@link uniforms} becomes a namespace of typed accessors:
  *
  * ```ts
- * const shader = createFilterShader({
+ * const shader = new Shader({
  *   glsl: { fragment },
  *   wgsl,
- *   uniforms: { uTime: UniformType.Float },
+ *   uniformSchema: { uTime: UniformType.Float },
  * });
  *
- * const filter = ShaderFilter.from(shader);
+ * const filter = new ShaderFilter({shader});
  *
  * filter.uniforms.uTime.set(elapsed);
  * ```
@@ -360,21 +252,9 @@ export const createFilterShader = <
  * @stable
  */
 export class ShaderFilter<
-  F extends UniformFields | undefined = undefined,
-  B extends UniformBlockRecord | undefined = undefined,
+  const F extends UniformFields | undefined = undefined,
+  const B extends UniformBlockRecord | undefined = undefined,
 > extends Filter {
-  /**
-   * Build a filter from an existing {@link Shader}, so one source can back
-   * several filters. The source must already carry complete sources per language
-   * - no default vertex stage is filled in.
-   */
-  public static from<F extends UniformFields | undefined, B extends UniformBlockRecord | undefined>(
-    source: Shader<F, B>,
-    options?: Omit<ShaderFilterOptions<F, B>, 'shader' | 'glsl' | 'wgsl' | 'autoUpgrade'>,
-  ): ShaderFilter<F, B> {
-    return new ShaderFilter<F, B>({ shader: source, ...options });
-  }
-
   private readonly _uniforms: Record<string, ShaderFilterUniformValue>;
   private readonly _shader: Shader<F, B>;
   private readonly _bindings: ShaderFilterBindings;
@@ -399,39 +279,40 @@ export class ShaderFilter<
     return this._wgslPassRef?.deref() ?? null;
   }
 
-  public constructor(options: ShaderFilterOptions<F, B> = {}) {
+  public constructor(options: ShaderFilterOptions<F, B>) {
     super();
 
-    // The inline-source form carries no declaration: `uniforms` means starting
-    // values there, so only the source fields may reach the source factory.
-    this._shader =
-      options.shader ??
-      (createFilterShader({
-        ...(options.glsl !== undefined ? { glsl: options.glsl } : {}),
-        ...(options.wgsl !== undefined ? { wgsl: options.wgsl } : {}),
-        ...(options.autoUpgrade !== undefined ? { autoUpgrade: options.autoUpgrade } : {}),
-      }) as unknown as Shader<F, B>);
+    const { shader, uniforms, uniformBlocks, textures, ...definition } = options;
 
-    const schema = this._shader.uniformSchema;
+    if (uniformBlocks !== undefined && !(shader?.uniformBlockSchema ?? definition.uniformBlockSchema)) {
+      throw new Error('ShaderFilter.uniformBlocks requires uniformBlockSchema.');
+    }
+
+    if (shader && Object.keys(definition).length > 0) {
+      throw new Error('ShaderFilter takes either a shader or an inline definition.');
+    }
+
+    this._shader = shader ?? new Shader<F, B>(definition);
+    const schema = this._shader.uniformLayout;
     // A typed write reaches the GPU through the block's revision, but a cached
     // or retained representation of the owning node would keep replaying the
     // frame the old value produced unless the block reports the change too.
     const blocks = schema === null ? [] : createUniformBlockData(schema, () => this.invalidate());
 
-    this._uniforms = schema === null ? { ...(options.uniforms as Record<string, ShaderFilterUniformValue> | undefined) } : {};
-    this._bindings = { uniforms: this._uniforms, blocks, textures: { ...options.textures } };
+    this._uniforms = schema === null ? { ...(uniforms as Record<string, ShaderFilterUniformValue> | undefined) } : {};
+    this._bindings = { uniforms: this._uniforms, blocks, textures: { ...textures } };
 
     if (schema === null) {
       this._uniformsView = this._uniforms;
       this._uniformBlocksView = undefined;
     } else {
-      applyInitialFilterValues(blocks, schema.implicit, options.uniforms, options.uniformBlocks);
+      applyInitialBlockValues(blocks, schema.implicit, uniforms, uniformBlocks);
       this._uniformsView = schema.implicit ? blocks[0]!.uniforms : undefined;
       this._uniformBlocksView = schema.implicit ? undefined : uniformBlockRecord(blocks);
     }
   }
 
-  /** The source pair this filter runs, with the default stages already filled in. */
+  /** The source pair this filter runs, before applying fullscreen defaults. */
   public get shader(): Shader<F, B> {
     return this._shader;
   }
@@ -474,7 +355,9 @@ export class ShaderFilter<
   }
 
   /** Set several uniforms, notifying once for the batch. */
-  public setUniforms(values: Readonly<Record<string, ShaderFilterUniformValue>>): this {
+  public setUniforms(
+    values: ShaderFilterRawUniformName<F, B> extends never ? never : Readonly<Record<string, ShaderFilterUniformValue>>,
+  ): this {
     this._assertRawUniforms();
 
     for (const name of Object.keys(values)) {
@@ -565,13 +448,13 @@ export class ShaderFilter<
       pass = new WebGpuShaderFilterPass(this._shader, wgsl, this._bindings);
       this._wgslPassRef = new WeakRef(pass);
     } else {
-      const glsl = this._shader._resolveGlsl();
+      const glsl = this._shader._resolveGlsl(true);
 
       if (glsl === null) {
         throw new ShaderFilterBackendError(backend.backendType, 'glsl');
       }
 
-      pass = new WebGl2ShaderFilterPass(glsl.vertex ?? defaultGlslVertexSource, glsl.fragment, this._bindings);
+      pass = new WebGl2ShaderFilterPass(glsl.vertex!, glsl.fragment, this._bindings, this._shader);
       this._glslPassRef = new WeakRef(pass);
     }
 
@@ -595,33 +478,3 @@ export class ShaderFilter<
     }
   }
 }
-
-/** Write the caller's starting values into the freshly built blocks. */
-const applyInitialFilterValues = (
-  blocks: readonly UniformBlockData[],
-  implicit: boolean,
-  uniforms: unknown,
-  uniformBlocks: unknown,
-): void => {
-  if (implicit) {
-    if (uniforms !== undefined) {
-      blocks[0]!._setValues(uniforms as Record<string, unknown>);
-    }
-
-    return;
-  }
-
-  if (uniformBlocks === undefined) {
-    return;
-  }
-
-  const values = uniformBlocks as Record<string, Record<string, unknown>>;
-
-  for (const block of blocks) {
-    const initial = values[block.layout.key];
-
-    if (initial !== undefined) {
-      block._setValues(initial);
-    }
-  }
-};

@@ -1,4 +1,5 @@
 import { Signal } from '@codexo/exojs';
+import { resolveShaderIncludes } from '@codexo/exojs/renderer-sdk';
 
 import { dispatchResourceSignal } from './resourceSignals';
 
@@ -50,13 +51,9 @@ export class SpatialShader {
   private readonly _lifetime = { destroyed: false };
 
   public constructor(options: SpatialShaderOptions) {
-    if ([options.vertex, options.fragment, options.gpu].some(source => typeof source !== 'string' || source.trim() === '')) {
-      throw new TypeError('SpatialShader requires authored sources for both native backends.');
-    }
-
-    this.vertexSource = options.vertex;
-    this.fragmentSource = options.fragment;
-    this.gpuSource = options.gpu;
+    this.vertexSource = nativeSource('glsl', options.vertex);
+    this.fragmentSource = nativeSource('glsl', options.fragment);
+    this.gpuSource = nativeSource('wgsl', options.gpu);
     this.castShadow = options.castShadow ?? false;
     this.weighted = options.weighted ?? false;
     this.label = options.label ?? 'spatial-custom';
@@ -73,7 +70,7 @@ export class SpatialShader {
           (attribute.defaultValue?.length ?? 0) > attribute.components ||
           attribute.defaultValue?.some(value => !Number.isFinite(Math.fround(value))) === true
         ) {
-          throw new RangeError('SpatialShader optional attributes require unique locations 5..15 and finite matching defaults.');
+          throw new RangeError('SpatialShader attributes need unique locations 5..15 and finite matching defaults.');
         }
 
         locations.add(attribute.location);
@@ -103,3 +100,11 @@ export class SpatialShader {
     }
   }
 }
+
+const nativeSource = (language: 'glsl' | 'wgsl', source: string): string => {
+  if (typeof source !== 'string' || !source.trim()) {
+    throw new TypeError('SpatialShader requires vertex, fragment and gpu sources.');
+  }
+
+  return resolveShaderIncludes(language, source);
+};

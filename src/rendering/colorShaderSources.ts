@@ -34,7 +34,6 @@
  * of that surface.
  */
 
-import type { ShaderHelper } from './shader/shaderHelpers';
 import associateGlsl from './shaders/associate-sample.frag';
 import associateWgsl from './shaders/associate-sample.wgsl';
 import opaqueGlsl from './shaders/opaque-sample.frag';
@@ -45,13 +44,13 @@ import encodeGlsl from './shaders/srgb-encode.frag';
 import encodeWgsl from './shaders/srgb-encode.wgsl';
 
 /** Decode authored RGB with `srgbToLinear(vec3)`. Never decode an sRGB texture view twice. */
-export const shaderSrgbToLinear: ShaderHelper = { name: 'srgbToLinear', glsl: decodeGlsl, wgsl: decodeWgsl };
+export const shaderSrgbToLinear = { glsl: decodeGlsl, wgsl: decodeWgsl };
 /** Encode linear RGB with `linearToSrgb(vec3)`. Negative channels clamp to zero. */
-export const shaderLinearToSrgb: ShaderHelper = { name: 'linearToSrgb', glsl: encodeGlsl, wgsl: encodeWgsl };
+export const shaderLinearToSrgb = { glsl: encodeGlsl, wgsl: encodeWgsl };
 /** `associateSampledColor(vec4, bool)` premultiplies a straight sample when requested. */
-export const shaderAssociateSample: ShaderHelper = { name: 'associateSampledColor', glsl: associateGlsl, wgsl: associateWgsl };
+export const shaderAssociateSample = { glsl: associateGlsl, wgsl: associateWgsl };
 /** `forceOpaqueSampleAlpha(vec4, bool)` supplies alpha one for RGB-only formats. */
-export const shaderOpaqueSample: ShaderHelper = { name: 'forceOpaqueSampleAlpha', glsl: opaqueGlsl, wgsl: opaqueWgsl };
+export const shaderOpaqueSample = { glsl: opaqueGlsl, wgsl: opaqueWgsl };
 
 /** @internal */
 export const tintSampleWgsl = `${decodeWgsl}\n${associateWgsl}`;

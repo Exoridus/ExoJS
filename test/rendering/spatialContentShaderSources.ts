@@ -19,7 +19,7 @@ export const spatialDeformationShaderSources = createDeformationShaderSources(nu
 const stripped = (source: SpatialSources): SpatialSources => ({
   vertex: stripShaderSource(source.vertex),
   fragment: stripShaderSource(source.fragment),
-  gpu: stripShaderSource(source.gpu),
+  gpu: stripShaderSource(source.gpu, 'wgsl'),
 });
 
 const deformed = (sources: SpatialSources): SpatialSources => {

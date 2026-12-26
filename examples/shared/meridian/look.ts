@@ -1,5 +1,6 @@
+import { Shader } from '@codexo/exojs';
 // Final image: undoes the range compression the surfaces use for multisampling, then exposure, filmic curve and a light grade.
-import { createFilterShader, ShaderFilter, UniformType } from '@codexo/exojs';
+import { ShaderFilter, UniformType } from '@codexo/exojs';
 
 import type { Vec3 } from './types.js';
 
@@ -83,14 +84,14 @@ void main() {
   fragColor = vec4(color, 1.0);
 }`;
 
-const shader = createFilterShader({
+const shader = new Shader({
   glsl: { fragment: glsl },
   wgsl,
-  uniforms: { uPixel: UniformType.Vec4, uLook: UniformType.Vec4, uGrade: UniformType.Vec4, uTint: UniformType.Vec4 },
+  uniformSchema: { uPixel: UniformType.Vec4, uLook: UniformType.Vec4, uGrade: UniformType.Vec4, uTint: UniformType.Vec4 },
 });
 
 export class Look {
-  readonly filter = ShaderFilter.from(shader);
+  readonly filter = new ShaderFilter({ shader });
   exposure = 1;
   vignette = 0.35;
   sharpen = 0.25;

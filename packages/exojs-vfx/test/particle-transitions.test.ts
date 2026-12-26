@@ -104,7 +104,7 @@ describe('native analytic particle scene transition lifecycle', () => {
     first.render(context, frame);
     expect(batches[2]?.geometry).toBe(geometry);
     expect(geometry.version).toBe(revision);
-    const material = batches[2]!.material as MeshMaterial<typeof particleTransitionShader.uniforms>;
+    const material = batches[2]!.material as MeshMaterial<typeof particleTransitionShader.uniformSchema>;
     expect(material.uniforms.motion.x).toBe(1200);
     expect(material.uniforms.motion.y).toBe(700);
     expect(material.uniforms.motion.z).toBeCloseTo(0.25);

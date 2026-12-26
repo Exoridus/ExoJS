@@ -32,7 +32,7 @@ const densityUniforms = { ...lightQuadUniforms, ...mediumUniforms } as const;
 type MediumMaterial = MeshMaterial<typeof mediumUniforms>;
 
 interface CascadeShaderSource {
-  readonly uniforms: object;
+  readonly uniformSchema: object;
   readonly glsl: { readonly vertex?: string | null; readonly fragment: string } | null;
   readonly wgsl: string | null;
 }
@@ -44,7 +44,7 @@ export interface MediumTarget {
 }
 
 interface LitShaderSource {
-  readonly uniforms: object;
+  readonly uniformSchema: object;
   readonly glsl: { readonly fragment: string } | null;
   readonly wgsl: string | null;
 }
@@ -243,8 +243,8 @@ export class DensityMedium {
     ]);
 
     return new Shader({
-      uniforms: { ...base.uniforms, ...mediumUniforms },
-      glsl: { vertex: base.glsl?.vertex ?? '', fragment: glsl },
+      uniformSchema: { ...base.uniformSchema, ...mediumUniforms },
+      glsl: base.glsl?.vertex != null ? { vertex: base.glsl.vertex, fragment: glsl } : glsl,
       wgsl,
     }) as unknown as S;
   }
@@ -290,7 +290,7 @@ export class DensityMedium {
     ]);
 
     return new MeshMaterial({
-      shader: new Shader({ uniforms: densityUniforms, glsl: { vertex: base.glsl.vertex, fragment: glsl }, wgsl }),
+      shader: new Shader({ uniformSchema: densityUniforms, glsl: { vertex: base.glsl.vertex, fragment: glsl }, wgsl }),
       textures: { ...textures, u_density: this.field.texture },
       blendMode: BlendModes.Additive,
     });
@@ -325,7 +325,7 @@ export class DensityMedium {
     ]);
 
     return new MeshMaterial({
-      shader: new Shader({ uniforms: { ...base.uniforms, ...mediumUniforms }, glsl: { vertex, fragment }, wgsl }),
+      shader: new Shader({ uniformSchema: { ...base.uniformSchema, ...mediumUniforms }, glsl: { vertex, fragment }, wgsl }),
       textures: { ...textures, u_density: this.field.texture },
       blendMode: BlendModes.Additive,
     });
@@ -356,7 +356,7 @@ export class DensityMedium {
         [/\(\s*max\(\s*dot\(\s*normal\s*,\s*direction\s*\)\s*,\s*0\.0\s*\)/, '((max(dot(normal, direction), 0.0) + mediumScatter)'],
       ]);
 
-      this._lit = new Shader({ uniforms: { ...base.uniforms, ...mediumUniforms }, glsl: { fragment: glsl }, wgsl });
+      this._lit = new Shader({ uniformSchema: { ...base.uniformSchema, ...mediumUniforms }, glsl: { fragment: glsl }, wgsl });
     }
 
     return { shader: this._lit as S, textures: { ...textures, u_density: this.field.texture } };

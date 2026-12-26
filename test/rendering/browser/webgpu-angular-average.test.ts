@@ -3,12 +3,12 @@
  *
  * Run via:  pnpm test:browser:webgpu
  */
-
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';
 import { Container } from '#rendering/Container';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 
@@ -17,7 +17,7 @@ import { createWebGpuTestBackend, readWebGpuPixels, renderWebGpuOnce } from './_
 
 const TILE = 4;
 const groups = [20, 52, 84, 116] as const;
-const fixtureShader = createFilterShader({
+const fixtureShader = new Shader({
   wgsl: `@group(0) @binding(1) var uTexture: texture_2d<f32>;
 @group(0) @binding(2) var uSampler: sampler;
 @fragment
@@ -34,8 +34,8 @@ describe('radiance angular average (WebGPU)', () => {
     const texture = new RenderTexture(TILE, TILE);
     const raw = new RenderTexture(TILE, TILE);
     const compact = new RenderTexture(TILE / 2, TILE / 2);
-    const fixture = ShaderFilter.from(fixtureShader);
-    const filter = ShaderFilter.from(angularAverageShader);
+    const fixture = new ShaderFilter({ shader: fixtureShader });
+    const filter = new ShaderFilter({ shader: angularAverageShader });
     const root = new Container();
     const sprite = new Sprite(compact);
 

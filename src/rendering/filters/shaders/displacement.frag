@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 precision highp sampler2D;
+#include "exo/insideUv"
 uniform sampler2D uTexture;
 uniform float uOrientation;
 uniform sampler2D uMap;
@@ -15,6 +16,6 @@ void main() {
     vec2 uv = vUv + vec2(displacement.x * uniforms.uScale.x, displacement.y * uniforms.uScale.y * uOrientation);
     // Outside the effect domain there is nothing to pull in: clamp-to-edge
     // sampling would smear the border texel across the displaced band instead.
-    float inside = ejs_insideUv(uv);
+    float inside = exo_insideUv(uv);
     fragColor = texture(uTexture, uv) * inside;
 }

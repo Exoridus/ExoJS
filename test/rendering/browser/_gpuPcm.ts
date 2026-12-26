@@ -1,7 +1,8 @@
-import { createFilterShader, ShaderFilter, UniformType } from '@codexo/exojs';
+import { ShaderFilter, UniformType } from '@codexo/exojs';
 import { expect } from 'vitest';
 
 import type { RenderingContext } from '#rendering/RenderingContext';
+import { Shader } from '#rendering/shader/Shader';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
 
@@ -19,13 +20,13 @@ export const verifyGpuPcm = async (context: RenderingContext, format: ColorTextu
     throw new Error('GPU PCM example shader sources were not found.');
   }
 
-  const filter = ShaderFilter.from(
-    createFilterShader({
+  const filter = new ShaderFilter({
+    shader: new Shader({
       glsl: { fragment: glsl },
       wgsl,
-      uniforms: { sampleOffset: UniformType.Int, sampleRate: UniformType.Float, packed: UniformType.Int },
+      uniformSchema: { sampleOffset: UniformType.Int, sampleRate: UniformType.Float, packed: UniformType.Int },
     }),
-  );
+  });
   const frames = 1024;
   const blocks = 4;
   const sampleRate = 48000;

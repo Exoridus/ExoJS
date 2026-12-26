@@ -106,6 +106,7 @@ const PROFILES: readonly Profile[] = [
         'test/type-tests/jsx-components.type-test.tsx',
         'test/type-tests/scoped-subscriptions.type-test.ts',
         'test/type-tests/sequence.type-test.ts',
+        'test/type-tests/shader/**/*.ts',
         'src/typings.d.ts',
       ],
     },

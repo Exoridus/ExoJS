@@ -1,3 +1,4 @@
+#include "exo/random"
 out vec2 v_from;
 out vec2 v_to;
 out float v_blend;
@@ -8,10 +9,10 @@ void main() {
     // starts exactly on its outgoing pixels and lands exactly on its incoming ones.
     // The cell index rides in the four color bytes, low byte first.
     uvec4 cell = uvec4(round(a_color * 255.0));
-    uint seed = ejs_hash((cell.r | (cell.g << 8u) | (cell.b << 16u) | (cell.a << 24u)) ^ uniforms.seed);
-    float delay = ejs_random(seed) * 0.35;
+    uint seed = exo_hash((cell.r | (cell.g << 8u) | (cell.b << 16u) | (cell.a << 24u)) ^ uniforms.seed);
+    float delay = exo_random(seed) * 0.35;
     float t = clamp((uniforms.motion.z - delay) / (1.0 - delay), 0.0, 1.0);
-    float angle = ejs_random(seed + 1u) * 6.28318530718;
+    float angle = exo_random(seed + 1u) * 6.28318530718;
     float wave = sin(t * 3.14159265359);
     vec2 swing = vec2(cos(angle), sin(angle)) * uniforms.motion.w * wave * wave;
     vec2 position = mix(a_position, a_texcoord, t * t * (3.0 - 2.0 * t)) * uniforms.motion.xy + swing;

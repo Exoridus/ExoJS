@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
-import { shaderSrgbToLinear } from '@codexo/exojs';
 import { Matrix } from '@codexo/exojs';
+import { shaderSrgbToLinear } from '@codexo/exojs/renderer-sdk';
 import {
   AbstractWebGpuRenderer,
   type BlendModes,

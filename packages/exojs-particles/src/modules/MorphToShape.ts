@@ -1,4 +1,3 @@
-import { shaderHash } from '@codexo/exojs';
 import { Vector } from '@codexo/exojs';
 
 import type { ParticleBatch } from '#ParticleStorage';
@@ -171,7 +170,6 @@ export class MorphToShape extends UpdateModule {
   public override wgsl(): WgslContribution {
     return {
       key: 'MorphToShape',
-      helpers: [shaderHash],
       uniforms: [
         { name: 'sourceOffset', type: 'vec2<f32>' },
         { name: 'targetOffset', type: 'vec2<f32>' },
@@ -190,8 +188,9 @@ export class MorphToShape extends UpdateModule {
         { name: 'targetColor', format: 'rgba8unorm', width: this._width, height: this._height },
       ],
       prelude: `
+#include "exo/hash"
 fn MorphToShape_hash(input: u32) -> f32 {
-    return f32(ejs_hash(input) >> 8u) / 16777215.0;
+    return f32(exo_hash(input) >> 8u) / 16777215.0;
 }
       `,
       body: `
@@ -226,8 +225,9 @@ if (modules.u_MorphToShape.count > 0u) {
     return {
       ...this.wgsl(),
       prelude: `
+#include "exo/hash"
 float MorphToShape_hash(uint inputValue) {
-    return float(ejs_hash(inputValue) >> 8u) / 16777215.0;
+    return float(exo_hash(inputValue) >> 8u) / 16777215.0;
 }
       `,
       body: `

@@ -1,3 +1,4 @@
+#include "exo/noiseGradient"
 struct Particle {
   position: vec2<f32>, velocity: vec2<f32>, scale: vec2<f32>, age: f32, lifetime: f32,
   rotation: f32, rotationSpeed: f32, color: u32, seed: u32,
@@ -150,7 +151,7 @@ fn aliveBase(bank: u32) -> u32 { return 40u + frame.step.x * (bank + 1u); }
 fn healthy(p: Particle) -> bool {
   return all(abs(p.position) <= vec2(1e15)) && all(abs(p.velocity) <= vec2(1e15)) && all(abs(p.scale) <= vec2(1e15)) && abs(p.rotation) <= 1e15;
 }
-fn random(seed: u32, channel: u32) -> f32 { return ejs_random(seed ^ (channel * 0x9e3779b9u)); }
+fn random(seed: u32, channel: u32) -> f32 { return exo_random(seed ^ (channel * 0x9e3779b9u)); }
 fn pack(p: Particle) { packAt(p, atomicAdd(&arena[1], 1u)); }
 fn packAt(p: Particle, draw: u32) {
   atomicStore(&arena[aliveBase(1u - frame.step.y) + draw], p.slot);
@@ -268,7 +269,7 @@ fn simulate(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
     if (!lingering) {
       p.velocity = (p.velocity + stage.acceleration * dt) * exp(-stage.drag * dt);
       if (stage.curlStrength != 0.0) {
-        let gradient = ejs_noiseGradient(vec2(p.position.x * stage.curlFrequency + frame.time.y * stage.curlTimeScale, p.position.y * stage.curlFrequency));
+        let gradient = exo_noiseGradient(vec2(p.position.x * stage.curlFrequency + frame.time.y * stage.curlTimeScale, p.position.y * stage.curlFrequency));
         p.velocity += vec2(gradient.y, -gradient.x) * (stage.curlStrength * dt / 1.5);
       }
       sampleFields(&p, dt);
@@ -333,7 +334,7 @@ fn spawnEvents(@builtin(global_invocation_id) id: vec3<u32>) {
     var p: Particle;
     if (spawn(slot, rule.stage, event.parent.position, event.parent.velocity * rule.velocity,
       // Parent state only, never the reservation order, so a replay assigns the same children the same seeds.
-      ejs_hash(event.parent.seed ^ bitcast<u32>(event.parent.age) ^ (event.rule * 8191u) ^ (child * 131071u)),
+      exo_hash(event.parent.seed ^ bitcast<u32>(event.parent.age) ^ (event.rule * 8191u) ^ (child * 131071u)),
       event.parent.depth + 1u, event.parent.slot, event.parent.generation, id.x, &p)) {
       atomicAdd(&arena[9], 1u); pack(p);
     }
@@ -354,7 +355,7 @@ fn spawnHost(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invoca
     while (high - low > 1u) { let middle = (low + high) / 2u; if (frame.emissions[middle].first <= ticket) { low = middle; } else { high = middle; } }
     let command = frame.emissions[low];
     let slot = atomicLoad(&arena[40u + atomicLoad(&arena[8]) - 1u - ticket]);
-    let seed = ejs_hash(command.seed ^ (ticket - command.first));
+    let seed = exo_hash(command.seed ^ (ticket - command.first));
     var origin = command.position; var uncovered = false;
     if ((command.stage & 0x80000000u) != 0u) { let sample = sampleShape(seed); origin += sample.xy; uncovered = sample.z == 0.0; }
     if ((command.stage & 0x40000000u) != 0u) { let sample = sampleSurface(seed); origin += sample.xy; uncovered = sample.z == 0.0; }

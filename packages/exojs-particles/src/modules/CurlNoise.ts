@@ -1,5 +1,3 @@
-import { shaderNoiseGradient } from '@codexo/exojs';
-
 import type { ParticleBatch } from '#ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
@@ -55,7 +53,7 @@ export class CurlNoise extends UpdateModule {
     return {
       ...this.wgsl(),
       body: `
-vec2 curlGradient = ejs_noiseGradient(vec2(position.x * u_CurlNoise.frequency + u_CurlNoise.time, position.y * u_CurlNoise.frequency));
+vec2 curlGradient = exo_noiseGradient(vec2(position.x * u_CurlNoise.frequency + u_CurlNoise.time, position.y * u_CurlNoise.frequency));
 velocity += vec2(curlGradient.y, -curlGradient.x) * (u_CurlNoise.strength * dt / 1.5);
 `,
     };
@@ -64,7 +62,7 @@ velocity += vec2(curlGradient.y, -curlGradient.x) * (u_CurlNoise.strength * dt /
   public override wgsl(): WgslContribution {
     return {
       key: 'CurlNoise',
-      helpers: [shaderNoiseGradient],
+      prelude: '#include "exo/noiseGradient"',
       uniforms: [
         { name: 'strength', type: 'f32' },
         { name: 'frequency', type: 'f32' },
@@ -73,7 +71,7 @@ velocity += vec2(curlGradient.y, -curlGradient.x) * (u_CurlNoise.strength * dt /
       ],
       body: `
                 let curlF = modules.u_CurlNoise.frequency;
-                let curlGradient = ejs_noiseGradient(vec2(positions[idx].x * curlF + modules.u_CurlNoise.time, positions[idx].y * curlF));
+                let curlGradient = exo_noiseGradient(vec2(positions[idx].x * curlF + modules.u_CurlNoise.time, positions[idx].y * curlF));
                 velocities[idx] = velocities[idx] + vec2<f32>(curlGradient.y, -curlGradient.x) * (modules.u_CurlNoise.strength * dt / 1.5);
             `,
     };

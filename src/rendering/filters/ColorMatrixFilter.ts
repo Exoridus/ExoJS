@@ -1,12 +1,13 @@
 import type { Color } from '#core/Color';
 import { spliceGlslPrologue, transferGlsl, transferWgsl } from '#rendering/colorShaderSources';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { Shader } from '#rendering/shader/Shader';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { UniformArray } from '#rendering/uniforms/uniformDeclarations';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { Filter } from './Filter';
-import { createFilterShader, ShaderFilter } from './ShaderFilter';
+import { ShaderFilter } from './ShaderFilter';
 import glslFragmentModule from './shaders/color-matrix.frag';
 import wgslFragmentModule from './shaders/color-matrix.wgsl';
 
@@ -46,10 +47,10 @@ const IDENTITY: ColorMatrixEntries = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 
  * runs rather than a copy of it.
  * @internal
  */
-export const colorMatrixShader = createFilterShader({
+export const colorMatrixShader = new Shader({
   glsl: { fragment: glslFragment },
   wgsl: wgslFragment,
-  uniforms: { uRows: new UniformArray(UniformType.Vec4, 4), uBias: UniformType.Vec4, uDomain: UniformType.Float },
+  uniformSchema: { uRows: new UniformArray(UniformType.Vec4, 4), uBias: UniformType.Vec4, uDomain: UniformType.Float },
 });
 
 /**
@@ -86,7 +87,7 @@ export const colorMatrixShader = createFilterShader({
 export class ColorMatrixFilter extends Filter {
   private readonly _matrix = new Float32Array(ENTRIES);
   private readonly _colorSpace: ColorMatrixDomain;
-  private readonly _shaderFilter = ShaderFilter.from(colorMatrixShader);
+  private readonly _shaderFilter = new ShaderFilter({ shader: colorMatrixShader });
 
   public constructor(matrix: ColorMatrixEntries = IDENTITY, options: ColorMatrixFilterOptions = {}) {
     super();

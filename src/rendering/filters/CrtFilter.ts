@@ -1,19 +1,18 @@
 import type { RenderBackend } from '#rendering/RenderBackend';
-import { shaderInsideUv, shaderRandom } from '#rendering/shader/nativeHelpers';
-import { withShaderHelpers } from '#rendering/shader/shaderHelpers';
+import { Shader } from '#rendering/shader/Shader';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { Filter } from './Filter';
-import { createFilterShader, ShaderFilter } from './ShaderFilter';
+import { ShaderFilter } from './ShaderFilter';
 import glslFragment from './shaders/crt.frag';
 import wgslFragment from './shaders/crt.wgsl';
 
 /** The shared CRT source pair. @internal */
-export const crtShader = createFilterShader({
-  glsl: { fragment: withShaderHelpers('glsl', glslFragment, shaderInsideUv, shaderRandom) },
-  wgsl: withShaderHelpers('wgsl', wgslFragment, shaderInsideUv, shaderRandom),
-  uniforms: { uStrength: UniformType.Float, uRgbSeparation: UniformType.Float, uTime: UniformType.Float },
+export const crtShader = new Shader({
+  glsl: { fragment: glslFragment },
+  wgsl: wgslFragment,
+  uniformSchema: { uStrength: UniformType.Float, uRgbSeparation: UniformType.Float, uTime: UniformType.Float },
 });
 
 /** Construction-time options for a {@link CrtFilter}. */
@@ -38,7 +37,7 @@ export interface CrtFilterOptions {
  * The output stays inside the capture bounds; samples outside them are transparent.
  */
 export class CrtFilter extends Filter {
-  private readonly _shaderFilter = ShaderFilter.from(crtShader);
+  private readonly _shaderFilter = new ShaderFilter({ shader: crtShader });
   private _strength = 0;
   private _rgbSeparation = 0;
   private _time = 0;

@@ -1,3 +1,4 @@
+#include "exo/random"
 @group(2) @binding(1) var uCapture: texture_2d<f32>;
 @group(2) @binding(2) var uCaptureSampler: sampler;
 
@@ -14,17 +15,17 @@ struct ParticleOutput {
 
 @vertex
 fn vertexMain(input: ParticleInput) -> ParticleOutput {
-    let seed = ejs_hash(bitcast<u32>(input.center.x) ^ (bitcast<u32>(input.center.y) * 8191u) ^ uniforms.seed);
-    let delay = ejs_random(seed) * 0.3;
+    let seed = exo_hash(bitcast<u32>(input.center.x) ^ (bitcast<u32>(input.center.y) * 8191u) ^ uniforms.seed);
+    let delay = exo_random(seed) * 0.3;
     let t = clamp((uniforms.motion.z - delay) / (1.0 - delay), 0.0, 1.0);
-    let angle = ejs_random(seed + 1u) * 6.28318530718;
+    let angle = exo_random(seed + 1u) * 6.28318530718;
     let direction = vec2(cos(angle), sin(angle));
     let normal = vec2(-direction.y, direction.x);
-    let distance = uniforms.motion.w * (0.25 + 0.75 * ejs_random(seed + 2u));
+    let distance = uniforms.motion.w * (0.25 + 0.75 * exo_random(seed + 2u));
     var movement = direction * distance * t + normal * (sin(t * 3.14159265359) * uniforms.motion.w * 0.2);
     movement.y -= uniforms.motion.w * t * t * 0.25;
     var local = (input.position - input.center) * uniforms.motion.xy;
-    let spin = (ejs_random(seed + 3u) * 2.0 - 1.0) * t * 4.0;
+    let spin = (exo_random(seed + 3u) * 2.0 - 1.0) * t * 4.0;
     local = vec2(cos(spin) * local.x - sin(spin) * local.y, sin(spin) * local.x + cos(spin) * local.y);
     local *= 1.0 - t;
     let position = input.center * uniforms.motion.xy + local + movement;

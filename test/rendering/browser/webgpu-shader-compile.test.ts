@@ -108,7 +108,7 @@ const composedGather = transportGatherShader(gatherUniforms);
 const composedNormalGather = transportGatherShader(gatherUniforms, true);
 // Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
 // custom sprite-material composition, including their generated uniform blocks.
-const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}` });
+const lightQuadShader = new Shader({ uniformSchema: lightQuadUniforms, wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}` });
 const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 const shaders: readonly ShaderEntry[] = [
@@ -119,7 +119,7 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'WebGpuTileChunkRenderer', source: tileShaderSource },
   ...particleFieldShaderSources,
   ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),
-  ...vfxShaderSources.map(({ name, shader }) => ({ name, source: shader.wgsl! })),
+  ...vfxShaderSources.map(({ name, shader }) => ({ name, source: shader._resolveWgsl(filterUniformGroup)! })),
   { name: 'WebGpuBackend mipmap pipeline', source: mipmapWgsl },
   { name: 'WebGpuTextureNormalizer', source: textureNormalizeWgsl },
   { name: 'WebGpuBackdropBlendCompositor', source: backdropBlendCompositorWgsl },
@@ -254,7 +254,7 @@ describe('WebGPU WGSL shader sources', () => {
   for (const { name, source } of shaders) {
     for (const [variant, code] of [
       ['as authored', source],
-      ['stripped', stripShaderSource(source)],
+      ['stripped', stripShaderSource(source, 'wgsl')],
     ] as const) {
       test(`compiles ${name} (${variant})`, async ctx => {
         const device = await requestTestDevice();

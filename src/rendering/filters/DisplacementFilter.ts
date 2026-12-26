@@ -1,14 +1,13 @@
 import type { ReadonlyRectangle, Rectangle } from '#math/Rectangle';
 import type { RenderBackend } from '#rendering/RenderBackend';
-import { shaderInsideUv } from '#rendering/shader/nativeHelpers';
-import { withShaderHelpers } from '#rendering/shader/shaderHelpers';
+import { Shader } from '#rendering/shader/Shader';
 import { assertNumericTexture } from '#rendering/texture/numericTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { Filter } from './Filter';
-import { createFilterShader, ShaderFilter } from './ShaderFilter';
+import { ShaderFilter } from './ShaderFilter';
 import glslFragment from './shaders/displacement.frag';
 import wgslFragment from './shaders/displacement.wgsl';
 
@@ -18,10 +17,10 @@ const displacementUniforms = { uScale: UniformType.Vec4, uOffset: UniformType.Ve
  * The displacement source pair, built once and shared by every instance.
  * @internal
  */
-export const displacementShader = createFilterShader({
-  glsl: { fragment: withShaderHelpers('glsl', glslFragment, shaderInsideUv) },
-  wgsl: withShaderHelpers('wgsl', wgslFragment, shaderInsideUv),
-  uniforms: displacementUniforms,
+export const displacementShader = new Shader({
+  glsl: { fragment: glslFragment },
+  wgsl: wgslFragment,
+  uniformSchema: displacementUniforms,
 });
 
 /** Construction-time options for a {@link DisplacementFilter}. */
@@ -103,7 +102,8 @@ export class DisplacementFilter extends Filter {
     this._map = options.map;
     this._scaleX = typeof scale === 'number' ? scale : scale[0];
     this._scaleY = typeof scale === 'number' ? scale : scale[1];
-    this._shaderFilter = ShaderFilter.from(displacementShader, {
+    this._shaderFilter = new ShaderFilter({
+      shader: displacementShader,
       uniforms: { uOffset: [offset[0], offset[1], 0, 0] },
       textures: { uMap: this._map },
     });
