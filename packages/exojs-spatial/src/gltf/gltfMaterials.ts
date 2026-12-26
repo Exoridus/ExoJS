@@ -1,7 +1,6 @@
 import { type AssetFactoryContext, binaryType, ScaleModes, type Texture, TextureAssetType, WrapModes } from '@codexo/exojs';
 
 import { resolveSpatialAssetSource } from '#assets/spatialAssetData';
-import { layerRoles } from '#pbr/pbrLayers';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import type { PbrTextureBinding } from '#pbr/PbrTextureBinding';
 
@@ -111,7 +110,11 @@ const slots = [
   'normalTexture',
   'occlusionTexture',
   'emissiveTexture',
-  ...layerRoles,
+  'specularTexture',
+  'specularColorTexture',
+  'clearcoatTexture',
+  'clearcoatRoughnessTexture',
+  'clearcoatNormalTexture',
 ] as const;
 type TextureSlot = (typeof slots)[number];
 

@@ -24,7 +24,7 @@ import {
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '3';
+  public readonly version = '2';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 
@@ -49,7 +49,7 @@ export class GltfAssetProcessor implements AssetProcessor {
       throw new TypeError(`Invalid gltf option: ${key}`);
     }
 
-    return `ktx2@${this.ktx.version};meshoptimizer@1.1.1;validator@2.0.0-dev.3.10;${
+    return `material-layers@1;ktx2@${this.ktx.version};meshoptimizer@1.1.1;validator@2.0.0-dev.3.10;${
       options.preset === undefined || options.preset === 'compatibility' ? '' : await this.ktx.identity({}, 'jpeg')
     }`;
   }

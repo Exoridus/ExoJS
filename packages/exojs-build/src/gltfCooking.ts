@@ -54,10 +54,6 @@ export interface Model {
     normalTexture?: Slot;
     occlusionTexture?: Slot;
     emissiveTexture?: Slot;
-    extensions?: {
-      [specularExtension]?: { specularTexture?: Slot; specularColorTexture?: Slot };
-      [coatExtension]?: { clearcoatTexture?: Slot; clearcoatRoughnessTexture?: Slot; clearcoatNormalTexture?: Slot };
-    };
     pbrMetallicRoughness?: { baseColorTexture?: Slot; metallicRoughnessTexture?: Slot };
   }>;
   textures?: Array<{ source?: number; extensions?: Record<string, { source: number }> }>;
@@ -163,6 +159,13 @@ export const inspectModel = (
   };
 };
 
+type LayeredMaterial = NonNullable<Model['materials']>[number] & {
+  extensions?: {
+    [specularExtension]?: { specularTexture?: Slot; specularColorTexture?: Slot };
+    [coatExtension]?: { clearcoatTexture?: Slot; clearcoatRoughnessTexture?: Slot; clearcoatNormalTexture?: Slot };
+  };
+};
+
 export interface BasisRole {
   color: boolean;
   needsBlue: boolean;
@@ -220,7 +223,9 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
     }
   };
 
-  for (const material of model.materials ?? []) {
+  const materials: readonly LayeredMaterial[] = model.materials ?? [];
+
+  for (const material of materials) {
     const pbr = material.pbrMetallicRoughness;
     add(pbr?.baseColorTexture, (material.alphaMode ?? 'OPAQUE') === 'OPAQUE' ? 'color' : 'keep');
     add(material.emissiveTexture, 'color');

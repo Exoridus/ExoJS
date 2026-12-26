@@ -275,6 +275,7 @@ const letters = (): Texture => {
   ctx.font = '44px monospace';
   ctx.fillText('NIGHT LAUNDRY   /   24 H', 512, 386);
 
+  // The sign stays at a fixed size. Sample the same level on both backends.
   return Texture.fromPixels(
     {
       colorSpace: 'srgb',
@@ -287,7 +288,7 @@ const letters = (): Texture => {
         },
       ],
     },
-    { premultiplyAlpha: false, generateMipMap: true },
+    { premultiplyAlpha: false, generateMipMap: false },
   );
 };
 
