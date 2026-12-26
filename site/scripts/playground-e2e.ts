@@ -1342,6 +1342,23 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   return snippets;
 };
 
+const exampleCompilerConfig = (): ts.ParsedCommandLine => {
+  const config = ts.getParsedCommandLineOfConfigFile(
+    resolve(repoRoot, 'tsconfig.examples.json'),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: diagnostic => {
+        throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+      },
+    },
+  );
+
+  assert(config, 'tsconfig.examples.json did not parse');
+
+  return config;
+};
+
 /** Type-checks every generated snippet as its own module against the engine sources. */
 const typecheckSnippets = async (snippets: string[]): Promise<void> => {
   await check(`asset browser generated snippets type-check (${snippets.length})`, async () => {
@@ -1358,19 +1375,7 @@ const typecheckSnippets = async (snippets: string[]): Promise<void> => {
         return file;
       }),
     );
-    const config = ts.getParsedCommandLineOfConfigFile(
-      resolve(repoRoot, 'tsconfig.examples.json'),
-      {},
-      {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic: diagnostic => {
-          throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-        },
-      },
-    );
-
-    assert(config, 'tsconfig.examples.json did not parse');
-
+    const config = exampleCompilerConfig();
     const program = ts.createProgram(files, { ...config.options, noEmit: true });
     const diagnostics = ts
       .getPreEmitDiagnostics(program)
@@ -1387,6 +1392,25 @@ const typecheckSnippets = async (snippets: string[]): Promise<void> => {
 };
 
 const exampleLifecycleChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('example exports use the published engine declarations', async () => {
+    const { fileNames, options } = exampleCompilerConfig();
+    // Resolve the package's own exports instead of workspace sources, which include internal renderer hooks.
+    const paths = Object.fromEntries(
+      Object.entries(options.paths ?? {}).filter(([name]) => name !== '@codexo/exojs' && !name.startsWith('@codexo/exojs/')),
+    );
+    const program = ts.createProgram(fileNames, { ...options, paths, customConditions: [], types: ['@webgpu/types'], noEmit: true });
+    const diagnostics = ts.getPreEmitDiagnostics(program);
+
+    assert(
+      diagnostics.length === 0,
+      ts.formatDiagnostics(diagnostics.slice(0, 10), {
+        getCanonicalFileName: name => name,
+        getCurrentDirectory: () => repoRoot,
+        getNewLine: () => '\n',
+      }),
+    );
+  });
+
   for (const width of [320, 390, 1280]) {
     for (const example of ['tweens-animation/tween-basics', 'showcase/boss-intro-cinematic']) {
       await check(`featured example layout: ${example} at ${width}px`, async () => {

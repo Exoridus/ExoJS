@@ -201,7 +201,6 @@ class CharacterTransportScene extends Scene {
     this.systems.add(new LightmapLighting({ ambient: new Color(0x6b7390), lightResolution: 0.5 }));
     this.stream.blendMode = BlendModes.Additive;
     this.root.addChild(this.source, this.arrived, this.stream, this.streamLight, this.padLight);
-    this.stream.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'CHARACTER TRANSPORT',
