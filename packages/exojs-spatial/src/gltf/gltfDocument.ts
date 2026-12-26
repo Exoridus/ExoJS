@@ -3,6 +3,7 @@ import { Quaternion } from '#math/Quaternion';
 import type { GltfAccessor } from './GltfAccessor';
 import {
   array,
+  declaredExtensions,
   fail,
   GLTF_LIMITS,
   type GltfDiagnostic,
@@ -160,15 +161,9 @@ const extensionDiagnostics = ({
 
       const path = `${collection}[${index}]`;
 
-      for (const extension of Object.keys(record(entry.extensions, `${path}.extensions`))) {
-        const site = `${path}.extensions.${extension}`;
-
-        if (!extensions.has(extension)) {
-          fail(site, `${extension} must be listed in extensionsUsed.`);
-        }
-
+      for (const extension of declaredExtensions(entry.extensions, `${path}.extensions`, extensions)) {
         if (!supportedExtensions.has(extension) && !located.has(extension)) {
-          report(extension, site, name(entry.name, `${path}.name`));
+          report(extension, `${path}.extensions.${extension}`, name(entry.name, `${path}.name`));
         }
       }
     }
@@ -251,6 +246,10 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
 
   if (extensions.has('KHR_mesh_quantization') && !requiredExtensions.has('KHR_mesh_quantization')) {
     fail('extensionsRequired', 'KHR_mesh_quantization has no core fallback and must be required.');
+  }
+
+  if (json.extensions !== undefined) {
+    declaredExtensions(json.extensions, 'extensions', extensions);
   }
 
   const materials = records(json.materials, 'materials', GLTF_LIMITS.materials);

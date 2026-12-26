@@ -83,6 +83,19 @@ export const record = (value: unknown, path: string): GltfRecord => {
   }
 };
 
+/** Check only extension slots on glTF objects, never keys inside opaque payloads or extras. */
+export const declaredExtensions = (value: unknown, path: string, used: ReadonlySet<string>): string[] => {
+  const keys = Object.keys(record(value, path));
+
+  for (const key of keys) {
+    if (!used.has(key)) {
+      fail(`${path}.${key}`, `${key} must be listed in extensionsUsed.`);
+    }
+  }
+
+  return keys;
+};
+
 export const array = (value: unknown, path: string, maximum: number, optional = false): readonly unknown[] => {
   if (optional && value === undefined) {
     return [];

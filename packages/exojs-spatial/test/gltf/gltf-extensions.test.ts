@@ -32,6 +32,36 @@ const animated = () => {
   return { source: { json, buffers: [...source.buffers!, values.buffer] }, target, animation };
 };
 
+const fallbackScene = () => {
+  const { json, buffers } = triangleSource();
+  // Sequential, unquantized POSITION and indices from triangleSource, encoded with draco3d 1.5.9.
+  const compressed = Buffer.from('RFJBQ08CAgEAAAABAwEAAQIBAQAJAwAAAAAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAA==', 'base64');
+  const bytes = new Uint8Array(108 + compressed.length);
+  bytes.set(new Uint8Array(buffers[0]!));
+  bytes.set(compressed, 108);
+  json.buffers = [{ byteLength: bytes.length }];
+  (json.bufferViews as JsonRecord[]).push({ buffer: 0, byteOffset: 108, byteLength: compressed.length });
+  json.extensionsUsed = ['KHR_lights_punctual', 'EXT_mesh_gpu_instancing', 'KHR_draco_mesh_compression', 'KHR_materials_variants'];
+  json.extensions = {
+    KHR_lights_punctual: { lights: [{ type: 'point' }] },
+    KHR_materials_variants: { variants: [{ name: 'Red' }] },
+  };
+  json.nodes = [
+    { mesh: 0, extensions: { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: 0 } } } },
+    { name: 'Light', extensions: { KHR_lights_punctual: { light: 0 } } },
+  ];
+  json.scenes = [{ nodes: [0, 1] }];
+  json.materials = [{ name: 'Default' }, { pbrMetallicRoughness: { baseColorFactor: [1, 0, 0, 1] } }];
+  const primitive = (json.meshes as Array<{ primitives: JsonRecord[] }>)[0]!.primitives[0]!;
+  primitive.material = 0;
+  primitive.extensions = {
+    KHR_draco_mesh_compression: { bufferView: 4, attributes: { POSITION: 0 } },
+    KHR_materials_variants: { mappings: [{ material: 1, variants: [0] }] },
+  };
+
+  return { json, bytes };
+};
+
 describe('glTF extension loss diagnostics', () => {
   test('keeps core morph playback alongside a skipped pointer and identifies its property', async () => {
     const loader = createGltfLoader();
@@ -113,14 +143,33 @@ describe('glTF extension loss diagnostics', () => {
     ['KHR_materials_variants', 'default'],
   ])('distinguishes optional loss and required rejection for %s', async (extension, advice) => {
     const loader = createGltfLoader();
-    const source = triangleSource();
-    source.json.extensionsUsed = [extension];
+    const { json, bytes } = fallbackScene();
 
     try {
-      const model = await loader.load({ type: GltfAssetType, source });
-      expect(model.diagnostics[0]?.message).toContain(advice);
-      const required = { ...source, json: { ...source.json, extensionsRequired: [extension] } };
+      const model = await loader.load({ type: GltfAssetType, source: glbBytes(json, bytes.buffer) });
+      expect(model.diagnostics.find(item => item.message.includes(extension))?.message).toContain(advice);
+      const instance = model.instantiate();
+      expect(instance.meshes).toHaveLength(1);
+      expect(instance.meshes[0]!.material).toBe(model.materials[0]);
+      expect(Array.from(instance.meshes[0]!.geometry.indices!)).toEqual([0, 1, 2]);
+      instance.destroy();
+      const required = glbBytes({ ...json, extensionsRequired: [extension] }, bytes.buffer);
       await expect(loader.load({ type: GltfAssetType, source: required })).rejects.toThrow(`required extension ${extension}`);
+    } finally {
+      loader.destroy();
+    }
+  });
+
+  test.each([
+    ['KHR_draco_mesh_compression', 'meshes[0].primitives[0].extensions'],
+    ['KHR_materials_variants', 'extensions'],
+  ])('does not silently ignore undeclared %s payloads', async (extension, path) => {
+    const { json, bytes } = fallbackScene();
+    json.extensionsUsed = (json.extensionsUsed as string[]).filter(value => value !== extension);
+    const loader = createGltfLoader();
+
+    try {
+      await expect(loader.load({ type: GltfAssetType, source: glbBytes(json, bytes.buffer) })).rejects.toThrow(`${path}.${extension}`);
     } finally {
       loader.destroy();
     }
