@@ -6,7 +6,7 @@ export interface ClothOptions {
   height: number;
   /** Mass per particle. Supply one value or a positive mass for each particle. */
   mass?: number | ArrayLike<number>;
-  /** Inverse stiffness. Zero is rigid. Null disables the constraint family. */
+  /** Stretch compliance. Zero is rigid and is the default. */
   stretch?: number;
   /** Optional maximum distance to a pinned top-row particle in the same column, as a multiple of rest length (1 to 10). */
   tether?: number;

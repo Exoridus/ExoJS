@@ -458,7 +458,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Inverse stiffness. Zero is rigid. Null disables the constraint family."
+          "description": "Stretch compliance. Zero is rigid and is the default."
         },
         {
           "name": "substeps",
