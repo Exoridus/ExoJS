@@ -215,6 +215,11 @@ export class TileNavigationSpace<Tile = unknown> implements NavigationSpace {
     return this._grid.height;
   }
 
+  /** Preserve the authored neighborhood when binding a group view. @internal */
+  public get diagonals(): DiagonalPolicy {
+    return this._grid.diagonals;
+  }
+
   /** Logical size of one cell. */
   public get cellSize(): number {
     return this._grid.cellSize;
