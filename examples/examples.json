@@ -1784,6 +1784,16 @@
       "level": "intermediate"
     },
     {
+      "slug": "signal-yard",
+      "path": "pathfinding/signal-yard.js",
+      "language": "typescript",
+      "title": "Signal Yard",
+      "description": "Route three courier fleets through a freight terminal. Switch the gate mid-flight and compare shared flow fields with individual A* paths for up to 1,000 couriers.",
+      "backend": "core",
+      "tags": ["pathfinding", "crowd", "flow-field"],
+      "level": "advanced"
+    },
+    {
       "slug": "grid-navigation",
       "path": "pathfinding/grid-navigation.js",
       "language": "typescript",
@@ -1792,6 +1802,17 @@
       "backend": "core",
       "featured": true,
       "tags": ["pathfinding", "grid", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "otter-post",
+      "path": "pathfinding/otter-post.js",
+      "language": "typescript",
+      "title": "Otter Post",
+      "description": "Trade the river pass between two mail carriers, suspend sailings or raise the ferry cost. Watch the couriers choose the north bridge or take a boat across the same map.",
+      "backend": "core",
+      "tags": ["pathfinding", "navigation", "profiles", "traversal"],
       "capabilities": ["pointer"],
       "level": "intermediate"
     },
@@ -2170,6 +2191,17 @@
       "description": "Compare a passive mannequin with one driven at the knees and elbows. Launch them into each other and inspect the cone-twist limits.",
       "backend": "core",
       "tags": ["spatial", "3d", "physics", "joints", "ragdoll"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "harbor-mail",
+      "path": "spatial/harbor-mail.js",
+      "language": "typescript",
+      "title": "Harbor Mail",
+      "description": "Dispatch three couriers across a harbor with a ramp, stairs, an underpass and a one-way zipline. Inspect the baked navigation mesh and close the bridge to reroute deliveries.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pathfinding", "navigation"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },
