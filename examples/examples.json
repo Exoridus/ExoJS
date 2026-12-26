@@ -2222,6 +2222,17 @@
       ]
     },
     {
+      "slug": "solstice",
+      "path": "spatial/solstice.js",
+      "language": "typescript",
+      "title": "Solstice",
+      "description": "Conduct 128 lights through a brass observatory. Tap to change the formation, pause with Space and open diagnostics with D. Press L to compare independent lists.",
+      "backend": "core",
+      "tags": ["spatial", "lighting", "clustered"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
       "slug": "dynamic-interior-lighting",
       "path": "spatial/dynamic-interior-lighting.js",
       "language": "typescript",

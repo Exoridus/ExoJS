@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { Camera3D } from '#Camera3D';
+import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
+import { PointLight3D } from '#PointLight3D';
+import { ClusteredSpatialLightAssignment, spatialLightClusterCount } from '#rendering/lightAssignment/ClusteredSpatialLightAssignment';
+import { WebGpuLightAssignmentTexture } from '#rendering/lightAssignment/lightAssignmentTextures';
+import { spatialLightRecordTexel, spatialLightTextureWidth } from '#rendering/lightAssignment/SpatialLightAssignment';
+import type { SpatialFrameMetrics } from '#rendering/spatialRendering';
+import { SpatialEnvironment } from '#SpatialEnvironment';
+
+const create = (count: number, covering: number): PointLight3D[] =>
+  Array.from(
+    { length: count },
+    (_, i) =>
+      new PointLight3D({
+        position: { x: (i % 16) - 8, y: (i % 7) - 3, z: -3 - (i % 21) },
+        radius: (i * 37) % count < covering ? 160 : 0.6,
+        intensity: i % 5,
+      }),
+  );
+
+const compare = (actual: ClusteredSpatialLightAssignment, reference: ClusteredSpatialLightAssignment): void => {
+  for (const key of [
+    'pairs',
+    'overflow',
+    'overflowClusters',
+    'maxPerCluster',
+    'occupiedClusters',
+    'assignedLights',
+    'candidatePairs',
+    'listMode',
+  ] as const) {
+    expect(actual[key]).toBe(reference[key]);
+  }
+
+  const a = actual.data;
+  const b = reference.data;
+  expect(a.slice(0, 8)).toEqual(b.slice(0, 8));
+  expect(a.slice(spatialLightRecordTexel * 4, a[7]! * 4)).toEqual(b.slice(spatialLightRecordTexel * 4, b[7]! * 4));
+  let logical = 0;
+
+  for (let header = 8; header < 8 + 4 * spatialLightClusterCount; header += 4) {
+    const from = a[header]!;
+    const size = a[header + 1]!;
+
+    if (size !== b[header + 1] || from < a[7]! * 4 || from + size > actual.texels * 4) {
+      throw new Error(`Invalid header at word ${header}`);
+    }
+
+    for (let i = 0; i < size; i++) {
+      if (a[from + i] !== b[b[header]! + i]) {
+        throw new Error(`Different ordered light at header ${header}, rank ${i}`);
+      }
+    }
+
+    logical += size;
+  }
+
+  expect(logical).toBe(actual.pairs);
+};
+
+describe('shared light lists', () => {
+  it('decodes the linear order across sparse, mixed, dense, tied, overflowing and capacity cases', () => {
+    const eye = new Camera3D({ position: { x: 0, y: 0, z: 5 }, target: { x: 0, y: 0, z: 0 }, far: 60 });
+    const reference = new ClusteredSpatialLightAssignment();
+    const actual = new ClusteredSpatialLightAssignment();
+
+    for (const [count, covering] of [
+      [0, 0],
+      [1, 0],
+      [64, 3],
+      [64, 4],
+      [128, 12],
+      [256, 0],
+      [256, 25],
+      [255, 255],
+      [256, 256],
+      [257, 257],
+      [512, 255],
+      [4096, 320],
+    ] as const) {
+      const lights = create(count, covering);
+
+      for (let tick = 0; tick < 3; tick++) {
+        eye.projection = tick === 2 ? 'orthographic' : 'perspective';
+        eye.near = 0.1 + tick * 0.1;
+        eye.far = 60 - tick * 5;
+        eye.setOrbit(tick * 0.6, 0.2, 12, 0, 0, 0);
+        eye.sync(tick === 1 ? 'webgl2' : 'webgpu', 1 + tick / 2);
+
+        if (lights.length > 0) {
+          lights[0]!.intensity = 10 - tick * 5;
+          lights[0]!.position.x += 1;
+        }
+
+        reference.assign(eye, lights, 'linear');
+        actual.assign(eye, lights, 'clusters');
+        compare(actual, reference);
+
+        if (covering < 4) {
+          expect(actual.texels).toBe(reference.texels);
+        } else if (covering === count) {
+          expect(actual.texels).toBe(spatialLightRecordTexel + count * 2 + Math.ceil(Math.min(256, count) / 4));
+        }
+      }
+    }
+  });
+
+  it('switches on unchanged inputs and keeps the automatic list fallback when sharing is disabled', () => {
+    const env = new SpatialEnvironment();
+    const eye = new Camera3D({ far: 60 }).sync('webgpu', 1);
+    const lights = create(128, 12);
+    const actual = new ClusteredSpatialLightAssignment();
+    enableClusteredLights(env);
+    actual.assign(eye, lights, env._pointLightAssignment);
+    const compact = actual.texels;
+    enableClusteredLights(env, { shareLists: false });
+    actual.assign(eye, lights, env._pointLightAssignment);
+    expect(actual.texels).toBeGreaterThan(compact);
+    actual.assign(eye, create(128, 128), env._pointLightAssignment);
+    expect(actual.listMode).toBe(true);
+    enableClusteredLights(env);
+    actual.assign(eye, lights, env._pointLightAssignment);
+    expect(actual.texels).toBe(compact);
+  });
+
+  it('invalidates partial writes on skipped versions, overflow, growth and native texture reset', () => {
+    const eye = new Camera3D({ far: 60 }).sync('webgpu', 1);
+    const a = new ClusteredSpatialLightAssignment();
+    const lights = create(128, 12);
+    let bytes = 0;
+    let allocated = 0;
+    const texture = new WebGpuLightAssignmentTexture({
+      allocate: n => {
+        allocated += n;
+      },
+      free: n => {
+        allocated -= n;
+      },
+      upload: vi.fn(),
+    });
+    const metrics = { lightAssignmentUploadedBytes: 0, textureUploadedBytes: 0 } as SpatialFrameMetrics;
+    const destroy = vi.fn();
+    const flush = vi.fn();
+    const device = {
+      limits: { maxTextureDimension2D: 4096 },
+      createTexture: () => ({ createView: () => ({}), destroy }),
+      queue: {
+        writeTexture: (_: unknown, data: Uint32Array, layout: { offset: number }, [width, height]: number[]) => {
+          const length = width! * height! * 16;
+          expect(layout.offset + length).toBeLessThanOrEqual(data.byteLength);
+          bytes += length;
+        },
+      },
+    } as unknown as GPUDevice;
+
+    const sync = (expected: number): void => {
+      const before = bytes;
+      texture.sync(device, a, metrics, flush);
+      expect(bytes - before).toBe(expected);
+      expect(metrics.lightAssignmentUploadedBytes).toBe(bytes);
+      expect(metrics.textureUploadedBytes).toBe(bytes);
+      expect(allocated).toBeGreaterThanOrEqual(a.rows * spatialLightTextureWidth * 16);
+    };
+
+    vi.stubGlobal('GPUTextureUsage', { TEXTURE_BINDING: 1, COPY_DST: 2 });
+
+    try {
+      a.assign(eye, lights, 'clusters');
+      sync(a.texels * 16);
+      sync(0);
+      lights[0]!.color[0] = 0.5;
+      a.assign(eye, lights, 'clusters');
+      sync(lights.length * 32);
+      texture.reset();
+      expect(allocated).toBe(0);
+      sync(a.texels * 16);
+      lights[1]!.radius = 2;
+      a.assign(eye, lights, 'clusters');
+      lights[0]!.intensity++;
+      a.assign(eye, lights, 'clusters');
+      sync(a.texels * 16);
+      const crowded = create(300, 300);
+      a.assign(eye, crowded, 'linear');
+      sync(a.texels * 16);
+      expect(flush).toHaveBeenCalled();
+      a.assign(eye, crowded, 'clusters');
+      sync(a.texels * 16);
+      crowded[1]!.intensity = 99;
+      a.assign(eye, crowded, 'clusters');
+      sync(a.texels * 16);
+      a.assign(eye, [], 'list');
+      sync(32);
+      texture.reset();
+      expect(allocated).toBe(0);
+      expect(destroy.mock.calls.length).toBe(flush.mock.calls.length + 2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

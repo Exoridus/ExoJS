@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial/clustered-lights",
   "tier": "stable",
-  "memberCount": 1,
+  "memberCount": 2,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 1,
+    "properties": 2,
     "events": 0
   },
   "sections": [
@@ -50,6 +50,31 @@
           "params": [],
           "returnType": null,
           "description": "Most point lights the environment admits, from 8 to 4096. Defaults to 4096."
+        },
+        {
+          "name": "shareLists",
+          "signature": "shareLists?: boolean",
+          "signatureTokens": [
+            {
+              "text": "shareLists",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Share identical cluster lists when profitable. Defaults to true. False keeps independent lists and automatic list fallback."
         }
       ],
       "paragraphs": [],

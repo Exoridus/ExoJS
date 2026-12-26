@@ -5,10 +5,10 @@ import type { PointLight3D } from '#PointLight3D';
 export const spatialLightAssignmentCapacity = 4096;
 /**
  * How a view assigns point lights: `auto` lets a clustered assignment choose between cluster lists and the full
- * list; `clusters` and `list` force one mode (tests and qualification arms). The list-only assignment ignores it.
+ * list; `clusters` and `list` force one mode (tests and qualification arms). Unshared and linear disable reuse in auto and forced clusters respectively.
  */
-export type SpatialLightAssignmentMode = 'auto' | 'clusters' | 'list';
-const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 0, clusters: 1, list: 2 };
+export type SpatialLightAssignmentMode = 'auto' | 'clusters' | 'list' | 'unshared' | 'linear';
+const modeCodes: Readonly<Record<SpatialLightAssignmentMode, number>> = { auto: 0, clusters: 1, list: 2, unshared: 3, linear: 4 };
 /** RGBA32UI texels per row of the light assignment texture; within the WebGL2 minimum texture size. */
 export const spatialLightTextureWidth = 2048;
 /** First texel of the light records; the parameter and cluster header texels precede it. */
@@ -36,7 +36,14 @@ const inputHeader = spatialLightInputHeader;
 export class SpatialLightAssignment {
   /** Texture image; only the first {@link rows} rows are meaningful. Reallocated only when it grows. */
   public data = new Uint32Array(spatialLightRecordTexel * 4);
-  public rows = 0;
+
+  public get rows(): number {
+    return Math.ceil(this.texels / spatialLightTextureWidth);
+  }
+
+  public texels = 0;
+  /** Only record texels can differ from the immediately preceding clustered version. */
+  public recordsOnly = false;
   /** Changes whenever {@link data} content changes. */
   public version = 0;
   /** Cluster-light pairs dropped by the per-cluster bound in the current assignment. */
@@ -77,8 +84,9 @@ export class SpatialLightAssignment {
 
   protected _packList(camera: Camera3D, lights: readonly PointLight3D[], assigned: number, candidates: number): void {
     const indexTexel = spatialLightRecordTexel + lights.length * 2;
-    this.rows = Math.ceil(indexTexel / spatialLightTextureWidth);
-    this._reserve(this.rows * spatialLightTextureWidth * 4);
+    this.recordsOnly = false;
+    this.texels = indexTexel;
+    this._reserve();
     this._packParameters(camera.viewMatrix.elements, 0, 0, camera.projection === 'perspective', indexTexel);
     this.data[6] = this.data[6]! | 2;
     this._packRecords(lights);
@@ -108,19 +116,9 @@ export class SpatialLightAssignment {
   }
 
   protected _packRecords(lights: readonly PointLight3D[]): void {
-    const floats = this._floats;
-
-    for (let index = 0; index < lights.length; index++) {
-      const light = lights[index]!;
-      const offset = (spatialLightRecordTexel + index * 2) * 4;
-      floats[offset] = light.position.x;
-      floats[offset + 1] = light.position.y;
-      floats[offset + 2] = light.position.z;
-      floats[offset + 3] = light.radius;
-      floats[offset + 4] = light.color[0];
-      floats[offset + 5] = light.color[1];
-      floats[offset + 6] = light.color[2];
-      floats[offset + 7] = light.intensity;
+    // Change detection already captured the records in texture order, in double precision.
+    for (let word = 0; word < lights.length * 8; word++) {
+      this._floats[spatialLightRecordTexel * 4 + word] = this._inputs[inputHeader + word]!;
     }
   }
 
@@ -135,53 +133,59 @@ export class SpatialLightAssignment {
     const inputs = this._inputs;
     const view = camera.viewMatrix.elements;
     const projection = camera.projectionMatrix.elements;
-    let changed = this._inputCount !== count;
+    let changed = Number(this._inputCount !== count);
     this._inputCount = count;
 
     for (let index = 0; index < 16; index++) {
-      changed = swap(inputs, index, view[index]!) || changed;
-      changed = swap(inputs, 16 + index, projection[index]!) || changed;
+      changed += swap(inputs, index, view[index]!);
+      changed += swap(inputs, 16 + index, projection[index]!);
     }
 
-    changed = swap(inputs, 32, camera.projection === 'perspective' ? 1 : 0) || changed;
-    changed = swap(inputs, 33, camera.near) || changed;
-    changed = swap(inputs, 34, camera.far) || changed;
-    changed = swap(inputs, 35, modeCodes[mode]) || changed;
+    changed += swap(inputs, 32, camera.projection === 'perspective' ? 1 : 0);
+    changed += swap(inputs, 33, camera.near);
+    changed += swap(inputs, 34, camera.far);
+    changed += swap(inputs, 35, modeCodes[mode]);
+
+    let appearance = 0;
 
     for (let index = 0; index < count; index++) {
       const light = lights[index]!;
       const offset = inputHeader + index * 8;
-      changed = swap(inputs, offset, light.position.x) || changed;
-      changed = swap(inputs, offset + 1, light.position.y) || changed;
-      changed = swap(inputs, offset + 2, light.position.z) || changed;
-      changed = swap(inputs, offset + 3, light.radius) || changed;
-      changed = swap(inputs, offset + 4, light.color[0]) || changed;
-      changed = swap(inputs, offset + 5, light.color[1]) || changed;
-      changed = swap(inputs, offset + 6, light.color[2]) || changed;
-      changed = swap(inputs, offset + 7, light.intensity) || changed;
+      changed += swap(inputs, offset, light.position.x);
+      changed += swap(inputs, offset + 1, light.position.y);
+      changed += swap(inputs, offset + 2, light.position.z);
+      changed += swap(inputs, offset + 3, light.radius);
+      appearance += swap(inputs, offset + 4, light.color[0]);
+      appearance += swap(inputs, offset + 5, light.color[1]);
+      appearance += swap(inputs, offset + 6, light.color[2]);
+      appearance += swap(inputs, offset + 7, light.intensity);
     }
 
-    return changed;
+    // With overflow, intensity changes can reorder *every* cluster.
+    if (changed + appearance > 0) {
+      this.recordsOnly = !changed && !this.listMode && !this.overflow;
+    }
+
+    return changed + appearance > 0;
   }
 
-  protected _reserve(words: number): void {
-    if (this.data.length >= words) {
+  protected _reserve(): void {
+    if (this.data.length >= this.texels * 4) {
       return;
     }
 
-    const rowWords = spatialLightTextureWidth * 4;
-    const rows = Math.max(Math.ceil(words / rowWords), (this.data.length / rowWords) * 2);
-    this.data = new Uint32Array(rows * rowWords);
+    this.data = new Uint32Array(Math.max(this.rows * spatialLightTextureWidth * 4, this.data.length * 2));
     this._floats = new Float32Array(this.data.buffer, this.data.byteOffset, this.data.length);
   }
 }
 
-const swap = (values: Float64Array, index: number, value: number): boolean => {
+// Sum change indicators so that every field is captured even after the first difference.
+const swap = (values: Float64Array, index: number, value: number): number => {
   if (values[index] === value) {
-    return false;
+    return 0;
   }
 
   values[index] = value;
 
-  return true;
+  return 1;
 };

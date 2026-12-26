@@ -306,11 +306,58 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
           expect(difference).toBeLessThanOrEqual(1 / 255);
           // The fixed list packs no clusters and uploads only parameters and records; the clustered build adds both.
           expect(fixedMetrics.clusterLightPairs).toBe(0);
-          expect(fixedMetrics.lightAssignmentUploadedBytes).toBe(32 + 2048 * 16);
+          expect(fixedMetrics.lightAssignmentUploadedBytes).toBe(32 + lights.length * 32);
           expect(renderer.metrics.clusterLightPairs).toBeGreaterThan(64);
           expect(renderer.metrics.lightAssignmentUploadedBytes).toBeGreaterThan(fixedMetrics.lightAssignmentUploadedBytes);
         } finally {
           for (const value of [renderer, clustered, fixed, clusteredMaterial, fixedMaterial, shader, geometry, target, eye]) {
+            value.destroy();
+          }
+        }
+      }));
+
+    test('shared offsets match independent lists pixel for pixel across edits and owner switches', async () =>
+      run(async backend => {
+        const geometry = createQuad3D(10, 10, { centeredY: true });
+        const material = new PbrMaterial3D({ metallicFactor: 0.3, roughnessFactor: 0.6 });
+        const layer = new InstancedMesh3D(geometry, material);
+        layer.add({ position: { x: 0, y: 0, z: 0 } });
+        const target = new RenderTexture(size, size, { depth: true, format: TextureFormat.Rgba16F });
+        const renderer = new SpatialRenderer(backend);
+        const eye = camera();
+        const lights = grid(128, 0.55, 0.7, 0.9, 0.09);
+
+        for (let i = 0; i < 12; i++) {
+          lights[i * 10]!.radius = 100;
+        }
+
+        const env = environment(lights);
+        const draw = (): Promise<Float32Array> => render(backend, renderer, layer, target, env, eye);
+
+        try {
+          for (let frame = 0; frame < 3; frame++) {
+            eye.position.x += 0.2;
+            eye.sync('webgl2', 1 + frame / 4);
+            lights[1]!.position.x += 2;
+            env._pointLightAssignment = 'linear';
+            const reference = await draw();
+            const bytes = renderer.metrics.lightAssignmentUploadedBytes;
+            env._pointLightAssignment = 'clusters';
+            const observed = await draw();
+            expect(renderer.metrics.lightAssignmentUploadedBytes).toBeLessThan(bytes);
+            expect(observed).toEqual(reference);
+            await draw();
+            expect(renderer.metrics.lightAssignmentUploadedBytes).toBe(0);
+            lights[50]!.intensity += 0.3;
+            const edited = await draw();
+            expect(renderer.metrics.lightAssignmentUploadedBytes).toBe(lights.length * 32);
+            expect(edited).not.toEqual(observed);
+            await render(backend, renderer, layer, target, environment([], false), eye);
+            expect(await draw()).toEqual(edited);
+            expect(renderer.metrics.lightAssignmentUploadedBytes).toBeGreaterThan(lights.length * 32);
+          }
+        } finally {
+          for (const value of [renderer, layer, material, geometry, target, eye]) {
             value.destroy();
           }
         }
