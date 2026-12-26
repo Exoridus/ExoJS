@@ -116,22 +116,36 @@ export const replaceBody = <B extends { readonly attached: boolean; readonly id:
     throw error;
   }
 
-  const ids = bodies.map(b => b.id);
+  // Map iteration skips entries deleted by a nested cull, even when the public array shifts.
+  const registrations = new Map<B, number>();
+
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    const body = bodies[i]!;
+    registrations.set(body, body.id);
+  }
+
+  const owned = (body: B, id: number): boolean => body.attached && body.id === id && world.bodies.includes(body);
 
   const cull = (remove: (body: B) => boolean): void => {
-    for (let i = bodies.length - 1; i >= 0; i--) {
-      const b = bodies[i]!;
+    for (const [body, id] of registrations) {
+      const selected = owned(body, id) && remove(body);
 
-      if (b.attached && b.id === ids[i] && world.bodies.includes(b)) {
-        if (!remove(b)) {
+      if (!registrations.has(body)) {
+        continue;
+      }
+
+      // A predicate may transfer the body, even to a world that assigns the same id.
+      if (owned(body, id)) {
+        if (!selected) {
           continue;
         }
 
-        release(b);
+        release(body);
       }
 
-      bodies.splice(i, 1);
-      ids.splice(i, 1);
+      if (registrations.delete(body)) {
+        bodies.splice(bodies.indexOf(body), 1);
+      }
     }
   };
 
