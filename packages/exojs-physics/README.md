@@ -410,3 +410,59 @@ export function addStaticMesh(world: PhysicsWorld3D, mesh: Mesh3D) {
 ```
 
 Welding merges exactly equal positions across duplicated rendering vertices. Use it only where these positions represent one surface. For shared local shapes, omit the transform and cache per geometry identity, version and cook options. Reuse the same shape on several bodies. Convert source units to meters before cooking. Use `cookConvexGeometry3D(geometry, transform)` to fit a solid to the referenced vertices and set its offset to the returned center. Avoid applying a baked transform a second time. Collision snapshots never follow skin, morph or vertex animation. No embedded physics extension is required or interpreted.
+
+## Cloth on the fixed clock
+
+Import `Cloth2D` from `@codexo/exojs/physics` or `Cloth3D` from `@codexo/exojs/physics/3d`. Each object simulates one rectangular sheet. Particle zero is the top left. Columns advance along +X and rows along +Y in pixels in 2D or -Y in meters in 3D. A new spatial sheet faces +Z. Gravity defaults to 980 px/s² or -9.81 m/s². Use one clock. Either register the sheet as a system after the rigid world or call `step(seconds)` once per fixed update and track it for destruction. The sheet has no accumulator.
+
+```ts
+import { Mesh, Scene, SystemOrder } from '@codexo/exojs';
+import { Cloth2D } from '@codexo/exojs/physics';
+
+class Pennant extends Scene {
+  private readonly cloth = new Cloth2D({ columns: 17, rows: 13, width: 240, height: 180, pins: [0, 8, 16] });
+  private readonly mesh = new Mesh({ vertices: new Float32Array(17 * 13 * 2), indices: this.cloth.indices });
+
+  override init(): void {
+    this.addChild(this.mesh);
+    this.systems.add(this.cloth, { order: SystemOrder.Physics + 1 });
+  }
+
+  override update(): void {
+    this.cloth.sync(this.mesh, this.app.frameAlpha);
+  }
+}
+```
+
+Set `mass` per particle or pass a row-major array. The solver uses binary64 positions, semi-implicit prediction, implicit drag and XPBD multipliers accumulated per substep. Stretch constrains neighbor distances. Shear constrains both diagonals. Bend penalizes second differences along each row and column, a straight-rest approximation without a dihedral stiffness calibration. The planar sheet also constrains signed double triangle area against inversion. Zero compliance requests a hard constraint within the sweep budget. Larger values soften it. Use `null` to omit shear, bend or planar area. Compliance depends on the constraint and lattice resolution. The optional `tether` limits distance to a top-row pin in the same column, with 1.005 allowing 0.5 percent extra reach. It leaves compressed folds free.
+
+Each axis has at least two particles and the grid holds up to 65,535 to reserve the WebGL2 primitive restart index. Use spacing from 0.000001 to 1,000,000 world units and masses from 1e-9 to 1e9. Steps accept 1 microsecond to 250 ms. The solver takes the greater of the configured substeps (default four, maximum 32) and the number needed for 120 Hz prediction. It alternates sweep direction for up to 16 iterations per substep (default two). A positive tolerance allows early exit by maximum correction. Velocity reconstruction limits each component to `maxSpeed` (10,000 px/s or 100 m/s by default). This safety limit dissipates energy. Fixed inputs and tick order give reproducible replay on the same runtime. Changing the tick interval can change the solution.
+
+Use `pin(index, point)` after evaluating animation or stepping the rigid world to copy an updated world-space attachment target. Targets are interpolated over substeps. `release(index)` keeps the reconstructed velocity. `setAcceleration` replaces gravity, so include gravity in a wind field. For one-way contact supply up to 32 `{ center, radius }` obstacles. For example, borrow a circle collider's `worldCenter` or a sphere's `colliderPosition`. Keep the proxies live for the lifetime of the sheet. Particle sweeps use linearly moving circles or spheres, frictionless contact and pin priority. Obstacles do not receive reaction impulses. Use enough particles to resolve the smallest obstacle. Edges and faces can cross obstacles, overlapping proxies can conflict, and there is no guarantee against inversion or self-intersection. Self-contact needs separate broadphase and continuous edge and face tests. Tearing would require topology and render remapping. GPU solving and fluid coupling need separate synchronization and force-transfer contracts. These features are outside this solver.
+
+Borrow `x`, `y`, spatial `z` and `indices` read-only. For spatial rendering, initialize one mutable `Geometry3D` with the sheet indices and the standard position, normal, UV and color layout. Set color and alpha to one for white. Call `sync(geometry, alpha)` before rendering. It refreshes positions, area-weighted normals, bounds and the geometry version while preserving other attributes. Normals follow the winding and diagonals of the actual geometry, which must match the sheet vertex and triangle counts. Keep index byte ranges outside position and normal fields when sharing storage. Sync treats any two `SharedArrayBuffer` views as potentially sharing storage, even if their buffers differ in length after WebAssembly memory growth. UVs, colors and other preserved attributes must be finite. Use identity mesh transforms for world-space data. Keep skinned meshes separate to avoid applying bone transforms twice. The caller owns meshes, geometry and materials. See [Silk & Glass](../../examples/physics/silk-and-glass.ts) and [Wind Shrine](../../examples/spatial/wind-shrine.ts).
+
+## Prepared and runtime fracture
+
+Cook a `Fracture2D` or `Fracture3D` once for repeatable destruction, or construct it from impact-dependent cuts at runtime. Both take an intact shape and 1 to 64 local cuts. Each cut specifies a point on a line or plane and a nonzero normal. Each crossing replaces its cell in array order with the negative side then the positive side. Specify `fragment` to cut only one cell. A miss does nothing. If all miss, cooking throws. The default budget of 32 fragments can be changed to 2 through 128. Use `minArea` or `minVolume` to reject slivers. The entire asset fails on invalid geometry or budget overflow.
+
+```ts
+import { BoxShape, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+
+const world = new PhysicsWorld();
+const shape = new BoxShape(120, 80);
+const asset = new Fracture2D(shape, [{ point: { x: 0, y: 0 }, normal: { x: 1, y: 0.2 } }]);
+const glass = world.add(new PhysicsBody({ type: 'static', colliders: [{ shape, density: 0.001 }] }));
+const group = asset.activate(world, glass, { fragment: 0, point: { x: -30, y: 0 }, impulse: { x: -50, y: 0 } });
+group.cull(body => body.y > 1000);
+group.destroy();
+world.destroy();
+```
+
+Activate only between steps. Collect hit commands during callbacks and process them after the world returns. Activation consumes the parent and retires its contacts, bindings owned by the world and incident joints through the ordinary destruction path. Rebind caller-owned visuals and any replacement joints explicitly. Pending forces are not transferred. New bodies inherit the material, filters, damping, gravity and sleeping policy. They inherit angular velocity and the linear velocity at each fragment centroid, including the parent's rotational contribution. An optional world-space impact applies once at the supplied point on the selected fragment. No extra separation energy is added. Normal solver contacts and damping operate beginning with the next tick.
+
+The parent must be an active dynamic or static solid with one collider. Use the same convex polygon or cooked hull identity, or a box with matching 3D half extents. Planar fixed rotation is unsupported. Static sources release with their authored positive density in 2D or collider mass in 3D. Hull cuts use centered collider coordinates even if the cooking input had an offset. Triangulate each convex face as a fan to render the closed caps. The output supplies geometry and mass properties. It does not preserve imported UVs, tangents, materials per face or skinning. Concave meshes, holes and arbitrary boolean operations require a different partitioner.
+
+Distances within a scale-dependent roundoff band are treated as coplanar. The native polygon and hull cookers enforce their own weld, convexity and vertex limits. A relative 1e-8 check on measure, first moment and inertia rejects inconsistent partitions. Before registration, activation checks finite positive inverse masses and moments, represented world offsets, center of mass and momentum including the impact. An unsafe split throws before consuming the parent or assigning fragment IDs. Recenter the scene if world coordinates are too large to represent fragment spacing. This is floating-point geometry. Handle a rejected cut by keeping the intact object. Prefer centered local coordinates. Bound live debris separately from the per-asset budget. Use `group.cull(predicate)` for game-specific bounds or age, then `group.destroy()` on teardown. The group drops detached or re-registered bodies without destroying them, even if a culling predicate transfers a body or invokes cleanup itself. Culling removes their mass and momentum from the simulation.
+
+Run `pnpm build` then `pnpm perf cloth-fracture` for local CPU timings. Each case warms up for 80 ticks and records 300 samples. Residuals are final maximum vertical edge strain, relative area error for the polygon cut, or relative mass error for a swap. Prepared and runtime swaps use identical cuts and include body creation and cleanup. The timer excludes rendering and recurring rigid-world solves.

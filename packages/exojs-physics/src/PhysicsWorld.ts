@@ -761,7 +761,7 @@ export class PhysicsWorld implements BodyOwner {
   }
 
   private _advance(step: number): void {
-    this._assertCanAdvance();
+    this._assertBetweenSteps();
 
     if (!(step >= 1e-6 && step <= 1)) {
       throw new RangeError('PhysicsWorld: expected a simulation interval of 1 microsecond to 1 second.');
@@ -1895,7 +1895,8 @@ export class PhysicsWorld implements BodyOwner {
     }
   }
 
-  private _assertCanAdvance(): void {
+  /** @internal Require synchronous registration and retirement for a body swap. */
+  public _assertBetweenSteps(): void {
     this._assertAlive();
 
     this._bindings.assertNotSamplingNodePose();

@@ -34,6 +34,10 @@ const SOURCE_NODE_FLAGS = ['--conditions=@codexo/exojs-source', '--import', './s
 const CELL_NODE_FLAGS = ['--expose-gc', '--max-old-space-size=8192'] as const;
 
 export const PERF_RUNS = {
+  'cloth-fracture': {
+    summary: 'cloth strain and fracture activation costs (run pnpm build first)',
+    command: 'node test/perf/cloth-fracture-benchmark.ts',
+  },
   rendering: { summary: 'renderer CPU submission benchmark', module: 'test/perf/rendering-benchmark.ts' },
   audio: { summary: 'audio graph benchmark', module: 'test/perf/audio-benchmark.ts' },
   collision: { summary: 'collision benchmark', module: 'test/perf/collision-benchmark.ts' },

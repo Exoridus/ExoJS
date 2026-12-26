@@ -630,6 +630,17 @@
       "tags": ["physics", "materials", "friction", "restitution"],
       "capabilities": ["pointer", "keyboard"],
       "level": "intermediate"
+    },
+    {
+      "slug": "silk-and-glass",
+      "path": "physics/silk-and-glass.js",
+      "language": "typescript",
+      "title": "Silk & Glass",
+      "description": "Push the suspended silk with a moving brush. Click the glass to steer two cuts, then recast the pieces.",
+      "backend": "core",
+      "tags": ["physics", "cloth", "fracture", "pointer"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
     }
   ],
   "spatial": [
@@ -705,6 +716,17 @@
       "notes": [
         "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
       ]
+    },
+    {
+      "slug": "wind-shrine",
+      "path": "spatial/wind-shrine.js",
+      "language": "typescript",
+      "title": "Wind Shrine",
+      "description": "Send a gust through a pin-supported sail and shatter a jade crystal into eight physical fragments. Orbit to inspect the cut faces.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "physics", "cloth", "fracture"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
     }
   ]
 }

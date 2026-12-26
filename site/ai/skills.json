@@ -33,9 +33,16 @@
   },
   "exojs-spatial": {
     "guides": ["rendering/native-spatial", "rendering/render-targets", "debugging/backend-comparison"],
-    "examples": ["spatial/native-environment", "spatial/hd2d-adventure", "spatial/imported-character", "spatial/emissive-vfx-lighting"],
+    "examples": [
+      "spatial/native-environment",
+      "spatial/hd2d-adventure",
+      "spatial/imported-character",
+      "spatial/emissive-vfx-lighting",
+      "spatial/wind-shrine"
+    ],
     "imports": {
       "@codexo/exojs/spatial": ["Node3D", "Camera3D", "Mesh3D", "SpatialView"],
+      "@codexo/exojs/physics/3d": ["Cloth3D", "Fracture3D"],
       "@codexo/exojs/spatial/gltf": [],
       "@codexo/exojs/spatial/pbr": [],
       "@codexo/exojs/spatial/animation": [],
@@ -46,9 +53,9 @@
   },
   "exojs-physics": {
     "guides": ["physics/physics-basics", "physics/joints-and-dynamics", "physics/character-movement", "recipes/gameplay-collision"],
-    "examples": ["physics/sprite-follows-body", "physics/character-movement"],
+    "examples": ["physics/sprite-follows-body", "physics/character-movement", "physics/silk-and-glass"],
     "imports": {
-      "@codexo/exojs/physics": ["PhysicsWorld", "BoxShape"],
+      "@codexo/exojs/physics": ["PhysicsWorld", "BoxShape", "Cloth2D", "Fracture2D"],
       "@codexo/exojs/tilemap-physics": []
     }
   },
