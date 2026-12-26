@@ -74,6 +74,7 @@ describe('curated curriculum preservation', () => {
         'examples/particles/fireworks-evolution.ts',
         'examples/particles/magic-projectile.ts',
         'examples/particles/particle-morphing-lab.ts',
+        'examples/pathfinding/signal-yard.ts',
         'examples/vfx/black-hole.ts',
         'examples/vfx/inferno.ts',
         'examples/vfx/living-fog.ts',

@@ -146,9 +146,13 @@ Query budgets bound search work, not a guaranteed number of milliseconds. Keep p
 Use a `FlowFieldCache` per grid or tile space for many actors with the same destination. A field stores the cheapest next step to a goal, paying the cost of entering each cell. Its key is the goal node and square `agentSize` in cells. The space fixes the terrain and diagonal policy. The cache keeps four fields by default. Eviction leaves existing handles usable. Reuse a handle across edits.
 
 ```ts
-import { SystemOrder, Vector } from '@codexo/exojs';
-import { FlowFieldCache, NavigationCrowd } from '@codexo/exojs/pathfinding';
+import { type PointLike, type Scene, SystemOrder, Vector } from '@codexo/exojs';
+import { FlowFieldCache, GridSpace, NavigationCrowd, type NavigationMovement } from '@codexo/exojs/pathfinding';
 
+declare const scene: Scene;
+declare const actors: readonly { body: Readonly<PointLike>; movement: NavigationMovement }[];
+
+const grid = GridSpace.from(12, 8, (x, y) => (x === 5 && y !== 4 ? 0 : 1), { cellSize: 32, diagonals: 'no-corner-cutting' });
 const fields = new FlowFieldCache(grid);
 const field = fields.get(grid.nodeAt(10, 6));
 const crowd = new NavigationCrowd(grid);
