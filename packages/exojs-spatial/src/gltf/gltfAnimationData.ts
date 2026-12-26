@@ -18,6 +18,7 @@ import {
   records,
   reference,
   requireGltfValue,
+  string,
 } from './gltfData';
 import type { GltfHierarchy, GltfMeshDefinition, GltfNodeDefinition, GltfTables } from './gltfDocument';
 
@@ -310,12 +311,42 @@ export const readGltfAnimations = (
 
       const targets = new Set<string>();
       const channels: SpatialAnimationChannel[] = [];
+      let duration = 0;
 
       for (const [channelIndex, value] of sourceChannels.entries()) {
         const channelPath = `${path}.channels[${channelIndex}]`;
         const channel = record(value, channelPath);
         const target = record(channel.target, `${channelPath}.target`);
         const sampler = reference(channel.sampler, samplers, `${channelPath}.sampler`);
+        // Preserve the authored timeline, even if its longest channel cannot be played.
+        duration = Math.max(duration, sampler.input.getRaw(sampler.input.count - 1));
+        const extensions = target.extensions === undefined ? undefined : record(target.extensions, `${channelPath}.target.extensions`);
+        const pointer = 'KHR_animation_pointer';
+
+        if (target.path === 'pointer' || extensions?.[pointer] !== undefined) {
+          const site = `${channelPath}.target.extensions.${pointer}`;
+
+          if (target.path !== 'pointer' || target.node !== undefined || !tables.extensions.has(pointer)) {
+            fail(site, 'KHR_animation_pointer must be declared in extensionsUsed and target path "pointer" without a node.');
+          }
+
+          const pointerPath = `${site}.pointer`;
+          const property = string(record(extensions?.[pointer], site).pointer, pointerPath);
+
+          if (!property.startsWith('/') || /~(?![01])/u.test(property)) {
+            fail(pointerPath, 'expected a JSON Pointer to an animated property.');
+          }
+
+          tables.diagnostics.push(
+            Object.freeze({
+              code: 'ignored-channel',
+              path: pointerPath,
+              message: `KHR_animation_pointer is unsupported. Skipped animation of ${property}.`,
+            }),
+          );
+          continue;
+        }
+
         const targetPath = target.path as SpatialAnimationPath;
 
         if (!['translation', 'rotation', 'scale', 'weights'].includes(targetPath)) {
@@ -354,7 +385,7 @@ export const readGltfAnimations = (
         });
       }
 
-      return new SpatialAnimationClip({ name: name(source.name, `${path}.name`), channels });
+      return new SpatialAnimationClip({ name: name(source.name, `${path}.name`), channels, duration });
     }),
   );
 };

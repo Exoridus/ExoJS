@@ -28,7 +28,7 @@
       "members": [
         {
           "name": "code",
-          "signature": "code: \"camera-metadata\" | \"ignored-channel\" | \"optional-extension\" | \"unused-attribute\"",
+          "signature": "code: \"camera-metadata\" | \"decoder-fallback\" | \"ignored-channel\" | \"optional-extension\" | \"unused-attribute\"",
           "signatureTokens": [
             {
               "text": "code",
@@ -40,6 +40,14 @@
             },
             {
               "text": "\"camera-metadata\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"decoder-fallback\"",
               "kind": "keyword"
             },
             {

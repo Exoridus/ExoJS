@@ -2084,6 +2084,18 @@
       "level": "advanced"
     },
     {
+      "slug": "material-layers",
+      "path": "spatial/material-layers.js",
+      "language": "typescript",
+      "title": "Surface Response",
+      "description": "Compare coated paint, polished resin and HDR signage under matched lighting. Vary one factor and inspect the material code.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pbr", "materials", "gltf"],
+      "capabilities": ["pointer"],
+      "level": "advanced",
+      "notes": ["Requires renderable and filterable RGBA16F support."]
+    },
+    {
       "slug": "material-environment",
       "path": "spatial/material-environment.js",
       "language": "typescript",

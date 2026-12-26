@@ -103,6 +103,7 @@ describe('curated curriculum preservation', () => {
         'examples/spatial/imported-character.ts',
         'examples/spatial/lantern-relay.ts',
         'examples/spatial/material-environment.ts',
+        'examples/spatial/material-layers.ts',
         'examples/spatial/meridian.ts',
         'examples/spatial/native-environment.ts',
         'examples/spatial/cargo-shift.ts',

@@ -4,7 +4,7 @@ import type { SpatialSamplerOptions } from '#spatialTypes';
 
 import type { PbrTextureBinding } from './PbrTextureBinding';
 
-export const normalizePbrTextureBinding = (binding: PbrTextureBinding | null, color: boolean): PbrTextureBinding | null => {
+export const normalizePbrTextureBinding = (binding: PbrTextureBinding | null, color: boolean | 'alpha'): PbrTextureBinding | null => {
   if (binding === null) {
     return null;
   }
@@ -19,9 +19,11 @@ export const normalizePbrTextureBinding = (binding: PbrTextureBinding | null, co
     throw new TypeError('PBR textures require straight alpha and premultiplyAlpha: false.');
   }
 
-  if (color ? texture.colorSpace === 'none' : texture.colorSpace !== 'none') {
+  if (color !== 'alpha' && (color ? texture.colorSpace === 'none' : texture.colorSpace !== 'none')) {
     throw new TypeError(
-      color ? 'Base color and emissive textures require srgb or linear-srgb colorSpace.' : 'PBR data textures require colorSpace: none.',
+      color
+        ? 'Base color, emissive and specular color textures require srgb or linear-srgb colorSpace.'
+        : 'PBR data textures require colorSpace: none.',
     );
   }
 

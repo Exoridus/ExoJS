@@ -44,18 +44,7 @@ vec4 sampleMaterialTexture(int slot, vec2 uv) {
     return texture(u_texArray, vec3(uv, float(slot)));
   }
   switch (slot) {
-    case 0: return texture(u_textures[0], uv);
-    case 1: return texture(u_textures[1], uv);
-    case 2: return texture(u_textures[2], uv);
-    case 3: return texture(u_textures[3], uv);
-    case 4: return texture(u_textures[4], uv);
-    case 5: return texture(u_textures[5], uv);
-    case 6: return texture(u_textures[6], uv);
-    case 7: return texture(u_textures[7], uv);
-    case 8: return texture(u_textures[8], uv);
-    case 9: return texture(u_textures[9], uv);
-    case 10: return texture(u_textures[10], uv);
-    default: return texture(u_textures[11], uv);
+    // #exo-spatial-samples
   }
 }
 

@@ -22,11 +22,11 @@ const stripped = (source: SpatialSources): SpatialSources => ({
   gpu: stripShaderSource(source.gpu, 'wgsl'),
 });
 
-const deformed = (sources: SpatialSources): SpatialSources => {
+const deformed = (sources: SpatialSources, split = false): SpatialSources => {
   const shader = new SpatialShader(sources);
 
   try {
-    return createDeformationShaderSources(shader);
+    return createDeformationShaderSources(shader, split);
   } finally {
     shader.destroy();
   }
@@ -41,7 +41,10 @@ const deformed = (sources: SpatialSources): SpatialSources => {
 export const spatialContentShaderSources: readonly SpatialContentShaderSource[] = [false, true].flatMap(minified => {
   const base = minified ? stripped(spatialShaderSources) : spatialShaderSources;
   const pbr = createPbrShaderSources(base);
+  const layers = createPbrShaderSources(base, 31);
   const variants = [
+    { name: 'spatial-pbr-layers', sources: layers },
+    { name: 'spatial-pbr-layers-deformation', sources: deformed(minified ? stripped(layers) : layers, true) },
     { name: 'spatial-pbr', sources: pbr },
     { name: 'spatial-deformation', sources: minified ? deformed(base) : spatialDeformationShaderSources },
     { name: 'spatial-pbr-deformation', sources: deformed(minified ? stripped(pbr) : pbr) },

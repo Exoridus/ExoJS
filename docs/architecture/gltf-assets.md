@@ -118,6 +118,10 @@ Missing tangents use a zero-W sentinel and the PBR shader's derivative frame. UV
 
 Skinning and morphing use the native GPU deformation path, with morph deltas applied before skinning. Joint transforms include non-joint ancestors. The skinned mesh node's transform is ignored according to glTF; the native effective rendering basis preserves this behavior without requiring that node's transform to be invertible. See [spatial animation and deformation](spatial-animation.md) for matrix equations, conservative bounds, crossfade behavior and picking limits.
 
+## Material extensions
+
+The importer maps `KHR_materials_emissive_strength`, `KHR_materials_ior`, `KHR_materials_specular` and `KHR_materials_clearcoat` to [native PBR factors and maps](spatial-pbr.md#material-layers). Each can be listed in `extensionsRequired` in addition to the core importer capabilities below. They require a lit material. The five additional texture infos support UV0, UV1 and `KHR_texture_transform`. Clearcoat normal scale comes from `clearcoatNormalTexture.scale`. The cooker preserves these extensions and retains source images used by layer maps to protect packed channels. Basis clearcoat roughness needs green.
+
 ## Images, color and sampling
 
 Core PNG/JPEG, `EXT_texture_webp`, `KHR_texture_basisu` and ecosystem `EXT_texture_avif` images may use external URIs, base64 data URIs or GLB buffer views. Selected images pass a bounded header preflight before browser decode or Basis transcoding. It verifies the actual format, declared MIME type, dimensions and aggregate RGBA-plus-mip expansion. WebP and AVIF material textures are static. The Loader uses the core PNG/JPEG source when an optional alternate decoder is unavailable. Invalid selected payloads fail with the image path. Required extensions fail if their decoder is unavailable.
@@ -194,15 +198,41 @@ These downloads use the existing `BinaryAssetType` with its optional `maxBytes`.
 | Triangle lists, strips and fans         | Supported through native triangle geometry. Points and lines are rejected.                                                                                                       |
 | Metallic-roughness materials            | All five core texture roles, factors, alpha modes, alpha cutoff and double-sided state are supported.                                                                            |
 | Required extensions                     | Unlit, texture transform, mesh quantization, Basis KTX2, static WebP, EXT meshopt, ecosystem AVIF and experimental KHR meshopt are recognized. Decoder availability is checked.  |
-| Optional unknown extensions             | A diagnostic records that the core fallback is used. A valid core fallback must still exist.                                                                                     |
+| Optional unknown extensions             | The Loader reports the ignored extension. It can only render the remaining core data. Always review the result.                                                                  |
 | Skinning                                | Four or eight influences, independent poses, shared inverse binds and joint attachments. Higher influence sets are rejected.                                                     |
 | Morphs                                  | Position, normal and tangent deltas. Unsupported UV, color or custom target semantics are rejected.                                                                              |
 | Animation                               | Translation, rotation, scale and morph weights; STEP, LINEAR and CUBICSPLINE. Channels without a target node are reported and ignored.                                           |
 | Cameras                                 | Validated projection and node-reference metadata is retained. The model does not instantiate or select an application camera; referenced cameras produce an explicit diagnostic. |
 | Compression and alternate image formats | Basis KTX2, static WebP, ecosystem AVIF and opt-in EXT/KHR meshopt. Required Draco and unrecognized extensions fail. Optional unsupported extensions can use authored core data. |
-| Additional material extensions          | Clearcoat, transmission, volume, sheen and other unsupported required material extensions fail. Optional use retains only the core fallback.                                     |
+| Additional material extensions          | Transmission, volume, sheen, anisotropy, iridescence and other unsupported required extensions fail. Optional use retains only the core fallback.                                |
 
 Animation layer masks must treat all four quaternion components equally. Additive quaternion layers are rejected by `createSpatialAnimationController`; native numeric additive layers may exclude rotations. Crossfade quaternion contributions are aligned and normalized, while each clip's LINEAR quaternion interpolation uses shortest-arc spherical interpolation. These are distinct operations. Imported model controllers use that validated native factory.
+
+## Review an export before shipping
+
+Typed imports check the container, tables and extension declarations to discover names. They do not test playback, image decoders or rendering. After loading a production asset, inspect `model.diagnostics` before instantiation. The first affected material or node is named when available. A successful load can still change the appearance or omit animation.
+
+```ts
+console.table(model.diagnostics);
+const losses = model.diagnostics.filter(item => item.code === 'optional-extension' || item.code === 'ignored-channel');
+if (losses.length > 0) {
+  throw new Error(losses.map(item => `${item.path} - ${item.message}`).join('\n'));
+}
+```
+
+This example treats ignored features as a review failure. A `decoder-fallback` identifies an alternate image or mesh stream that was skipped in favor of core data. Review `unused-attribute` and `camera-metadata` separately. No diagnostic guarantees pixel equivalence.
+
+| Export feature                                                                                                       | Runtime when optional                                                                                                                | Before shipping                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| [KHR_animation_pointer](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_animation_pointer) | Skips the channel and reports its pointer. Core tracks, clip indices and duration remain. A pointer-only clip has no playable paths. | Bake supported motion into node transforms or morph weights. Pointer syntax is checked, target properties are never resolved. |
+| KHR_materials_variants                                                                                               | Uses only the primitive's default material.                                                                                          | Export the desired default.                                                                                                   |
+| EXT_mesh_gpu_instancing                                                                                              | Ignores instance transforms. The base mesh alone can appear.                                                                         | Expand instances to nodes.                                                                                                    |
+| KHR_lights_punctual                                                                                                  | Keeps the nodes without creating lights.                                                                                             | Disable light export and recreate the lights in the scene.                                                                    |
+| KHR_draco_mesh_compression                                                                                           | Reads only uncompressed core accessors.                                                                                              | Disable Draco or export meshopt and install a decoder.                                                                        |
+
+All five fail when required. The opt-in `gltf` processor refuses to repack unsupported extensions even when optional. Use the default `copy` processor for byte preservation. Copying does not add runtime capabilities. Cooking accepts the recognized runtime extensions above with these restrictions. Enable `experimental: true` for AVIF or KHR meshopt. Use one meshopt family per cook and supply uncompressed input or required compression. Repacking optional meshopt would discard fallback data. Optional compressed views need actual fallback buffers even on decoder-equipped clients. Alternate textures need a core image or a required image extension.
+
+For separate Blender exports, keep the on-disk filenames unchanged. A relative URI such as `W%C3%BCrfel%201.bin` resolves to the local dependency and mounted pack key `Würfel 1.bin`. Use literal path separators and relative directory segments. Avoid percent signs, query strings and fragments in local filenames.
 
 ## Typed imports
 

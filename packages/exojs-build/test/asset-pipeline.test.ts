@@ -542,6 +542,36 @@ describe('semantic asset cooking', () => {
   });
   const modelFile = (name: string): Buffer => readFileSync(join(import.meta.dirname, '../../../examples/assets/models', name));
   const config = { assets: { types: false, rules: [{ include: ['*.gltf', '*.glb'], processor: 'gltf', options: { meshopt: true } }] } };
+  test('preserves required material extensions, independent map roles and HDR factors through meshopt cooking', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
+    const extensions = {
+      KHR_materials_ior: { ior: 1.9 },
+      KHR_materials_emissive_strength: { emissiveStrength: 8 },
+      KHR_materials_specular: { specularFactor: 0.5, specularTexture: { index: 0 }, specularColorTexture: { index: 0 } },
+      KHR_materials_clearcoat: {
+        clearcoatFactor: 1,
+        clearcoatRoughnessFactor: 0.4,
+        clearcoatTexture: { index: 0 },
+        clearcoatRoughnessTexture: { index: 0 },
+        clearcoatNormalTexture: { index: 0, scale: 0.5 },
+      },
+    };
+    source.materials[0]!.extensions = extensions;
+    source.materials[0]!.normalTexture = { index: 0 };
+    source.materials[0]!.emissiveFactor = [1, 0.5, 0.25];
+    const keys = Object.keys(extensions);
+    write('assets/box.gltf', { ...source, extensionsUsed: keys, extensionsRequired: keys });
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    write('assets/CesiumLogoFlat.png', modelFile('CesiumLogoFlat.png'));
+    const box = (await pipeline(config).cook()).assets.find(a => a.key === 'box.gltf')!;
+    const glb = readFileSync(box.file);
+    const output = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
+      materials: Array<Record<string, unknown>>;
+      extensionsRequired: string[];
+    };
+    expect(output.materials[0]!.extensions).toEqual(extensions);
+    expect(output.extensionsRequired).toEqual(expect.arrayContaining(keys));
+  });
   test('validates, preserves graph and extras, compresses identical accessor bytes and reloads cached analysis', async () => {
     const original = modelFile('wayfarer.glb');
     write('assets/hero.glb', original);
@@ -566,6 +596,27 @@ describe('semantic asset cooking', () => {
     write('assets/reload.glb', output);
     expect((await project.cook()).assets[1]?.contentHash).toBe(asset.contentHash);
   });
+  test('resolves escaped external buffers and images identically in discovery, validation and GLB recook', async () => {
+    const source = modelFile('BoxTextured.gltf')
+      .toString()
+      .replace('BoxTextured0.bin', 'W%C3%BCrfel%201.bin')
+      .replace('CesiumLogoFlat.png', 'Logo%202.png');
+    write('assets/box.gltf', source);
+    write('assets/Würfel 1.bin', modelFile('BoxTextured0.bin'));
+    write('assets/Logo 2.png', modelFile('CesiumLogoFlat.png'));
+    const project = pipeline(config);
+    const box = project.discover().assets.find(a => a.key === 'box.gltf')!;
+    expect(box.dependencies).toEqual(['Logo 2.png', 'Würfel 1.bin']);
+    const cooked = (await project.cook()).assets.find(a => a.key === box.key)!;
+    write('assets/reload.glb', readFileSync(cooked.file));
+    expect((await project.cook()).assets.find(a => a.key === 'reload.glb')?.contentHash).toBe(cooked.contentHash);
+  });
+
+  test.each(['%2e%2e/mesh.bin', 'dir%2fmesh.bin', '%5cmesh.bin', 'bad%ZZ.bin'])('rejects ambiguous local glTF URI %s', uri => {
+    write('assets/mesh.gltf', modelFile('Triangle.gltf').toString().replace('Triangle.bin', uri));
+    expect(() => pipeline(config).discover()).toThrow('mesh.gltf buffers[0].uri');
+  });
+
   test('rejects point topology and EXT streams with a KHR bitstream header', async () => {
     const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { meshes: Array<{ primitives: Array<{ mode: number }> }> };
     source.meshes[0]!.primitives[0]!.mode = 0;
@@ -585,6 +636,24 @@ describe('semantic asset cooking', () => {
     glb[end + 8 + stream.byteOffset] = 0xa1;
     write('assets/hero.glb', glb);
     await expect(project.cook()).rejects.toThrow('bitstream');
+  });
+
+  test('preserves a packed sRGB Basis specular tint and weight without treating alpha as RGB data', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as object;
+    const basis = 'KHR_texture_basisu';
+    const specular = 'KHR_materials_specular';
+    write('assets/box.gltf', {
+      ...source,
+      extensionsUsed: [basis, specular],
+      extensionsRequired: [basis],
+      images: [{ uri: 'spec.ktx2' }],
+      textures: [{ extensions: { [basis]: { source: 0 } } }],
+      materials: [{ extensions: { [specular]: { specularTexture: { index: 0 }, specularColorTexture: { index: 0 } } } }],
+    });
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    write('assets/spec.ktx2', readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-alpha-srgb.ktx2')));
+    const cooked = await pipeline(config).cook();
+    expect(cooked.assets.find(asset => asset.key === 'box.gltf')?.details.analysis?.cooked.extensions).toContain(specular);
   });
 
   test('checks existing Basis against all material slots and counts authored mips', async () => {
@@ -626,6 +695,51 @@ describe('semantic asset cooking', () => {
     expect((await project.cook()).cacheMisses).toBe(3);
     await expect(pipeline({ assets: { ...config.assets, budgets: { triangles: 1 } } }).pack()).rejects.toThrow('triangles');
   });
+  test.each([false, true])('identifies material loss before repacking (required=%s)', async required => {
+    const extension = 'KHR_materials_sheen';
+    write('assets/coat.gltf', {
+      asset: { version: '2.0' },
+      extensionsUsed: [extension],
+      ...(required && { extensionsRequired: [extension] }),
+      materials: [{ name: 'Cloth', extensions: { [extension]: { sheenColorFactor: [1, 0, 0] } } }],
+    });
+    const kind = required ? 'required' : 'optional';
+    await expect(pipeline(config).cook()).rejects.toThrow(`coat.gltf materials[0].extensions.${extension} ("Cloth"): ${extension} ${kind}`);
+  });
+
+  test('requires real PNG or JPEG bytes for the core fallback of an optional Basis texture', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as object;
+    const key = 'KHR_texture_basisu';
+    write('assets/box.gltf', {
+      ...source,
+      extensionsUsed: [key],
+      images: [{ uri: 'fallback.png' }, { uri: 'color.ktx2' }],
+      textures: [{ source: 0, extensions: { [key]: { source: 1 } } }],
+    });
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    const basis = readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2'));
+    write('assets/color.ktx2', basis);
+    write('assets/fallback.png', basis);
+    const project = pipeline(config);
+    await expect(project.cook()).rejects.toThrow('textures[0].source: provide a PNG/JPEG fallback');
+    write('assets/fallback.png', modelFile('CesiumLogoFlat.png'));
+    await expect(project.cook()).resolves.toBeDefined();
+  });
+
+  test('rejects optional Basis without a core fallback and explains the experimental gate', async () => {
+    const key = 'KHR_texture_basisu';
+    write('assets/missing.gltf', {
+      asset: { version: '2.0' },
+      extensionsUsed: [key],
+      images: [{ uri: 'color.ktx2' }],
+      textures: [{ extensions: { [key]: { source: 0 } } }],
+    });
+    write('assets/color.ktx2', readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2')));
+    await expect(pipeline(config).cook()).rejects.toThrow('textures[0].source: provide a PNG/JPEG fallback');
+    write('assets/missing.gltf', { asset: { version: '2.0' }, extensionsUsed: ['EXT_texture_avif'] });
+    await expect(pipeline(config).cook()).rejects.toThrow('EXT_texture_avif requires experimental: true');
+  });
+
   test('rejects invalid meshes and unsupported extensions before publication', async () => {
     write('assets/bad.gltf', { asset: { version: '2.0' }, nodes: [{ mesh: 1 }] });
     await expect(pipeline(config).cook()).rejects.toThrow('validation failed');

@@ -24,7 +24,7 @@ import {
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '2';
+  public readonly version = '4';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 
@@ -275,14 +275,26 @@ const basisBytes = (index: number, data: Buffer, role: BasisRole | undefined): n
     throw new Error(`Expected straight-alpha ETC1S or LDR UASTC in images[${index}].`);
   }
 
-  if (role) {
-    const first = data.readUInt8(dfd + 31) & 15;
-    const blue = first === 0 || (data[dfd + 12] === 166 && first === 3);
-
-    if (data[dfd + 13] !== (role.color ? 1 : 0) || data[dfd + 14] !== (role.color ? 2 : 1) || (role.needsBlue && !blue)) {
-      throw new Error(`Basis images[${index}] does not match the material role.`);
-    }
+  if (
+    role &&
+    (data[dfd + 13] !== (role.color ? 1 : 0) || data[dfd + 14] !== (role.color ? 2 : 1) || role.channels > basisChannels(data, dfd))
+  ) {
+    throw new Error(`Basis images[${index}] does not match the material role.`);
   }
 
   return textureStats(data.readUInt32LE(20), data.readUInt32LE(24), data.readUInt32LE(40), true).estimatedGpuBytes;
+};
+
+const basisChannels = (data: Buffer, dfd: number): number => {
+  const first = data.readUInt8(dfd + 31) & 15;
+
+  const uastc = data[dfd + 12] === 166;
+
+  if (first === 0 || (uastc && first === 3)) {
+    return 3;
+  }
+
+  const green = uastc ? first === 6 : data.readUInt16LE(dfd + 10) >= 56 && (data.readUInt8(dfd + 47) & 15) === 4;
+
+  return green ? 2 : 1;
 };
