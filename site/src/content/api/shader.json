@@ -389,111 +389,11 @@
       "members": [
         {
           "name": "definition",
-          "signature": "definition: { autoUpgrade?: boolean; glsl?: string | { fragment: string; vertex?: string }; uniformBlockSchema?: DeclarationSnapshot<B & mapped & F extends undefined ? unknown : never>; uniformSchema?: DeclarationSnapshot<F & CheckedFields<NoInfer<F>>> | DeclarationSnapshot<F & Readonly<Record<string, UniformType>>>; wgsl?: string }",
+          "signature": "definition: DeclarationSnapshot<Omit<ShaderOptions<undefined, undefined>, \"uniformBlockSchema\" | \"uniformSchema\"> & [F] extends [undefined] ? unknown : { uniformSchema?: Exclude<F, undefined> } & [B] extends [undefined] ? unknown : { uniformBlockSchema?: Exclude<B, undefined> }>",
           "signatureTokens": [
             {
               "text": "definition",
               "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "autoUpgrade",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "boolean",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "glsl",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "fragment",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "vertex",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "uniformBlockSchema",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -508,24 +408,72 @@
               "kind": "punctuation"
             },
             {
-              "text": "B",
+              "text": "Omit",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShaderOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"uniformBlockSchema\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"uniformSchema\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " & ",
               "kind": "punctuation"
             },
             {
-              "text": "mapped",
-              "kind": "keyword"
-            },
-            {
-              "text": " & ",
+              "text": "[",
               "kind": "punctuation"
             },
             {
               "text": "F",
               "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": " ",
@@ -540,8 +488,16 @@
               "kind": "punctuation"
             },
             {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
               "text": "undefined",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": " ? ",
@@ -556,15 +512,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "never",
-              "kind": "keyword"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": "; ",
+              "text": "{ ",
               "kind": "punctuation"
             },
             {
@@ -580,7 +528,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "DeclarationSnapshot",
+              "text": "Exclude",
               "kind": "type"
             },
             {
@@ -590,109 +538,81 @@
             {
               "text": "F",
               "kind": "type"
-            },
-            {
-              "text": " & ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "CheckedFields",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "NoInfer",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "F",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "DeclarationSnapshot",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "F",
-              "kind": "type"
-            },
-            {
-              "text": " & ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Readonly",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Record",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
             },
             {
               "text": ", ",
               "kind": "punctuation"
             },
             {
-              "text": "UniformType",
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "B",
               "kind": "type"
             },
             {
-              "text": ">",
+              "text": "]",
               "kind": "punctuation"
             },
             {
-              "text": ">",
+              "text": " ",
               "kind": "punctuation"
             },
             {
-              "text": ">",
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
               "kind": "punctuation"
             },
             {
-              "text": "; ",
+              "text": "[",
               "kind": "punctuation"
             },
             {
-              "text": "wgsl",
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "uniformBlockSchema",
               "kind": "name"
             },
             {
@@ -704,11 +624,35 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Exclude",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "B",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
               "kind": "keyword"
             },
             {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
               "kind": "punctuation"
             }
           ],

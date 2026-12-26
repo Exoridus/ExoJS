@@ -51,7 +51,7 @@
         },
         {
           "name": "defaults",
-          "signature": "defaults: Record<string, unknown> | null",
+          "signature": "defaults: Readonly<Record<string, unknown>> | null",
           "signatureTokens": [
             {
               "text": "defaults",
@@ -59,6 +59,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
               "kind": "punctuation"
             },
             {
@@ -80,6 +88,10 @@
             {
               "text": "unknown",
               "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",
