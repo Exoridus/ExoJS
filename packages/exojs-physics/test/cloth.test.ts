@@ -127,6 +127,14 @@ describe('fixed-step cloth', () => {
       expect(Math.abs(6 * Math.hypot(a.x[i] - a.x[j], a.y[i] - a.y[j], a.z[i] - a.z[j]) - 1)).toBeLessThan(0.02);
     }
   });
+  it('reserves the WebGL2 primitive restart index in both domains', () => {
+    const grid = { ...base, columns: 256, rows: 256 };
+    expect(() => new Cloth2D(grid)).toThrow(RangeError);
+    expect(() => new Cloth3D(grid)).toThrow(RangeError);
+    const sheet = new Cloth2D({ ...grid, columns: 257, rows: 255 });
+    expect(sheet.indices.includes(65534)).toBe(true);
+    expect(sheet.indices.includes(65535)).toBe(false);
+  });
   it('rejects invalid budgets and stays finite at extreme mass ratios and time steps', () => {
     for (const extra of [
       { rows: 0 },

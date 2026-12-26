@@ -116,7 +116,8 @@ export class ClothGrid {
   public constructor(o: ClothOptions, spatial: boolean) {
     const c = (this.columns = count(o.columns, 2, 32768));
     const r = (this.rows = count(o.rows, 2, 32768));
-    const n = count(c * r, 4, 65536);
+    // The last Uint16 index is reserved for primitive restart in WebGL2.
+    const n = count(c * r, 4, 65535);
     this.dx = range(o.width / (c - 1), 1e-6, 1e6);
     this.dy = range(o.height / (r - 1), 1e-6, 1e6);
     this._tether = o.tether === undefined ? 0 : range(o.tether, 1, 10);
