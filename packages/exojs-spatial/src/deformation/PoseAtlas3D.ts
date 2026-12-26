@@ -88,16 +88,21 @@ export class PoseAtlas3D {
       return false;
     }
 
-    if (this.size === this.capacity) {
-      this._grow(mesh, width, skin.pose.definition, skin.weights);
-    }
+    const previous = this.size === this.capacity ? this._grow(mesh, width, skin.pose.definition, skin.weights) : null;
 
     const row = this._free.pop() ?? this._rows.length;
     this._rows[row] = mesh;
     this._versions[row] = -1;
-    mesh._bindAtlas(this, row);
 
-    return true;
+    // Retiring either material can synchronously enroll another character.
+    // Publish both sides of the membership before dispatching destroy callbacks.
+    try {
+      mesh._bindAtlas(this, row);
+    } finally {
+      previous?.destroy();
+    }
+
+    return this._rows[mesh._poseRow] === mesh;
   }
 
   /** Return to individual rendering. Stale removals cannot affect a reused row. */
@@ -160,7 +165,7 @@ export class PoseAtlas3D {
     return binding;
   }
 
-  private _grow(mesh: DeformedMesh3D, width: number, definition: SkeletonDefinition3D, weights: SkinWeights3D): void {
+  private _grow(mesh: DeformedMesh3D, width: number, definition: SkeletonDefinition3D, weights: SkinWeights3D): DeformationMaterial | null {
     const height = this.capacity === 0 ? this._initialCapacity : Math.min(limit, this.capacity * 2);
     const texture = new DataTexture({ width, height, format: TextureFormat.Rgba32F });
 
@@ -184,7 +189,7 @@ export class PoseAtlas3D {
       member?.markChanged();
     }
 
-    previous?.destroy();
+    return previous;
   }
 
   private _compatible(mesh: DeformedMesh3D): boolean {

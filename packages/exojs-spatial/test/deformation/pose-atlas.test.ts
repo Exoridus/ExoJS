@@ -148,3 +148,40 @@ test('rejects incompatible groups and automatically leaves when a material chang
   foreign.destroy();
   replacement.destroy();
 });
+
+test('growth publishes the new member before retiring the previous binding', () => {
+  const f = fixture();
+  const atlas = new PoseAtlas3D(1);
+  const a = f.create(3);
+  const b = f.create(4);
+  const c = f.create(5);
+  atlas.tryAdd(a.mesh);
+  a.mesh.renderMaterial.onDestroy.add(() => {
+    expect(atlas.tryAdd(c.mesh)).toBe(true);
+  });
+  expect(atlas.tryAdd(b.mesh)).toBe(true);
+  expect(atlas.size).toBe(3);
+  expect(atlas.capacity).toBe(4);
+
+  for (const [index, actor] of [a, b, c].entries()) {
+    expect(texture(actor.mesh).buffer[36 * index + 28]).toBe(index + 1);
+  }
+
+  atlas.destroy();
+  f.destroy();
+});
+
+test('retiring the last binding cannot re-enroll a dying mesh', () => {
+  const f = fixture();
+  const atlas = new PoseAtlas3D(1);
+  const a = f.create(3);
+  atlas.tryAdd(a.mesh);
+  a.mesh.renderMaterial.onDestroy.add(() => {
+    expect(() => atlas.tryAdd(a.mesh)).toThrow('live');
+  });
+  a.mesh.destroy();
+  expect(atlas.size).toBe(0);
+  expect(atlas.capacity).toBe(0);
+  atlas.destroy();
+  f.destroy();
+});

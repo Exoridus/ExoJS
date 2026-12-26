@@ -138,9 +138,10 @@ export class DeformedMesh3D extends Mesh3D {
 
     try {
       try {
-        this._atlas?.remove(this);
-      } finally {
         super.destroy();
+      } finally {
+        // Mark the mesh dead before the last binding dispatches onDestroy.
+        this._atlas?.remove(this);
       }
     } finally {
       this.deformation.onChanged.remove(this._deformationChanged);

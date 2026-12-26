@@ -121,6 +121,16 @@ export const poseAtlasContracts = (name: string, create: (size: number) => Promi
         }
 
         expect(await compare()).not.toEqual(all);
+
+        // Cull slot zero so the draw must follow order indices [1, 2].
+        for (const actor of [left, reference]) {
+          actor.a.setPosition(-5, 0, 0);
+          actor.b.setPosition(-5, 0.1, 0);
+        }
+
+        await compare();
+        expect(renderer.metrics.culledInstances).toBe(1);
+        expect(renderer.metrics.visibleInstances).toBe(2);
         left.mesh.destroy();
         reference.mesh.destroy();
         grouped.add(-0.74, 0.55);
