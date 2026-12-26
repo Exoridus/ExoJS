@@ -736,8 +736,8 @@ export class PhysicsBody {
     );
   }
 
-  /** Recompute mass, centre of mass and rotational inertia from the colliders. */
-  private _recomputeMass(): void {
+  /** @internal Recompute mass, centre of mass and inertia for registration or a detached fracture candidate. */
+  public _recomputeMass(): void {
     if (this.type !== 'dynamic') {
       this.mass = 0;
       this.invMass = 0;

@@ -5,12 +5,15 @@
 
 export { PhysicsBinding, type PhysicsBindingOptions } from './binding/PhysicsBinding';
 export { CharacterMovementComponent, type CharacterMovementOptions } from './CharacterMovementComponent';
+export { Cloth2D, type ClothOptions2D } from './cloth/Cloth2D';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
 export type { MaterialCombine, MaterialOptions } from './ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
+export { Fracture2D, type FractureOptions2D, type Fragment2D } from './fracture/Fracture2D';
+export type { FractureCut, FractureImpact, FragmentGroup } from './fracture/partition';
 export {
   type AxisConstraint,
   GearJoint,

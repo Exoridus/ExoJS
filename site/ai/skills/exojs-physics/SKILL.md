@@ -13,3 +13,5 @@ Start from the [version and resource map](references/resources.md). Import `Phys
 - Use the separate tilemap collision integration only for tilemap geometry. Check the matching Spatial documentation for 3D capabilities; a spatial node requires compatible spatial bindings.
 
 The sprite-follows-body example shows a body, shape, input interaction and debug draw together. Use that sequence to diagnose a stationary body or a visible sprite that diverges from its collision shape.
+
+For a soft sheet, register `Cloth2D` after the rigid world or step it manually on the same clock. Supply moving circle centers for one-way contact and call `sync` with the mesh and frame alpha. Use `Fracture2D` with a convex polygon and local line cuts. Activate between ticks and release the returned bodies on cleanup. See Silk & Glass for a movable brush and runtime cuts.
