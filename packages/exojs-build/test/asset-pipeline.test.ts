@@ -638,6 +638,24 @@ describe('semantic asset cooking', () => {
     await expect(project.cook()).rejects.toThrow('bitstream');
   });
 
+  test('preserves a packed sRGB Basis specular tint and weight without treating alpha as RGB data', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as object;
+    const basis = 'KHR_texture_basisu';
+    const specular = 'KHR_materials_specular';
+    write('assets/box.gltf', {
+      ...source,
+      extensionsUsed: [basis, specular],
+      extensionsRequired: [basis],
+      images: [{ uri: 'spec.ktx2' }],
+      textures: [{ extensions: { [basis]: { source: 0 } } }],
+      materials: [{ extensions: { [specular]: { specularTexture: { index: 0 }, specularColorTexture: { index: 0 } } } }],
+    });
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    write('assets/spec.ktx2', readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-alpha-srgb.ktx2')));
+    const cooked = await pipeline(config).cook();
+    expect(cooked.assets.find(asset => asset.key === 'box.gltf')?.details.analysis?.cooked.extensions).toContain(specular);
+  });
+
   test('checks existing Basis against all material slots and counts authored mips', async () => {
     const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
     const key = 'KHR_texture_basisu';

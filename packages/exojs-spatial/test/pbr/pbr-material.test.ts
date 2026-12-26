@@ -211,6 +211,7 @@ test('shares programs by map presence, keeps mutable factors local and releases 
     expect(coat.textureBindings.textures).toHaveLength(10);
     expect(coat.shader).not.toBe(dense.shader);
     expect(copy.shader).toBe(dense.shader);
+    expect(dense.shader?.gpuSource).toMatch(/specular\.a \*= select\(.*ctrl\.opaqueMask & \(1u << 9u\)/);
     expect(copy.textureBindings.textures[7]).toBe(atlas);
     expect(copy.emissiveStrength).toBe(8);
     expect(dense.ior).toBe(0);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ScaleModes, WrapModes } from '@codexo/exojs';
+import { ScaleModes, Texture, WrapModes } from '@codexo/exojs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { GltfAssetType } from '#gltf/GltfAssetType';
@@ -496,6 +496,58 @@ describe('bounded PNG/JPEG header preflight', () => {
 });
 
 describe('advanced glTF material contracts', () => {
+  test('shares one sRGB Basis decode between specular tint and linear alpha', async () => {
+    const basis = 'KHR_texture_basisu';
+    const specular = 'KHR_materials_specular';
+    const image = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../../test/fixtures/basis/etc1s-alpha-srgb.ktx2'));
+    const tables = readGltfTables({
+      asset: { version: '2.0' },
+      extensionsUsed: [basis, specular],
+      extensionsRequired: [basis],
+      images: [{ uri: dataUri(image, 'image/ktx2') }],
+      textures: [{ extensions: { [basis]: { source: 0 } } }],
+      materials: [{ extensions: { [specular]: { specularTexture: { index: 0 }, specularColorTexture: { index: 0 } } } }],
+    });
+    const data = readGltfMaterials(tables, [], [], new Set([basis]));
+    const loader = createGltfLoader();
+    const scope = loader.createScope();
+    const texture = Texture.fromPixels(
+      {
+        colorSpace: 'srgb',
+        alphaMode: 'straight',
+        levels: [{ width: 1, height: 1, data: new Uint8Array(4) }],
+      },
+      { premultiplyAlpha: false },
+    );
+    const load = vi.spyOn(scope, 'load').mockResolvedValue(texture);
+
+    try {
+      const maps = await loadGltfTextures(
+        data,
+        [],
+        {
+          source: 'model.gltf',
+          locator: 'url:https://assets.test/model.gltf',
+          resourceKey: 'model',
+          sourceKey: 'model',
+          dependencies: scope,
+          retain: () => {
+            throw new Error('test has no resident resource');
+          },
+        },
+        new DecodeBudget(),
+      );
+      expect(load).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ textureOptions: expect.objectContaining({ colorSpace: 'srgb' }) }),
+      );
+      expect(maps.size).toBe(2);
+      expect(new Set(maps.values())).toEqual(new Set([texture]));
+    } finally {
+      loader.destroy();
+      texture.destroy();
+    }
+  });
+
   test('loads required material layers with separate color/data roles and transformed UV1', async () => {
     const source = materialSource();
     const extensions = {

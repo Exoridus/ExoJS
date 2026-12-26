@@ -132,7 +132,9 @@ export class PbrMaterial3D extends Material3D {
     const clearcoatFactor = unit(options.clearcoatFactor ?? 0, 'clearcoatFactor');
     const clearcoatRoughnessFactor = unit(options.clearcoatRoughnessFactor ?? 0, 'clearcoatRoughnessFactor');
     const clearcoatNormalScale = finite(options.clearcoatNormalScale ?? 1, 'clearcoatNormalScale');
-    const layers = layerRoles.map(role => normalizePbrTextureBinding(options[role] ?? null, role === 'specularColorTexture'));
+    const layers = layerRoles.map(role =>
+      normalizePbrTextureBinding(options[role] ?? null, role === 'specularTexture' ? 'alpha' : role === 'specularColorTexture'),
+    );
     const mask = layers.reduce((bits, layer, i) => (layer === null ? bits : bits | (1 << i)), 0);
     const count = layers.filter(Boolean).length;
     const shader = acquirePbrShader(mask);

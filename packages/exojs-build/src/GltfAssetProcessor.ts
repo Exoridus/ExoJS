@@ -24,7 +24,7 @@ import {
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '3';
+  public readonly version = '4';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 
@@ -49,7 +49,7 @@ export class GltfAssetProcessor implements AssetProcessor {
       throw new TypeError(`Invalid gltf option: ${key}`);
     }
 
-    return `material-layers@1;ktx2@${this.ktx.version};meshoptimizer@1.1.1;validator@2.0.0-dev.3.10;${
+    return `ktx2@${this.ktx.version};meshoptimizer@1.1.1;validator@2.0.0-dev.3.10;${
       options.preset === undefined || options.preset === 'compatibility' ? '' : await this.ktx.identity({}, 'jpeg')
     }`;
   }
@@ -275,25 +275,26 @@ const basisBytes = (index: number, data: Buffer, role: BasisRole | undefined): n
     throw new Error(`Expected straight-alpha ETC1S or LDR UASTC in images[${index}].`);
   }
 
-  if (role) {
-    validateBasisRole(index, data, dfd, role);
+  if (
+    role &&
+    (data[dfd + 13] !== (role.color ? 1 : 0) || data[dfd + 14] !== (role.color ? 2 : 1) || role.channels > basisChannels(data, dfd))
+  ) {
+    throw new Error(`Basis images[${index}] does not match the material role.`);
   }
 
   return textureStats(data.readUInt32LE(20), data.readUInt32LE(24), data.readUInt32LE(40), true).estimatedGpuBytes;
 };
 
-const validateBasisRole = (index: number, data: Buffer, dfd: number, role: BasisRole): void => {
+const basisChannels = (data: Buffer, dfd: number): number => {
   const first = data.readUInt8(dfd + 31) & 15;
-  const blue = first === 0 || (data[dfd + 12] === 166 && first === 3);
 
-  const green = blue || (data[dfd + 12] === 166 ? first === 6 : data.readUInt16LE(dfd + 10) >= 56 && (data.readUInt8(dfd + 47) & 15) === 4);
+  const uastc = data[dfd + 12] === 166;
 
-  if (
-    (role.needsGreen && !green) ||
-    data[dfd + 13] !== (role.color ? 1 : 0) ||
-    data[dfd + 14] !== (role.color ? 2 : 1) ||
-    (role.needsBlue && !blue)
-  ) {
-    throw new Error(`Basis images[${index}] does not match the material role.`);
+  if (first === 0 || (uastc && first === 3)) {
+    return 3;
   }
+
+  const green = uastc ? first === 6 : data.readUInt16LE(dfd + 10) >= 56 && (data.readUInt8(dfd + 47) & 15) === 4;
+
+  return green ? 2 : 1;
 };

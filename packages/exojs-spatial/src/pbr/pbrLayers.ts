@@ -30,9 +30,12 @@ export const composePbrLayers = (source: string, mask: number, gpu: boolean): st
       : `textureGrad(u_textures[${slot}], ${uv}, ${dx}, ${dy})`;
 
     switch (role) {
-      case 'specularTexture':
-        reads.push(`specular.a *= ${sample}.a;`);
+      case 'specularTexture': {
+        // WebGPU stores BC1 RGB in an RGBA texture. Selector 3 must stay opaque.
+        const alpha = gpu ? `select(${sample}.a, 1.0, (ctrl.opaqueMask & (1u << ${slot}u)) != 0u)` : `${sample}.a`;
+        reads.push(`specular.a *= ${alpha};`);
         break;
+      }
       case 'specularColorTexture':
         reads.push(`specular = ${gpu ? 'vec4<f32>' : 'vec4'}(specular.rgb * ${sample}.rgb, specular.a);`);
         break;

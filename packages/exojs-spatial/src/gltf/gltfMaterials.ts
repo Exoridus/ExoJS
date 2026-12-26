@@ -405,17 +405,16 @@ const validateBasisRole = (
   }
 };
 
-/** Acquire ordinary Texture dependencies. The parent Loader scope owns cancellation, deduplication and final disposal. */
-export const loadGltfTextures = async (
-  data: GltfMaterialData,
-  views: readonly GltfBufferView[],
-  context: AssetFactoryContext,
-  budget: DecodeBudget,
-): Promise<ReadonlyMap<string, Texture>> => {
-  const required = new Map<
-    string,
-    { readonly texture: GltfTextureDefinition; readonly color: boolean; readonly needsBlue: boolean; readonly needsGreen: boolean }
-  >();
+interface TextureRequest {
+  readonly texture: GltfTextureDefinition;
+  readonly color: boolean;
+  readonly alphaOnly: boolean;
+  readonly needsBlue: boolean;
+  readonly needsGreen: boolean;
+}
+
+const textureRequests = (data: GltfMaterialData): Map<string, TextureRequest> => {
+  const required = new Map<string, TextureRequest>();
 
   for (const material of data.definitions) {
     for (const slot of slots) {
@@ -423,18 +422,31 @@ export const loadGltfTextures = async (
 
       if (info !== undefined) {
         const key = textureKey(info.index, colorSlot(slot));
+        const prior = required.get(key);
         required.set(key, {
           texture: requireGltfValue(data.textures[info.index]),
           color: colorSlot(slot),
+          alphaOnly: slot === 'specularTexture' && prior?.alphaOnly !== false,
           needsBlue:
             !['occlusionTexture', 'clearcoatTexture', 'clearcoatRoughnessTexture', 'specularTexture'].includes(slot) ||
-            required.get(key)?.needsBlue === true,
-          needsGreen: slot === 'clearcoatRoughnessTexture' || required.get(key)?.needsGreen === true,
+            prior?.needsBlue === true,
+          needsGreen: slot === 'clearcoatRoughnessTexture' || prior?.needsGreen === true,
         });
       }
     }
   }
 
+  return required;
+};
+
+/** Acquire ordinary Texture dependencies. The parent Loader scope owns cancellation, deduplication and final disposal. */
+export const loadGltfTextures = async (
+  data: GltfMaterialData,
+  views: readonly GltfBufferView[],
+  context: AssetFactoryContext,
+  budget: DecodeBudget,
+): Promise<ReadonlyMap<string, Texture>> => {
+  const required = textureRequests(data);
   const preflights = new WeakMap<ArrayBuffer, GltfImagePayload>();
 
   const sourceFor = async (index: number): Promise<GltfImagePayload> => {
@@ -519,19 +531,22 @@ export const loadGltfTextures = async (
       fail(`images[${image}]`, `image format does not match ${mime ?? 'the core PNG/JPEG source'}.`);
     }
 
+    // The transfer function applies to RGB only. A packed specular alpha shares the color decode.
+    const color = request.color || (request.alphaOnly && payload.ktx2?.dfd.transferFunction === 2);
+
     if (payload.ktx2 !== undefined) {
-      validateBasisRole(payload.ktx2.dfd, image, request.color, request.needsBlue, request.needsGreen);
+      validateBasisRole(payload.ktx2.dfd, image, color, request.needsBlue, request.needsGreen);
     }
 
     const roles = decodeKeys.get(payload) ?? new Map<boolean, string>();
-    let canonical = roles.get(request.color);
+    let canonical = roles.get(color);
 
     if (canonical === undefined) {
       canonical = key;
       budget.add(payload.decodedBytes, 'decoded images');
-      roles.set(request.color, canonical);
+      roles.set(color, canonical);
       decodeKeys.set(payload, roles);
-      requests.set(canonical, { payload, color: request.color });
+      requests.set(canonical, { payload, color });
     }
 
     aliases.set(key, canonical);

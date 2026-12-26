@@ -170,15 +170,14 @@ export const inspectModel = (
 
 export interface BasisRole {
   color: boolean;
-  needsBlue: boolean;
-  needsGreen: boolean;
+  channels: number;
 }
 
 export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<number, string>; basisRoles: Map<number, BasisRole> } => {
   const roles = new Map<number, string>();
   const basisRoles = new Map<number, BasisRole>();
 
-  const add = (slot: Slot | undefined, usage: string, preserve = false): void => {
+  const add = (slot: Slot | undefined, usage: string, preserve = false, channels = 3): void => {
     if (!slot) {
       return;
     }
@@ -186,7 +185,7 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
     const texture = model.textures?.[slot.index];
     const encoded = texture?.extensions?.[basis]?.source;
 
-    if (encoded !== undefined) {
+    if (encoded !== undefined && channels > 0) {
       const prior = basisRoles.get(encoded);
       const color = ['color', 'keep'].includes(usage);
 
@@ -194,11 +193,7 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
         throw new Error(`Basis images[${encoded}] has conflicting color and data roles.`);
       }
 
-      basisRoles.set(encoded, {
-        color,
-        needsBlue: !['occlusion', 'roughness', 'weight'].includes(usage) || prior?.needsBlue === true,
-        needsGreen: usage === 'roughness' || prior?.needsGreen === true,
-      });
+      basisRoles.set(encoded, { color, channels: Math.max(channels, prior?.channels ?? 0) });
     }
 
     const image = texture?.source;
@@ -209,10 +204,6 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
 
     if (preserve) {
       usage = 'keep';
-    }
-
-    if (usage === 'occlusion') {
-      usage = 'orm';
     }
 
     const previous = roles.get(image);
@@ -230,15 +221,15 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
     add(pbr?.baseColorTexture, (material.alphaMode ?? 'OPAQUE') === 'OPAQUE' ? 'color' : 'keep');
     add(material.emissiveTexture, 'color');
     add(material.normalTexture, 'normal');
-    add(material.occlusionTexture, 'occlusion');
+    add(material.occlusionTexture, 'orm', false, 1);
     add(pbr?.metallicRoughnessTexture, 'orm');
-    // Keep source channels (especially packed alpha) until a matching encoder recipe exists.
+    // Preserve packed alpha. Only RGB roles constrain the transfer function.
     const spec = material.extensions?.KHR_materials_specular;
     const coat = material.extensions?.KHR_materials_clearcoat;
     add(spec?.specularColorTexture, 'color', true);
-    add(spec?.specularTexture, 'weight', true);
-    add(coat?.clearcoatTexture, 'occlusion', true);
-    add(coat?.clearcoatRoughnessTexture, 'roughness', true);
+    add(spec?.specularTexture, 'keep', true, 0);
+    add(coat?.clearcoatTexture, 'orm', true, 1);
+    add(coat?.clearcoatRoughnessTexture, 'orm', true, 2);
     add(coat?.clearcoatNormalTexture, 'normal', true);
   }
 

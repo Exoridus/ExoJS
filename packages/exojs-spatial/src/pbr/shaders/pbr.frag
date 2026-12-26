@@ -55,6 +55,7 @@ vec3 pbrNormalize(vec3 value, vec3 fallback) {
 }
 
 vec3 pbrDielectricF0;
+vec3 pbrDiffuseF0;
 float pbrDielectricWeight;
 vec2 pbrCoat;
 vec3 pbrCoatNormal;
@@ -141,9 +142,8 @@ vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 vie
   float vh = clamp(dot(view, halfway), 0.0, 1.0);
   vec3 f0 = mix(pbrDielectricF0, base, metallic);
   vec3 fresnel = f0 + (vec3(pbrGrazing) - f0) * pow(1.0 - vh, 5.0);
-  vec3 diffuseF0 = mix(vec3(max(max(pbrDielectricF0.r, pbrDielectricF0.g), pbrDielectricF0.b)), base, metallic);
-  vec3 viewTransmission = vec3(1.0) - mix(diffuseF0, vec3(pbrGrazing), pow(1.0 - nv, 5.0));
-  vec3 lightTransmission = vec3(1.0) - mix(diffuseF0, vec3(pbrGrazing), pow(1.0 - nl, 5.0));
+  vec3 viewTransmission = vec3(1.0) - mix(pbrDiffuseF0, vec3(pbrGrazing), pow(1.0 - nv, 5.0));
+  vec3 lightTransmission = vec3(1.0) - mix(pbrDiffuseF0, vec3(pbrGrazing), pow(1.0 - nl, 5.0));
   vec3 diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
   vec3 result = (diffuse + fresnel * pbrGgx(roughness, nh, nl, nv) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl;
   if (pbrCoatFresnel > 0.0) {
@@ -178,12 +178,17 @@ vec3 pbrReflection(vec3 normal, vec3 view, float roughness) {
   return radiance;
 }
 
+vec3 pbrMultipleWeight(vec3 f0, vec3 specularWeight, float missing) {
+  vec3 averageFresnel = f0 + (vec3(pbrGrazing) - f0) / 21.0;
+  return specularWeight * averageFresnel * missing / (vec3(1.0) - missing * averageFresnel);
+}
+
 vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view) {
   vec3 f0 = mix(pbrDielectricF0, base, metallic);
   vec4 environment = pbrParameter(3);
   if (environment.x < 0.5) {
     vec3 ambient = mix(u_groundAmbient.rgb, u_skyAmbient.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0)) * u_sunColor.w;
-    return base * (1.0 - metallic) * (vec3(1.0) - f0) * ambient * (1.0 - pbrCoatFresnel);
+    return base * (1.0 - metallic) * (vec3(1.0) - pbrDiffuseF0) * ambient * (1.0 - pbrCoatFresnel);
   }
   vec2 normalUv = pbrEnvironmentUv(normal);
   vec3 irradiance = pbrBilinear(u_textures[5], normalUv, ivec2(vec2(2.0, 1.0) * pbrParameter(4).z), int(pbrParameter(4).w), true).rgb;
@@ -192,9 +197,10 @@ vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 v
   vec3 specularWeight = clamp(f0 * coefficients.x + pbrGrazing * coefficients.y, vec3(0.0), vec3(1.0));
   // Multiple scattering (Fdez-Aguera): the energy missing from the single-scattering split sum, lit by irradiance.
   float missing = clamp(1.0 - coefficients.x - coefficients.y, 0.0, 1.0);
-  vec3 averageFresnel = f0 + (vec3(pbrGrazing) - f0) / 21.0;
-  vec3 multipleWeight = specularWeight * averageFresnel * missing / (vec3(1.0) - missing * averageFresnel);
-  vec3 diffuse = base * (1.0 - metallic) * max(vec3(1.0) - specularWeight - multipleWeight, vec3(0.0)) * irradiance / PBR_PI;
+  vec3 multipleWeight = pbrMultipleWeight(f0, specularWeight, missing);
+  vec3 diffuseWeight = clamp(pbrDiffuseF0 * coefficients.x + pbrGrazing * coefficients.y, vec3(0.0), vec3(1.0));
+  vec3 reflectedWeight = diffuseWeight + pbrMultipleWeight(pbrDiffuseF0, diffuseWeight, missing);
+  vec3 diffuse = base * (1.0 - metallic) * max(vec3(1.0) - reflectedWeight, vec3(0.0)) * irradiance / PBR_PI;
   vec3 reflected = diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI;
   if (pbrCoatFresnel > 0.0) {
     vec3 lut = pbrBrdfLookup(max(dot(pbrCoatNormal, view), 0.0), pbrCoat.y);
@@ -274,6 +280,7 @@ void main() {
     float roughness = clamp(packed.g * surface.x, 0.045, 1.0);
     pbrCoatNormal = normal;
     // #exo-pbr-coat-normal
+    pbrDiffuseF0 = mix(vec3(max(max(pbrDielectricF0.r, pbrDielectricF0.g), pbrDielectricF0.b)), base.rgb, metallic);
     pbrGrazing = mix(pbrDielectricWeight, 1.0, metallic);
     if ((int(pbrParameter(5).x + 0.5) & 4) != 0) {
       normal = pbrNormal(textureGrad(u_textures[2], uv2, dx2, dy2).rgb, dx2, dy2, positionDx, positionDy, surface.y, pbrParameter(5).y, 2);
@@ -312,7 +319,7 @@ void main() {
     finalRgb += emission;
 #ifdef EXO_SPATIAL_CAPTURE_PBR
     diffuseResponse = vec4(
-      base.rgb * (1.0 - pbrCoatFresnel) * (1.0 - metallic) * (vec3(1.0) - mix(pbrDielectricF0, base.rgb, metallic)),
+      base.rgb * (1.0 - pbrCoatFresnel) * (1.0 - metallic) * (vec3(1.0) - pbrDiffuseF0),
       pbrParameter(3).x < 0.5 ? occlusion : 0.0
     );
     diffuseRadiance += emission;

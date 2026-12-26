@@ -75,7 +75,7 @@ Open the `material-layers` example to change a single factor on the right while 
 
 Edit factors in place. Supply layer maps at construction or via `paint.clone({ clearcoatFactor: 1, clearcoatTexture: { texture: mask, texCoord: 1 } })`. Each has its own sampler and UV transform. The five map-presence bits select a shared program on demand. Removing a map with a null clone override also removes its sample. Factor edits reuse the program.
 
-The dielectric term uses `weight * min(1, tint * ((ior - 1) / (ior + 1))²)` per channel. Weight also scales grazing reflection. Metals retain base-color reflectance. The coat uses an independent GGX lobe over the geometric or coat-map normal. Its coverage times Schlick Fresnel (fixed F0 of 0.04) partitions direct and environment light between layers and attenuates underlying emission. Coverage alpha is unchanged.
+The dielectric term uses `weight * min(1, tint * ((ior - 1) / (ior + 1))²)` per channel. The strongest dielectric channel sets the energy left for diffuse reflection. Weight also scales grazing reflection. The specular weight reads linear alpha, so it can share an sRGB texture with the specular tint. Metals retain base-color reflectance. The coat uses an independent GGX lobe over the geometric or coat-map normal. Its coverage times Schlick Fresnel (fixed F0 of 0.04) partitions direct and environment light between layers and attenuates underlying emission. Coverage alpha is unchanged.
 
 ### Texture coordinates and samplers
 

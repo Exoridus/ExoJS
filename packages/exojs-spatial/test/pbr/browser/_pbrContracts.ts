@@ -191,6 +191,30 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
         }
       }));
 
+    test('keeps tinted dielectric energy out of the diffuse ambient and environment response', async () =>
+      run(async backend => {
+        const material = new PbrMaterial3D({ metallicFactor: 0, ior: 0, specularColorFactor: [1, 0, 0] });
+        const scene = fixture(backend, material);
+        const light = new PbrEnvironment(
+          { width: 8, height: 4, data: new Float32Array(96).fill(0.7) },
+          { irradianceSize: 4, specularSize: 8, brdfSize: 32, sampleCount: 32 },
+        );
+
+        try {
+          scene.environment.ambientIntensity = 1;
+          scene.environment.groundAmbient = scene.environment.skyAmbient = [1, 1, 1];
+          expect(await scene.render()).toEqual([0, 0, 0, 255]);
+          material.environment = light;
+          const [red, green, blue] = await scene.render();
+          expect(red).toBeGreaterThan(100);
+          expect(green).toBeLessThan(8);
+          expect(blue).toBeLessThan(8);
+        } finally {
+          scene.destroy();
+          close(material, light);
+        }
+      }));
+
     test('matches all five layer maps to equivalent factors under direct and packed image lighting', async () =>
       run(async backend => {
         const light = new PbrEnvironment(
