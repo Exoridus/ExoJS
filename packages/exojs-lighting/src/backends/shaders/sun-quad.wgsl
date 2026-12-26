@@ -27,7 +27,6 @@ struct VertexOutput {
 // polar: bin `i` is a strip across the light's direction, holding how far along
 // the light the nearest occluder in that strip sits.
 @group(2) @binding(1) var u_shadow: texture_2d<f32>;
-@group(2) @binding(2) var u_shadowSampler: sampler;
 @group(2) @binding(3) var u_normal: texture_2d<f32>;
 @group(2) @binding(4) var u_normalSampler: sampler;
 

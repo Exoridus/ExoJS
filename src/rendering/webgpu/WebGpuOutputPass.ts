@@ -2,8 +2,8 @@
 
 import type { Color } from '#core/Color';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
-import { colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
-import { defaultWgslVertexSource } from '#rendering/filters/ShaderFilter';
+import { shaderLinearToSrgb } from '#rendering/colorShaderSources';
+import defaultWgslVertexSource from '#rendering/filters/shaders/default-vertex.wgsl';
 import type { ResolvedOutputTransformOptions } from '#rendering/OutputTransform';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
@@ -25,7 +25,7 @@ const vertexStrideBytes = 16;
 const uniformBufferBytes = 64;
 
 /** The composed source this pass feeds to `createShaderModule` - exported for the WGSL shader-compile suite. @internal */
-export const outputPassShaderSource = `${defaultWgslVertexSource}\n${colorShaderSourcesWgsl}\n${outputFragmentModule}`;
+export const outputPassShaderSource = `${defaultWgslVertexSource}\n${shaderLinearToSrgb.wgsl}\n${outputFragmentModule}`;
 
 interface WebGpuOutputConnection {
   readonly device: GPUDevice;

@@ -14,7 +14,13 @@
 
 export { defineRendererBinding } from '#extensions/defineRendererBinding';
 export { packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
-export { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+export {
+  colorShaderSourcesGlsl,
+  colorShaderSourcesWgsl,
+  shaderAssociateSample,
+  shaderSrgbToLinear,
+  spliceGlslPrologue,
+} from '#rendering/colorShaderSources';
 export { Drawable } from '#rendering/Drawable';
 export type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
 export type { MaterialKey } from '#rendering/material/MaterialKey';
@@ -52,6 +58,7 @@ export { Spritesheet } from '#rendering/sprite/Spritesheet';
 // generated one. `DataTexture` stays exported for renderers that additionally
 // need to tell a CPU-buffer texture apart for their own reasons.
 export type { PipelineState } from '#rendering/material/pipelineState';
+export { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
 export { DataTexture } from '#rendering/texture/DataTexture';
 export type { TextureChangeObserver } from '#rendering/texture/deferredTexture';
 export { isSampleableTexture, observeTextureChanges } from '#rendering/texture/deferredTexture';

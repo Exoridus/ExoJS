@@ -1,7 +1,7 @@
+import { Shader } from '@codexo/exojs';
 import {
   Application,
   Color,
-  createFilterShader,
   FixedResolutionCanvasSizing,
   Scene,
   SceneState,
@@ -55,21 +55,21 @@ const wgsl = `
     return textureSample(uTexture, uSampler, uv);
 }`;
 
-const warpShader = createFilterShader({
+const warpShader = new Shader({
   glsl: { fragment: glsl },
   wgsl,
-  uniforms: { uTime: UniformType.Float, uPointer: UniformType.Vec2 },
+  uniformSchema: { uTime: UniformType.Float, uPointer: UniformType.Vec2 },
 });
 
 class CustomFragmentShaderScene extends Scene {
   private time = 0;
-  private filter!: ShaderFilter<typeof warpShader.uniforms>;
+  private filter!: ShaderFilter<typeof warpShader.uniformSchema>;
   private sprite!: Sprite;
   private hint!: Text;
 
   override init(): void {
     const app = this.app;
-    this.filter = this.track(ShaderFilter.from(warpShader));
+    this.filter = this.track(new ShaderFilter({ shader: warpShader }));
     this.sprite = new Sprite(this.loader.get(UV_GRID)).setAnchor(0.5);
     this.sprite.filters = [this.filter];
     this.hint = new Text('Move or drag the pointer to bend the grid', {

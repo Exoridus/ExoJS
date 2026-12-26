@@ -1,4 +1,5 @@
 // exojs-build-demo-wgsl
+/* outer /* nested */ @vertex and #include "exo/missing" remain commented */
 struct VsOut {
   @builtin(position) position: vec4<f32>,
   @location(0) vUv: vec2<f32>,

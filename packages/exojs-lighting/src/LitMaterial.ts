@@ -34,7 +34,7 @@ const checkedElevation = (elevation: number): number => {
  * pipeline and its uniform layout without sharing its meaning.
  * @internal
  */
-export const litSpriteShader = new Shader({ uniforms: litUniforms, glsl: { fragment: glslFragment }, wgsl: wgslSource });
+export const litSpriteShader = new Shader({ uniformSchema: litUniforms, glsl: { fragment: glslFragment }, wgsl: wgslSource });
 
 /** Construction options for {@link LitMaterial}. */
 export interface LitMaterialOptions {

@@ -1,4 +1,4 @@
-import { createFilterShader, type Shader, UniformType } from '@codexo/exojs';
+import { Shader, UniformType } from '@codexo/exojs';
 
 import rayFragment from './shaders/rayMarch.frag';
 import rayGpu from './shaders/rayMarch.wgsl';
@@ -20,8 +20,8 @@ export const screenSpaceLightingUniforms = {
 
 /** Complete typed gather sources shared by native execution and independent shader validation. */
 export const createScreenSpaceLightingShader = (bitmask: boolean): Shader<typeof screenSpaceLightingUniforms> =>
-  createFilterShader({
+  new Shader({
     glsl: { fragment: bitmask ? bitmaskFragment : rayFragment },
     wgsl: bitmask ? bitmaskGpu : rayGpu,
-    uniforms: screenSpaceLightingUniforms,
+    uniformSchema: screenSpaceLightingUniforms,
   });

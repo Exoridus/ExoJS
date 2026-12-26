@@ -37,9 +37,9 @@ export const emissionCascadeShader = (() => {
 
   return new FieldEmission(stubField)._composeCascade(
     new Shader({
-      uniforms: base.uniforms,
-      glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
-      wgsl: stripShaderSource(base.wgsl!),
+      uniformSchema: base.uniformSchema,
+      glsl: stripShaderSource(base.glsl!.fragment),
+      wgsl: stripShaderSource(base.wgsl!, 'wgsl'),
     }),
     // The nine walk, frame and history textures hold bindings 1 through 18.
     19,
@@ -48,9 +48,9 @@ export const emissionCascadeShader = (() => {
 
 const stripped = <S extends Shader<Record<string, never>>>(base: S): Shader<Record<string, never>> =>
   new Shader({
-    uniforms: base.uniforms,
-    glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
-    wgsl: stripShaderSource(base.wgsl!),
+    uniformSchema: base.uniformSchema,
+    glsl: stripShaderSource(base.glsl!.fragment),
+    wgsl: stripShaderSource(base.wgsl!, 'wgsl'),
   });
 
 /** A radiance cascade level with field emission and a density medium composed into production-stripped input. */
@@ -68,9 +68,9 @@ export const mediumGatherShaders = [false, true].map(normals =>
 /** The forward lit-sprite shader with a density medium composed into production-stripped input. */
 export const densityLitSpriteShader = new DensityMedium(stubField)._litOptions(
   new Shader({
-    uniforms: litSpriteShader.uniforms,
+    uniformSchema: litSpriteShader.uniformSchema,
     glsl: { fragment: stripShaderSource(litSpriteShader.glsl!.fragment) },
-    wgsl: stripShaderSource(litSpriteShader.wgsl!),
+    wgsl: stripShaderSource(litSpriteShader.wgsl!, 'wgsl'),
   }),
   {},
 ).shader;
@@ -99,9 +99,9 @@ export const densityMediumShaderSources: readonly DensityMediumShaderSource[] = 
 
   const stripped = medium._createLightMaterial(
     new Shader({
-      uniforms: lightQuadUniforms,
+      uniformSchema: lightQuadUniforms,
       glsl: { vertex: stripShaderSource(baseGlsl.vertex), fragment: stripShaderSource(baseGlsl.fragment) },
-      wgsl: stripShaderSource(baseWgsl),
+      wgsl: stripShaderSource(baseWgsl, 'wgsl'),
     }),
     { u_shadow: Texture.empty, u_normal: Texture.empty, u_cookie: Texture.empty, u_transmission: Texture.empty },
   );

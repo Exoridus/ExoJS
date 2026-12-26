@@ -66,6 +66,7 @@ import spatialVisibilityWgsl from '../../packages/exojs-spatial/src/rendering/sh
 import spatialViewportClearWgsl from '../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
 import spatialCompositeWgsl from '../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
 import { spatialShaderSources } from '../../packages/exojs-spatial/src/rendering/spatialShaderSources';
+import { tileShaderSource } from '../../packages/exojs-tilemap/src/webgpu/WebGpuTileChunkRenderer';
 import { analyticGraphicsShaderSources } from './analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from './analyticGraphicsStrokeShaderSources';
 import { densityMediumShaderSources } from './densityMediumShaderSources';
@@ -78,7 +79,7 @@ import { particleFieldShaderSources, vfxShaderSources } from './vfxShaderSources
 
 // Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
 // custom sprite-material composition, including their generated uniform blocks.
-const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}` });
+const lightQuadShader = new Shader({ uniformSchema: lightQuadUniforms, wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}` });
 const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 /** Kept in step with the entries in `test/rendering/browser/webgpu-shader-compile.test.ts`. */
@@ -87,8 +88,11 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ...particleFieldShaderSources.map(({ name, source }): readonly [string, string] => [name, source]),
   ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }): readonly [string, string] => [name, wgsl]),
   ...particleWgslShaderSources.map(({ name, source }): readonly [string, string] => [name, source]),
-  ...vfxShaderSources.map(({ name, shader }): readonly [string, string] => [name, shader.wgsl!]),
+  ...vfxShaderSources.map(({ name, shader }): readonly [string, string] => [name, shader._resolveWgsl(filterUniformGroup)!]),
   ['WebGpuBackend mipmap pipeline', mipmapWgsl],
+  ['WebGpuTileChunkRenderer', tileShaderSource],
+  // texture_external is covered by Dawn. The fallback uses ordinary 2D sampling.
+  ['WebGpuVideoRenderer (fallback)', buildSpriteShaderSource(1)],
   ['WebGpuTextureNormalizer', textureNormalizeWgsl],
   ['WebGpuBackdropBlendCompositor', backdropBlendCompositorWgsl],
   ['WebGpuMaskCompositor', maskCompositorWgsl],
@@ -169,7 +173,7 @@ describe('WGSL sources validate under Naga', () => {
   for (const [name, source] of shaders) {
     for (const [variant, code] of [
       ['as authored', source],
-      ['stripped', stripShaderSource(source)],
+      ['stripped', stripShaderSource(source, 'wgsl')],
     ] as const) {
       test(`validates ${name} (${variant})`, ctx => {
         const result = validate(`${name} ${variant}`, code);

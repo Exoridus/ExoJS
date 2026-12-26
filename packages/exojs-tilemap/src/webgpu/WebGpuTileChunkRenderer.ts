@@ -1,10 +1,9 @@
 /// <reference types="@webgpu/types" />
-
 import { Matrix } from '@codexo/exojs';
+import { shaderSrgbToLinear } from '@codexo/exojs/renderer-sdk';
 import {
   AbstractWebGpuRenderer,
   type BlendModes,
-  colorShaderSourcesWgsl,
   DataTexture,
   fillShaderSource,
   getWebGpuBlendState,
@@ -38,7 +37,7 @@ const initialBatchCapacity = 256;
 const indicesPerInstance = 6;
 const quadIndices = new Uint16Array([0, 1, 2, 0, 2, 3]);
 
-const tileShaderSource = `${colorShaderSourcesWgsl}${fillShaderSource(tileShaderTemplate, {
+export const tileShaderSource = `${shaderSrgbToLinear.wgsl}${fillShaderSource(tileShaderTemplate, {
   tileRowMask: TILE_ROW_MASK,
   tileDiagonalBit: TILE_DIAGONAL_BIT,
   tileTextureSlotShift: TILE_TEXTURE_SLOT_SHIFT,

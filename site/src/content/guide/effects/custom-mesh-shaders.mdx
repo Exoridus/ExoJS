@@ -113,7 +113,7 @@ declare const glsl: { vertex: string; fragment: string };
 declare const wgsl: string;
 
 const waveShader = new Shader({
-    uniforms: {
+    uniformSchema: {
         u_time: UniformType.Float,
         u_wave: new UniformStruct({
             amplitude: { type: UniformType.Float, default: 12 },
@@ -152,10 +152,10 @@ What this buys you over the record:
 - Values live in the material's own buffer with a revision, so an unchanged material uploads nothing per frame, and a `Shader` shared by many materials shares the declaration without sharing their values.
 - `default` on a field is the value a fresh material starts from. Everything else starts at zero, matrices included.
 
-Declare `uniformBlocks` instead of `uniforms` for several named blocks; each takes the next binding of `@group(2)`, and textures follow after them. Textures are bindings rather than block fields, so a material that declares a schema passes them in `textures` rather than in `uniforms`.
+Declare `uniformBlockSchema` instead of `uniformSchema` for several named blocks; each takes the next binding of `@group(2)`, and textures follow after them. Textures are bindings rather than block fields, so a material that declares a schema passes them in `textures` rather than in `uniforms`.
 
 <Callout type="warning" title="A declared source has no `setUniform`">
-`uniforms` on a shader source is a clean break, not an addition: `material.uniforms` becomes the accessor namespace and `material.setUniform` is gone from the type. A source without a declaration keeps the record and both languages' declarations stay yours to write.
+With `uniformSchema`, `material.uniforms` becomes the accessor namespace and `material.setUniform` is gone from the type. A source without a declaration keeps the record and both languages' declarations stay yours to write.
 </Callout>
 
 <ExamplePreview chapter="geometry-graphics" slug="mesh-typed-uniforms" />
@@ -175,6 +175,121 @@ One `MeshMaterial` can be attached to many meshes, and one `Shader` can back man
 Call `material.destroy()` to release cached GPU resources on every backend the material was used on. After `destroy`, the material can still be reused — renderers will recompile on the next draw — but the typical pattern is to drop the reference.
 
 When a mesh is destroyed, its `MeshMaterial` is left untouched. The material outlives the mesh unless you destroy it explicitly. This means a single material can survive scene transitions.
+
+## Composing native shader helpers
+
+Put an include on its own line after the language directives and GLSL precision statements. Both backends accept the same paths. This fullscreen filter paints a repeatable gray value.
+
+```ts
+import { Shader, ShaderFilter, UniformType } from '@codexo/exojs';
+
+const grain = new Shader({
+    uniformSchema: { seed: { type: UniformType.Uint, default: 42 } },
+    glsl: `#version 300 es
+precision highp float;
+precision highp int;
+#include "exo/random"
+out vec4 color;
+void main() { color = vec4(vec3(exo_random(uniforms.seed)), 1.0); }`,
+    wgsl: `#include "exo/random"
+@fragment fn fragmentMain() -> @location(0) vec4f {
+    return vec4f(vec3f(exo_random(uniforms.seed)), 1.0);
+}`,
+});
+
+const first = new ShaderFilter({ shader: grain });
+const second = new ShaderFilter({ shader: grain, uniforms: { seed: 7 } });
+first.uniforms.seed.set(43);
+```
+
+For one filter, pass `glsl`, `wgsl`, `uniformSchema` and `uniforms` directly to `new ShaderFilter(...)`. A GLSL string always means a fragment. A filter supplies the fullscreen vertex unless you provide `glsl: { vertex, fragment }` or a WGSL `@vertex fn vertexMain`. Keep both WGSL entry points in one module. A mesh needs its own vertex stage. A `SpatialShader` accepts the same includes in `vertex`, `fragment` and `gpu` with its existing scene bindings.
+
+Use the same shader instance to share compatible programs while keeping separate values and textures. For a different source, use `new Shader({ ...grain.definition, wgsl: otherModule })`. The frozen definition keeps the authored includes, stage choices and schema. Mutable defaults are copied by value. Resolved sources and generated declarations stay out of the definition. A new shader gets a new identity.
+
+| Include path | Native call | Result |
+| --- | --- | --- |
+| `exo/hash` | `exo_hash(seed)` | Unsigned 32-bit mix |
+| `exo/random` | `exo_random(seed)` | Upper 24 bits scaled to [0, 1) |
+| `exo/lattice` | `exo_lattice(point)` | Random value at a signed integer lattice point supplied as two floats |
+| `exo/noiseGradient` | `exo_noiseGradient(point)` | Two derivatives of Hermite-smoothed noise |
+| `exo/insideUv` | `exo_insideUv(uv)` | One on and inside the unit square, zero outside |
+| `exo/snapBoundary` | `exo_snapBoundary(value, scale)` | Pixel-aligned coordinate, unchanged near zero scale |
+
+The six offline modules live in paired GLSL and WGSL files under math, generative and sampling. Their public paths are flat. ExoJS expands dependencies before native compilation, once per GLSL stage or WGSL module. For example, random includes hash. Only requested modules and their dependencies enter the source. Keep imports unconditional and reserve `exo_` for library symbols. The resolver rejects unknown paths, cycles and common declaration conflicts. It does no network or filesystem lookup. A standalone WGSL editor may flag the directive before expansion.
+
+### Typed source imports
+
+With `@codexo/exojs-build`, import files directly as strings. Include `@codexo/exojs-build/client` in your TypeScript types. Move the two bodies above into `grain.frag` and `grain.wgsl` and export the shader from `grain.shader.ts`.
+
+```ts
+import { Shader, UniformType } from '@codexo/exojs';
+import fragmentSource from './grain.frag';
+import moduleSource from './grain.wgsl';
+
+export default new Shader({ glsl: fragmentSource, wgsl: moduleSource, uniformSchema: { seed: UniformType.Uint } });
+```
+
+```ts no-check -- the user module import is compiled separately in test/type-tests/shader/consumer.ts
+import { ShaderFilter } from '@codexo/exojs';
+import grain from './grain.shader';
+
+const filter = new ShaderFilter({ shader: grain, uniforms: { seed: 42 } });
+filter.uniforms.seed.set(43);
+```
+
+The schema supplies the types. Importing the module creates no GPU resources. Fields start at zero unless a default or an initial value overrides them. Use `UniformStruct` and `UniformArray` for nested fields. Named blocks use plain records and cannot be combined with the implicit block.
+
+```ts
+import { Matrix, Shader, ShaderFilter, UniformType } from '@codexo/exojs';
+
+const shader = new Shader({
+    wgsl: `@fragment fn fragmentMain() -> @location(0) vec4f {
+        let v = camera.basis * vec3f(field.drift, 1.0);
+        return vec4f(abs(v.xy) * field.intensity, 0.0, 1.0);
+    }`,
+    uniformBlockSchema: {
+        camera: { basis: UniformType.Mat3 },
+        field: { drift: UniformType.Vec2, intensity: UniformType.Float },
+    },
+});
+const filter = new ShaderFilter({
+    shader,
+    uniformBlocks: {
+        camera: { basis: new Matrix() },
+        field: { drift: [0, 1], intensity: 0.5 },
+    },
+});
+filter.uniformBlocks.field.uniforms.intensity.set(0.8);
+```
+
+A filter binds these blocks at group 1, bindings 0 and 1. The first additional texture and sampler use bindings 2 and 3. A material uses group 2. Schema-free shaders keep their manual declarations and raw value records.
+
+### Optional static WESL
+
+A build can link WESL externally and pass the resulting WGSL string to the same constructor. For example, register this Rollup plugin alongside `...exojs()` from `@codexo/exojs-build`. This example uses `wesl` 0.7.31 as a development dependency and an explicit set of local modules. Use WESL imports in these files.
+
+```js no-check -- optional external WESL and consumer Rollup configuration
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { link } from 'wesl';
+
+const staticWesl = {
+    name: 'project-wesl',
+    async load(id) {
+        if (id !== resolve('shaders/main.wesl')) return null;
+        const weslSrc = {};
+        for (const file of ['main.wesl', 'random.wesl', 'hash.wgsl']) {
+            const path = resolve('shaders', file);
+            this.addWatchFile(path);
+            weslSrc['./' + file] = readFileSync(path, 'utf8');
+        }
+        const { dest } = await link({ rootModuleName: 'main', weslSrc });
+        return 'export default ' + JSON.stringify(dest) + ';';
+    },
+};
+```
+
+Import `wgsl` from `./shaders/main.wesl` and keep your GLSL import. TypeScript projects can declare `declare module '*.wesl' { const source: string; export default source; }` in a project declaration file. Only the linked WGSL is needed in the browser.
 
 ## Detecting uniform drift
 
@@ -203,7 +318,7 @@ function checkUniformNames(material: MeshMaterial): void {
 }
 ```
 
-Reflection reads WGSL group-2 binding names, not fields nested inside a uniform struct. Different names can be intentional for a manually packed block. It returns empty lists when either language is missing, so check both sources and render both versions before relying on this test.
+Both methods default to WGSL material group 2. Use `filter.shader.getDeclaredUniforms(1)` and `filter.shader.detectUniformDrift(1)` for filter group 1. Generated blocks appear by instance and type. Nested members and separate samplers are omitted. Raw bindings may use different names intentionally. Drift checks compare names only and return empty lists for a single language. Compile and render both versions to check types, offsets, binding slots, stage visibility and output.
 
 ## Where to go next
 

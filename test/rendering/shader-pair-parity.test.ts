@@ -22,6 +22,7 @@ import { displacementShader } from '#rendering/filters/DisplacementFilter';
 import { dropShadowShader } from '#rendering/filters/DropShadowFilter';
 import { lut3dShaderSource, lutRgb1dShaderSource } from '#rendering/filters/LutFilter';
 import type { AnyShader } from '#rendering/shader/Shader';
+import { filterUniformGroup } from '#rendering/uniforms/uniformLayout';
 
 // ---------------------------------------------------------------------------
 // The pairs under test
@@ -116,7 +117,7 @@ const wgslStructMembers = (source: string, structName: string): Declaration[] =>
     return [];
   }
 
-  return matchAll(body[1]!, /(\w+)\s*:\s*([^,;]+)[,;]/).map(m => ({ name: m[1]!, type: m[2]!.trim() }));
+  return matchAll(body[1]!, /(\w+)\s*:\s*(array<[^,]+,\s*\d+>|[^,;]+)[,;]/).map(m => ({ name: m[1]!, type: m[2]!.trim() }));
 };
 
 interface WgslEntryPoint {
@@ -157,13 +158,13 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
   });
 
   test('binds the same entry points the pipeline asks for', () => {
-    expect(wgslEntryPoint(source.wgsl!, 'vertex')?.name).toBe('vertexMain');
-    expect(wgslEntryPoint(source.wgsl!, 'fragment')?.name).toBe('fragmentMain');
+    expect(wgslEntryPoint(source._resolveWgsl(1)!, 'vertex')?.name).toBe('vertexMain');
+    expect(wgslEntryPoint(source._resolveWgsl(1)!, 'fragment')?.name).toBe('fragmentMain');
   });
 
   test('declares the same fullscreen-quad attributes on both sides', () => {
-    const glslAttributes = glslStageVariables(source.glsl!.vertex ?? '', 'in');
-    const wgslAttributes = wgslEntryPoint(source.wgsl!, 'vertex')!.parameters;
+    const glslAttributes = glslStageVariables(source._resolveGlsl(true)!.vertex ?? '', 'in');
+    const wgslAttributes = wgslEntryPoint(source._resolveWgsl(1)!, 'vertex')!.parameters;
 
     expect(glslAttributes.map(a => a.name)).toEqual(['aPosition', 'aUv']);
     expect(wgslAttributes.map(a => a.name)).toEqual(['aPosition', 'aUv']);
@@ -176,7 +177,7 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
 
   test('passes the same varying into the fragment stage', () => {
     const glslVarying = glslStageVariables(source.glsl!.fragment, 'in').find(v => v.name === 'vUv');
-    const wgslVarying = wgslEntryPoint(source.wgsl!, 'fragment')!.parameters.find(p => p.name === 'vUv');
+    const wgslVarying = wgslEntryPoint(source._resolveWgsl(1)!, 'fragment')!.parameters.find(p => p.name === 'vUv');
 
     expect(glslVarying).toBeDefined();
     expect(wgslVarying).toBeDefined();
@@ -186,7 +187,7 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
 
   test('takes the filter input through the same auto-bound slots', () => {
     const glslInput = glslUniforms(source.glsl!.fragment).find(u => u.name === 'uTexture');
-    const autoBindings = wgslBindings(source.wgsl!).filter(b => b.group === 0);
+    const autoBindings = wgslBindings(source._resolveWgsl(1)!).filter(b => b.group === 0);
 
     expect(glslInput?.type).toBe('sampler2D');
     // group 0 is the filter's own: resolution at 0, input texture at 1, its
@@ -209,27 +210,61 @@ describe.each(pairs)('$name shader pair', ({ source }) => {
     }
   });
 
-  test('declares the same user uniforms, in the same order and of matching types', () => {
-    // Order is load-bearing on WebGPU: every non-texture uniform is packed into
-    // one buffer, one 16-byte slot each, in the order the filter was given them
-    // - so a reordered WGSL struct reads another uniform's bytes.
-    const glslScalars = glslUniforms(source.glsl!.fragment).filter(u => !autoBoundNames.has(u.name) && !glslSamplerTypes.has(u.type));
-    const userUniformBinding = wgslBindings(source.wgsl!).find(b => b.group === 1 && b.binding === 0);
-    const wgslScalars = userUniformBinding !== undefined ? wgslStructMembers(source.wgsl!, userUniformBinding.type) : [];
+  test('generated filter blocks match the schema, native types and actual member reads', () => {
+    const glsl = source._resolveGlsl(true)!.fragment;
+    const wgsl = source._resolveWgsl(filterUniformGroup)!;
+    const blocks = source.uniformLayout!.blocks;
+    expect(blocks).toHaveLength(1);
+    expect(source.detectUniformDrift(filterUniformGroup)).toEqual({ onlyInGlsl: [], onlyInWgsl: [] });
 
-    expect(wgslScalars.map(u => u.name)).toEqual(glslScalars.map(u => u.name));
-    expect(wgslScalars.map(u => u.type)).toEqual(glslScalars.map(u => wgslTypeForGlsl[u.type]));
+    for (const [binding, block] of blocks.entries()) {
+      const { instance, typeName, members } = block;
+      const body = glsl.split(`layout(std140) uniform ${typeName} {`)[1]?.split(`} ${instance};`)[0];
+      expect(body, `missing std140 block ${typeName} ${instance}`).toBeDefined();
+      const native = matchAll(body!, /highp (\w+) (\w+)(?:\[(\d+)\])?;/).map(([, type, name, length]) => ({
+        name,
+        type: length === undefined ? wgslTypeForGlsl[type!] : `array<${wgslTypeForGlsl[type!]}, ${length}>`,
+      }));
+      const expected = members.map(({ name, node }) => ({
+        name,
+        type:
+          node.kind === 'leaf'
+            ? node.type
+            : node.kind === 'array' && node.element.kind === 'leaf'
+              ? `array<${node.element.type}, ${node.length}>`
+              : 'unexpected aggregate',
+      }));
+      expect(native, `GLSL ${typeName} layout`).toEqual(expected);
+      expect(wgslStructMembers(wgsl, typeName), `WGSL ${typeName} layout`).toEqual(expected);
+      expect(wgslBindings(wgsl).filter(b => b.group === filterUniformGroup && b.binding === binding)).toEqual([
+        { group: filterUniformGroup, binding, name: instance, type: typeName },
+      ]);
+
+      for (const [language, code] of Object.entries({ glsl, wgsl })) {
+        const reads = matchAll(stripComments(code), new RegExp(`\\b${instance}\\s*\\.\\s*(\\w+)`)).map(m => m[1]);
+        expect(new Set(reads), `${language} reads of ${instance}`).toEqual(new Set(members.map(m => m.name)));
+      }
+    }
   });
 
-  test('declares the same user textures, in the same slot order', () => {
-    // GLSL claims texture slots 1..N in declaration order; WGSL claims
-    // `@group(1) @binding(1, 3, 5, ...)` in the same order. Both are derived from
-    // the one uniform record, so the two lists have to line up.
+  test('user textures and samplers follow blocks in contiguous fragment-visible pairs', () => {
     const glslTextures = glslUniforms(source.glsl!.fragment).filter(u => !autoBoundNames.has(u.name) && glslSamplerTypes.has(u.type));
-    const wgslTextures = wgslBindings(source.wgsl!).filter(b => b.group === 1 && b.binding > 0 && b.type.startsWith('texture_'));
+    const wgsl = source._resolveWgsl(filterUniformGroup)!;
+    const start = source.uniformLayout!.blocks.length;
+    const bindings = wgslBindings(wgsl);
+    expect(new Set(bindings.map(b => `${b.group}/${b.binding}`)).size).toBe(bindings.length);
+    expect(bindings.every(b => b.group === 0 || b.group === filterUniformGroup)).toBe(true);
+    expect(bindings.filter(b => b.group === filterUniformGroup && b.binding >= start)).toEqual(
+      glslTextures.flatMap(({ name, type }, i) => [
+        { group: filterUniformGroup, binding: start + i * 2, name, type: wgslTypeForGlsl[type] },
+        { group: filterUniformGroup, binding: start + i * 2 + 1, name: `${name}Sampler`, type: 'sampler' },
+      ]),
+    );
 
-    expect(wgslTextures.map(t => t.name)).toEqual(glslTextures.map(t => t.name));
-    expect(wgslTextures.map(t => t.type)).toEqual(glslTextures.map(t => wgslTypeForGlsl[t.type]));
+    for (const { name } of glslTextures) {
+      expect(stripComments(source.glsl!.fragment)).toMatch(new RegExp(`texture\\w*\\(\\s*${name}\\s*,`));
+      expect(stripComments(wgsl)).toMatch(new RegExp(`textureSample\\w*\\(\\s*${name}\\s*,\\s*${name}Sampler\\s*,`));
+    }
   });
 });
 

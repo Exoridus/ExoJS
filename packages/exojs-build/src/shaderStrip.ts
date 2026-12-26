@@ -74,21 +74,25 @@ export const isShaderId = (id: string): boolean => SHADER_EXTENSIONS.some(extens
  * `// #exo-` directive lines are preserved - they are instructions to a shader
  * composer, not commentary.
  *
- * Both languages share C-style comment syntax and neither has string literals
- * in any form a shader uses, so a comment scanner needs no lexer state beyond
- * "inside a block comment".
+ * WGSL allows nested block comments. GLSL closes on the first terminator.
  */
-export const stripShaderSource = (source: string): string => {
+export const stripShaderSource = (source: string, language: 'glsl' | 'wgsl' = 'glsl'): string => {
   const out: string[] = [];
-  let inBlockComment = false;
+  let depth = 0;
 
   for (const rawLine of source.split('\n')) {
     let line = '';
 
     for (let i = 0; i < rawLine.length; i++) {
-      if (inBlockComment) {
+      if (depth > 0) {
+        if (language === 'wgsl' && rawLine[i] === '/' && rawLine[i + 1] === '*') {
+          depth++;
+          i++;
+          continue;
+        }
+
         if (rawLine[i] === '*' && rawLine[i + 1] === '/') {
-          inBlockComment = false;
+          depth--;
           // A comment separated two tokens; a space has to keep them apart.
           line += ' ';
           i++;
@@ -106,7 +110,7 @@ export const stripShaderSource = (source: string): string => {
       }
 
       if (rawLine[i] === '/' && rawLine[i + 1] === '*') {
-        inBlockComment = true;
+        depth++;
         i++;
         continue;
       }

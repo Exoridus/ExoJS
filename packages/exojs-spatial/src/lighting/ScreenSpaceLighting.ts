@@ -306,7 +306,8 @@ export class ScreenSpaceLighting implements SpatialIllumination, SpatialIllumina
 
     if (filter === undefined) {
       const bitmask = this._technique === 'visibility-bitmask';
-      filter = ShaderFilter.from(createScreenSpaceLightingShader(bitmask), {
+      filter = new ShaderFilter({
+        shader: createScreenSpaceLightingShader(bitmask),
         textures: { uRadiance: target.attachment(2), uDiffuse: target.attachment(1) },
       });
       this._filters.set(this._technique, filter);

@@ -256,7 +256,7 @@
         },
         {
           "name": "uniformBlocks",
-          "signature": "uniformBlocks?: B extends undefined ? never : UniformBlockInitialValues<Extract<B, Readonly<Record<string, UniformBlock<Readonly<Record<string, UniformFieldDeclaration>>>>>>>",
+          "signature": "uniformBlocks?: B extends undefined ? never : UniformBlockInitialValues<Extract<B, Readonly<Record<string, Readonly<Record<string, UniformFieldDeclaration>>>>>>",
           "signatureTokens": [
             {
               "text": "uniformBlocks",
@@ -351,14 +351,6 @@
               "kind": "punctuation"
             },
             {
-              "text": "UniformBlock",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
               "text": "Readonly",
               "kind": "type"
             },
@@ -409,15 +401,11 @@
             {
               "text": ">",
               "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Starting values per named block, for a source declaring uniformBlocks."
+          "description": "Starting values per named block, for a source declaring uniformBlockSchema."
         },
         {
           "name": "uniforms",

@@ -13,7 +13,8 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
     // back so the result stays linear PMA regardless of the caller's chosen
     // domain.
     let domainSrgb = uniforms.uDomain > 0.5;
-    let domainRgb = select(straight.rgb, linearToSrgb(straight.rgb), domainSrgb);
+    var domainRgb = straight.rgb;
+    if (domainSrgb) { domainRgb = linearToSrgb(straight.rgb); }
     let domainInput = vec4<f32>(domainRgb, straight.a);
     let transformed = vec4<f32>(
         dot(uniforms.uRows[0], domainInput),
@@ -22,7 +23,8 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
         dot(uniforms.uRows[3], domainInput),
     ) + uniforms.uBias;
     let graded = clamp(transformed, vec4<f32>(0.0), vec4<f32>(1.0));
-    let outRgb = select(graded.rgb, srgbToLinear(graded.rgb), domainSrgb);
+    var outRgb = graded.rgb;
+    if (domainSrgb) { outRgb = srgbToLinear(graded.rgb); }
 
     return vec4<f32>(outRgb * graded.a, graded.a);
 }

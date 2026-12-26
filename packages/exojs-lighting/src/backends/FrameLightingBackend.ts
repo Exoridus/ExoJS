@@ -78,7 +78,7 @@ import {
  * @internal
  */
 export const lightCompositeShader = new Shader({
-  uniforms: { u_exposure: UniformType.Float },
+  uniformSchema: { u_exposure: UniformType.Float },
   glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${lightCompositeVertex}`, fragment: lightCompositeFragment },
   wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightCompositeWgsl}`,
 });
@@ -90,7 +90,7 @@ export const sunQuadUniforms = { u_shadowDepthLowScale: UniformType.Float } as c
 
 /** Directional light program, composed exactly as both native backends compile it. @internal */
 export const sunQuadShader = new Shader({
-  uniforms: sunQuadUniforms,
+  uniformSchema: sunQuadUniforms,
   glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${sunQuadVertex}`, fragment: sunQuadFragment },
   wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${sunQuadWgsl}`,
 });

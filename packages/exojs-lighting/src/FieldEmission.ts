@@ -39,7 +39,7 @@ const cascadeEmissionUniforms = {
 } as const;
 
 interface CascadeShaderSource {
-  readonly uniforms: object;
+  readonly uniformSchema: object;
   readonly glsl: { readonly vertex?: string | null; readonly fragment: string } | null;
   readonly wgsl: string | null;
 }
@@ -66,7 +66,7 @@ const addAlongWalks = (source: string, pattern: RegExp, insert: (end: string) =>
 /** The emission gather program as both native backends compile it. @internal */
 export const createFieldEmissionShader = (): Shader<typeof emissionUniforms> =>
   new Shader({
-    uniforms: emissionUniforms,
+    uniformSchema: emissionUniforms,
     glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${fieldEmissionVertex}`, fragment: fieldEmissionFragment },
     wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${fieldEmissionWgsl}`,
   });
@@ -228,8 +228,8 @@ export class FieldEmission {
     );
 
     return new Shader({
-      uniforms: { ...base.uniforms, ...cascadeEmissionUniforms },
-      glsl: { vertex: base.glsl?.vertex ?? '', fragment: glsl },
+      uniformSchema: { ...base.uniformSchema, ...cascadeEmissionUniforms },
+      glsl: base.glsl?.vertex != null ? { vertex: base.glsl.vertex, fragment: glsl } : glsl,
       wgsl,
     }) as unknown as S;
   }

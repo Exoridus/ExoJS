@@ -45,8 +45,10 @@ const unusedSun = {} as RenderBatch;
 
 const stripped = <S extends Shader<never>>(shader: S): S =>
   new Shader({
-    uniforms: shader.uniforms,
-    glsl: { vertex: stripShaderSource(shader.glsl!.vertex!), fragment: stripShaderSource(shader.glsl!.fragment) },
+    uniformSchema: shader.uniformSchema,
+    glsl: shader.glsl!.vertex
+      ? { vertex: stripShaderSource(shader.glsl!.vertex), fragment: stripShaderSource(shader.glsl!.fragment) }
+      : stripShaderSource(shader.glsl!.fragment),
     wgsl: stripShaderSource(shader.wgsl!),
   }) as unknown as S;
 
@@ -79,7 +81,7 @@ describe('borrowed dynamic density medium', () => {
     const { field, first, second } = source();
     const medium = new DensityMedium(field);
     const base = new Shader({
-      uniforms: litSpriteShader.uniforms,
+      uniformSchema: litSpriteShader.uniformSchema,
       glsl: { fragment: stripShaderSource(litSpriteShader.glsl!.fragment) },
       wgsl: stripShaderSource(litSpriteShader.wgsl!),
     });
@@ -91,7 +93,7 @@ describe('borrowed dynamic density medium', () => {
     expect(lit.wgsl).toContain('mediumLight(input.worldPosition, toLight, falloff * coneTerm) *');
     expect(lit.wgsl).toContain('+ mediumScatter)');
     expect(lit.wgsl).toContain('@binding(5) var u_density');
-    expect(Object.keys(lit.uniforms)).toContain('u_mediumScattering');
+    expect(Object.keys(lit.uniformSchema)).toContain('u_mediumScattering');
     expect(options.textures).toEqual({ u_lights: second, u_density: first });
     first.destroy();
     second.destroy();
@@ -183,7 +185,7 @@ describe('borrowed dynamic density medium', () => {
 
     expect(() =>
       new DensityMedium(field)._litOptions(
-        new Shader({ uniforms: litSpriteShader.uniforms, glsl: { fragment: twice }, wgsl: litSpriteShader.wgsl! }),
+        new Shader({ uniformSchema: litSpriteShader.uniformSchema, glsl: { fragment: twice }, wgsl: litSpriteShader.wgsl! }),
         {},
       ),
     ).toThrow('exactly one match');

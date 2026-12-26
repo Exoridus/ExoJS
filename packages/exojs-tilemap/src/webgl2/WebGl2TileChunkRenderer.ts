@@ -1,9 +1,9 @@
+import { shaderSrgbToLinear } from '@codexo/exojs/renderer-sdk';
 import {
   AbstractWebGl2Renderer,
   BlendModes,
   BufferTypes,
   BufferUsage,
-  colorShaderSourcesGlsl,
   createWebGl2ShaderProgram,
   fillShaderSource,
   packedGroupChanged,
@@ -45,7 +45,7 @@ const tileVertexSource = spliceGlslPrologue(
     tileDiagonalBit: TILE_DIAGONAL_BIT,
     tileTextureSlotShift: TILE_TEXTURE_SLOT_SHIFT,
   }),
-  colorShaderSourcesGlsl,
+  shaderSrgbToLinear.glsl,
 );
 
 interface TileRendererConnection {

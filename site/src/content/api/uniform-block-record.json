@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "UniformBlockRecord",
-          "signature": "Readonly<Record<string, UniformBlock>>",
+          "signature": "Readonly<Record<string, UniformFields>>",
           "signatureTokens": [
             {
               "text": "Readonly",
@@ -57,7 +57,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "UniformBlock",
+              "text": "UniformFields",
               "kind": "type"
             },
             {

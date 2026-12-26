@@ -43,7 +43,9 @@ void main(void) {
         t0.w, t1.w, 1.0
     );
 
-    vec2 clip = (u_projection * u_group * xf * vec3(a_position, 1.0)).xy;
+    mat3 viewTransform = u_projection * u_group;
+    mat3 composed = viewTransform * xf;
+    vec2 clip = (composed * vec3(a_position, 1.0)).xy;
 
     // Render-only pixel snapping (t0.z: 0 = none, 1 = position, 2 = geometry —
     // both non-zero modes snap the origin). Snap the node ORIGIN (t0.w, t1.w)
@@ -52,7 +54,7 @@ void main(void) {
     // undefined at .5. Grid alignment is independent of the y-axis convention
     // because the staged viewport rect is whole device pixels.
     if (t0.z != 0.0) {
-        vec2 originClip = (u_projection * u_group * vec3(t0.w, t1.w, 1.0)).xy;
+        vec2 originClip = (viewTransform * vec3(t0.w, t1.w, 1.0)).xy;
         vec2 originDevice = u_viewport.xy + (originClip * 0.5 + 0.5) * u_viewport.zw;
         clip += (floor(originDevice + 0.5) - originDevice) * 2.0 / max(u_viewport.zw, vec2(1.0));
     }
@@ -76,9 +78,8 @@ void main(void) {
     //
     // A direction ignores translation, hence the zero third component. Clip
     // space spans 2 across the viewport, so half the viewport size converts it.
-    mat3 composed  = u_projection * u_group * xf;
-    vec2 unitClipX = (composed * vec3(1.0, 0.0, 0.0)).xy;
-    vec2 unitClipY = (composed * vec3(0.0, 1.0, 0.0)).xy;
+    vec2 unitClipX = composed[0].xy;
+    vec2 unitClipY = composed[1].xy;
 
     gl_Position = vec4(clip, 0.0, 1.0);
     v_texcoord  = a_texcoord;

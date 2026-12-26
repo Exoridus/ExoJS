@@ -35,7 +35,7 @@ type AlphaMaskMaterial = MeshMaterial<typeof alphaMaskUniforms>;
 
 /** Binary texture-alpha silhouettes, thresholded before casters are combined. @internal */
 export const alphaMaskShader = new Shader({
-  uniforms: alphaMaskUniforms,
+  uniformSchema: alphaMaskUniforms,
   glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${alphaMaskVertex}`, fragment: alphaMaskFragment },
   wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${alphaMaskWgsl}`,
 });

@@ -1,6 +1,7 @@
 /// <reference types="@webgpu/types" />
 
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+import { resolveShaderIncludes } from '@codexo/exojs/renderer-sdk';
 
 import { particleCollisionShader3D } from '#spatial/collision/particleCollisionShader3D';
 import type { ParticleSimulation3D } from '#spatial/CpuParticlePopulation3D';
@@ -36,7 +37,7 @@ const nonemptyMorph = (morph: MorphToShape3D | null): MorphToShape3D | null =>
 const finiteMorph = (value: number, fallback: number): number => (Number.isFinite(Math.fround(value)) ? value : fallback);
 
 /** Authored source is also used by the independent WGSL validator and browser qualification. */
-export const spatialParticleSimulationSource = (): string => `${particleCollisionShader3D}\n${source}`;
+export const spatialParticleSimulationSource = (): string => resolveShaderIncludes('wgsl', `${particleCollisionShader3D}\n${source}`);
 
 const acquireProgram = (device: GPUDevice): SharedProgram => {
   let program = programs.get(device);

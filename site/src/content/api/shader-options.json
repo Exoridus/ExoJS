@@ -6,11 +6,11 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -30,8 +30,33 @@
       "title": "Properties",
       "members": [
         {
+          "name": "autoUpgrade",
+          "signature": "autoUpgrade?: boolean",
+          "signatureTokens": [
+            {
+              "text": "autoUpgrade",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Upgrade legacy GLSL fragments when used by a fullscreen filter. Defaults to true."
+        },
+        {
           "name": "glsl",
-          "signature": "glsl?: { fragment: string; vertex?: string }",
+          "signature": "glsl?: string | { fragment: string; vertex?: string }",
           "signatureTokens": [
             {
               "text": "glsl",
@@ -43,6 +68,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {
@@ -88,14 +121,14 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "GLSL ES 3.00 sources for the WebGL2 backend. fragment is required; vertex may be omitted where the consumer owns the vertex stage - a SpriteMaterial (the sprite vertex program is engine-owned) or a ShaderFilter (the fullscreen quad). A mesh or particle material needs both."
+          "description": "A fragment string or GLSL ES 3.00 stages for WebGL2. vertex may be omitted where the consumer owns the vertex stage - a SpriteMaterial (the sprite vertex program is engine-owned) or a ShaderFilter (the fullscreen quad). A mesh or particle material needs both."
         },
         {
-          "name": "uniformBlocks",
-          "signature": "uniformBlocks?: B",
+          "name": "uniformBlockSchema",
+          "signature": "uniformBlockSchema?: B & mapped & F extends undefined ? unknown : never",
           "signatureTokens": [
             {
-              "text": "uniformBlocks",
+              "text": "uniformBlockSchema",
               "kind": "name"
             },
             {
@@ -109,6 +142,54 @@
             {
               "text": "B",
               "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mapped",
+              "kind": "keyword"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "F",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
             }
           ],
           "params": [],
@@ -116,11 +197,11 @@
           "description": "Named blocks the shader reads through their record keys. Blocks take bindings 0..n-1 of the consumer's user bind group in declaration order, with texture bindings following after them."
         },
         {
-          "name": "uniforms",
-          "signature": "uniforms?: F",
+          "name": "uniformSchema",
+          "signature": "uniformSchema?: F & (Readonly<Record<string, UniformType>> | CheckedFields<NoInfer<F>>)",
           "signatureTokens": [
             {
-              "text": "uniforms",
+              "text": "uniformSchema",
               "kind": "name"
             },
             {
@@ -132,7 +213,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "F",
+              "text": "F & (Readonly<Record<string, UniformType>> | CheckedFields<NoInfer<F>>)",
               "kind": "type"
             }
           ],

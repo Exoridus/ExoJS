@@ -108,12 +108,11 @@ export type {
   ShaderFilterLanguage,
   ShaderFilterOptions,
   ShaderFilterRawUniformName,
-  ShaderFilterSourceOptions,
   ShaderFilterUniformsView,
   ShaderFilterUniformValue,
   ShaderFilterUniformValues,
 } from '#rendering/filters/ShaderFilter';
-export { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+export { ShaderFilter } from '#rendering/filters/ShaderFilter';
 export { ShaderFilterBackendError } from '#rendering/filters/ShaderFilterBackendError';
 export { Geometry } from '#rendering/geometry/Geometry';
 export type { AttributeType, GeometryAttribute, GeometryOptions, GeometryUsage, Topology } from '#rendering/geometry/GeometryAttribute';
@@ -262,7 +261,7 @@ export type {
   UniformVec3Input,
   UniformVec4Input,
 } from '#rendering/uniforms/uniformDeclarations';
-export { UniformArray, UniformBlock, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
+export { UniformArray, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
 export type {
   UniformArrayLayout,
   UniformBlockLayout,

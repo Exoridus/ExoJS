@@ -26,8 +26,8 @@ import wgsl from '#shaders/chunks/particle-morph.wgsl';
 
 import { particleCells, quadIndices } from './ParticleSceneTransition';
 
-const morphShader = new Shader({
-  uniforms: { motion: UniformType.Vec4, seed: UniformType.Uint, orientation: UniformType.Float },
+export const morphShader = new Shader({
+  uniformSchema: { motion: UniformType.Vec4, seed: UniformType.Uint, orientation: UniformType.Float },
   glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${vertex}`, fragment },
   wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${wgsl}`,
 });
@@ -48,7 +48,7 @@ export interface ParticleMorphSceneTransitionOptions {
 export interface ParticleMorphState {
   readonly sprite: Sprite;
   geometry: Geometry | null;
-  material: MeshMaterial<typeof morphShader.uniforms> | null;
+  material: MeshMaterial<typeof morphShader.uniformSchema> | null;
   batch: RenderBatch | null;
 }
 

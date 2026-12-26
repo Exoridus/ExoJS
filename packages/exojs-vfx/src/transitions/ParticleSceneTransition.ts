@@ -33,7 +33,7 @@ interface ParticlePhaseResources {
   readonly cover: Graphics;
   readonly sprite: Sprite;
   geometry: Geometry | null;
-  material: MeshMaterial<typeof particleTransitionShader.uniforms> | null;
+  material: MeshMaterial<typeof particleTransitionShader.uniformSchema> | null;
   batch: RenderBatch | null;
 }
 

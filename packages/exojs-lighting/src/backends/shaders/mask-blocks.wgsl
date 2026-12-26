@@ -1,6 +1,5 @@
 // The occluder mask. Alpha is coverage, as everything reading it treats it.
 @group(0) @binding(1) var uTexture: texture_2d<f32>;
-@group(0) @binding(2) var uSampler: sampler;
 
 /** Mask texels one block covers, on each axis. The transport walk repeats this number. */
 const MASK_COARSE: i32 = 8;

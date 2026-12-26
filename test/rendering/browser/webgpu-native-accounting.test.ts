@@ -4,7 +4,7 @@ import { TileMapNode } from '@codexo/exojs/tilemap';
 import { Color } from '#core/Color';
 import { materializeRendererBindings } from '#extensions/materialize';
 import { Container } from '#rendering/Container';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { Geometry } from '#rendering/geometry/Geometry';
 import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
 import { Mesh } from '#rendering/mesh/Mesh';
@@ -94,16 +94,16 @@ struct Params { color: vec4<f32> };
 }`,
       uniforms: { u_color: new Float32Array([1, 0, 0, 1]) },
     });
-    const typedFilter = ShaderFilter.from(
-      createFilterShader({
+    const typedFilter = new ShaderFilter({
+      shader: new Shader({
         wgsl: `${sampleSource}
 @fragment fn fragmentMain(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
   return textureSample(source, sourceSampler, uv) * uniforms.color;
 }`,
-        uniforms: { color: UniformType.Vec4 },
+        uniformSchema: { color: UniformType.Vec4 },
       }),
-      { uniforms: { color: [1, 1, 1, 1] } },
-    );
+      uniforms: { color: [1, 1, 1, 1] },
+    });
     let renderPasses = 0;
     let submissions = 0;
     const queue = backend.device.queue;

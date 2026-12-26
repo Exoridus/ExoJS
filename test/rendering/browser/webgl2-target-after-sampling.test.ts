@@ -14,14 +14,14 @@
  *
  * Run via:  pnpm test:browser:webgl
  */
-
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';
 import { CallbackRenderPass } from '#rendering/CallbackRenderPass';
-import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { RenderingContext } from '#rendering/RenderingContext';
 import { RenderPipeline } from '#rendering/RenderPipeline';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
@@ -79,7 +79,7 @@ describe('a target an earlier pass sampled (WebGL2)', () => {
     const square = new Sprite(Texture.fromColor(new Color(255, 0, 0), 1));
     const shown = new Sprite(Texture.fromColor(Color.white, 1));
     const other = Texture.fromColor(new Color(0, 255, 0), 1);
-    const show = ShaderFilter.from(createFilterShader(showSource), { textures: { uProbe: target, uOther: other } });
+    const show = new ShaderFilter({ shader: new Shader(showSource), textures: { uProbe: target, uOther: other } });
 
     context.view = new View(size / 2, size / 2, size, size);
     square.width = 32;

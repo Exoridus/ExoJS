@@ -1,3 +1,5 @@
+import { maskShaderComments } from '#rendering/shader/shaderComments';
+
 /**
  * GLSL and WGSL declarations generated from a {@link UniformSchemaLayout}.
  *
@@ -9,7 +11,6 @@
  * what makes an array of structs stride correctly and what a uniform buffer
  * requires in the first place.
  */
-
 import type { UniformBlockLayout, UniformMemberLayout, UniformNodeLayout, UniformSchemaLayout, UniformStructLayout } from './uniformLayout';
 import { uniformTypeGlsl } from './UniformType';
 
@@ -146,58 +147,49 @@ export const generateWgslUniformDeclarations = (schema: UniformSchemaLayout, gro
   return parts.join('\n');
 };
 
-/** A line that may precede a generated declaration without moving it out of place. */
-const isGlslPreambleDirective = (line: string): boolean => line.startsWith('#version') || line.startsWith('#extension');
+// Sticky matches stop at the first declaration. A directive may share a
+// line with a leading block comment, and WGSL does not require line breaks.
+const trivia = /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\//y;
+const glslDirective = /#\s*(?:version|extension|pragma|line)\b[^\n]*/y;
+const wgslDirective = /(?:enable|requires|diagnostic)\b[^;]*;/y;
+const precision = /precision\s+\w+\s+\w+\s*;/y;
 
-const isWgslPreambleDirective = (line: string): boolean =>
-  line.startsWith('enable') || line.startsWith('requires') || line.startsWith('diagnostic');
+const insertAfterPreamble = (source: string, declarations: string, directive: RegExp, includePrecision = false): string => {
+  const scan = directive === wgslDirective && source.includes('/*') ? maskShaderComments(source) : source;
+  let index = 0;
+  let end = 0;
 
-/**
- * Insert `declarations` after the source's leading directive run.
- *
- * `#version` must be the first token of a GLSL source and `#extension` must
- * precede any declaration, so the generated block cannot simply go on top; the
- * same holds for a WGSL `enable`.
- */
-const insertAfterPreamble = (source: string, declarations: string, isDirective: (line: string) => boolean): string => {
-  const lines = source.split('\n');
-  let insertAt = 0;
-  let inBlockComment = false;
+  while (index < source.length) {
+    trivia.lastIndex = index;
 
-  for (const [index, line] of lines.entries()) {
-    const trimmed = line.trim();
-
-    if (inBlockComment) {
-      inBlockComment = !trimmed.includes('*/');
+    if (trivia.test(scan)) {
+      index = trivia.lastIndex;
       continue;
     }
 
-    if (trimmed.startsWith('/*')) {
-      inBlockComment = !trimmed.includes('*/');
-      continue;
+    directive.lastIndex = precision.lastIndex = index;
+
+    if (directive.test(scan)) {
+      index = directive.lastIndex;
+    } else if (includePrecision && precision.test(scan)) {
+      index = precision.lastIndex;
+    } else {
+      break;
     }
 
-    if (trimmed.length === 0 || trimmed.startsWith('//')) {
-      continue;
-    }
-
-    if (isDirective(trimmed)) {
-      insertAt = index + 1;
-      continue;
-    }
-
-    break;
+    end = index;
   }
 
-  lines.splice(insertAt, 0, declarations);
-
-  return lines.join('\n');
+  return `${(end ? `${source.slice(0, end)}\n` : '') + declarations}\n${source.slice(end)}`;
 };
 
 /** @internal */
 export const withGlslUniformDeclarations = (source: string, declarations: string): string =>
-  insertAfterPreamble(source, declarations, isGlslPreambleDirective);
+  insertAfterPreamble(source, declarations, glslDirective);
 
 /** @internal */
 export const withWgslUniformDeclarations = (source: string, declarations: string): string =>
-  insertAfterPreamble(source, declarations, isWgslPreambleDirective);
+  insertAfterPreamble(source, declarations, wgslDirective);
+
+/** Insert a renderer prologue after the stage's leading GLSL directives and precision statements. */
+export const spliceGlslPrologue = (source: string, prologue: string): string => insertAfterPreamble(source, prologue, glslDirective, true);

@@ -36,17 +36,6 @@ fn snapPosition(position: vec4<f32>, slot: TransformSlot) -> vec4<f32> {
     return vec4<f32>(position.xy + snapDelta, position.z, position.w);
 }
 
-// Round one local boundary coordinate to the device grid along an axis whose
-// local-to-device scale is scale: floor(L*scale + 0.5) / scale. Pure in the
-// boundary value, so two quads sharing a boundary snap identically — seams stay
-// closed. Degenerate scales pass the value through unchanged.
-fn snapBoundary(localValue: f32, scale: f32) -> f32 {
-    if (abs(scale) < 1e-6) {
-        return localValue;
-    }
-    return floor(localValue * scale + 0.5) / scale;
-}
-
 // Per-axis device scale for the geometry boundary snap, derived from the
 // composed pipeline: device positions of the local origin and the two local
 // unit axes. Returns (scaleX, scaleY,

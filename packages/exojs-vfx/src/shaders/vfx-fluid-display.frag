@@ -23,20 +23,6 @@ vec4 field(sampler2D source, vec2 uv) {
                mix(texelFetch(source, ivec2(a.x, b.y), 0), texelFetch(source, b, 0), t.x), t.y);
 }
 
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0)), f.x), f.y);
-}
-
 vec3 thermal(float heat) {
     vec3 coal = vec3(0.52, 0.012, 0.001);
     vec3 orange = vec3(1.0, 0.19, 0.008);
@@ -48,15 +34,31 @@ vec3 thermal(float heat) {
 }
 
 void main() {
+    if (uStyle.x > 4.5) {
+        fragColor = vec4(vec2(0.5) + field(uVelocity, vUv).rg * 0.003, 0.5, 1.0);
+        return;
+    }
+
     vec4 sampleValue = field(uTexture, vUv);
     float density = max(0.0, sampleValue.r);
     float heat = max(0.0, sampleValue.g);
-    vec2 velocity = field(uVelocity, vUv).rg;
-    vec2 domainUv = vec2(vUv.x, 0.5 + (vUv.y - 0.5) * uOrientation);
-    vec2 p = domainUv * uDomain.zw;
-    float grain = noise(p * 0.051 + vec2(-uClock.x * 0.15, uClock.x * 1.1));
-    grain = grain * 0.65 + noise(p * 0.109 - velocity * 0.004) * 0.35;
-    density *= mix(1.0, 0.55 + 0.9 * grain, uStyle.w);
+    if (uStyle.x > 2.5 && uStyle.x < 3.5) {
+        fragColor = vec4(vec3(1.0 - exp(-density)), 1.0);
+        return;
+    }
+    if (uStyle.x > 3.5 && uStyle.x < 4.5) {
+        fragColor = vec4(thermal(heat) * (1.0 - exp(-heat)), 1.0);
+        return;
+    }
+
+    if (uStyle.w != 0.0) {
+        vec2 velocity = field(uVelocity, vUv).rg;
+        vec2 domainUv = vec2(vUv.x, 0.5 + (vUv.y - 0.5) * uOrientation);
+        vec2 p = domainUv * uDomain.zw;
+        float grain = exo_grainNoise(p * 0.051 + vec2(-uClock.x * 0.15, uClock.x * 1.1));
+        grain = grain * 0.65 + exo_grainNoise(p * 0.109 - velocity * 0.004) * 0.35;
+        density *= mix(1.0, 0.55 + 0.9 * grain, uStyle.w);
+    }
     float alpha = 1.0 - exp(-density * min(uStyle.y, 100.0));
     vec2 lightStep = uLight.xy / max(length(uLight.xy), 0.000001) * 11.0 / uDomain.zw;
     lightStep.y *= uOrientation;
@@ -73,15 +75,6 @@ void main() {
         color += thermal(heat) * flame * min(uStyle.z, 64.0) * (0.25 + min(heat, 4.0) * 0.55);
     } else if (uStyle.x > 1.5 && uStyle.x < 2.5) {
         color = mix(base * 0.36, base * 1.45, illumination) * alpha;
-    } else if (uStyle.x > 2.5 && uStyle.x < 3.5) {
-        color = vec3(1.0 - exp(-max(0.0, sampleValue.r)));
-        alpha = 1.0;
-    } else if (uStyle.x > 3.5 && uStyle.x < 4.5) {
-        color = thermal(heat) * (1.0 - exp(-heat));
-        alpha = 1.0;
-    } else if (uStyle.x > 4.5) {
-        color = vec3(0.5 + velocity * 0.003, 0.5);
-        alpha = 1.0;
     }
     fragColor = vec4(color, alpha);
 }

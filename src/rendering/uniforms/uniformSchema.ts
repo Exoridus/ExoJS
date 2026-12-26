@@ -5,8 +5,8 @@
  */
 
 import { UniformBlockData } from './UniformBlockData';
-import type { UniformBlockRecord, UniformFields, UniformStructInput } from './uniformDeclarations';
-import { UniformBlock, validateUniformBlockKey, validateUniformFields } from './uniformDeclarations';
+import type { CheckedFields, UniformBlockRecord, UniformFields, UniformStructInput } from './uniformDeclarations';
+import { validateUniformBlockKey, validateUniformFields } from './uniformDeclarations';
 import type { UniformBlockLayout, UniformSchemaLayout } from './uniformLayout';
 import {
   computeUniformBlockLayout,
@@ -14,12 +14,13 @@ import {
   implicitUniformBlockInstance,
   implicitUniformBlockTypeName,
 } from './uniformLayout';
+import type { UniformType } from './UniformType';
 
 /**
  * A uniform declaration on a {@link Shader}.
  *
- * `uniforms` declares one engine-named block and is the common case;
- * `uniformBlocks` declares one or more named blocks explicitly. The two are
+ * `uniformSchema` declares one engine-named block and is the common case;
+ * `uniformBlockSchema` declares one or more named blocks explicitly. The two are
  * alternatives and cannot both be given.
  */
 export interface UniformSchemaOptions<
@@ -32,24 +33,24 @@ export interface UniformSchemaOptions<
    * source to typed accessors and generates the block's GLSL and WGSL
    * declarations.
    */
-  readonly uniforms?: F;
+  readonly uniformSchema?: F & (CheckedFields<NoInfer<F>> | Readonly<Record<string, UniformType>>);
 
   /**
    * Named blocks the shader reads through their record keys. Blocks take
    * bindings `0..n-1` of the consumer's user bind group in declaration order,
    * with texture bindings following after them.
    */
-  readonly uniformBlocks?: B;
+  readonly uniformBlockSchema?: B & { readonly [K in keyof B]: CheckedFields<NoInfer<B[K]>> } & (F extends undefined ? unknown : never);
 }
 
 /** The live block values a schema's instance owns, keyed as declared. */
 export type UniformBlockDataRecord<B extends UniformBlockRecord> = {
-  readonly [K in keyof B]: B[K] extends UniformBlock<infer F> ? UniformBlockData<F> : never;
+  readonly [K in keyof B]: UniformBlockData<B[K]>;
 };
 
 /** Per-block starting values accepted when an instance is constructed. */
 export type UniformBlockInitialValues<B extends UniformBlockRecord> = {
-  readonly [K in keyof B]?: B[K] extends UniformBlock<infer F> ? UniformStructInput<F> : never;
+  readonly [K in keyof B]?: UniformStructInput<B[K]>;
 };
 
 /**
@@ -61,7 +62,7 @@ export const buildUniformSchemaLayout = (
   uniformBlocks: UniformBlockRecord | undefined,
 ): UniformSchemaLayout | null => {
   if (uniforms !== undefined && uniformBlocks !== undefined) {
-    throw new Error('Shader accepts either `uniforms` or `uniformBlocks`, not both.');
+    throw new Error('Shader accepts either `uniformSchema` or `uniformBlockSchema`, not both.');
   }
 
   if (uniforms !== undefined) {
@@ -79,23 +80,25 @@ export const buildUniformSchemaLayout = (
     return null;
   }
 
+  if (!uniformBlocks || typeof uniformBlocks !== 'object' || Array.isArray(uniformBlocks)) {
+    throw new Error('Expected a named field record for uniformBlockSchema.');
+  }
+
   const keys = Object.keys(uniformBlocks);
 
   if (keys.length === 0) {
-    throw new Error('Shader `uniformBlocks` declares no blocks.');
+    throw new Error('Shader `uniformBlockSchema` declares no blocks.');
   }
 
   const blocks: UniformBlockLayout[] = keys.map(key => {
     validateUniformBlockKey(key);
 
-    // In-bounds: `key` comes from `uniformBlocks`' own keys.
+    // In-bounds: `key` comes from `uniformBlockSchema`' own keys.
     const block = uniformBlocks[key]!;
 
-    if (!(block instanceof UniformBlock)) {
-      throw new Error(`Shader \`uniformBlocks.${key}\` must be a UniformBlock.`);
-    }
+    validateUniformFields(block, `${key}.`);
 
-    return computeUniformBlockLayout(block.fields, key, key, explicitUniformBlockTypeName(key));
+    return computeUniformBlockLayout(block, key, key, explicitUniformBlockTypeName(key));
   });
 
   return { implicit: false, blocks };
@@ -114,4 +117,44 @@ export const uniformBlockRecord = (blocks: readonly UniformBlockData[]): Record<
   }
 
   return record;
+};
+
+/** @internal */
+export const applyInitialBlockValues = (
+  blocks: readonly UniformBlockData[],
+  implicit: boolean,
+  uniforms: unknown,
+  uniformBlocks: unknown,
+): void => {
+  if ((implicit ? uniformBlocks : uniforms) !== undefined) {
+    throw new Error('Uniform values do not match the shader schema.');
+  }
+
+  if (implicit) {
+    if (uniforms !== undefined) {
+      blocks[0]!._setValues(uniforms as Record<string, unknown>);
+    }
+
+    return;
+  }
+
+  if (uniformBlocks === undefined) {
+    return;
+  }
+
+  const values = uniformBlocks as Record<string, Record<string, unknown>>;
+
+  for (const key of Object.keys(values)) {
+    if (!blocks.some(block => block.layout.key === key)) {
+      throw new Error(`Unknown uniform block "${key}".`);
+    }
+  }
+
+  for (const block of blocks) {
+    const initial = values[block.layout.key];
+
+    if (initial !== undefined) {
+      block._setValues(initial);
+    }
+  }
 };

@@ -3,7 +3,13 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { comparePackageSurfaces, extractPackageDeclarations, readPackageSurface, recordClockMigration } from './ci/package-surface.ts';
+import {
+  comparePackageSurfaces,
+  extractPackageDeclarations,
+  readPackageSurface,
+  recordClockMigration,
+  recordShaderMigration,
+} from './ci/package-surface.ts';
 import { createExecRunner } from './release/command-runner.ts';
 import { LOCKSTEP_PACKAGES } from './release/lockstep-packages.ts';
 
@@ -46,6 +52,7 @@ const compare = (baseline: string, candidate: string, evidence: { tarballIntegri
   const current = readPackageSurface(candidate);
   const findings = comparePackageSurfaces(previous, current);
   recordClockMigration(evidence.tarballSha256, findings);
+  recordShaderMigration(evidence.tarballSha256, current, findings);
   reports.push({
     package: current.name,
     baselineVersion: previous.version,

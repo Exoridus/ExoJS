@@ -2,7 +2,8 @@ import { Geometry } from '@codexo/exojs';
 import { describe, expect, it } from 'vitest';
 
 import { ParticleSystem } from '../src/ParticleSystem';
-import { MeshParticles, meshParticleWgsl } from '../src/renderModes/MeshParticles';
+import { MeshParticles } from '../src/renderModes/MeshParticles';
+import { meshParticleShader } from '../src/renderModes/particleShaders';
 import { QuadParticles } from '../src/renderModes/QuadParticles';
 
 /** A right triangle with the right angle top-left, UVs spanning its bounds. */
@@ -140,13 +141,13 @@ describe('MeshParticles', () => {
     // A constant rather than a function of the mesh is what lets any number of
     // modes drawing different shapes share one compiled program per backend.
     // The old baked table declared a fixed-size array of vertex literals.
-    expect(meshParticleWgsl).not.toContain('array<vec4<f32>,');
-    expect(meshParticleWgsl).toContain('@location(6) meshPosition: vec2<f32>');
-    expect(meshParticleWgsl).toContain('@location(7) meshTexcoord: vec2<f32>');
+    expect(meshParticleShader.wgsl).not.toContain('array<vec4<f32>,');
+    expect(meshParticleShader.wgsl).toContain('@location(6) meshPosition: vec2<f32>');
+    expect(meshParticleShader.wgsl).toContain('@location(7) meshTexcoord: vec2<f32>');
   });
 
   it('mixes the mesh UV across the particle frame rather than the whole texture', () => {
-    expect(meshParticleWgsl).toContain('mix(input.uvMin, input.uvMax, input.meshTexcoord)');
+    expect(meshParticleShader.wgsl).toContain('mix(input.uvMin, input.uvMax, input.meshTexcoord)');
   });
 
   it('carries zero UVs for a mesh without a texcoord attribute', () => {

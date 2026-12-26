@@ -3,7 +3,7 @@
 import { Matrix } from '#math/Matrix';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { affineMat4FloatCount, packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
-import { colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
+import { tintSampleWgsl } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
 import { hookMaterialDispose, releaseDisposeHooks } from '#rendering/material/Material';
 import {
@@ -33,6 +33,7 @@ import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { BlendModes } from '#rendering/types';
 import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';
+import { withWgslUniformDeclarations } from '#rendering/uniforms/uniformSource';
 import type { View } from '#rendering/View';
 
 import { AbstractWebGpuRenderer } from './AbstractWebGpuRenderer';
@@ -52,12 +53,13 @@ import { stencilContentDepthStencilState, WebGpuStencilMode } from './stencilSta
 import {
   addUserUniformBuffersInPass,
   applyUserUniformUpload,
-  collectTextureBindings,
   createUserUniformState,
   destroyUserUniformBuffers,
   planUserUniformUpload,
   resetUserUniformState,
   resolveUserUniformBindGroup,
+  userTextureAt,
+  userTextureCount,
   userUniformLayoutEntries,
   type UserUniformState,
   userUniformWriteWouldAlias,
@@ -146,7 +148,7 @@ export const resolveSpriteBatchTextureSlots = (device: GPUDevice): number => {
  * dispatches over the same slot range.
  * @internal
  */
-export const buildSpriteShaderSource = (textureSlots: number): string => `${colorShaderSourcesWgsl}
+export const buildSpriteShaderSource = (textureSlots: number): string => `${tintSampleWgsl}
 ${spriteSharedStorageWgsl}
 ${buildSpriteTextureSlotWgsl(textureSlots)}
 
@@ -180,7 +182,7 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`;
  * `premultiplyAlpha` changed under a staying item.
  * @internal
  */
-export const buildPersistentSpriteShaderSource = (textureSlots: number): string => `${colorShaderSourcesWgsl}
+export const buildPersistentSpriteShaderSource = (textureSlots: number): string => `${tintSampleWgsl}
 ${spritePersistentBindingsWgsl}
 ${buildSpriteTextureSlotWgsl(textureSlots)}
 ${spriteVertexCoreWgsl}
@@ -272,6 +274,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
   private readonly _stagedGroupData = new Float32Array(affineMat4FloatCount);
 
   private _device: GPUDevice | null = null;
+  private _materialModules = new WeakMap<AnySpriteMaterial['shader'], GPUShaderModule>();
   private _shaderModule: GPUShaderModule | null = null;
   private _uniformBindGroupLayout: GPUBindGroupLayout | null = null;
   private _textureBindGroupLayout: GPUBindGroupLayout | null = null;
@@ -494,6 +497,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
     this._textureBindGroupLayout = null;
     this._uniformBindGroupLayout = null;
     this._shaderModule = null;
+    this._materialModules = new WeakMap();
     this._device = null;
     this._backend = null;
     this._instanceCapacity = 0;
@@ -1410,7 +1414,11 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
       if (customResources.replayEpoch !== backend.renderPlanEpoch || customResources.replayBindGroup === null) {
         if (coordinator.passHasDraws) {
-          for (const texture of collectTextureBindings(material)) {
+          const count = userTextureCount(material);
+
+          for (let index = 0; index < count; index++) {
+            const texture = userTextureAt(material, index);
+
             if (backend.textureUploadWouldMutate(texture)) {
               coordinator.endPass();
               this._instanceArena.resetPass();
@@ -2036,7 +2044,16 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
     // storage, the group(1) base-texture slot table and sampleBase) to the
     // material's fragment WGSL. Routed through the backend so WGSL compilation
     // errors in user-supplied material shaders surface via backend.onRenderError.
-    const shaderModule = this.getBackend()._createShaderModule(`${spriteMaterialPrologueWgsl}\n${wgsl}`, 'sprite:material-shader');
+    let shaderModule = this._materialModules.get(material.shader);
+
+    if (!shaderModule) {
+      shaderModule = this.getBackend()._createShaderModule(
+        withWgslUniformDeclarations(wgsl, spriteMaterialPrologueWgsl),
+        'sprite:material-shader',
+      );
+      this._materialModules.set(material.shader, shaderModule);
+    }
+
     const userLayout = this._buildUserBindGroupLayout(device, material);
     const pipelineLayout = device.createPipelineLayout({
       label: 'sprite:material-pipeline-layout',
@@ -2133,15 +2150,15 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
   }
 
   private _buildUserBindGroupLayout(device: GPUDevice, material: AnySpriteMaterial): GPUBindGroupLayout {
-    const textureBindings = collectTextureBindings(material);
+    const textureCount = userTextureCount(material);
 
-    if (textureBindings.length > maxCustomTextureSlots) {
+    if (textureCount > maxCustomTextureSlots) {
       throw new Error(`SpriteMaterial requested more than ${maxCustomTextureSlots} user texture bindings.`);
     }
 
     return device.createBindGroupLayout({
       label: 'sprite:material-bind-group-layout',
-      entries: userUniformLayoutEntries(material, textureBindings.length),
+      entries: userUniformLayoutEntries(material, textureCount),
     });
   }
 

@@ -56,7 +56,9 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
         frame.groupCol1.xyz,
         frame.groupCol2.xyz,
     );
-    let worldPos = proj * grp * xf * vec3<f32>(input.position, 1.0);
+    let viewTransform = proj * grp;
+    let composed = viewTransform * xf;
+    let worldPos = composed * vec3<f32>(input.position, 1.0);
 
     var clipPos = vec4<f32>(worldPos.xy, 0.0, 1.0);
 
@@ -67,7 +69,7 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     // alignment is independent of the y-axis convention because the staged
     // viewport rect is whole device pixels.
     if (t0.z != 0.0) {
-        let originClip = (proj * grp * vec3<f32>(t0.w, t1.w, 1.0)).xy;
+        let originClip = (viewTransform * vec3<f32>(t0.w, t1.w, 1.0)).xy;
         let originDevice = frame.viewport.xy + (originClip * 0.5 + vec2<f32>(0.5)) * frame.viewport.zw;
         let snapDelta = (floor(originDevice + vec2<f32>(0.5)) - originDevice) * 2.0 / max(frame.viewport.zw, vec2<f32>(1.0));
         clipPos = vec4<f32>(clipPos.xy + snapDelta, clipPos.z, clipPos.w);
@@ -86,9 +88,8 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     // lands on. Clip space spans 2 across the viewport. Derived from the
     // transform rather than from a hardware derivative so this stage and the
     // GLSL one agree bit for bit on the edge ramp.
-    let composed  = proj * grp * xf;
-    let unitClipX = (composed * vec3<f32>(1.0, 0.0, 0.0)).xy;
-    let unitClipY = (composed * vec3<f32>(0.0, 1.0, 0.0)).xy;
+    let unitClipX = composed[0].xy;
+    let unitClipY = composed[1].xy;
 
     var out: VertexOutput;
     out.clipPos  = clipPos;
@@ -118,37 +119,32 @@ fn decodeAuthoredColor(raw: vec4<f32>) -> vec4<f32> {
 
 fn gradientStopOffset(base: u32, index: u32) -> f32 {
     let packed = nodes[base + 18u + (index / 4u)];
-    let lane = index % 4u;
-
-    if (lane == 0u) { return packed.x; }
-    if (lane == 1u) { return packed.y; }
-    if (lane == 2u) { return packed.z; }
-    return packed.w;
+    return packed[index % 4u];
 }
 
 fn evalTextGradient(base: u32, stopCount: u32, t: f32) -> vec4<f32> {
     let position = clamp(t, 0.0, 1.0);
     var prevOffset = gradientStopOffset(base, 0u);
-    var prevColor = decodeAuthoredColor(nodes[base + 10u]);
+    var previous = base + 10u;
 
     for (var i = 1u; i < 8u; i = i + 1u) {
         if (i >= stopCount) { break; }
 
         let offset = gradientStopOffset(base, i);
-        let color = decodeAuthoredColor(nodes[base + 10u + i]);
+        let current = base + 10u + i;
 
         if (position <= offset) {
             // Coincident stops are a hard colour break, not a division by zero.
             let span = max(offset - prevOffset, 1e-6);
 
-            return mix(prevColor, color, clamp((position - prevOffset) / span, 0.0, 1.0));
+            return mix(decodeAuthoredColor(nodes[previous]), decodeAuthoredColor(nodes[current]), clamp((position - prevOffset) / span, 0.0, 1.0));
         }
 
         prevOffset = offset;
-        prevColor = color;
+        previous = current;
     }
 
-    return prevColor;
+    return decodeAuthoredColor(nodes[previous]);
 }
 
 // ── Distance fields (R8 SDF and RGB MSDF atlases) ─────────────────────────────
@@ -170,16 +166,13 @@ fn sampleField(slot: u32, uv: vec2<f32>, msdf: bool, tileUv: vec4<f32>, pageSize
     return texel.r;
 }
 
-// Mirrors main() in text-sdf.frag / text-msdf.frag line for line; see there
+// Mirrors main() in text-sdf.frag line for line; see there
 // for why each edge is computed the way it is.
 fn shadeDistanceField(in: VertexOutput, msdf: bool) -> vec4<f32> {
     let ni   = in.nodeIdx;
     let base = ni * {{nodeDataTexels}}u;
 
-    let tFill     = decodeAuthoredColor(nodes[base + 2u]);
-    let tOutline  = decodeAuthoredColor(nodes[base + 3u]);
     let tParams   = nodes[base + 4u];
-    let tShadow   = decodeAuthoredColor(nodes[base + 5u]);
     let tShadow2  = nodes[base + 6u];
     let tGradAxis = nodes[base + 7u];
 
@@ -242,22 +235,22 @@ fn shadeDistanceField(in: VertexOutput, msdf: bool) -> vec4<f32> {
                  * shadowAlpha * (1.0 - fill) * (1.0 - outline);
 
     var fillColor : vec4<f32>;
-    if (gradStops > 0u) {
-        // gradUV runs 0..1 across the ink box; the packed axis and bias turn
-        // that into the ramp position for whatever angle the style asked for.
-        fillColor = evalTextGradient(base, gradStops, dot(in.gradUV, tGradAxis.xy) + tGradAxis.z);
-    } else {
-        fillColor = tFill;
-    }
-
-    // A rule samples solid ink, so it is coloured exactly like a glyph interior
-    // by default - which is what gives an underline the gradient for free. An
-    // explicit decoration colour overrides it here.
     if (in.decoration == 1u && tShadow2.z > 0.5) {
         fillColor = decodeAuthoredColor(nodes[base + 8u]);
+    } else if (gradStops > 0u) {
+        fillColor = evalTextGradient(base, gradStops, dot(in.gradUV, tGradAxis.xy) + tGradAxis.z);
+    } else {
+        fillColor = decodeAuthoredColor(nodes[base + 2u]);
     }
 
-    return fillColor * fill + tOutline * outline + tShadow * shadow;
+    var result = fillColor * fill;
+    if (outline > 0.0) {
+        result += decodeAuthoredColor(nodes[base + 3u]) * outline;
+    }
+    if (shadow > 0.0) {
+        result += decodeAuthoredColor(nodes[base + 5u]) * shadow;
+    }
+    return result;
 }
 
 @fragment

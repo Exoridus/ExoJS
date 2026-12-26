@@ -1,5 +1,7 @@
 /// <reference types="@webgpu/types" />
 
+import { resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
+
 /**
  * Description of a single buffer binding for a compute pipeline. Mirrors
  * the WGSL `@group(N) @binding(M)` declaration.
@@ -150,6 +152,7 @@ export class WebGpuComputePipeline {
       label?: string;
     },
   ): WebGpuComputePipeline {
+    const code = resolveShaderIncludes('wgsl', opts.wgsl);
     const workgroupSize = opts.workgroupSize ?? 64;
     const entryPoint = opts.entryPoint ?? 'main';
     const label = opts.label ?? 'compute';
@@ -168,7 +171,7 @@ export class WebGpuComputePipeline {
 
     const module = device.createShaderModule({
       label: `${label}-shader`,
-      code: opts.wgsl,
+      code,
     });
 
     const pipeline = device.createComputePipeline({

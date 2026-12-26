@@ -1,8 +1,8 @@
+import { Shader } from '@codexo/exojs';
 import {
   Application,
   Color,
   type ColorTextureFormat,
-  createFilterShader,
   FixedResolutionCanvasSizing,
   getAudioContext,
   type PixelRead,
@@ -29,8 +29,8 @@ const FORMATS = {
 
 type FormatName = keyof typeof FORMATS;
 
-const soundShader = createFilterShader({
-  uniforms: { sampleOffset: UniformType.Int, sampleRate: UniformType.Float, packed: UniformType.Int },
+const soundShader = new Shader({
+  uniformSchema: { sampleOffset: UniformType.Int, sampleRate: UniformType.Float, packed: UniformType.Int },
   glsl: {
     fragment: `#version 300 es
 precision highp float;
@@ -70,7 +70,7 @@ class GpuPcmStreamScene extends Scene {
   private reader: PixelReader<Uint8ClampedArray> | PixelReader<Float32Array> | null = null;
   private target: RenderTexture | null = null;
   private readonly input = new RenderTexture(1, 1);
-  private filter: ShaderFilter<typeof soundShader.uniforms> | null = null;
+  private filter: ShaderFilter<typeof soundShader.uniformSchema> | null = null;
   private readonly left = new Float32Array(blockFrames);
   private readonly right = new Float32Array(blockFrames);
   private readonly channels = [this.left, this.right];
@@ -160,7 +160,7 @@ class GpuPcmStreamScene extends Scene {
     }
 
     try {
-      this.filter = ShaderFilter.from(soundShader);
+      this.filter = new ShaderFilter({ shader: soundShader });
       this.target = new RenderTexture(blockFrames, 1, { format: this.format });
       this.reader =
         this.format === TextureFormat.Rgba8

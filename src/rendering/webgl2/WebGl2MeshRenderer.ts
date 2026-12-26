@@ -1,5 +1,5 @@
 import { Matrix } from '#math/Matrix';
-import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { shaderSrgbToLinear, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import { type AnyMaterial, hookMaterialDispose, releaseDisposeHooks, type UniformValue } from '#rendering/material/Material';
@@ -131,7 +131,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
   private readonly _defaultShader: WebGl2Shader = new WebGl2Shader(
     vertexSource,
-    spliceGlslPrologue(fragmentSource, colorShaderSourcesGlsl),
+    spliceGlslPrologue(fragmentSource, shaderSrgbToLinear.glsl),
   );
   private readonly _customShaders = new Map<AnyMaterial, WebGl2Shader>();
   private readonly _analyticMaterialLeases = new Map<AnyMaterial, () => void>();

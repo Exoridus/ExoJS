@@ -17,6 +17,7 @@
 // `gpuMemoryBytes` baseline. All VRAM assertions therefore measure the *delta*
 // produced by adding or freeing a texture of known size, which is exact.
 // ---------------------------------------------------------------------------
+import { dataTextureBytesPerPixel } from '#rendering/GpuResourceAccountant';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import { TextureFormat } from '#rendering/types';
@@ -35,6 +36,16 @@ const warmAndReadVram = (harness: WebGl2Harness, texture: DataTexture): number =
 };
 
 describe('GPU resource accounting (RenderStats)', () => {
+  test.each([TextureFormat.R8, TextureFormat.R32F, TextureFormat.Rgba8, TextureFormat.Rgba32F] as const)(
+    'accounts for the actual %s backing storage',
+    format => {
+      const texture = new DataTexture({ format, width: 7, height: 3 });
+
+      expect(dataTextureBytesPerPixel(format) * 21).toBe(texture.buffer.byteLength);
+      texture.destroy();
+    },
+  );
+
   describe('new fields exist with the right reset semantics', () => {
     test('the new accounting fields are present and numeric on a fresh backend', () => {
       const harness = createWebGl2Harness();

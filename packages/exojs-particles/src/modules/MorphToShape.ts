@@ -188,12 +188,9 @@ export class MorphToShape extends UpdateModule {
         { name: 'targetColor', format: 'rgba8unorm', width: this._width, height: this._height },
       ],
       prelude: `
+#include "exo/hash"
 fn MorphToShape_hash(input: u32) -> f32 {
-    var value = input;
-    value = (value ^ (value >> 16u)) * 0x7feb352du;
-    value = (value ^ (value >> 15u)) * 0x846ca68bu;
-    value = value ^ (value >> 16u);
-    return f32(value >> 8u) / 16777215.0;
+    return f32(exo_hash(input) >> 8u) / 16777215.0;
 }
       `,
       body: `
@@ -228,12 +225,9 @@ if (modules.u_MorphToShape.count > 0u) {
     return {
       ...this.wgsl(),
       prelude: `
+#include "exo/hash"
 float MorphToShape_hash(uint inputValue) {
-    uint value = inputValue;
-    value = (value ^ (value >> 16u)) * 0x7feb352du;
-    value = (value ^ (value >> 15u)) * 0x846ca68bu;
-    value = value ^ (value >> 16u);
-    return float(value >> 8u) / 16777215.0;
+    return float(exo_hash(inputValue) >> 8u) / 16777215.0;
 }
       `,
       body: `
