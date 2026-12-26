@@ -650,14 +650,23 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
     const severity = page.getByRole('combobox', { name: 'Console severity' });
 
     await severity.focus();
-    await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowDown');
+    // macOS uses the arrow keys for the native select popup. Type-ahead works on the closed control.
+    const typeAhead = process.platform === 'darwin';
+    await page.keyboard.press(typeAhead ? 'e' : 'ArrowDown');
     assert((await severity.inputValue()) === 'error', 'the keyboard did not select the Errors filter');
     assert(
       (await outputEntries(page)).every(entry => entry.severity === 'error'),
       'non-error entries stayed visible behind the filter',
     );
-    await page.keyboard.press('Home');
+
+    if (typeAhead) {
+      // Leaving the select clears the search prefix before typing "All levels".
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+    }
+
+    await page.keyboard.press(typeAhead ? 'a' : 'Home');
+    assert((await severity.inputValue()) === 'all', 'the keyboard did not restore All levels');
     await outputToggle(page).focus();
     await page.keyboard.press('Space');
     assert(!(await outputOpen(page)), 'Space did not collapse the panel');
