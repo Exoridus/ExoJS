@@ -198,6 +198,34 @@ const xmlDependencies = (text: string): string[] => {
   return [...found];
 };
 
+// Decode once without turning escapes into path structure.
+export const localGltfPath = (uri: string, site: string): string => {
+  const invalid = (): never => {
+    throw new Error(`${site}: expected a relative local glTF URI with valid UTF-8 escapes and literal path separators.`);
+  };
+
+  const raw = uri.split('/');
+  let segments: string[];
+
+  try {
+    segments = raw.map(decodeURIComponent);
+  } catch {
+    return invalid();
+  }
+
+  if (segments.some((value, index) => value !== raw[index] && (value === '.' || value === '..' || value.includes('/')))) {
+    return invalid();
+  }
+
+  const decoded = segments.join('/');
+
+  if (/^\/|[\\:?#%]|\p{Cc}/u.test(decoded)) {
+    return invalid();
+  }
+
+  return decoded.normalize('NFC');
+};
+
 const structuredDependencies = (key: string, value: unknown): string[] => {
   const found = new Set<string>();
 
@@ -213,10 +241,16 @@ const structuredDependencies = (key: string, value: unknown): string[] => {
     return [];
   }
 
-  if (key.endsWith('.gltf') || key.endsWith('.glb')) {
+  if (/\.(?:gltf|glb)$/.test(key)) {
     for (const field of ['buffers', 'images']) {
-      for (const item of Array.isArray(data[field]) ? (data[field] as unknown[]) : []) {
-        add(record(item)?.uri);
+      const items = Array.isArray(data[field]) ? (data[field] as unknown[]) : [];
+
+      for (const [index, item] of items.entries()) {
+        const uri = record(item)?.uri;
+
+        if (typeof uri === 'string') {
+          add(remote(uri) ? uri : localGltfPath(uri, `${key} ${field}[${index}].uri`));
+        }
       }
     }
   }

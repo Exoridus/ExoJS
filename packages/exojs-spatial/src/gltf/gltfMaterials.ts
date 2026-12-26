@@ -1,6 +1,5 @@
 import { type AssetFactoryContext, binaryType, ScaleModes, type Texture, TextureAssetType, WrapModes } from '@codexo/exojs';
 
-import { resolveSpatialAssetSource } from '#assets/spatialAssetData';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import type { PbrTextureBinding } from '#pbr/PbrTextureBinding';
 
@@ -24,6 +23,7 @@ import {
 } from './gltfData';
 import type { GltfMeshDefinition, GltfTables } from './gltfDocument';
 import { type GltfImageMime, type GltfImagePayload, readGltfImage } from './gltfImages';
+import { resolveGltfResource } from './gltfUri';
 
 export const basisExtension = 'KHR_texture_basisu';
 export const webpExtension = 'EXT_texture_webp';
@@ -372,7 +372,7 @@ export const loadGltfTextures = async (
     } else {
       source = await context.dependencies.load({
         type: binaryType,
-        source: resolveSpatialAssetSource(requireGltfValue(image.uri), context.source),
+        source: resolveGltfResource(requireGltfValue(image.uri), context.source),
         maxBytes: Math.min(GLTF_LIMITS.encodedImageBytes, budget.remaining),
       });
 
