@@ -9,6 +9,7 @@ const cut = { point: v(), normal: v(1) };
 interface MotionCase {
   reason: string;
   x: number;
+  y?: number;
   vx?: number;
   speed: number;
   spin: number;
@@ -43,7 +44,17 @@ describe('representable fragments', () => {
     cutX,
     impact: { fragment: 1, point: v(), impulse: v(0, impulse) },
   });
+  const diagonal = {
+    x: 0,
+    speed: 0,
+    spin: 0,
+    cutX: -5 / 8,
+    normal: v(1, 1),
+    impact: { fragment: 1, point: v(7 / 8, 7 / 8), impulse: v(2 ** 36, 2 ** 36) },
+  };
   const impacts = [
+    // Rounding 7/8 - y to 7/8 hides a torque of magnitude 2**-18 about the parent.
+    ...[2 ** -54, -(2 ** -54)].map(y => ({ ...diagonal, y, reason: `the impact arm loses the parent offset ${y}` })),
     transverse(-0.25),
     // Unit fragment mass leaves only the multiplication by its 3/4 lever arm inexact.
     transverse(0.5, 2 ** 36 + 2 ** -16),
@@ -117,10 +128,10 @@ describe('representable fragments', () => {
     { width: 2, density: 1, x: 1.5 * 2 ** 25, speed: 2 ** 26, spin: 0, cutX: 0.2, reason: 'pure translation creates spin' },
     { width: 2, density: 1, x: 0, speed: 1e12, spin: 1e-6, reason: 'orbital velocity rounds away' },
   ])('preserves the planar world when $reason', test => {
-    const { width, height = width, density, x, speed, spin, cutX = 0, vx = 0, normal = cut.normal, impact } = test;
+    const { width, height = width, density, x, y = 0, speed, spin, cutX = 0, vx = 0, normal = cut.normal, impact } = test;
     const world = new PhysicsWorld({ gravity: v() });
     const shape = new BoxShape(width, height);
-    const parent = world.add(new PhysicsBody({ position: v(x), colliders: [{ shape, density }] }));
+    const parent = world.add(new PhysicsBody({ position: v(x, y), colliders: [{ shape, density }] }));
     parent.linearVelocityX = vx;
     parent.angularVelocity = spin;
     parent.linearVelocityY = speed;
@@ -135,6 +146,7 @@ describe('representable fragments', () => {
     expect(parent.linearVelocityX).toBe(vx);
     expect(parent.linearVelocityY).toBe(speed);
     expect(parent.x).toBe(x);
+    expect(parent.y).toBe(y);
     const next = world.add(new PhysicsBody({ position: v(10), colliders: [{ shape }] }));
     expect(next.id).toBe(parent.id + 1);
     expect(next.colliders[0].id).toBe(parent.colliders[0].id + 1);
@@ -156,11 +168,11 @@ describe('representable fragments', () => {
     { extent: 1, x: 0, mass: 1e-9, speed: 0, spin: 0, reason: 'mass drops below the body minimum' },
     { extent: 1, x: 0, mass: 1, speed: 1e12, spin: 1e-6, reason: 'orbital velocity rounds away' },
   ])('preserves the spatial world when $reason', test => {
-    const { extent, side = extent, x, mass, speed, spin, cutX = 0, vx = 0, normal = cut.normal, impact } = test;
+    const { extent, side = extent, x, y = 0, mass, speed, spin, cutX = 0, vx = 0, normal = cut.normal, impact } = test;
     const world = new PhysicsWorld3D({ gravity: v() });
     const shape = new BoxShape3D(v(extent, side, side));
     const parent = world.add(
-      new PhysicsBody3D({ shape, position: v(x), mass, angularVelocity: v(0, 0, spin), linearVelocity: v(vx, speed) }),
+      new PhysicsBody3D({ shape, position: v(x, y), mass, angularVelocity: v(0, 0, spin), linearVelocity: v(vx, speed) }),
     );
     const asset = new Fracture3D(shape, [{ normal, point: v(cutX) }]);
     expect(() => asset.activate(world, parent, impact)).toThrow(RangeError);
@@ -169,6 +181,7 @@ describe('representable fragments', () => {
     expect(parent.destroyed).toBe(false);
     expect(parent.attached).toBe(true);
     expect(parent.position.x).toBe(x);
+    expect(parent.position.y).toBe(y);
     expect(parent.angularVelocity.z).toBe(spin);
     expect(parent.linearVelocity.x).toBe(vx);
     expect(parent.linearVelocity.y).toBe(speed);
@@ -267,6 +280,32 @@ describe('representable fragments', () => {
     expect(spatial.bodies[1].linearVelocity.x).toBeCloseTo(impulse.x / 1.8, 12);
     expect(planar.bodies[1].linearVelocityY).toBeCloseTo(speed + impulse.y / 1.8, 12);
     expect(spatial.bodies[1].linearVelocity.y).toBeCloseTo(speed + impulse.y / 1.8, 12);
+    world.destroy();
+    space.destroy();
+  });
+
+  it.each([0, 2 ** -53])('keeps zero world torque when the diagonal impact arm is representable at y = %s', y => {
+    const cuts = [{ point: v(diagonal.cutX), normal: diagonal.normal }];
+    const world = new PhysicsWorld();
+    const shape = new BoxShape(2, 2);
+    const parent = world.add(new PhysicsBody({ position: v(0, y), colliders: [{ shape }] }));
+    const planar = new Fracture2D(shape, cuts).activate(world, parent, diagonal.impact);
+    const space = new PhysicsWorld3D();
+    const cube = new BoxShape3D(v(1, 1, 1));
+    const solid = space.add(new PhysicsBody3D({ shape: cube, position: v(0, y), mass: 4 }));
+    const spatial = new Fracture3D(cube, cuts).activate(space, solid, diagonal.impact);
+
+    // The impact passes through the world origin. Spin must cancel orbital momentum there.
+    const a = planar.bodies[1];
+    const b = spatial.bodies[1];
+    expect(a.inertia * a.angularVelocity).toBe(y * diagonal.impact.impulse.x);
+    expect(b.inertia.z * b.angularVelocity.z).toBe(y * diagonal.impact.impulse.x);
+    expect(a.worldCenterOfMassY * (a.mass * a.linearVelocityX) - a.worldCenterOfMassX * (a.mass * a.linearVelocityY)).toBe(
+      a.inertia * a.angularVelocity,
+    );
+    expect(b.centerOfMass.y * (b.mass * b.linearVelocity.x) - b.centerOfMass.x * (b.mass * b.linearVelocity.y)).toBe(
+      b.inertia.z * b.angularVelocity.z,
+    );
     world.destroy();
     space.destroy();
   });

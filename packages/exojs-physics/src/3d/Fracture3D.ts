@@ -232,6 +232,16 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     }
   }
 
+  // Balance the low part of the applied torque against the corrected
+  // orbital terms after cancellation, leaving the direct world sum intact.
+  if (impact) {
+    const { point, impulse } = impact;
+    const origin = source.centerOfMass;
+    angular.x -= crossTail(point.y, point.z, origin.y, origin.z, impulse.y, impulse.z);
+    angular.y -= crossTail(point.z, point.x, origin.z, origin.x, impulse.z, impulse.x);
+    angular.z -= crossTail(point.x, point.y, origin.x, origin.y, impulse.x, impulse.y);
+  }
+
   center.add(centerTail);
   const firstMomentScale = source.primaryMass * source.reach;
   checkResidual(total - source.primaryMass, source.primaryMass);

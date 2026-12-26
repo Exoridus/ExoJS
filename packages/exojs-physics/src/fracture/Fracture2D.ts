@@ -192,6 +192,12 @@ const verifyActivation = (
     angularScale += Math.abs(rotation) + Math.hypot(x, y) * momentum;
   }
 
+  // The impact arm can lose the parent offset. Balance its low part against
+  // the corrected orbital terms only after the large contributions cancel.
+  if (impact) {
+    angular -= crossTail(impact.point.x, impact.point.y, origin.x, origin.y, jx, jy);
+  }
+
   mx += mxTail;
   my += myTail;
   const firstMomentScale = Math.sqrt(mass) * Math.sqrt(inertia);
