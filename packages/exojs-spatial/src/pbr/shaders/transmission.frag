@@ -36,7 +36,8 @@ vec3 pbrTransmit(vec3 base, float metallic, float roughness, vec3 n, vec3 v) {
   float limit = 0.5 + log2(max(gl_FragCoord.z, 1.0 / 16777216.0) / max(1.0 - gl_FragCoord.z, 1.0 / 16777216.0)) / 48.0 - 0.0005;
   uv = mix(origin, uv, smoothstep(0.0, 0.025, min(edge.x,edge.y)) * step(1e-5,end.w));
   vec4 center = pbrTap(uv, limit);
-  if (center.a < 0.5) { uv = origin; center = pbrTap(origin, limit); }
+  // The hardware depth test already accepted this pixel. Avoid rejecting it again after quantization.
+  if (center.a < 0.5) { uv = origin; center = pbrTap(origin, 0.0); }
   vec3 radiance = center.rgb;
   vec2 size = vec2(textureSize(u_texArray, 0).xy);
   float radius = roughness * roughness * clamp(2.0 * (ior - 1.0), 0.0, 1.0) * min(size.x,size.y) * 0.09;

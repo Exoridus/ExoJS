@@ -34,7 +34,8 @@ fn pbrTransmit(in: VertexOutput, base: vec3<f32>, metallic: f32, roughness: f32,
   let limit = 0.5 + log2(max(in.clipPos.z, 1.0 / 16777216.0) / max(1.0 - in.clipPos.z, 1.0 / 16777216.0)) / 48.0 - 0.0005;
   uv = mix(origin, uv, smoothstep(0.0, 0.025, min(edge.x,edge.y)) * step(1e-5,end.w));
   var center = pbrTap(uv, limit);
-  if (center.a < 0.5) { uv = origin; center = pbrTap(origin, limit); }
+  // The hardware depth test already accepted this pixel. Avoid rejecting it again after quantization.
+  if (center.a < 0.5) { uv = origin; center = pbrTap(origin, 0.0); }
   var radiance = center.rgb;
   let size = vec2<f32>(textureDimensions(texArray, 0));
   let radius = roughness * roughness * clamp(2.0 * (ior - 1.0), 0.0, 1.0) * min(size.x,size.y) * 0.09;

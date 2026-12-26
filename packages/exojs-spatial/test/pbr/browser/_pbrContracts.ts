@@ -160,6 +160,7 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
           expect(Math.abs((await backend.readPixels(msaa, 16, 32, 1, 1))[0]! - 122)).toBeLessThan(3);
           f.renderer.renderView(view, f.target, [optical], f.environment);
           expect(Math.abs((await red(48)) - 61)).toBeLessThan(3);
+
           // Exercise the same loss signals without destroying the test runner's device.
           if (backend instanceof WebGl2Backend) {
             backend.onContextLost.dispatch();
@@ -170,6 +171,7 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
             expect(f.renderer.metrics.gpuMemoryBytes).toBe(0);
             backend.onDeviceRestored.dispatch();
           }
+
           f.renderer.renderView(view, f.target, [optical], f.environment);
           expect(Math.abs((await red(48)) - 61)).toBeLessThan(3);
           f.renderer.destroy();
