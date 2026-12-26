@@ -1530,7 +1530,9 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
 
     status.textNode.layout = { maxWidth: innerWidth, maxHeight: viewport.compact ? 32 : 48, overflow: 'ellipsis' };
     const statusHeight = status.visible ? Math.min(viewport.compact ? 32 : 48, status.textNode.textBounds.height) + 4 : 0;
-    const panelBudget = viewport.compact ? Math.min(height * 0.5, height - 70) : height * 0.8;
+    // Keep half of a short preview for the scene, without forcing a scroll on taller phones.
+    const sceneHeight = Math.max(70, Math.min(130, height / 2));
+    const panelBudget = viewport.compact ? Math.min(height * 0.65, height - sceneHeight) : height * 0.8;
     const visibleHeight = Math.min(contentHeight, Math.max(rowHeight - 8, panelBudget - y - statusHeight - 6));
     const controlsY = y + (corner.startsWith('bottom') ? statusHeight : 0);
     const overflow = visibleHeight < contentHeight;
