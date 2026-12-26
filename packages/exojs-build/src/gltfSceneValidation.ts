@@ -64,12 +64,39 @@ const checkVariants = (model: Model, key: string): void => {
   }
 };
 
+const collectAttributes = (model: Model, extension: unknown, path: string, transforms: Map<Accessor, string>): number => {
+  let count = 0;
+
+  for (const [semantic, id] of instanceAttributes(extension, path)) {
+    const field = `${path}.attributes.${semantic}`;
+    const accessor = typeof id === 'number' && Number.isInteger(id) ? model.accessors?.[id] : undefined;
+
+    if (!accessor || (count !== 0 && count !== accessor.count)) {
+      throw new Error(`${field}: reference a valid accessor with the same count as the other instance attributes.`);
+    }
+
+    checkInstanceAttribute(semantic, accessor, field);
+    count = accessor.count;
+
+    if (!semantic.startsWith('_')) {
+      transforms.set(accessor, field);
+    }
+  }
+
+  return count;
+};
+
 // The pinned Khronos validator cannot inspect EXT_mesh_gpu_instancing.
 const checkInstancing = (model: Model, key: string): Map<Accessor, string> => {
   const transforms = new Map<Accessor, string>();
   let instanceBytes = 0;
+  let expandedPrimitives = 0;
 
   for (const [index, node] of (model.nodes ?? []).entries()) {
+    const mesh = node.mesh === undefined ? undefined : model.meshes?.[node.mesh];
+    const primitives = mesh?.primitives.length ?? 0;
+    expandedPrimitives += primitives;
+
     const extension = node.extensions?.[instancing];
 
     if (extension === undefined) {
@@ -82,31 +109,23 @@ const checkInstancing = (model: Model, key: string): Map<Accessor, string> => {
       throw new Error(`${path}: provide a mesh without skinning.`);
     }
 
-    let count = 0;
+    const count = collectAttributes(model, extension, path, transforms);
 
-    for (const [semantic, id] of instanceAttributes(extension, path)) {
-      const field = `${path}.attributes.${semantic}`;
-      const accessor = typeof id === 'number' && Number.isInteger(id) ? model.accessors?.[id] : undefined;
-
-      if (!accessor || (count !== 0 && count !== accessor.count)) {
-        throw new Error(`${field}: reference a valid accessor with the same count as the other instance attributes.`);
-      }
-
-      checkInstanceAttribute(semantic, accessor, field);
-      count = accessor.count;
-
-      if (!semantic.startsWith('_')) {
-        transforms.set(accessor, field);
-      }
+    if ((mesh?.primitives[0]?.targets?.length ?? 0) > 0) {
+      // The first copy was already charged alongside ordinary meshes and rigid batches.
+      expandedPrimitives += primitives * (count - 1);
     }
 
     // Mirror the runtime's TRS and native slot charges even for implicit-zero or shared accessors.
-    const primitives = model.meshes?.[node.mesh]?.primitives.length ?? 0;
     instanceBytes += count * (40 + 256 * primitives);
 
     if (count > 3_145_728 || instanceBytes > decodedByteLimit) {
       throw new Error(`${path}: instance count exceeds the runtime decode budget.`);
     }
+  }
+
+  if (expandedPrimitives > 16_384) {
+    throw new Error(`${key} nodes: expanded instance primitive count exceeds 16384. Split the model or bake morphs.`);
   }
 
   return transforms;

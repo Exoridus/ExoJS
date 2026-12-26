@@ -61,7 +61,7 @@ export interface Model {
     [lightsExtension]?: { lights: Array<{ name?: string; type: string; range?: number; intensity?: number; spot?: unknown }> };
     [variantsExtension]?: { variants: Array<{ name: string }> };
   };
-  meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number } }> }>;
+  meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number }; targets?: unknown[] }> }>;
   nodes?: Array<ExtensionOwner & { mesh?: number; skin?: number }>;
   materials?: Array<
     ExtensionOwner & {

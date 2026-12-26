@@ -575,6 +575,25 @@ describe('semantic asset cooking', () => {
     await expect(pipeline(config).pack()).rejects.toThrow(`mesh.gltf meshes[0].extensions.${extension}`);
   });
 
+  test('charges morph copies alongside ordinary meshes but counts a rigid batch only once', async () => {
+    const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { meshes: Array<{ primitives: object[] }>; accessors: object[] };
+    const extension = 'EXT_mesh_gpu_instancing';
+    const project = pipeline(config);
+    write('assets/Triangle.bin', modelFile('Triangle.bin'));
+    const scene = (morph: boolean): void =>
+      write('assets/instances.gltf', {
+        ...source,
+        extensionsUsed: [extension],
+        nodes: [{ mesh: 0, extensions: { [extension]: { attributes: { TRANSLATION: 2 } } } }, { mesh: 0 }],
+        meshes: morph ? [{ primitives: [{ ...source.meshes[0]!.primitives[0], targets: [{ POSITION: 1 }] }] }] : source.meshes,
+        accessors: [...source.accessors, { componentType: 5126, count: 16384, type: 'VEC3' }],
+      });
+    scene(false);
+    await expect(project.cook()).resolves.toBeDefined();
+    scene(true);
+    await expect(project.pack()).rejects.toThrow('expanded instance primitive count exceeds 16384');
+  });
+
   test('bounds implicit instance transforms across nodes before reading values', async () => {
     const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { accessors: object[] };
     const extension = 'EXT_mesh_gpu_instancing';
