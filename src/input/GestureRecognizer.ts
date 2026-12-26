@@ -74,10 +74,7 @@ export class GestureRecognizer {
   // changes so a new set never produces a delta against a stale baseline.
   private readonly prevAngles = new Map<number, number>();
 
-  public constructor(
-    _distanceThreshold: number,
-    private readonly _enqueue: (event: GestureJournalEvent) => void,
-  ) {}
+  public constructor(private readonly _enqueue: (event: GestureJournalEvent) => void) {}
 
   /** `true` while at least one pointer is being held for a long-press - i.e. while {@link update} has work to do. */
   public get hasPendingLongPress(): boolean {
@@ -164,26 +161,9 @@ export class GestureRecognizer {
     this._processGestures();
   }
 
-  public onPointerUp(pointer: Pointer): void {
-    this._cancelLongPress(pointer.id);
-
-    if (pointer.type === 'touch') {
-      this.touchPointers.delete(pointer.id);
-      this._resetGestureBaseline();
-    }
-  }
-
-  public onPointerLeave(pointer: Pointer): void {
-    this._cancelLongPress(pointer.id);
-
-    if (pointer.type === 'touch') {
-      this.touchPointers.delete(pointer.id);
-      this._resetGestureBaseline();
-    }
-  }
-
-  public onPointerCancel(pointer: Pointer): void {
-    this._cancelLongPress(pointer.id);
+  /** Up, leave and cancel all end this pointer's participation in gestures. */
+  public onPointerEnd(pointer: Pointer): void {
+    this.longPressEntries.delete(pointer.id);
 
     if (pointer.type === 'touch') {
       this.touchPointers.delete(pointer.id);
@@ -194,10 +174,6 @@ export class GestureRecognizer {
   public destroy(): void {
     this.longPressEntries.clear();
     this.touchPointers.clear();
-  }
-
-  private _cancelLongPress(pointerId: number): void {
-    this.longPressEntries.delete(pointerId);
   }
 
   private _resetGestureBaseline(): void {

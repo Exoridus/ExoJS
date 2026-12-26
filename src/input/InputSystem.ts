@@ -456,7 +456,7 @@ export class InputSystem {
       timestamp: 0,
       clock: app._inputTickClock,
     };
-    this.gestureRecognizer = new GestureRecognizer(pointerDistanceThreshold, event => this.journal.push(event));
+    this.gestureRecognizer = new GestureRecognizer(event => this.journal.push(event));
 
     const slot0 = new Gamepad(0, this.channels);
     const slot1 = new Gamepad(1, this.channels);
@@ -1551,7 +1551,7 @@ export class InputSystem {
 
     pointer.handleLeave(event);
     const batch = this._recordPointerChanges(pointer);
-    this.gestureRecognizer.onPointerLeave(pointer);
+    this.gestureRecognizer.onPointerEnd(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Leave, pointer.x, pointer.y, false, 0, event.button ?? -1, event.buttons);
     this._publishCapture(batch, 'pointer', receivedAt, event);
   }
@@ -1607,7 +1607,7 @@ export class InputSystem {
     const { closedPress, maxDistance } = pointer.handleRelease(event);
 
     const batch = this._recordPointerChanges(pointer);
-    this.gestureRecognizer.onPointerUp(pointer);
+    this.gestureRecognizer.onPointerEnd(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Up, pointer.x, pointer.y, closedPress, maxDistance, event.button ?? 0, event.buttons);
 
     stopEvent(event);
@@ -1624,7 +1624,7 @@ export class InputSystem {
 
     pointer.handleCancel(event);
     const batch = this._recordPointerChanges(pointer);
-    this.gestureRecognizer.onPointerCancel(pointer);
+    this.gestureRecognizer.onPointerEnd(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Cancel, pointer.x, pointer.y, false, 0, event.button ?? -1, event.buttons);
     this._publishCapture(batch, 'pointer', receivedAt, event);
   }
