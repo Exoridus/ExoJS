@@ -135,6 +135,19 @@ test.each([true, false])('optional meshopt needs real fallback data even with a 
   }
 });
 
+test('validates supplied fallback lengths even when a decoder skips the uncompressed buffer', async () => {
+  const { json, encoded } = await compressedBox();
+  delete json.extensionsRequired;
+  const loader = createGltfLoader();
+
+  try {
+    const source = { json, buffers: [encoded.buffer, new ArrayBuffer(0)] };
+    await expect(loader.load({ type: new GltfAssetType(MeshoptDecoder), source })).rejects.toThrow('buffers[1]');
+  } finally {
+    loader.destroy();
+  }
+});
+
 test('rejects a malformed compressed range before invoking the decoder', async () => {
   const { json, encoded } = await compressedBox();
   const decodeGltfBufferAsync = vi.fn(MeshoptDecoder.decodeGltfBufferAsync);
