@@ -173,6 +173,11 @@
       "import": "./dist/esm/exopack.js",
       "default": "./dist/esm/exopack.js"
     },
+    "./streaming": {
+      "types": "./dist/esm/streaming.d.ts",
+      "import": "./dist/esm/streaming.js",
+      "default": "./dist/esm/streaming.js"
+    },
     "./spatial/lod": {
       "types": "./dist/esm/spatial/GeometryLod.d.ts",
       "import": "./dist/esm/spatial/GeometryLod.js",

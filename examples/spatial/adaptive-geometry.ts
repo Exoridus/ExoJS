@@ -10,6 +10,7 @@ import {
   UnlitMaterial3D,
 } from '@codexo/exojs/spatial';
 import { GeometryLod } from '@codexo/exojs/spatial/lod';
+import { StreamingBudget } from '@codexo/exojs/streaming';
 import { assets } from '@codexo/exojs-assets';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
@@ -29,7 +30,8 @@ class OrreryScene extends SpatialShowcaseScene {
   });
   private lod!: GeometryLod;
   private finest = 2;
-  private resident = 0;
+  // Private to these levels. AssetPack has a separate, bounded block cache.
+  private readonly budget = new StreamingBudget(10 * 1024 * 1024, 384 * 1024);
   private stalled = false;
   private adaptive = true;
 
@@ -65,21 +67,49 @@ class OrreryScene extends SpatialShowcaseScene {
   }
 
   private async acquire(level: number): Promise<void> {
-    const signal = this.lifecycleSignal;
-    const bytes = await this.pack.read(`ring.${level}.geometry3d.json`, { signal });
-    signal.throwIfAborted();
-    const geometry = SpatialGeometryAssetType.fromJSON(JSON.parse(new TextDecoder().decode(bytes)));
-    const size = geometry.vertices.byteLength + geometry.indices.byteLength;
+    const key = `ring.${level}.geometry3d.json`;
+    const encoded = this.pack.entry(key)!.size;
+    // Bounds for the pinned cook: vertex/index arrays plus their GPU copies.
+    // Allow eight times the JSON length for read, text and parsing scratch.
+    const uploadBytes = [384, 100, 40][level]! * 1024;
+    const job = this.budget.request({
+      kind: 'geometry',
+      bytes: 2 * uploadBytes,
+      temporaryBytes: 8 * encoded,
+      uploadBytes,
+      signal: this.lifecycleSignal,
+    });
+    let pending: Geometry3D | undefined;
 
-    if (this.resident + size > 1024 * 1024) {
-      geometry.destroy();
+    try {
+      if (this.budget.reserve() !== job || !job.begin()) {
+        throw new Error('Ring refinement deferred by the scene budget.');
+      }
 
-      throw new Error('Ring geometry exceeded its residency budget');
+      const bytes = await this.pack.read(key, { signal: job.signal });
+      job.signal.throwIfAborted();
+      pending = SpatialGeometryAssetType.fromJSON(JSON.parse(new TextDecoder().decode(bytes)));
+      const size = pending.vertices.byteLength + pending.indices.byteLength;
+      const live = job.commit(2 * size, size);
+
+      if (!live) {
+        throw new Error('Ring geometry exceeded its declared size.');
+      }
+
+      const geometry = pending;
+      this.track({
+        destroy: () => {
+          geometry.destroy();
+          live.release();
+        },
+      });
+      this.levels[level] = geometry;
+      pending = undefined;
+      this.finest = level;
+    } finally {
+      pending?.destroy();
+      job.finish();
     }
-
-    this.levels[level] = this.geometry(geometry);
-    this.resident += size;
-    this.finest = level;
   }
 
   private async refine(): Promise<void> {
@@ -98,6 +128,7 @@ class OrreryScene extends SpatialShowcaseScene {
   }
 
   public override destroy(): void {
+    this.budget.destroy();
     void this.pack.close();
     super.destroy();
   }
@@ -163,7 +194,7 @@ class OrreryScene extends SpatialShowcaseScene {
     }
 
     const state = this.stalled ? 'Refinement paused' : this.finest > 0 ? 'Loading' : this.adaptive ? 'Adaptive' : 'Full detail';
-    this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  ${state}  ·  Level ${level}  ·  ${(geometry.indexCount / 3) * this.rings.length} ring triangles  ·  ${Math.ceil(this.resident / 1024)} KiB resident`;
+    this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  ${state}  ·  Level ${level}  ·  ${(geometry.indexCount / 3) * this.rings.length} ring triangles  ·  ${Math.ceil(this.budget.residentBytes / 1024)} KiB CPU + GPU estimate`;
   }
 }
 export const app = new Application({

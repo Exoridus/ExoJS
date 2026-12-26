@@ -2010,6 +2010,17 @@
       "level": "advanced"
     },
     {
+      "slug": "streaming-budget",
+      "path": "spatial/streaming-budget.js",
+      "language": "typescript",
+      "title": "Twin atmospheres",
+      "description": "Compare simultaneous and budgeted texture and mesh changes. Step from coarse to fine and inspect reservations, peak bytes and deferred work.",
+      "backend": "core",
+      "tags": ["spatial", "geometry", "texture", "diagnostics"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "adaptive-geometry",
       "path": "spatial/adaptive-geometry.js",
       "language": "typescript",
