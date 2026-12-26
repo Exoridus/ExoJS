@@ -12,6 +12,10 @@ npm install --save-exact @codexo/exojs
 
 This is a directly used library. It has no application extension descriptor or global registration step.
 
+## Navigate in 3D
+
+Use `bakeNavigation3D`, `NavigationMesh3D`, `NavigationQuery3D` and `NavigationAgent3D` for Y-up walking surfaces. The [3D guide](../../site/src/content/guide/pathfinding/navigation-agents.mdx#navigate-stacked-3d-surfaces) covers baking, projection, revision handling, traversal ownership and the capsule controller adapter. [Harbor Mail](../../examples/spatial/harbor-mail.ts) is a runnable multi-level example.
+
 ## Find a route on a grid
 
 ```ts
