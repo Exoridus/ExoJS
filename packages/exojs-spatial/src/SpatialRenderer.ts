@@ -105,12 +105,10 @@ export class SpatialRenderer {
   private readonly _releases: Array<() => void> = [];
   private readonly _shadowMapSize: number;
   private readonly _shadowCache = new SpatialShadowCache();
-  private _lights = new SpatialLightAssignment();
-  private readonly _assignments = new Map<new () => SpatialLightAssignment, SpatialLightAssignment>([
-    [SpatialLightAssignment, this._lights],
-  ]);
-  private _overflowPreviousFrame = false;
-  private _overflowReported = false;
+  #lights = new SpatialLightAssignment();
+  readonly #assignments = new Map<new () => SpatialLightAssignment, SpatialLightAssignment>([[SpatialLightAssignment, this.#lights]]);
+  #overflowPreviousFrame = false;
+  #overflowReported = false;
   private _destroyed = false;
   private _lost = false;
 
@@ -167,8 +165,8 @@ export class SpatialRenderer {
   /** Reset counters once before one or more views; retained memory and shader-cache gauges are unchanged. */
   public resetFrameMetrics(): void {
     const m = this.metrics;
-    this._overflowPreviousFrame = m.lightAssignmentOverflow > 0;
-    this._overflowReported = false;
+    this.#overflowPreviousFrame = m.lightAssignmentOverflow > 0;
+    this.#overflowReported = false;
     m.drawCalls =
       m.clearDrawCalls =
       m.geometryUploadedBytes =
@@ -240,7 +238,7 @@ export class SpatialRenderer {
     this._sortTransparent();
     this.metrics.sortedInstances += this._sortCount;
     this._packUniforms(view.camera, environment, target, this._shadow.length > 0);
-    this._assignLights(view, environment);
+    this.#assignLights(view, environment);
     const clear = options.clear !== undefined ? options.clear : view.clear;
 
     if (clear !== null) {
@@ -273,7 +271,7 @@ export class SpatialRenderer {
       mainFrustum: view.camera.frustum,
       shadowFrustum: this._lightFrustum,
       renderShadow,
-      lights: this._lights,
+      lights: this.#lights,
     };
 
     if (this._gl !== null) {
@@ -297,24 +295,25 @@ export class SpatialRenderer {
   }
 
   /** Shadow, capture, transparent and weighted passes of one view share its assignment. */
-  private _assignLights(view: SpatialRenderView, environment: SpatialEnvironment): void {
+  #assignLights(view: SpatialRenderView, environment: SpatialEnvironment): void {
     const started = performance.now();
     const kind = environment._lightAssignment ?? SpatialLightAssignment;
 
-    if (this._lights.constructor !== kind) {
-      let next = this._assignments.get(kind);
+    if (this.#lights.constructor !== kind) {
+      let next = this.#assignments.get(kind);
 
       if (next === undefined) {
         next = new kind();
-        this._assignments.set(kind, next);
+        this.#assignments.set(kind, next);
       }
 
       // The backend textures upload by version and hold the other assignment's image, so the count moves past both.
-      next.version = Math.max(next.version, this._lights.version) + 1;
-      this._lights = next;
+      next.recordsOnly = false;
+      next.version = Math.max(next.version, this.#lights.version) + 1;
+      this.#lights = next;
     }
 
-    const lights = this._lights;
+    const lights = this.#lights;
     lights.assign(view.camera, environment.pointLights, environment._pointLightAssignment);
     const m = this.metrics;
     m.lightAssignmentCpuMs += performance.now() - started;
@@ -326,8 +325,8 @@ export class SpatialRenderer {
     m.lightAssignmentOverflowClusters += lights.overflowClusters;
     m.lightAssignmentListViews += lights.listMode ? 1 : 0;
 
-    if (lights.overflow > 0 && !this._overflowPreviousFrame && !this._overflowReported) {
-      this._overflowReported = true;
+    if (lights.overflow > 0 && !this.#overflowPreviousFrame && !this.#overflowReported) {
+      this.#overflowReported = true;
       logger.warn(
         `Spatial light assignment dropped ${lights.overflow} cluster-light pairs in ${lights.overflowClusters} clusters that exceed 256 point lights. ` +
           'Each full cluster keeps its highest intensity * radius^2 lights; reduce overlapping light radii or counts.',

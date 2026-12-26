@@ -48,6 +48,7 @@ export type LightingArm =
   | 'ray-march'
   | 'visibility-bitmask'
   | 'fixed-list'
+  | 'linear'
   | 'clustered'
   | 'auto'
   | 'list-only';

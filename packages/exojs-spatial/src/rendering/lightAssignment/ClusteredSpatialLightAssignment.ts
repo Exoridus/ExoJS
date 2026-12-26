@@ -7,7 +7,6 @@ import {
   type SpatialLightAssignmentMode,
   spatialLightInputHeader,
   spatialLightRecordTexel,
-  spatialLightTextureWidth,
 } from './SpatialLightAssignment';
 
 /** Cluster grid columns, rows and depth slices of one rendered view. */
@@ -25,7 +24,7 @@ export const spatialLightsPerCluster = 256;
  * pairs exceed this fraction of lights x clusters, every fragment evaluates every light record instead of its cluster
  * list, and no binning, cluster headers or index lists are packed or uploaded.
  *
- * Rebinning every frame costs about 7.5 ns of CPU binning and packing per pair plus the upload, so the list wins
+ * Before list sharing, rebinning every frame cost about 7.5 ns of CPU binning and packing per pair plus the upload, so the list won
  * early. Measured on one desktop GPU (RTX 5070 Ti, WebGPU, 1080p, 256 lights, moving camera): at 0.10 the clusters
  * cost 0.37 ms GPU and 1.2 ms CPU per frame against 1.38 ms GPU and 0.5 ms CPU for the list; at 0.15 the list is
  * cheaper (clusters 0.45 ms GPU, 1.6 ms CPU). Not yet qualified on other GPUs.
@@ -54,22 +53,25 @@ const shaderErrorScale = 16 * 2 ** -24;
  * (`@codexo/exojs/spatial/clustered-lights`), so applications that never call it do not bundle the binning.
  */
 export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
+  // One representative of the common list plus every cell touched by a local light.
+  readonly #active = new Uint16Array(spatialLightClusterCount);
+  #covering = 0;
   private _centers = new Float64Array(0);
   private _boxes = new Int32Array(0);
-  private readonly _counts = new Uint32Array(spatialLightClusterCount);
-  private readonly _offsets = new Uint32Array(spatialLightClusterCount);
-  private readonly _cursors = new Uint32Array(spatialLightClusterCount);
+  readonly #counts = new Uint32Array(spatialLightClusterCount);
+  readonly #offsets = new Uint32Array(spatialLightClusterCount);
+  readonly #cursors = new Uint32Array(spatialLightClusterCount);
   private _order = new Uint32Array(0);
   private _orderScratch = new Uint32Array(0);
   private _priorities = new Float64Array(0);
-  private _perspective = true;
-  private _sliceScale = 0;
-  private _sliceBias = 0;
-  private _rowMagnitude = 0;
-  private readonly _tracks = new WeakMap<Camera3D, { inputs: Float64Array; changedLast: boolean; listWhileMoving: boolean }>();
-  private _current: { listWhileMoving: boolean } | null = null;
-  private _moving = false;
-  private _translationMagnitude = 0;
+  #perspective = true;
+  #sliceScale = 0;
+  #sliceBias = 0;
+  #rowMagnitude = 0;
+  readonly #tracks = new WeakMap<Camera3D, { inputs: Float64Array; length: number; changedLast: boolean; listWhileMoving: boolean }>();
+  #current: { listWhileMoving: boolean } | null = null;
+  #moving = false;
+  #translationMagnitude = 0;
 
   /**
    * Bin lights for a synchronized camera. Unchanged camera and light inputs keep the previous assignment. Dense
@@ -77,7 +79,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
    * switched to list mode only because it was moving is re-decided with the static threshold once it stops.
    */
   public override assign(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode = 'auto'): void {
-    if (!this._track(camera, this._captureInputs(camera, lights, mode))) {
+    if (!this.#track(camera, this._captureInputs(camera, lights, mode))) {
       return;
     }
 
@@ -94,12 +96,12 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     const near = camera.near;
     const scale = viewScale(view);
     const centers = this._centers;
-    this._rowMagnitude = Math.max(
+    this.#rowMagnitude = Math.max(
       Math.abs(view[0]!) + Math.abs(view[4]!) + Math.abs(view[8]!),
       Math.abs(view[1]!) + Math.abs(view[5]!) + Math.abs(view[9]!),
       Math.abs(view[2]!) + Math.abs(view[6]!) + Math.abs(view[10]!),
     );
-    this._translationMagnitude = Math.max(Math.abs(view[12]!), Math.abs(view[13]!), Math.abs(view[14]!));
+    this.#translationMagnitude = Math.max(Math.abs(view[12]!), Math.abs(view[13]!), Math.abs(view[14]!));
     let extent = -Infinity;
 
     for (let index = 0; index < count; index++) {
@@ -117,56 +119,28 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     const far = Math.max(Math.min(camera.far, extent), near + Math.max(near, 1e-3));
     const sliceScale = perspective ? spatialLightGridDepth / Math.log(far / near) : spatialLightGridDepth / (far - near);
     const sliceBias = perspective ? -Math.log(near) * sliceScale : -near * sliceScale;
-    this._perspective = perspective;
-    this._sliceScale = sliceScale;
-    this._sliceBias = sliceBias;
-    const counts = this._counts;
+    this.#perspective = perspective;
+    this.#sliceScale = sliceScale;
+    this.#sliceBias = sliceBias;
+    const counts = this.#counts;
     const boxes = this._boxes;
-    const candidates = this._boundLights(lights, projection, near, far);
-    const assigned = this.assignedLights;
+    const candidates = this.#boundLights(lights, projection, near, far);
 
-    if (mode === 'auto' && this._prefersList(candidates, count)) {
-      this._packList(camera, lights, assigned, candidates);
+    if ((mode === 'auto' || mode === 'unshared') && this.#prefersList(candidates, count)) {
+      this._packList(camera, lights, this.assignedLights, candidates);
 
       return;
     }
 
-    counts.fill(0);
-
-    for (let index = 0; index < count; index++) {
-      if (boxes[index * 6]! <= boxes[index * 6 + 1]!) {
-        this._visit(index * 6, -1, 0);
-      }
-    }
-
-    let entries = 0;
-    let overflow = 0;
-    let overflowClusters = 0;
-    let occupied = 0;
-    let largest = 0;
-
-    for (let cluster = 0; cluster < spatialLightClusterCount; cluster++) {
-      const binned = counts[cluster]!;
-      const kept = Math.min(binned, spatialLightsPerCluster);
-      overflow += binned - kept;
-      overflowClusters += binned > kept ? 1 : 0;
-      occupied += kept > 0 ? 1 : 0;
-      largest = Math.max(largest, kept);
-      counts[cluster] = kept;
-      this._offsets[cluster] = entries;
-      this._cursors[cluster] = entries;
-      entries += kept;
-    }
-
+    const active = this.#bin(count, candidates, mode);
     const indexTexel = spatialLightRecordTexel + count * 2;
-    this.rows = Math.ceil((indexTexel + Math.ceil(entries / 4)) / spatialLightTextureWidth);
-    this._reserve(this.rows * spatialLightTextureWidth * 4);
+    this._reserve();
     const data = this.data;
     this._packParameters(view, sliceScale, sliceBias, perspective, indexTexel);
 
     for (let cluster = 0; cluster < spatialLightClusterCount; cluster++) {
       const offset = (clusterHeaderTexel + cluster) * 4;
-      data[offset] = indexTexel * 4 + this._offsets[cluster]!;
+      data[offset] = indexTexel * 4 + this.#offsets[cluster]!;
       data[offset + 1] = counts[cluster]!;
     }
 
@@ -179,25 +153,97 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     this._packRecords(lights);
 
     // Without overflow, ascending index order reproduces the unclustered summation order exactly.
-    const order = overflow > 0 ? sortDepthIndices(this._order, this._orderScratch, this._priorities, count) : this._order;
+    const order = this.overflow > 0 ? sortDepthIndices(this._order, this._orderScratch, this._priorities, count) : this._order;
 
     for (let rank = 0; rank < count; rank++) {
       const index = order[rank]!;
 
-      if (boxes[index * 6]! <= boxes[index * 6 + 1]!) {
-        this._visit(index * 6, index, indexTexel * 4);
+      if (boxes[index * 6] === -1) {
+        // Interleave with local lights in the original global rank order, including overflow ties.
+        for (let cell = 0; cell < active; cell++) {
+          this.#append(this.#active[cell]!, index, indexTexel * 4);
+        }
+      } else if (boxes[index * 6]! <= boxes[index * 6 + 1]!) {
+        this.#visit(index * 6, index, indexTexel * 4);
       }
+    }
+
+    this.listMode = false;
+    this.version++;
+  }
+
+  /** Count logical pairs, but reserve a single physical range for cells with no local lights. */
+  #bin(count: number, candidates: number, mode: SpatialLightAssignmentMode): number {
+    const boxes = this._boxes;
+    const counts = this.#counts;
+    // Only skip whole-grid visits. Sparse and low-coverage scenes keep the linear walk.
+    const common =
+      mode !== 'linear' && mode !== 'unshared' && this.#covering >= 4 && this.#covering * spatialLightClusterCount * 2 >= candidates
+        ? this.#covering
+        : 0;
+    counts.fill(0);
+
+    for (let index = 0; index < count; index++) {
+      const box = index * 6;
+
+      // Restore the left edge of a whole-grid box for the ordinary walk.
+      if (boxes[box] === -1) {
+        if (common) {
+          continue;
+        }
+
+        boxes[box] = 0;
+      }
+
+      if (boxes[box]! <= boxes[box + 1]!) {
+        this.#visit(box, -1, 0);
+      }
+    }
+
+    let active = 0;
+    let sharedOffset = -1;
+    let entries = 0;
+    let overflow = 0;
+    let overflowClusters = 0;
+    let occupied = 0;
+    let largest = 0;
+
+    for (let cluster = 0; cluster < spatialLightClusterCount; cluster++) {
+      const binned = counts[cluster]! + common;
+      const kept = Math.min(binned, spatialLightsPerCluster);
+      overflow += binned - kept;
+      overflowClusters += binned > kept ? 1 : 0;
+      occupied += kept > 0 ? 1 : 0;
+      largest = Math.max(largest, kept);
+      counts[cluster] = kept;
+
+      if (common) {
+        if (binned === common) {
+          if (sharedOffset >= 0) {
+            this.#offsets[cluster] = sharedOffset;
+            continue;
+          }
+
+          sharedOffset = entries;
+        }
+
+        this.#active[active++] = cluster;
+      }
+
+      this.#offsets[cluster] = entries;
+      this.#cursors[cluster] = entries;
+      entries += kept;
     }
 
     this.overflow = overflow;
     this.overflowClusters = overflowClusters;
-    this.assignedLights = assigned;
-    this.pairs = entries;
+    this.pairs = candidates - overflow;
     this.maxPerCluster = largest;
     this.occupiedClusters = occupied;
     this.candidatePairs = candidates;
-    this.listMode = false;
-    this.version++;
+    this.texels = spatialLightRecordTexel + count * 2 + Math.ceil(entries / 4);
+
+    return active;
   }
 
   /**
@@ -205,66 +251,81 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
    * still the one for these inputs. Views sharing one assignment rebuild it on every call, so motion is tracked per
    * camera rather than from the previous call.
    */
-  private _track(camera: Camera3D, changed: boolean): boolean {
-    let track = this._tracks.get(camera);
+  #track(camera: Camera3D, changed: boolean): boolean {
+    let track = this.#tracks.get(camera);
 
     if (track === undefined) {
-      track = { inputs: new Float64Array(0), changedLast: false, listWhileMoving: false };
-      this._tracks.set(camera, track);
+      track = { inputs: new Float64Array(0), length: 0, changedLast: false, listWhileMoving: false };
+      this.#tracks.set(camera, track);
     }
 
     const length = spatialLightInputHeader + this._inputCount * 8;
-    let own = track.inputs.length !== length;
+    let own = track.length !== length;
 
     for (let index = 0; !own && index < length; index++) {
       own = track.inputs[index] !== this._inputs[index];
     }
 
     if (own) {
-      track.inputs = track.inputs.length === length ? track.inputs : new Float64Array(length);
-      track.inputs.set(this._inputs.subarray(0, length));
+      track.length = length;
+
+      // A large view must not raise the retained history of every other camera.
+      if (track.inputs.length < length) {
+        track.inputs = new Float64Array(Math.max(length, track.inputs.length * 2));
+      }
+
+      for (let index = 0; index < length; index++) {
+        track.inputs[index] = this._inputs[index]!;
+      }
     }
 
-    this._moving = own && track.changedLast;
+    this.#moving = own && track.changedLast;
     track.changedLast = own;
     const revisit = track.listWhileMoving;
     track.listWhileMoving = false;
-    this._current = track;
+    this.#current = track;
 
     return changed || revisit;
   }
 
   /** Decides list mode for `auto` and remembers when only the moving threshold chose it. */
-  private _prefersList(candidates: number, count: number): boolean {
+  #prefersList(candidates: number, count: number): boolean {
     const total = count * spatialLightClusterCount;
     const staticList = candidates > spatialLightListThresholdStatic * total;
 
-    if (!this._moving || staticList) {
+    if (!this.#moving || staticList) {
       return staticList;
     }
 
-    this._current!.listWhileMoving = candidates > spatialLightListThresholdMoving * total;
+    this.#current!.listWhileMoving = candidates > spatialLightListThresholdMoving * total;
 
-    return this._current!.listWhileMoving;
+    return this.#current!.listWhileMoving;
   }
 
   /** Bounds every light, sets {@link assignedLights} and returns the candidate pairs the count pass will distribute. */
-  private _boundLights(
+  #boundLights(
     lights: readonly PointLight3D[],
     projection: Float32Array | Float64Array | readonly number[],
     near: number,
     far: number,
   ): number {
     const boxes = this._boxes;
+    this.#covering = 0;
     let assigned = 0;
     let candidates = 0;
 
     for (let index = 0; index < lights.length; index++) {
-      if (this._bound(index, lights[index]!, projection, near, far)) {
+      if (this.#bound(index, lights[index]!, projection, near, far)) {
         const box = index * 6;
         assigned++;
-        candidates +=
+        const volume =
           (boxes[box + 1]! - boxes[box]! + 1) * (boxes[box + 3]! - boxes[box + 2]! + 1) * (boxes[box + 5]! - boxes[box + 4]! + 1);
+        candidates += volume;
+
+        if (volume === spatialLightClusterCount) {
+          this.#covering++;
+          boxes[box] = -1;
+        }
       }
     }
 
@@ -287,7 +348,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
    * float32 error the fragment lookup can make for points of this sphere, which grows with world-coordinate
    * magnitude and, for perspective views, inversely with depth.
    */
-  private _bound(
+  #bound(
     index: number,
     light: PointLight3D,
     projection: Float32Array | Float64Array | readonly number[],
@@ -314,7 +375,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     let y0 = -1;
     let y1 = 1;
 
-    if (!this._perspective) {
+    if (!this.#perspective) {
       x0 = projection[0]! * (cx - radius) + projection[12]!;
       x1 = projection[0]! * (cx + radius) + projection[12]!;
       y0 = projection[5]! * (cy - radius) + projection[13]!;
@@ -333,14 +394,14 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     const { x, y, z } = light.position;
     const extent = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) + light.radius;
     // Largest absolute float32 error of a view-space depth or clip term for points of this sphere.
-    const error = shaderErrorScale * (this._rowMagnitude * extent + this._translationMagnitude);
+    const error = shaderErrorScale * (this.#rowMagnitude * extent + this.#translationMagnitude);
     const nearest = Math.max(depth - radius, near);
     const lateral = Math.max(
       Math.abs(projection[0]!) + Math.abs(projection[8]!) + Math.abs(projection[12]!),
       Math.abs(projection[5]!) + Math.abs(projection[9]!) + Math.abs(projection[13]!),
     );
     // ndc = clip.xy / clip.w; |ndc| <= 2 for every point that can still select a tile.
-    const ndcError = this._perspective ? (error * (lateral + 2)) / nearest : error * lateral;
+    const ndcError = this.#perspective ? (error * (lateral + 2)) / nearest : error * lateral;
     const minX = Math.min(x0, x1) - ndcMargin - ndcError;
     const maxX = Math.max(x0, x1) + ndcMargin + ndcError;
     const minY = Math.min(y0, y1) - ndcMargin - ndcError;
@@ -354,31 +415,28 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     boxes[box + 1] = tile(maxX, spatialLightGridWidth);
     boxes[box + 2] = tile(minY, spatialLightGridHeight);
     boxes[box + 3] = tile(maxY, spatialLightGridHeight);
-    boxes[box + 4] = this._slice(nearest, -1, error);
-    boxes[box + 5] = this._slice(Math.min(depth + radius, far), 1, error);
+    boxes[box + 4] = this.#slice(nearest, -1, error);
+    boxes[box + 5] = this.#slice(Math.min(depth + radius, far), 1, error);
 
     return true;
   }
 
   /** Slice of a depth, moved by its float32 lookup error in `direction`; `error` bounds the absolute depth error. */
-  private _slice(depth: number, direction: -1 | 1, error: number): number {
-    const position = this._perspective ? Math.log(depth) : depth;
-    const scaled = position * this._sliceScale;
+  #slice(depth: number, direction: -1 | 1, error: number): number {
+    const position = this.#perspective ? Math.log(depth) : depth;
+    const scaled = position * this.#sliceScale;
     // Depth error maps through d(log z) = dz / z; the f32 log and the scale-and-bias add a few ulp of their terms.
-    const positionError = (this._perspective ? error / depth : error) * Math.abs(this._sliceScale);
-    const roundingError = shaderErrorScale * (Math.abs(scaled) + Math.abs(this._sliceBias));
+    const positionError = (this.#perspective ? error / depth : error) * Math.abs(this.#sliceScale);
+    const roundingError = shaderErrorScale * (Math.abs(scaled) + Math.abs(this.#sliceBias));
     const margin = sliceMargin + positionError + roundingError;
 
-    return clampIndex(Math.floor(scaled + this._sliceBias + direction * margin), spatialLightGridDepth);
+    return clampIndex(Math.floor(scaled + this.#sliceBias + direction * margin), spatialLightGridDepth);
   }
 
   /** Count (light < 0) or append a light to every cluster of a box until the cluster is full. */
-  private _visit(box: number, light: number, firstWord: number): void {
+  #visit(box: number, light: number, firstWord: number): void {
     const boxes = this._boxes;
-    const counts = this._counts;
-    const offsets = this._offsets;
-    const cursors = this._cursors;
-    const data = this.data;
+    const counts = this.#counts;
 
     for (let z = boxes[box + 4]!; z <= boxes[box + 5]!; z++) {
       for (let y = boxes[box + 2]!; y <= boxes[box + 3]!; y++) {
@@ -388,15 +446,19 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
           if (light < 0) {
             counts[cluster]!++;
           } else {
-            const cursor = cursors[cluster]!;
-
-            if (cursor - offsets[cluster]! < counts[cluster]!) {
-              data[firstWord + cursor] = light;
-              cursors[cluster] = cursor + 1;
-            }
+            this.#append(cluster, light, firstWord);
           }
         }
       }
+    }
+  }
+
+  #append(cluster: number, light: number, firstWord: number): void {
+    const cursor = this.#cursors[cluster]!;
+
+    if (cursor - this.#offsets[cluster]! < this.#counts[cluster]!) {
+      this.data[firstWord + cursor] = light;
+      this.#cursors[cluster] = cursor + 1;
     }
   }
 }
