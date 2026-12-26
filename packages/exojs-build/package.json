@@ -95,7 +95,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "exo-tsc -p tsconfig.build.json --removeComments && exo-tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "exo-tsc -p tsconfig.build.json --emitDeclarationOnly && esbuild \"src/**/*.ts\" --platform=node --format=esm --target=es2022 --outdir=dist/esm --sourcemap --legal-comments=none",
     "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json && exo-tsc --noEmit -p tsconfig.worklets.json",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "vitest run --root ../.. --project=exojs-build"

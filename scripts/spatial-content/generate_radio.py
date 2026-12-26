@@ -11,6 +11,7 @@ variants = "KHR_materials_variants"
 lights = "KHR_lights_punctual"
 materials, nodes, meshes, views, accessors = [], [], [], [], []
 buffer = bytearray()
+shared_accessors = {}
 
 
 def material(name, color, metal=0, roughness=0.36):
@@ -30,9 +31,14 @@ dial = material("Amber glass", (0.32, 0.12, 0.026), 0, 0.68)
 
 
 def accessor(rows, indices=False):
+    # Equal ring topologies reuse their exact index and normal streams.
+    stream = b"".join(struct.pack("<H" if indices else "<3f", *row) for row in rows)
+    key = (indices, stream)
+    if key in shared_accessors:
+        return shared_accessors[key]
+    shared_accessors[key] = len(accessors)
     offset = len(buffer)
-    for row in rows:
-        buffer.extend(struct.pack("<H" if indices else "<3f", *row))
+    buffer.extend(stream)
     views.append(dict(buffer=0, byteOffset=offset, byteLength=len(buffer) - offset,
                       target=34963 if indices else 34962))
     buffer.extend(bytes(-len(buffer) % 4))

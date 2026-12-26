@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 155814157,
+  "bytes": 155684789,
   "entries": [
     {
       "key": "foundryRing",
@@ -242,8 +242,8 @@
       "format": "glb",
       "description": "Original tabletop radio with an instanced speaker grille, a punctual dial light and three alternative enamel finishes.",
       "path": "models/radio.glb",
-      "bytes": 274900,
-      "sha256": "705ff6585a9d9ed1527832b75f29c7fbf7a2cda2a55aaeed4f3cca9e18699163",
+      "bytes": 145532,
+      "sha256": "8c55a928ede52fca1fcdada70a60d3f445953a14acc8c58cd6d4551f22acd5c1",
       "provenance": "exojs"
     },
     {
@@ -5068,8 +5068,8 @@
     },
     {
       "path": "models/radio.glb",
-      "bytes": 274900,
-      "sha256": "705ff6585a9d9ed1527832b75f29c7fbf7a2cda2a55aaeed4f3cca9e18699163",
+      "bytes": 145532,
+      "sha256": "8c55a928ede52fca1fcdada70a60d3f445953a14acc8c58cd6d4551f22acd5c1",
       "role": "entry",
       "provenance": "exojs"
     },

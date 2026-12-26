@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 14,
   "counts": {
     "constructors": 0,
-    "methods": 8,
-    "properties": 3,
+    "methods": 9,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -263,7 +263,7 @@
         },
         {
           "name": "neighbors",
-          "signature": "neighbors(node: number, agentSize: number, outNodes: Int32Array, outCosts: Float64Array): number",
+          "signature": "neighbors(node: number, agentSize: number, outNodes: Int32Array, outCosts: Float64Array, denials?: Set<NavigationDenial>): number",
           "signatureTokens": [
             {
               "text": "neighbors",
@@ -334,6 +334,38 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "denials",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Set",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationDenial",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -366,6 +398,11 @@
               "name": "outCosts",
               "type": "Float64Array",
               "optional": false
+            },
+            {
+              "name": "denials",
+              "type": "Set<NavigationDenial>",
+              "optional": true
             }
           ],
           "returnType": "number",
@@ -653,6 +690,78 @@
           ],
           "returnType": "number[]",
           "description": "Returns a shortened node sequence with the same start and goal that is still traversable for an agent of agentSize. Backs smooth."
+        },
+        {
+          "name": "validNode",
+          "signature": "validNode?(node: number, agentSize: number): boolean",
+          "signatureTokens": [
+            {
+              "text": "validNode",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "node",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "agentSize",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "node",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "agentSize",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Opt-in endpoint and clearance checks before search."
         }
       ],
       "paragraphs": [],
@@ -663,6 +772,116 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "actions",
+          "signature": "actions?: Pick<NavigationActions<PathEdge<Payload>>, \"has\" | \"start\" | \"timeoutSeconds\">",
+          "signatureTokens": [
+            {
+              "text": "actions",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pick",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationActions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PathEdge",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Payload",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"has\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"start\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"timeoutSeconds\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Named handlers for a bound waypoint view."
+        },
+        {
+          "name": "discounts",
+          "signature": "discounts?: boolean",
+          "signatureTokens": [
+            {
+              "text": "discounts",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Use the heuristic only for proximity if adjusted prices may undercut distance."
+        },
         {
           "name": "maxDegree",
           "signature": "maxDegree: number",

@@ -17,15 +17,17 @@ describe('closure: every published file exists under examples/assets and hashes 
   });
 });
 
-// The Meridian showcase carries rigged figures and a courtyard and is fetched only by its own example.
-const meridian = (path: string): boolean => path.startsWith('models/meridian/');
+// Dedicated 3D showcases opt into their models separately. Keep the two existing
+// ceilings and charge every file, including the radio, to exactly one pool.
+const showcase = (path: string): boolean => path.startsWith('models/meridian/') || path === 'models/radio.glb';
 
 test('the catalog stays below the original standard media budget', () => {
-  expect(bytesOf(catalog.files.filter(file => !meridian(file.path)))).toBeLessThan(36_000_000);
+  expect(bytesOf(catalog.files.filter(file => !showcase(file.path)))).toBeLessThan(36_000_000);
 });
 
-test('the Meridian showcase media stays within its own budget', () => {
-  expect(bytesOf(catalog.files.filter(file => meridian(file.path)))).toBeLessThan(125_000_000);
+test('Meridian and Duet share the existing showcase budget', () => {
+  expect(bytesOf(catalog.files.filter(file => showcase(file.path)))).toBeLessThan(125_000_000);
+  expect(bytesOf(catalog.files.filter(file => file.path === 'models/radio.glb'))).toBeLessThan(150_000);
 });
 
 test('selection includes external dependencies and applicable notices without copying the library', () => {
