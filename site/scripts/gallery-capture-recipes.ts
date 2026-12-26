@@ -38,7 +38,8 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
   { path: 'physics/materials-playground.js', settleMs: 1200, durationMs: 3000, key: 'r' },
   {
     path: 'vfx/fluid-playground.js',
-    settleMs: 1200,
+    // Ink is seeded on the first step. Start capturing before software WebGL queues a long solver warmup.
+    settleMs: 100,
     durationMs: 3000,
     pointer: { x: 0.2, y: 0.5 },
     drag: { from: { x: 0.2, y: 0.5 }, to: { x: 0.8, y: 0.5 }, durationMs: 1800 },
