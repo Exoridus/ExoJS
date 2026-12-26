@@ -184,6 +184,7 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
 
   // Opposing spin and orbital terms from an impulse can dwarf its net torque.
   const inputAngularScale = angularScale;
+  const worldAngular = impact && new Vec().copy(angular);
 
   // Subtract the common velocity before summation. A world-space sum can
   // otherwise hide an unrepresentable rotational contribution to velocity.
@@ -198,7 +199,13 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     // Scale by its inputs, before cancellation.
     angularScale += norm(spin) + norm(offset) * norm(momentum);
     // Cancel within this fragment before adding to the smaller running balance.
-    angular.add(spin.add(momentum.cross(offset, momentum)));
+    angular.add(momentum.cross(offset, momentum).add(spin));
+
+    // After an impact, mass weighting and subtracting the common velocity can round differently.
+    if (worldAngular) {
+      momentum.copy(child.linearVelocity).scale(child.mass);
+      worldAngular.add(momentum.cross(offset, momentum).add(spin));
+    }
 
     if (impact && child === children[impact.fragment]) {
       const v = child.linearVelocity,
@@ -218,7 +225,8 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   angular.add(offset.cross(center, source.linearVelocity));
   // Near zero torque, bound spurious spin using the smallest principal moment.
   const { x, y, z } = source.inertia;
-  checkWorldAngular(norm(angular), inputAngularScale, Math.min(x, y, z), 2 * firstMomentScale * norm(source.linearVelocity) + impactScale);
+  const error = worldAngular ? Math.max(norm(angular), norm(worldAngular)) : norm(angular);
+  checkWorldAngular(error, inputAngularScale, Math.min(x, y, z), 2 * firstMomentScale * norm(source.linearVelocity) + impactScale);
 
   return angularScale;
 };

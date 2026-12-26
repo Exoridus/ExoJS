@@ -20,6 +20,14 @@ interface MotionCase {
 describe('representable fragments', () => {
   const far = 1.5 * 2 ** 25;
   const impacts = [
+    {
+      reason: 'an off-center split loses world momentum in the mass-weighted velocity',
+      x: 0,
+      speed: 4,
+      spin: 0,
+      cutX: -0.2,
+      impact: { fragment: 1, point: v(), impulse: v(0, 2 ** 36) },
+    },
     ...[1e-6, 4.000001, 10004.000001].map(speed => ({
       reason: `a zero-torque impact rounds away part of speed ${speed}`,
       x: 0,

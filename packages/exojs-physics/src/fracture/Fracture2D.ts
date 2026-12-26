@@ -145,6 +145,7 @@ const verifyActivation = (
     px = -jx,
     py = -jy,
     angular = -inertia * spin - torque,
+    worldAngular = angular,
     linearScale = impulse,
     angularScale = Math.abs(inertia * spin) + Math.abs(torque);
   // Opposing spin and orbital terms from an impulse can dwarf its net torque.
@@ -162,6 +163,11 @@ const verifyActivation = (
     px += dx;
     py += dy;
     angular += rotation + (x * dy - y * dx);
+
+    // After an impact, mass weighting and subtracting the common velocity can round differently.
+    if (impact) {
+      worldAngular += rotation + (x * (b.mass * b.linearVelocityY) - y * (b.mass * b.linearVelocityX));
+    }
 
     // Add the lost part only after the large orbital and spin terms cancel.
     if (impact && b === children[impact.fragment]) {
@@ -182,8 +188,9 @@ const verifyActivation = (
   checkResidual(angular, impact && spin !== 0 ? Math.min(angularScale, inheritedScale + Math.abs(torque)) : angularScale);
   // Restore the common velocity about the original center. A small first
   // moment error can carry significant angular momentum at high speed.
+  const restored = angular + (mx * vy - my * vx);
   checkWorldAngular(
-    angular + (mx * vy - my * vx),
+    impact ? Math.max(Math.abs(restored), Math.abs(worldAngular)) : restored,
     inputAngularScale,
     inertia,
     2 * firstMomentScale * Math.hypot(vx, vy) + Math.hypot(rx, ry) * impulse,
