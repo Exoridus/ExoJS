@@ -6,6 +6,7 @@ import type { SpatialSamplerOptions, SpatialTextureBindingSet, TransparencyMode 
 
 import { acquirePbrBrdfLookup, type PbrEnvironment } from './PbrEnvironment';
 import { isPbrEnvironment } from './pbrEnvironmentIdentity';
+import { layerRoles, layerSlot } from './pbrLayers';
 import { acquirePbrShader } from './pbrShaderSources';
 import type { PbrTextureBinding } from './PbrTextureBinding';
 import { normalizePbrTextureBinding } from './pbrTextureBindings';
@@ -18,6 +19,30 @@ export interface PbrMaterialOptions {
   readonly metallicFactor?: number;
   readonly roughnessFactor?: number;
   readonly emissiveFactor?: readonly [number, number, number];
+  /** Linear HDR multiplier applied before clearcoat and tone mapping. Defaults to 1. */
+  readonly emissiveStrength?: number;
+  /** Dielectric index of refraction. At least one, or zero for the glTF perfect reflector. Defaults to 1.5. */
+  readonly ior?: number;
+  /** Dielectric reflection weight, including grazing angles. Defaults to 1. */
+  readonly specularFactor?: number;
+  /** Nonnegative linear RGB tint of the dielectric normal-incidence reflectance. Defaults to [1, 1, 1]. */
+  readonly specularColorFactor?: readonly [number, number, number];
+  /** Coverage of the dielectric top layer. Defaults to 0. */
+  readonly clearcoatFactor?: number;
+  /** Perceptual roughness of the top layer. Defaults to 0. */
+  readonly clearcoatRoughnessFactor?: number;
+  /** XY scale of the independent coat normal. Defaults to 1. */
+  readonly clearcoatNormalScale?: number;
+  /** Linear alpha. Change the map layout with clone(). */
+  readonly specularTexture?: PbrTextureBinding | null;
+  /** sRGB or linear-sRGB RGB. Change the map layout with clone(). */
+  readonly specularColorTexture?: PbrTextureBinding | null;
+  /** Linear red. Change the map layout with clone(). */
+  readonly clearcoatTexture?: PbrTextureBinding | null;
+  /** Linear green. Change the map layout with clone(). */
+  readonly clearcoatRoughnessTexture?: PbrTextureBinding | null;
+  /** Linear tangent-space RGB. Change the map layout with clone(). */
+  readonly clearcoatNormalTexture?: PbrTextureBinding | null;
   readonly normalScale?: number;
   readonly occlusionStrength?: number;
   readonly baseColorTexture?: PbrTextureBinding | null;
@@ -65,7 +90,16 @@ interface PbrFactors {
  * It borrows authored textures and owns its parameter texture and share of the native shader.
  */
 export class PbrMaterial3D extends Material3D {
-  private readonly _parameters = new DataTexture({ width: 24, height: 1, format: TextureFormat.Rgba32F });
+  private _emissiveStrength: number;
+  private _ior: number;
+  private _specularFactor: number;
+  private _specularColorFactor: readonly [number, number, number];
+  private _clearcoatFactor: number;
+  private _clearcoatRoughnessFactor: number;
+  private _clearcoatNormalScale: number;
+  private readonly _layers: ReadonlyArray<PbrTextureBinding | null>;
+  private readonly _dense: boolean;
+  private readonly _parameters: DataTexture<TextureFormat.Rgba32F>;
   private readonly _textures: Texture[];
   private readonly _samplers: Array<SpatialSamplerOptions | null> = Array.from({ length: 9 }, () => null);
   private readonly _table: SpatialTextureBindingSet;
@@ -91,7 +125,17 @@ export class PbrMaterial3D extends Material3D {
     const alphaMode = validateAlphaMode(options.alphaMode ?? 'OPAQUE');
     validateEnvironment(options.environment ?? null);
     const bindings = normalizeBindings(options);
-    const shader = acquirePbrShader();
+    const emissiveStrength = nonnegative(options.emissiveStrength ?? 1, 'emissiveStrength');
+    const ior = validateIor(options.ior ?? 1.5, 'ior');
+    const specularFactor = unit(options.specularFactor ?? 1, 'specularFactor');
+    const specularColorFactor = colorFactor(options.specularColorFactor ?? [1, 1, 1], 3, false) as readonly [number, number, number];
+    const clearcoatFactor = unit(options.clearcoatFactor ?? 0, 'clearcoatFactor');
+    const clearcoatRoughnessFactor = unit(options.clearcoatRoughnessFactor ?? 0, 'clearcoatRoughnessFactor');
+    const clearcoatNormalScale = finite(options.clearcoatNormalScale ?? 1, 'clearcoatNormalScale');
+    const layers = layerRoles.map(role => normalizePbrTextureBinding(options[role] ?? null, role === 'specularColorTexture'));
+    const mask = layers.reduce((bits, layer, i) => (layer === null ? bits : bits | (1 << i)), 0);
+    const count = layers.filter(Boolean).length;
+    const shader = acquirePbrShader(mask);
     super({
       shader: shader.shader,
       transparency: alphaTransparency(alphaMode),
@@ -100,6 +144,16 @@ export class PbrMaterial3D extends Material3D {
       receiveShadow: options.receiveShadow ?? true,
       castShadow: options.castShadow ?? alphaMode !== 'BLEND',
     });
+    this._emissiveStrength = emissiveStrength;
+    this._ior = ior;
+    this._specularFactor = specularFactor;
+    this._specularColorFactor = specularColorFactor;
+    this._clearcoatFactor = clearcoatFactor;
+    this._clearcoatRoughnessFactor = clearcoatRoughnessFactor;
+    this._clearcoatNormalScale = clearcoatNormalScale;
+    this._layers = layers;
+    this._dense = count > 3;
+    this._parameters = new DataTexture({ width: 24 + count * 3, height: 1, format: TextureFormat.Rgba32F });
     this._releasePbrShader = shader.release;
     const neutral = acquireNeutralTexture();
     this._neutral = neutral.texture;
@@ -118,6 +172,20 @@ export class PbrMaterial3D extends Material3D {
 
     for (let index = 0; index < bindings.length; index++) {
       this._observeBinding(index);
+    }
+
+    let ordinal = 0;
+
+    for (const binding of layers) {
+      if (binding === null) {
+        continue;
+      }
+
+      const slot = layerSlot(ordinal);
+      this._textures[slot] = binding.texture;
+      this._samplers[slot] = binding.sampler ?? null;
+      this._subscriptions.push(observeTextureChanges(this, binding.texture));
+      this._writeTextureParameters(6 + ordinal++, binding);
     }
 
     this.environment = options.environment ?? null;
@@ -169,6 +237,96 @@ export class PbrMaterial3D extends Material3D {
     this._assertPbrAlive();
     this._roughnessFactor = unit(value, 'roughnessFactor');
     this._publishParameters();
+  }
+
+  public get emissiveStrength(): number {
+    return this._emissiveStrength;
+  }
+
+  public set emissiveStrength(value: number) {
+    this._assertPbrAlive();
+    this._emissiveStrength = nonnegative(value, 'emissiveStrength');
+    this._publishParameters();
+  }
+
+  public get ior(): number {
+    return this._ior;
+  }
+
+  public set ior(value: number) {
+    this._assertPbrAlive();
+    this._ior = validateIor(value, 'ior');
+    this._publishParameters();
+  }
+
+  public get specularFactor(): number {
+    return this._specularFactor;
+  }
+
+  public set specularFactor(value: number) {
+    this._assertPbrAlive();
+    this._specularFactor = unit(value, 'specularFactor');
+    this._publishParameters();
+  }
+
+  public get specularColorFactor(): readonly [number, number, number] {
+    return this._specularColorFactor;
+  }
+
+  public set specularColorFactor(value: readonly [number, number, number]) {
+    this._assertPbrAlive();
+    this._specularColorFactor = colorFactor(value, 3, false) as readonly [number, number, number];
+    this._publishParameters();
+  }
+
+  public get clearcoatFactor(): number {
+    return this._clearcoatFactor;
+  }
+
+  public set clearcoatFactor(value: number) {
+    this._assertPbrAlive();
+    this._clearcoatFactor = unit(value, 'clearcoatFactor');
+    this._publishParameters();
+  }
+
+  public get clearcoatRoughnessFactor(): number {
+    return this._clearcoatRoughnessFactor;
+  }
+
+  public set clearcoatRoughnessFactor(value: number) {
+    this._assertPbrAlive();
+    this._clearcoatRoughnessFactor = unit(value, 'clearcoatRoughnessFactor');
+    this._publishParameters();
+  }
+
+  public get clearcoatNormalScale(): number {
+    return this._clearcoatNormalScale;
+  }
+
+  public set clearcoatNormalScale(value: number) {
+    this._assertPbrAlive();
+    this._clearcoatNormalScale = finite(value, 'clearcoatNormalScale');
+    this._publishParameters();
+  }
+
+  public get specularTexture(): PbrTextureBinding | null {
+    return this._layers[0] ?? null;
+  }
+
+  public get specularColorTexture(): PbrTextureBinding | null {
+    return this._layers[1] ?? null;
+  }
+
+  public get clearcoatTexture(): PbrTextureBinding | null {
+    return this._layers[2] ?? null;
+  }
+
+  public get clearcoatRoughnessTexture(): PbrTextureBinding | null {
+    return this._layers[3] ?? null;
+  }
+
+  public get clearcoatNormalTexture(): PbrTextureBinding | null {
+    return this._layers[4] ?? null;
   }
 
   public get normalScale(): number {
@@ -279,8 +437,10 @@ export class PbrMaterial3D extends Material3D {
       };
     }
 
-    this._textures[5] = value?.irradianceTexture ?? this._neutral;
-    this._textures[6] = value?.specularTexture ?? this._neutral;
+    if (!this._dense) {
+      this._textures[5] = value?.irradianceTexture ?? this._neutral;
+      this._textures[6] = value?.specularTexture ?? this._neutral;
+    }
 
     if (value === null) {
       if (this._releaseBrdf === null) {
@@ -291,7 +451,7 @@ export class PbrMaterial3D extends Material3D {
     } else {
       this._releaseBrdf?.();
       this._releaseBrdf = null;
-      this._textures[7] = value.brdfTexture;
+      this._textures[7] = this._dense ? value.lightingAtlas : value.brdfTexture;
     }
 
     this._publishParameters();
@@ -305,6 +465,18 @@ export class PbrMaterial3D extends Material3D {
       metallicFactor: this._metallicFactor,
       roughnessFactor: this._roughnessFactor,
       emissiveFactor: this._emissiveFactor,
+      emissiveStrength: this._emissiveStrength,
+      ior: this._ior,
+      specularFactor: this._specularFactor,
+      specularColorFactor: this._specularColorFactor,
+      clearcoatFactor: this._clearcoatFactor,
+      clearcoatRoughnessFactor: this._clearcoatRoughnessFactor,
+      clearcoatNormalScale: this._clearcoatNormalScale,
+      specularTexture: this.specularTexture,
+      specularColorTexture: this.specularColorTexture,
+      clearcoatTexture: this.clearcoatTexture,
+      clearcoatRoughnessTexture: this.clearcoatRoughnessTexture,
+      clearcoatNormalTexture: this.clearcoatNormalTexture,
       normalScale: this._normalScale,
       occlusionStrength: this._occlusionStrength,
       baseColorTexture: this._bindings[0],
@@ -402,6 +574,14 @@ export class PbrMaterial3D extends Material3D {
 
     data[20] = present;
     data[21] = supportsAuthoredTangent(this._bindings[2]) ? 1 : 0;
+    data[22] = supportsAuthoredTangent(this.clearcoatNormalTexture) ? 1 : 0;
+    data[23] = this._clearcoatNormalScale;
+    data.set(this._specularColorFactor, 84);
+    data[87] = this._specularFactor;
+    data[88] = ((this._ior - 1) / (this._ior + 1)) ** 2;
+    data[89] = this._clearcoatFactor;
+    data[90] = this._clearcoatRoughnessFactor;
+    data[91] = this._emissiveStrength;
     this._parameters.commit();
     this.invalidateCache();
   }
@@ -416,10 +596,13 @@ export class PbrMaterial3D extends Material3D {
     data[15] = Math.sin(rotation);
     data[16] = environment?.specularSize ?? 1;
     data[17] = environment?.specularLevels ?? 1;
+    data[18] = environment?.irradianceTexture.height ?? 1;
+    data[19] = this._dense && environment !== null ? environment.specularTexture.height : 0;
+    data[92] = environment?.brdfTexture.width ?? this._textures[7]?.width ?? 1;
+    data[93] = data[19] === 0 ? 0 : data[19] + data[18];
   }
 
-  private _writeTextureParameters(index: number): number {
-    const binding = this._bindings[index] ?? null;
+  private _writeTextureParameters(index: number, binding = this._bindings[index] ?? null): number {
     const offset = (6 + index * 3) * 4;
     const uvOffset = binding?.offset ?? [0, 0];
     const scale = binding?.scale ?? [1, 1];
@@ -444,6 +627,14 @@ export class PbrMaterial3D extends Material3D {
 const finite = (value: number, label: string): number => {
   if (typeof value !== 'number' || !Number.isFinite(Math.fround(value))) {
     throw new RangeError(`PBR ${label} must fit a finite GPU float.`);
+  }
+
+  return value;
+};
+
+const validateIor = (value: number, label: string): number => {
+  if (finite(value, label) !== 0 && value < 1) {
+    throw new RangeError('PBR ior must be zero or at least one.');
   }
 
   return value;
@@ -476,7 +667,7 @@ const colorFactor = (values: readonly number[], length: number, bounded: boolean
     if (bounded) {
       unit(value, 'color factor');
     } else {
-      nonnegative(value, 'emissive factor');
+      nonnegative(value, 'color factor');
     }
   }
 

@@ -7,7 +7,20 @@ import { textureStats } from './assetProcessors.js';
 
 export const meshopt = 'EXT_meshopt_compression';
 export const basis = 'KHR_texture_basisu';
-const supported = [meshopt, basis, 'KHR_texture_transform', 'KHR_mesh_quantization', 'KHR_materials_unlit', 'EXT_texture_webp'];
+const specularExtension = 'KHR_materials_specular';
+const coatExtension = 'KHR_materials_clearcoat';
+const supported = [
+  meshopt,
+  basis,
+  'KHR_texture_transform',
+  'KHR_mesh_quantization',
+  'KHR_materials_unlit',
+  'KHR_materials_emissive_strength',
+  'KHR_materials_ior',
+  coatExtension,
+  specularExtension,
+  'EXT_texture_webp',
+];
 interface Image {
   uri?: string;
   bufferView?: number;
@@ -41,6 +54,10 @@ export interface Model {
     normalTexture?: Slot;
     occlusionTexture?: Slot;
     emissiveTexture?: Slot;
+    extensions?: {
+      [specularExtension]?: { specularTexture?: Slot; specularColorTexture?: Slot };
+      [coatExtension]?: { clearcoatTexture?: Slot; clearcoatRoughnessTexture?: Slot; clearcoatNormalTexture?: Slot };
+    };
     pbrMetallicRoughness?: { baseColorTexture?: Slot; metallicRoughnessTexture?: Slot };
   }>;
   textures?: Array<{ source?: number; extensions?: Record<string, { source: number }> }>;
@@ -149,13 +166,14 @@ export const inspectModel = (
 export interface BasisRole {
   color: boolean;
   needsBlue: boolean;
+  needsGreen: boolean;
 }
 
 export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<number, string>; basisRoles: Map<number, BasisRole> } => {
   const roles = new Map<number, string>();
   const basisRoles = new Map<number, BasisRole>();
 
-  const add = (slot: Slot | undefined, usage: string): void => {
+  const add = (slot: Slot | undefined, usage: string, preserve = false): void => {
     if (!slot) {
       return;
     }
@@ -165,19 +183,27 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
 
     if (encoded !== undefined) {
       const prior = basisRoles.get(encoded);
-      const color = usage === 'color' || usage === 'keep';
+      const color = ['color', 'keep'].includes(usage);
 
       if (prior && color !== prior.color) {
         throw new Error(`Basis images[${encoded}] has conflicting color and data roles.`);
       }
 
-      basisRoles.set(encoded, { color, needsBlue: usage !== 'occlusion' || prior?.needsBlue === true });
+      basisRoles.set(encoded, {
+        color,
+        needsBlue: !['occlusion', 'roughness', 'weight'].includes(usage) || prior?.needsBlue === true,
+        needsGreen: usage === 'roughness' || prior?.needsGreen === true,
+      });
     }
 
     const image = texture?.source;
 
     if (image === undefined) {
       return;
+    }
+
+    if (preserve) {
+      usage = 'keep';
     }
 
     if (usage === 'occlusion') {
@@ -201,6 +227,14 @@ export const textureRoles = (model: Model, diagnostics: string[]): { roles: Map<
     add(material.normalTexture, 'normal');
     add(material.occlusionTexture, 'occlusion');
     add(pbr?.metallicRoughnessTexture, 'orm');
+    // Keep source channels (especially packed alpha) until a matching encoder recipe exists.
+    const spec = material.extensions?.KHR_materials_specular;
+    const coat = material.extensions?.KHR_materials_clearcoat;
+    add(spec?.specularColorTexture, 'color', true);
+    add(spec?.specularTexture, 'weight', true);
+    add(coat?.clearcoatTexture, 'occlusion', true);
+    add(coat?.clearcoatRoughnessTexture, 'roughness', true);
+    add(coat?.clearcoatNormalTexture, 'normal', true);
   }
 
   return { roles, basisRoles };

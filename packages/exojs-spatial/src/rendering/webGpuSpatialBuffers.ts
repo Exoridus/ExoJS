@@ -219,16 +219,25 @@ export const createWebGpuSpatialTableLayout = (
 ): { readonly table: GPUBindGroupLayout; readonly pipeline: GPUPipelineLayout } => {
   const entries: GPUBindGroupLayoutEntry[] = [];
 
-  for (let index = 0; index < 12; index++) {
-    const nonfilterable = (mask & (1 << index)) !== 0;
-    entries.push(
-      {
-        binding: index,
-        visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
-        texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' },
-      },
-      { binding: index + 12, visibility: GPUShaderStage.FRAGMENT, sampler: { type: nonfilterable ? 'non-filtering' : 'filtering' } },
-    );
+  // The high bit selects three additional vertex-only loads. No extra fragment samplers.
+  const count = mask & 0x1000 ? 15 : 12;
+
+  for (let index = 0; index < count; index++) {
+    const vertex = index >= 12;
+    const nonfilterable = vertex || (mask & (1 << index)) !== 0;
+    entries.push({
+      binding: vertex ? index + 12 : index,
+      visibility: vertex ? GPUShaderStage.VERTEX : GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT,
+      texture: { sampleType: nonfilterable ? 'unfilterable-float' : 'float' },
+    });
+
+    if (!vertex) {
+      entries.push({
+        binding: index + 12,
+        visibility: GPUShaderStage.FRAGMENT,
+        sampler: { type: nonfilterable ? 'non-filtering' : 'filtering' },
+      });
+    }
   }
 
   const table = device.createBindGroupLayout({ entries });
@@ -246,8 +255,12 @@ export const createWebGpuSpatialTableBindGroup = (
 ): GPUBindGroup => {
   const entries: GPUBindGroupEntry[] = [];
 
-  for (let index = 0; index < 12; index++) {
-    entries.push({ binding: index, resource: views[index]! }, { binding: index + 12, resource: samplers[index]! });
+  for (let index = 0; index < views.length; index++) {
+    entries.push({ binding: index < 12 ? index : index + 12, resource: views[index]! });
+
+    if (index < 12) {
+      entries.push({ binding: index + 12, resource: samplers[index]! });
+    }
   }
 
   return device.createBindGroup({ layout, entries });

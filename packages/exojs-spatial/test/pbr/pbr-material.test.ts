@@ -192,3 +192,49 @@ describe('native PBR material semantics and ownership', () => {
     }
   });
 });
+
+test('shares programs by map presence, keeps mutable factors local and releases the dense environment stack', () => {
+  const data = new DataTexture({ width: 1, height: 1, format: TextureFormat.Rgba8 });
+  const map = { texture: data };
+  const light = new PbrEnvironment(
+    { width: 4, height: 2, data: new Float32Array(24).fill(1) },
+    { specularSize: 4, irradianceSize: 4, brdfSize: 4, sampleCount: 4 },
+  );
+  const base = new PbrMaterial3D({ ior: 0, emissiveStrength: 8, environment: light });
+  const coat = base.clone({ clearcoatTexture: map });
+  const dense = coat.clone({ clearcoatNormalTexture: map, clearcoatRoughnessTexture: map, specularTexture: map });
+  const copy = dense.clone({ ior: 2, specularColorFactor: [2, 0.1, 1] });
+  const atlas = dense.textureBindings.textures[7]!;
+
+  try {
+    expect(base.textureBindings.textures).toHaveLength(9);
+    expect(coat.textureBindings.textures).toHaveLength(10);
+    expect(coat.shader).not.toBe(dense.shader);
+    expect(copy.shader).toBe(dense.shader);
+    expect(copy.textureBindings.textures[7]).toBe(atlas);
+    expect(copy.emissiveStrength).toBe(8);
+    expect(dense.ior).toBe(0);
+    expect(() => {
+      copy.ior = 0.99;
+    }).toThrow();
+    expect(copy.ior).toBe(2);
+    expect(() => {
+      copy.clearcoatFactor = 1.1;
+    }).toThrow();
+    expect(() => {
+      copy.emissiveStrength = -1;
+    }).toThrow();
+    expect(() => base.clone({ specularColorTexture: map })).toThrow(/srgb/);
+    copy.environment = null;
+    expect(copy.textureBindings.textures[7]).not.toBe(atlas);
+    expect(copy.textureBindings.textures[5]).toBe(data);
+  } finally {
+    for (const item of [base, coat, dense, copy, light]) {
+      item.destroy();
+    }
+
+    expect(data.destroyed).toBe(false);
+    expect(atlas.destroyed).toBe(true);
+    data.destroy();
+  }
+});

@@ -93,6 +93,10 @@ export interface GltfTables {
 
 const supportedExtensions = new Set([
   'KHR_materials_unlit',
+  'KHR_materials_emissive_strength',
+  'KHR_materials_ior',
+  'KHR_materials_clearcoat',
+  'KHR_materials_specular',
   'KHR_texture_transform',
   'KHR_mesh_quantization',
   'KHR_texture_basisu',

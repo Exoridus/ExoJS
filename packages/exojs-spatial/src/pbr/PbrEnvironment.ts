@@ -49,6 +49,7 @@ export class PbrEnvironment {
   public readonly specularLevels: number;
   public readonly sampleCount: number;
   private readonly _releaseBrdf: () => void;
+  private _atlas: DataTexture<TextureFormat.Rgba32F> | null = null;
   private _intensity: number;
   private _rotation: number;
   private _destroyed = false;
@@ -66,6 +67,31 @@ export class PbrEnvironment {
     this.brdfTexture = brdf.texture;
     this._releaseBrdf = brdf.release;
     registerPbrEnvironment(this);
+  }
+
+  /** @internal Dense materials share a lossless stack of the three immutable lighting tables. */
+  public get lightingAtlas(): DataTexture<TextureFormat.Rgba32F> {
+    this._assertAlive();
+
+    if (this._atlas === null) {
+      const maps = [this.specularTexture, this.irradianceTexture, this.brdfTexture];
+      const width = Math.max(...maps.map(map => map.width));
+      const height = maps.reduce((rows, map) => rows + map.height, 0);
+      const data = new Float32Array(width * height * 4);
+      let row = 0;
+
+      for (const map of maps) {
+        const stride = map.width * 4;
+
+        for (let y = 0; y < map.height; y++) {
+          data.set(map.buffer.subarray(y * stride, (y + 1) * stride), row++ * width * 4);
+        }
+      }
+
+      this._atlas = linearTexture(width, height, data);
+    }
+
+    return this._atlas;
   }
 
   public get destroyed(): boolean {
@@ -107,7 +133,12 @@ export class PbrEnvironment {
       errors.push(error);
     }
 
-    for (const release of [() => this.irradianceTexture.destroy(), () => this.specularTexture.destroy(), this._releaseBrdf]) {
+    for (const release of [
+      () => this._atlas?.destroy(),
+      () => this.irradianceTexture.destroy(),
+      () => this.specularTexture.destroy(),
+      this._releaseBrdf,
+    ]) {
       try {
         release();
       } catch (error) {

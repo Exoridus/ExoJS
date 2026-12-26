@@ -52,9 +52,34 @@ An absent texture contributes the role's neutral value. `OPAQUE` ignores coverag
 
 Use `material.clone({ roughnessFactor: 0.2 })` to create an independently editable override. The clone copies factors, texture metadata, shadow settings, inherited tint/opacity and raster state. It borrows the same authored textures and environment and owns a separate parameter texture. Assign it to the selected instance's mesh and destroy it after that mesh's final use. Editing the shared original changes every mesh that still borrows it. An explicit `environment: null` or texture binding set to `null` removes that resource from the clone.
 
+### Material layers
+
+```ts
+const paint = new PbrMaterial3D({ baseColorFactor: [0.42, 0.012, 0.006, 1], metallicFactor: 0.35, roughnessFactor: 0.4 });
+const lacquer = paint.clone({ clearcoatFactor: 1, clearcoatRoughnessFactor: 0.12 });
+const resin = new PbrMaterial3D({ metallicFactor: 0, ior: 1.65, specularFactor: 0.8 });
+const sign = new PbrMaterial3D({ emissiveFactor: [0.1, 0.55, 0.82], emissiveStrength: 8 });
+```
+
+Open the `material-layers` example to change a single factor on the right while keeping the left reference fixed. It uses floating-point HDR views and a shared Reinhard display transform. A normalized target clips values above one.
+
+| Control                    | Default | Optional texture and channel                                                                  |
+| -------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `emissiveStrength`         | 1       | Multiplies linear emission after the existing emissive map                                    |
+| `ior`                      | 1.5     | Dielectric index, at least 1 or the glTF special value 0 for full normal-incidence reflection |
+| `specularFactor`           | 1       | `specularTexture` numeric alpha                                                               |
+| `specularColorFactor`      | white   | `specularColorTexture` sRGB RGB, decoded once                                                 |
+| `clearcoatFactor`          | 0       | `clearcoatTexture` numeric red                                                                |
+| `clearcoatRoughnessFactor` | 0       | `clearcoatRoughnessTexture` numeric green                                                     |
+| `clearcoatNormalScale`     | 1       | `clearcoatNormalTexture` numeric tangent-space RGB, scale applies to XY                       |
+
+Edit factors in place. Supply layer maps at construction or via `paint.clone({ clearcoatFactor: 1, clearcoatTexture: { texture: mask, texCoord: 1 } })`. Each has its own sampler and UV transform. The five map-presence bits select a shared program on demand. Removing a map with a null clone override also removes its sample. Factor edits reuse the program.
+
+The dielectric term uses `weight * min(1, tint * ((ior - 1) / (ior + 1))²)` per channel. Weight also scales grazing reflection. Metals retain base-color reflectance. The coat uses an independent GGX lobe over the geometric or coat-map normal. Its coverage times Schlick Fresnel (fixed F0 of 0.04) partitions direct and environment light between layers and attenuates underlying emission. Coverage alpha is unchanged.
+
 ### Texture coordinates and samplers
 
-Each `PbrTextureBinding` contains a borrowed `Texture`, a `texCoord` selection (`0` or `1`), optional `offset`, `rotation`, `scale`, and an optional independent sampler. Metadata is copied when assigned; change a binding through its material property to publish an edit.
+Each `PbrTextureBinding` contains a borrowed `Texture`, a `texCoord` selection (`0` or `1`), optional `offset`, `rotation`, `scale`, and an optional independent sampler. Metadata is copied when assigned. The five core bindings also support direct reassignment.
 
 ```ts
 import { ScaleModes, WrapModes } from '@codexo/exojs';
@@ -80,9 +105,9 @@ The native table permits independent minification, magnification, S wrap and T w
 
 ## Shading response
 
-Both shader languages use the same isotropic GGX normal distribution, height-correlated Smith visibility, and Schlick Fresnel. Perceptual roughness is squared for the GGX alpha parameter. The response clamps perceptual roughness to `0.045` during evaluation to keep the smooth limit finite. Dielectric normal-incidence reflectance is `0.04`; metal reflectance comes from base color. Metals have no diffuse lobe.
+Both shader languages use the same isotropic GGX normal distribution, height-correlated Smith visibility, and Schlick Fresnel. Perceptual roughness is squared for the GGX alpha parameter. The response clamps perceptual roughness to `0.045` during evaluation to keep the smooth limit finite. Default dielectric normal-incidence reflectance is `0.04`. Metal reflectance comes from base color. Metals have no diffuse lobe.
 
-Direct diffuse reflection uses separable incident and view Fresnel transmission factors. This conservative choice retains reciprocity and avoids the grazing-angle energy gain of weighting Lambertian diffuse only by the half-vector Fresnel term. Single-scattering GGX loses up to about 70% of a rough conductor's energy. A reciprocal multiple-scattering lobe (Kulla and Conty) restores it for direct light: `(1 - E(NdotV)) (1 - E(NdotL)) / (pi M)`, weighted by the Fresnel average `F_avg^2 (1 - M) / (1 - F_avg M)` with `F_avg = F0 + (1 - F0) / 21`. `E` is the single-scattering albedo `scale + bias` of the split-sum lookup and `M` its cosine-weighted missing energy, stored in the lookup's third channel and integrated over the same interpolation the shaders sample, so the lobe returns exactly the energy the lookup says is missing. Materials without an environment borrow the shared default lookup (64 x 64, 256 samples) for this term. Image-based lighting applies the equivalent multiple-scattering split-sum term (Fdez-Aguera) from the same lookup, lit by the irradiance map, and reduces the diffuse weight by the same specular energy. A white conductor stays within 2% of unit albedo for every tested roughness and angle; a polynomial albedo fit was rejected because its small denominators near smooth roughness overcompensated by up to 24%. The equations and environment integration are informed by [Physically Based Rendering in Filament](https://google.github.io/filament/main/filament.html), while the exact diffuse policy is an engine implementation decision verified by numerical integration.
+Direct diffuse reflection uses separable incident and view Fresnel transmission factors. This conservative choice retains reciprocity and avoids the grazing-angle energy gain of weighting Lambertian diffuse only by the half-vector Fresnel term. Single-scattering GGX loses up to about 70% of a rough conductor's energy. A reciprocal multiple-scattering lobe (Kulla and Conty) restores it for direct light: `(1 - E(NdotV)) (1 - E(NdotL)) / (pi M)`, weighted by the Fresnel average `F_avg^2 (1 - M) / (1 - F_avg M)` with `F_avg = F0 + (F90 - F0) / 21`. `E` is the single-scattering albedo `scale + bias` of the split-sum lookup and `M` its cosine-weighted missing energy, stored in the lookup's third channel and integrated over the same interpolation the shaders sample, so the lobe returns exactly the energy the lookup says is missing. Materials without an environment borrow the shared default lookup (64 x 64, 256 samples) for this term. Image-based lighting applies the equivalent multiple-scattering split-sum term (Fdez-Aguera) from the same lookup, lit by the irradiance map, and reduces the diffuse weight by the same specular energy. A white conductor stays within 2% of unit albedo for every tested roughness and angle; a polynomial albedo fit was rejected because its small denominators near smooth roughness overcompensated by up to 24%. The equations and environment integration are informed by [Physically Based Rendering in Filament](https://google.github.io/filament/main/filament.html), while the exact diffuse policy is an engine implementation decision verified by numerical integration.
 
 Energy checks assume reflectance textures and vertex/instance color multipliers in `[0, 1]`. Put HDR brightness into emission, environment radiance or light intensity. The inherited native tint interface can express values outside that physical reflectance range.
 
@@ -125,7 +150,7 @@ The defaults use a 128 by 64 sharpest specular map and 256 importance samples pe
 
 ### Ownership and cost
 
-Authored textures and environments are caller-owned. A material owns its 384-byte parameter texture and its share of a lazily created native shader. Destroy materials before their borrowed textures and environment. The final material releases the shared shader's native cache entries. The final environment using a lookup releases that lookup. Replacing a binding releases only the material's observation of the previous texture.
+Authored textures and environments are caller-owned. A material owns its parameter texture (384 bytes plus 48 per supplied layer map) and its share of a lazily created native shader. Destroy materials before their borrowed textures and environment. The final material releases the shared shader's native cache entries. The final environment using a lookup releases that lookup. Replacing a binding releases only the material's observation of the previous texture.
 
 The default diffuse and specular maps retain 268,288 bytes of Float32 data per environment. The default 64 by 64 lookup contributes 65,536 bytes, shared for matching configurations. Materials also share a four-byte numeric identity texel for absent bindings; construction needs no browser canvas. Core owns the backend texture copies and their accounting; the spatial renderer owns its normal programs, pipelines and draw records. Importing the PBR entry does not eagerly bake an environment or allocate textures.
 
@@ -144,3 +169,11 @@ Software-adapter browser results establish execution and numerical contracts for
 The `material-environment` Playground example uses public Core, spatial and optional PBR imports. It compares two spheres with the same linear copper color and different metallic factors. Roughness changes both spheres, while the metallic control changes the left sphere. Separate controls adjust shared environment intensity, rotation and the native directional light. The four smaller samples show a normal map, HDR emission, alpha masking with cutout shadows and alpha blending.
 
 The studio builds its deterministic linear HDR softboxes and two surface textures once during scene creation. All materials borrow the same environment. Its spatial target is `Rgba16F`, followed by the existing HDR composition and Reinhard output transform; the example requires renderable and filterable RGBA16F support. Right-drag orbits the camera, the wheel changes distance, and the Camera button changes projection. Turn light animates environment rotation without rebaking its maps; Pause stops that motion.
+
+## Binding budget and future transmission
+
+PBR keeps five core maps, three lighting tables and the parameter texture in slots 0–8. Additional maps take 9–11 first. With four or five maps, slot 7 holds a vertical stack of the specular, irradiance and BRDF tables, freeing slots 5 and 6. The environment retains this extra float copy from first use through destruction (423,936 bytes at default sizes). The original tables remain available to ordinary materials. Without an environment only the shared BRDF lookup is needed.
+
+Deformation normally uses slots 9–11. When the material occupies those slots, the vertex stage fetches its three data textures separately. WebGPU uses group 2 bindings 24–26 without additional samplers, for up to 15 vertex and 16 fragment textures including scene inputs. WebGL2 uses units 18–20, leaving unit 17 for Core render-target work. Both main and shadow passes use the same deformation layout.
+
+Transmission will need an explicit pass after opaque lighting and before transparent composition. Resolve immutable HDR scene color with a roughness pyramid and sampleable depth, then render refractive objects to a separate destination. Keep those inputs out of the ordinary material table and allocate them only when the pass runs. IOR currently controls reflection only.

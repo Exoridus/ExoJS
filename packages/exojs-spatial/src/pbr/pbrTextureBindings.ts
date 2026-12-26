@@ -21,7 +21,9 @@ export const normalizePbrTextureBinding = (binding: PbrTextureBinding | null, co
 
   if (color ? texture.colorSpace === 'none' : texture.colorSpace !== 'none') {
     throw new TypeError(
-      color ? 'Base color and emissive textures require srgb or linear-srgb colorSpace.' : 'PBR data textures require colorSpace: none.',
+      color
+        ? 'Base color, emissive and specular color textures require srgb or linear-srgb colorSpace.'
+        : 'PBR data textures require colorSpace: none.',
     );
   }
 

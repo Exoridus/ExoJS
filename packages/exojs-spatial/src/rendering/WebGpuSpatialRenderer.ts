@@ -819,15 +819,17 @@ export class WebGpuSpatialRenderer {
   }
 
   private _tableGroup(prepared: PreparedLayer, resource: GpuLayer): GPUBindGroup {
-    let mask = 0;
+    const vertex = prepared.textures.deformationTextures;
+    let mask = vertex ? 0x1000 : 0;
+    resource.tableViews.length = vertex ? 15 : 12;
     // Keep reuse local to this table; native views and sampling state can change between frames.
     let previousTexture: Texture | RenderTexture | null = null;
     let view: GPUTextureView | null = null;
     let defaultSampler: GPUSampler | null = null;
     let textureNonfilterable = false;
 
-    for (let index = 0; index < 12; index++) {
-      const texture = prepared.textures.textures[index] ?? Texture.white;
+    for (let index = 0; index < resource.tableViews.length; index++) {
+      const texture = index < 12 ? (prepared.textures.textures[index] ?? Texture.white) : vertex![index - 12]!;
 
       if (texture !== previousTexture) {
         previousTexture = texture;
@@ -837,7 +839,7 @@ export class WebGpuSpatialRenderer {
         defaultSampler = binding.sampler;
       }
 
-      if (textureNonfilterable) {
+      if (textureNonfilterable && index < 12) {
         mask |= 1 << index;
       }
 

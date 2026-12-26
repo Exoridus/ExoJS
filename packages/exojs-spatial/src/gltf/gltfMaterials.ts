@@ -1,6 +1,7 @@
 import { type AssetFactoryContext, binaryType, ScaleModes, type Texture, TextureAssetType, WrapModes } from '@codexo/exojs';
 
 import { resolveSpatialAssetSource } from '#assets/spatialAssetData';
+import { layerRoles } from '#pbr/pbrLayers';
 import { PbrMaterial3D } from '#pbr/PbrMaterial3D';
 import type { PbrTextureBinding } from '#pbr/PbrTextureBinding';
 
@@ -64,7 +65,22 @@ export interface GltfTextureInfo {
   readonly scale: readonly [number, number];
 }
 
-export interface GltfMaterialDefinition {
+interface MaterialLayers {
+  readonly emissiveStrength: number;
+  readonly ior: number;
+  readonly specularFactor: number;
+  readonly specularColorFactor: readonly [number, number, number];
+  readonly clearcoatFactor: number;
+  readonly clearcoatRoughnessFactor: number;
+  readonly clearcoatNormalScale: number;
+  readonly specularTexture: GltfTextureInfo | undefined;
+  readonly specularColorTexture: GltfTextureInfo | undefined;
+  readonly clearcoatTexture: GltfTextureInfo | undefined;
+  readonly clearcoatRoughnessTexture: GltfTextureInfo | undefined;
+  readonly clearcoatNormalTexture: GltfTextureInfo | undefined;
+}
+
+export interface GltfMaterialDefinition extends MaterialLayers {
   readonly name: string;
   readonly baseColorFactor: readonly [number, number, number, number];
   readonly metallicFactor: number;
@@ -89,7 +105,14 @@ export interface GltfMaterialData {
   readonly images: readonly GltfImageDefinition[];
 }
 
-const slots = ['baseColorTexture', 'metallicRoughnessTexture', 'normalTexture', 'occlusionTexture', 'emissiveTexture'] as const;
+const slots = [
+  'baseColorTexture',
+  'metallicRoughnessTexture',
+  'normalTexture',
+  'occlusionTexture',
+  'emissiveTexture',
+  ...layerRoles,
+] as const;
 type TextureSlot = (typeof slots)[number];
 
 export const usesBasisTexture = (data: GltfMaterialData): boolean =>
@@ -268,6 +291,7 @@ export const readGltfMaterials = (
       alphaCutoff: source.alphaCutoff === undefined ? 0.5 : number(source.alphaCutoff, `${path}.alphaCutoff`, 0),
       doubleSided: boolean(source.doubleSided, `${path}.doubleSided`, false),
       unlit,
+      ...readMaterialLayers(extensions, tables, `${path}.extensions`, unlit),
       baseColorTexture: textureInfo(pbr.baseColorTexture, `${path}.baseColorTexture`, tables),
       metallicRoughnessTexture: textureInfo(pbr.metallicRoughnessTexture, `${path}.metallicRoughnessTexture`, tables),
       normalTexture: textureInfo(source.normalTexture, `${path}.normalTexture`, tables),
@@ -297,12 +321,80 @@ export const readGltfMaterials = (
   return Object.freeze({ definitions: Object.freeze(definitions), textures: Object.freeze(textures), images: Object.freeze(images) });
 };
 
-const colorSlot = (slot: TextureSlot): boolean => slot === 'baseColorTexture' || slot === 'emissiveTexture';
+const readMaterialLayers = (extensions: GltfRecord | undefined, tables: GltfTables, path: string, unlit: boolean): MaterialLayers => {
+  const extension = (key: string): GltfRecord => {
+    const value = extensions?.[key];
+
+    if (value === undefined) {
+      return {};
+    }
+
+    if (!tables.extensions.has(key)) {
+      fail(`${path}.${key}`, `${key} must be listed in extensionsUsed.`);
+    }
+
+    if (unlit) {
+      fail(`${path}.${key}`, 'PBR material extensions cannot be combined with KHR_materials_unlit.');
+    }
+
+    return record(value, `${path}.${key}`);
+  };
+
+  const strength = extension('KHR_materials_emissive_strength').emissiveStrength;
+  const index = extension('KHR_materials_ior').ior;
+  const iorPath = `${path}.KHR_materials_ior.ior`;
+  const ior = index === undefined ? 1.5 : number(index, iorPath, 0);
+
+  if (ior !== 0 && ior < 1) {
+    fail(iorPath, 'expected zero or at least one.');
+  }
+
+  const spec = extension('KHR_materials_specular');
+  const specPath = `${path}.KHR_materials_specular`;
+  const coat = extension('KHR_materials_clearcoat');
+  const coatPath = `${path}.KHR_materials_clearcoat`;
+  const normalPath = `${coatPath}.clearcoatNormalTexture`;
+  const scale = coat.clearcoatNormalTexture === undefined ? undefined : record(coat.clearcoatNormalTexture, normalPath).scale;
+  const color = tuple(spec.specularColorFactor, `${specPath}.specularColorFactor`, 3, [1, 1, 1]);
+
+  if (color.some(component => component < 0)) {
+    fail(`${specPath}.specularColorFactor`, 'expected nonnegative linear RGB.');
+  }
+
+  return {
+    ior,
+    emissiveStrength: strength === undefined ? 1 : number(strength, `${path}.KHR_materials_emissive_strength.emissiveStrength`, 0),
+    specularFactor: spec.specularFactor === undefined ? 1 : number(spec.specularFactor, `${specPath}.specularFactor`, 0, 1),
+    specularColorFactor: color as readonly [number, number, number],
+    specularTexture: textureInfo(spec.specularTexture, `${specPath}.specularTexture`, tables),
+    specularColorTexture: textureInfo(spec.specularColorTexture, `${specPath}.specularColorTexture`, tables),
+    clearcoatFactor: coat.clearcoatFactor === undefined ? 0 : number(coat.clearcoatFactor, `${coatPath}.clearcoatFactor`, 0, 1),
+    clearcoatRoughnessFactor:
+      coat.clearcoatRoughnessFactor === undefined ? 0 : number(coat.clearcoatRoughnessFactor, `${coatPath}.clearcoatRoughnessFactor`, 0, 1),
+    clearcoatNormalScale: scale === undefined ? 1 : number(scale, `${normalPath}.scale`),
+    clearcoatTexture: textureInfo(coat.clearcoatTexture, `${coatPath}.clearcoatTexture`, tables),
+    clearcoatRoughnessTexture: textureInfo(coat.clearcoatRoughnessTexture, `${coatPath}.clearcoatRoughnessTexture`, tables),
+    clearcoatNormalTexture: textureInfo(coat.clearcoatNormalTexture, normalPath, tables),
+  };
+};
+
+const colorSlot = (slot: TextureSlot): boolean =>
+  slot === 'baseColorTexture' || slot === 'emissiveTexture' || slot === 'specularColorTexture';
 const textureKey = (index: number, color: boolean): string => index + (color ? '/color' : '/data');
 
-const validateBasisRole = (dfd: NonNullable<GltfImagePayload['ktx2']>['dfd'], image: number, color: boolean, needsBlue: boolean): void => {
+const validateBasisRole = (
+  dfd: NonNullable<GltfImagePayload['ktx2']>['dfd'],
+  image: number,
+  color: boolean,
+  needsBlue: boolean,
+  needsGreen: boolean,
+): void => {
   if (dfd.colorPrimaries !== (color ? 1 : 0) || dfd.transferFunction !== (color ? 2 : 1)) {
     fail(`images[${image}]`, 'Basis color primaries and transfer must match the material texture role.');
+  }
+
+  if (needsGreen && dfd.basisChannels === 'r') {
+    fail(`images[${image}]`, 'clearcoat roughness requires a Basis green channel.');
   }
 
   if (needsBlue && (dfd.basisChannels === 'r' || dfd.basisChannels === 'rg')) {
@@ -317,7 +409,10 @@ export const loadGltfTextures = async (
   context: AssetFactoryContext,
   budget: DecodeBudget,
 ): Promise<ReadonlyMap<string, Texture>> => {
-  const required = new Map<string, { readonly texture: GltfTextureDefinition; readonly color: boolean; readonly needsBlue: boolean }>();
+  const required = new Map<
+    string,
+    { readonly texture: GltfTextureDefinition; readonly color: boolean; readonly needsBlue: boolean; readonly needsGreen: boolean }
+  >();
 
   for (const material of data.definitions) {
     for (const slot of slots) {
@@ -328,7 +423,10 @@ export const loadGltfTextures = async (
         required.set(key, {
           texture: requireGltfValue(data.textures[info.index]),
           color: colorSlot(slot),
-          needsBlue: slot !== 'occlusionTexture' || required.get(key)?.needsBlue === true,
+          needsBlue:
+            !['occlusionTexture', 'clearcoatTexture', 'clearcoatRoughnessTexture', 'specularTexture'].includes(slot) ||
+            required.get(key)?.needsBlue === true,
+          needsGreen: slot === 'clearcoatRoughnessTexture' || required.get(key)?.needsGreen === true,
         });
       }
     }
@@ -419,7 +517,7 @@ export const loadGltfTextures = async (
     }
 
     if (payload.ktx2 !== undefined) {
-      validateBasisRole(payload.ktx2.dfd, image, request.color, request.needsBlue);
+      validateBasisRole(payload.ktx2.dfd, image, request.color, request.needsBlue, request.needsGreen);
     }
 
     const roles = decodeKeys.get(payload) ?? new Map<boolean, string>();
@@ -504,6 +602,14 @@ export const createGltfMaterials = (data: GltfMaterialData, textures: ReadonlyMa
           alphaCutoff: definition.alphaCutoff,
           doubleSided: definition.doubleSided,
           unlit: definition.unlit,
+          emissiveStrength: definition.emissiveStrength,
+          ior: definition.ior,
+          specularFactor: definition.specularFactor,
+          specularColorFactor: definition.specularColorFactor,
+          clearcoatFactor: definition.clearcoatFactor,
+          clearcoatRoughnessFactor: definition.clearcoatRoughnessFactor,
+          clearcoatNormalScale: definition.clearcoatNormalScale,
+
           ...bindings,
         }),
       );

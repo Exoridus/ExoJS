@@ -126,6 +126,129 @@ export const pbrContracts = (name: string, create: (size: number) => Promise<Bac
       }
     };
 
+    test('scales linear emission, attenuates it under coat and preserves alpha', async () =>
+      run(async backend => {
+        const material = new PbrMaterial3D({ emissiveFactor: [0.1, 0.2, 0.05], emissiveStrength: 4 });
+        const scene = fixture(backend, material);
+
+        try {
+          expect(await scene.render()).toEqual([102, 204, 51, 255]);
+          material.clearcoatFactor = 1;
+          expect(await scene.render()).toEqual([98, 196, 49, 255]);
+          material.clearcoatFactor = 0;
+          material.emissiveStrength = 20;
+          const hdr = new RenderTexture(size, size, { format: TextureFormat.Rgba16F, depth: true });
+
+          try {
+            scene.renderer.renderView(
+              { camera: scene.eye, viewport: { x: 0, y: 0, width: 1, height: 1 }, clear: new Color(0) },
+              hdr,
+              [scene.layer],
+              scene.environment,
+            );
+            const radiance = await backend.readPixels(hdr, 32, 32, 1, 1, 'float32');
+            expect(Array.from(radiance)).toEqual([2, 4, 1, 1]);
+          } finally {
+            hdr.destroy();
+          }
+
+          material.emissiveStrength = 0;
+          expect(await scene.render()).toEqual([0, 0, 0, 255]);
+        } finally {
+          scene.destroy();
+          material.destroy();
+        }
+      }));
+
+    test('isolates dielectric F0, grazing weight and a separate GGX top layer', async () =>
+      run(async backend => {
+        const material = new PbrMaterial3D({ baseColorFactor: [0, 0, 0, 1], metallicFactor: 0, roughnessFactor: 0.4 });
+        const scene = fixture(backend, material);
+        scene.environment.sunIntensity = 1;
+
+        try {
+          const base = (await scene.render())[0]!;
+          expect(base).toBeGreaterThan(25);
+          material.ior = 2;
+          expect((await scene.render())[0]! / base).toBeCloseTo(1 / 9 / 0.04, 1);
+          material.specularFactor = 0;
+          expect(await scene.render()).toEqual([0, 0, 0, 255]);
+          material.clearcoatFactor = 1;
+          material.clearcoatRoughnessFactor = 0.4;
+          expect(Math.abs((await scene.render())[0]! - base)).toBeLessThan(2);
+          material.clearcoatRoughnessFactor = 0.9;
+          expect((await scene.render())[0]!).toBeLessThan(base / 10);
+          material.clearcoatFactor = 0;
+          material.baseColorFactor = [0.1, 0.03, 0.05, 1];
+          material.metallicFactor = 1;
+          const metal = await scene.render();
+          material.specularFactor = 1;
+          material.ior = 1;
+          expect(await scene.render()).toEqual(metal);
+        } finally {
+          scene.destroy();
+          material.destroy();
+        }
+      }));
+
+    test('matches all five layer maps to equivalent factors under direct and packed image lighting', async () =>
+      run(async backend => {
+        const light = new PbrEnvironment(
+          { width: 8, height: 4, data: new Float32Array(96).fill(0.7) },
+          { irradianceSize: 4, specularSize: 8, brdfSize: 32, sampleCount: 32 },
+        );
+        const mask = dataTexture([128, 192, 0, 64]);
+        const color = colorTexture(1, 1, [128, 255, 64, 255]);
+        const normal = dataTexture([218, 128, 218, 255]);
+        const plain = new PbrMaterial3D({
+          baseColorFactor: [0.04, 0.04, 0.04, 1],
+          metallicFactor: 0,
+          roughnessFactor: 0.5,
+          ior: 2,
+          specularFactor: 64 / 255,
+          specularColorFactor: [srgbToLinear(128 / 255), 1, srgbToLinear(64 / 255)],
+          clearcoatFactor: 128 / 255,
+          clearcoatRoughnessFactor: 192 / 255,
+          environment: light,
+        });
+        const layered = plain.clone({
+          specularTexture: { texture: mask },
+          specularColorTexture: { texture: color },
+          clearcoatTexture: { texture: mask },
+          clearcoatRoughnessTexture: { texture: mask },
+          clearcoatNormalTexture: { texture: normal },
+          specularFactor: 1,
+          specularColorFactor: [1, 1, 1],
+          clearcoatFactor: 1,
+          clearcoatRoughnessFactor: 1,
+          clearcoatNormalScale: 0,
+        });
+        const scene = fixture(backend, layered);
+        const reference = new InstancedMesh3D(scene.geometry, plain);
+        reference.add({ position: { x: 0, y: 0, z: 0 } });
+
+        try {
+          for (const sun of [0, 2]) {
+            scene.environment.sunIntensity = sun;
+            const actual = await scene.render();
+            const expected = await scene.render([reference]);
+            expect(actual[1]).toBeGreaterThan(actual[2]!);
+
+            for (let i = 0; i < 3; i++) {
+              expect(Math.abs(actual[i]! - expected[i]!)).toBeLessThan(2);
+            }
+          }
+
+          const flat = await scene.render();
+          layered.clearcoatNormalScale = 1;
+          expect(await scene.render()).not.toEqual(flat);
+        } finally {
+          reference.destroy();
+          scene.destroy();
+          close(plain, layered, mask, color, normal, light);
+        }
+      }));
+
     test('decodes sRGB before factors, preserves coverage, and draws OPAQUE/MASK/BLEND on raw and minified sources', async () =>
       run(async backend => {
         const texture = colorTexture(1, 1, [128, 64, 255, 128]);

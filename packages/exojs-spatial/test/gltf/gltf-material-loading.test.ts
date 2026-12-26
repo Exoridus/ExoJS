@@ -490,3 +490,73 @@ describe('bounded PNG/JPEG header preflight', () => {
     expect(() => readGltfImage(new Uint8Array(bytes).buffer, 'jpeg')).toThrow('glTF');
   });
 });
+
+describe('advanced glTF material contracts', () => {
+  test('loads required material layers with separate color/data roles and transformed UV1', async () => {
+    const source = materialSource();
+    const extensions = {
+      KHR_materials_emissive_strength: { emissiveStrength: 6 },
+      KHR_materials_ior: { ior: 1.8 },
+      KHR_materials_specular: {
+        specularFactor: 0.6,
+        specularColorFactor: [2, 0.5, 1],
+        specularTexture: { index: 0 },
+        specularColorTexture: { index: 0 },
+      },
+      KHR_materials_clearcoat: {
+        clearcoatFactor: 0.8,
+        clearcoatRoughnessFactor: 0.2,
+        clearcoatTexture: { index: 0 },
+        clearcoatRoughnessTexture: { index: 1 },
+        clearcoatNormalTexture: { index: 0, scale: -0.3, extensions: { KHR_texture_transform: { texCoord: 1, rotation: 0.5 } } },
+      },
+    };
+    (source.json.materials as JsonRecord[])[0]!.extensions = extensions;
+    source.json.extensionsRequired = Object.keys(extensions);
+    source.json.extensionsUsed = [...Object.keys(extensions), 'KHR_texture_transform'];
+    vi.stubGlobal('ImageBitmap', GltfBitmap);
+    vi.stubGlobal('createImageBitmap', async () => new GltfBitmap());
+    const loader = createGltfLoader();
+
+    try {
+      const model = await loader.load({ type: GltfAssetType, source });
+      const m = model.materials[0]!;
+      expect(m).toMatchObject({
+        ior: 1.8,
+        emissiveStrength: 6,
+        emissiveFactor: [0.1, 0.2, 0.3],
+        specularFactor: 0.6,
+        specularColorFactor: [2, 0.5, 1],
+        clearcoatFactor: 0.8,
+        clearcoatRoughnessFactor: 0.2,
+        clearcoatNormalScale: -0.3,
+      });
+      expect(m.clearcoatNormalTexture).toMatchObject({ texCoord: 1, rotation: 0.5 });
+      expect(m.specularTexture!.texture).toBe(m.clearcoatTexture!.texture);
+      expect(m.specularTexture!.texture.colorSpace).toBe('none');
+      expect(m.specularColorTexture!.texture.colorSpace).toBe('srgb');
+      expect(m.specularColorTexture!.texture).not.toBe(m.specularTexture!.texture);
+      expect(m.textureBindings.textures).toHaveLength(12);
+      expect(model.defaultMaterial).toMatchObject({ ior: 1.5, emissiveStrength: 1, clearcoatFactor: 0, specularFactor: 1 });
+    } finally {
+      loader.destroy();
+    }
+  });
+  test.each([
+    ['ior', { ior: 0.8 }],
+    ['emissive_strength', { emissiveStrength: -1 }],
+    ['specular', { specularColorFactor: [1, -1, 0] }],
+    ['clearcoat', { clearcoatRoughnessFactor: 2 }],
+    ['clearcoat', { clearcoatTexture: { index: 2 } }],
+  ] as const)('rejects invalid %s before image acquisition', (name, data) => {
+    const key = `KHR_materials_${name}`;
+    const tables = readGltfTables({ asset: { version: '2.0' }, extensionsUsed: [key], materials: [{ extensions: { [key]: data } }] });
+    expect(() => readGltfMaterials(tables, [], [])).toThrow(key);
+  });
+  test('keeps required transmission outside this material contract', () => {
+    const extensions = ['KHR_materials_transmission'];
+    expect(() => readGltfTables({ asset: { version: '2.0' }, extensionsUsed: extensions, extensionsRequired: extensions })).toThrow(
+      'KHR_materials_transmission',
+    );
+  });
+});

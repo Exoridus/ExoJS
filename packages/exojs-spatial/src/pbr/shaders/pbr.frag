@@ -54,21 +54,34 @@ vec3 pbrNormalize(vec3 value, vec3 fallback) {
   return scaled * inversesqrt(dot(scaled, scaled));
 }
 
-vec2 pbrUv(int slot) {
-  vec4 transform = pbrParameter(6 + slot * 3);
-  vec4 rotation = pbrParameter(7 + slot * 3);
+vec3 pbrDielectricF0;
+float pbrDielectricWeight;
+vec2 pbrCoat;
+vec3 pbrCoatNormal;
+vec3 pbrCoatEncoded;
+vec2 pbrCoatDx;
+vec2 pbrCoatDy;
+float pbrCoatFresnel;
+float pbrGrazing;
+vec2 pbrMapUv(int index, int slot) {
+  vec4 transform = pbrParameter(6 + index * 3);
+  vec4 rotation = pbrParameter(7 + index * 3);
   vec2 uv = (rotation.z < 0.5 ? v_uv : v_uv1) * transform.zw;
   uv = transform.xy + vec2(rotation.x * uv.x - rotation.y * uv.y, rotation.y * uv.x + rotation.x * uv.y);
   if ((u_flipYMask & (1 << slot)) != 0) { uv.y = 1.0 - uv.y; }
   return uv;
 }
 
-vec3 pbrNormal(vec3 encoded, vec2 uvDx, vec2 uvDy, vec3 positionDx, vec3 positionDy, float scale) {
+vec2 pbrUv(int slot) {
+  return pbrMapUv(slot, slot);
+}
+
+vec3 pbrNormal(vec3 encoded, vec2 uvDx, vec2 uvDy, vec3 positionDx, vec3 positionDy, float scale, float authored, int slot) {
   vec3 normal = pbrNormalize(v_normal, vec3(0.0, 1.0, 0.0));
   vec3 mapped = vec3((encoded.xy * 2.0 - 1.0) * scale, encoded.z * 2.0 - 1.0);
   vec3 tangent;
   vec3 bitangent;
-  if (abs(v_tangent.w) > 0.5 && pbrParameter(5).y > 0.5 && (u_flipYMask & 4) == 0) {
+  if (abs(v_tangent.w) > 0.5 && authored > 0.5 && (u_flipYMask & (1 << slot)) == 0) {
     tangent = pbrNormalize(v_tangent.xyz - normal * dot(normal, v_tangent.xyz), vec3(1.0, 0.0, 0.0));
     bitangent = cross(normal, tangent) * sign(v_tangent.w);
   } else {
@@ -97,7 +110,7 @@ vec4 pbrBilinear(sampler2D source, vec2 uv, ivec2 size, int row, bool longitudeW
 }
 
 vec3 pbrBrdfLookup(float normalView, float roughness) {
-  return pbrBilinear(u_textures[7], vec2(clamp(normalView, 0.0, 1.0), roughness), textureSize(u_textures[7], 0), 0, false).rgb;
+  return pbrBilinear(u_textures[7], vec2(clamp(normalView, 0.0, 1.0), roughness), ivec2(int(pbrParameter(23).x)), int(pbrParameter(23).y), false).rgb;
 }
 
 // Reciprocal multiple-scattering lobe (Kulla and Conty); mirrors pbrMath.ts.
@@ -105,9 +118,19 @@ vec3 pbrMultipleScattering(float nv, float nl, float roughness, vec3 f0) {
   vec3 view = pbrBrdfLookup(nv, roughness);
   vec2 light = pbrBrdfLookup(nl, roughness).rg;
   float missing = max(view.b, 1e-4);
-  vec3 averageFresnel = f0 + (vec3(1.0) - f0) / 21.0;
+  vec3 averageFresnel = f0 + (vec3(pbrGrazing) - f0) / 21.0;
   vec3 fresnel = averageFresnel * averageFresnel * (1.0 - missing) / (vec3(1.0) - averageFresnel * missing);
   return fresnel * (max(1.0 - view.r - view.g, 0.0) * max(1.0 - light.x - light.y, 0.0) / (PBR_PI * missing));
+}
+
+float pbrGgx(float roughness, float nh, float nl, float nv) {
+  float alphaSquared = pow(max(roughness, 0.045), 4.0);
+  float denominator = nh * nh * (alphaSquared - 1.0) + 1.0;
+  float distribution = alphaSquared / max(PBR_PI * denominator * denominator, 1e-12);
+  float masking = nl * sqrt(nv * nv * (1.0 - alphaSquared) + alphaSquared)
+    + nv * sqrt(nl * nl * (1.0 - alphaSquared) + alphaSquared);
+  float visibility = 0.5 / max(masking, 1e-12);
+  return distribution * visibility;
 }
 
 vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view, vec3 light, out vec3 diffuseRadiance) {
@@ -116,19 +139,21 @@ vec3 pbrDirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 vie
   vec3 halfway = pbrNormalize(view + light, normal);
   float nh = max(dot(normal, halfway), 0.0);
   float vh = clamp(dot(view, halfway), 0.0, 1.0);
-  float alphaSquared = pow(max(roughness, 0.045), 4.0);
-  float denominator = nh * nh * (alphaSquared - 1.0) + 1.0;
-  float distribution = alphaSquared / max(PBR_PI * denominator * denominator, 1e-12);
-  float masking = nl * sqrt(nv * nv * (1.0 - alphaSquared) + alphaSquared)
-    + nv * sqrt(nl * nl * (1.0 - alphaSquared) + alphaSquared);
-  float visibility = 0.5 / max(masking, 1e-12);
-  vec3 f0 = mix(vec3(0.04), base, metallic);
-  vec3 fresnel = f0 + (vec3(1.0) - f0) * pow(1.0 - vh, 5.0);
-  vec3 viewTransmission = (vec3(1.0) - f0) * (1.0 - pow(1.0 - nv, 5.0));
-  vec3 lightTransmission = (vec3(1.0) - f0) * (1.0 - pow(1.0 - nl, 5.0));
+  vec3 f0 = mix(pbrDielectricF0, base, metallic);
+  vec3 fresnel = f0 + (vec3(pbrGrazing) - f0) * pow(1.0 - vh, 5.0);
+  vec3 diffuseF0 = mix(vec3(max(max(pbrDielectricF0.r, pbrDielectricF0.g), pbrDielectricF0.b)), base, metallic);
+  vec3 viewTransmission = vec3(1.0) - mix(diffuseF0, vec3(pbrGrazing), pow(1.0 - nv, 5.0));
+  vec3 lightTransmission = vec3(1.0) - mix(diffuseF0, vec3(pbrGrazing), pow(1.0 - nl, 5.0));
   vec3 diffuse = viewTransmission * lightTransmission * (1.0 - metallic) * base / PBR_PI;
-  diffuseRadiance = diffuse * nl;
-  return (diffuse + fresnel * (distribution * visibility) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl;
+  vec3 result = (diffuse + fresnel * pbrGgx(roughness, nh, nl, nv) + pbrMultipleScattering(nv, nl, roughness, f0)) * nl;
+  if (pbrCoatFresnel > 0.0) {
+    float topLight = max(dot(pbrCoatNormal, light), 0.0);
+    float topView = max(dot(pbrCoatNormal, view), 1e-4);
+    float topHalf = clamp(dot(pbrCoatNormal, halfway), 0.0, 1.0);
+    result = mix(result, vec3(pbrGgx(pbrCoat.y, topHalf, topLight, topView) * topLight), pbrCoatFresnel);
+  }
+  diffuseRadiance = diffuse * nl * (1.0 - pbrCoatFresnel);
+  return result;
 }
 
 vec2 pbrEnvironmentUv(vec3 direction) {
@@ -144,28 +169,38 @@ vec3 pbrSpecularLevel(vec2 uv, int level) {
   return pbrBilinear(u_textures[6], uv, ivec2(height * 2, height), 2 * (size - height), true).rgb;
 }
 
-vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view) {
-  vec3 f0 = mix(vec3(0.04), base, metallic);
-  vec4 environment = pbrParameter(3);
-  if (environment.x < 0.5) {
-    vec3 ambient = mix(u_groundAmbient.rgb, u_skyAmbient.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0)) * u_sunColor.w;
-    return base * (1.0 - metallic) * (vec3(1.0) - f0) * ambient;
-  }
-  vec2 normalUv = pbrEnvironmentUv(normal);
-  vec3 irradiance = pbrBilinear(u_textures[5], normalUv, textureSize(u_textures[5], 0), 0, true).rgb;
+vec3 pbrReflection(vec3 normal, vec3 view, float roughness) {
   vec2 reflectedUv = pbrEnvironmentUv(reflect(-view, normal));
   float lod = roughness * max(pbrParameter(4).y - 1.0, 0.0);
   int first = int(floor(lod));
   int last = min(first + 1, int(pbrParameter(4).y + 0.5) - 1);
   vec3 radiance = mix(pbrSpecularLevel(reflectedUv, first), pbrSpecularLevel(reflectedUv, last), fract(lod));
-  vec2 coefficients = pbrBilinear(u_textures[7], vec2(max(dot(normal, view), 0.0), roughness), textureSize(u_textures[7], 0), 0, false).rg;
-  vec3 specularWeight = clamp(f0 * coefficients.x + coefficients.y, vec3(0.0), vec3(1.0));
+  return radiance;
+}
+
+vec3 pbrIndirect(vec3 base, float metallic, float roughness, vec3 normal, vec3 view) {
+  vec3 f0 = mix(pbrDielectricF0, base, metallic);
+  vec4 environment = pbrParameter(3);
+  if (environment.x < 0.5) {
+    vec3 ambient = mix(u_groundAmbient.rgb, u_skyAmbient.rgb, clamp(normal.y * 0.5 + 0.5, 0.0, 1.0)) * u_sunColor.w;
+    return base * (1.0 - metallic) * (vec3(1.0) - f0) * ambient * (1.0 - pbrCoatFresnel);
+  }
+  vec2 normalUv = pbrEnvironmentUv(normal);
+  vec3 irradiance = pbrBilinear(u_textures[5], normalUv, ivec2(vec2(2.0, 1.0) * pbrParameter(4).z), int(pbrParameter(4).w), true).rgb;
+  vec3 radiance = pbrReflection(normal, view, roughness);
+  vec2 coefficients = pbrBilinear(u_textures[7], vec2(max(dot(normal, view), 0.0), roughness), ivec2(int(pbrParameter(23).x)), int(pbrParameter(23).y), false).rg;
+  vec3 specularWeight = clamp(f0 * coefficients.x + pbrGrazing * coefficients.y, vec3(0.0), vec3(1.0));
   // Multiple scattering (Fdez-Aguera): the energy missing from the single-scattering split sum, lit by irradiance.
   float missing = clamp(1.0 - coefficients.x - coefficients.y, 0.0, 1.0);
-  vec3 averageFresnel = f0 + (vec3(1.0) - f0) / 21.0;
+  vec3 averageFresnel = f0 + (vec3(pbrGrazing) - f0) / 21.0;
   vec3 multipleWeight = specularWeight * averageFresnel * missing / (vec3(1.0) - missing * averageFresnel);
   vec3 diffuse = base * (1.0 - metallic) * max(vec3(1.0) - specularWeight - multipleWeight, vec3(0.0)) * irradiance / PBR_PI;
-  return (diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI) * environment.y;
+  vec3 reflected = diffuse + radiance * specularWeight + multipleWeight * irradiance / PBR_PI;
+  if (pbrCoatFresnel > 0.0) {
+    vec3 lut = pbrBrdfLookup(max(dot(pbrCoatNormal, view), 0.0), pbrCoat.y);
+    reflected = mix(reflected, pbrReflection(pbrCoatNormal, view, pbrCoat.y) * (lut.x + lut.y), pbrCoatFresnel);
+  }
+  return reflected * environment.y;
 }
 
 float pbrShadow(vec3 normal) {
@@ -211,6 +246,13 @@ void main() {
   vec2 dx4 = dFdx(uv4); vec2 dy4 = dFdy(uv4);
   vec3 positionDx = dFdx(v_worldPos);
   vec3 positionDy = dFdy(v_worldPos);
+  vec4 specular = pbrParameter(21);
+  vec4 layers = pbrParameter(22);
+  pbrCoat = layers.yz;
+  // #exo-pbr-layer-reads
+  pbrDielectricWeight = specular.a;
+  pbrDielectricF0 = min(vec3(1.0), specular.rgb * layers.x) * pbrDielectricWeight;
+  pbrCoat.y = clamp(pbrCoat.y, 0.045, 1.0);
   vec4 baseSample = textureGrad(u_textures[0], uv0, dx0, dy0);
   if ((u_opaqueMask & 1) != 0) { baseSample.a = 1.0; }
   vec4 base = baseSample * pbrParameter(0) * v_color;
@@ -230,10 +272,14 @@ void main() {
     vec4 packed = textureGrad(u_textures[1], uv1, dx1, dy1);
     float metallic = clamp(packed.b * pbrParameter(1).w, 0.0, 1.0);
     float roughness = clamp(packed.g * surface.x, 0.045, 1.0);
+    pbrCoatNormal = normal;
+    // #exo-pbr-coat-normal
+    pbrGrazing = mix(pbrDielectricWeight, 1.0, metallic);
     if ((int(pbrParameter(5).x + 0.5) & 4) != 0) {
-      normal = pbrNormal(textureGrad(u_textures[2], uv2, dx2, dy2).rgb, dx2, dy2, positionDx, positionDy, surface.y);
+      normal = pbrNormal(textureGrad(u_textures[2], uv2, dx2, dy2).rgb, dx2, dy2, positionDx, positionDy, surface.y, pbrParameter(5).y, 2);
     }
     vec3 view = pbrNormalize(u_cameraPos.xyz - v_worldPos, normal);
+    pbrCoatFresnel = pbrCoat.x * (0.04 + 0.96 * pow(1.0 - clamp(dot(pbrCoatNormal, view), 0.0, 1.0), 5.0));
     vec3 light = normalize(u_sunDir.xyz);
     float shadow = (flags & 16) != 0 ? pbrShadow(normal) : 1.0;
     vec3 diffuseLight;
@@ -262,11 +308,11 @@ void main() {
     }
     float occlusion = mix(1.0, textureGrad(u_textures[3], uv3, dx3, dy3).r, surface.z);
     finalRgb += pbrIndirect(base.rgb, metallic, roughness, normal, view) * occlusion;
-    vec3 emission = textureGrad(u_textures[4], uv4, dx4, dy4).rgb * pbrParameter(1).rgb;
+    vec3 emission = textureGrad(u_textures[4], uv4, dx4, dy4).rgb * pbrParameter(1).rgb * pbrParameter(22).w * (1.0 - pbrCoatFresnel);
     finalRgb += emission;
 #ifdef EXO_SPATIAL_CAPTURE_PBR
     diffuseResponse = vec4(
-      base.rgb * (1.0 - metallic) * (vec3(1.0) - mix(vec3(0.04), base.rgb, metallic)),
+      base.rgb * (1.0 - pbrCoatFresnel) * (1.0 - metallic) * (vec3(1.0) - mix(pbrDielectricF0, base.rgb, metallic)),
       pbrParameter(3).x < 0.5 ? occlusion : 0.0
     );
     diffuseRadiance += emission;

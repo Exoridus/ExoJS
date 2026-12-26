@@ -542,6 +542,36 @@ describe('semantic asset cooking', () => {
   });
   const modelFile = (name: string): Buffer => readFileSync(join(import.meta.dirname, '../../../examples/assets/models', name));
   const config = { assets: { types: false, rules: [{ include: ['*.gltf', '*.glb'], processor: 'gltf', options: { meshopt: true } }] } };
+  test('preserves required material extensions, independent map roles and HDR factors through meshopt cooking', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
+    const extensions = {
+      KHR_materials_ior: { ior: 1.9 },
+      KHR_materials_emissive_strength: { emissiveStrength: 8 },
+      KHR_materials_specular: { specularFactor: 0.5, specularTexture: { index: 0 }, specularColorTexture: { index: 0 } },
+      KHR_materials_clearcoat: {
+        clearcoatFactor: 1,
+        clearcoatRoughnessFactor: 0.4,
+        clearcoatTexture: { index: 0 },
+        clearcoatRoughnessTexture: { index: 0 },
+        clearcoatNormalTexture: { index: 0, scale: 0.5 },
+      },
+    };
+    source.materials[0]!.extensions = extensions;
+    source.materials[0]!.normalTexture = { index: 0 };
+    source.materials[0]!.emissiveFactor = [1, 0.5, 0.25];
+    const keys = Object.keys(extensions);
+    write('assets/box.gltf', { ...source, extensionsUsed: keys, extensionsRequired: keys });
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    write('assets/CesiumLogoFlat.png', modelFile('CesiumLogoFlat.png'));
+    const box = (await pipeline(config).cook()).assets.find(a => a.key === 'box.gltf')!;
+    const glb = readFileSync(box.file);
+    const output = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
+      materials: Array<Record<string, unknown>>;
+      extensionsRequired: string[];
+    };
+    expect(output.materials[0]!.extensions).toEqual(extensions);
+    expect(output.extensionsRequired).toEqual(expect.arrayContaining(keys));
+  });
   test('validates, preserves graph and extras, compresses identical accessor bytes and reloads cached analysis', async () => {
     const original = modelFile('wayfarer.glb');
     write('assets/hero.glb', original);
