@@ -321,6 +321,8 @@ class MoonRush extends Scene {
       row.button
         .setBackground(live ? mint : slate)
         .setBackground(live ? mint : new Color(0x415879), 'hover')
+        .setFill({ color: live ? mint : slate, cornerRadius: 10 }, 'focused')
+        .setBackground(live ? mint : slate, 'pressed')
         .setTextStyle({ fontWeight: '700', fillColor: live ? ink : chalk });
       row.state.text = live ? 'LIVE' : this.draws[index] ? 'LAST' : '';
       row.state.setTextStyle({ fillColor });
