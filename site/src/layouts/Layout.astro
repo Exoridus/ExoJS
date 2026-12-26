@@ -5,11 +5,12 @@ interface Props {
   title?: string;
   description?: string;
   fillViewport?: boolean;
+  compact?: boolean;
 }
 
-const { title = 'ExoJS', description = 'ExoJS docs', fillViewport = false } = Astro.props;
+const { title = 'ExoJS', description = 'ExoJS docs', fillViewport = false, compact = false } = Astro.props;
 ---
 
-<AppShell title={title} description={description} fillViewport={fillViewport}>
+<AppShell title={title} description={description} fillViewport={fillViewport} compact={compact}>
   <slot />
 </AppShell>

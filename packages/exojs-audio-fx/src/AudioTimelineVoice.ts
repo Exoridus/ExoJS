@@ -110,6 +110,10 @@ class SkippedTimelineVoice extends NoopVoice implements AudioTimelinePlayback {
   public cue(): Voice {
     return new NoopVoice(this.bus);
   }
+
+  public getTrackBus(): AudioBus | undefined {
+    return undefined;
+  }
 }
 
 /** An independent musical transport in the existing native voice and bus graph. */
@@ -330,6 +334,10 @@ export class AudioTimelineVoice extends BaseVoice implements AudioTimelinePlayba
 
   public setTrackSolo(index: number, solo: boolean, transition?: MusicalMixTransition): MusicalBoundary | null {
     return this._ended ? null : (this._player?.setTrackSolo(index, solo, transition) ?? null);
+  }
+
+  public getTrackBus(index: number): AudioBus | undefined {
+    return this._ended ? undefined : this._trackBuses[index]?.bus;
   }
 
   public read(target?: MusicalClockSnapshot, contextTime = this._audioContext.currentTime): MusicalClockSnapshot {

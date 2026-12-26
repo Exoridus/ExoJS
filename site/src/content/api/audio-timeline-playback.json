@@ -6,10 +6,10 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
   "tier": "stable",
-  "memberCount": 54,
+  "memberCount": 55,
   "counts": {
     "constructors": 0,
-    "methods": 21,
+    "methods": 22,
     "properties": 31,
     "events": 2
   },
@@ -458,6 +458,61 @@
           ],
           "returnType": "void",
           "description": "Track a SceneNode: the voice reads the node's world transform each frame, so a node nested inside a transform group pans from where it is drawn. Pass null to stop following and fall back to Spatializable.position."
+        },
+        {
+          "name": "getTrackBus",
+          "signature": "getTrackBus(index: number): AudioBus | undefined",
+          "signatureTokens": [
+            {
+              "text": "getTrackBus",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioBus",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "AudioBus | undefined",
+          "description": "Read-only access to a track's native audio bus for metering or analysis while playback is active."
         },
         {
           "name": "isCurrent",

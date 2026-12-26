@@ -316,4 +316,19 @@ describe('direct native audio timeline', () => {
     expect(vi.getTimerCount()).toBe(1);
     voice.destroy();
   });
+
+  it('exposes read-only native track buses while playback is active and clears them on end', () => {
+    const arrangement = timeline();
+    arrangement.addTrack(sample).note(0, 60, 2);
+    arrangement.addTrack(sample).note(0, 64, 2);
+    const voice = audio.play(arrangement);
+    const bus0 = voice.getTrackBus(0);
+    const bus1 = voice.getTrackBus(1);
+    expect(bus0).toBeDefined();
+    expect(bus1).toBeDefined();
+    expect(bus0).not.toBe(bus1);
+    expect(voice.getTrackBus(2)).toBeUndefined();
+    voice.destroy();
+    expect(voice.getTrackBus(0)).toBeUndefined();
+  });
 });
