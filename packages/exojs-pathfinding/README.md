@@ -141,6 +141,50 @@ Query budgets bound search work, not a guaranteed number of milliseconds. Keep p
 
 [Grid pathfinding](https://exoridus.github.io/ExoJS/en/guide/pathfinding/grid-pathfinding/) · [Waypoint graphs](https://exoridus.github.io/ExoJS/en/guide/pathfinding/waypoint-graphs/) · [Navigation agents](https://exoridus.github.io/ExoJS/en/guide/pathfinding/navigation-agents/) · [Pathfinder API](https://exoridus.github.io/ExoJS/en/api/pathfinder/)
 
+## Share a goal and steer a crowd
+
+Use a `FlowFieldCache` per grid or tile space for many actors with the same destination. A field stores the cheapest next step to a goal, paying the cost of entering each cell. Its key is the goal node and square `agentSize` in cells. The space fixes the terrain and diagonal policy. The cache keeps four fields by default. Eviction leaves existing handles usable. Reuse a handle across edits.
+
+```ts
+import { type PointLike, type Scene, SystemOrder, Vector } from '@codexo/exojs';
+import { FlowFieldCache, GridSpace, NavigationCrowd, type NavigationMovement } from '@codexo/exojs/pathfinding';
+
+declare const scene: Scene;
+declare const actors: readonly { body: Readonly<PointLike>; movement: NavigationMovement }[];
+
+const grid = GridSpace.from(12, 8, (x, y) => (x === 5 && y !== 4 ? 0 : 1), { cellSize: 32, diagonals: 'no-corner-cutting' });
+const fields = new FlowFieldCache(grid);
+const field = fields.get(grid.nodeAt(10, 6));
+const crowd = new NavigationCrowd(grid);
+const walkers = actors.map(({ body, movement }) => ({
+  body,
+  agent: crowd.add(body, movement, { radius: 8, separation: 1, avoidance: 0.2 }),
+}));
+const target = new Vector();
+
+scene.systems.add(
+  {
+    fixedUpdate() {
+      field.advance(512);
+      for (const { body, agent } of walkers) {
+        if (field.targetAt(body.x, body.y, target)) agent.seek(target.x, target.y);
+        else agent.stop();
+      }
+    },
+  },
+  { order: SystemOrder.Physics - 2 },
+);
+scene.systems.add(crowd, { order: SystemOrder.Physics - 1 });
+```
+
+Advance each active field once per planning slice. A real cost revision invalidates old samples immediately. Each call spends at most the specified number of heap removals, including obsolete entries, with up to eight neighbours per removal. Initial buffer allocation, tile synchronisation and the grid's lazy clearance pass for larger footprints are separate costs. Settled cells are usable during a build. After `complete`, a missing sample means unreachable. A goal sample points at its centre. Choose an arrival radius or distribute slots for a gathering crowd.
+
+For authored routes or individual `Pathfinder` results, feed the current waypoint to `seek` instead. Own waypoint advancement and replanning in the scene. Only one controller should command each `NavigationMovement`. Use a live position and the adapter's `maxSpeed`. A `KinematicMovementComponent` can apply the request in the next physics phase. Remove an agent before disposing its body. A stopped agent remains a stationary neighbour.
+
+The optional grid guard checks a swept square for discs up to one cell across and caps travel at half a cell per step. It conservatively rejects blocked corners even on an `always` grid. Prefer `no-corner-cutting` for physical bodies. Larger field footprints use the grid's top-left anchor convention and need an appropriate movement adapter. Avoid closing tiles on occupied cells.
+
+Each steering query visits at most `12 * maxNeighbors + 9` candidate links and selects up to `maxNeighbors` nearby discs (default 8). Other agents can also apply reciprocal braking. Separation is extra space per body. Avoidance is the prediction horizon in seconds. Dense queues, opposing traffic, highly unequal radii, and external forces can still cause overlaps or stalls. Keep collision response in physics. Fixed steps and stable insertion order give repeatable results within a build. Cross-platform lockstep is not guaranteed.
+
 ## License
 
 MIT © Codexo

@@ -1784,6 +1784,16 @@
       "level": "intermediate"
     },
     {
+      "slug": "signal-yard",
+      "path": "pathfinding/signal-yard.js",
+      "language": "typescript",
+      "title": "Signal Yard",
+      "description": "Route three courier fleets through a freight terminal. Switch the gate mid-flight and compare shared flow fields with individual A* paths for up to 1,000 couriers.",
+      "backend": "core",
+      "tags": ["pathfinding", "crowd", "flow-field"],
+      "level": "advanced"
+    },
+    {
       "slug": "grid-navigation",
       "path": "pathfinding/grid-navigation.js",
       "language": "typescript",

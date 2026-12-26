@@ -326,6 +326,11 @@ export class TileNavigationSpace<Tile = unknown> implements NavigationSpace {
     return this._grid.costAt(x, y);
   }
 
+  /** Largest square footprint anchored here as of the last synchronisation. */
+  public clearanceAt(x: number, y: number): number {
+    return this._grid.clearanceAt(x, y);
+  }
+
   public isWalkable(x: number, y: number): boolean {
     return this._grid.isWalkable(x, y);
   }
