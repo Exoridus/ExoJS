@@ -1,0 +1,121 @@
+{
+  "title": "CrowdAgentOptions",
+  "description": "World units and seconds. NavigationMovement.maxSpeed supplies the speed limit.",
+  "symbol": "CrowdAgentOptions",
+  "kind": "interface",
+  "subsystem": "pathfinding",
+  "importPath": "@codexo/exojs/pathfinding",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "World units and seconds. NavigationMovement.maxSpeed supplies the speed limit."
+      ],
+      "importLine": "import { CrowdAgentOptions } from '@codexo/exojs/pathfinding'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "avoidance",
+          "signature": "avoidance?: number",
+          "signatureTokens": [
+            {
+              "text": "avoidance",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Anticipation time in seconds. Zero disables prediction but retains contact separation."
+        },
+        {
+          "name": "radius",
+          "signature": "radius: number",
+          "signatureTokens": [
+            {
+              "text": "radius",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Positive body radius in navigation coordinates."
+        },
+        {
+          "name": "separation",
+          "signature": "separation?: number",
+          "signatureTokens": [
+            {
+              "text": "separation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Desired extra gap around the body. Defaults to 10% of radius."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/crowd/NavigationCrowd.ts"
+}

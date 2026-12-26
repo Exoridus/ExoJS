@@ -124,3 +124,11 @@ Nothing about the agent requires physics or a tile map. Anything with `maxSpeed`
 />
 
 The [Tilemap Navigation](/ExoJS/playground/?version=current&example=pathfinding/tilemap-navigation) example puts all of it together - a player on kinematic movement, hunters that follow it around walls you can open and close, and a patrol on a waypoint graph. [Kinematic Movement](/ExoJS/playground/?version=current&example=physics/kinematic-movement) shows the movement alone.
+
+## Many actors heading to one goal
+
+In [Signal Yard](/ExoJS/playground/?version=current&example=pathfinding/signal-yard), switch the gate while the couriers are moving. Compare three shared fields with individual A* routes. Both use the same local steering and speed limits. The timer averages 30 fixed steps, including planning and movement and excluding rendering.
+
+Create one [FlowFieldCache](/ExoJS/api/flow-field-cache/) per grid or tile space. Resolve a [FlowField](/ExoJS/api/flow-field/) per goal node and footprint. Call `advance` once per group in the planning phase, then sample `targetAt` for each actor. A changed traversal cost invalidates old targets immediately. Stop actors whose cells have no settled target yet. Once the build completes, those cells are unreachable.
+
+Register [NavigationCrowd](/ExoJS/api/navigation-crowd/) after planning and before physics. Send each handle a sampled target or an authored waypoint with `seek`. Give the crowd exclusive control of its movement adapters. Neighbour work is bounded and avoidance can still leave overlaps, especially in dense queues. Keep collision response in the movement adapter and decide how to distribute arrivals at the destination.
