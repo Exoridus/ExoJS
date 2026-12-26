@@ -7,24 +7,23 @@ test('custom material dispose hook is registered once across reconnects and rele
 
   try {
     const release = vi.fn();
-    const renderer = Object.create(WebGpuMeshRenderer.prototype) as {
+    const createModule = vi.fn(() => ({}));
+    const renderer = new WebGpuMeshRenderer() as unknown as {
       _customShaders: Map<unknown, unknown>;
-      _disposeHooks: Map<object, () => void>;
       _device: unknown;
       _instancedTransformBindGroupLayout: unknown;
       _buildUserBindGroupLayout: () => unknown;
       _releaseCustomShaderResources: (resources: unknown) => void;
       getBackend: () => unknown;
+      onDisconnect(): void;
       _getOrCreateCustomShaderResources(material: unknown): unknown;
     };
 
-    renderer._customShaders = new Map();
-    renderer._disposeHooks = new Map();
     renderer._device = { createBindGroupLayout: () => ({}), createPipelineLayout: () => ({}) };
     renderer._instancedTransformBindGroupLayout = {};
     renderer._buildUserBindGroupLayout = () => ({});
     renderer._releaseCustomShaderResources = release;
-    renderer.getBackend = () => ({ _createShaderModule: () => ({}) });
+    renderer.getBackend = () => ({ _createShaderModule: createModule });
 
     const callbacks: Array<() => void> = [];
     const material = {
@@ -58,6 +57,12 @@ test('custom material dispose hook is registered once across reconnects and rele
 
     expect(release).toHaveBeenCalledTimes(2);
     expect(release.mock.calls[1]![0]).toBe(third);
+    expect(createModule).toHaveBeenCalledTimes(1);
+
+    renderer.onDisconnect();
+    renderer._device = { createBindGroupLayout: () => ({}), createPipelineLayout: () => ({}) };
+    renderer._getOrCreateCustomShaderResources(material);
+    expect(createModule).toHaveBeenCalledTimes(2);
   } finally {
     vi.unstubAllGlobals();
   }
