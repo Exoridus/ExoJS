@@ -42,6 +42,41 @@ On Next, [`Spline2D`](/ExoJS/api/spline2-d/) describes a geometric path for a ca
 Nothing says the graph has to be written in code. A Tiled object layer of points and polylines with a `kind` property maps onto `addNode`/`addEdge` in a few lines, which keeps the level designer in the level editor.
 </Callout>
 
+## Profiles and traversal
+
+Use a [NavigationPolicy](/ExoJS/api/navigation-policy/) per group and a [NavigationConditions](/ExoJS/api/navigation-conditions/) per topology. The policy copies all profile inputs. `configure` replaces the whole profile. Conditions map node IDs to areas and link IDs to availability and base cost overrides. Clear mappings before recycling node IDs. Do not mix IDs across unrelated maps.
+
+<SourceSnippet
+  source="examples/guides/pathfinding/navigation-profiles.ts"
+  region="profile-grid"
+  language="ts"
+  title="One-cell gate or northern detour"
+/>
+
+`NavigationGrid` accepts a `GridSpace` or `TileNavigationSpace`, including logical isometric coordinates. Its minimum footprint is a square anchored at the top left. Use `world.requireArea('gate', 'ticket')` to gate an area by capability. The view resamples its finite window once after a source or policy revision, on `sync()`, a revision read or a query. Share one view per group. Use one field cache per view where available, and resolve moving goals once per group. A navigation footprint, a steering radius and a physics collider describe different constraints. Keep ownership of motor registration, despawning and scene budgets explicit.
+
+<SourceSnippet
+  source="examples/guides/pathfinding/navigation-profiles.ts"
+  region="profile-graph"
+  language="ts"
+  title="Bind an action at the river"
+/>
+
+Existing `kind` and `data` tags remain descriptive. Explicit `traversal` edges require a bound view. Use the same graph with six axial neighbors for hex maps. Reserve distinct node IDs for overlapping 2D platforms and query by ID when XY is ambiguous. Use intermediate nodes for parallel alternatives on a waypoint graph. A domain, all required capabilities, a sufficient `maxClimb` and a matching action factory must be present when requested. A plain walk can omit the action. The Otter Post Playground source shows a complete scene.
+
+<SourceSnippet
+  source="examples/guides/pathfinding/navigation-profiles.ts"
+  region="profile-mesh"
+  language="ts"
+  title="Bind a lift on a baked mesh"
+/>
+
+Author a directed `NavigationLink3D` with `kind: 'lift'`, `requires: ['ticket']`, `domain: 'deck'` and an optional positive `cost` for the whole graph edge. Match radius, height, slope and step limits to the bake. Passing `body` rejects incompatible dimensions. Specify a picked polygon as the second argument of `setDestination` to reject a projection onto another deck. Call `plan` when pending and budgeted, then `step` after the physics step. The legacy `traverse` callback declares support for every kind. Prefer named actions for selective support. Raw, unprofiled queries can still inspect legacy links. For manual planning pass the same `actions` to `findPath` as to the agent.
+
+**Ownership.** The factory starts one operation at the entry anchor. Its `step(seconds)` owns movement until it returns `complete` or `failed`. Release resources on terminal results. The agent verifies the exit pose. A timeout or explicit cancellation calls `cancel()` once. Make cancellation safe for the current pose. A revision during a ride takes effect after landing. Stop the 2D agent or call `setDestination(null)` in 3D before removing the actor. Keep physics, animation and reservations in the application.
+
+**Validity.** Compare a path revision with the same bound space or 3D query and keep its handler set fixed. Filtered searches report observed `denials` separately from the result. Unavailability may change. A budget prefix does not prove disconnection. Inspect agent `failure` for execution errors. A substituted 2D target is identified by `reason` on profiled spaces. Weights multiply the base cost by action, edge area and destination area factors. Zero area weight forbids entry. Discounted graphs use Dijkstra ordering and retain geometric proximity for partial results. Prices describe graph edges, not exact elapsed time along a smoothed corridor.
+
 ## Graphs without geometry
 
 Positions are optional. Leave them out and the heuristic drops to zero, which turns the same A\* into plain Dijkstra over an abstract graph — a dialogue tree, a quest dependency, a routing problem in an application that never draws a tile:

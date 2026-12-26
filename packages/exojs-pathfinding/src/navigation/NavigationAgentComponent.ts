@@ -1,5 +1,6 @@
 import { BehaviorComponent, type PointLike, type Scene, type Seconds, Signal, Time, Vector } from '@codexo/exojs';
 
+import { ActiveTraversal, type NavigationFailure } from '../NavigationActions';
 import { Pathfinder } from '../Pathfinder';
 import type { FindPathOptions, NavigationSpace, PathResult } from '../types';
 import type { NavigationMovement } from './NavigationMovement';
@@ -159,6 +160,17 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   private _schedulerScene: WeakRef<Scene> | null = null;
 
   private readonly _position: Readonly<PointLike> | null;
+  private readonly _traversal = new ActiveTraversal();
+  private _failure: NavigationFailure | null = null;
+
+  public get traversing(): boolean {
+    return this._traversal.active;
+  }
+
+  public get failure(): NavigationFailure | null {
+    return this._failure;
+  }
+
   private readonly _search: FindPathOptions;
   private readonly _arrivalDistance: number;
   private readonly _repathInterval: number;
@@ -290,6 +302,8 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
   /** Cancels navigation: the status becomes `idle` and the movement is stopped. */
   public stop(): void {
+    this._traversal.cancel();
+    this._failure = null;
     const wasActive = this._hasGoal;
 
     this._target = null;
@@ -320,6 +334,12 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this._clock += step;
 
     if (!this._hasGoal) {
+      return;
+    }
+
+    if (this._traversal.active) {
+      this._advanceAction(step);
+
       return;
     }
 
@@ -366,7 +386,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._pendingSince = -1;
     }
 
-    if (this._scheduler !== null && this._path?.revision !== this.space.revision) {
+    if (this._mustWait()) {
       // A revision does not say which edges changed. Conservatively stop an
       // unknown route even while the automatic repath interval is pending.
       this._halt();
@@ -377,6 +397,10 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     if (this._status === 'navigating' || this._status === 'arrived') {
       this._steer(x, y, step);
     }
+  }
+
+  private _mustWait(): boolean {
+    return (this._scheduler !== null || this.space.validNode !== undefined) && this._path?.revision !== this.space.revision;
   }
 
   protected override onEnable(): void {
@@ -395,6 +419,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   }
 
   protected override onDisable(): void {
+    this._traversal.cancel();
     this._cancelScheduled();
     this._scheduler?._unregister(this);
 
@@ -407,11 +432,13 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   }
 
   protected override onDetach(): void {
+    this._traversal.cancel();
     this._cancelScheduled();
     this._scheduler?._unregister(this);
   }
 
   protected override onDestroy(): void {
+    this._traversal.cancel();
     this._cancelScheduled();
     this._scheduler?._unregister(this);
     this._target = null;
@@ -428,6 +455,15 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
   private _setGoal(x: number, y: number): void {
     const node = this._nodeAt(x, y);
+
+    if (node !== this._plannedGoalNode) {
+      this._traversal.cancel();
+
+      if (this.space.actions) {
+        this._path = null;
+      }
+    }
+
     const status = this._status;
     // A goal in the node the current route ends in needs no new search: the
     // route still leads there and steering reads the exact point. The same
@@ -621,6 +657,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
   /** Forget work from an unavailable scheduler while preserving the navigation command. @internal */
   public _schedulerUnavailable(): void {
+    this._traversal.cancel();
     this._cancelScheduled();
     this._scheduler?._unregister(this);
     this._path = null;
@@ -680,6 +717,16 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this._applyPlan(pending.result, x, y, pending.goalX, pending.goalY, pending.commanded, pending.stalled, pending.generation);
   }
 
+  private _initialWaypoint(result: PathResult<Payload>): number {
+    // A replan midway along an authored edge must rejoin its anchor before
+    // turning onto the next edge. Cutting directly across can leave the graph.
+    if (this.space.validNode && this.space.describeEdge) {
+      return 0;
+    }
+
+    return result.points.length > 1 && result.edges[0]?.traversal?.action === undefined ? 1 : 0;
+  }
+
   private _applyPlan(
     result: PathResult<Payload>,
     x: number,
@@ -705,7 +752,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       // A snapped outside destination is not reached by standing on its nearest node.
       reachesGoal =
         status === 'found' && nodes.length > 0 && nodes[nodes.length - 1] === goalNode && this.space.pointToNode(goalX, goalY) >= 0;
-      waypoint = result.points.length > 1 ? 1 : 0;
+      waypoint = this._initialWaypoint(result);
     } catch (error) {
       if (generation !== undefined && this._ownsPlan(generation)) {
         this._replanRequested = true;
@@ -718,6 +765,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       return;
     }
 
+    this._failure = null;
     this._path = result;
     this._plannedRevision = revision;
     this._plannedGoalNode = goalNode;
@@ -753,6 +801,96 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this._setStatus('navigating');
   }
 
+  private _approachAction(distance: number, x: number, y: number, step: Seconds): boolean {
+    const edge = this._path!.edges[this._waypoint];
+    const action = edge?.traversal?.action;
+
+    if (action === undefined) {
+      return false;
+    }
+
+    if (this._goalMoved() || this.planning) {
+      this._halt();
+
+      return true;
+    }
+
+    if (distance > arrivalEpsilon) {
+      this._trackProgress(x, y, Math.min(distance, this.movement.maxSpeed * step));
+
+      if (!this._hasGoal || this._status !== 'navigating') {
+        return true;
+      }
+
+      this._direction.set((this._aim.x - x) / distance, (this._aim.y - y) / distance);
+      this._steering = true;
+      this.movement.move(this._direction, distance, step);
+    } else {
+      const path = this._path;
+      const generation = this._planGeneration;
+      this._halt();
+
+      // Stopping the motor can synchronously change the command or the world.
+      if (path === this._path && this._ownsPlan(generation) && !this._goalMoved() && !this._mustWait()) {
+        this._advanceAction(step, action);
+      }
+    }
+
+    return true;
+  }
+
+  private _advanceAction(step: Seconds, action?: string): void {
+    const path = this._path;
+
+    try {
+      if (action !== undefined) {
+        const actions = this.space.actions;
+
+        if (actions?.has(action) !== true) {
+          this._failure = 'failed';
+          this._setStatus('blocked');
+
+          return;
+        }
+
+        if (!this._traversal.start(actions, action, path!.edges[this._waypoint]!)) {
+          return;
+        }
+      }
+
+      this._tickAction(step);
+    } catch (error) {
+      if (this._path === path) {
+        this._failure = 'failed';
+        this._setStatus('blocked');
+      }
+
+      throw error;
+    }
+  }
+
+  private _tickAction(step: Seconds): void {
+    const path = this._path!;
+    const outcome = this._traversal.step(step);
+
+    if (outcome === 'running' || path !== this._path || !this._hasGoal) {
+      return;
+    }
+
+    const exit = path.points[this._waypoint + 1]!;
+    const position = this._position ?? this.node;
+
+    if (outcome !== 'complete' || Math.hypot(exit.x - position.x, exit.y - position.y) > arrivalEpsilon) {
+      this._failure = outcome === 'complete' ? 'wrong-exit' : outcome;
+      this._setStatus('blocked');
+
+      return;
+    }
+
+    this._waypoint++;
+    this._resetProgress(position.x, position.y);
+  }
+
   private _steer(x: number, y: number, step: Seconds): void {
     const points = this._path!.points;
     const last = points.length - 1;
@@ -766,6 +904,10 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     for (;;) {
       this._aimAtWaypoint(points, last, aim);
       distance = Math.hypot(aim.x - x, aim.y - y);
+
+      if (this._approachAction(distance, x, y, step)) {
+        return;
+      }
 
       // Passing a waypoint within this step's reach turns toward the next one
       // now, rather than spending a slowed step landing on the corner.
@@ -858,6 +1000,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._stallRetry = false;
     } else if (this._stallRetry) {
       this._stallRetry = false;
+      this._failure = 'stalled';
       this._halt();
       this._setStatus('blocked');
     } else {

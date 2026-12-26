@@ -2,6 +2,7 @@ import { Vector } from '@codexo/exojs';
 
 import { runFlood, runSearch } from './core/search';
 import { SearchState } from './core/SearchState';
+import type { NavigationDenial } from './NavigationPolicy';
 import type { FindPathOptions, FloodOptions, FloodRegion, NavigationSpace, PathEdge, PathResult, PrunedExpansion } from './types';
 
 const EMPTY_NODES: readonly number[] = Object.freeze([]);
@@ -24,6 +25,7 @@ const EMPTY_EDGES: ReadonlyArray<PathEdge<never>> = Object.freeze([]);
  */
 export class Pathfinder {
   private readonly state = new SearchState();
+  private readonly denials = new Set<NavigationDenial>();
   private readonly reversed: number[] = [];
 
   /**
@@ -45,8 +47,27 @@ export class Pathfinder {
 
     this.state.reserve(space.nodeCapacity, space.maxDegree);
 
-    let expansion = options.pruning === false || space.pruning === undefined ? null : space.pruning(agentSize);
-    let outcome = runSearch(this.state, space, start, goal, agentSize, budget, expansion);
+    this.denials.clear();
+
+    const invalid = this.checkEndpoints(space, start, goal, agentSize);
+
+    if (invalid) {
+      return invalid;
+    }
+
+    let expansion = options.pruning === false ? null : (space.pruning?.(agentSize) ?? null);
+    let outcome = runSearch(
+      this.state,
+      space,
+      start,
+      goal,
+      agentSize,
+      budget,
+      expansion,
+      undefined,
+      space.discounts === true,
+      this.denials,
+    );
     let expandedNodes = outcome.expandedNodes;
 
     // A pruned expansion only ever settles jump points, so the closest node it
@@ -55,7 +76,7 @@ export class Pathfinder {
     // already failed to reach the goal.
     if (outcome.status === 'unreachable' && snapToNearest && expansion !== null) {
       expansion = null;
-      outcome = runSearch(this.state, space, start, goal, agentSize, budget, null);
+      outcome = runSearch(this.state, space, start, goal, agentSize, budget, null, undefined, space.discounts === true, this.denials);
       expandedNodes += outcome.expandedNodes;
     }
 
@@ -64,6 +85,7 @@ export class Pathfinder {
     if (outcome.status === 'unreachable' && !snapped) {
       return {
         status: 'unreachable',
+        ...(space.validNode && { reason: 'disconnected' as const, denials: [...this.denials] }),
         nodes: EMPTY_NODES,
         points: EMPTY_POINTS,
         edges: EMPTY_EDGES,
@@ -87,6 +109,7 @@ export class Pathfinder {
 
     return {
       status: snapped ? 'found' : outcome.status,
+      ...this.diagnostics(space, snapped, outcome.status === 'budget-exceeded'),
       nodes: path,
       points: this.toPoints(space, path),
       // A smoothed path no longer steps along space edges, so there is nothing
@@ -117,18 +140,18 @@ export class Pathfinder {
     const goal = this.resolve(space, goalX, goalY, snap);
 
     if (start < 0 || goal < 0) {
-      return {
-        status: 'unreachable',
-        nodes: EMPTY_NODES,
-        points: EMPTY_POINTS,
-        edges: EMPTY_EDGES,
-        cost: 0,
-        revision: space.revision,
-        expandedNodes: 0,
-      };
+      const reason = start < 0 ? 'invalid-start' : 'invalid-goal';
+
+      return this.invalid(space.revision, space.validNode ? reason : undefined);
     }
 
-    return this.findPath(space, start, goal, options);
+    const result = this.findPath(space, start, goal, options);
+
+    if (snap && space.validNode && result.status === 'found' && space.pointToNode(goalX, goalY) < 0) {
+      return { ...result, reason: 'substitute' };
+    }
+
+    return result;
   }
 
   /**
@@ -142,6 +165,10 @@ export class Pathfinder {
 
     this.state.reserve(space.nodeCapacity, space.maxDegree);
 
+    if (space.validNode && !space.validNode(origin, options.agentSize ?? 1)) {
+      return { nodes, costs, revision: space.revision, expandedNodes: 0 };
+    }
+
     const expandedNodes = runFlood(
       this.state,
       space,
@@ -154,6 +181,47 @@ export class Pathfinder {
     );
 
     return { nodes, costs, revision: space.revision, expandedNodes };
+  }
+
+  private diagnostics(space: NavigationSpace, snapped: boolean, partial: boolean): Pick<PathResult, 'denials' | 'reason'> | undefined {
+    if (!space.validNode) {
+      return undefined;
+    }
+
+    const denials = [...this.denials];
+
+    if (snapped) {
+      return { denials, reason: 'substitute' };
+    }
+
+    return partial ? { denials, reason: 'budget' } : { denials };
+  }
+
+  private checkEndpoints(space: NavigationSpace, start: number, goal: number, size: number): PathResult<never> | null {
+    if (space.validNode) {
+      if (!space.validNode(start, size)) {
+        return this.invalid(space.revision, 'invalid-start');
+      }
+
+      if (!space.validNode(goal, size)) {
+        return this.invalid(space.revision, 'invalid-goal');
+      }
+    }
+
+    return null;
+  }
+
+  private invalid(revision: number, reason?: 'invalid-start' | 'invalid-goal'): PathResult<never> {
+    return {
+      status: 'unreachable',
+      ...(reason && { reason }),
+      nodes: EMPTY_NODES,
+      points: EMPTY_POINTS,
+      edges: EMPTY_EDGES,
+      cost: 0,
+      revision,
+      expandedNodes: 0,
+    };
   }
 
   private resolve(space: NavigationSpace, x: number, y: number, snap: boolean): number {
