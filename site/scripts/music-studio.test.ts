@@ -12,9 +12,12 @@ import {
   canSplit,
   copy,
   formatElapsedTime,
+  navigationExtent,
   normalizeNotes,
   paste,
+  quantizeNotes,
   remove,
+  resolveClipAtBeat,
   type Selection,
   shift,
   slice,
@@ -726,4 +729,85 @@ test('bar-aligned clip creation and bounded note auto-extend never overwrite nei
     state,
   );
   assert.equal(state.trails.length, 0, 'Silence must clear trails with zero artificial activity');
+});
+
+test('track-centric destination resolution, atomic paste preflight, absolute-time quantization, and fractional ruler ticks', () => {
+  const p = project();
+  p.tracks[0].clips = [
+    { start: 0.125, length: 4, notes: [{ beat: 0.1, note: 60, duration: 0.5, velocity: 0.8 }] }, // abs 0.225
+    { start: 4.125, length: 4, notes: [{ beat: 0, note: 64, duration: 0.5, velocity: 0.8 }] },
+  ];
+
+  // 1. Absolute-time quantization: clip starts at 0.125, note at abs 0.225 -> quarter-beat quantize yields abs 0.25 (local 0.125)!
+  quantizeNotes(p, { kind: 'notes', track: 0, clip: 0, items: [0] }, 0.25);
+  assert.equal(p.tracks[0].clips[0].notes[0].beat, 0.125);
+  assert.equal(p.tracks[0].clips[0].start + p.tracks[0].clips[0].notes[0].beat, 0.25);
+
+  // Cross-clip boundary quantization: note at abs 4.14 in clip 0 [0.125, 4.15) snaps to abs 4.25 -> relocates cleanly into clip 1 [4.15, 8.15)!
+  p.tracks[0].clips[0].length = 4.025;
+  p.tracks[0].clips[1].start = 4.15;
+  p.tracks[0].clips[0].notes.push({ beat: 4.015, note: 67, duration: 0.25, velocity: 0.8 }); // abs 4.14 -> rounds to 4.25!
+  const qSel = quantizeNotes(p, { kind: 'notes', track: 0, clip: 0, items: [1] }, 0.25);
+  assert.equal(qSel.kind, 'notes');
+
+  if (qSel.kind === 'notes') {
+    assert.equal(qSel.clip, 1);
+    const moved = p.tracks[0].clips[1].notes[qSel.items[0]];
+    assert.equal(p.tracks[0].clips[1].start + moved.beat, 4.25);
+  }
+
+  // 2. Deterministic destination resolution for overlapping clips and gaps.
+  const overlapTrack = structuredClone(p.tracks[0]);
+  overlapTrack.clips = [
+    { start: 0, length: 8, notes: [] },
+    { start: 4, length: 8, notes: [] },
+  ];
+  const preferred = resolveClipAtBeat(overlapTrack, 5, 0);
+  assert.deepEqual(preferred, { kind: 'clip', clip: 0, ambiguous: true, candidates: [0, 1] });
+  const tieBreak = resolveClipAtBeat(overlapTrack, 5);
+  assert.deepEqual(tieBreak, { kind: 'clip', clip: 1, ambiguous: true, candidates: [1, 0] });
+  assert.deepEqual(resolveClipAtBeat(overlapTrack, 14), { kind: 'gap' });
+
+  // 3. Atomic multi-track paste preflight: deleting one destination track MUST reject atomically without mutating surviving tracks!
+  const p2 = project(0);
+  const clip0CountBefore = p2.tracks[0].clips[0].notes.length;
+  const clip1CountBefore = p2.tracks[1].clips[0].notes.length;
+  const copiedTwo = copy(
+    p2,
+    normalizeNotes([
+      { track: 0, clip: 0, index: 0 },
+      { track: 1, clip: 0, index: 0 },
+    ]),
+  );
+  p2.tracks.splice(1); // remove destination track 1 (and remaining tracks) so track index 1 no longer exists
+  assert.throws(() => paste(p2, copiedTwo, { track: 0, clip: 0 }, 2), /Destination track/);
+  assert.equal(p2.tracks[0].clips[0].notes.length, clip0CountBefore, 'Atomic paste failure must not partially mutate surviving track');
+  assert.ok(clip1CountBefore > 0);
+
+  // Single-clip paste crossing into a sibling clip on the same track resolves cleanly via shared destination resolution.
+  const p3 = project();
+  p3.tracks[0].clips = [
+    {
+      start: 0,
+      length: 4,
+      notes: [
+        { beat: 0, note: 60, duration: 0.5, velocity: 0.8 },
+        { beat: 3, note: 64, duration: 0.5, velocity: 0.8 },
+      ],
+    },
+    { start: 4, length: 4, notes: [] },
+  ];
+  const copiedPair = copy(p3, { kind: 'notes', track: 0, clip: 0, items: [0, 1] });
+  const pastedAcross = paste(p3, copiedPair, { track: 0, clip: 0 }, 2); // lands at abs 2 (clip 0) and abs 5 (clip 1)
+  assert.equal(pastedAcross.kind, 'multinotes');
+  assert.equal(p3.tracks[0].clips[1].notes.length, 1);
+  assert.equal(p3.tracks[0].clips[1].notes[0].beat, 1);
+
+  // 4. Dynamic navigation extent & fractional zoom ruler ticks on 4096-beat projects stay bounded and readable.
+  assert.equal(navigationExtent(4), 4.6);
+  assert.equal(navigationExtent(96), 110.4);
+  assert.equal(navigationExtent(4096), 4096);
+  const longTicks = buildRulerTicks([{ beat: 0, numerator: 4, denominator: 4 }], 4096, 890 / 4096, [{ beat: 0, bpm: 120 }]);
+  const longLabels = longTicks.filter(t => t.label);
+  assert.ok(longLabels.length >= 4 && longLabels.length <= 32, `Expected bounded bar labels at 4096 beats, got ${longLabels.length}`);
 });

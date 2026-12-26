@@ -81,6 +81,44 @@ export const formatElapsedTime = (seconds: number, withTenths = true): string =>
   return `${mins}:${String(Math.floor(rem)).padStart(2, '0')}`;
 };
 
+export type DestinationResult = { kind: 'clip'; clip: number; ambiguous: boolean; candidates: number[] } | { kind: 'gap' };
+
+/**
+ * Resolves the owning clip on a track at an absolute project beat.
+ * Prefers the explicitly targeted clip if it contains absBeat; otherwise uses
+ * a deterministic latest-start, lowest-index tie-break across overlapping clips.
+ */
+export const resolveClipAtBeat = (track: Track, absBeat: number, preferredClip?: number): DestinationResult => {
+  const candidates: number[] = [];
+
+  for (let i = 0; i < track.clips.length; i++) {
+    const c = track.clips[i];
+
+    if (absBeat >= c.start && absBeat < c.start + c.length) {
+      candidates.push(i);
+    }
+  }
+
+  if (!candidates.length) {
+    return { kind: 'gap' };
+  }
+
+  if (preferredClip !== undefined && candidates.includes(preferredClip)) {
+    return { kind: 'clip', clip: preferredClip, ambiguous: candidates.length > 1, candidates };
+  }
+
+  candidates.sort((a, b) => track.clips[b].start - track.clips[a].start || a - b);
+
+  return { kind: 'clip', clip: candidates[0], ambiguous: candidates.length > 1, candidates };
+};
+
+/** Computes navigation extent with ~15% right-side breathing room, bounded to max project length. */
+export const navigationExtent = (projectEnd: number): number => {
+  const base = Math.max(4, projectEnd);
+
+  return Math.min(4096, Number((base * 1.15).toFixed(3)));
+};
+
 /** Computes a bar-aligned clip around rawBeat on trackIndex, clamped safely between any neighboring clips. */
 export const barAlignedClipBounds = (
   p: Project,
@@ -136,19 +174,15 @@ export const buildRulerTicks = (meter: Project['meter'], length: number, zoom: n
   const ticks: RulerTick[] = [];
   const totalBars = Math.max(1, map.barAt(length) + 1);
   const sampleBarLen = map.positionToBeat({ bar: 1, beat: 0 }) - map.positionToBeat({ bar: 0, beat: 0 });
-  const sampleBarPx = Math.max(1, sampleBarLen * zoom);
+  const sampleBarPx = Math.max(0.01, sampleBarLen * zoom);
 
   let labelStride = 1;
 
-  if (sampleBarPx < 11) {
-    labelStride = 8;
-  } else if (sampleBarPx < 22) {
-    labelStride = 4;
-  } else if (sampleBarPx < 44) {
-    labelStride = 2;
+  while (sampleBarPx * labelStride < 42 && labelStride < 256) {
+    labelStride *= 2;
   }
 
-  const timeStride = Math.max(labelStride, Math.ceil(92 / sampleBarPx / labelStride) * labelStride);
+  const timeStride = Math.max(labelStride, Math.ceil(96 / Math.max(0.01, sampleBarPx) / labelStride) * labelStride);
 
   for (let bar = 0; bar <= totalBars; bar++) {
     const barStart = map.positionToBeat({ bar, beat: 0 });
@@ -474,51 +508,61 @@ export const paste = (p: Project, data: BufferData, at: Ref, beat: number): Sele
   }
 
   if (b.kind === 'notes') {
-    const c = getClip(p, at);
-    const items = b.notes.map(n => {
-      detach(n);
-      n.beat += beat - c.start - b.start;
+    const targetTrack = p.tracks[at.track];
 
-      if (n.beat < 0 || n.beat >= c.length) {
-        throw Error('Paste would put notes outside this clip');
-      }
+    if (!targetTrack) {
+      throw Error('Destination track no longer exists');
+    }
 
-      return c.notes.push(n) - 1;
-    });
+    // Preflight every destination before mutating so invalid pastes reject atomically.
+    const plan = b.notes.map(n => {
+      const absBeat = beat + (n.beat - b.start);
+      const dest = resolveClipAtBeat(targetTrack, absBeat, at.clip);
 
-    return { ...at, kind: 'notes', items };
-  }
-
-  if (b.kind === 'multinotes') {
-    const placed: NoteRef[] = [];
-
-    for (const part of b.parts) {
-      const targetTrack = p.tracks[part.track];
-
-      if (!targetTrack) {
-        continue;
-      }
-
-      const absBeat = beat + part.offset;
-      let clipIdx = targetTrack.clips.findIndex(c => absBeat >= c.start && absBeat < c.start + c.length);
-
-      if (clipIdx < 0 && targetTrack.clips[part.clip]) {
-        const orig = targetTrack.clips[part.clip];
-
-        if (absBeat >= orig.start && absBeat < orig.start + orig.length) {
-          clipIdx = part.clip;
-        }
-      }
-
-      if (clipIdx < 0) {
+      if (dest.kind === 'gap') {
         throw Error('Paste would put notes outside a clip');
       }
 
+      return { note: n, clipIdx: dest.clip, absBeat };
+    });
+
+    const placed: NoteRef[] = plan.map(({ note, clipIdx, absBeat }) => {
+      const dest = targetTrack.clips[clipIdx];
+      detach(note);
+      note.beat = absBeat - dest.start;
+
+      return { track: at.track, clip: clipIdx, index: dest.notes.push(note) - 1 };
+    });
+
+    return normalizeNotes(placed);
+  }
+
+  if (b.kind === 'multinotes') {
+    // Preflight EVERY track and clip destination before mutating so partial commits are impossible.
+    const plan = b.parts.map(part => {
+      const targetTrack = p.tracks[part.track];
+
+      if (!targetTrack) {
+        throw Error('Destination track no longer exists');
+      }
+
+      const absBeat = beat + part.offset;
+      const dest = resolveClipAtBeat(targetTrack, absBeat, part.clip);
+
+      if (dest.kind === 'gap') {
+        throw Error('Paste would put notes outside a clip');
+      }
+
+      return { part, targetTrack, clipIdx: dest.clip, absBeat };
+    });
+
+    const placed: NoteRef[] = plan.map(({ part, targetTrack, clipIdx, absBeat }) => {
       const dest = targetTrack.clips[clipIdx];
       detach(part.note);
       part.note.beat = absBeat - dest.start;
-      placed.push({ track: part.track, clip: clipIdx, index: dest.notes.push(part.note) - 1 });
-    }
+
+      return { track: part.track, clip: clipIdx, index: dest.notes.push(part.note) - 1 };
+    });
 
     return normalizeNotes(placed);
   }
@@ -609,12 +653,12 @@ export const shift = (p: Project, s: Selection, beats: number, steps: number, re
           n.note = nextPitch;
           nextRefs.push(ref);
         } else {
-          const destClip = trackObj.clips.findIndex(other => absBeat >= other.start && absBeat < other.start + other.length);
+          const resolved = resolveClipAtBeat(trackObj, absBeat, ref.clip);
 
-          if (destClip >= 0) {
+          if (resolved.kind === 'clip') {
             relocated.push({
               from: ref,
-              toClip: destClip,
+              toClip: resolved.clip,
               absBeat,
               note: { ...n, note: nextPitch },
             });
@@ -794,6 +838,87 @@ export const canSplit = (p: Project, s: Selection, beat: number): boolean => {
       c => (c.start < s.start && c.start + c.length > s.start) || (c.start < s.end && c.start + c.length > s.end),
     ),
   );
+};
+
+/**
+ * Quantizes selected notes against the absolute project grid, relocating across
+ * same-track clip boundaries when needed and clamping cleanly if a gap would occur.
+ */
+export const quantizeNotes = (p: Project, s: Selection, grid: number): Selection => {
+  const entries = noteEntries(s);
+
+  if (!entries.length || !Number.isFinite(grid) || grid <= 0) {
+    return s;
+  }
+
+  const relocated: Array<{ from: NoteRef; toClip: number; absBeat: number; note: Note }> = [];
+  const stayedRefs: NoteRef[] = [];
+
+  for (const ref of entries) {
+    const trackObj = p.tracks[ref.track];
+    const clip = trackObj?.clips[ref.clip];
+    const n = clip?.notes[ref.index];
+
+    if (!trackObj || !clip || !n) {
+      continue;
+    }
+
+    const absBeat = clip.start + n.beat;
+    const quantizedAbs = Math.max(0, Math.round(absBeat / grid) * grid);
+    const dest = resolveClipAtBeat(trackObj, quantizedAbs, ref.clip);
+
+    if (dest.kind === 'clip') {
+      if (dest.clip === ref.clip) {
+        n.beat = quantizedAbs - clip.start;
+        stayedRefs.push(ref);
+      } else {
+        relocated.push({ from: ref, toClip: dest.clip, absBeat: quantizedAbs, note: { ...n } });
+      }
+    } else {
+      // Quantized beat fell into a gap outside any clip on this track: keep safely inside owning clip.
+      const maxLocal = Math.max(0, clip.length - Math.min(grid, 0.02));
+      n.beat = Math.min(maxLocal, Math.max(0, quantizedAbs - clip.start));
+      stayedRefs.push(ref);
+    }
+  }
+
+  if (!relocated.length) {
+    return s;
+  }
+
+  const toRemove = new Map<string, Set<number>>();
+  const stayedNotes = stayedRefs.map(ref => ({ ref, obj: p.tracks[ref.track].clips[ref.clip].notes[ref.index] }));
+
+  for (const item of relocated) {
+    const key = `${item.from.track}:${item.from.clip}`;
+    let set = toRemove.get(key);
+
+    if (!set) {
+      set = new Set<number>();
+      toRemove.set(key, set);
+    }
+
+    set.add(item.from.index);
+  }
+
+  for (const [key, set] of toRemove) {
+    const [tr, cl] = key.split(':').map(Number);
+    p.tracks[tr].clips[cl].notes = p.tracks[tr].clips[cl].notes.filter((_, idx) => !set.has(idx));
+  }
+
+  const finalRefs: NoteRef[] = stayedNotes.map(({ ref, obj }) => ({
+    track: ref.track,
+    clip: ref.clip,
+    index: p.tracks[ref.track].clips[ref.clip].notes.indexOf(obj),
+  }));
+
+  for (const item of relocated) {
+    const dest = p.tracks[item.from.track].clips[item.toClip];
+    const placed = { ...item.note, beat: Math.max(0, item.absBeat - dest.start) };
+    finalRefs.push({ track: item.from.track, clip: item.toClip, index: dest.notes.push(placed) - 1 });
+  }
+
+  return normalizeNotes(finalRefs);
 };
 
 export const split = (p: Project, s: Selection, beat: number): Selection => {

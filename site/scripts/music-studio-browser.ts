@@ -205,7 +205,9 @@ for (const type of [chromium, firefox]) {
       Object.assign(window, { port });
     });
     await button('MIDI').click();
+    await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByRole('button', { name: 'Connect', exact: true }).click();
     await status.getByText('Test input').waitFor();
+    await page.keyboard.press('Escape');
     await button('Instrument').click();
     const preset = page.getByLabel('Preset', { exact: true });
     const grandPattern = '**/music/grand-*.ogg';
@@ -256,12 +258,13 @@ for (const type of [chromium, firefox]) {
     const project = JSON.parse(await readFile(await (await portable).path(), 'utf8'));
     const clip = project.tracks[0].clips[0];
     clip.notes = Array.from({ length: 2000 }, (_, i) => clip.notes[i % clip.notes.length]);
+    const expectedNotes = project.tracks[0].clips.reduce((total: number, item: { notes: unknown[] }) => total + item.notes.length, 0);
     const time = Date.now();
     await page
       .getByLabel('Open', { exact: true })
       .setInputFiles({ name: 'large.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)) });
-    await page.waitForFunction(() => document.querySelectorAll('.note').length === 2000);
-    console.log('Import to 2000 note elements (ms)', Date.now() - time);
+    await page.waitForFunction(count => document.querySelectorAll('.note').length === count, expectedNotes);
+    console.log(`Import to ${expectedNotes} note elements (ms)`, Date.now() - time);
     await page.setViewportSize({ width: 430, height: 860 });
     assert.ok(await play.isVisible());
     await page.setViewportSize({ width: 1440, height: 940 });

@@ -21,6 +21,7 @@ import {
   indices,
   type NoteRef,
   type Ref,
+  resolveClipAtBeat,
   same,
   sameNote,
   slice,
@@ -599,7 +600,7 @@ const Ruler = ({
 export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefObject<HTMLDivElement | null> } & Props) => {
   const p = s.read();
   const z = s.zoom;
-  const length = s.extent;
+  const length = s.navExtent;
   const [rename, setRename] = useState(-1);
   const [marquee, setMarquee] = useState<CSSProperties>();
   const lanesRef = useRef<HTMLDivElement>(null);
@@ -627,7 +628,7 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
 
     const lanesRect = lanesEl.getBoundingClientRect();
     const headEl = lanesEl.querySelector<HTMLElement>('.ruler strong');
-    const headWidth = headEl?.offsetWidth ?? 156;
+    const headWidth = headEl?.offsetWidth ?? 168;
     const rulerHeight = lanesEl.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 28;
     const railRect = e.currentTarget.getBoundingClientRect();
     const rowHeight = Math.max(40, railRect.height + 1);
@@ -662,7 +663,6 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
 
         if (Math.abs(dx) < 4 && Math.abs(dy) < 4) {
           s.select(trackIndex);
-          shared.requestPitchFit();
 
           return;
         }
@@ -683,7 +683,6 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
 
         if (merged.length) {
           s.applySelection({ kind: 'clips', items: merged });
-          shared.requestPitchFit();
         } else if (!additive) {
           s.editSelection('clear');
         }
@@ -757,9 +756,24 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
         <Action label="Follow playhead" aria-pressed={s.follow} icon="follow" onClick={() => s.options({ follow: !s.follow })} />
         <div className="zoom-controls">
           <Action label="Zoom out" title="Zoom out (-)" icon="minus" onClick={() => shared.zoomTo(z * 0.8)} />
-          {field('Timeline zoom', z, n => shared.zoomTo(n), 6, 240, 1, true)}
+          {field(
+            'Timeline zoom',
+            Number(z.toFixed(4)),
+            n => shared.zoomTo(n),
+            s.minZoom,
+            Math.max(240, Math.ceil(s.minZoom * 2)),
+            'any',
+            true,
+          )}
           <Action label="Zoom in" title="Zoom in (+)" icon="plus" onClick={() => shared.zoomTo(z * 1.25)} />
-          <button type="button" className="fit-btn" aria-label="Fit timeline" title="Fit arrangement to view" onClick={shared.fitTimeline}>
+          <button
+            type="button"
+            className="fit-btn"
+            aria-label="Fit timeline"
+            aria-pressed={s.manualZoom === undefined}
+            title="Fit arrangement to view"
+            onClick={shared.fitTimeline}
+          >
             Fit
           </button>
         </div>
@@ -896,7 +910,6 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                       if (e.key === 'Enter') {
                         e.preventDefault();
                         s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
-                        shared.requestPitchFit();
                       }
 
                       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -921,7 +934,6 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                     onClick={e => {
                       if (!e.detail) {
                         s.run({ name: 'select_clip', track: i, clip: j, mode: mode(e) });
-                        shared.requestPitchFit();
                       }
                     }}
                     onPointerDown={e => {
@@ -932,7 +944,6 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                       e.stopPropagation();
                       const choice = mode(e);
                       s.run({ name: 'select_clip', track: i, clip: j, mode: choice === 'replace' ? 'keep' : choice });
-                      shared.requestPitchFit();
 
                       if (choice !== 'replace') {
                         return;
@@ -963,7 +974,6 @@ export const Arrangement = ({ s, show, shared, arrangeRef }: { arrangeRef: RefOb
                         e.currentTarget.parentElement!.clientHeight + 1,
                         () => {
                           s.run({ name: 'select_clip', track: i, clip: j, mode: 'replace' });
-                          shared.requestPitchFit();
                         },
                         {
                           allowAltFree: false,
@@ -1053,14 +1063,14 @@ export const Piano = ({
   const c = s.clip;
   const t = s.track;
   const zoom = s.zoom;
-  const length = s.extent;
+  const length = s.navExtent;
   const displayedClips = s.pianoClips;
   const [tool, setTool] = useState<'pencil' | 'cursor' | 'erase'>('pencil');
   const [velHeight, setVelHeight] = useState(() => readStoredNumber('studio-vel-height', 68, 44, 220));
   const [box, setBox] = useState<CSSProperties>();
   const [activeKeys, setActiveKeys] = useState<number[]>([]);
   const pointerKeysRef = useRef(new Map<number, number>());
-  const lastViewRef = useRef({ key: '', history: s.history, nonce: -1 });
+  const lastViewRef = useRef({ trackKey: '', history: s.history, nonce: -1 });
   const lastCenterRef = useRef(0);
   const skipRecenterRef = useRef(false);
   const selectedNotes = s.selectedNotes;
@@ -1073,7 +1083,11 @@ export const Piano = ({
   const loopSuspended = p.loop && !shared.dragLoop && s.engine.loopSuspended;
   const [lowPitch, highPitch] = clipsPitchRange(p, displayedClips);
   const velocity = shared.velocityOpen;
-  const clipsKey = displayedClips.map(r => `${r.track}:${r.clip}`).join(',');
+  // Keyed by displayed track set + active track so switching sibling clips on the same track never jumps scroll axes!
+  const trackViewKey = `${[...new Set(displayedClips.map(r => r.track))].join(',')}@${s.index}`;
+  const hasTrackOverlap = t.clips.some((a, ai) =>
+    t.clips.some((b, bi) => bi > ai && a.start < b.start + b.length && b.start < a.start + a.length),
+  );
 
   useEffect(() => {
     try {
@@ -1126,13 +1140,54 @@ export const Piano = ({
 
   const fitPitchViewport = useCallback(
     (el: HTMLElement) => {
-      const [lo, hi] = clipsPitchRange(s.read(), s.pianoClips);
+      const proj = s.read();
+      const [lo, hi] = clipsPitchRange(proj, s.pianoClips);
       const rulerHeight = el.querySelector<HTMLElement>('.ruler')?.offsetHeight ?? 28;
       const visibleHeight = Math.max(80, el.clientHeight - rulerHeight);
-      const mid = (lo + hi) / 2;
-      const topPadding = (127 - Math.min(127, hi + 2)) * row;
+
+      let targetLo = lo;
+      let targetHi = hi;
+
+      // When the full track pitch span exceeds the visible viewport (e.g. Viola across all 3 clips with Velocity open),
+      // frame the active clip's notes (or median/visible-window pitches) instead of pinning to a distant high peak.
+      if ((hi - lo + 4) * row > visibleHeight) {
+        const activeClipObj = proj.tracks[s.index]?.clips[s.ci];
+        const activePitches = activeClipObj ? activeClipObj.notes.filter(n => n.beat < activeClipObj.length).map(n => n.note) : [];
+
+        if (activePitches.length) {
+          targetLo = Math.min(...activePitches);
+          targetHi = Math.max(...activePitches);
+        } else {
+          const allPitches: number[] = [];
+
+          for (const ref of s.pianoClips) {
+            const cl = proj.tracks[ref.track]?.clips[ref.clip];
+
+            if (!cl) {
+              continue;
+            }
+
+            for (const n of cl.notes) {
+              if (n.beat < cl.length) {
+                allPitches.push(n.note);
+              }
+            }
+          }
+
+          if (allPitches.length) {
+            allPitches.sort((a, b) => a - b);
+            const q1 = allPitches[Math.floor(allPitches.length * 0.25)];
+            const q3 = allPitches[Math.floor(allPitches.length * 0.75)];
+            targetLo = q1;
+            targetHi = q3;
+          }
+        }
+      }
+
+      const mid = (targetLo + targetHi) / 2;
       const centered = (127 - mid) * row - visibleHeight / 2 + row / 2;
-      const target = (hi - lo + 4) * row > visibleHeight ? topPadding : centered;
+      const topPadding = (127 - Math.min(127, targetHi + 1)) * row;
+      const target = (targetHi - targetLo + 2) * row > visibleHeight ? topPadding : centered;
       el.scrollTop = clamp(Math.round(target), 0, Math.max(0, 128 * row - visibleHeight));
     },
     [s],
@@ -1166,11 +1221,11 @@ export const Piano = ({
   useLayoutEffect(() => {
     const el = rollRef.current;
     const prev = lastViewRef.current;
-    const switched = prev.key !== clipsKey || prev.history !== s.history;
+    const switchedTrack = prev.trackKey !== trackViewKey || prev.history !== s.history;
     const requested = prev.nonce !== shared.pitchFitNonce;
 
-    if (el && (switched || requested)) {
-      lastViewRef.current = { key: clipsKey, history: s.history, nonce: shared.pitchFitNonce };
+    if (el && (switchedTrack || requested)) {
+      lastViewRef.current = { trackKey: trackViewKey, history: s.history, nonce: shared.pitchFitNonce };
 
       if (skipRecenterRef.current) {
         skipRecenterRef.current = false;
@@ -1179,23 +1234,8 @@ export const Piano = ({
       }
 
       fitPitchViewport(el);
-
-      if (switched) {
-        const headWidth = el.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 168;
-        const avail = Math.max(120, el.clientWidth - headWidth);
-        const minClipStart = Math.min(...displayedClips.map(r => p.tracks[r.track].clips[r.clip].start));
-        const maxClipEnd = Math.max(
-          ...displayedClips.map(r => p.tracks[r.track].clips[r.clip].start + p.tracks[r.track].clips[r.clip].length),
-        );
-        const clipLeft = minClipStart * zoom;
-        const clipRight = maxClipEnd * zoom;
-
-        if (clipRight <= el.scrollLeft + 24 || clipLeft >= el.scrollLeft + avail - 24) {
-          shared.syncScroll(Math.max(0, clipLeft - 24));
-        }
-      }
     }
-  }, [s, clipsKey, displayedClips, p.tracks, zoom, rollRef, shared, fitPitchViewport]);
+  }, [s, trackViewKey, rollRef, shared.pitchFitNonce, fitPitchViewport]);
 
   // All displayed notes across all active Arrangement-selected clips, ordered deterministically.
   const displayedNotes: Array<{ ref: NoteRef; clip: Clip; tone: string }> = [];
@@ -1259,39 +1299,14 @@ export const Piano = ({
   };
 
   const resolveDrawClip = (rawBeat: number): Ref | undefined => {
-    // Prefer the explicitly chosen active draw target when it covers rawBeat.
-    if (rawBeat >= c.start && rawBeat < c.start + c.length) {
-      return { track: s.index, clip: s.ci };
+    // Track-centric hybrid rule: resolve strictly on the active draw-target track; never fall back to another track!
+    const resolved = resolveClipAtBeat(t, rawBeat, s.ci);
+
+    if (resolved.kind === 'clip') {
+      return { track: s.index, clip: resolved.clip };
     }
 
-    // Otherwise prefer another displayed clip on the active draw-target track covering rawBeat.
-    const sameTrackMatch = displayedClips.find(ref => {
-      if (ref.track !== s.index) {
-        return false;
-      }
-
-      const clipObj = p.tracks[ref.track].clips[ref.clip];
-
-      return rawBeat >= clipObj.start && rawBeat < clipObj.start + clipObj.length;
-    });
-
-    if (sameTrackMatch) {
-      return sameTrackMatch;
-    }
-
-    // Otherwise check any sibling clip on the draw-target track.
-    const siblingIdx = t.clips.findIndex(clip => rawBeat >= clip.start && rawBeat < clip.start + clip.length);
-
-    if (siblingIdx >= 0) {
-      return { track: s.index, clip: siblingIdx };
-    }
-
-    // Finally check if any other displayed clip covers rawBeat.
-    return displayedClips.find(ref => {
-      const clipObj = p.tracks[ref.track].clips[ref.clip];
-
-      return rawBeat >= clipObj.start && rawBeat < clipObj.start + clipObj.length;
-    });
+    return undefined;
   };
 
   const draw = (e: PointerEvent<HTMLButtonElement>) => {
@@ -1446,6 +1461,25 @@ export const Piano = ({
         : clamp(snapValue(rawLocal, s.grid, false, true), 0, Math.max(0, targetClip.length - 0.02));
 
     if (localBeat < 0 || localBeat >= targetClip.length) {
+      return;
+    }
+
+    // Click-on-existing-note protection: never silently stack an accidental duplicate on an existing note at the clicked beat & pitch.
+    const existingIdx = targetClip.notes.findIndex(
+      existing =>
+        existing.note === note &&
+        existing.beat <= rawLocal + 1e-6 &&
+        existing.beat + Math.min(existing.duration, targetClip.length - existing.beat) > rawLocal + 1e-6,
+    );
+
+    if (existingIdx >= 0 && !free) {
+      const existingRef: NoteRef = { track: targetRef.track, clip: targetRef.clip, index: existingIdx };
+      selectNoteRef(existingRef, 'replace');
+
+      if (s.auditionNotes) {
+        void s.engine.pulseNoteAudition(p, targetTrack, note, targetClip.notes[existingIdx].velocity).catch(s.report);
+      }
+
       return;
     }
 
@@ -1623,13 +1657,15 @@ export const Piano = ({
   };
 
   const activeTargetValue = `${s.index}:${s.ci}`;
+  const beatGridCss = zoom >= 8 ? `${zoom}px` : '0px';
+  const snapGridCss = zoom * s.grid >= 6 ? `${zoom * s.grid}px` : '0px';
 
   return (
     <div
       className="lower-pane"
       onPointerDownCapture={() => s.setActivePane('piano')}
       onFocusCapture={() => s.setActivePane('piano')}
-      style={{ '--beat': `${zoom}px`, '--snap': `${zoom * s.grid}px`, '--width': `${length * zoom}px` } as CSSProperties}
+      style={{ '--beat': beatGridCss, '--snap': snapGridCss, '--width': `${length * zoom}px` } as CSSProperties}
     >
       <div className="pane-bar tools">
         {displayedClips.length > 1 ? (
@@ -1679,7 +1715,15 @@ export const Piano = ({
         <Action icon="quantize" label="Quantize" title="Quantize selected notes (Q)" disabled={!hasSelected} onClick={() => s.quantize()} />
         <Action icon="velocity" label="Velocity lane" aria-pressed={velocity} onClick={() => shared.setVelocityOpen(!velocity)} />
         <Action label="Note actions" icon="more" onClick={e => show('Notes', e)} />
-        {displayedClips.length > 1 && <small className="clips-count">{displayedClips.length} clips shown</small>}
+        {hasTrackOverlap && (
+          <small className="overlap-pill" title="Overlapping clips exist on this track; new notes target the selected Draw target">
+            Overlap → {String(s.ci + 1).padStart(2, '0')}
+          </small>
+        )}
+        <div className="grow" />
+        <small className="notes-summary" data-notes-summary>
+          {hasSelected ? `${selectedNotes.length} selected · ${displayedNotes.length} notes` : `${displayedNotes.length} notes`}
+        </small>
       </div>
       <div className="roll" ref={rollRef} onScroll={e => shared.onPaneScroll(e.currentTarget)}>
         <div className="score">
@@ -1725,24 +1769,21 @@ export const Piano = ({
                   <i key={i} data-black={black(127 - i)} data-c={(127 - i) % 12 === 0} />
                 ))}
               </button>
-              {displayedClips.length === 1 && c.start > 0 && (
-                <i className="clip-mask" style={{ left: 0, width: c.start * zoom }} aria-hidden="true" />
-              )}
-              {displayedClips.length === 1 && c.start + c.length < length && (
-                <i
-                  className="clip-mask"
-                  style={{ left: (c.start + c.length) * zoom, width: (length - (c.start + c.length)) * zoom }}
-                  aria-hidden="true"
-                />
-              )}
+              <i className="clip-active-band" style={{ left: c.start * zoom, width: c.length * zoom }} aria-hidden="true" />
               {displayedClips.map(ref => {
                 const clipObj = p.tracks[ref.track].clips[ref.clip];
                 const tone = colors[p.tracks[ref.track].color];
+                const isTarget = ref.track === s.index && ref.clip === s.ci;
 
                 return (
                   <span key={`bounds:${ref.track}:${ref.clip}`} style={{ '--tone': tone } as CSSProperties}>
-                    <i className="clip-bound" style={{ left: clipObj.start * zoom }} aria-hidden="true" />
-                    <i className="clip-bound" style={{ left: (clipObj.start + clipObj.length) * zoom }} aria-hidden="true" />
+                    <i className="clip-bound" data-active={isTarget} style={{ left: clipObj.start * zoom }} aria-hidden="true" />
+                    <i
+                      className="clip-bound"
+                      data-active={isTarget}
+                      style={{ left: (clipObj.start + clipObj.length) * zoom }}
+                      aria-hidden="true"
+                    />
                   </span>
                 );
               })}
@@ -1752,168 +1793,198 @@ export const Piano = ({
                 const keyStr = `${ref.track}:${ref.clip}:${ref.index}`;
                 const isSelected = selectedKeySet.has(keyStr);
                 const noteTrack = p.tracks[ref.track];
+                const effectiveDur = Math.min(n.duration, noteClip.length - n.beat);
+                const isTrimmed = n.duration - effectiveDur > 1e-6;
+                const trimmedTailW = isTrimmed ? Math.max(2, (n.duration - effectiveDur) * zoom) : 0;
 
                 return (
-                  <button
-                    className="note"
-                    key={keyStr}
-                    data-track={ref.track}
-                    data-clip={ref.clip}
-                    aria-label={`Note ${n.note}`}
-                    aria-pressed={isSelected}
-                    title={`${noteTrack.name} · ${String(midiToNoteName(n.note))} · vel ${Math.round(n.velocity * 127)}`}
-                    style={
-                      {
-                        '--note-tone': tone,
-                        left: (noteClip.start + n.beat) * zoom,
-                        width: Math.max(4, Math.min(n.duration, noteClip.length - n.beat) * zoom - 1),
-                        top: (127 - n.note) * row,
-                        opacity: isSelected ? 1 : 0.72 + 0.28 * n.velocity,
-                      } as CSSProperties
-                    }
-                    onContextMenu={e => {
-                      selectNoteRef(ref, 'keep');
-                      show('Notes', e);
-                    }}
-                    onClick={e => {
-                      if (!e.detail) {
-                        selectNoteRef(ref, mode(e));
+                  <span key={keyStr}>
+                    {isTrimmed && (
+                      <i
+                        className="note-trimmed-tail"
+                        style={
+                          {
+                            '--note-tone': tone,
+                            left: (noteClip.start + n.beat + effectiveDur) * zoom,
+                            width: trimmedTailW,
+                            top: (127 - n.note) * row,
+                          } as CSSProperties
+                        }
+                        aria-hidden="true"
+                      />
+                    )}
+                    <button
+                      className="note"
+                      data-track={ref.track}
+                      data-clip={ref.clip}
+                      data-trimmed={isTrimmed}
+                      aria-label={`Note ${n.note}`}
+                      aria-pressed={isSelected}
+                      title={
+                        isTrimmed
+                          ? `${noteTrack.name} · ${String(midiToNoteName(n.note))} · vel ${Math.round(n.velocity * 127)} · plays ${Number(effectiveDur.toFixed(3))} of ${Number(n.duration.toFixed(3))} beats (trimmed at clip end)`
+                          : `${noteTrack.name} · ${String(midiToNoteName(n.note))} · vel ${Math.round(n.velocity * 127)}`
                       }
-                    }}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        selectNoteRef(ref, mode(e));
-                      }
-
-                      if (!e.key.startsWith('Arrow')) {
-                        return;
-                      }
-
-                      e.preventDefault();
-                      selectNoteRef(ref, 'keep');
-                      const step = s.snap ? s.grid : 0.25;
-                      const dx = (Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')) * step;
-                      const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown');
-
-                      if (dy && (n.note + dy < 0 || n.note + dy > 127)) {
-                        return;
-                      }
-
-                      s.move(dx, dy, e.shiftKey);
-
-                      if (dy && !e.shiftKey && s.auditionNotes) {
-                        void s.engine.pulseNoteAudition(p, noteTrack, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
-                      }
-                    }}
-                    onPointerDown={e => {
-                      if (e.button !== 0) {
-                        return;
-                      }
-
-                      if (tool === 'erase') {
-                        s.removeNotes([ref]);
-
-                        return;
-                      }
-
-                      const choice = mode(e);
-                      selectNoteRef(ref, choice === 'replace' ? 'keep' : choice);
-
-                      if (choice !== 'replace') {
-                        return;
-                      }
-
-                      // Update active draw target to the clicked note's clip so subsequent drawing aligns naturally.
-                      if (ref.track !== s.index || ref.clip !== s.ci) {
-                        skipRecenterRef.current = true;
-                        s.setDrawTarget({ track: ref.track, clip: ref.clip });
-                      }
-
-                      // Hold-to-audition existing notes identically to newly drawn notes: start on pointerdown, release on pointerup/cancel!
-                      let auditionActive = false;
-
-                      if (s.auditionNotes) {
-                        auditionActive = true;
-                        void s.engine.startNoteAudition(p, noteTrack, n.note, n.velocity).catch(s.report);
-                      }
-
-                      const activeGroup = s.selectedNotes.length ? s.selectedNotes : [ref];
-                      const minPitch = Math.min(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].note));
-                      const maxPitch = Math.max(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].note));
-                      const minDur = Math.min(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].duration));
-                      const minEdgeDur = s.snap && !e.altKey ? Math.min(s.grid, minDur) : 0.02;
-                      let lastPreviewStep = 0;
-
-                      dragItem(
-                        e,
-                        zoom,
-                        s.grid,
-                        s.snap,
-                        (dx, dy, edge) => {
-                          if (edge === 'start') {
-                            s.move(dx, 0, true, 'start');
-                          } else if (edge === 'end') {
-                            s.move(dx, 0, true, 'end');
-                          } else {
-                            s.move(dx, dy, false);
-                          }
-                        },
-                        row,
-                        () => {
-                          selectNoteRef(ref, 'replace');
-                        },
+                      style={
                         {
-                          allowStartResize: true,
-                          origStart: noteClip.start + n.beat,
-                          origLength: n.duration,
-                          groupSelector: '.note[aria-pressed="true"]',
-                          clampMove: (dx, dy, edge) => {
-                            if (edge === 'end') {
-                              return [Math.max(dx, minEdgeDur - minDur), 0];
-                            }
+                          '--note-tone': tone,
+                          left: (noteClip.start + n.beat) * zoom,
+                          width: Math.max(4, effectiveDur * zoom - 1),
+                          top: (127 - n.note) * row,
+                          opacity: isSelected ? 1 : 0.72 + 0.28 * n.velocity,
+                        } as CSSProperties
+                      }
+                      onContextMenu={e => {
+                        selectNoteRef(ref, 'keep');
+                        show('Notes', e);
+                      }}
+                      onClick={e => {
+                        if (!e.detail) {
+                          selectNoteRef(ref, mode(e));
+                        }
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          selectNoteRef(ref, mode(e));
+                        }
 
+                        if (!e.key.startsWith('Arrow')) {
+                          return;
+                        }
+
+                        e.preventDefault();
+                        selectNoteRef(ref, 'keep');
+                        const step = s.snap ? s.grid : 0.25;
+                        const dx = (Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')) * step;
+                        const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown');
+
+                        if (dy && (n.note + dy < 0 || n.note + dy > 127)) {
+                          return;
+                        }
+
+                        s.move(dx, dy, e.shiftKey);
+
+                        if (dy && !e.shiftKey && s.auditionNotes) {
+                          void s.engine.pulseNoteAudition(p, noteTrack, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
+                        }
+                      }}
+                      onPointerDown={e => {
+                        if (e.button !== 0) {
+                          return;
+                        }
+
+                        if (tool === 'erase') {
+                          s.removeNotes([ref]);
+
+                          return;
+                        }
+
+                        const choice = mode(e);
+
+                        if (ref.track !== s.index) {
+                          skipRecenterRef.current = true;
+                        }
+
+                        selectNoteRef(ref, choice === 'replace' ? 'keep' : choice);
+
+                        if (choice !== 'replace') {
+                          return;
+                        }
+
+                        // Update active draw target to the clicked note's clip so subsequent drawing aligns naturally.
+                        if (ref.track !== s.index || ref.clip !== s.ci) {
+                          skipRecenterRef.current = true;
+                          s.setDrawTarget({ track: ref.track, clip: ref.clip });
+                        }
+
+                        // Hold-to-audition existing notes identically to newly drawn notes: start on pointerdown, release on pointerup/cancel!
+                        let auditionActive = false;
+
+                        if (s.auditionNotes) {
+                          auditionActive = true;
+                          void s.engine.startNoteAudition(p, noteTrack, n.note, n.velocity).catch(s.report);
+                        }
+
+                        const activeGroup = s.selectedNotes.length ? s.selectedNotes : [ref];
+                        const minPitch = Math.min(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].note));
+                        const maxPitch = Math.max(...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].note));
+                        const minDur = Math.min(
+                          ...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].duration),
+                        );
+                        const minEdgeDur = s.snap && !e.altKey ? Math.min(s.grid, minDur) : 0.02;
+                        let lastPreviewStep = 0;
+
+                        dragItem(
+                          e,
+                          zoom,
+                          s.grid,
+                          s.snap,
+                          (dx, dy, edge) => {
                             if (edge === 'start') {
-                              const minLocalBeat = Math.min(
-                                ...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].beat),
-                              );
-
-                              return [clamp(dx, -minLocalBeat, minDur - minEdgeDur), 0];
-                            }
-
-                            // Clamp horizontal movement across valid timeline bounds (allowing cross-clip relocation and bounded auto-extend).
-                            let minAllowedDx = -Infinity;
-                            let maxAllowedDx = Infinity;
-
-                            for (const item of activeGroup) {
-                              const trObj = p.tracks[item.track];
-                              const clObj = trObj.clips[item.clip];
-                              const noteObj = clObj.notes[item.index];
-                              const absBeat = clObj.start + noteObj.beat;
-                              minAllowedDx = Math.max(minAllowedDx, -absBeat);
-                              maxAllowedDx = Math.min(maxAllowedDx, 4096 - 0.02 - absBeat);
-                            }
-
-                            return [clamp(dx, minAllowedDx, maxAllowedDx), clamp(dy, -minPitch, 127 - maxPitch)];
-                          },
-                          onStep: (_dx, dy, edge) => {
-                            if (edge === 'none' && dy !== lastPreviewStep && s.auditionNotes) {
-                              lastPreviewStep = dy;
-                              auditionActive = true;
-                              void s.engine.startNoteAudition(p, noteTrack, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
+                              s.move(dx, 0, true, 'start');
+                            } else if (edge === 'end') {
+                              s.move(dx, 0, true, 'end');
+                            } else {
+                              s.move(dx, dy, false);
                             }
                           },
-                          onEnd: () => {
-                            if (auditionActive) {
-                              s.engine.stopNoteAudition(0.16);
-                            }
+                          row,
+                          () => {
+                            selectNoteRef(ref, 'replace');
                           },
-                        },
-                      );
-                    }}
-                  >
-                    {n.duration * zoom >= 28 && midiToNoteName(n.note)}
-                  </button>
+                          {
+                            allowStartResize: true,
+                            origStart: noteClip.start + n.beat,
+                            origLength: n.duration,
+                            groupSelector: '.note[aria-pressed="true"]',
+                            clampMove: (dx, dy, edge) => {
+                              if (edge === 'end') {
+                                return [Math.max(dx, minEdgeDur - minDur), 0];
+                              }
+
+                              if (edge === 'start') {
+                                const minLocalBeat = Math.min(
+                                  ...activeGroup.map(item => p.tracks[item.track].clips[item.clip].notes[item.index].beat),
+                                );
+
+                                return [clamp(dx, -minLocalBeat, minDur - minEdgeDur), 0];
+                              }
+
+                              // Clamp horizontal movement across valid timeline bounds (allowing cross-clip relocation and bounded auto-extend).
+                              let minAllowedDx = -Infinity;
+                              let maxAllowedDx = Infinity;
+
+                              for (const item of activeGroup) {
+                                const trObj = p.tracks[item.track];
+                                const clObj = trObj.clips[item.clip];
+                                const noteObj = clObj.notes[item.index];
+                                const absBeat = clObj.start + noteObj.beat;
+                                minAllowedDx = Math.max(minAllowedDx, -absBeat);
+                                maxAllowedDx = Math.min(maxAllowedDx, 4096 - 0.02 - absBeat);
+                              }
+
+                              return [clamp(dx, minAllowedDx, maxAllowedDx), clamp(dy, -minPitch, 127 - maxPitch)];
+                            },
+                            onStep: (_dx, dy, edge) => {
+                              if (edge === 'none' && dy !== lastPreviewStep && s.auditionNotes) {
+                                lastPreviewStep = dy;
+                                auditionActive = true;
+                                void s.engine.startNoteAudition(p, noteTrack, clamp(n.note + dy, 0, 127), n.velocity).catch(s.report);
+                              }
+                            },
+                            onEnd: () => {
+                              if (auditionActive) {
+                                s.engine.stopNoteAudition(0.16);
+                              }
+                            },
+                          },
+                        );
+                      }}
+                    >
+                      {effectiveDur * zoom >= 28 && midiToNoteName(n.note)}
+                    </button>
+                  </span>
                 );
               })}
               {showLoop && loopEnd > loopStart && (

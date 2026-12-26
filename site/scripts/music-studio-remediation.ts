@@ -442,9 +442,10 @@ for (const type of [chromium, firefox]) {
     assert.equal(Number(await rootInput.getAttribute('data-midi')), rootBefore + 2, 'Escape in NoteField must cancel typed edit');
     await page.getByRole('tab', { name: 'Sound', exact: true }).click();
 
-    // MIDI input lives on top-bar MIDI settings; Inspector no longer has combined MIDI/SMF collapsible; SMF GM Program lives under File -> Export.
+    // Consolidated MIDI control sits next to Record and opens the MIDI input dialog without auto-requesting permission.
     assert.equal(await page.locator('aside details summary', { hasText: 'MIDI input' }).count(), 0);
-    await button('MIDI settings').click();
+    assert.equal(await page.getByRole('button', { name: 'MIDI settings', exact: true }).count(), 0);
+    await button('MIDI').click();
     await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByLabel('MIDI channel', { exact: true }).waitFor();
     await page.keyboard.press('Escape');
 

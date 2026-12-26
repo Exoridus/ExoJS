@@ -110,11 +110,44 @@ for (const type of [chromium, firefox]) {
     await page.goto(url);
     await button('Play').waitFor();
     await assertAligned('initial');
+    // Track-centric hybrid: initial Violin I immediately displays all 108 notes across all 3 clips!
+    assert.equal(await page.locator('.note').count(), 108, 'Initial Violin I must display all 108 notes across its 3 clips');
+    assert.equal(await page.locator('.status').count(), 0, 'Permanent bottom status footer must be removed');
+    assert.ok(await page.locator('[data-notes-summary]').isVisible(), 'Piano Roll header must show note count summary');
+    assert.ok(await page.locator('[data-memory-status]').isVisible(), 'Instrument subbar must show memory status pill');
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true', 'Follow playhead must start enabled');
     assert.equal(await button('Snap').getAttribute('aria-pressed'), 'true', 'Shared Snap toggle must start enabled');
     assert.ok(await button('File').isVisible(), 'File menu must be visible');
     assert.ok(await button('Edit').isVisible(), 'Edit menu must be visible');
     assert.ok(await button('View').isVisible(), 'View menu must be visible');
+    // View menu checkmarks live in a fixed right column with clean accessible names (no baked-in ✓ in aria-label).
+    await button('View').click();
+    const viewChecks = await page
+      .locator('.pop .item-check')
+      .evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().right)));
+    assert.ok(viewChecks.length >= 5, 'View menu must render toggle check columns');
+    assert.ok(Math.max(...viewChecks) - Math.min(...viewChecks) <= 1, `View checkmarks must align vertically: ${viewChecks.join(',')}`);
+    assert.equal(await page.locator('.pop button[aria-label*="✓"]').count(), 0, 'Accessible menu labels must not include literal ✓');
+    await page.keyboard.press('Escape');
+    // Consolidated MIDI button must NOT request Web MIDI permission merely by opening its popover.
+    await page.evaluate(`(() => {
+      window.__midiAsked = 0;
+      Object.defineProperty(navigator, 'requestMIDIAccess', {
+        configurable: true,
+        value: () => {
+          window.__midiAsked++;
+          return Promise.reject(new Error('Unexpected auto permission'));
+        },
+      });
+    })()`);
+    await button('MIDI').click();
+    await page.getByRole('dialog', { name: 'MIDI', exact: true }).waitFor();
+    assert.equal(
+      await page.evaluate(() => Number(Reflect.get(window, '__midiAsked') ?? 0)),
+      0,
+      'Opening MIDI menu must not request permission',
+    );
+    await page.keyboard.press('Escape');
     assert.equal(
       await page.locator('[aria-label="Select time"], [aria-label="Add to selection"], [aria-label="Section markers"]').count(),
       0,
@@ -134,7 +167,7 @@ for (const type of [chromium, firefox]) {
     const rollBox = await roll.boundingBox();
     assert.ok(rollBox);
     const placeX = rollBox.x + 260;
-    const placeY = rollBox.y + 180;
+    const placeY = rollBox.y + 82;
     await page.mouse.move(placeX, placeY);
     await page.mouse.down();
     await page.waitForFunction(() => (Reflect.get(window, 'telemetry') as { starts: number[] }).starts.length >= 1);
@@ -149,7 +182,7 @@ for (const type of [chromium, firefox]) {
     assert.ok(await button('Play').isVisible(), 'Note placement must not start full playback');
 
     // 2. Hold-to-audition existing notes: starts immediately on pointerdown, no mouse-up chirp, vertical drag switches pitch promptly, horizontal drag does NOT retrigger!
-    const placed = page.locator('.note').last();
+    const placed = page.locator('.note[aria-pressed="true"]').first();
     const placedBox = await placed.boundingBox();
     assert.ok(placedBox);
     await resetTelemetry();
@@ -473,19 +506,144 @@ for (const type of [chromium, firefox]) {
     await button('Loop').first().click();
     await button('Snap').click();
 
-    // 4b. Multi-clip / 5-track Arrangement <-> Piano Roll linkage: same-track clips, 5-track selection, marquee note select, delete & one-step undo!
+    // 4b. Track-centric Piano Roll, duplicate/gap/MIDI-recording guards, and 5-track Arrangement <-> Piano Roll linkage.
     await button('Fit timeline').click();
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(80);
+    // Fit must remain fitted across Inspector toggle (close + reopen -> zero horizontal overflow!).
+    await button('Inspector').click();
+    await page.waitForTimeout(80);
+    assert.equal(await page.locator('.timeline-scrollbar').count(), 0, 'Fit must stay fitted after closing Inspector');
+    await button('Inspector').click();
+    await page.waitForTimeout(80);
+    assert.equal(await page.locator('.timeline-scrollbar').count(), 0, 'Fit must stay fitted after reopening Inspector');
 
+    // Track-centric visibility: selecting sibling clips on Violin I keeps all 108+ notes visible AND preserves both scroll axes!
     await page.locator('.clip').nth(0).click();
-    const c0Notes = await page.locator('.note').count();
+    const violinNotesSingle = await page.locator('.note').count();
+    assert.ok(violinNotesSingle >= 108, `Violin I must show all its clips immediately, got ${violinNotesSingle}`);
+    await page.evaluate(() => {
+      document.querySelector<HTMLElement>('.roll')!.scrollTop = 940;
+    });
+    const axisBeforeSibling = await page.evaluate(() => {
+      const r = document.querySelector<HTMLElement>('.roll')!;
+
+      return { top: r.scrollTop, left: r.scrollLeft };
+    });
+    await page.locator('.clip').nth(1).click();
+    await page.waitForTimeout(60);
+    assert.equal(
+      await page.locator('.note').count(),
+      violinNotesSingle,
+      'Switching sibling clip on same track keeps all track notes visible',
+    );
+    const axisAfterSibling = await page.evaluate(() => {
+      const r = document.querySelector<HTMLElement>('.roll')!;
+
+      return { top: r.scrollTop, left: r.scrollLeft };
+    });
+    assert.deepEqual(axisAfterSibling, axisBeforeSibling, 'Selecting sibling clip on same track must preserve both scroll axes');
+    assert.ok(await input('Draw target').isVisible(), 'Draw target selector must appear when multiple clips are displayed');
+
+    // Viola track: immediately shows all 77 notes across 3 clips, and Viola 01's notes are genuinely visible inside the viewport with Velocity open!
+    await page.locator('.clip').nth(6).click(); // Viola 01 (track 2, clip 0)
+    await page.waitForTimeout(80);
+    assert.equal(await page.locator('.note').count(), 77, 'Viola must immediately display all 77 notes across its 3 clips');
+    const viola01Visible = await page.evaluate(() => {
+      const rollRect = document.querySelector<HTMLElement>('.roll')!.getBoundingClientRect();
+      const rulerH = document.querySelector<HTMLElement>('.roll .ruler')?.getBoundingClientRect().height ?? 28;
+      const topBound = rollRect.top + rulerH;
+
+      return Array.from(document.querySelectorAll<HTMLElement>('.note[data-track="2"][data-clip="0"]')).filter(el => {
+        const r = el.getBoundingClientRect();
+
+        return r.bottom > topBound && r.top < rollRect.bottom;
+      }).length;
+    });
+    assert.ok(viola01Visible >= 12, `Expected >= 12 of Viola 01's 17 notes visible with Velocity open, got ${viola01Visible}`);
+
+    // Duplicate guard: with Viola 01 selected, clicking beat 34 F4 (which exists in Viola 02) selects it without creating a duplicate.
+    const f4At34 = page.locator('.note[data-track="2"][data-clip="1"][aria-label="Note 65"]').first();
+    const f4Box = await f4At34.boundingBox();
+    assert.ok(f4Box, 'Beat 34 F4 in Viola 02 must be rendered and visible');
+    await page.mouse.click(f4Box.x + f4Box.width / 2, f4Box.y + f4Box.height / 2);
+    await page.waitForTimeout(60);
+    assert.equal(await page.locator('.note').count(), 77, 'Clicking existing F4 at beat 34 must select it and not create a duplicate');
+    assert.equal(await f4At34.getAttribute('aria-pressed'), 'true', 'Existing F4 at beat 34 must be selected');
+
+    // Active-track gap draw: delete Viola 02 (middle clip), select Violin I 02 then Ctrl-select Viola 01 -> drawing at beat 40 must only create on Viola, never Violin I.
+    await page.locator('.clip').nth(7).click(); // Viola 02
+    await page.keyboard.press('Delete');
+    await page.waitForTimeout(40);
+    await page.locator('.clip').nth(1).click(); // Violin I 02
+    const violinNotesBeforeGap = await page.locator('.note[data-track="0"]').count();
+    const violin02BeforeGap = await page.locator('.note[data-track="0"][data-clip="1"]').count();
     await page
       .locator('.clip')
-      .nth(1)
-      .click({ modifiers: ['Control'] });
-    const c01Notes = await page.locator('.note').count();
-    assert.ok(c01Notes > c0Notes, `Selecting 2 clips on same track must show both clips' notes (${c0Notes} -> ${c01Notes})`);
-    assert.ok(await input('Draw target').isVisible(), 'Draw target selector must appear when multiple clips are displayed');
+      .nth(6)
+      .click({ modifiers: ['Control'] }); // Ctrl-select Viola 01 (now draw target is Viola!)
+    await page.waitForTimeout(60);
+    const gapZoom = Number(await input('Timeline zoom').inputValue());
+    const gapSheet = (await page.locator('.sheet-body').boundingBox())!;
+    const gapRoll = (await page.locator('.roll').boundingBox())!;
+    const violaClipsBeforeGap = await page.locator('.lane').nth(3).locator('.clip').count();
+    await page.mouse.click(gapSheet.x + gapZoom * 40, gapRoll.y + 110);
+    await page.waitForTimeout(80);
+    assert.equal(
+      await page.locator('.note[data-track="0"][data-clip="1"]').count(),
+      violin02BeforeGap,
+      'Drawing in Viola gap must NEVER write to Violin I 02',
+    );
+    assert.equal(
+      await page.locator('.lane').nth(3).locator('.clip').count(),
+      violaClipsBeforeGap + 1,
+      'Drawing in Viola gap must create a bar-aligned clip on Viola',
+    );
+    await page.locator('.clip').nth(0).click();
+    assert.equal(
+      await page.locator('.note[data-track="0"]').count(),
+      violinNotesBeforeGap,
+      'Drawing in Viola gap must NEVER alter total Violin I note count',
+    );
+    await button('Undo').click();
+    await button('Undo').click();
+
+    // Sibling-clip MIDI recording: arm recording with Violin I 01 active, seek to beat 40 (occupied by Violin I 02), send simulated MIDI attack -> records into Violin I 02.
+    await page.locator('.clip').nth(0).click();
+    await page.evaluate(() => {
+      const port = Object.assign(new EventTarget(), { name: 'Sim MIDI', state: 'connected', connection: 'open' });
+      Object.defineProperty(navigator, 'requestMIDIAccess', {
+        configurable: true,
+        value: Promise.resolve.bind(Promise, { inputs: new Map([['sim', port]]) }),
+      });
+      Object.assign(window, { simPort: port });
+    });
+    await button('MIDI').click();
+    await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.toLowerCase().includes('sim midi'));
+    await page.keyboard.press('Escape');
+    const rulerSeek = (await button('Seek').boundingBox())!;
+    const seekZoom = Number(await input('Timeline zoom').inputValue());
+    await page.mouse.click(rulerSeek.x + seekZoom * 40, rulerSeek.y + rulerSeek.height / 2);
+    await button('Record').click();
+    const notesBeforeRec = await page.locator('.note[data-track="0"][data-clip="1"]').count();
+    await button('Play').click();
+    await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent?.toLowerCase() === 'playing');
+    await page.evaluate(async () => {
+      const port = Reflect.get(window, 'simPort') as EventTarget;
+      port.dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.of(144, 69, 96) }));
+      await new Promise(resolve => setTimeout(resolve, 160));
+      port.dispatchEvent(Object.assign(new Event('midimessage'), { data: Uint8Array.of(128, 69, 0) }));
+    });
+    await button('Stop').click();
+    assert.equal(
+      await page.locator('.note[data-track="0"][data-clip="1"]').count(),
+      notesBeforeRec + 1,
+      'MIDI recording at beat 40 with Violin I 01 active must record into populated sibling Violin I 02',
+    );
+    await button('MIDI').click();
+    await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByRole('button', { name: 'Disconnect', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await button('Undo').click();
 
     // Select all 5 tracks' clip 1 via Ctrl-click -> Piano Roll shows notes from ALL 5 tracks in their real track colors!
     await page.locator('.clip').nth(0).click();
@@ -632,14 +790,44 @@ for (const type of [chromium, firefox]) {
 
     await button('Follow playhead').click();
     assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'true', 'Follow Playhead must re-enable explicitly');
-    const thumbBox = await page.locator('.timeline-scrollbar .hbar-thumb').boundingBox();
+    // Verify identical maxScroll across all 4 surfaces AND deep-zoom scrollbar ownership (Follow on/off x Velocity open/closed, including above-thumb grab & stationary hold during playback!).
+    const extents = await page.evaluate(() => {
+      const a = document.querySelector<HTMLElement>('.arrange')!;
+      const r = document.querySelector<HTMLElement>('.roll')!;
+      const v = document.querySelector<HTMLElement>('.velocity')!;
+      const h = document.querySelector<HTMLElement>('.timeline-scrollbar')!;
+
+      return {
+        arrange: a.scrollWidth - a.clientWidth,
+        roll: r.scrollWidth - r.clientWidth,
+        vel: v.scrollWidth - v.clientWidth,
+        hbar: h.scrollWidth - h.clientWidth,
+      };
+    });
+    assert.ok(
+      Math.max(extents.arrange, extents.roll, extents.vel, extents.hbar) -
+        Math.min(extents.arrange, extents.roll, extents.vel, extents.hbar) <=
+        2,
+      `All 4 scroll surfaces must share identical maxScroll: ${JSON.stringify(extents)}`,
+    );
+
+    const trackBox = (await page.locator('.timeline-scrollbar .hbar-track').boundingBox())!;
+    const thumbBox = (await page.locator('.timeline-scrollbar .hbar-thumb').boundingBox())!;
     assert.ok(thumbBox && thumbBox.width >= 36 && thumbBox.height >= 5, 'Custom horizontal scrollbar thumb must be visibly rendered');
-    await page.mouse.move(thumbBox.x + thumbBox.width / 2, thumbBox.y + thumbBox.height / 2);
+    // Grab immediately ABOVE the painted thumb (inside .hbar-track top edge): must preserve grab offset, suspend Follow on pointerdown, and drag smoothly without stalling!
+    await page.mouse.move(thumbBox.x + thumbBox.width / 2, trackBox.y + 1);
     await page.mouse.down();
-    await page.mouse.move(thumbBox.x + thumbBox.width / 2 + 120, thumbBox.y + thumbBox.height / 2, { steps: 4 });
+    assert.equal(
+      await button('Follow playhead').getAttribute('aria-pressed'),
+      'false',
+      'Pointer-down on scrollbar must suspend Follow immediately',
+    );
+    const scrollOnDown = await page.evaluate(() => document.querySelector<HTMLElement>('.arrange')!.scrollLeft);
+    await page.mouse.move(thumbBox.x + thumbBox.width / 2 + 140, trackBox.y + 1, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(40);
-    assert.equal(await button('Follow playhead').getAttribute('aria-pressed'), 'false', 'Scrollbar drag must also suspend Follow Playhead');
+    const scrollAfterAboveDrag = await page.evaluate(() => document.querySelector<HTMLElement>('.arrange')!.scrollLeft);
+    assert.ok(scrollAfterAboveDrag > scrollOnDown + 40, 'Grabbing above painted thumb must drag smoothly without stalling');
     await assertAligned('after custom scrollbar thumb drag');
     await button('Follow playhead').click();
     await button('Fit timeline').click();
@@ -732,11 +920,25 @@ for (const type of [chromium, firefox]) {
       timeout: 4000,
     });
 
-    // 6. Responsive alignment check across reduced viewport sizes.
-    for (const width of [1024, 430]) {
-      await page.setViewportSize({ width, height: 860 });
+    // 6. Responsive alignment and narrow-screen usability check across reduced viewport sizes.
+    for (const width of [1024, 430, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 860 });
       await page.waitForTimeout(120);
       await assertAligned(`viewport ${width}`);
+
+      if (width === 390) {
+        const narrowCheck = await page.evaluate(() => {
+          const transport = document.querySelector<HTMLElement>('.transport')!;
+          const fit = document.querySelector<HTMLElement>('[aria-label="Fit timeline"]')!.getBoundingClientRect();
+
+          return {
+            topbarOverflow: Math.max(0, transport.scrollWidth - transport.clientWidth),
+            fitVisible: fit.left >= 0 && fit.right <= window.innerWidth + 1,
+          };
+        });
+        assert.equal(narrowCheck.topbarOverflow, 0, '390x844 topbar must not overflow');
+        assert.ok(narrowCheck.fitVisible, '390x844 Fit button must remain visible in viewport');
+      }
     }
 
     assert.deepEqual(errors, []);

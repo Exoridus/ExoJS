@@ -208,7 +208,9 @@ for (const type of [chromium, firefox]) {
         Object.assign(window, { port });
       });
       await button('MIDI').click();
+      await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByRole('button', { name: 'Connect', exact: true }).click();
       await waitState('test input');
+      await page.keyboard.press('Escape');
       await button('Record').click();
       await call({ name: 'playback_control', action: 'audition' });
       await page.evaluate(async key => {
@@ -224,6 +226,8 @@ for (const type of [chromium, firefox]) {
       const recorded = await call({ name: 'inspect_note', track: 0, clip: 1, index: before });
       assert.ok(Math.abs(recorded.playback.beat + recorded.duration - 41) < 1e-6);
       await button('MIDI').click();
+      await page.getByRole('dialog', { name: 'MIDI', exact: true }).getByRole('button', { name: 'Disconnect', exact: true }).click();
+      await page.keyboard.press('Escape');
       await call({ name: 'undo' });
       await call({ name: 'select_clip', track: 0, clip: 0, mode: 'replace' });
       await call({ name: 'select_clip', track: 2, clip: 0, mode: 'toggle' });

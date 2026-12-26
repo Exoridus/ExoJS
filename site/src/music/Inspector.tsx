@@ -923,9 +923,23 @@ const Instrument = ({ s }: { s: Session }) => {
           <Action icon="open" label="Import sample or SFZ" onClick={() => pick('Sample / SFZ')} />
         </div>
         <div className="row inst-subbar">
-          <small className="inst-meta">
-            {category(t.instrument)} · {t.regions.length} {t.regions.length === 1 ? 'sample' : 'samples'}
-          </small>
+          <div className="row inst-meta-group">
+            <small className="inst-meta">
+              {category(t.instrument)} · {t.regions.length} {t.regions.length === 1 ? 'sample' : 'samples'}
+            </small>
+            <span
+              className="memory-pill inst-memory"
+              data-memory-status
+              data-memory-bytes={s.engine.stats().bytes}
+              data-memory-cached={s.engine.stats().cachedEntries}
+              data-memory-pinned={s.engine.stats().pinnedEntries}
+              data-memory-pending={s.engine.stats().pendingCount}
+              data-memory-evicted={s.engine.stats().evictedCount}
+              title="Decoded sample PCM cache usage (256 MiB cap)"
+            >
+              {`${(s.engine.stats().bytes / (1024 * 1024)).toFixed(s.engine.stats().bytes >= 10 * 1024 * 1024 ? 0 : 1)} / 256 MiB`}
+            </span>
+          </div>
           <div className="segments compact" role="tablist" aria-label="Instrument view">
             <button type="button" role="tab" aria-selected={subView === 'sound'} onClick={() => setSubView('sound')}>
               Sound
@@ -1236,6 +1250,7 @@ const Mixer = ({ s }: { s: Session }) => {
   const channelsRef = useRef<HTMLDivElement>(null);
   const channelsTrackRef = useRef<HTMLDivElement>(null);
   const channelsThumbRef = useRef<HTMLDivElement>(null);
+  const channelsDragCleanupRef = useRef<(() => void) | null>(null);
   const [channelsOverflow, setChannelsOverflow] = useState(false);
 
   const syncChannelsThumb = useCallback(() => {
@@ -1253,16 +1268,21 @@ const Mixer = ({ s }: { s: Session }) => {
     if (maxScroll <= 0 || trackW <= 0) {
       thumb.style.width = '100%';
       thumb.style.transform = 'translateX(0px)';
+      track.setAttribute('aria-valuenow', '0');
 
       return;
     }
 
+    const frac = clamp(el.scrollLeft, 0, maxScroll) / maxScroll;
     const thumbW = Math.min(trackW, Math.max(28, Math.round((el.clientWidth / el.scrollWidth) * trackW)));
     const maxTravel = Math.max(0, trackW - thumbW);
-    const leftPx = Math.round((clamp(el.scrollLeft, 0, maxScroll) / maxScroll) * maxTravel);
+    const leftPx = Math.round(frac * maxTravel);
     thumb.style.width = `${thumbW}px`;
     thumb.style.transform = `translateX(${leftPx}px)`;
+    track.setAttribute('aria-valuenow', String(Math.round(frac * 100)));
   }, []);
+
+  useEffect(() => () => channelsDragCleanupRef.current?.(), []);
 
   useEffect(() => {
     const el = channelsRef.current;
@@ -1436,53 +1456,96 @@ const Mixer = ({ s }: { s: Session }) => {
           <div
             className="channels-hbar"
             ref={channelsTrackRef}
+            role="scrollbar"
+            tabIndex={0}
+            aria-orientation="horizontal"
             aria-label="Scroll mixer channels"
-            onPointerDown={e => {
-              if (e.button !== 0 || e.target !== e.currentTarget || !channelsRef.current) {
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={0}
+            onKeyDown={e => {
+              const el = channelsRef.current;
+
+              if (!el) {
                 return;
               }
 
+              const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+
+              if (maxScroll <= 0) {
+                return;
+              }
+
+              const step = Math.max(40, Math.round(el.clientWidth * 0.25));
+              const page = Math.max(80, Math.round(el.clientWidth * 0.85));
+              let next: number | undefined;
+
+              if (e.key === 'ArrowLeft') {
+                next = el.scrollLeft - step;
+              } else if (e.key === 'ArrowRight') {
+                next = el.scrollLeft + step;
+              } else if (e.key === 'PageUp') {
+                next = el.scrollLeft - page;
+              } else if (e.key === 'PageDown') {
+                next = el.scrollLeft + page;
+              } else if (e.key === 'Home') {
+                next = 0;
+              } else if (e.key === 'End') {
+                next = maxScroll;
+              }
+
+              if (next !== undefined) {
+                e.preventDefault();
+                el.scrollLeft = clamp(next, 0, maxScroll);
+                syncChannelsThumb();
+              }
+            }}
+            onPointerDown={e => {
+              if (e.button !== 0 || !channelsRef.current || !channelsThumbRef.current) {
+                return;
+              }
+
+              e.preventDefault();
+              channelsDragCleanupRef.current?.();
+              const track = e.currentTarget;
               const el = channelsRef.current;
-              const rect = e.currentTarget.getBoundingClientRect();
-              const ratio = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-              el.scrollLeft = ratio * Math.max(0, el.scrollWidth - el.clientWidth);
-              syncChannelsThumb();
+              const thumb = channelsThumbRef.current;
+              track.setPointerCapture(e.pointerId);
+              const thumbRect = thumb.getBoundingClientRect();
+              const onThumb = e.clientX >= thumbRect.left && e.clientX <= thumbRect.right;
+              const grabOffset = onThumb ? e.clientX - thumbRect.left : thumbRect.width / 2;
+
+              const applyAt = (clientX: number) => {
+                const curTrack = track.getBoundingClientRect();
+                const maxScroll = Math.max(1, el.scrollWidth - el.clientWidth);
+                const maxTravel = Math.max(1, curTrack.width - thumb.offsetWidth);
+                const leftPx = clamp(clientX - curTrack.left - grabOffset, 0, maxTravel);
+                el.scrollLeft = (leftPx / maxTravel) * maxScroll;
+                syncChannelsThumb();
+              };
+
+              if (!onThumb) {
+                applyAt(e.clientX);
+              }
+
+              const move = (ev: globalThis.PointerEvent) => applyAt(ev.clientX);
+
+              const done = () => {
+                channelsDragCleanupRef.current = null;
+                track.removeEventListener('pointermove', move);
+                track.removeEventListener('pointerup', done);
+                track.removeEventListener('pointercancel', done);
+                track.removeEventListener('lostpointercapture', done);
+              };
+
+              channelsDragCleanupRef.current = done;
+              track.addEventListener('pointermove', move);
+              track.addEventListener('pointerup', done);
+              track.addEventListener('pointercancel', done);
+              track.addEventListener('lostpointercapture', done);
             }}
           >
-            <div
-              className="hbar-thumb"
-              ref={channelsThumbRef}
-              onPointerDown={e => {
-                if (e.button !== 0 || !channelsRef.current || !channelsTrackRef.current) {
-                  return;
-                }
-
-                e.stopPropagation();
-                const node = e.currentTarget;
-                const el = channelsRef.current;
-                const track = channelsTrackRef.current;
-                node.setPointerCapture(e.pointerId);
-                const startX = e.clientX;
-                const startScroll = el.scrollLeft;
-                const maxScroll = Math.max(1, el.scrollWidth - el.clientWidth);
-                const maxTravel = Math.max(1, track.clientWidth - node.offsetWidth);
-
-                const move = (ev: globalThis.PointerEvent) => {
-                  el.scrollLeft = clamp(startScroll + ((ev.clientX - startX) / maxTravel) * maxScroll, 0, maxScroll);
-                  syncChannelsThumb();
-                };
-
-                const done = () => {
-                  node.removeEventListener('pointermove', move);
-                  node.removeEventListener('pointerup', done);
-                  node.removeEventListener('lostpointercapture', done);
-                };
-
-                node.addEventListener('pointermove', move);
-                node.addEventListener('pointerup', done);
-                node.addEventListener('lostpointercapture', done);
-              }}
-            />
+            <div className="hbar-thumb" ref={channelsThumbRef} />
           </div>
         )}
       </section>

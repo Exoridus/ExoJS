@@ -645,24 +645,17 @@ const Options = ({
           <Item icon="fit" label="Fit pitch range" run={run(requestPitchFit)} />
           <Item icon="roll" label="Center at C4" run={run(requestCenterC4)} />
           <hr />
-          <Item
-            icon="follow"
-            label={s.follow ? 'Follow playhead ✓' : 'Follow playhead'}
-            run={run(() => s.options({ follow: !s.follow }))}
-          />
-          <Item icon="magnet" label={s.snap ? 'Snap to grid ✓' : 'Snap to grid'} run={run(() => s.options({ snap: !s.snap }))} />
+          <Item icon="follow" label="Follow playhead" checked={s.follow} run={run(() => s.options({ follow: !s.follow }))} />
+          <Item icon="magnet" label="Snap to grid" checked={s.snap} run={run(() => s.options({ snap: !s.snap }))} />
           <Item
             icon="sound"
-            label={s.auditionNotes ? 'Audition notes ✓' : 'Audition notes'}
+            label="Audition notes"
+            checked={s.auditionNotes}
             run={run(() => s.options({ auditionNotes: !s.auditionNotes }))}
           />
-          <Item
-            icon="velocity"
-            label={velocityOpen ? 'Velocity lane ✓' : 'Velocity lane'}
-            run={run(() => setVelocityOpen(!velocityOpen))}
-          />
-          <Item icon="panel" label={inspect ? 'Inspector ✓' : 'Inspector'} run={run(toggleInspect)} />
-          <Item icon={focus ? 'shrink' : 'expand'} label={focus ? 'Exit focus mode' : 'Focus mode'} run={run(toggleFocus)} />
+          <Item icon="velocity" label="Velocity lane" checked={velocityOpen} run={run(() => setVelocityOpen(!velocityOpen))} />
+          <Item icon="panel" label="Inspector" checked={inspect} run={run(toggleInspect)} />
+          <Item icon={focus ? 'shrink' : 'expand'} label="Focus mode" checked={focus} run={run(toggleFocus)} />
           <Item icon="theme" label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} run={run(toggleTheme)} />
           <hr />
           <Item icon="key" label="Keyboard shortcuts" run={() => openMenu('Shortcuts')} />
@@ -924,8 +917,8 @@ export default function Studio() {
   const [s] = useState(() => new Session());
   useSyncExternalStore(s.subscribe, s.snapshot);
   const p = s.read(),
-    c = s.clip,
-    z = s.zoom;
+    z = s.zoom,
+    navExtent = s.navExtent;
   const rootRef = useRef<HTMLDivElement>(null),
     arrangeRef = useRef<HTMLDivElement>(null),
     rollRef = useRef<HTMLDivElement>(null),
@@ -933,6 +926,8 @@ export default function Studio() {
     hbarRef = useRef<HTMLDivElement>(null),
     hbarTrackRef = useRef<HTMLDivElement>(null),
     hbarThumbRef = useRef<HTMLDivElement>(null),
+    draggingScrollbarRef = useRef(false),
+    scrollbarCleanupRef = useRef<(() => void) | null>(null),
     pendingScrollRef = useRef<number | null>(null),
     scrollXRef = useRef(0),
     expectedScrollRef = useRef(new WeakMap<HTMLElement, number>());
@@ -949,7 +944,9 @@ export default function Studio() {
   const [split, setSplit] = useState(() => dimension('rows', 40, 18, 82)),
     [width, setWidth] = useState(() => dimension('side', 368, 300, 640));
   const [availWidth, setAvailWidth] = useState(0);
-  const hasHScroll = availWidth > 0 && s.extent * z > availWidth + 1;
+  const hasHScroll = availWidth > 0 && navExtent * z > availWidth + 1.5;
+
+  useEffect(() => () => scrollbarCleanupRef.current?.(), []);
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
@@ -980,20 +977,14 @@ export default function Studio() {
   };
 
   const getMaxScroll = useCallback(() => {
-    let scroller: HTMLElement | null = hbarRef.current;
+    const scroller = arrangeRef.current?.clientWidth ? arrangeRef.current : rollRef.current;
 
-    if (arrangeRef.current?.clientWidth) {
-      scroller = arrangeRef.current;
-    } else if (rollRef.current?.clientWidth) {
-      scroller = rollRef.current;
+    if (scroller) {
+      return Math.max(0, scroller.scrollWidth - scroller.clientWidth);
     }
 
-    if (!scroller) {
-      return 0;
-    }
-
-    return Math.max(0, scroller.scrollWidth - scroller.clientWidth);
-  }, []);
+    return Math.max(0, Math.round(navExtent * s.zoom - availWidth));
+  }, [navExtent, s, availWidth]);
 
   const updateHbarThumb = useCallback(
     (scrollPos: number) => {
@@ -1004,25 +995,28 @@ export default function Studio() {
         return;
       }
 
-      const total = Math.max(1, s.extent * z);
+      const maxScroll = getMaxScroll();
+      const total = Math.max(1, availWidth + maxScroll);
       const visible = Math.max(1, availWidth);
-      const maxScroll = Math.max(0, total - visible);
       const trackW = track.clientWidth;
 
       if (maxScroll <= 0 || trackW <= 0) {
         thumb.style.width = '100%';
         thumb.style.transform = 'translateX(0px)';
+        track.setAttribute('aria-valuenow', '0');
 
         return;
       }
 
       const thumbW = Math.min(trackW, Math.max(36, Math.round((visible / total) * trackW)));
       const maxTravel = Math.max(0, trackW - thumbW);
-      const leftPx = Math.round((clamp(scrollPos, 0, maxScroll) / maxScroll) * maxTravel);
+      const frac = clamp(scrollPos, 0, maxScroll) / maxScroll;
+      const leftPx = Math.round(frac * maxTravel);
       thumb.style.width = `${thumbW}px`;
       thumb.style.transform = `translateX(${leftPx}px)`;
+      track.setAttribute('aria-valuenow', String(Math.round(frac * 100)));
     },
-    [s.extent, z, availWidth],
+    [getMaxScroll, availWidth],
   );
 
   const syncScroll = useCallback(
@@ -1086,10 +1080,11 @@ export default function Studio() {
 
   const zoomTo = useCallback(
     (nextZoom: number, anchorPoint?: { beat: number; viewportX: number }) => {
-      const clamped = Math.round(clamp(nextZoom, 6, 240));
+      const maxZoom = Math.max(240, Math.ceil(s.minZoom * 2));
+      const clamped = Number(clamp(nextZoom, s.minZoom, maxZoom).toFixed(4));
       const oldZoom = s.zoom;
 
-      if (clamped === oldZoom) {
+      if (Math.abs(clamped - oldZoom) < 1e-4) {
         return;
       }
 
@@ -1117,17 +1112,17 @@ export default function Studio() {
 
   const fitTimeline = useCallback(() => {
     const { avail } = timelineMetrics();
-    const fit = Math.floor(clamp(avail / Math.max(8, s.extent), 6, 240));
+    const fit = Math.max(0.05, Number((avail / Math.max(1, s.navExtent)).toFixed(4)));
+    pendingScrollRef.current = 0;
 
-    if (fit === s.zoom) {
+    if (s.manualZoom === undefined && Math.abs(s.fitZoom - fit) < 1e-3) {
       pendingScrollRef.current = null;
       syncScroll(0);
 
       return;
     }
 
-    pendingScrollRef.current = 0;
-    s.options({ manualZoom: fit });
+    s.options({ minZoom: fit, fitZoom: fit, manualZoom: undefined });
   }, [s, timelineMetrics, syncScroll]);
 
   useLayoutEffect(() => {
@@ -1189,11 +1184,12 @@ export default function Studio() {
         const viewportX = clamp(e.clientX - rect.left - headWidth, 0, avail);
         const currentScroll = pendingScrollRef.current ?? scrollXRef.current;
         const beat = Math.max(0, (currentScroll + viewportX) / s.zoom);
+        const maxZoom = Math.max(240, Math.ceil(s.minZoom * 2));
         const factor = Math.exp(-dy * 0.0025);
-        let next = Math.round(clamp(s.zoom * factor, 6, 240));
+        let next = Number(clamp(s.zoom * factor, s.minZoom, maxZoom).toFixed(4));
 
-        if (next === s.zoom && dy !== 0) {
-          next = clamp(s.zoom + (dy < 0 ? 2 : -2), 6, 240);
+        if (Math.abs(next - s.zoom) < 1e-3 && dy !== 0) {
+          next = clamp(s.zoom * (dy < 0 ? 1.05 : 0.95), s.minZoom, maxZoom);
         }
 
         zoomTo(next, { beat, viewportX });
@@ -1249,14 +1245,9 @@ export default function Studio() {
   useEffect(() => {
     const root = rootRef.current!;
     const viewport = root.querySelector<HTMLElement>('.editors')!;
-    let lastWidth = 0;
     let pending = 0;
-    const resize = new ResizeObserver(() => {
-      if (lastWidth === viewport.clientWidth) {
-        return;
-      }
 
-      lastWidth = viewport.clientWidth;
+    const recalcViewport = () => {
       const a = arrangeRef.current?.clientWidth ? arrangeRef.current : rollRef.current;
 
       if (!a?.clientWidth) {
@@ -1265,23 +1256,28 @@ export default function Studio() {
 
       const track = a.querySelector<HTMLElement>('.ruler strong');
       const rawAvail = Math.max(1, a.clientWidth - (track?.offsetWidth ?? 168));
-      const avail = Math.max(240, rawAvail);
-      const ideal = avail / Math.max(8, s.extent);
-      const fitZoom = ideal >= 8 ? clamp(Math.floor(ideal), 8, 96) : 12;
+      const gutter = Math.max(0, a.offsetWidth - a.clientWidth);
+      viewport.style.setProperty('--vscroll-gutter', `${gutter}px`);
+      const dynamicMin = Math.max(0.05, Number((rawAvail / Math.max(1, s.navExtent)).toFixed(4)));
 
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
-        s.options({ fitZoom });
+        const clampedManual =
+          s.manualZoom !== undefined ? clamp(s.manualZoom, dynamicMin, Math.max(240, Math.ceil(dynamicMin * 2))) : undefined;
+        s.options({ minZoom: dynamicMin, fitZoom: dynamicMin, manualZoom: clampedManual });
         setAvailWidth(prev => (prev === rawAvail ? prev : rawAvail));
       });
-    });
+    };
+
+    recalcViewport();
+    const resize = new ResizeObserver(recalcViewport);
     resize.observe(viewport);
 
     return () => {
       resize.disconnect();
       cancelAnimationFrame(pending);
     };
-  }, [s.history, s]);
+  }, [s.history, s, navExtent, inspect, width]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
@@ -1390,7 +1386,7 @@ export default function Studio() {
 
       const scroller = view.clientWidth ? view : rollRef.current;
 
-      if (scroller && s.follow && e.playback?.state === 'playing') {
+      if (!draggingScrollbarRef.current && scroller && s.follow && e.playback?.state === 'playing') {
         const headWidth = scroller.querySelector<HTMLElement>('.ruler strong')?.offsetWidth ?? 168;
         const avail = Math.max(120, scroller.clientWidth - headWidth);
         const x = b * z;
@@ -1521,8 +1517,6 @@ export default function Studio() {
 
   const toggle = () => setInspect(!inspect);
   const playing = s.engine.playback?.state === 'playing';
-  const initialStats = s.engine.stats();
-  const totalSelectedNotes = s.selectedNotes.length;
 
   return (
     <div
@@ -1592,13 +1586,29 @@ export default function Studio() {
             icon="rec"
             label="Record"
             aria-pressed={s.recording}
-            title={s.engine.input ? 'Arm MIDI recording' : 'Connect MIDI to record'}
+            title={s.engine.input ? 'Arm MIDI recording' : 'Open MIDI input to connect and record'}
             disabled={!s.engine.input}
             onClick={() => {
               s.clearKeys();
               s.options({ recording: !s.recording });
             }}
           />
+          <button
+            type="button"
+            className="midi-btn"
+            aria-label="MIDI"
+            aria-expanded={pop?.name === 'MIDI'}
+            data-connected={!!s.engine.input}
+            title={
+              s.engine.input
+                ? `MIDI connected: ${s.engine.input.name ?? 'Device'} · Channel ${s.track.channel + 1}`
+                : 'MIDI input & recording'
+            }
+            onClick={e => show('MIDI', e)}
+          >
+            <i className="midi-dot" aria-hidden="true" />
+            <span>MIDI</span>
+          </button>
           <div className="clock" title="Musical bar · beat and elapsed / total time">
             <output aria-label="Bar and beat" aria-live="off" />
             <span className="clock-time" data-elapsed-time aria-label="Elapsed time" />
@@ -1610,29 +1620,13 @@ export default function Studio() {
           <Action icon="click" aria-pressed={s.engine.click} label="Metronome" onClick={() => s.metronome()} />
         </div>
         <div className="global row">
-          <div className="midi-controls">
-            <button
-              type="button"
-              className="midi"
-              aria-pressed={!!s.engine.input}
-              title={s.engine.input?.name ?? 'Connect a MIDI input'}
-              onClick={() => {
-                if (s.engine.input) {
-                  s.disconnect();
-                  s.options({ message: 'MIDI off' });
-                } else {
-                  void s.connect().catch(s.report);
-                }
-              }}
-            >
-              MIDI
-            </button>
-            <Action label="MIDI settings" title="MIDI input device & recording channel" icon="down" onClick={e => show('MIDI', e)} />
-          </div>
           <meter min={0} max={1} low={0.8} high={0.98} optimum={0.5} aria-label="Master peak" />
           <Action icon="panel" label="Inspector" aria-pressed={inspect} onClick={toggle} />
         </div>
       </div>
+      <span className="sr-only" role="status" aria-live="polite" data-error={s.message === s.lastError}>
+        {s.message}
+      </span>
       {s.errorBanner && (
         <div className="toast-error" role="alert">
           <span>{s.errorBanner}</span>
@@ -1645,65 +1639,109 @@ export default function Studio() {
           <Split name="Resize arrangement" min={18} max={82} value={split} set={setSplit} />
           <Piano s={s} show={show} shared={shared} rollRef={rollRef} stripRef={stripRef} />
           {hasHScroll && (
-            <div
-              className="timeline-scrollbar"
-              ref={hbarRef}
-              aria-label="Timeline horizontal scroll"
-              onScroll={e => onPaneScroll(e.currentTarget)}
-            >
-              <div className="hbar-spacer" style={{ width: `calc(var(--head) + ${s.extent * z}px)`, height: 1 }} />
+            <div className="timeline-scrollbar" ref={hbarRef} onScroll={e => onPaneScroll(e.currentTarget)}>
+              <div className="hbar-spacer" style={{ width: `calc(var(--head) + ${navExtent * z}px)`, height: 1 }} />
               <div className="hbar-overlay">
                 <div className="hbar-gutter" aria-hidden="true" />
                 <div
                   className="hbar-track"
                   ref={hbarTrackRef}
-                  onPointerDown={e => {
-                    if (e.button !== 0 || e.target !== e.currentTarget) {
+                  role="scrollbar"
+                  tabIndex={0}
+                  aria-orientation="horizontal"
+                  aria-label="Timeline horizontal scroll"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={0}
+                  onKeyDown={e => {
+                    const maxScroll = getMaxScroll();
+
+                    if (maxScroll <= 0) {
                       return;
                     }
 
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const ratio = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-                    syncScroll(ratio * getMaxScroll(), null, true);
+                    const pageStep = Math.max(40, Math.round(availWidth * 0.85));
+                    const lineStep = Math.max(24, Math.round(availWidth * 0.1));
+                    let next: number | undefined;
+
+                    if (e.key === 'ArrowLeft') {
+                      next = scrollXRef.current - lineStep;
+                    } else if (e.key === 'ArrowRight') {
+                      next = scrollXRef.current + lineStep;
+                    } else if (e.key === 'PageUp') {
+                      next = scrollXRef.current - pageStep;
+                    } else if (e.key === 'PageDown') {
+                      next = scrollXRef.current + pageStep;
+                    } else if (e.key === 'Home') {
+                      next = 0;
+                    } else if (e.key === 'End') {
+                      next = maxScroll;
+                    }
+
+                    if (next !== undefined) {
+                      e.preventDefault();
+                      syncScroll(next, null, true);
+                    }
+                  }}
+                  onPointerDown={e => {
+                    if (e.button !== 0) {
+                      return;
+                    }
+
+                    e.preventDefault();
+                    const track = e.currentTarget;
+                    const thumb = hbarThumbRef.current;
+
+                    if (!thumb) {
+                      return;
+                    }
+
+                    // Immediately claim manual ownership: suspend Follow before any drag movement or playback tick!
+                    scrollbarCleanupRef.current?.();
+                    draggingScrollbarRef.current = true;
+
+                    if (s.follow) {
+                      s.options({ follow: false });
+                    }
+
+                    track.setPointerCapture(e.pointerId);
+                    const thumbRect = thumb.getBoundingClientRect();
+                    const onThumbHorizontally = e.clientX >= thumbRect.left && e.clientX <= thumbRect.right;
+                    const grabOffset = onThumbHorizontally ? e.clientX - thumbRect.left : thumbRect.width / 2;
+
+                    const applyAt = (clientX: number) => {
+                      const curTrack = track.getBoundingClientRect();
+                      const curThumbW = thumb.offsetWidth;
+                      const maxTravel = Math.max(1, curTrack.width - curThumbW);
+                      const leftPx = clamp(clientX - curTrack.left - grabOffset, 0, maxTravel);
+                      syncScroll((leftPx / maxTravel) * getMaxScroll(), null, true);
+                    };
+
+                    if (!onThumbHorizontally) {
+                      applyAt(e.clientX);
+                    }
+
+                    const move = (ev: globalThis.PointerEvent) => {
+                      applyAt(ev.clientX);
+                    };
+
+                    const done = () => {
+                      draggingScrollbarRef.current = false;
+                      scrollbarCleanupRef.current = null;
+                      track.removeEventListener('pointermove', move);
+                      track.removeEventListener('pointerup', done);
+                      track.removeEventListener('pointercancel', done);
+                      track.removeEventListener('lostpointercapture', done);
+                    };
+
+                    scrollbarCleanupRef.current = done;
+                    track.addEventListener('pointermove', move);
+                    track.addEventListener('pointerup', done);
+                    track.addEventListener('pointercancel', done);
+                    track.addEventListener('lostpointercapture', done);
                   }}
                 >
-                  <div
-                    className="hbar-thumb"
-                    ref={hbarThumbRef}
-                    onPointerDown={e => {
-                      if (e.button !== 0) {
-                        return;
-                      }
-
-                      e.stopPropagation();
-                      const node = e.currentTarget;
-                      const track = hbarTrackRef.current;
-
-                      if (!track) {
-                        return;
-                      }
-
-                      node.setPointerCapture(e.pointerId);
-                      const startX = e.clientX;
-                      const startScroll = scrollXRef.current;
-                      const maxScroll = getMaxScroll();
-                      const maxTravel = Math.max(1, track.clientWidth - node.offsetWidth);
-
-                      const move = (ev: globalThis.PointerEvent) => {
-                        syncScroll(startScroll + ((ev.clientX - startX) / maxTravel) * maxScroll, null, true);
-                      };
-
-                      const done = () => {
-                        node.removeEventListener('pointermove', move);
-                        node.removeEventListener('pointerup', done);
-                        node.removeEventListener('lostpointercapture', done);
-                      };
-
-                      node.addEventListener('pointermove', move);
-                      node.addEventListener('pointerup', done);
-                      node.addEventListener('lostpointercapture', done);
-                    }}
-                  />
+                  <div className="hbar-thumb" ref={hbarThumbRef} />
                 </div>
               </div>
             </div>
@@ -1715,30 +1753,6 @@ export default function Studio() {
             <Inspector s={s} toggle={toggle} />
           </>
         )}
-      </div>
-      <div className="status">
-        <span role="status" data-error={s.message === s.lastError} title={s.message}>
-          {s.message}
-        </span>
-        <div className="grow" />
-        <span
-          className="memory-pill"
-          data-memory-status
-          data-memory-bytes={initialStats.bytes}
-          data-memory-cached={initialStats.cachedEntries}
-          data-memory-pinned={initialStats.pinnedEntries}
-          data-memory-pending={initialStats.pendingCount}
-          data-memory-evicted={initialStats.evictedCount}
-          title="Decoded sample PCM cache usage (256 MiB cap)"
-        >
-          {formatMib(initialStats.bytes)}
-        </span>
-        <small>{s.saved === p ? 'Saved locally' : !!s.history.past.length && 'Unsaved edits'}</small>
-        <span>{totalSelectedNotes ? `${totalSelectedNotes} selected` : `${c.notes.length} notes`}</span>
-        <button type="button" onClick={e => show('Shortcuts', e)}>
-          <Icon name="key" />
-          Shortcuts
-        </button>
       </div>
       {pop && (
         <Popup at={pop.at} label={pop.name} close={close}>

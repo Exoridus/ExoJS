@@ -9,13 +9,16 @@ import {
   copy,
   getClip,
   indices,
+  navigationExtent,
   normalizeNotes,
   noteEntries,
   type NoteRef,
   paste,
   pick,
+  quantizeNotes,
   type Ref,
   remove,
+  resolveClipAtBeat,
   same,
   type Selection,
   shift,
@@ -68,7 +71,7 @@ export class Session {
   snap = true;
   auditionNotes = true;
   activePane: 'arrange' | 'piano' = 'arrange';
-  pianoClips: Ref[] = [{ track: 0, clip: 0 }];
+  pianoClips: Ref[] = this.history.current.tracks[0].clips.map((_, clip) => ({ track: 0, clip }));
   hasAuthoredLoop = false;
   instrumentError = '';
   errorBanner = '';
@@ -125,10 +128,7 @@ export class Session {
     const prevTrack = this.index;
     this.index = ref.track;
     this.ci = ref.clip;
-
-    if (!this.pianoClips.some(item => same(item, ref))) {
-      this.pianoClips = [ref];
-    }
+    this.pianoClips = this.normalizePianoClips(p, [...this.allClipsForTrack(p, ref.track), ...this.pianoClips, ref], ref.track);
 
     if (prevTrack !== this.index) {
       this.engine.detach();
@@ -143,10 +143,18 @@ export class Session {
     this.refresh();
   }
 
-  private normalizePianoClips(p: Project, candidate: Ref[]): Ref[] {
-    const out: Ref[] = [];
+  private allClipsForTrack(p: Project, trackIndex: number): Ref[] {
+    const tr = p.tracks[trackIndex];
 
-    for (const ref of candidate) {
+    return tr ? tr.clips.map((_, clip) => ({ track: trackIndex, clip })) : [];
+  }
+
+  private normalizePianoClips(p: Project, candidate: Ref[], activeTrack = this.index): Ref[] {
+    const out: Ref[] = [];
+    const tIdx = Math.min(Math.max(0, activeTrack), p.tracks.length - 1);
+
+    // Track-centric hybrid: always include every clip of the active track so sibling notes are never hidden.
+    for (const ref of [...this.allClipsForTrack(p, tIdx), ...candidate]) {
       if (p.tracks[ref.track]?.clips[ref.clip] && !out.some(other => same(other, ref))) {
         out.push({ track: ref.track, clip: ref.clip });
       }
@@ -155,10 +163,9 @@ export class Session {
     out.sort((a, b) => a.track - b.track || a.clip - b.clip);
 
     if (!out.length) {
-      const t = Math.min(this.index, p.tracks.length - 1);
-      const c = Math.min(this.ci, p.tracks[t].clips.length - 1);
+      const c = Math.min(this.ci, p.tracks[tIdx].clips.length - 1);
 
-      return [{ track: t, clip: c }];
+      return [{ track: tIdx, clip: c }];
     }
 
     return out;
@@ -237,23 +244,27 @@ export class Session {
       const clips = p.tracks[track].clips;
       const active = clips.findIndex(c => c.start <= next.start && next.start < c.start + c.length);
       const intersecting = active < 0 ? clips.findIndex(c => c.start < next.end && c.start + c.length > next.start) : active;
-      this.pianoClips = this.normalizePianoClips(p, clipsIn(p, next));
+      this.pianoClips = this.normalizePianoClips(p, clipsIn(p, next), track);
       this.select(track, Math.max(0, intersecting), true);
     } else if (next.kind === 'tracks') {
       const allTrackClips = next.items.flatMap(track => p.tracks[track].clips.map((_, clip) => ({ track, clip })));
-      this.pianoClips = this.normalizePianoClips(p, allTrackClips);
-      this.select(next.items.at(-1)!, 0, true);
+      const activeTrack = next.items.at(-1)!;
+      this.pianoClips = this.normalizePianoClips(p, allTrackClips, activeTrack);
+      this.select(activeTrack, 0, true);
     } else if (next.kind === 'clips') {
-      this.pianoClips = this.normalizePianoClips(p, next.items);
       const ref = next.items.at(-1)!;
+      this.pianoClips = this.normalizePianoClips(p, next.items, ref.track);
       this.select(ref.track, ref.clip, true);
     } else if (next.kind === 'notes') {
+      this.pianoClips = this.normalizePianoClips(p, this.pianoClips, next.track);
       this.select(next.track, next.clip, true);
     } else if (next.kind === 'multinotes') {
       const ref = next.items.at(-1)!;
+      this.pianoClips = this.normalizePianoClips(p, this.pianoClips, ref.track);
       this.select(ref.track, ref.clip, true);
     } else {
-      this.pianoClips = this.normalizePianoClips(p, this.pianoClips);
+      const keep = this.activePane === 'piano' ? this.pianoClips : this.allClipsForTrack(p, this.index);
+      this.pianoClips = this.normalizePianoClips(p, keep, this.index);
       this.refresh();
     }
   }
@@ -432,13 +443,13 @@ export class Session {
             }
           }
         } else if (buffer.kind === 'notes' && (at < this.clip.start || at >= this.clip.start + this.clip.length)) {
-          const index = this.track.clips.findIndex(c => c.start <= at && at < c.start + c.length);
+          const dest = resolveClipAtBeat(this.track, at, this.ci);
 
-          if (index < 0) {
+          if (dest.kind === 'gap') {
             throw Error('Place the cursor inside a destination clip');
           }
 
-          ref.clip = index;
+          ref.clip = dest.clip;
         }
 
         this.transaction(d => paste(d, buffer, ref, at));
@@ -619,7 +630,8 @@ export class Session {
   }
 
   grid = 0.25;
-  fitZoom = 48;
+  fitZoom = 12;
+  minZoom = 0.2;
   manualZoom?: number;
   onZoom?: (action: number | 'fit') => void;
 
@@ -629,8 +641,14 @@ export class Session {
     return Math.max(p.end, ...p.tracks.map(t => Math.max(...t.clips.map(c => c.start + c.length))));
   }
 
+  get navExtent() {
+    return navigationExtent(this.extent);
+  }
+
   get zoom() {
-    return this.manualZoom ?? this.fitZoom;
+    const target = this.manualZoom ?? this.fitZoom;
+
+    return Math.max(this.minZoom, target);
   }
 
   saved?: Project;
@@ -830,13 +848,7 @@ export class Session {
     if (!keep) {
       const p = this.read();
       this.setFocus(clip !== undefined ? { kind: 'clips', items: [{ track: i, clip: c }] } : { kind: 'tracks', items: [i] });
-      this.pianoClips =
-        clip !== undefined
-          ? [{ track: i, clip: c }]
-          : this.normalizePianoClips(
-              p,
-              p.tracks[i].clips.map((_, ci) => ({ track: i, clip: ci })),
-            );
+      this.pianoClips = this.normalizePianoClips(p, this.allClipsForTrack(p, i), i);
     }
 
     if (keep && this.index === i && this.ci === c) {
@@ -975,7 +987,12 @@ export class Session {
     this.errorBanner = '';
     this.engine.reset(true);
     this.history.undo(redo);
-    this.selection = [];
+    const restored = this.read();
+    this.index = Math.min(this.index, restored.tracks.length - 1);
+    this.ci = Math.min(this.ci, restored.tracks[this.index].clips.length - 1);
+    this.ri = Math.min(this.ri, restored.tracks[this.index].regions.length - 1);
+    this.setFocus(clear);
+    this.pianoClips = this.normalizePianoClips(restored, this.pianoClips, this.index);
     this.changed();
     const current = this.read();
 
@@ -1001,7 +1018,7 @@ export class Session {
     this.prevLoop = { loop: p.loop, start: p.start, end: p.end };
     this.hasAuthoredLoop = p.loop;
     this.index = this.ci = this.ri = 0;
-    this.pianoClips = [{ track: 0, clip: 0 }];
+    this.pianoClips = this.normalizePianoClips(p, this.allClipsForTrack(p, 0), 0);
     this.selection = [];
     this.clearKeys();
     this.clipboard = undefined;
@@ -1237,22 +1254,15 @@ export class Session {
   }
 
   quantize() {
-    const entries = this.selectedNotes;
-
-    if (!entries.length) {
+    if (!this.selectedNotes.length) {
       return;
     }
 
-    this.change(p => {
-      for (const ref of entries) {
-        const clip = p.tracks[ref.track]?.clips[ref.clip];
-        const n = clip?.notes[ref.index];
-
-        if (clip && n) {
-          n.beat = Math.min(Math.max(0, clip.length - this.grid), Math.round(n.beat / this.grid) * this.grid);
-        }
-      }
-    });
+    try {
+      this.transaction(p => quantizeNotes(p, this.focus, this.grid));
+    } catch (e) {
+      this.report(e);
+    }
   }
 
   async connect() {
@@ -1319,19 +1329,15 @@ export class Session {
     } else if (command === 144 && velocity) {
       this.finish(key);
       const { beat, absoluteBeat } = this.engine.playback.read();
-      let clip = this.ci;
+      const resolved = resolveClipAtBeat(this.track, beat, this.ci);
 
-      if (beat < this.clip.start || beat >= this.clip.start + this.clip.length) {
-        clip = this.auditionScope ? this.track.clips.findIndex(c => beat >= c.start && beat < c.start + c.length) : -1;
+      if (resolved.kind === 'gap') {
+        this.report(Error('Recording needs a clip at the playhead'));
 
-        if (clip < 0) {
-          this.report(Error('Recording needs a clip at the playhead'));
-
-          return;
-        }
+        return;
       }
 
-      this.held.set(key, { beat, offset: absoluteBeat - beat, clip, velocity: velocity / 127, released: false });
+      this.held.set(key, { beat, offset: absoluteBeat - beat, clip: resolved.clip, velocity: velocity / 127, released: false });
     } else if (command === 128 || command === 144) {
       const note = this.held.get(key);
 
@@ -1380,6 +1386,7 @@ export class Session {
         | 'auditionNotes'
         | 'ri'
         | 'grid'
+        | 'minZoom'
         | 'fitZoom'
         | 'manualZoom'
         | 'follow'

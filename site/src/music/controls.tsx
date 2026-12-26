@@ -78,7 +78,15 @@ export const Action = ({ icon, label, ...props }: ButtonHTMLAttributes<HTMLButto
 export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
-export const field = (label: string, value: number, set: (n: number) => void, min = 0, max = 1, step = 0.01, slider = false) => (
+export const field = (
+  label: string,
+  value: number,
+  set: (n: number) => void,
+  min = 0,
+  max = 1,
+  step: number | 'any' = 0.01,
+  slider = false,
+) => (
   <label className={slider ? 'slide' : 'number'}>
     <span>{label}</span>
     <input
@@ -219,19 +227,26 @@ export const Item = ({
   icon,
   label,
   shortcut,
+  checked,
   run,
   disabled,
 }: {
   icon: Glyph;
   label: string;
   shortcut?: string;
+  checked?: boolean;
   run: () => void;
   disabled?: boolean;
 }) => (
-  <button className="item" aria-label={label} disabled={disabled} onClick={run}>
+  <button className="item" aria-label={label} aria-pressed={checked} disabled={disabled} onClick={run}>
     <Icon name={icon} />
-    {label}
+    <span className="item-label">{label}</span>
     {shortcut && <kbd>{keys(shortcut)}</kbd>}
+    {checked !== undefined && (
+      <span className="item-check" aria-hidden="true">
+        {checked ? '✓' : ''}
+      </span>
+    )}
   </button>
 );
 
