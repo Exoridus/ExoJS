@@ -46,10 +46,12 @@ export interface SurfaceFinding {
 }
 
 const removedMember = 'Public member removed or made inaccessible.';
+const removedExport = 'Public export removed without a recorded deprecation.';
+const core022Archive = '6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54';
 
 /** Only the published @codexo/exojs 0.22.0 tarball qualifies for the standalone clock migration. */
 export const recordClockMigration = (tarballSha256: string | undefined, findings: SurfaceFinding[]): void => {
-  if (tarballSha256 !== '6b82bf7fa0a93b01e257e6d6c706bba4e12d8600a335ea4cd36310fc38cfbd54') {
+  if (tarballSha256 !== core022Archive) {
     return;
   }
 
@@ -64,6 +66,63 @@ export const recordClockMigration = (tarballSha256: string | undefined, findings
   for (const finding of findings) {
     if (finding.classification === 'breaking' && finding.detail === removedMember && removed.has(finding.path)) {
       finding.approvedMigration = 'Use the host clock or a standalone TimeStepper and PhysicsWorld.interpolate().';
+    }
+  }
+};
+
+/** The 0.22.0 shader migration only applies while the replacement API is present. */
+export const recordShaderMigration = (tarballSha256: string | undefined, candidate: PackageSurface, findings: SurfaceFinding[]): void => {
+  if (tarballSha256 !== core022Archive || candidate.name !== '@codexo/exojs') {
+    return;
+  }
+
+  const { symbols } = candidate;
+
+  const has = (name: string, member: string): boolean => {
+    const signature = symbols[`.#${name}`]?.members[member];
+
+    return signature !== undefined && !signature.startsWith('protected ');
+  };
+
+  const owners = ['Shader', 'AnyShader', 'ShaderOptions', 'UniformSchemaOptions'];
+
+  if (
+    !symbols['.#Shader']?.constructs.length ||
+    !symbols['.#ShaderFilter']?.constructs.length ||
+    !has('ShaderFilterOptions', 'shader') ||
+    !has('Shader', 'uniformLayout') ||
+    !['glsl', 'wgsl', 'autoUpgrade'].every(key => has('ShaderOptions', key)) ||
+    !owners.every(owner => has(owner, 'uniformSchema') && has(owner, 'uniformBlockSchema'))
+  ) {
+    return;
+  }
+
+  const exports = new Map([
+    ['.#ShaderFilterSourceOptions', 'Use ShaderOptions for a source definition.'],
+    ['.#createFilterShader', 'Use new Shader(options) or pass the definition directly to new ShaderFilter(options).'],
+    ['.#UniformBlock', 'Pass plain field records in uniformBlockSchema. Keep UniformStruct and UniformArray for nested fields.'],
+  ]);
+  const members = new Map([['.#ShaderFilter.static from', 'Use new ShaderFilter({ shader, ...values }).']]);
+
+  for (const owner of owners) {
+    members.set(`.#${owner}.uniforms`, 'Declare fields in uniformSchema. Read the computed layout from shader.uniformLayout.');
+    members.set(`.#${owner}.uniformBlocks`, 'Declare named blocks in uniformBlockSchema. Instance values still use uniformBlocks.');
+  }
+
+  for (const finding of findings) {
+    if (finding.classification !== 'breaking') {
+      continue;
+    }
+
+    const migration =
+      finding.detail === removedExport
+        ? exports.get(finding.path)
+        : finding.detail === removedMember
+          ? members.get(finding.path)
+          : undefined;
+
+    if (migration !== undefined) {
+      finding.approvedMigration = migration;
     }
   }
 };
@@ -302,7 +361,7 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
     const after = candidate.symbols[path];
 
     if (!after) {
-      add('breaking', path, `Public export removed${before.deprecated ? ' after deprecation' : ' without a recorded deprecation'}.`);
+      add('breaking', path, before.deprecated ? 'Public export removed after deprecation.' : removedExport);
       continue;
     }
 
