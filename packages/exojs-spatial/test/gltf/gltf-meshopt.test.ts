@@ -114,6 +114,35 @@ test('requires a decoder only for required meshopt and uses optional core fallba
     (json.buffers as JsonRecord[])[0]!.uri = 'unused-compressed.bin';
     const model = await loader.load({ type: GltfAssetType, source: { json, buffers: [undefined, original] } });
     expect(model.getMesh(0).primitives[0]!.geometry.vertexCount).toBe(24);
+    expect(model.diagnostics).toEqual([
+      expect.objectContaining({ code: 'decoder-fallback', path: `bufferViews[0].extensions.${extension}` }),
+    ]);
+  } finally {
+    loader.destroy();
+  }
+});
+
+test.each([true, false])('optional meshopt needs real fallback data even with a decoder (installed=%s)', async installed => {
+  const { json, encoded } = await compressedBox();
+  delete json.extensionsRequired;
+  const loader = createGltfLoader();
+  const type = new GltfAssetType(installed ? MeshoptDecoder : null);
+
+  try {
+    await expect(loader.load({ type, source: glbBytes(json, encoded.buffer) })).rejects.toThrow('needs an uncompressed fallback');
+  } finally {
+    loader.destroy();
+  }
+});
+
+test('validates supplied fallback lengths even when a decoder skips the uncompressed buffer', async () => {
+  const { json, encoded } = await compressedBox();
+  delete json.extensionsRequired;
+  const loader = createGltfLoader();
+
+  try {
+    const source = { json, buffers: [encoded.buffer, new ArrayBuffer(0)] };
+    await expect(loader.load({ type: new GltfAssetType(MeshoptDecoder), source })).rejects.toThrow('buffers[1]');
   } finally {
     loader.destroy();
   }

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { posix } from 'node:path';
 
+import { localGltfPath } from './assetDiscovery.js';
 import type { AssetProcessorContext, AssetStatistics } from './assetProcessors.js';
 import { textureStats } from './assetProcessors.js';
 
@@ -32,17 +33,24 @@ interface MeshoptView {
   filter?: string;
   count: number;
 }
+interface ExtensionOwner {
+  name?: string;
+  extensions?: Record<string, unknown>;
+}
 export interface Model {
   extensionsUsed?: string[];
   extensionsRequired?: string[];
   meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number } }> }>;
-  materials?: Array<{
-    alphaMode?: string;
-    normalTexture?: Slot;
-    occlusionTexture?: Slot;
-    emissiveTexture?: Slot;
-    pbrMetallicRoughness?: { baseColorTexture?: Slot; metallicRoughnessTexture?: Slot };
-  }>;
+  nodes?: ExtensionOwner[];
+  materials?: Array<
+    ExtensionOwner & {
+      alphaMode?: string;
+      normalTexture?: Slot;
+      occlusionTexture?: Slot;
+      emissiveTexture?: Slot;
+      pbrMetallicRoughness?: { baseColorTexture?: Slot; metallicRoughnessTexture?: Slot };
+    }
+  >;
   textures?: Array<{ source?: number; extensions?: Record<string, { source: number }> }>;
   images?: Image[];
   buffers?: Array<{ byteLength: number; uri?: string; extensions?: Record<string, { fallback: boolean }> }>;
@@ -63,7 +71,7 @@ interface Validation {
   info: {
     totalTriangleCount?: number;
     totalVertexCount?: number;
-    resources?: Array<{ pointer: string; image?: { width: number; height: number } }>;
+    resources?: Array<{ pointer: string; mimeType?: string; image?: { width: number; height: number } }>;
   };
 }
 const require = createRequire(import.meta.url);
@@ -82,7 +90,7 @@ export const validate = async (
   });
   const messages = issues.messages
     .filter(i => i.severity < 2 || i.code === 'UNSUPPORTED_EXTENSION')
-    .map(i => `${stage} ${i.pointer ?? '/'} ${i.code} ${i.message}`);
+    .map(i => `${stage} validator ${i.pointer ?? '/'} ${i.code} ${i.message}`);
 
   if (issues.numErrors > 0 || issues.truncated) {
     throw new Error(`${ctx.key} ${stage} validation failed: ${messages.slice(0, 10).join(' | ')}`);
@@ -98,11 +106,7 @@ export const external = async (ctx: AssetProcessorContext, uri: string): Promise
     return Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64');
   }
 
-  if (/^[a-z]+:|^[\\/]|[?#]/i.test(uri)) {
-    throw new Error(`Use local glTF dependencies: ${uri}`);
-  }
-
-  return ctx.readDependency(posix.join(posix.dirname(ctx.key), uri).normalize('NFC'));
+  return ctx.readDependency(posix.join(posix.dirname(ctx.key), localGltfPath(uri, ctx.key)));
 };
 
 export const inspectModel = (
@@ -114,6 +118,7 @@ export const inspectModel = (
   const extensions = model.extensionsUsed ?? [];
 
   checkExtensions(model, extensions, context, diagnostics);
+  checkTextureSources(model, context.key, info);
 
   for (const [index, mesh] of (model.meshes ?? []).entries()) {
     if (mesh.primitives.some(p => p.attributes.POSITION === undefined || (p.mode ?? 4) < 4)) {
@@ -343,7 +348,9 @@ export const packModel = async (
 
   const verifyStream = (view: View, index: number, encoded: MeshoptView, stream: Uint8Array): void => {
     if (model.extensionsRequired?.includes(ext) !== true) {
-      throw new Error('Optional meshopt fallback data cannot safely be discarded.');
+      throw new Error(
+        `bufferViews[${index}].extensions.${ext}: optional meshopt fallback data cannot safely be discarded. Use copy or export uncompressed views.`,
+      );
     }
 
     if (
@@ -420,6 +427,68 @@ export const packModel = async (
   return out;
 };
 
+// The validator does not understand all alternate-image extensions (notably Basis).
+const checkTextureSources = (model: Model, key: string, info: Validation['info']): void => {
+  const core = new Set(info.resources?.filter(r => r.mimeType === 'image/png' || r.mimeType === 'image/jpeg').map(r => r.pointer));
+
+  for (const [index, texture] of (model.textures ?? []).entries()) {
+    const path = `${key} textures[${index}]`;
+    let required = false;
+
+    for (const extension of [basis, 'EXT_texture_webp', 'EXT_texture_avif']) {
+      const entry = texture.extensions?.[extension];
+
+      if (entry === undefined) {
+        continue;
+      }
+
+      if (
+        model.extensionsUsed?.includes(extension) !== true ||
+        !Number.isInteger(entry.source) ||
+        model.images?.[entry.source] === undefined
+      ) {
+        throw new Error(`${path}.extensions.${extension}: declare in extensionsUsed and reference a valid image.`);
+      }
+
+      required ||= model.extensionsRequired?.includes(extension) === true;
+    }
+
+    if (!required && (texture.source === undefined || !core.has(`/images/${texture.source}`))) {
+      throw new Error(`${path}.source: provide a PNG/JPEG fallback or mark the alternate image extension in extensionsRequired.`);
+    }
+  }
+};
+
+const exportAdvice = new Map([
+  ['KHR_draco_mesh_compression', 'Disable Draco or export meshopt.'],
+  ['KHR_animation_pointer', 'Bake node transforms or morph weights.'],
+  ['KHR_materials_variants', 'Export the desired default material.'],
+  ['KHR_lights_punctual', 'Export without lights and recreate them in the app.'],
+  ['EXT_mesh_gpu_instancing', 'Expand instances into individual nodes.'],
+]);
+
+const unsupportedExtension = (model: Model, key: string, name: string): Error => {
+  const required = model.extensionsRequired?.includes(name) === true;
+  let site = `extensionsUsed[${(model.extensionsUsed ?? []).indexOf(name)}]`;
+
+  for (const collection of ['materials', 'nodes'] as const) {
+    const index = model[collection]?.findIndex(entry => Object.hasOwn(entry.extensions ?? {}, name)) ?? -1;
+
+    if (index >= 0) {
+      const label = model[collection]?.[index]?.name;
+      site = `${collection}[${index}].extensions.${name}${label !== undefined && label !== '' ? ` ("${label}")` : ''}`;
+      break;
+    }
+  }
+
+  const reason = required ? 'required extension is unsupported at runtime' : 'optional extension cannot be safely repacked';
+  const advice =
+    exportAdvice.get(name) ??
+    (name.startsWith('KHR_materials_') ? 'Bake core metallic-roughness textures.' : 'Export a core representation.');
+
+  return new Error(`${key} ${site}: ${name} ${reason}. ${advice} Use copy to preserve the original bytes.`);
+};
+
 const checkExtensions = (model: Model, extensions: string[], context: AssetProcessorContext, diagnostics: string[]): void => {
   if (extensions.includes(meshopt) && extensions.includes('KHR_meshopt_compression')) {
     throw new Error('Cannot combine KHR and EXT meshopt.');
@@ -434,12 +503,16 @@ const checkExtensions = (model: Model, extensions: string[], context: AssetProce
       continue;
     }
 
-    if (context.options.experimental === true && ['KHR_meshopt_compression', 'EXT_texture_avif'].includes(name)) {
+    if (['KHR_meshopt_compression', 'EXT_texture_avif'].includes(name)) {
+      if (context.options.experimental !== true) {
+        throw new Error(`${context.key}: ${name} requires experimental: true for the glTF processor.`);
+      }
+
       diagnostics.push(`Experimental extension: ${name}`);
       continue;
     }
 
-    throw new Error(`${context.key}: unsupported extension ${name}. Export a compatible source before cooking.`);
+    throw unsupportedExtension(model, context.key, name);
   }
 };
 

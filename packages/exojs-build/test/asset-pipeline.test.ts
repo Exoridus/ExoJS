@@ -566,6 +566,27 @@ describe('semantic asset cooking', () => {
     write('assets/reload.glb', output);
     expect((await project.cook()).assets[1]?.contentHash).toBe(asset.contentHash);
   });
+  test('resolves escaped external buffers and images identically in discovery, validation and GLB recook', async () => {
+    const source = modelFile('BoxTextured.gltf')
+      .toString()
+      .replace('BoxTextured0.bin', 'W%C3%BCrfel%201.bin')
+      .replace('CesiumLogoFlat.png', 'Logo%202.png');
+    write('assets/box.gltf', source);
+    write('assets/Würfel 1.bin', modelFile('BoxTextured0.bin'));
+    write('assets/Logo 2.png', modelFile('CesiumLogoFlat.png'));
+    const project = pipeline(config);
+    const box = project.discover().assets.find(a => a.key === 'box.gltf')!;
+    expect(box.dependencies).toEqual(['Logo 2.png', 'Würfel 1.bin']);
+    const cooked = (await project.cook()).assets.find(a => a.key === box.key)!;
+    write('assets/reload.glb', readFileSync(cooked.file));
+    expect((await project.cook()).assets.find(a => a.key === 'reload.glb')?.contentHash).toBe(cooked.contentHash);
+  });
+
+  test.each(['%2e%2e/mesh.bin', 'dir%2fmesh.bin', '%5cmesh.bin', 'bad%ZZ.bin'])('rejects ambiguous local glTF URI %s', uri => {
+    write('assets/mesh.gltf', modelFile('Triangle.gltf').toString().replace('Triangle.bin', uri));
+    expect(() => pipeline(config).discover()).toThrow('mesh.gltf buffers[0].uri');
+  });
+
   test('rejects point topology and EXT streams with a KHR bitstream header', async () => {
     const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { meshes: Array<{ primitives: Array<{ mode: number }> }> };
     source.meshes[0]!.primitives[0]!.mode = 0;
@@ -626,6 +647,51 @@ describe('semantic asset cooking', () => {
     expect((await project.cook()).cacheMisses).toBe(3);
     await expect(pipeline({ assets: { ...config.assets, budgets: { triangles: 1 } } }).pack()).rejects.toThrow('triangles');
   });
+  test.each([false, true])('identifies material loss before repacking (required=%s)', async required => {
+    const extension = 'KHR_materials_sheen';
+    write('assets/coat.gltf', {
+      asset: { version: '2.0' },
+      extensionsUsed: [extension],
+      ...(required && { extensionsRequired: [extension] }),
+      materials: [{ name: 'Cloth', extensions: { [extension]: { sheenColorFactor: [1, 0, 0] } } }],
+    });
+    const kind = required ? 'required' : 'optional';
+    await expect(pipeline(config).cook()).rejects.toThrow(`coat.gltf materials[0].extensions.${extension} ("Cloth"): ${extension} ${kind}`);
+  });
+
+  test('requires real PNG or JPEG bytes for the core fallback of an optional Basis texture', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as object;
+    const key = 'KHR_texture_basisu';
+    write('assets/box.gltf', {
+      ...source,
+      extensionsUsed: [key],
+      images: [{ uri: 'fallback.png' }, { uri: 'color.ktx2' }],
+      textures: [{ source: 0, extensions: { [key]: { source: 1 } } }],
+    });
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    const basis = readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2'));
+    write('assets/color.ktx2', basis);
+    write('assets/fallback.png', basis);
+    const project = pipeline(config);
+    await expect(project.cook()).rejects.toThrow('textures[0].source: provide a PNG/JPEG fallback');
+    write('assets/fallback.png', modelFile('CesiumLogoFlat.png'));
+    await expect(project.cook()).resolves.toBeDefined();
+  });
+
+  test('rejects optional Basis without a core fallback and explains the experimental gate', async () => {
+    const key = 'KHR_texture_basisu';
+    write('assets/missing.gltf', {
+      asset: { version: '2.0' },
+      extensionsUsed: [key],
+      images: [{ uri: 'color.ktx2' }],
+      textures: [{ extensions: { [key]: { source: 0 } } }],
+    });
+    write('assets/color.ktx2', readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2')));
+    await expect(pipeline(config).cook()).rejects.toThrow('textures[0].source: provide a PNG/JPEG fallback');
+    write('assets/missing.gltf', { asset: { version: '2.0' }, extensionsUsed: ['EXT_texture_avif'] });
+    await expect(pipeline(config).cook()).rejects.toThrow('EXT_texture_avif requires experimental: true');
+  });
+
   test('rejects invalid meshes and unsupported extensions before publication', async () => {
     write('assets/bad.gltf', { asset: { version: '2.0' }, nodes: [{ mesh: 1 }] });
     await expect(pipeline(config).cook()).rejects.toThrow('validation failed');
