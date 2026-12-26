@@ -1,4 +1,5 @@
 export type { MaterialCombine } from '../ContactMaterial';
+export type { FractureCut, FractureImpact, FragmentGroup } from '../fracture/partition';
 export { BodyType } from '../types';
 export { CharacterController3D, type CharacterOptions3D } from './CharacterController3D';
 export { Cloth3D, type ClothOptions3D } from './Cloth3D';
@@ -6,6 +7,7 @@ export { Collider3D, type ColliderOptions3D } from './Collider3D';
 export { type ConvexHull3D, createConvexHull3D, type HullFace3D } from './ConvexHull3D';
 export { cookConvexGeometry3D, cookGeometry3D, type GeometryCookOptions3D } from './CookGeometry3D';
 export { GearJoint3D, type GearJointOptions3D, PulleyJoint3D, type PulleyJointOptions3D } from './CouplingJoint3D';
+export { Fracture3D, type FractureOptions3D } from './Fracture3D';
 export {
   type AxisConstraint3D,
   CylindricalJoint3D,

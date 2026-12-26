@@ -12,6 +12,8 @@ export type { MaterialCombine, MaterialOptions } from './ContactMaterial';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
 export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
+export { Fracture2D, type FractureOptions2D, type Fragment2D } from './fracture/Fracture2D';
+export type { FractureCut, FractureImpact, FragmentGroup } from './fracture/partition';
 export {
   type AxisConstraint,
   GearJoint,
