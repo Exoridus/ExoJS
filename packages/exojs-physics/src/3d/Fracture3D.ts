@@ -195,9 +195,9 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   checkResidual(norm(angular), angularScale);
   // Include the angular momentum of the first moment error in the world frame.
   angular.add(offset.cross(center, source.linearVelocity));
-  // For pure translation, use the smallest principal moment to bound spurious spin.
+  // Near zero torque, bound spurious spin using the smallest principal moment.
   const { x, y, z } = source.inertia;
-  checkResidual(norm(angular), angularScale || Math.min(x, y, z));
+  checkResidual(norm(angular), Math.max(angularScale, Math.min(x, y, z)));
 };
 
 /** Reusable convex fracture asset. Fragment centers are in the centered collider frame, independent of the source cooking offset. */

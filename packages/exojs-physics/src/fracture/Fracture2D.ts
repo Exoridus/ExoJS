@@ -164,8 +164,8 @@ const verifyActivation = (
   checkResidual(angular, angularScale);
   // Restore the common velocity about the original center. A small first
   // moment error can carry significant angular momentum at high speed.
-  // For pure translation, bound spurious spin in radians per second.
-  checkResidual(angular + (mx * vy - my * vx), angularScale || inertia);
+  // Near zero torque, keep the same absolute spin tolerance as for pure translation.
+  checkResidual(angular + (mx * vy - my * vx), Math.max(angularScale, inertia));
 };
 
 /** Reusable polygon fracture asset. Cook before play or from local line cuts between ticks. */

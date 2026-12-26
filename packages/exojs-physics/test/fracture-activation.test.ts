@@ -87,6 +87,44 @@ describe('representable fragments', () => {
     space.destroy();
   });
 
+  it.each([
+    { x: 0, impulse: 1, spin: 0 },
+    { x: 1e4, impulse: 1e-4, spin: 0 },
+    { x: 1e4, impulse: 0, spin: 1e-5 },
+  ])('preserves translation with radial impulse $impulse and spin $spin', ({ x, impulse, spin }) => {
+    const cuts = [{ ...cut, point: v(0.1) }];
+    const impact = impulse ? { fragment: 1, point: v(x + 0.8), impulse: v(impulse) } : undefined;
+    const world = new PhysicsWorld();
+    const shape = new BoxShape(2, 2);
+    const parent = world.add(new PhysicsBody({ position: v(x), colliders: [{ shape }] }));
+    parent.linearVelocityY = 4;
+    parent.angularVelocity = spin;
+    const planar = new Fracture2D(shape, cuts).activate(world, parent, impact);
+    const space = new PhysicsWorld3D();
+    const cube = new BoxShape3D(v(1, 1, 1));
+    const solid = space.add(
+      new PhysicsBody3D({ shape: cube, mass: 4, position: v(x), linearVelocity: v(0, 4), angularVelocity: v(0, 0, spin) }),
+    );
+    const spatial = new Fracture3D(cube, cuts).activate(space, solid, impact);
+
+    // The radial impulse changes only the right fragment's X momentum.
+    for (const [index, offset] of [-0.45, 0.55].entries()) {
+      const expectedX = index === 1 ? impulse / 1.8 : 0;
+      const expectedY = 4 + offset * spin;
+      const a = planar.bodies[index];
+      const b = spatial.bodies[index];
+      expect(a.linearVelocityX).toBeCloseTo(expectedX, 12);
+      expect(b.linearVelocity.x).toBeCloseTo(expectedX, 12);
+      expect(a.linearVelocityY).toBeCloseTo(expectedY, 12);
+      expect(b.linearVelocity.y).toBeCloseTo(expectedY, 12);
+      expect(a.angularVelocity).toBeCloseTo(spin, 12);
+      expect(b.angularVelocity.z).toBeCloseTo(spin, 12);
+    }
+
+    world.destroy();
+    space.destroy();
+  });
+
   it('rejects an unrepresentable impact without consuming registrations', () => {
     const world = new PhysicsWorld();
     const shape = new BoxShape(1, 1);
