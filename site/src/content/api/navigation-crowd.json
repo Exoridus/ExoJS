@@ -1,16 +1,16 @@
 {
   "title": "NavigationCrowd",
-  "description": "Fixed-step disc steering. Snapshot first, then request motion through the supplied adapters. No position writes, path queries or physics registration. Register after planning and before physics, or call fixedUpdate directly.",
+  "description": "Fixed-step disc steering. Snapshot first, then request motion through the supplied adapters. Automatic groups plan first. No position writes or physics registration. Register after planning and before physics, or call fixedUpdate directly.",
   "symbol": "NavigationCrowd",
   "kind": "class",
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 10,
   "counts": {
     "constructors": 1,
-    "methods": 5,
-    "properties": 1,
+    "methods": 6,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Fixed-step disc steering. Snapshot first, then request motion through the supplied adapters. No position writes, path queries or physics registration. Register after planning and before physics, or call fixedUpdate directly."
+        "Fixed-step disc steering. Snapshot first, then request motion through the supplied adapters. Automatic groups plan first. No position writes or physics registration. Register after planning and before physics, or call fixedUpdate directly."
       ],
       "importLine": "import { NavigationCrowd } from '@codexo/exojs/pathfinding'",
       "sourceLink": null
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(grid?: FlowGrid, maxNeighbors?: number): NavigationCrowd",
+          "signature": "new(grid?: FlowGrid, maxNeighbors?: number, options?: CrowdOptions): NavigationCrowd",
           "signatureTokens": [
             {
               "text": "new",
@@ -77,6 +77,26 @@
               "kind": "keyword"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CrowdOptions",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -99,10 +119,15 @@
               "name": "maxNeighbors",
               "type": "number",
               "optional": true
+            },
+            {
+              "name": "options",
+              "type": "CrowdOptions",
+              "optional": true
             }
           ],
           "returnType": "NavigationCrowd",
-          "description": "Optional grid guard for one-cell actors. Bounds travel to half a cell per step and rejects swept boxes crossing blocked cells. maxNeighbors limits each query's selection. Other agents can also apply reciprocal braking."
+          "description": "Optional grid guard for square footprints up to 16 cells wide. Bounds travel to half a cell per step and rejects swept boxes crossing blocked cells. maxNeighbors limits each query's selection. Other agents can also apply reciprocal braking."
         }
       ],
       "paragraphs": [],
@@ -213,6 +238,57 @@
           ],
           "returnType": "CrowdAgent",
           "description": "Register once, with a live position and a movement adapter dedicated to this actor."
+        },
+        {
+          "name": "createGroup",
+          "signature": "createGroup(options?: CrowdGroupOptions): CrowdGroup",
+          "signatureTokens": [
+            {
+              "text": "createGroup",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CrowdGroupOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CrowdGroup",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "CrowdGroupOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "CrowdGroup",
+          "description": "Register a grid-routed group. Compatible destinations and footprints share one field."
         },
         {
           "name": "destroy",
@@ -395,6 +471,48 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "fieldCount",
+          "signature": "fieldCount: number",
+          "signatureTokens": [
+            {
+              "text": "fieldCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Number of distinct automatic routes during the last fixed step."
+        },
+        {
+          "name": "planningWork",
+          "signature": "planningWork: number",
+          "signatureTokens": [
+            {
+              "text": "planningWork",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Actual heap removals during the last fixed step."
         }
       ],
       "paragraphs": [],

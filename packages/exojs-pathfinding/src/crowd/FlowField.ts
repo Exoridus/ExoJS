@@ -1,13 +1,41 @@
 import type { Vector } from '@codexo/exojs';
 
 import { BinaryHeap } from '../core/BinaryHeap';
+import type { NavigationPolicy } from '../NavigationPolicy';
 import type { GridSpace } from '../spaces/GridSpace';
 
 /** The square-grid operations shared by GridSpace and TileNavigationSpace. */
 export type FlowGrid = Pick<
   GridSpace,
   'revision' | 'nodeCapacity' | 'cellSize' | 'nodeX' | 'nodeY' | 'nodeToPoint' | 'pointToNode' | 'neighbors' | 'costAt' | 'clearanceAt'
-> & { sync?(): boolean };
+> & { nodeAt?(x: number, y: number): number; sync?(): boolean };
+
+/** All cells in the footprint must be permitted, including diagonal side anchors. */
+const fits = (space: FlowGrid, x: number, y: number, size: number, policy?: NavigationPolicy): boolean => {
+  if (size === 1 ? !(space.costAt(x, y) > 0) : space.clearanceAt(x, y) < size) {
+    return false;
+  }
+
+  if (!policy) {
+    return true;
+  }
+
+  if (!space.nodeAt) {
+    throw new Error('Crowd policies require grid nodeAt.');
+  }
+
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const weight = policy.weight(space.nodeAt(x + i, y + j));
+
+      if (!(weight > 0) || !Number.isFinite(weight)) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+};
 
 /**
  * Reverse Dijkstra tree for one destination node and square footprint.
@@ -23,12 +51,31 @@ export class FlowField {
   private readonly costs = new Float64Array(8);
   private generation = 0;
   private builtRevision = -1;
+  private policyRevision = -1;
+  private destination: number;
+
+  public get goal(): number {
+    return this.destination;
+  }
+
+  /** Only private crowd-owned trees can be recycled. Cache clients keep stable handles. */
+  protected redirect(goal: number): void {
+    this.destination = goal;
+    this.builtRevision = -1;
+  }
 
   public constructor(
     public readonly space: FlowGrid,
-    public readonly goal: number,
+    goal: number,
     public readonly agentSize = 1,
+    private readonly policy?: NavigationPolicy,
+    private readonly guardCorners = false,
   ) {
+    if (policy && !space.nodeAt) {
+      throw new Error('Crowd policies require grid nodeAt.');
+    }
+
+    this.destination = goal;
     const capacity = space.nodeCapacity;
 
     if (!Number.isInteger(goal) || goal < 0 || goal >= capacity || !Number.isSafeInteger(agentSize) || agentSize < 1) {
@@ -42,22 +89,31 @@ export class FlowField {
 
   /** True when all reachable cells have been settled, including an empty field for a blocked goal. */
   public get complete(): boolean {
-    return this.space.revision === this.builtRevision && this.queue.size === 0;
+    return this.current() && this.queue.size === 0;
   }
 
-  /**
-   * Returns heap removals consumed (including superseded entries). Each scans
-   * at most eight edges. Tile sync and lazy grid clearance are separate costs.
-   */
-  public advance(budget = 512): number {
-    if (!Number.isSafeInteger(budget) || budget < 1) {
-      throw new RangeError('FlowField needs a positive integer work budget.');
+  private current(): boolean {
+    return this.space.revision === this.builtRevision && (this.policy?.revision ?? 0) === this.policyRevision;
+  }
+
+  private permits(x: number, y: number, fx: number, fy: number, diagonal: boolean): boolean {
+    const { space, agentSize, policy } = this;
+
+    if (policy && !fits(space, fx, fy, agentSize, policy)) {
+      return false;
     }
 
-    const { space, queue, stamp, distance, successor, adjacent, goal, agentSize } = this;
+    return !diagonal || (fits(space, x, fy, agentSize, policy) && fits(space, fx, y, agentSize, policy));
+  }
+
+  private refresh(): void {
+    const { space, queue, stamp, distance, successor, goal, agentSize } = this;
     const revision = space.revision;
 
-    if (revision !== this.builtRevision) {
+    const version = this.policy?.revision ?? 0;
+
+    if (revision !== this.builtRevision || version !== this.policyRevision) {
+      this.policyRevision = version;
       queue.clear();
 
       // Positive stamps are tentative, negative stamps settled. No grid-wide
@@ -70,7 +126,7 @@ export class FlowField {
       const x = space.nodeX(goal);
       const y = space.nodeY(goal);
 
-      if (agentSize === 1 ? space.costAt(x, y) > 0 : space.clearanceAt(x, y) >= agentSize) {
+      if (fits(space, x, y, agentSize, this.policy)) {
         distance[goal] = 0;
         successor[goal] = goal;
         stamp[goal] = this.generation;
@@ -79,7 +135,19 @@ export class FlowField {
 
       this.builtRevision = revision;
     }
+  }
 
+  /**
+   * Returns heap removals consumed (including superseded entries). Each scans
+   * at most eight edges. Tile sync and lazy grid clearance are separate costs.
+   */
+  public advance(budget = 512): number {
+    if (!Number.isSafeInteger(budget) || budget < 1) {
+      throw new RangeError('FlowField needs a positive integer work budget.');
+    }
+
+    const { space, queue, stamp, distance, successor, adjacent, agentSize } = this;
+    this.refresh();
     const generation = this.generation;
     let work = 0;
 
@@ -94,7 +162,7 @@ export class FlowField {
       stamp[node] = -generation;
       const x = space.nodeX(node);
       const y = space.nodeY(node);
-      const cost = space.costAt(x, y);
+      const cost = space.costAt(x, y) * (this.policy?.weight(node) ?? 1);
       const count = space.neighbors(node, agentSize, adjacent, this.costs);
 
       for (let i = 0; i < count; i++) {
@@ -106,7 +174,14 @@ export class FlowField {
 
         // Legal steps are symmetric. The reverse relaxation pays for
         // entering node, not for entering the predecessor returned above.
-        const diagonal = space.nodeX(from) !== x && space.nodeY(from) !== y;
+        const fx = space.nodeX(from),
+          fy = space.nodeY(from);
+        const diagonal = fx !== x && fy !== y;
+
+        if ((this.guardCorners || this.policy) && !this.permits(x, y, fx, fy, diagonal)) {
+          continue;
+        }
+
         const candidate = distance[node]! + (diagonal ? cost * Math.SQRT2 : cost);
 
         if (stamp[from] === generation && candidate >= distance[from]!) {
@@ -125,7 +200,7 @@ export class FlowField {
 
   /** Optimal next node, the goal itself on arrival, or -1 while unavailable. */
   public next(node: number): number {
-    return this.space.revision === this.builtRevision && this.stamp[node] === -this.generation ? this.successor[node]! : -1;
+    return this.current() && this.stamp[node] === -this.generation ? this.successor[node]! : -1;
   }
 
   /** Remaining traversal cost, or Infinity for stale, unsettled or unreachable cells. */
@@ -133,15 +208,18 @@ export class FlowField {
     return this.next(node) === -1 ? Infinity : this.distance[node]!;
   }
 
-  /** Writes the next cell centre in navigation coordinates. Leaves out untouched on failure. */
+  /** Converts a body centre to a top-left anchor and writes the next footprint centre. Leaves out untouched on failure. */
   public targetAt(x: number, y: number, out: Vector): boolean {
-    const node = this.next(this.space.pointToNode(x, y));
+    const offset = (this.agentSize - 1) * this.space.cellSize * 0.5;
+    const node = this.next(this.space.pointToNode(x - offset, y - offset));
 
     if (node === -1) {
       return false;
     }
 
     this.space.nodeToPoint(node, out);
+    out.x += offset;
+    out.y += offset;
 
     return true;
   }
