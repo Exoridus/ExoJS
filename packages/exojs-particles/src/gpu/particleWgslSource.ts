@@ -1,3 +1,4 @@
+import { withShaderHelpers } from '@codexo/exojs';
 import { fillShaderSource } from '@codexo/exojs/renderer-sdk';
 
 import type { WgslContribution, WgslUniformField } from '#modules/WgslContribution';
@@ -165,5 +166,5 @@ struct DeathBuffer {
   sections.push(`
 ${fillShaderSource(particleSimulateWgsl, { workgroupSize: particleWorkgroupSize, moduleBodies, frameCount, deathReport: deathReportSource(reportsDeaths) })}        `);
 
-  return sections.join('\n\n');
+  return withShaderHelpers('wgsl', sections.join('\n\n'), ...contributions.flatMap(item => item.helpers ?? []));
 };

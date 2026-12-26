@@ -1,19 +1,14 @@
 import type { AttributeType, GeometryAttribute, Material } from '@codexo/exojs';
-import { Geometry, Shader } from '@codexo/exojs';
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
+import { Geometry } from '@codexo/exojs';
 
 import type { ParticleBatch } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';
 
-import fragmentSource from '../renderers/shaders/particle.frag';
 import { assertVertexGeometryCompatible, ParticleBufferLayout } from './ParticleBufferLayout';
 import { instanceAttributes, instanceStrideBytes, ParticleInstanceWriter } from './ParticleInstanceWriter';
 import { ParticleMaterial } from './ParticleMaterial';
 import { ParticleRenderMode } from './ParticleRenderMode';
-import vertexSourceModule from './shaders/mesh.vert';
-import meshParticleWgslModule from './shaders/mesh-particles.wgsl';
-
-const vertexSource = spliceGlslPrologue(vertexSourceModule, colorShaderSourcesGlsl);
+import { meshParticleShader } from './particleShaders';
 
 /** Floats one entry of the normalised mesh vertex table occupies: x, y, u, v. */
 const floatsPerMeshVertex = 4;
@@ -133,19 +128,6 @@ const readMeshTable = (mesh: Geometry, out: Float32Array | null = null): Float32
 };
 
 /**
- * WGSL counterpart of `shaders/mesh.vert` plus the quad's fragment stage. Vertex
- * and fragment entry points share one source per WGSL convention. The
- * per-instance attributes bind at `@location(0..5)`, matching the declaration
- * order and byte offsets of {@link instanceAttributes}, and the mesh's own
- * vertices follow at `@location(6..7)` from the second vertex buffer.
- *
- * The uniform struct is the one the WebGPU particle renderer writes for every
- * mode, so `localBounds` and `uvBounds` are declared but unused here: a mesh
- * carries its own local footprint rather than taking it from the texture frame.
- */
-export const meshParticleWgsl = `${colorShaderSourcesWgsl}${meshParticleWgslModule}`;
-
-/**
  * One caller-supplied mesh per particle, drawn as a single instanced draw.
  *
  * The cheap counterpart to `RibbonParticles`: the relationship stays one
@@ -262,10 +244,7 @@ export class MeshParticles extends ParticleRenderMode {
   public get material(): Material {
     this._syncMesh();
     this._material ??= new ParticleMaterial({
-      shader: new Shader({
-        glsl: { vertex: vertexSource, fragment: fragmentSource },
-        wgsl: meshParticleWgsl,
-      }),
+      shader: meshParticleShader,
     });
 
     return this._material;

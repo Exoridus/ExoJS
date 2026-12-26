@@ -49,13 +49,9 @@ fn store3D(slot: u32, p: Particle3D) {
   state[at3D(slot, 10u)] = bitcast<u32>(p.rotation); state[at3D(slot, 11u)] = bitcast<u32>(p.angular);
   state[at3D(slot, 12u)] = p.color; state[at3D(slot, 13u)] = p.seed; state[at3D(slot, 14u)] = p.emitter; state[at3D(slot, 15u)] = p.identityBits;
 }
-fn hash3D(value: u32) -> u32 {
-  var x = value; x = (x ^ (x >> 16u)) * 0x7feb352du; x = (x ^ (x >> 15u)) * 0x846ca68bu; return x ^ (x >> 16u);
-}
-fn random3D(value: u32) -> f32 { return f32(hash3D(value) >> 8u) / 16777216.0; }
-fn morphUnit3D(value: u32) -> f32 { return f32(hash3D(value) >> 8u) / 16777215.0; }
+fn morphUnit3D(value: u32) -> f32 { return f32(ejs_hash(value) >> 8u) / 16777215.0; }
 fn direction3D(seed: u32) -> vec3f {
-  let z = 2.0 * random3D(seed ^ 0x9e3779b9u) - 1.0; let phi = 6.28318530718 * random3D(seed ^ 0x85ebca6bu);
+  let z = 2.0 * ejs_random(seed ^ 0x9e3779b9u) - 1.0; let phi = 6.28318530718 * ejs_random(seed ^ 0x85ebca6bu);
   // Keep sin/cos inside the WGSL specified accuracy interval.
   let angle = select(phi, phi - 6.28318530718, phi > 3.14159265359);
   let r = sqrt(max(0.0, 1.0 - z * z)); return vec3f(r * cos(angle), r * sin(angle), z);
@@ -170,7 +166,7 @@ var<workgroup> deadBase3D: u32;
   let slot = atomicLoad(&arena[freeAt3D(atomicLoad(&arena[12]) + id.x)]);
   let parent = eventData[id.x / frame.events.y];
   var p = parent; let child = (id.x % frame.events.y) + (parent.identityBits >> 24u) * frame.events.y;
-  p.seed = hash3D(parent.seed ^ ((child + 1u) * 0x9e3779b9u) ^ atomicLoad(&arena[10]));
+  p.seed = ejs_hash(parent.seed ^ ((child + 1u) * 0x9e3779b9u) ^ atomicLoad(&arena[10]));
   p.velocity = parent.velocity * frame.children.w + direction3D(p.seed) * frame.children.z;
   p.lifetime = frame.children.x; p.age = 0.0; p.size = vec2f(frame.children.y);
   if (frame.events.w == 0u) { p.color = frame.extra.y; }
@@ -194,7 +190,7 @@ var<workgroup> deadBase3D: u32;
   var p: Particle3D; p.seed = command.d.y + id.x - command.d.w;
   p.position = bitcast<vec3f>(command.a.xyz);
   let radius = bitcast<f32>(command.e.x); let spread = bitcast<f32>(command.e.y);
-  p.position += direction3D(p.seed) * (radius * pow(random3D(p.seed ^ 0xc2b2ae35u), 1.0 / 3.0));
+  p.position += direction3D(p.seed) * (radius * pow(ejs_random(p.seed ^ 0xc2b2ae35u), 1.0 / 3.0));
   p.velocity = bitcast<vec3f>(command.b.xyz) + direction3D(p.seed ^ 0x27d4eb2fu) * spread;
   p.lifetime = bitcast<f32>(command.b.w); p.age = 0.0; p.size = bitcast<vec2f>(command.c.xy);
   p.rotation = bitcast<f32>(command.c.z); p.angular = bitcast<f32>(command.c.w);

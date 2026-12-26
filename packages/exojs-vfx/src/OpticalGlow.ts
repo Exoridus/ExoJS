@@ -16,6 +16,9 @@ import fragment from '#shaders/vfx-optical-glow.frag';
 import wgsl from '#shaders/vfx-optical-glow.wgsl';
 
 import { isVfxBackendAvailable } from './backendAvailability';
+import { createGrainShader } from './grainNoise';
+
+export const opticalGlowShader = /* @__PURE__ */ createGrainShader(fragment, wgsl);
 
 /** Analytic surface profiles sharing one procedural radial rendering path. */
 export type OpticalGlowMode = 'accretion' | 'portal' | 'shield';
@@ -111,8 +114,7 @@ export class OpticalGlow extends RenderPass {
 
     this._filter = this._resources.track(
       new ShaderFilter({
-        glsl: { fragment },
-        wgsl,
+        shader: opticalGlowShader,
         uniforms: { uShape: this._shape, uColor: this._color, uImpacts: this._impacts },
       }),
     );

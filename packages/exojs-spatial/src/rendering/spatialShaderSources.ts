@@ -12,8 +12,10 @@ export const spatialLightSourceGlsl = lights;
 /** Complete native shader sources. Copies are strings; customize before constructing an immutable SpatialShader. */
 export const spatialShaderSources = Object.freeze({
   vertex,
-  fragment: spliceGlslPrologue(spliceGlslPrologue(fragment, colorShaderSourcesGlsl), lights),
-  gpu: `${colorShaderSourcesWgsl}\n${gpuLights}\n${gpu}`,
+  fragment: spliceGlslPrologue(fragment, `${lights}\n${colorShaderSourcesGlsl}`),
+  // Keep the editable colour contract, but outside the vertex prefix that
+  // PBR reuses when replacing the fragment stage.
+  gpu: `${gpuLights}\n${gpu}\n${colorShaderSourcesWgsl}`,
 });
 
 /**

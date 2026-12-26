@@ -11,7 +11,6 @@ struct VertexOutput {
 };
 
 @group(2) @binding(1) var u_emission: texture_2d<f32>;
-@group(2) @binding(2) var u_emissionSampler: sampler;
 
 /** Golden-angle step: consecutive taps spread evenly over the disc. */
 const GOLDEN_ANGLE: f32 = 2.39996323;

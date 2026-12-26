@@ -1,5 +1,5 @@
 import type { Color } from '#core/Color';
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { spliceGlslPrologue, transferGlsl, transferWgsl } from '#rendering/colorShaderSources';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { UniformArray } from '#rendering/uniforms/uniformDeclarations';
@@ -30,8 +30,8 @@ export interface ColorMatrixFilterOptions {
 
 const ENTRIES = 20;
 
-const glslFragment = spliceGlslPrologue(glslFragmentModule, colorShaderSourcesGlsl);
-const wgslFragment = `${colorShaderSourcesWgsl}\n${wgslFragmentModule}`;
+const glslFragment = spliceGlslPrologue(glslFragmentModule, transferGlsl);
+const wgslFragment = `${transferWgsl}\n${wgslFragmentModule}`;
 
 /** Rec. 709 luma weights - the same ones the rest of the engine desaturates with. */
 const LUMA_R = 0.2126;

@@ -66,6 +66,7 @@ import spatialVisibilityWgsl from '../../packages/exojs-spatial/src/rendering/sh
 import spatialViewportClearWgsl from '../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
 import spatialCompositeWgsl from '../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
 import { spatialShaderSources } from '../../packages/exojs-spatial/src/rendering/spatialShaderSources';
+import { tileShaderSource } from '../../packages/exojs-tilemap/src/webgpu/WebGpuTileChunkRenderer';
 import { analyticGraphicsShaderSources } from './analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from './analyticGraphicsStrokeShaderSources';
 import { densityMediumShaderSources } from './densityMediumShaderSources';
@@ -89,6 +90,9 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ...particleWgslShaderSources.map(({ name, source }): readonly [string, string] => [name, source]),
   ...vfxShaderSources.map(({ name, shader }): readonly [string, string] => [name, shader.wgsl!]),
   ['WebGpuBackend mipmap pipeline', mipmapWgsl],
+  ['WebGpuTileChunkRenderer', tileShaderSource],
+  // texture_external is covered by Dawn. The fallback uses ordinary 2D sampling.
+  ['WebGpuVideoRenderer (fallback)', buildSpriteShaderSource(1)],
   ['WebGpuTextureNormalizer', textureNormalizeWgsl],
   ['WebGpuBackdropBlendCompositor', backdropBlendCompositorWgsl],
   ['WebGpuMaskCompositor', maskCompositorWgsl],

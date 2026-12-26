@@ -23,8 +23,8 @@ fn geoVert(input: GeoVIn, @builtin(vertex_index) vid: u32) -> VOut {
     if (slot.m1.z == 2.0) {
         let s = deviceSnapScale(slot);
         if (s.z == 1.0) {
-            lx = snapBoundary(lx, s.x);
-            ly = snapBoundary(ly, s.y);
+            lx = ejs_snapBoundary(lx, s.x);
+            ly = ejs_snapBoundary(ly, s.y);
         }
     }
 

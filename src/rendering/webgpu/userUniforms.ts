@@ -32,35 +32,19 @@ import type { WebGpuBackend } from './WebGpuBackend';
 /** Whether a uniform value is a bound texture rather than a scalar/vector. */
 export const isTextureUniform = (value: UniformValue): value is Texture | RenderTexture => isTextureUniformValue(value);
 
-/** Scalar/vector/matrix uniforms (texture values excluded) in declaration order. */
-export const collectScalarUniforms = (material: AnyMaterial): Array<Exclude<UniformValue, Texture | RenderTexture>> => {
-  const result: Array<Exclude<UniformValue, Texture | RenderTexture>> = [];
+/** Raw texture-valued uniforms precede the dedicated texture record. */
+export const userTextureCount = (material: AnyMaterial): number => {
+  const { textureUniformNames, textureNames } = material._bindingSchema;
 
-  for (const name of material._bindingSchema.scalarUniformNames) {
-    result.push(material._getUniformValue(name) as Exclude<UniformValue, Texture | RenderTexture>);
-  }
-
-  return result;
+  return textureUniformNames.length + textureNames.length;
 };
 
-/**
- * Texture bindings claimed by the material, in a stable order: texture-valued
- * entries of `uniforms` first (declaration order), then the dedicated
- * `textures` map (declaration order). The WGSL source must declare its
- * `@group(2)` texture/sampler pairs in this same order.
- */
-export const collectTextureBindings = (material: AnyMaterial): Array<Texture | RenderTexture> => {
-  const result: Array<Texture | RenderTexture> = [];
+export const userTextureAt = (material: AnyMaterial, index: number): Texture | RenderTexture => {
+  const { textureUniformNames, textureNames } = material._bindingSchema;
 
-  for (const name of material._bindingSchema.textureUniformNames) {
-    result.push(material._getUniformValue(name) as Texture | RenderTexture);
-  }
-
-  for (const name of material._bindingSchema.textureNames) {
-    result.push(material._getTextureValue(name));
-  }
-
-  return result;
+  return index < textureUniformNames.length
+    ? (material._getUniformValue(textureUniformNames[index]!) as Texture | RenderTexture)
+    : material._getTextureValue(textureNames[index - textureUniformNames.length]!);
 };
 
 /**
@@ -207,11 +191,9 @@ export const planUserUniformUpload = (material: AnyMaterial, resources: UserUnif
   const blocks = material._blocks;
 
   if (blocks.length === 0) {
-    const scalarValues = collectScalarUniforms(material);
-
     ensureBindingCapacity(state, 1);
-    ensureBuffer(state, 0, userUniformBufferBytes(scalarValues.length), device, label);
-    state.pendingWrites[0] = packUserUniforms(scalarValues, state, state.revisions[0] === -1);
+    ensureBuffer(state, 0, userUniformBufferBytes(material._bindingSchema.scalarUniformNames.length), device, label);
+    state.pendingWrites[0] = packUserUniforms(material, state, state.revisions[0] === -1);
     state.revisions[0] = 0;
 
     return;
@@ -272,7 +254,7 @@ export const applyUserUniformUpload = (material: AnyMaterial, resources: UserUni
 };
 
 /**
- * Pack `scalarValues` into `state.data` (reused across frames) and report
+ * Pack raw material values into `state.data` (reused across frames) and report
  * whether the packed bytes differ from the previous upload. Every slot writes
  * its four components - trailing components of a scalar/vec2/vec3 are zeroed -
  * so a uniform changing arity in place is handled correctly.
@@ -280,12 +262,9 @@ export const applyUserUniformUpload = (material: AnyMaterial, resources: UserUni
  * `forceWrite` (the destination GPU buffer was just recreated and holds
  * undefined contents) always reports changed.
  */
-export const packUserUniforms = (
-  scalarValues: ReadonlyArray<Exclude<UniformValue, Texture | RenderTexture>>,
-  state: UserUniformState,
-  forceWrite: boolean,
-): boolean => {
-  const slotCount = Math.max(scalarValues.length, 1);
+export const packUserUniforms = (material: AnyMaterial, state: UserUniformState, forceWrite: boolean): boolean => {
+  const names = material._bindingSchema.scalarUniformNames;
+  const slotCount = Math.max(names.length, 1);
   const floatCount = slotCount * 4;
 
   // A shape change (slot count differs) always re-uploads: the previous mirror
@@ -300,9 +279,9 @@ export const packUserUniforms = (
   }
 
   const data = state.data;
-  let slot = 0;
 
-  for (const value of scalarValues) {
+  for (let slot = 0; slot < names.length; slot++) {
+    const value = material._getUniformValue(names[slot]!);
     const base = slot * 4;
     let c0: number;
     let c1: number;
@@ -347,8 +326,6 @@ export const packUserUniforms = (
       data[base + 3] = c3;
       changed = true;
     }
-
-    slot++;
   }
 
   state.floatCount = floatCount;
@@ -403,7 +380,6 @@ export const userUniformWriteWouldAlias = (state: UserUniformState, inPass: Read
 export const userUniformLayoutEntries = (material: AnyMaterial, textureCount: number): GPUBindGroupLayoutEntry[] => {
   const entries: GPUBindGroupLayoutEntry[] = [];
   const uniformBindings = userUniformBindingCount(material);
-  const bound = collectTextureBindings(material);
 
   for (let binding = 0; binding < uniformBindings; binding++) {
     entries.push({ binding, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform' } });
@@ -415,7 +391,7 @@ export const userUniformLayoutEntries = (material: AnyMaterial, textureCount: nu
     // A depth attachment is neither a colour texture nor filterable: its shader
     // binding is `texture_depth_2d`, which the layout has to declare as such, and
     // a filtering sampler against it is a validation error.
-    const depth = bound[texture] instanceof DepthTexture;
+    const depth = userTextureAt(material, texture) instanceof DepthTexture;
 
     entries.push({ binding: bindingIndex, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: depth ? 'depth' : 'float' } });
     bindingIndex++;
@@ -442,26 +418,29 @@ export const resolveUserUniformBindGroup = (
   label: string,
   state: UserUniformState,
 ): GPUBindGroup => {
-  const textures = collectTextureBindings(material);
-  const views: GPUTextureView[] = [];
-  const samplers: GPUSampler[] = [];
+  const count = userTextureCount(material);
+  const views = state.bindGroupViews;
+  const samplers = state.bindGroupSamplers;
   const uniformBindings = userUniformBindingCount(material);
 
-  // Resolve every binding first - this uploads a dirty texture's content to the
-  // GPU before it is sampled, so it must run every frame even on a cache hit.
-  for (const texture of textures) {
-    const binding = backend.getTextureBinding(texture);
-
-    views.push(binding.view);
-    samplers.push(binding.sampler);
+  // Resolve dirty uploads even on a hit. Invalidate before changing a cached
+  // identity so a failed texture upload or group creation cannot leave a stale hit.
+  if (views.length !== count || !sameReferences(state.bindGroupBuffers, state.buffers)) {
+    state.bindGroup = null;
+    views.length = samplers.length = count;
   }
 
-  if (
-    state.bindGroup !== null &&
-    sameReferences(state.bindGroupBuffers, state.buffers) &&
-    sameReferences(state.bindGroupViews, views) &&
-    sameReferences(state.bindGroupSamplers, samplers)
-  ) {
+  for (let index = 0; index < count; index++) {
+    const { view, sampler } = backend.getTextureBinding(userTextureAt(material, index));
+
+    if (views[index] !== view || samplers[index] !== sampler) {
+      state.bindGroup = null;
+      views[index] = view;
+      samplers[index] = sampler;
+    }
+  }
+
+  if (state.bindGroup !== null) {
     return state.bindGroup;
   }
 
@@ -473,7 +452,7 @@ export const resolveUserUniformBindGroup = (
 
   let bindingIndex = uniformBindings;
 
-  for (let i = 0; i < textures.length; i++) {
+  for (let i = 0; i < count; i++) {
     entries.push({ binding: bindingIndex, resource: views[i]! });
     bindingIndex++;
     entries.push({ binding: bindingIndex, resource: samplers[i]! });
@@ -484,8 +463,6 @@ export const resolveUserUniformBindGroup = (
 
   state.bindGroup = group;
   state.bindGroupBuffers = [...state.buffers];
-  state.bindGroupViews = views;
-  state.bindGroupSamplers = samplers;
 
   return group;
 };

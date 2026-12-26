@@ -1,4 +1,4 @@
-import { colorShaderSourcesGlsl } from '#rendering/colorShaderSources';
+import { shaderAssociateSample, shaderSrgbToLinear } from '#rendering/colorShaderSources';
 import {
   buildSpriteMaterialSlotGlsl,
   buildSpriteTextureSlotWgsl,
@@ -73,11 +73,11 @@ ${dimensionCases}
  * it rather than a fix for a defect visible here.
  * @internal
  */
-export const textAtlasPrologueGlsl = `${colorShaderSourcesGlsl}
+export const textAtlasPrologueGlsl = `${shaderSrgbToLinear.glsl}\n${shaderAssociateSample.glsl}
 ${buildSpriteMaterialSlotGlsl(textAtlasTextureSlots, 'highp')}`;
 
 // Mip generation can blend unrelated glyphs before a field sample reaches the shader.
-const fieldAtlasPrologueGlsl = `${colorShaderSourcesGlsl}
+const fieldAtlasPrologueGlsl = `${shaderSrgbToLinear.glsl}\n${shaderAssociateSample.glsl}
 ${buildSpriteMaterialSlotGlsl(textAtlasTextureSlots, 'highp', true)}`;
 
 /** Inject the Text slot table into a shipped Text fragment shader. @internal */

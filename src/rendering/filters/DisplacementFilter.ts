@@ -1,5 +1,7 @@
 import type { ReadonlyRectangle, Rectangle } from '#math/Rectangle';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { shaderInsideUv } from '#rendering/shader/nativeHelpers';
+import { withShaderHelpers } from '#rendering/shader/shaderHelpers';
 import { assertNumericTexture } from '#rendering/texture/numericTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
@@ -17,8 +19,8 @@ const displacementUniforms = { uScale: UniformType.Vec4, uOffset: UniformType.Ve
  * @internal
  */
 export const displacementShader = createFilterShader({
-  glsl: { fragment: glslFragment },
-  wgsl: wgslFragment,
+  glsl: { fragment: withShaderHelpers('glsl', glslFragment, shaderInsideUv) },
+  wgsl: withShaderHelpers('wgsl', wgslFragment, shaderInsideUv),
   uniforms: displacementUniforms,
 });
 

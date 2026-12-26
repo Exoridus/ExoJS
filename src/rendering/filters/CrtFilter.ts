@@ -1,4 +1,6 @@
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { shaderInsideUv, shaderRandom } from '#rendering/shader/nativeHelpers';
+import { withShaderHelpers } from '#rendering/shader/shaderHelpers';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
@@ -9,8 +11,8 @@ import wgslFragment from './shaders/crt.wgsl';
 
 /** The shared CRT source pair. @internal */
 export const crtShader = createFilterShader({
-  glsl: { fragment: glslFragment },
-  wgsl: wgslFragment,
+  glsl: { fragment: withShaderHelpers('glsl', glslFragment, shaderInsideUv, shaderRandom) },
+  wgsl: withShaderHelpers('wgsl', wgslFragment, shaderInsideUv, shaderRandom),
   uniforms: { uStrength: UniformType.Float, uRgbSeparation: UniformType.Float, uTime: UniformType.Float },
 });
 

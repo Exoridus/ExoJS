@@ -1,4 +1,4 @@
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { shaderSrgbToLinear, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import { Geometry } from '#rendering/geometry/Geometry';
 import type { AnyMaterial } from '#rendering/material/Material';
 import { type AnyMeshMaterial, MeshMaterial } from '#rendering/material/MeshMaterial';
@@ -86,10 +86,10 @@ const createShader = (family: number, batch: boolean): Shader<typeof uniformFiel
       vertex: glslVertex,
       fragment: spliceGlslPrologue(
         path ? pathFragment : analyticFragment,
-        `${colorShaderSourcesGlsl}\n#define EXO_STROKE_ROUND ${Number(cap === 1)}\n`,
+        `${shaderSrgbToLinear.glsl}\n#define EXO_STROKE_ROUND ${Number(cap === 1)}\n`,
       ),
     },
-    wgsl: `${colorShaderSourcesWgsl}\nconst gpuStrokeCap: u32 = ${cap}u;\nconst analyticStrokeRound: bool = ${cap === 1 ? 'true' : 'false'};\n${batch ? INSTANCE_TRANSFORM_WGSL : ''}\n${batch ? batchWgsl : wgsl}\n${path ? pathExpansionWgsl : expansionWgsl}\n${path ? pathCoverage : analyticCoverage}`,
+    wgsl: `${shaderSrgbToLinear.wgsl}\nconst gpuStrokeCap: u32 = ${cap}u;\nconst analyticStrokeRound: bool = ${cap === 1 ? 'true' : 'false'};\n${batch ? INSTANCE_TRANSFORM_WGSL : ''}\n${batch ? batchWgsl : wgsl}\n${path ? pathExpansionWgsl : expansionWgsl}\n${path ? pathCoverage : analyticCoverage}`,
   });
 };
 

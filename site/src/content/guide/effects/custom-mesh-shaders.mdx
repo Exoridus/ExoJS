@@ -176,6 +176,46 @@ Call `material.destroy()` to release cached GPU resources on every backend the m
 
 When a mesh is destroyed, its `MeshMaterial` is left untouched. The material outlives the mesh unless you destroy it explicitly. This means a single material can survive scene transitions.
 
+## Composing native shader helpers
+
+Call `withShaderHelpers` once when building a GLSL stage or WGSL module. For example, this filter generates the same seeded gray value in both languages. `shaderRandom` adds its `shaderHash` dependency. The uniform schema supplies the seed declaration.
+
+```ts
+import { createFilterShader, ShaderFilter, shaderRandom, UniformType, withShaderHelpers } from '@codexo/exojs';
+
+const grain = createFilterShader({
+    uniforms: { seed: UniformType.Uint },
+    glsl: {
+        fragment: withShaderHelpers('glsl', `#version 300 es
+precision highp float;
+out vec4 color;
+void main() {
+    color = vec4(vec3(ejs_random(uniforms.seed)), 1.0);
+}`, shaderRandom),
+    },
+    wgsl: withShaderHelpers('wgsl', `
+@fragment fn fragmentMain() -> @location(0) vec4f {
+    return vec4f(vec3f(ejs_random(uniforms.seed)), 1.0);
+}`, shaderRandom),
+});
+const filter = ShaderFilter.from(grain, { uniforms: { seed: 42 } });
+```
+
+The same strings work in `new Shader({ glsl, wgsl })`. For a `SpatialShader`, compose the relevant `vertex`, `fragment` and `gpu` strings before construction. Keep its scene bindings and pass entry points. The editable spatial sources and custom sprite prologues already include the color functions.
+
+| Import | Native call | Result |
+| --- | --- | --- |
+| `shaderHash` | `ejs_hash(seed)` | Unsigned 32-bit mix |
+| `shaderRandom` | `ejs_random(seed)` | Upper 24 bits scaled to [0, 1) |
+| `shaderLattice` | `ejs_lattice(point)` | Random value at a signed integer lattice point supplied as two floats |
+| `shaderNoiseGradient` | `ejs_noiseGradient(point)` | Two derivatives of Hermite-smoothed noise |
+| `shaderInsideUv` | `ejs_insideUv(uv)` | One on and inside the unit square, zero outside |
+| `shaderSnapBoundary` | `ejs_snapBoundary(value, scale)` | Pixel-aligned coordinate, unchanged near zero scale |
+| `shaderSrgbToLinear`, `shaderLinearToSrgb` | `srgbToLinear(rgb)`, `linearToSrgb(rgb)` | RGB transfer without alpha |
+| `shaderAssociateSample`, `shaderOpaqueSample` | `associateSampledColor(rgba, flag)`, `forceOpaqueSampleAlpha(rgba, flag)` | Premultiply or force alpha one when the source policy requires it |
+
+A `ShaderHelper` describes one function with `name`, native `glsl` and `wgsl` definitions and optional `dependencies`. Use a project prefix and explicit GLSL precision. Helpers come after leading language directives and before the stage body. The composer walks dependencies in the order supplied and emits each object once. It rejects cycles, different objects claiming the same name and ordinary declaration collisions. It does not expand macros, infer calls or remove explicitly requested functions. With no helpers the source is unchanged.
+
 ## Detecting uniform drift
 
 When you write shaders for both GLSL and WGSL, keeping uniform names synchronized across languages becomes a manual task. The reflection helpers live on the `Shader`, reachable through `material.shader`. `getDeclaredUniforms()` reflects uniform declarations from each language's source via lightweight regex parsing. Companion method `detectUniformDrift()` compares the two and reports names that appear in only one language:
@@ -203,7 +243,7 @@ function checkUniformNames(material: MeshMaterial): void {
 }
 ```
 
-Reflection reads WGSL group-2 binding names, not fields nested inside a uniform struct. Different names can be intentional for a manually packed block. It returns empty lists when either language is missing, so check both sources and render both versions before relying on this test.
+Both methods default to WGSL material group 2. Use `filter.shader.getDeclaredUniforms(1)` and `filter.shader.detectUniformDrift(1)` for filter group 1. Generated blocks appear by instance and type. Nested members and separate samplers are omitted. Raw bindings may use different names intentionally. Drift checks compare names only and return empty lists for a single language. Compile and render both versions to check types, offsets, binding slots, stage visibility and output.
 
 ## Where to go next
 

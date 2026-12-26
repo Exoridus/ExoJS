@@ -15,7 +15,7 @@
 
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 
-import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { shaderLinearToSrgb, shaderSrgbToLinear, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import { bloomThresholdShader } from '#rendering/filters/BloomFilter';
 import { blurShader } from '#rendering/filters/BlurFilter';
 import { colorMatrixShader } from '#rendering/filters/ColorMatrixFilter';
@@ -26,10 +26,17 @@ import { lut3dShaderSource, lutRgb1dShaderSource } from '#rendering/filters/LutF
 import { fillShaderSource } from '#rendering/shader/fillShaderSource';
 import { INSTANCE_TRANSFORM_GLSL } from '#rendering/shader/instanceContract';
 import { resolveTransformTextureGlsl } from '#rendering/shader/transformTextureLayout';
-import { composeSpriteMaterialFragmentGlsl } from '#rendering/sprite/materialSources';
+import {
+  composeSpriteMaterialFragmentGlsl,
+  spriteDefaultVertexGlsl,
+  spriteIndexedVertexGlsl,
+  spriteVertexGlsl,
+  spriteVertexPrologueGlsl,
+} from '#rendering/sprite/materialSources';
 import { composeTextAtlasFragmentGlsl } from '#rendering/text/atlasTextureSlots';
 import { buildUniformSchemaLayout } from '#rendering/uniforms/uniformSchema';
 import { generateGlslUniformDeclarations, withGlslUniformDeclarations } from '#rendering/uniforms/uniformSource';
+import { spriteFragmentGlsl } from '#rendering/webgl2/WebGl2SpriteRenderer';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
 import { alphaMaskShader } from '../../../packages/exojs-lighting/src/backends/alphaMask';
@@ -48,6 +55,11 @@ import {
 import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { composeParticleGlSource } from '../../../packages/exojs-particles/src/gpu/particleGlSource';
+import {
+  meshParticleShader,
+  quadParticleShader,
+  stripParticleShader,
+} from '../../../packages/exojs-particles/src/renderModes/particleShaders';
 import { spatialLightSourceGlsl, spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
@@ -64,6 +76,8 @@ import { particleGlShaderSources, spatialParticleGlShaderSources } from '../part
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
 import { spatialContentShaderSources, spatialDeformationShaderSources } from '../spatialContentShaderSources';
 import { spatialLightingShaderSources } from '../spatialLightingShaderSources';
+import { vfxShaderSources } from '../vfxShaderSources';
+import { probeShader } from './_shaderHelperProbe';
 
 // Core shaders plus extension-owned stages and chunks. A glob over `src/`
 // alone would miss particles, lighting, spatial materials and other modules.
@@ -78,7 +92,7 @@ const shaderModules = import.meta.glob(
     '/src/rendering/filters/shaders/*.{vert,frag}',
     '/src/rendering/sprite/shaders/*.{vert,frag}',
     // The output transform's own encode shader - deliberately not a glob over
-    // the whole `shaders/` directory, which also holds `color-transfer.frag`,
+    // the whole `shaders/` directory, which also holds `srgb-decode.frag`,
     // a chunk with no `#version`/`main` of its own that cannot compile alone.
     '/src/rendering/shaders/output.frag',
     '/packages/exojs-*/src/**/shaders/*.{vert,frag}',
@@ -135,7 +149,7 @@ const composedSpatialChunks: ReadonlyMap<string, string> = new Map([
 ]);
 
 // Built-in spatial fragments call the point-light lookup that their source builders splice in.
-const needsSpatialLights: ReadonlySet<string> = new Set(['spatial.frag', 'pbr.frag']);
+const needsSpatialLights: ReadonlySet<string> = new Set(['pbr.frag']);
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -151,15 +165,7 @@ const placeholderValues: Readonly<Record<string, Readonly<Record<string, number>
  */
 const generatedUniformBlocks: ReadonlyMap<string, string> = new Map([
   ['alpha-mask.vert', generateGlslUniformDeclarations(alphaMaskShader.uniformSchema!)],
-  ['bloom-threshold.frag', generateGlslUniformDeclarations(bloomThresholdShader.uniformSchema!)],
-  ['blur.frag', generateGlslUniformDeclarations(blurShader.uniformSchema!)],
-  ['color-matrix.frag', generateGlslUniformDeclarations(colorMatrixShader.uniformSchema!)],
-  ['crt.frag', generateGlslUniformDeclarations(crtShader.uniformSchema!)],
-  ['displacement.frag', generateGlslUniformDeclarations(displacementShader.uniformSchema!)],
-  ['drop-shadow.frag', generateGlslUniformDeclarations(dropShadowShader.uniformSchema!)],
   ['gallery-dissolve.frag', generateGlslUniformDeclarations(galleryDissolveShader.uniformSchema!)],
-  ['lut-3d.frag', generateGlslUniformDeclarations(lut3dShaderSource.uniformSchema!)],
-  ['lut-rgb1d.frag', generateGlslUniformDeclarations(lutRgb1dShaderSource.uniformSchema!)],
   ['lit-sprite.frag', generateGlslUniformDeclarations(litSpriteShader.uniformSchema!)],
   ['lit-sprite-density.frag', generateGlslUniformDeclarations(densityLitSpriteShader.uniformSchema!)],
   ['angular-average.frag', generateGlslUniformDeclarations(angularAverageShader.uniformSchema!)],
@@ -186,6 +192,20 @@ const composedCascade = transportCascadeShader(cascadeUniforms);
 const composedGather = transportGatherShader(gatherUniforms);
 const composedNormalGather = transportGatherShader(gatherUniforms, true);
 const composedFragments: ReadonlyMap<string, string> = new Map([
+  ...vfxShaderSources.map(({ name, shader }) => [`${name}.frag`, shader._resolveGlsl()!.fragment] as const),
+  ['spatial.frag', spatialShaderSources.fragment],
+  ['particle.frag', quadParticleShader.glsl!.fragment],
+  ['particle.vert', quadParticleShader.glsl!.vertex!],
+  ['particle-mesh.vert', meshParticleShader.glsl!.vertex!],
+  ['ribbon.vert', stripParticleShader.glsl!.vertex!],
+  ['lut-rgb1d.frag', lutRgb1dShaderSource._resolveGlsl()!.fragment],
+  ['lut-3d.frag', lut3dShaderSource._resolveGlsl()!.fragment],
+  ['drop-shadow.frag', dropShadowShader._resolveGlsl()!.fragment],
+  ['displacement.frag', displacementShader._resolveGlsl()!.fragment],
+  ['crt.frag', crtShader._resolveGlsl()!.fragment],
+  ['color-matrix.frag', colorMatrixShader._resolveGlsl()!.fragment],
+  ['blur.frag', blurShader._resolveGlsl()!.fragment],
+  ['bloom-threshold.frag', bloomThresholdShader._resolveGlsl()!.fragment],
   ...Object.entries(spatialLightingShaderSources).map(([name, { glsl }]): [string, string] => [`${name}.frag`, glsl.fragment]),
   [
     'cascade-transport.frag',
@@ -229,28 +249,10 @@ const composedFragments: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
-// Stages that call the shared colour helpers directly (tint decode,
-// sample association) rather than through `composeSpriteMaterialFragmentGlsl`
-// (which already carries them as part of its prologue - splicing them again
-// here would redeclare every helper).
-const needsColorHelpers: ReadonlySet<string> = new Set([
-  'sprite.vert',
-  'sprite-indexed.vert',
-  'sprite-material.vert',
-  'sprite.frag',
-  'repeating-sprite-geo-path.vert',
-  'repeating-sprite-shader-path.vert',
-  'mesh.frag',
-  'spatial.frag',
-  'tile-chunk.vert',
-  'particle.vert',
-  'mesh.vert',
-  'ribbon.vert',
-  'trail.vert',
-  'color-matrix.frag',
-  'lut-rgb1d.frag',
-  'lut-3d.frag',
-  'output.frag',
+const colorHelpers = new Map([
+  ['mesh.frag', shaderSrgbToLinear.glsl],
+  ['tile-chunk.vert', shaderSrgbToLinear.glsl],
+  ['output.frag', shaderLinearToSrgb.glsl],
 ]);
 
 // `WebGl2ShaderProgram` expands the engine's `#exo-include` directives before
@@ -261,6 +263,18 @@ const composeRuntimeSource = (name: string, source: string): string => {
     // The native material already carries its version, color helpers and
     // instance contract. Only the backend's transform include remains.
     return resolveTransformTextureGlsl(source);
+  }
+
+  if (name === 'sprite.vert') {
+    return resolveTransformTextureGlsl(spriteDefaultVertexGlsl);
+  }
+
+  if (name === 'sprite.frag') {
+    return spriteFragmentGlsl;
+  }
+
+  if (name.startsWith('repeating-sprite-') && name.endsWith('.vert')) {
+    return resolveTransformTextureGlsl(spliceGlslPrologue(source, spriteVertexPrologueGlsl));
   }
 
   if (name === 'particle-simulate.vert') {
@@ -296,7 +310,8 @@ ${filled}`
   // its renderer and read a declared uniform block, and `lit-sprite.frag` does
   // both.
   const composed = declarations === undefined ? spliced : withGlslUniformDeclarations(spliced, declarations);
-  const withColorHelpers = needsColorHelpers.has(name) ? spliceGlslPrologue(composed, colorShaderSourcesGlsl) : composed;
+  const helper = colorHelpers.get(name);
+  const withColorHelpers = helper ? spliceGlslPrologue(composed, helper) : composed;
   const withLights = needsSpatialLights.has(name) ? spliceGlslPrologue(withColorHelpers, spatialLightSourceGlsl) : withColorHelpers;
 
   return resolveTransformTextureGlsl(withLights);
@@ -304,7 +319,7 @@ ${filled}`
 
 const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
   .map(([path, source]): ShaderEntry => {
-    const name = path.slice(path.lastIndexOf('/') + 1);
+    const name = path.endsWith('/renderModes/shaders/mesh.vert') ? 'particle-mesh.vert' : path.slice(path.lastIndexOf('/') + 1);
 
     return {
       name,
@@ -314,6 +329,18 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
     };
   })
   .concat([
+    {
+      name: 'sprite-material.vert',
+      source: spriteVertexGlsl,
+      runtimeSource: resolveTransformTextureGlsl(spriteVertexGlsl),
+      stage: 'vertex',
+    } satisfies ShaderEntry,
+    {
+      name: 'sprite-indexed.vert',
+      source: spriteIndexedVertexGlsl,
+      runtimeSource: resolveTransformTextureGlsl(spriteIndexedVertexGlsl),
+      stage: 'vertex',
+    } satisfies ShaderEntry,
     {
       name: 'cascade-transport-emission.frag',
       source: emissionCascadeShader.glsl!.fragment,
@@ -375,8 +402,8 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
 const sourceByName: Record<string, string> = Object.fromEntries(shaders.map(entry => [entry.name, entry.runtimeSource]));
 
 // Vertex/fragment pairs as wired up by the renderer sources; `text.vert` is
-// shared across all three text-fragment variants, while `particle.*`,
-// `ribbon.*` and `trail.*` come from the particles package's render modes.
+// shared across both text-fragment variants, while `particle.*`,
+// `ribbon.*` and `particle-mesh.*` come from the particles package's render modes.
 // Every file the
 // globs pick up must appear here or in `standaloneStages` (guarded below) so a
 // dead `.vert`/`.frag` cannot sit in the folder being compiled-but-never-used:
@@ -399,11 +426,10 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['particle-simulate.vert', 'particle-simulate.frag'],
   // Composed simulation variants share the transform-feedback fragment stage.
   ...particleProgramPairs,
-  ['ribbon.vert', 'ribbon.frag'],
-  ['trail.vert', 'trail.frag'],
+  ['ribbon.vert', 'particle.frag'],
+  ['particle-mesh.vert', 'particle.frag'],
   ['text.vert', 'text-color.frag'],
   ['text.vert', 'text-sdf.frag'],
-  ['text.vert', 'text-msdf.frag'],
   // Both repeating-sprite vertex paths (one quad per sprite, N quads per sprite)
   // link against the same fragment stage.
   ['repeating-sprite-shader-path.vert', 'repeating-sprite.frag'],
@@ -512,6 +538,68 @@ describe('WebGL2 GLSL shader sources', () => {
 
   afterAll(() => {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  });
+
+  test.each([probeShader, blurShader])('linked shader $id agrees with the CPU block sizes, offsets and strides', source => {
+    const glsl = source._resolveGlsl()!;
+    const vertex = compileShader(gl, 'vertex', glsl.vertex!);
+    const fragment = compileShader(gl, 'fragment', glsl.fragment);
+    const program = gl.createProgram()!;
+
+    try {
+      gl.attachShader(program, vertex.shader);
+      gl.attachShader(program, fragment.shader);
+      gl.linkProgram(program);
+      expect(gl.getProgramParameter(program, gl.LINK_STATUS) ? null : gl.getProgramInfoLog(program)).toBeNull();
+
+      for (const block of source.uniformSchema!.blocks) {
+        const index = gl.getUniformBlockIndex(program, block.typeName);
+        expect({ [block.typeName]: index }).not.toEqual({ [block.typeName]: gl.INVALID_INDEX });
+        expect({ [block.typeName]: gl.getActiveUniformBlockParameter(program, index, gl.UNIFORM_BLOCK_DATA_SIZE) }).toEqual({
+          [block.typeName]: block.byteLength,
+        });
+
+        for (const { name, node } of block.members) {
+          const field = `${block.typeName}.${name}`;
+          const array = node.kind === 'array' ? node : null;
+          const nested = array?.element.kind === 'struct' ? array.element : null;
+          const paths = nested
+            ? nested.members.map(member => [`${field}[0].${member.name}`, member.node.offset] as const)
+            : [[array ? `${field}[0]` : field, node.offset] as const];
+
+          for (const [path, offset] of paths) {
+            const indices = gl.getUniformIndices(program, [path])!;
+
+            if (indices[0] === gl.INVALID_INDEX) {
+              throw new Error(`Missing linked uniform ${path}`);
+            }
+
+            const query = (parameter: number): number => gl.getActiveUniforms(program, indices, parameter)[0] as number;
+            expect({ path, offset: query(gl.UNIFORM_OFFSET) }).toEqual({ path, offset });
+
+            if (array && !nested) {
+              expect({ path, stride: query(gl.UNIFORM_ARRAY_STRIDE), length: query(gl.UNIFORM_SIZE) }).toEqual({
+                path,
+                stride: array.stride,
+                length: array.length,
+              });
+            }
+
+            if (node.kind === 'leaf' && node.type.startsWith('mat')) {
+              expect({ path, stride: query(gl.UNIFORM_MATRIX_STRIDE), rowMajor: Boolean(query(gl.UNIFORM_IS_ROW_MAJOR)) }).toEqual({
+                path,
+                stride: 16,
+                rowMajor: false,
+              });
+            }
+          }
+        }
+      }
+    } finally {
+      gl.deleteProgram(program);
+      gl.deleteShader(vertex.shader);
+      gl.deleteShader(fragment.shader);
+    }
   });
 
   test('imports the real shader sources', () => {

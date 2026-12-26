@@ -14,8 +14,10 @@ import {
   type SceneTransitionSession,
   type Seconds,
   Shader,
+  shaderRandom,
   Sprite,
   UniformType,
+  withShaderHelpers,
 } from '@codexo/exojs';
 import { RenderBackendType } from '@codexo/exojs/renderer-sdk';
 
@@ -26,10 +28,10 @@ import wgsl from '#shaders/chunks/particle-morph.wgsl';
 
 import { particleCells, quadIndices } from './ParticleSceneTransition';
 
-const morphShader = new Shader({
+export const morphShader = new Shader({
   uniforms: { motion: UniformType.Vec4, seed: UniformType.Uint, orientation: UniformType.Float },
-  glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${vertex}`, fragment },
-  wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${wgsl}`,
+  glsl: { vertex: withShaderHelpers('glsl', `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${vertex}`, shaderRandom), fragment },
+  wgsl: withShaderHelpers('wgsl', `${INSTANCE_TRANSFORM_WGSL}\n${wgsl}`, shaderRandom),
 });
 
 /** Options for {@link ParticleMorphSceneTransition}. */

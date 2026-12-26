@@ -47,11 +47,3 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
 
     return output;
 }
-
-@fragment
-fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
-    let sample = textureSample(particleTexture, particleSampler, input.texcoord);
-    let premultipliedSample = select(sample, vec4(sample.rgb * sample.a, sample.a), uniforms.flags.x > 0.5);
-
-    return premultipliedSample * input.color;
-}

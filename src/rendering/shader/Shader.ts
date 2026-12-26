@@ -1,5 +1,5 @@
 import type { UniformBlockRecord, UniformFields } from '#rendering/uniforms/uniformDeclarations';
-import type { UniformSchemaLayout } from '#rendering/uniforms/uniformLayout';
+import { filterUniformGroup, materialUniformGroup, type UniformSchemaLayout } from '#rendering/uniforms/uniformLayout';
 import type { UniformSchemaOptions } from '#rendering/uniforms/uniformSchema';
 import { buildUniformSchemaLayout } from '#rendering/uniforms/uniformSchema';
 import {
@@ -184,8 +184,7 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
   public readonly uniformBlocks: B;
 
   private readonly _id: number;
-  private readonly _glslDeclarations: string | null;
-  private readonly _wgslByGroup = new Map<number, string>();
+  private _wgslByGroup?: Map<number, string>;
   private _resolvedGlsl: { readonly vertex: string | null; readonly fragment: string } | null = null;
   private _fragmentOutputs: FragmentOutputCounts | null = null;
 
@@ -213,7 +212,6 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
     this.uniforms = options.uniforms as F;
     this.uniformBlocks = options.uniformBlocks as B;
     this.uniformSchema = buildUniformSchemaLayout(options.uniforms, options.uniformBlocks);
-    this._glslDeclarations = this.uniformSchema !== null ? generateGlslUniformDeclarations(this.uniformSchema) : null;
     this._id = nextShaderId++;
   }
 
@@ -236,13 +234,19 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
       return null;
     }
 
-    if (this._glslDeclarations === null) {
+    if (this.uniformSchema === null) {
       return this.glsl;
     }
 
-    this._resolvedGlsl ??= {
-      vertex: this.glsl.vertex !== null ? withGlslUniformDeclarations(this.glsl.vertex, this._glslDeclarations) : null,
-      fragment: withGlslUniformDeclarations(this.glsl.fragment, this._glslDeclarations),
+    if (this._resolvedGlsl !== null) {
+      return this._resolvedGlsl;
+    }
+
+    const declarations = generateGlslUniformDeclarations(this.uniformSchema);
+
+    this._resolvedGlsl = {
+      vertex: this.glsl.vertex !== null ? withGlslUniformDeclarations(this.glsl.vertex, declarations) : null,
+      fragment: withGlslUniformDeclarations(this.glsl.fragment, declarations),
     };
 
     return this._resolvedGlsl;
@@ -265,6 +269,7 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
       return this.wgsl;
     }
 
+    this._wgslByGroup ??= new Map();
     let resolved = this._wgslByGroup.get(group);
 
     if (resolved === undefined) {
@@ -282,16 +287,22 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
    * uniforms (`sampler2D`/`texture_2d`) are included; sampler bindings
    * are not (they pair with textures by binding index).
    *
+   * Generated and named blocks are reported by instance and type. Pass 1
+   * for a filter instead of the default material user group (2).
+   *
    * Reflection is best-effort and intended for CI drift-checks and editor
    * tooling, not for runtime uniform binding decisions. The renderers do
    * NOT consult this map; they bind uniforms by name from
    * {@link Material.uniforms} and let the underlying API resolve declared-
    * but-unused entries.
    */
-  public getDeclaredUniforms(): { glsl: Record<string, string>; wgsl: Record<string, string> } {
+  public getDeclaredUniforms(group: number = materialUniformGroup): { glsl: Record<string, string>; wgsl: Record<string, string> } {
+    const glsl = this._resolveGlsl();
+    const wgsl = this._resolveWgsl(group);
+
     return {
-      glsl: this.glsl !== null ? parseGlslUniforms(this.glsl.vertex ?? '', this.glsl.fragment) : {},
-      wgsl: this.wgsl !== null ? parseWgslUniforms(this.wgsl) : {},
+      glsl: glsl !== null ? parseGlslUniforms(glsl.vertex ?? '', glsl.fragment) : {},
+      wgsl: wgsl !== null ? parseWgslUniforms(wgsl, group) : {},
     };
   }
 
@@ -301,20 +312,22 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
    * catch drift when both languages should expose the same logical
    * uniforms. When only one language is provided, returns empty arrays.
    *
+   * Pass 1 for the filter contract, which excludes its own automatic inputs.
    * Auto-bound uniforms (`u_projection`, `u_translation`, `u_tint`,
    * `u_texture`) are excluded from the comparison since the GLSL source
    * declares them at the top-level uniform scope while the WGSL source
    * receives them via the `@group(0)` mesh-uniforms struct and the
    * `@group(1)` texture binding.
    */
-  public detectUniformDrift(): { onlyInGlsl: readonly string[]; onlyInWgsl: readonly string[] } {
+  public detectUniformDrift(group: number = materialUniformGroup): { onlyInGlsl: readonly string[]; onlyInWgsl: readonly string[] } {
     if (this.glsl === null || this.wgsl === null) {
       return { onlyInGlsl: [], onlyInWgsl: [] };
     }
 
-    const declared = this.getDeclaredUniforms();
-    const glslNames = new Set(Object.keys(declared.glsl).filter(n => !autoBoundUniformNames.has(n)));
-    const wgslNames = new Set(Object.keys(declared.wgsl).filter(n => !autoBoundUniformNames.has(n)));
+    const declared = this.getDeclaredUniforms(group);
+    const automatic = group === filterUniformGroup ? filterBoundNames : autoBoundUniformNames;
+    const glslNames = new Set(Object.keys(declared.glsl).filter(n => !automatic.has(n)));
+    const wgslNames = new Set(Object.keys(declared.wgsl).filter(n => !automatic.has(n)));
 
     const onlyInGlsl: string[] = [];
     const onlyInWgsl: string[] = [];
@@ -364,62 +377,44 @@ export type AnyShader = Shader<UniformFields | undefined, UniformBlockRecord | u
 
 const autoBoundUniformNames = new Set<string>(['u_projection', 'u_translation', 'u_tint', 'u_texture', 'u_mesh']);
 
-const glslUniformPattern = /\buniform\s+(?:mediump\s+|highp\s+|lowp\s+|)(\w+)\s+(\w+)[^;]*;/g;
+const filterBoundNames = new Set(['uTexture', 'uSampler', 'uResolution', 'uOrientation']);
 
-const wgslUserUniformPattern = /@group\(\s*2\s*\)\s*@binding\(\s*\d+\s*\)\s*var(?:<[^>]+>\s*|\s+)(\w+)\s*:\s*([^;]+);/g;
+const glslUniformPattern = /\buniform\s+(?:mediump\s+|highp\s+|lowp\s+|)(\w+)\s+([^;{}]+);/g;
+const glslBlockPattern = /\buniform\s+(\w+)\s*\{[^}]*\}\s*(\w+)\s*;/g;
+const wgslUserUniformPattern =
+  /(?:@group\(\s*(\d+)\s*\)\s*@binding\(\s*\d+\s*\)|@binding\(\s*\d+\s*\)\s*@group\(\s*(\d+)\s*\))\s*var(?:<[^>]+>\s*|\s+)(\w+)\s*:\s*([^;]+);/g;
 
-/**
- * Strip line and block comments from a shader source so the uniform
- * regexes don't match commented-out declarations. Conservative: works
- * for both GLSL and WGSL syntax (both use `//` and block comments).
- */
-const stripComments = (source: string): string => source.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(/\/\/[^\n]*/g, '');
+const stripComments = (source: string): string => source.replaceAll(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
 
 const parseGlslUniforms = (vertex: string, fragment: string): Record<string, string> => {
   const result: Record<string, string> = {};
 
   for (const source of [vertex, fragment]) {
     const stripped = stripComments(source);
-    glslUniformPattern.lastIndex = 0;
-    let match: RegExpExecArray | null;
 
-    while ((match = glslUniformPattern.exec(stripped)) !== null) {
-      const [, type, name] = match;
-
-      if (type === undefined || name === undefined) {
-        continue;
+    for (const [, type, names] of stripped.matchAll(glslUniformPattern)) {
+      for (const name of names!.split(',')) {
+        const field = name.replaceAll(/\s/g, '');
+        const start = field.indexOf('[');
+        result[start === -1 ? field : field.slice(0, start)] = start === -1 ? type! : type! + field.slice(start);
       }
+    }
 
-      result[name] = type;
+    for (const [, type, instance] of stripped.matchAll(glslBlockPattern)) {
+      result[instance!] = type!;
     }
   }
 
   return result;
 };
 
-const parseWgslUniforms = (source: string): Record<string, string> => {
+const parseWgslUniforms = (source: string, group: number): Record<string, string> => {
   const result: Record<string, string> = {};
-  const stripped = stripComments(source);
 
-  // User uniforms in @group(2). Each user-uniform binding is either:
-  //   - var<uniform> u_user: SomeStruct;
-  //   - var u_extraTex: texture_2d<f32>;
-  // We extract the name and the (trimmed) type expression.
-  wgslUserUniformPattern.lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = wgslUserUniformPattern.exec(stripped)) !== null) {
-    const [, name, type] = match;
-
-    if (name === undefined || type === undefined) {
-      continue;
+  for (const [, first, second, name, type] of stripComments(source).matchAll(wgslUserUniformPattern)) {
+    if (Number(first ?? second) === group && !/^sampler(?:_comparison)?$/.test(type!.trim())) {
+      result[name!] = type!.trim();
     }
-
-    if (/^sampler(?:_comparison)?$/.test(type.trim())) {
-      continue;
-    }
-
-    result[name] = type.trim();
   }
 
   return result;

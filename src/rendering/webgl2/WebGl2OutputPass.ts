@@ -1,6 +1,6 @@
 import { Color } from '#core/Color';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
-import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { shaderLinearToSrgb, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import { defaultGlslVertexSource } from '#rendering/filters/ShaderFilter';
 import type { ResolvedOutputTransformOptions } from '#rendering/OutputTransform';
 import type { RenderBackend } from '#rendering/RenderBackend';
@@ -18,7 +18,7 @@ import { WebGl2VertexArrayObject } from './WebGl2VertexArrayObject';
 const quadVertices = new Float32Array([-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]);
 const vertexStride = 16;
 
-const fragmentSource = spliceGlslPrologue(outputFragmentModule, colorShaderSourcesGlsl);
+const fragmentSource = spliceGlslPrologue(outputFragmentModule, shaderLinearToSrgb.glsl);
 
 interface WebGl2Connection {
   readonly vertexBuffer: WebGl2RenderBuffer;

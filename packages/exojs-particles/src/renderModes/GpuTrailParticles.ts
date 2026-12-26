@@ -1,6 +1,4 @@
 import type { Material } from '@codexo/exojs';
-import { Shader } from '@codexo/exojs';
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
 
 import type { ParticleBatch } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';
@@ -8,9 +6,7 @@ import type { ParticleSystem } from '#ParticleSystem';
 import { ParticleBufferLayout } from './ParticleBufferLayout';
 import { ParticleMaterial } from './ParticleMaterial';
 import { type GpuTrailSettings, ParticleRenderMode } from './ParticleRenderMode';
-import fragmentSource from './shaders/trail.frag';
-import vertexSource from './shaders/trail.vert';
-import wgsl from './shaders/trail-particles.wgsl';
+import { stripParticleShader } from './particleShaders';
 
 /** Fixed GPU history; each update records at most one sample when the interval expires. */
 export interface GpuTrailParticlesOptions {
@@ -73,10 +69,7 @@ export class GpuTrailParticles extends ParticleRenderMode {
 
   public get material(): Material {
     this._material ??= new ParticleMaterial({
-      shader: new Shader({
-        glsl: { vertex: spliceGlslPrologue(vertexSource, colorShaderSourcesGlsl), fragment: fragmentSource },
-        wgsl: `${colorShaderSourcesWgsl}${wgsl}`,
-      }),
+      shader: stripParticleShader,
     });
 
     return this._material;

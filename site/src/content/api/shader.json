@@ -150,7 +150,7 @@
       "members": [
         {
           "name": "detectUniformDrift",
-          "signature": "detectUniformDrift(): { onlyInGlsl: readonly string[]; onlyInWgsl: readonly string[] }",
+          "signature": "detectUniformDrift(group?: number): { onlyInGlsl: readonly string[]; onlyInWgsl: readonly string[] }",
           "signatureTokens": [
             {
               "text": "detectUniformDrift",
@@ -159,6 +159,22 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "group",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ")",
@@ -229,13 +245,19 @@
               "kind": "punctuation"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "group",
+              "type": "number",
+              "optional": true
+            }
+          ],
           "returnType": "{ onlyInGlsl: readonly string[]; onlyInWgsl: readonly string[] }",
-          "description": "Compare declared uniform names between the GLSL and WGSL sources. Returns lists of names declared in only one language. Use in CI to catch drift when both languages should expose the same logical uniforms. When only one language is provided, returns empty arrays. Auto-bound uniforms (u_projection, u_translation, u_tint, u_texture) are excluded from the comparison since the GLSL source declares them at the top-level uniform scope while the WGSL source receives them via the @group(0) mesh-uniforms struct and the @group(1) texture binding."
+          "description": "Compare declared uniform names between the GLSL and WGSL sources. Returns lists of names declared in only one language. Use in CI to catch drift when both languages should expose the same logical uniforms. When only one language is provided, returns empty arrays. Pass 1 for the filter contract, which excludes its own automatic inputs. Auto-bound uniforms (u_projection, u_translation, u_tint, u_texture) are excluded from the comparison since the GLSL source declares them at the top-level uniform scope while the WGSL source receives them via the @group(0) mesh-uniforms struct and the @group(1) texture binding."
         },
         {
           "name": "getDeclaredUniforms",
-          "signature": "getDeclaredUniforms(): { glsl: Record<string, string>; wgsl: Record<string, string> }",
+          "signature": "getDeclaredUniforms(group?: number): { glsl: Record<string, string>; wgsl: Record<string, string> }",
           "signatureTokens": [
             {
               "text": "getDeclaredUniforms",
@@ -244,6 +266,22 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "group",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ")",
@@ -330,9 +368,15 @@
               "kind": "punctuation"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "group",
+              "type": "number",
+              "optional": true
+            }
+          ],
           "returnType": "{ glsl: Record<string, string>; wgsl: Record<string, string> }",
-          "description": "Reflect declared uniforms from each language's source. Returns a per- language map of uniform-name → declared type, parsed from the shader sources via lightweight regex (not a full GLSL/WGSL grammar). Texture uniforms (sampler2D/texture_2d) are included; sampler bindings are not (they pair with textures by binding index). Reflection is best-effort and intended for CI drift-checks and editor tooling, not for runtime uniform binding decisions. The renderers do NOT consult this map; they bind uniforms by name from Material.uniforms and let the underlying API resolve declared- but-unused entries."
+          "description": "Reflect declared uniforms from each language's source. Returns a per- language map of uniform-name → declared type, parsed from the shader sources via lightweight regex (not a full GLSL/WGSL grammar). Texture uniforms (sampler2D/texture_2d) are included; sampler bindings are not (they pair with textures by binding index). Generated and named blocks are reported by instance and type. Pass 1 for a filter instead of the default material user group (2). Reflection is best-effort and intended for CI drift-checks and editor tooling, not for runtime uniform binding decisions. The renderers do NOT consult this map; they bind uniforms by name from Material.uniforms and let the underlying API resolve declared- but-unused entries."
         }
       ],
       "paragraphs": [],

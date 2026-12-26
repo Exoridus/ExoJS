@@ -10,6 +10,7 @@ import type { UniformBlockRecord, UniformFields, UniformStructInput } from '#ren
 import { filterUniformGroup } from '#rendering/uniforms/uniformLayout';
 import type { UniformBlockDataRecord, UniformBlockInitialValues, UniformSchemaOptions } from '#rendering/uniforms/uniformSchema';
 import { createUniformBlockData, uniformBlockRecord } from '#rendering/uniforms/uniformSchema';
+import { withWgslUniformDeclarations } from '#rendering/uniforms/uniformSource';
 
 import { Filter } from './Filter';
 import { ShaderFilterBackendError } from './ShaderFilterBackendError';
@@ -169,7 +170,7 @@ const stripComments = (source: string): string => source.replaceAll(/\/\*[\s\S]*
 
 /** Prepend the default vertex stage to a module that declares none. */
 const withWgslVertexStage = (source: string): string =>
-  wgslVertexStagePattern.test(stripComments(source)) ? source : `${defaultWgslVertexSource}\n${source}`;
+  wgslVertexStagePattern.test(stripComments(source)) ? source : withWgslUniformDeclarations(source, defaultWgslVertexSource);
 
 /**
  * Build the {@link Shader} behind a filter pass: fills in the default
@@ -561,7 +562,7 @@ export class ShaderFilter<
         throw new ShaderFilterBackendError(RenderBackendType.WebGpu, 'wgsl');
       }
 
-      pass = new WebGpuShaderFilterPass(wgsl, this._bindings);
+      pass = new WebGpuShaderFilterPass(this._shader, wgsl, this._bindings);
       this._wgslPassRef = new WeakRef(pass);
     } else {
       const glsl = this._shader._resolveGlsl();

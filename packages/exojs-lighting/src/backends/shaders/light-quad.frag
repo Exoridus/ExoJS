@@ -381,7 +381,8 @@ void main() {
     // exactly - so the pattern turns and scales with the light for free, and a
     // premultiplied texel that is transparent contributes nothing.
     vec3 cookie = texture(u_cookie, vec2(v_local.x / (v_half + 1.0), v_local.y) * 0.5 + 0.5).rgb;
-    float radial = length(v_local) / (v_half + 1.0);
+    float localLength = length(v_local);
+    float radial = localLength / (v_half + 1.0);
     // How far the radial distance runs across this fragment: the light target's
     // own footprint in the row's units, whatever the light's reach, the camera's
     // zoom and turn, or the target's resolution. The clearance an occluder's lit
@@ -420,7 +421,7 @@ void main() {
         shadow /= weights;
     } else if (v_shadowRow >= 0.0) {
         // Kept out of the loop: a one-sample loop measurably slows every point light.
-        shadow = shadowTerm(v_local, v_shadowRow, radial - clearance, pixelSpan / max(length(v_local), 1e-6));
+        shadow = shadowTerm(v_local, v_shadowRow, radial - clearance, pixelSpan / max(localLength, 1e-6));
     }
 
     vec3 incident = v_tint.rgb * cookie;

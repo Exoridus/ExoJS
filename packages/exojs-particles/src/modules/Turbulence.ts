@@ -1,4 +1,6 @@
-﻿import type { ParticleBatch } from '#ParticleStorage';
+﻿import { shaderLattice } from '@codexo/exojs';
+
+import type { ParticleBatch } from '#ParticleStorage';
 
 import type { GlslContribution } from './GlslContribution';
 import { UpdateModule } from './UpdateModule';
@@ -59,13 +61,6 @@ export class Turbulence extends UpdateModule {
     return {
       ...this.wgsl(),
       prelude: `
-float exojs_turbulence_hash21(vec2 p) {
-    uint n = uint(int(p.x)) * 0x1f123bb5u ^ uint(int(p.y)) * 0x5f356495u;
-    n = (n ^ (n >> 16u)) * 0x7feb352du;
-    n = (n ^ (n >> 15u)) * 0x846ca68bu;
-    n = n ^ (n >> 16u);
-    return float(n >> 8u) / 16777216.0;
-}
 float exojs_turbulence_valueNoise2(float x, float y) {
     float xi = floor(x);
     float yi = floor(y);
@@ -73,10 +68,10 @@ float exojs_turbulence_valueNoise2(float x, float y) {
     float yf = y - yi;
     float u = xf * xf * (3.0 - 2.0 * xf);
     float v = yf * yf * (3.0 - 2.0 * yf);
-    float a = exojs_turbulence_hash21(vec2(xi, yi));
-    float b = exojs_turbulence_hash21(vec2(xi + 1.0, yi));
-    float c = exojs_turbulence_hash21(vec2(xi, yi + 1.0));
-    float d = exojs_turbulence_hash21(vec2(xi + 1.0, yi + 1.0));
+    float a = ejs_lattice(vec2(xi, yi));
+    float b = ejs_lattice(vec2(xi + 1.0, yi));
+    float c = ejs_lattice(vec2(xi, yi + 1.0));
+    float d = ejs_lattice(vec2(xi + 1.0, yi + 1.0));
     float ab = a + (b - a) * u;
     float cd = c + (d - c) * u;
     return ab + (cd - ab) * v;
@@ -95,6 +90,7 @@ velocity += vec2(turbNx * 2.0 - 1.0, turbNy * 2.0 - 1.0) * (u_Turbulence.strengt
   public override wgsl(): WgslContribution {
     return {
       key: 'Turbulence',
+      helpers: [shaderLattice],
       uniforms: [
         { name: 'strength', type: 'f32' },
         { name: 'frequency', type: 'f32' },
@@ -102,14 +98,6 @@ velocity += vec2(turbNx * 2.0 - 1.0, turbNy * 2.0 - 1.0) * (u_Turbulence.strengt
         { name: '_pad0', type: 'f32' },
       ],
       prelude: `
-fn exojs_turbulence_hash21(p: vec2<f32>) -> f32 {
-    var n = (bitcast<u32>(i32(p.x)) * 0x1f123bb5u) ^ (bitcast<u32>(i32(p.y)) * 0x5f356495u);
-    n = (n ^ (n >> 16u)) * 0x7feb352du;
-    n = (n ^ (n >> 15u)) * 0x846ca68bu;
-    n = n ^ (n >> 16u);
-    return f32(n >> 8u) / 16777216.0;
-}
-
 fn exojs_turbulence_valueNoise2(x: f32, y: f32) -> f32 {
     let xi = floor(x);
     let yi = floor(y);
@@ -117,10 +105,10 @@ fn exojs_turbulence_valueNoise2(x: f32, y: f32) -> f32 {
     let yf = y - yi;
     let u = xf * xf * (3.0 - 2.0 * xf);
     let v = yf * yf * (3.0 - 2.0 * yf);
-    let a = exojs_turbulence_hash21(vec2<f32>(xi, yi));
-    let b = exojs_turbulence_hash21(vec2<f32>(xi + 1.0, yi));
-    let c = exojs_turbulence_hash21(vec2<f32>(xi, yi + 1.0));
-    let d = exojs_turbulence_hash21(vec2<f32>(xi + 1.0, yi + 1.0));
+    let a = ejs_lattice(vec2<f32>(xi, yi));
+    let b = ejs_lattice(vec2<f32>(xi + 1.0, yi));
+    let c = ejs_lattice(vec2<f32>(xi, yi + 1.0));
+    let d = ejs_lattice(vec2<f32>(xi + 1.0, yi + 1.0));
     let ab = a + (b - a) * u;
     let cd = c + (d - c) * u;
     return ab + (cd - ab) * v;

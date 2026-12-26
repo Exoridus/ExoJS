@@ -8,7 +8,6 @@
 @group(2) @binding(1) var u_normalMap: texture_2d<f32>;
 @group(2) @binding(2) var u_normalMapSampler: sampler;
 @group(2) @binding(3) var u_lights: texture_2d<f32>;
-@group(2) @binding(4) var u_lightsSampler: sampler;
 
 @fragment
 fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {

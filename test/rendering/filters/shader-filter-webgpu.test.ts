@@ -9,7 +9,7 @@ import { Color } from '#core/Color';
  * to verify the filter's construction, apply() pipeline/bind-group setup,
  * uniform marshalling, missing-source guard, and lifecycle methods.
  */
-import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { createFilterShader, ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { ShaderFilterBackendError } from '#rendering/filters/ShaderFilterBackendError';
 import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderBackend } from '#rendering/RenderBackend';
@@ -399,6 +399,36 @@ const wgslPassOf = (filter: ShaderFilter): Record<string, unknown> | null =>
 // ---------------------------------------------------------------------------
 
 describe('ShaderFilter on WebGPU', () => {
+  test('shares immutable programs by device and shader, never the filter bindings', () => {
+    const backend = makeWebGpuBackend(env);
+    const shader = createFilterShader({ wgsl: minimalFragSrc });
+    const a = ShaderFilter.from(shader);
+    const b = ShaderFilter.from(shader);
+    const input = new RenderTexture(16, 16);
+    const output = new RenderTexture(16, 16);
+
+    try {
+      a.apply(backend, input, output);
+      b.apply(backend, input, output);
+      expect(env.createShaderModule).toHaveBeenCalledTimes(1);
+      expect(env.createRenderPipeline).toHaveBeenCalledTimes(1);
+      expect(env.createBindGroupLayout).toHaveBeenCalledTimes(2);
+      expect(env.createBindGroup).toHaveBeenCalledTimes(4);
+      a.destroy();
+      b.apply(backend, input, output);
+      expect(env.createRenderPipeline).toHaveBeenCalledTimes(1);
+      const other = createMockWebGpuEnv();
+      b.apply(makeWebGpuBackend(other), input, output);
+      expect(other.createShaderModule).toHaveBeenCalledTimes(1);
+      expect(other.createRenderPipeline).toHaveBeenCalledTimes(1);
+    } finally {
+      a.destroy();
+      b.destroy();
+      input.destroy();
+      output.destroy();
+    }
+  });
+
   test('texture binding count and sample type changes rebuild the cached layout', () => {
     const backend = makeWebGpuBackend(env);
     const first = new Texture(document.createElement('canvas'));

@@ -4,6 +4,8 @@ import { type ReadonlyRectangle, Rectangle } from '#math/Rectangle';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import { drawDrawableDirect } from '#rendering/plan/drawDrawableDirect';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { shaderInsideUv } from '#rendering/shader/nativeHelpers';
+import { withShaderHelpers } from '#rendering/shader/shaderHelpers';
 import { Sprite } from '#rendering/sprite/Sprite';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { BlendModes } from '#rendering/types';
@@ -20,8 +22,8 @@ import wgslFragment from './shaders/drop-shadow.wgsl';
  * @internal
  */
 export const dropShadowShader = createFilterShader({
-  glsl: { fragment: glslFragment },
-  wgsl: wgslFragment,
+  glsl: { fragment: withShaderHelpers('glsl', glslFragment, shaderInsideUv) },
+  wgsl: withShaderHelpers('wgsl', wgslFragment, shaderInsideUv),
   uniforms: { uShift: UniformType.Vec2, uColor: UniformType.Vec4 },
 });
 

@@ -7,9 +7,7 @@ struct Settings {
 @group(0) @binding(3) var<uniform> uOrientation: f32;
 @group(1) @binding(0) var<uniform> uniforms: Settings;
 @group(1) @binding(1) var uSources: texture_2d<f32>;
-@group(1) @binding(2) var uSourcesSampler: sampler;
 @group(1) @binding(3) var uMap: texture_2d<f32>;
-@group(1) @binding(4) var uMapSampler: sampler;
 
 fn mapValue(uv: vec2<f32>) -> vec4<f32> {
     let nativeUv = vec2<f32>(uv.x, 0.5 + (uv.y - 0.5) * uOrientation);

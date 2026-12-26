@@ -153,6 +153,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
   private _drawCallCount = 0;
   private readonly _uniformData = new Float32Array(uniformByteLength / Float32Array.BYTES_PER_ELEMENT);
 
+  private _shaderModules = new WeakMap<Material['shader'], GPUShaderModule>();
   private _device: GPUDevice | null = null;
   private _uniformBindGroupLayout: GPUBindGroupLayout | null = null;
   private _textureBindGroupLayout: GPUBindGroupLayout | null = null;
@@ -340,6 +341,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     this._pipelineLayout = null;
     this._textureBindGroupLayout = null;
     this._uniformBindGroupLayout = null;
+    this._shaderModules = new WeakMap();
     this._device = null;
     this._backend = null;
     this._drawCallCount = 0;
@@ -714,8 +716,15 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
       this._backend!.accountant.recordBufferUpload(meshData.byteLength);
     }
 
+    let shaderModule = this._shaderModules.get(material.shader);
+
+    if (!shaderModule) {
+      shaderModule = device.createShaderModule({ code: wgsl });
+      this._shaderModules.set(material.shader, shaderModule);
+    }
+
     return {
-      shaderModule: device.createShaderModule({ code: wgsl }),
+      shaderModule,
       vertexLayout: {
         arrayStride: layout.stride,
         // Per-instance for an instanced mode, per-vertex otherwise - the same

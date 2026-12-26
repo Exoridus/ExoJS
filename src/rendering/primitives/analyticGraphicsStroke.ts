@@ -1,4 +1,4 @@
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { shaderSrgbToLinear, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import { Geometry } from '#rendering/geometry/Geometry';
 import type { AnyMaterial } from '#rendering/material/Material';
 import { type AnyMeshMaterial, MeshMaterial } from '#rendering/material/MeshMaterial';
@@ -58,7 +58,7 @@ const float32RelativeSpacing = 2 ** -23;
 const maximumFieldCoordinate = 2 ** 60;
 
 const createShader = (family: number, batch: boolean): Shader => {
-  const fragment = spliceGlslPrologue(analyticFragment, `${colorShaderSourcesGlsl}\n#define EXO_STROKE_ROUND ${family}\n`);
+  const fragment = spliceGlslPrologue(analyticFragment, `${shaderSrgbToLinear.glsl}\n#define EXO_STROKE_ROUND ${family}\n`);
   const coverage = `const analyticStrokeRound: bool = ${family === 1 ? 'true' : 'false'};\n${analyticCoverageWgsl}`;
 
   return new Shader({
@@ -67,8 +67,8 @@ const createShader = (family: number, batch: boolean): Shader => {
       fragment,
     },
     wgsl: batch
-      ? `${colorShaderSourcesWgsl}\n${INSTANCE_TRANSFORM_WGSL}\n${analyticBatchWgsl}\n${coverage}`
-      : `${colorShaderSourcesWgsl}\n${analyticWgsl}\n${coverage}`,
+      ? `${shaderSrgbToLinear.wgsl}\n${INSTANCE_TRANSFORM_WGSL}\n${analyticBatchWgsl}\n${coverage}`
+      : `${shaderSrgbToLinear.wgsl}\n${analyticWgsl}\n${coverage}`,
   });
 };
 

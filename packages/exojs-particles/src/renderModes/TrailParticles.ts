@@ -1,6 +1,4 @@
 import type { Material } from '@codexo/exojs';
-import { Shader } from '@codexo/exojs';
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
 
 import type { ColorGradient } from '#distributions/ColorGradient';
 import type { LifetimeFunction } from '#distributions/Distribution';
@@ -11,11 +9,7 @@ import { multiplyTrailColor } from '#trails/trailStyle';
 import { ParticleBufferLayout } from './ParticleBufferLayout';
 import { ParticleMaterial } from './ParticleMaterial';
 import { ParticleRenderMode } from './ParticleRenderMode';
-import fragmentSource from './shaders/trail.frag';
-import vertexSourceModule from './shaders/trail.vert';
-import trailParticleWgslModule from './shaders/trail-particles.wgsl';
-
-const vertexSource = spliceGlslPrologue(vertexSourceModule, colorShaderSourcesGlsl);
+import { stripParticleShader } from './particleShaders';
 
 const vertexStrideBytes = 20;
 const wordsPerVertex = vertexStrideBytes / Float32Array.BYTES_PER_ELEMENT;
@@ -91,19 +85,6 @@ export interface TrailParticlesOptions {
   /** Maximum miter length as a multiple of half-width. @default 4 */
   readonly miterLimit?: number;
 }
-
-/**
- * WGSL counterpart of `shaders/trail.vert` + `shaders/trail.frag`. Vertex and
- * fragment entry points share one source per WGSL convention, and the
- * per-vertex attributes bind by `@location`, matching the declaration order and
- * byte offsets of {@link TrailParticles.dataLayout}.
- *
- * The uniform struct is the one the WebGPU particle renderer writes for every
- * mode, so `localBounds` and `uvBounds` are declared but unused here: the
- * trails carry their own final positions and UVs, and only the projection, the
- * system transform and the premultiply flag are read.
- */
-export const trailParticleWgsl = `${colorShaderSourcesWgsl}${trailParticleWgslModule}`;
 
 /**
  * A motion trail behind every particle: each one drags a strip through the
@@ -270,10 +251,7 @@ export class TrailParticles extends ParticleRenderMode {
    */
   public get material(): Material {
     this._material ??= new ParticleMaterial({
-      shader: new Shader({
-        glsl: { vertex: vertexSource, fragment: fragmentSource },
-        wgsl: trailParticleWgsl,
-      }),
+      shader: stripParticleShader,
     });
 
     return this._material;

@@ -1,33 +1,15 @@
 import type { Material } from '@codexo/exojs';
-import { Shader } from '@codexo/exojs';
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
 
 import type { ParticleBatch } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';
 
-import fragmentSource from '../renderers/shaders/particle.frag';
-import vertexSourceModule from '../renderers/shaders/particle.vert';
 import { ParticleBufferLayout } from './ParticleBufferLayout';
 import { instanceAttributes, instanceStrideBytes, ParticleInstanceWriter } from './ParticleInstanceWriter';
 import { ParticleMaterial } from './ParticleMaterial';
 import { ParticleRenderMode } from './ParticleRenderMode';
-import quadParticleWgslModule from './shaders/quad-particles.wgsl';
-
-const vertexSource = spliceGlslPrologue(vertexSourceModule, colorShaderSourcesGlsl);
+import { quadParticleShader } from './particleShaders';
 
 const quadIndices = new Uint16Array([0, 1, 2, 0, 2, 3]);
-
-/**
- * WGSL counterpart of `shaders/particle.vert` + `shaders/particle.frag`. Vertex and
- * fragment entry points share one source per WGSL convention, and the
- * per-instance attributes bind by `@location`, matching the declaration order
- * and byte offsets of {@link QuadParticles.dataLayout}.
- *
- * The quad's corner is derived from `vertex_index` exactly as the GLSL derives
- * it from `gl_VertexID`, so both backends need nothing beyond this mode's own
- * interleaved buffer and index buffer.
- */
-export const quadParticleWgsl = `${colorShaderSourcesWgsl}${quadParticleWgslModule}`;
 
 /**
  * The default render mode: one textured, rotated, tinted quad per particle,
@@ -74,10 +56,7 @@ export class QuadParticles extends ParticleRenderMode {
    */
   public get material(): Material {
     this._material ??= new ParticleMaterial({
-      shader: new Shader({
-        glsl: { vertex: vertexSource, fragment: fragmentSource },
-        wgsl: quadParticleWgsl,
-      }),
+      shader: quadParticleShader,
     });
 
     return this._material;

@@ -7,6 +7,12 @@ import { GpuParticleProgram } from '../../packages/exojs-particles/src/GpuPartic
 import { CollideWithPlane } from '../../packages/exojs-particles/src/modules/CollideWithPlane';
 import { CurlNoise } from '../../packages/exojs-particles/src/modules/CurlNoise';
 import { MorphToShape } from '../../packages/exojs-particles/src/modules/MorphToShape';
+import { Turbulence } from '../../packages/exojs-particles/src/modules/Turbulence';
+import {
+  meshParticleShader,
+  quadParticleShader,
+  stripParticleShader,
+} from '../../packages/exojs-particles/src/renderModes/particleShaders';
 import { ParticleShape } from '../../packages/exojs-particles/src/sampling/ParticleShape';
 import { ShapeCorrespondence } from '../../packages/exojs-particles/src/sampling/ShapeCorrespondence';
 import { spatialParticleSimulationSource } from '../../packages/exojs-vfx/src/spatial/gpu/GpuParticlePopulation3D';
@@ -18,6 +24,7 @@ const target = new ParticleShape([20, 10, 0, 0]);
 const morph = new MorphToShape(new ShapeCorrespondence(source, target));
 const collision = new CollideWithPlane(0, 1, 0);
 const programs = [
+  { name: 'particle-mixed-noise', modules: [new Turbulence(5), new CurlNoise(5), morph] },
   { name: 'particle-empty', modules: [] },
   { name: 'particle-morph', modules: [morph] },
   { name: 'particle-collision', modules: [collision] },
@@ -61,6 +68,9 @@ export const spatialParticleGlShaderSources = [
 ];
 
 export const particleWgslShaderSources = [
+  { name: 'particle-quad', source: quadParticleShader.wgsl! },
+  { name: 'particle-mesh', source: meshParticleShader.wgsl! },
+  { name: 'particle-strip', source: stripParticleShader.wgsl! },
   { name: 'spatial-distortion', source: distortionShaderSources3D.gpu },
   { name: 'spatial-particle-device-population', source: spatialParticleSimulationSource() },
   ...[false, true].flatMap(weighted =>

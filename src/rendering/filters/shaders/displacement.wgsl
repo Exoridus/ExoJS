@@ -14,7 +14,7 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
     let uv = vUv + vec2<f32>(displacement.x * uniforms.uScale.x, displacement.y * uniforms.uScale.y * uOrientation);
     // Outside the effect domain there is nothing to pull in: clamp-to-edge
     // sampling would smear the border texel across the displaced band instead.
-    let inside = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+    let inside = ejs_insideUv(uv);
 
     return textureSample(uTexture, uSampler, uv) * inside;
 }

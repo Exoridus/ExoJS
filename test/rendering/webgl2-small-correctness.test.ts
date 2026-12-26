@@ -136,8 +136,10 @@ describe('WebGl2MeshRenderer instancing-compatibility cache', () => {
 describe('SDF text shaders use both dimensions of a non-square atlas page', () => {
   const read = (path: string): string => readFileSync(resolve(process.cwd(), path), 'utf8');
 
-  test.each(['text-sdf.frag', 'text-msdf.frag'])('%s takes the page size as a vec2', file => {
-    expect(read(`src/rendering/webgl2/shaders/${file}`)).toMatch(/uniform vec2\s+u_pageSize;/);
+  test('the shared SDF and MSDF program takes the page size as a vec2', () => {
+    const field = read('src/rendering/webgl2/shaders/text-sdf.frag');
+    expect(field).toContain('uniform bool u_msdf;');
+    expect(field).toMatch(/uniform vec2\s+u_pageSize;/);
   });
 
   test('text.wgsl derives the page size from both texture dimensions', () => {
@@ -150,6 +152,9 @@ describe('SDF text shaders use both dimensions of a non-square atlas page', () =
   test('the renderer uploads width and height', () => {
     const source = read('src/rendering/webgl2/WebGl2TextRenderer.ts');
 
-    expect(source.match(/_pageSizeScratch\[1\]/g)).toHaveLength(2);
+    expect(source).toContain('_pageSizeScratch[0] = atlas.width');
+    expect(source).toContain('_pageSizeScratch[1] = atlas.height');
+    expect(source).toContain('this._setFieldUniforms(shader, first.shaderType, first.atlasTexture)');
+    expect(source).toContain('this._setFieldUniforms(shader, data.shaderType, atlas)');
   });
 });

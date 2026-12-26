@@ -11,7 +11,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { Color } from '#core/Color';
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
+import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, tintSampleWgsl } from '#rendering/colorShaderSources';
 import { isTextureUniformValue } from '#rendering/material/Material';
 import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
 import { Shader } from '#rendering/shader/Shader';
@@ -72,7 +72,7 @@ const code = (source: string): string =>
  * A composed stage with the shared helpers taken back out: what the stage's own
  * code does, which is what the "exactly one application point" claims are about.
  */
-const ownCode = (composed: string): string => code(composed.split(colorShaderSourcesWgsl).join(''));
+const ownCode = (composed: string): string => code(composed.replace(colorShaderSourcesWgsl, '').replace(tintSampleWgsl, ''));
 
 /** The same, for the GLSL prologue, which composes the GLSL helpers. */
 const ownGlslCode = (composed: string): string => code(composed.split(colorShaderSourcesGlsl).join(''));
@@ -145,7 +145,14 @@ describe('shared colour shader contract', () => {
 describe('alpha association has one application point', () => {
   test('every draw stage composes the shared helpers', () => {
     for (const [name, composed] of wgslStages()) {
-      expect(composed, `${name} does not compose the shared colour helpers`).toContain(colorShaderSourcesWgsl);
+      expect(composed, `${name} does not compose the shared colour helpers`).toContain(
+        name === 'custom material' ? colorShaderSourcesWgsl : tintSampleWgsl,
+      );
+
+      if (name !== 'custom material') {
+        expect(composed).not.toContain('fn linearToSrgb(');
+        expect(composed).not.toContain('fn forceOpaqueSampleAlpha(');
+      }
     }
 
     expect(spriteMaterialPrologueGlsl).toContain(colorShaderSourcesGlsl);

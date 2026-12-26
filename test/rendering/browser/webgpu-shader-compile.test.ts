@@ -63,6 +63,7 @@ import {
 import { stencilWriteShaderSource } from '#rendering/webgpu/WebGpuStencilClipper';
 import { textShaderSource } from '#rendering/webgpu/WebGpuTextRenderer';
 import { textureNormalizeWgsl } from '#rendering/webgpu/WebGpuTextureNormalizer';
+import { videoExternalShaderSource } from '#rendering/webgpu/WebGpuVideoRenderer';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
 import { alphaMaskShader } from '../../../packages/exojs-lighting/src/backends/alphaMask';
@@ -77,6 +78,7 @@ import spatialVisibilityWgsl from '../../../packages/exojs-spatial/src/rendering
 import spatialViewportClearWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/viewportClear.wgsl';
 import spatialCompositeWgsl from '../../../packages/exojs-spatial/src/rendering/shaders/wboitComposite.wgsl';
 import { spatialShaderSources } from '../../../packages/exojs-spatial/src/rendering/spatialShaderSources';
+import { tileShaderSource } from '../../../packages/exojs-tilemap/src/webgpu/WebGpuTileChunkRenderer';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 import {
@@ -112,6 +114,9 @@ const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolve
 const shaders: readonly ShaderEntry[] = [
   ...Object.entries(spatialLightingShaderSources).map(([name, { wgsl }]) => ({ name: `spatial lighting ${name}`, source: wgsl })),
   ...particleWgslShaderSources,
+  { name: 'WebGpuVideoRenderer (external texture)', source: videoExternalShaderSource },
+  { name: 'WebGpuVideoRenderer (fallback)', source: buildSpriteShaderSource(1) },
+  { name: 'WebGpuTileChunkRenderer', source: tileShaderSource },
   ...particleFieldShaderSources,
   ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),
   ...vfxShaderSources.map(({ name, shader }) => ({ name, source: shader.wgsl! })),

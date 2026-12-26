@@ -173,7 +173,8 @@ const positionVertStages = {
   'stencil-clip.vert': () => import('../../../src/rendering/webgl2/shaders/stencil-clip.vert?raw'),
   'repeating-sprite-shader-path.vert': () => import('../../../src/rendering/webgl2/shaders/repeating-sprite-shader-path.vert?raw'),
   'repeating-sprite-geo-path.vert': () => import('../../../src/rendering/webgl2/shaders/repeating-sprite-geo-path.vert?raw'),
-  'sprite-material.vert': () => import('../../../src/rendering/sprite/shaders/sprite-material.vert?raw'),
+  'sprite-material.vert': async () => ({ default: (await import('#rendering/sprite/materialSources')).spriteVertexGlsl }),
+  'sprite-indexed.vert': async () => ({ default: (await import('#rendering/sprite/materialSources')).spriteIndexedVertexGlsl }),
   // Ships from `@codexo/exojs-tilemap`.
   'tile-chunk.vert': () => import('../../../packages/exojs-tilemap/src/webgl2/shaders/tile-chunk.vert?raw'),
 } as const;

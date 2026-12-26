@@ -1,4 +1,4 @@
-import { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
+import { spliceGlslPrologue, transferGlsl, transferWgsl } from '#rendering/colorShaderSources';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import { assertNumericTexture } from '#rendering/texture/numericTexture';
@@ -47,10 +47,10 @@ export interface LutFilterOptions {
   colorSpace?: LutDomain;
 }
 
-const glslRgb1dFragment = spliceGlslPrologue(glslRgb1dFragmentModule, colorShaderSourcesGlsl);
-const wgslRgb1dFragment = `${colorShaderSourcesWgsl}\n${wgslRgb1dFragmentModule}`;
-const glsl3dFragment = spliceGlslPrologue(glsl3dFragmentModule, colorShaderSourcesGlsl);
-const wgsl3dFragment = `${colorShaderSourcesWgsl}\n${wgsl3dFragmentModule}`;
+const glslRgb1dFragment = spliceGlslPrologue(glslRgb1dFragmentModule, transferGlsl);
+const wgslRgb1dFragment = `${transferWgsl}\n${wgslRgb1dFragmentModule}`;
+const glsl3dFragment = spliceGlslPrologue(glsl3dFragmentModule, transferGlsl);
+const wgsl3dFragment = `${transferWgsl}\n${wgsl3dFragmentModule}`;
 
 // Three independent lookups, one per channel - NOT one lookup indexed by red.
 // `textureSize` supplies N, so the sample lands on a texel centre for LUTs of

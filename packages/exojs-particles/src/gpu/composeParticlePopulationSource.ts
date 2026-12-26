@@ -1,9 +1,13 @@
+import { shaderNoiseGradient, withShaderHelpers } from '@codexo/exojs';
+
 import type { GpuParticleProgram } from '#GpuParticleProgram';
 import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
 
-import source from './shaders/particle-population.wgsl';
+import template from './shaders/particle-population.wgsl';
 import hardwareStrategy from './shaders/particle-strategy-hardware.wgsl';
 import softwareStrategy from './shaders/particle-strategy-software.wgsl';
+
+const source = withShaderHelpers('wgsl', template, shaderNoiseGradient);
 
 /**
  * Hardware adapters use separate member arrays and workgroup-aggregated list claims; software

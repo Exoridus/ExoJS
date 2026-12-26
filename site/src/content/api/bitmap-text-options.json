@@ -415,7 +415,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Selects the text-msdf shader which applies the RGB median formula. Defaults to false (colour/RGBA atlas). Outlines and shadows need the font's declared distanceField range and zero value plus its glyph padding (BmFontData); their outward reach is the smaller of the encoded range outside the edge and the padding, times BitmapText.fontScale. Without that metadata the font draws fill only and an outline or visible shadow throws TextEffectError. A colour atlas never draws them. Read once at construction: setFont replaces the atlas without changing it, so a node switched between colour and MSDF fonts needs a new instance."
+          "description": "Selects RGB median decoding in the distance-field shader. Defaults to false (colour/RGBA atlas). Outlines and shadows need the font's declared distanceField range and zero value plus its glyph padding (BmFontData); their outward reach is the smaller of the encoded range outside the edge and the padding, times BitmapText.fontScale. Without that metadata the font draws fill only and an outline or visible shadow throws TextEffectError. A colour atlas never draws them. Read once at construction: setFont replaces the atlas without changing it, so a node switched between colour and MSDF fonts needs a new instance."
         },
         {
           "name": "outlineColor",

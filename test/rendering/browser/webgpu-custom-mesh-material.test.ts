@@ -167,6 +167,13 @@ describe('custom MeshMaterial WebGPU browser', () => {
       sampler: { scaleMode: ScaleModes.Nearest, wrapMode: WrapModes.Repeat },
     });
     const mesh = createQuadMesh(16, material);
+    const sibling = new MeshMaterial({
+      shader: material.shader,
+      uniforms: { u_userColor: [0, 1, 1, 1] },
+      textures: { u_pattern: pattern },
+    });
+    const second = createQuadMesh(16, sibling);
+    const compile = vi.spyOn(backend, '_createShaderModule');
     const getTextureBinding = vi.spyOn(backend, 'getTextureBinding');
 
     mesh.setPosition(24, 24);
@@ -179,6 +186,7 @@ describe('custom MeshMaterial WebGPU browser', () => {
       backend.resetStats();
       backend.clear(Color.black);
       mesh.render(backend);
+      second.render(backend);
       backend.flush();
       validationError = await device.popErrorScope();
     } catch (error) {
@@ -186,6 +194,8 @@ describe('custom MeshMaterial WebGPU browser', () => {
       // mid-test ("Instance dropped in popErrorScope"); treat that as an
       // unavailable-adapter skip rather than a failure.
       if (error instanceof DOMException && (error.name === 'OperationError' || error.name === 'AbortError')) {
+        second.destroy();
+        sibling.destroy();
         mesh.destroy();
         material.destroy();
         pattern.destroy();
@@ -201,10 +211,13 @@ describe('custom MeshMaterial WebGPU browser', () => {
 
     try {
       expect(validationError).toBeNull();
-      expect(backend.stats.drawCalls).toBeGreaterThan(0);
+      expect(backend.stats.drawCalls).toBeGreaterThanOrEqual(2);
+      expect(compile.mock.calls.filter(([, label]) => label === 'mesh:material-shader')).toHaveLength(1);
       expect(getTextureBinding).toHaveBeenCalledWith(Texture.white, material.sampler);
       expect(getTextureBinding).toHaveBeenCalledWith(pattern);
     } finally {
+      second.destroy();
+      sibling.destroy();
       mesh.destroy();
       material.destroy();
       pattern.destroy();

@@ -20,7 +20,6 @@ import { AbstractWebGl2Renderer } from './AbstractWebGl2Renderer';
 import { createWebGl2ShaderProgram } from './shaderProgram';
 import textVertSource from './shaders/text.vert';
 import textColorFragSource from './shaders/text-color.frag';
-import textMsdfFragSource from './shaders/text-msdf.frag';
 import textSdfFragSource from './shaders/text-sdf.frag';
 import type { WebGl2Backend } from './WebGl2Backend';
 import { uploadBufferRange, uploadBufferStore, WebGl2RenderBuffer, type WebGl2RenderBufferRuntime } from './WebGl2RenderBuffer';
@@ -136,10 +135,8 @@ interface TextRendererConnection {
 /**
  * WebGL2 renderer for {@link Text} and {@link BitmapText} nodes.
  *
- * Uses three specialised fragment shaders:
- * - `text-sdf`   - R8 SDF atlas (Text, standard text)
- * - `text-msdf`  - RGB MSDF atlas (BitmapText)
- * - `text-color` - RGBA atlas (emoji / colour fonts)
+ * SDF and MSDF share the field program. Each batch selects the red
+ * channel or the RGB median. RGBA glyphs use a separate color program.
  *
  * All per-node data (world transform + style) is packed into a single
  * `RGBA32F` data texture uploaded once per {@link flush}. Compatible atlas
@@ -175,10 +172,10 @@ export class WebGl2TextRenderer
   public readonly supportsRetainedBatches = true;
 
   private readonly _sdfShader: WebGl2Shader = new WebGl2Shader(textVertSource, composeTextAtlasFragmentGlsl(textSdfFragSource, true));
-  private readonly _msdfShader: WebGl2Shader = new WebGl2Shader(textVertSource, composeTextAtlasFragmentGlsl(textMsdfFragSource, true));
   private readonly _colorShader: WebGl2Shader = new WebGl2Shader(textVertSource, composeTextAtlasFragmentGlsl(textColorFragSource));
 
   private readonly _nodeDataUnitScratch = new Int32Array([textAtlasTextureSlots]);
+  private readonly _msdfScratch = new Int32Array(1);
   private readonly _pageSizeScratch = new Float32Array(2);
   // Own-transform-move patch scratch: 2 texels (transform cols 0-1), mirrors
   // WebGpuTextRenderer's `_patchRowScratch`.
@@ -241,7 +238,6 @@ export class WebGl2TextRenderer
   public destroy(): void {
     this.disconnect();
     this._sdfShader.destroy();
-    this._msdfShader.destroy();
     this._colorShader.destroy();
   }
 
@@ -256,10 +252,8 @@ export class WebGl2TextRenderer
 
     try {
       this._sdfShader.connect(createWebGl2ShaderProgram(gl));
-      this._msdfShader.connect(createWebGl2ShaderProgram(gl));
       this._colorShader.connect(createWebGl2ShaderProgram(gl));
       this._sdfShader.sync();
-      this._msdfShader.sync();
       this._colorShader.sync();
       this._pinAtlasSamplerUnits();
 
@@ -283,7 +277,6 @@ export class WebGl2TextRenderer
       this._connection = { gl, buffers, vertexBuffer, vao, nodeDataTexture, nodeDataCapacity: initialNodeCapacity };
     } catch (error) {
       this._sdfShader.destroy();
-      this._msdfShader.destroy();
       this._colorShader.destroy();
       vertexBuffer.destroy();
       gl.deleteVertexArray(vaoHandle);
@@ -300,7 +293,6 @@ export class WebGl2TextRenderer
     }
 
     this._sdfShader.destroy();
-    this._msdfShader.destroy();
     this._colorShader.destroy();
     c.vertexBuffer.destroy();
     c.vao.destroy();
@@ -603,11 +595,7 @@ export class WebGl2TextRenderer
         shader.getUniform('u_nodeData').setValue(this._nodeDataUnitScratch);
       }
 
-      if (shader.uniforms.has('u_pageSize')) {
-        this._pageSizeScratch[0] = first.atlasTexture.width;
-        this._pageSizeScratch[1] = first.atlasTexture.height;
-        shader.getUniform('u_pageSize').setValue(this._pageSizeScratch);
-      }
+      this._setFieldUniforms(shader, first.shaderType, first.atlasTexture);
 
       // Stage uniforms before sync(): setValue() only marks a uniform dirty for the
       // NEXT sync() upload. Syncing first left the initial flush of each text shaderType
@@ -688,21 +676,23 @@ export class WebGl2TextRenderer
   }
 
   private _shaderFor(type: ShaderType): WebGl2Shader {
-    if (type === 'sdf') {
-      return this._sdfShader;
-    }
+    return type === 'color' ? this._colorShader : this._sdfShader;
+  }
 
-    if (type === 'msdf') {
-      return this._msdfShader;
+  private _setFieldUniforms(shader: WebGl2Shader, type: ShaderType, atlas: Texture): void {
+    if (shader.uniforms.has('u_pageSize')) {
+      this._pageSizeScratch[0] = atlas.width;
+      this._pageSizeScratch[1] = atlas.height;
+      shader.getUniform('u_pageSize').setValue(this._pageSizeScratch);
+      this._msdfScratch[0] = Number(type === 'msdf');
+      shader.getUniform('u_msdf').setValue(this._msdfScratch);
     }
-
-    return this._colorShader;
   }
 
   private _pinAtlasSamplerUnits(): void {
     const samplerUnit = new Int32Array(1);
 
-    for (const shader of [this._sdfShader, this._msdfShader, this._colorShader]) {
+    for (const shader of [this._sdfShader, this._colorShader]) {
       for (let slot = 0; slot < textAtlasTextureSlots; slot++) {
         samplerUnit[0] = slot;
         shader.getUniform(`u_texture${slot}`).setValue(samplerUnit);
@@ -856,11 +846,7 @@ export class WebGl2TextRenderer
       shader.getUniform('u_nodeData').setValue(this._retainedNodeDataUnitScratch);
     }
 
-    if (shader.uniforms.has('u_pageSize')) {
-      this._pageSizeScratch[0] = atlas.width;
-      this._pageSizeScratch[1] = atlas.height;
-      shader.getUniform('u_pageSize').setValue(this._pageSizeScratch);
-    }
+    this._setFieldUniforms(shader, data.shaderType, atlas);
 
     shader.sync();
     backend.bindVertexArrayObject(vao);

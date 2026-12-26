@@ -17,16 +17,8 @@ uniform sampler2D u_transforms;
 out vec2 v_texcoord;
 out vec4 v_color;
 
-// Round one local boundary coordinate to the device grid along an axis whose
-// local→device scale is \`scale\`: floor(L*scale + 0.5) / scale. Pure in the
-// boundary value, so two segments sharing a boundary snap identically — seams
-// stay closed. Degenerate scales pass the value through unchanged.
-float snapBoundary(float localValue, float scale) {
-    if (abs(scale) < 1e-6) return localValue;
-    return floor(localValue * scale + 0.5) / scale;
-}
-
 void main(void) {
+    mat3 viewTransform = u_projection * u_group;
     int vid = gl_VertexID;
     int cx = vid & 1;
     int cy = (vid >> 1) & 1;
@@ -45,10 +37,10 @@ void main(void) {
     // both neighbours identically — the internal seams stay closed.
     if (m1.z == 2.0) {
         vec2 vp = u_viewport.zw;
-        vec3 dO = u_projection * u_group * vec3(m1.x, m1.y, 1.0);
+        vec3 dO = viewTransform * vec3(m1.x, m1.y, 1.0);
         vec2 devO = u_viewport.xy + (dO.xy * 0.5 + 0.5) * vp;
-        vec3 dX = u_projection * u_group * vec3(m1.x + m0.x, m1.y + m0.z, 1.0);
-        vec3 dY = u_projection * u_group * vec3(m1.x + m0.y, m1.y + m0.w, 1.0);
+        vec3 dX = viewTransform * vec3(m1.x + m0.x, m1.y + m0.z, 1.0);
+        vec3 dY = viewTransform * vec3(m1.x + m0.y, m1.y + m0.w, 1.0);
         vec2 devX = u_viewport.xy + (dX.xy * 0.5 + 0.5) * vp;
         vec2 devY = u_viewport.xy + (dY.xy * 0.5 + 0.5) * vp;
         float scaleX = devX.x - devO.x;
@@ -56,14 +48,14 @@ void main(void) {
         float crossXy = devX.y - devO.y;
         float crossYx = devY.x - devO.x;
         if (abs(crossXy) < 1e-3 && abs(crossYx) < 1e-3) { // axis-aligned
-            lx = snapBoundary(lx, scaleX);
-            ly = snapBoundary(ly, scaleY);
+            lx = ejs_snapBoundary(lx, scaleX);
+            ly = ejs_snapBoundary(ly, scaleY);
         }
     }
 
     float wx = m0.x * lx + m0.y * ly + m1.x;
     float wy = m0.z * lx + m0.w * ly + m1.y;
-    vec2 clip = (u_projection * u_group * vec3(wx, wy, 1.0)).xy;
+    vec2 clip = (viewTransform * vec3(wx, wy, 1.0)).xy;
 
     // Render-only pixel snapping (m1.z: 0 = none, 1 = position, 2 = geometry —
     // both non-zero modes snap the origin). Snap the node ORIGIN's device-pixel
@@ -72,7 +64,7 @@ void main(void) {
     // alignment is independent of the y-axis convention because the staged
     // viewport rect is whole device pixels.
     if (m1.z != 0.0) {
-        vec2 originClip = (u_projection * u_group * vec3(m1.x, m1.y, 1.0)).xy;
+        vec2 originClip = (viewTransform * vec3(m1.x, m1.y, 1.0)).xy;
         vec2 originDevice = u_viewport.xy + (originClip * 0.5 + 0.5) * u_viewport.zw;
         clip += (floor(originDevice + 0.5) - originDevice) * 2.0 / max(u_viewport.zw, vec2(1.0));
     }
