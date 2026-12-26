@@ -122,7 +122,7 @@ export const poseAtlasContracts = (name: string, create: (size: number) => Promi
 
         expect(await compare()).not.toEqual(all);
 
-        // Cull slot zero so the draw must follow order indices [1, 2].
+        // Cull the left actor so visible draw order skips a packed slot.
         for (const actor of [left, reference]) {
           actor.a.setPosition(-5, 0, 0);
           actor.b.setPosition(-5, 0.1, 0);
