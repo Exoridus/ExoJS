@@ -125,6 +125,35 @@ describe('shared field', () => {
 });
 
 describe('local crowd steering', () => {
+  it('crosses a tight diagonal passage without treating the entire step bounds as occupied', () => {
+    const grid = gridFrom(['..#', '...', '#..']);
+    const field = new FlowField(grid, grid.nodeAt(2, 2));
+    const crowd = new NavigationCrowd(grid);
+    const body = new Walker(0.5, 0.5, 15);
+    const agent = crowd.add(body, body, { radius: 0.45 });
+    const point = new Vector();
+    field.advance();
+
+    for (let i = 0; i < 16; i++) {
+      expect(field.targetAt(body.x, body.y, point)).toBe(true);
+      agent.seek(point.x, point.y);
+      crowd.fixedUpdate(step);
+    }
+
+    expect(body.x).toBeCloseTo(2.5);
+    expect(body.y).toBeCloseTo(2.5);
+  });
+
+  it('rejects a diagonal sweep through a blocked corner even when both endpoints fit', () => {
+    const grid = gridFrom(['.#', '..'], 'always');
+    const crowd = new NavigationCrowd(grid);
+    const body = new Walker(0.8, 0.9, 60);
+    crowd.add(body, body, { radius: 0.15 }).seek(1.1, 1.2);
+    crowd.fixedUpdate(step);
+    expect(body.x).toBeCloseTo(0.8);
+    expect(body.y).toBeCloseTo(1.2);
+  });
+
   it('passes head-on reproducibly without clipping or oscillating', () => {
     const pass = () => {
       const crowd = new NavigationCrowd();

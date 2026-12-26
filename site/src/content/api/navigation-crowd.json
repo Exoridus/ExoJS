@@ -102,7 +102,7 @@
             }
           ],
           "returnType": "NavigationCrowd",
-          "description": "Optional grid guard for one-cell actors. Bounds travel to half a cell per step and rejects swept boxes crossing blocked cells. maxNeighbors limits responses. Candidate visits are also capped."
+          "description": "Optional grid guard for one-cell actors. Bounds travel to half a cell per step and rejects swept boxes crossing blocked cells. maxNeighbors limits each query's selection. Other agents can also apply reciprocal braking."
         }
       ],
       "paragraphs": [],

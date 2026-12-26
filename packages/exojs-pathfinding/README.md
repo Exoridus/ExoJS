@@ -183,7 +183,7 @@ For authored routes or individual `Pathfinder` results, feed the current waypoin
 
 The optional grid guard checks a swept square for discs up to one cell across and caps travel at half a cell per step. It conservatively rejects blocked corners even on an `always` grid. Prefer `no-corner-cutting` for physical bodies. Larger field footprints use the grid's top-left anchor convention and need an appropriate movement adapter. Avoid closing tiles on occupied cells.
 
-Steering samples at most `12 * maxNeighbors + 9` candidate links and responds to up to `maxNeighbors` nearby discs (default 8). Separation is extra space per body. Avoidance is the prediction horizon in seconds. Dense queues, opposing traffic, highly unequal radii, and external forces can still cause overlaps or stalls. Keep collision response in physics. Fixed steps and stable insertion order give repeatable results within a build. Cross-platform lockstep is not guaranteed.
+Each steering query visits at most `12 * maxNeighbors + 9` candidate links and selects up to `maxNeighbors` nearby discs (default 8). Other agents can also apply reciprocal braking. Separation is extra space per body. Avoidance is the prediction horizon in seconds. Dense queues, opposing traffic, highly unequal radii, and external forces can still cause overlaps or stalls. Keep collision response in physics. Fixed steps and stable insertion order give repeatable results within a build. Cross-platform lockstep is not guaranteed.
 
 ## License
 

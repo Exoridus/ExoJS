@@ -1,4 +1,4 @@
-import type { PointLike, Seconds } from '@codexo/exojs';
+import { type PointLike, type Seconds, Vector } from '@codexo/exojs';
 
 import type { NavigationMovement } from '../navigation/NavigationMovement';
 import type { FlowGrid } from './FlowField';
@@ -95,12 +95,13 @@ export class NavigationCrowd {
   private heads = new Int32Array(64);
   private readonly nearest: Int32Array;
   private readonly distances: Float64Array;
+  private readonly cell = new Vector();
   private stepping = false;
 
   /**
    * Optional grid guard for one-cell actors. Bounds travel to half a cell
    * per step and rejects swept boxes crossing blocked cells.
-   * maxNeighbors limits responses. Candidate visits are also capped.
+   * maxNeighbors limits each query's selection. Other agents can also apply reciprocal braking.
    */
   public constructor(
     private readonly grid?: FlowGrid,
@@ -439,12 +440,28 @@ export class NavigationCrowd {
       return false;
     }
 
+    const left = grid.nodeX(start);
+    const top = grid.nodeY(start);
     const right = grid.nodeX(end);
     const bottom = grid.nodeY(end);
 
-    for (let y = grid.nodeY(start); y <= bottom; y++) {
-      for (let x = grid.nodeX(start); x <= right; x++) {
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
         if (grid.costAt(x, y) <= 0) {
+          // The bounds already test the X and Y axes. For a diagonal sweep
+          // the segment normal is the remaining separating axis against a
+          // cell expanded by the body radius. Its far corners can be clear.
+          if (dx !== 0 && dy !== 0) {
+            grid.nodeToPoint(start, this.cell);
+            const cx = this.cell.x + (x - left) * grid.cellSize - m.x;
+            const cy = this.cell.y + (y - top) * grid.cellSize - m.y;
+            const extent = (grid.cellSize * 0.5 + r) * (Math.abs(dx) + Math.abs(dy));
+
+            if (Math.abs(cx * dy - cy * dx) >= extent) {
+              continue;
+            }
+          }
+
           return false;
         }
       }
