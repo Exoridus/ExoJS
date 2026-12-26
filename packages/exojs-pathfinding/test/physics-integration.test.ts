@@ -22,6 +22,8 @@ import {
 import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileSet } from '@codexo/exojs/tilemap';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import { FlowField } from '../src/crowd/FlowField';
+import { NavigationCrowd } from '../src/crowd/NavigationCrowd';
 import { NavigationAgentComponent } from '../src/navigation/NavigationAgentComponent';
 import type { NavigationMovement } from '../src/navigation/NavigationMovement';
 import { NavigationScheduler } from '../src/navigation/NavigationScheduler';
@@ -131,6 +133,31 @@ const setup = async (scheduled = false) => {
 };
 
 describe('navigation over a tilemap with physics-backed movement', () => {
+  it('applies shared steering before physics and cancels motion on removal', async () => {
+    const { director, scene, navigation, physics, movement, frame } = await setup();
+    const crowd = scene.systems.add(new NavigationCrowd(navigation), { order: SystemOrder.Physics - 1 });
+    const handle = crowd.add(physics.body, movement, { radius: 5 });
+    const field = new FlowField(navigation, navigation.nodeAt(8, 2));
+    field.advance();
+
+    try {
+      for (let i = 0; i < 180; i++) {
+        const node = field.next(navigation.pointToNode(physics.body.x, physics.body.y));
+        handle.seek((navigation.nodeX(node) + 0.5) * TILE, (navigation.nodeY(node) + 0.5) * TILE);
+        frame();
+      }
+
+      expect(physics.body.x).toBeCloseTo(8.5 * TILE);
+      handle.seek(2 * TILE, 2 * TILE);
+      frame();
+      crowd.remove(handle);
+      frame();
+      expect(physics.body.linearVelocityX).toBe(0);
+    } finally {
+      director.destroy();
+    }
+  });
+
   it('takes the kinematic movement as its movement contract', () => {
     expectTypeOf<KinematicMovementComponent>().toMatchTypeOf<NavigationMovement>();
   });

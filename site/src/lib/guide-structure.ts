@@ -856,7 +856,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Keep tile-map navigation in step with edits while navigation and collision stay separate policies',
         ],
         prerequisites: ['pathfinding/grid-pathfinding', 'physics/physics-basics'],
-        examples: ['pathfinding/tilemap-navigation', 'physics/kinematic-movement'],
+        examples: ['pathfinding/tilemap-navigation', 'physics/kinematic-movement', 'pathfinding/signal-yard'],
         apiLinks: [
           'navigation-agent-component',
           'navigation-movement',
