@@ -4,7 +4,6 @@ endif()
 enable_language(RC)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/WebView2.cmake")
 
-set(EXO_RUNTIME_ICON "" CACHE FILEPATH "Optional application icon for a custom host build")
 set(EXO_RUNTIME_ICON_RESOURCE "")
 if(EXO_RUNTIME_ICON)
   if(NOT EXISTS "${EXO_RUNTIME_ICON}")

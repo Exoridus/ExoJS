@@ -140,6 +140,16 @@ try {
   ].join('\n');
   await writeFile(join(content, 'package-smoke.js'), probe);
   const staged = await stagePortable({ host, manifest, runtime: dirname(host), content, out: packagePath, executableName });
+  const { host: stagedHost } = JSON.parse(await readFile(staged.artifact, 'utf8'));
+  if (
+    stagedHost.bootstrapSha256 !== (await sha256File(host)) ||
+    stagedHost.iconSha256 !== (await sha256File(join(dirname(host), 'exo-cef.ico'))) ||
+    stagedHost.sha256 === stagedHost.bootstrapSha256 ||
+    stagedHost.sha256 !== (await sha256File(staged.executable))
+  ) {
+    throw new Error('CEF icon staging did not preserve the pinned bootstrap identity and record the branded executable.');
+  }
+  result.executableBranding = stagedHost;
   execFileSync('tar.exe', ['-a', '-cf', archive, '-C', packagePath, '.'], { timeout: 120000 });
   await mkdir(extracted);
   execFileSync('tar.exe', ['-xf', archive, '-C', extracted], { timeout: 120000 });

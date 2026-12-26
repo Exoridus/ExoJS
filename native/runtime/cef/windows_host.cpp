@@ -84,7 +84,6 @@ public:
         type.lpfnWndProc = window_proc;
         type.lpszClassName = L"ExoJSCefWindow";
         type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-        type.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
         if (!RegisterClassExW(&type)) throw std::runtime_error("Cannot register CEF window");
         const auto dpi = static_cast<int>(GetDpiForSystem());
         RECT bounds{0, 0, MulDiv(manifest_.window.width, dpi, 96), MulDiv(manifest_.window.height, dpi, 96)};
@@ -95,6 +94,7 @@ public:
             CW_USEDEFAULT, CW_USEDEFAULT, bounds.right - bounds.left, bounds.bottom - bounds.top,
             nullptr, nullptr, instance, this);
         if (!window_) throw std::runtime_error("Cannot create CEF window");
+        set_window_icons(GetDpiForWindow(window_));
         if (!SetTimer(window_, 1, 50, nullptr)) throw std::runtime_error("Cannot start CEF lifecycle timer");
         if (options_.exit_after_ms && !SetTimer(window_, 2, options_.exit_after_ms, nullptr)) {
             throw std::runtime_error("Cannot start timed exit");
@@ -303,6 +303,20 @@ private:
         log_.event("window.fullscreen", {{"enabled", value}, {"mode", "borderless"}});
     }
 
+    void set_window_icons(UINT dpi) {
+        const auto update = [this, dpi](HICON& current, WPARAM slot, int width, int height) {
+            // The pinned bootstrap uses IDI_APPLICATION (32512) for its primary icon group.
+            const auto icon = static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr), IDI_APPLICATION,
+                IMAGE_ICON, GetSystemMetricsForDpi(width, dpi), GetSystemMetricsForDpi(height, dpi), 0));
+            if (!icon) return;
+            SendMessageW(window_, WM_SETICON, slot, reinterpret_cast<LPARAM>(icon));
+            if (current) DestroyIcon(current);
+            current = icon;
+        };
+        update(large_icon_, ICON_BIG, SM_CXICON, SM_CYICON);
+        update(small_icon_, ICON_SMALL, SM_CXSMICON, SM_CYSMICON);
+    }
+
     static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
         auto* self = reinterpret_cast<WindowClient*>(GetWindowLongPtrW(window, GWLP_USERDATA));
         if (message == WM_NCCREATE) {
@@ -332,6 +346,7 @@ private:
                 self->resize();
                 return 0;
             case WM_DPICHANGED:
+                self->set_window_icons(LOWORD(wparam));
                 if (!self->fullscreen_.enabled()) {
                     const auto* bounds = reinterpret_cast<const RECT*>(lparam);
                     SetWindowPos(window, nullptr, bounds->left, bounds->top, bounds->right - bounds->left,
@@ -348,6 +363,11 @@ private:
             case WM_DESTROY:
                 self->window_ = nullptr;
                 return 0;
+            case WM_NCDESTROY:
+                if (self->large_icon_) DestroyIcon(self->large_icon_);
+                if (self->small_icon_) DestroyIcon(self->small_icon_);
+                self->large_icon_ = self->small_icon_ = nullptr;
+                break;
             default:
                 break;
             }
@@ -367,6 +387,8 @@ private:
     Manifest manifest_;
     std::shared_ptr<std::function<void(ControlRequest)>> control_;
     HWND window_ = nullptr;
+    HICON large_icon_ = nullptr;
+    HICON small_icon_ = nullptr;
     BorderlessWindow fullscreen_;
     CefRefPtr<CefBrowser> browser_;
     LifecycleDeadlines deadlines_;

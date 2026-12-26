@@ -29,6 +29,8 @@ node native/runtime/tools/runtime-artifacts.ts --host "$cef/exo-cef.exe" --runti
 
 Staging verifies the complete flattened CEF browser payload against the pinned inventory. The vendor sandbox bootstrap becomes `MyGame.exe`, and the matching client becomes `MyGame.dll`. The shipped runtime includes all browser libraries, locale packs, resources and notices. The optional console bootstrap and linker import library are contributor files. ZIP the staged directory and launch `MyGame.exe` from its extracted location.
 
+CEF uses the bundled ExoJS icon by default. Configure the native build with `-DEXO_RUNTIME_ICON=C:/path/to/application.ico` for custom branding. Supply a multi-resolution ICO with 16, 24, 32, 48, 64, 128 and 256 pixel images. Windows staging applies the icon to a copy of the verified vendor bootstrap before signing. It records the bootstrap, icon and resulting executable hashes in `artifact.json`. The shipped directory has the icon embedded in its executable.
+
 For WebView2 Fixed Version, acquire the complete runtime with `acquire-runtime.ps1` and build/install the native CMake target with its SDK notices.
 
 ```powershell

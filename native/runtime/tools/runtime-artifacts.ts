@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { copyFile, lstat, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -297,6 +298,7 @@ export const verifyCefRuntime = async (runtime: string, lock = defaultLock) => {
     'libcef.lib',
     'exo-cef.exe',
     'exo-cef.dll',
+    'exo-cef.ico',
     'ExoJS-LICENSE.txt',
     'nlohmann-json-LICENSE.txt',
     'debug.log',
@@ -506,10 +508,39 @@ export const stagePortable = async ({
   await mkdir(temporary, { recursive: true });
 
   try {
-    await copyFile(host, path.join(temporary, executableName));
+    const stagedHost = path.join(temporary, executableName);
+    await copyFile(host, stagedHost);
 
-    if ((await sha256File(path.join(temporary, executableName))) !== hostIdentity.sha256) {
+    if ((await sha256File(stagedHost)) !== hostIdentity.sha256) {
       throw new Error('Native executable changed during staging.');
+    }
+
+    const icon = cef ? allNoticeFiles.find(file => file.path === 'exo-cef.ico') : undefined;
+    let brandedHost;
+    if (icon) {
+      if (process.platform !== 'win32') throw new Error('CEF icon resources must be staged on Windows.');
+      await copyInventory(runtime, temporary, [icon]);
+      const stagedIcon = path.join(temporary, icon.path);
+      execFileSync(
+        path.join(process.env.SystemRoot ?? 'C:/Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'),
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-File',
+          fileURLToPath(new URL('./brand-cef.ps1', import.meta.url)),
+          '-Executable',
+          stagedHost,
+          '-Icon',
+          stagedIcon,
+        ],
+        { windowsHide: true },
+      );
+      await rm(stagedIcon);
+      brandedHost = {
+        ...(await inspectWindowsHost(stagedHost)),
+        bootstrapSha256: hostIdentity.sha256,
+        iconSha256: icon.sha256,
+      };
     }
 
     if (client) {
@@ -529,7 +560,7 @@ export const stagePortable = async ({
         profile: configuration.profile ?? 'release',
         manifestSha256: createHash('sha256').update(manifestBytes).digest('hex'),
       },
-      host: { file: executableName, ...hostIdentity, client },
+      host: { file: executableName, ...(brandedHost ?? hostIdentity), client },
       runtime: cef
         ? {
             ...runtimeIdentity,
@@ -558,7 +589,7 @@ export const stagePortable = async ({
       executable: path.join(destination, executableName),
       artifact: path.join(destination, 'artifact.json'),
       runtimeBytes: artifact.runtime.installedBytes,
-      hostBytes: hostIdentity.bytes + (client?.bytes ?? 0),
+      hostBytes: artifact.host.bytes + (client?.bytes ?? 0),
       applicationBytes: artifact.content.totalBytes,
       qualification: artifact.qualification,
     };

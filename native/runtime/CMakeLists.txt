@@ -8,6 +8,7 @@ option(EXO_RUNTIME_BUILD_TESTS "Build portable native contract tests" ON)
 option(EXO_RUNTIME_BUILD_WINDOWS_HOST "Build the Windows WebView2 host" ${WIN32})
 option(EXO_RUNTIME_BUILD_CEF "Build the optional Windows CEF host" OFF)
 option(EXO_RUNTIME_SANITIZERS "Enable address and undefined behavior sanitizers" OFF)
+set(EXO_RUNTIME_ICON "" CACHE FILEPATH "Optional application icon for a custom Windows host build")
 set(EXO_RUNTIME_JSON_HEADER "" CACHE FILEPATH "Offline nlohmann JSON header (verified against the pinned hash)")
 
 set(EXO_JSON_SHA256 aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63)
