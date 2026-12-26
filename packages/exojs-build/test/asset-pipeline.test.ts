@@ -542,6 +542,41 @@ describe('semantic asset cooking', () => {
   });
   const modelFile = (name: string): Buffer => readFileSync(join(import.meta.dirname, '../../../examples/assets/models', name));
   const config = { assets: { types: false, rules: [{ include: ['*.gltf', '*.glb'], processor: 'gltf', options: { meshopt: true } }] } };
+  test.each([
+    [{}, 'attributes'],
+    [{ TRANSLATION: 3 }, 'attributes.TRANSLATION'],
+    [{ ROTATION: 1 }, 'attributes.ROTATION'],
+    [{ TRANSLATION: 1, SCALE: 2 }, 'attributes.SCALE'],
+    [{ COLOR: 1 }, 'attributes.COLOR'],
+  ] as const)('rejects invalid GPU instancing attributes %j before publishing', async (attributes, field) => {
+    const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { accessors: object[] };
+    const extension = 'EXT_mesh_gpu_instancing';
+    write('assets/Triangle.bin', modelFile('Triangle.bin'));
+    write('assets/instances.gltf', {
+      ...source,
+      extensionsUsed: [extension],
+      nodes: [{ mesh: 0, extensions: { [extension]: { attributes } } }],
+      accessors: [...source.accessors, { bufferView: 1, componentType: 5126, count: 2, type: 'VEC3' }],
+    });
+    await expect(pipeline(config).pack()).rejects.toThrow(`instances.gltf nodes[0].extensions.${extension}.${field}`);
+  });
+
+  test('cooks a light-only scene as GLB without synthesizing an empty BIN chunk', async () => {
+    const extension = 'KHR_lights_punctual';
+    const scene = {
+      asset: { version: '2.0' },
+      extensionsUsed: [extension],
+      extensions: { [extension]: { lights: [{ type: 'directional' }] } },
+      nodes: [{ extensions: { [extension]: { light: 0 } } }],
+      scenes: [{ nodes: [0] }],
+      scene: 0,
+    };
+    write('assets/sun.gltf', scene);
+    const glb = readFileSync((await pipeline(config).cook()).assets[0]!.file);
+    expect(glb.length).toBe(20 + glb.readUInt32LE(12));
+    expect(JSON.parse(glb.toString('utf8', 20))).toEqual(scene);
+  });
+
   test('preserves required material extensions, independent map roles and HDR factors through meshopt cooking', async () => {
     const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as { materials: Array<Record<string, unknown>> };
     const extensions = {

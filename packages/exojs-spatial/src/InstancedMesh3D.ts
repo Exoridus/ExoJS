@@ -26,8 +26,10 @@ import {
   assertAffine,
   assertInstanceInit,
   assertInstanceMatrix,
+  assertInstanceResources,
   assertStorable,
   composableLengthSquared,
+  instanceMaximum,
   isStorable,
 } from './instanceValidation';
 import { Material3D } from './Material3D';
@@ -62,7 +64,7 @@ let nextInstanceId = 1;
 export class InstancedMesh3D extends Node3D {
   public readonly id = nextBatchId++;
   public readonly geometry: Geometry3D;
-  public readonly material: Material3D;
+  private _material: Material3D;
   public readonly label: string;
   /** Reusable dirty ranges; native backends drain fragmented changes in bounded batches. */
   public readonly dirtyTracker = new DirtyRangeTracker(1, 256);
@@ -70,9 +72,9 @@ export class InstancedMesh3D extends Node3D {
   public frustumCulling: boolean;
   private _visibility: 'auto' | 'cpu' | 'gpu' = 'auto';
   private _textureBindings: SpatialTextureBindingSet | null;
-  private readonly _defaultTextures: [Texture | RenderTexture];
+  private readonly _defaultTextures: Array<Texture | RenderTexture> = [];
   private readonly _defaultBindings: SpatialTextureBindingSet;
-  private readonly _ownsMaterial: boolean;
+  private _ownsMaterial: boolean;
   private _materialVersion = -1;
   private _inherited = new Uint8Array(0);
 
@@ -140,24 +142,17 @@ export class InstancedMesh3D extends Node3D {
   public constructor(geometry: Geometry3D, material?: Material3D, options: SpatialInstancingOptions = {}) {
     super(options.label ?? geometry.label);
 
-    if (geometry.destroyed || material?.destroyed === true) {
-      throw new Error('Instances require live geometry and material.');
-    }
+    assertInstanceResources(geometry, material);
 
     this.geometry = geometry;
-    this.material = material ?? new Material3D();
+    this._material = material ?? new Material3D();
     this._ownsMaterial = material === undefined;
-    this._defaultTextures = [this.material.sampleTexture];
     this._defaultBindings = { textures: this._defaultTextures };
     this.label = options.label ?? geometry.label;
     this.frustumCulling = options.frustumCulling ?? true;
     this.visibility = options.visibility ?? 'auto';
     this._textureBindings = options.textures ?? null;
-    this._maximum = options.maxCapacity ?? 1_048_576;
-
-    if (!Number.isSafeInteger(this._maximum) || this._maximum < 1 || this._maximum > 16_777_216) {
-      throw new RangeError('Invalid spatial instance maximum capacity.');
-    }
+    this._maximum = instanceMaximum(options.maxCapacity);
 
     this.reserve(options.initialCapacity ?? 0);
 
@@ -168,6 +163,38 @@ export class InstancedMesh3D extends Node3D {
 
     this.material.onChanged.add(this._onMaterialChanged);
     this.material.onDestroy.add(this._onMaterialChanged);
+  }
+
+  public get material(): Material3D {
+    return this._material;
+  }
+
+  /** Replace the borrowed material without disturbing slots, transforms or explicit per-slot overrides. */
+  public set material(value: Material3D) {
+    this._assertPopulationAlive();
+
+    assertInstanceResources(this.geometry, value);
+
+    const previous = this._material;
+
+    if (value === previous) {
+      return;
+    }
+
+    const owned = this._ownsMaterial;
+    previous.onChanged.remove(this._onMaterialChanged);
+    previous.onDestroy.remove(this._onMaterialChanged);
+    this._material = value;
+    this._ownsMaterial = false;
+    this._materialVersion = -1;
+    value.onChanged.add(this._onMaterialChanged);
+    value.onDestroy.add(this._onMaterialChanged);
+    this._syncMaterialData();
+    this.markChanged();
+
+    if (owned) {
+      previous.destroy();
+    }
   }
 
   /** High-water slot count, including holes; activeCount reports live instances. */

@@ -1,3 +1,4 @@
+import type { Geometry3D } from './Geometry3D';
 import type { Material3D } from './Material3D';
 import type { SpatialInstanceInit } from './spatialTypes';
 
@@ -108,4 +109,18 @@ export const assertInstanceInit = (init: SpatialInstanceInit, material: Material
   }
 
   assertMetadata(init, material);
+};
+
+export const instanceMaximum = (maximum = 1_048_576): number => {
+  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 16_777_216) {
+    throw new RangeError('Invalid spatial instance maximum capacity.');
+  }
+
+  return maximum;
+};
+
+export const assertInstanceResources = (geometry: Geometry3D, material?: Material3D): void => {
+  if (geometry.destroyed || material?.destroyed === true) {
+    throw new Error('Instances require live geometry and material.');
+  }
 };

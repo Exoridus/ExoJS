@@ -10,11 +10,15 @@ export const meshopt = 'EXT_meshopt_compression';
 export const basis = 'KHR_texture_basisu';
 const specularExtension = 'KHR_materials_specular';
 const coatExtension = 'KHR_materials_clearcoat';
+const instancing = 'EXT_mesh_gpu_instancing';
 const supported = [
   meshopt,
   basis,
   'KHR_texture_transform',
   'KHR_mesh_quantization',
+  instancing,
+  'KHR_lights_punctual',
+  'KHR_materials_variants',
   'KHR_materials_unlit',
   'KHR_materials_emissive_strength',
   'KHR_materials_ior',
@@ -54,7 +58,7 @@ export interface Model {
   extensionsUsed?: string[];
   extensionsRequired?: string[];
   meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number } }> }>;
-  nodes?: ExtensionOwner[];
+  nodes?: Array<ExtensionOwner & { mesh?: number; skin?: number }>;
   materials?: Array<
     ExtensionOwner & {
       extensions?: {
@@ -70,7 +74,7 @@ export interface Model {
   >;
   textures?: Array<{ source?: number; extensions?: Record<string, { source: number }> }>;
   images?: Image[];
-  buffers?: Array<{ byteLength: number; uri?: string; extensions?: Record<string, { fallback: boolean }> }>;
+  buffers?: Array<{ byteLength: number; name?: string; uri?: string; extensions?: Record<string, { fallback: boolean }> }>;
   bufferViews?: View[];
   accessors?: Array<{
     min?: number[];
@@ -80,6 +84,7 @@ export interface Model {
     bufferView?: number;
     count: number;
     componentType: number;
+    normalized?: boolean;
     type: string;
   }>;
 }
@@ -136,6 +141,7 @@ export const inspectModel = (
 
   checkExtensions(model, extensions, context, diagnostics);
   checkTextureSources(model, context.key, info);
+  checkInstancing(model, context.key);
 
   for (const [index, mesh] of (model.meshes ?? []).entries()) {
     if (mesh.primitives.some(p => p.attributes.POSITION === undefined || (p.mode ?? 4) < 4)) {
@@ -421,25 +427,32 @@ export const packModel = async (
     fallback += align(view.byteLength);
   }
 
-  if (length === 0) {
+  if (length > 0) {
+    const name = model.buffers?.[0]?.name;
+    model.buffers = [{ byteLength: length, ...(name === undefined ? {} : { name }) }];
+
+    if (fallback) {
+      model.buffers.push({ byteLength: fallback, extensions: { [ext]: { fallback: true } } });
+    }
+  } else if (model.buffers !== undefined) {
     throw new Error('No binary payload to cook.');
-  }
-
-  model.buffers = [{ byteLength: length }];
-
-  if (fallback) {
-    model.buffers.push({ byteLength: fallback, extensions: { [ext]: { fallback: true } } });
   }
 
   const json = Buffer.from(JSON.stringify(model));
   const end = 20 + align(json.length);
-  const out = Buffer.alloc(end + 8 + length, 32);
+  // Light-only scenes have no buffer and need only the JSON chunk.
+  const out = Buffer.alloc(length === 0 ? end : end + 8 + length, 32);
   out.writeUInt32LE(0x46546c67);
   out.writeUInt32LE(2, 4);
   out.writeUInt32LE(out.length, 8);
   out.writeUInt32LE(end - 20, 12);
   out.writeUInt32LE(0x4e4f534a, 16);
   json.copy(out, 20);
+
+  if (length === 0) {
+    return out;
+  }
+
   out.writeUInt32LE(length, end);
   out.writeUInt32LE(0x004e4942, end + 4);
   let cursor = end + 8;
@@ -484,12 +497,74 @@ const checkTextureSources = (model: Model, key: string, info: Validation['info']
   }
 };
 
+// The pinned Khronos validator checks lights and variant mappings, but not EXT_mesh_gpu_instancing.
+const checkInstancing = (model: Model, key: string): void => {
+  for (const [index, node] of (model.nodes ?? []).entries()) {
+    const extension = node.extensions?.[instancing];
+
+    if (extension === undefined) {
+      continue;
+    }
+
+    const path = `${key} nodes[${index}].extensions.${instancing}`;
+
+    if (node.mesh === undefined || node.skin !== undefined) {
+      throw new Error(`${path}: provide a mesh without skinning.`);
+    }
+
+    let count: number | undefined;
+
+    for (const [semantic, id] of instanceAttributes(extension, path)) {
+      const field = `${path}.attributes.${semantic}`;
+      const accessor = typeof id === 'number' && Number.isInteger(id) ? model.accessors?.[id] : undefined;
+
+      if (!accessor || (count !== undefined && count !== accessor.count)) {
+        throw new Error(`${field}: reference a valid accessor with the same count as the other instance attributes.`);
+      }
+
+      checkInstanceAttribute(semantic, accessor, field);
+      count = accessor.count;
+    }
+  }
+};
+
+const instanceAttributes = (extension: unknown, path: string): Array<[string, unknown]> => {
+  const attributes = typeof extension === 'object' && extension !== null && 'attributes' in extension ? extension.attributes : undefined;
+
+  if (typeof attributes !== 'object' || attributes === null || Array.isArray(attributes)) {
+    throw new Error(`${path}.attributes: expected a dictionary of accessor indices.`);
+  }
+
+  const entries = Object.entries(attributes);
+
+  if (entries.length === 0 || entries.length > 32) {
+    throw new Error(`${path}.attributes: expected 1 to 32 instance attributes.`);
+  }
+
+  return entries;
+};
+
+const checkInstanceAttribute = (semantic: string, accessor: NonNullable<Model['accessors']>[number], field: string): void => {
+  const { type, componentType, normalized } = accessor;
+
+  if (semantic === 'ROTATION') {
+    const signed = componentType === 5120 || componentType === 5122;
+
+    if (type !== 'VEC4' || !(componentType === 5126 || (normalized === true && signed))) {
+      throw new Error(`${field}: expected a float or normalized signed byte or short VEC4.`);
+    }
+  } else if (semantic === 'TRANSLATION' || semantic === 'SCALE') {
+    if (type !== 'VEC3' || componentType !== 5126) {
+      throw new Error(`${field}: expected a float VEC3.`);
+    }
+  } else if (!semantic.startsWith('_')) {
+    throw new Error(`${field}: custom attribute names must start with an underscore.`);
+  }
+};
+
 const exportAdvice = new Map([
   ['KHR_draco_mesh_compression', 'Disable Draco or export meshopt.'],
   ['KHR_animation_pointer', 'Bake node transforms or morph weights.'],
-  ['KHR_materials_variants', 'Export the desired default material.'],
-  ['KHR_lights_punctual', 'Export without lights and recreate them in the app.'],
-  ['EXT_mesh_gpu_instancing', 'Expand instances into individual nodes.'],
 ]);
 
 const unsupportedExtension = (model: Model, key: string, name: string): Error => {

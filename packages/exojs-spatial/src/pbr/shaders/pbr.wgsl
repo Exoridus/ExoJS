@@ -244,11 +244,9 @@ struct PbrShading {
 fn pbrPointLight(lightIndex: u32, worldPos: vec3<f32>, base: vec3<f32>, metallic: f32, roughness: f32, normal: vec3<f32>, view: vec3<f32>) -> PbrDirectLight {
   let point = spatialLightPosition(lightIndex);
   let color = spatialLightColor(lightIndex);
-  let delta = point.xyz - worldPos;
-  let distance = length(delta);
-  let attenuation = pow(clamp(1.0 - distance / max(point.w, 0.001), 0.0, 1.0), 2.0);
-  let direct = pbrDirect(base, metallic, roughness, normal, view, delta / max(distance, 1e-5));
-  return PbrDirectLight(direct.color * color.rgb * (color.w * attenuation), direct.diffuse * color.rgb * (color.w * attenuation));
+  let incoming = spatialLightSample(point, worldPos, 1e-5);
+  let direct = pbrDirect(base, metallic, roughness, normal, view, incoming.xyz);
+  return PbrDirectLight(direct.color * color.rgb * (color.w * incoming.w), direct.diffuse * color.rgb * (color.w * incoming.w));
 }
 
 fn pbrShade(in: VertexOutput, surface: PbrSurface, frontFacing: bool, capture: bool) -> PbrShading {

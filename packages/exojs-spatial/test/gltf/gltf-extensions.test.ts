@@ -136,29 +136,30 @@ describe('glTF extension loss diagnostics', () => {
     }
   });
 
-  test.each([
-    ['KHR_lights_punctual', 'Lights are not instantiated'],
-    ['EXT_mesh_gpu_instancing', 'Expand instances'],
-    ['KHR_draco_mesh_compression', 'Export uncompressed'],
-    ['KHR_materials_variants', 'default'],
-  ])('distinguishes optional loss and required rejection for %s', async (extension, advice) => {
-    const loader = createGltfLoader();
-    const { json, bytes } = fallbackScene();
+  test.each([['KHR_draco_mesh_compression', 'Export uncompressed']])(
+    'distinguishes optional loss and required rejection for %s',
+    async (extension, advice) => {
+      const loader = createGltfLoader();
+      const { json, bytes } = fallbackScene();
 
-    try {
-      const model = await loader.load({ type: GltfAssetType, source: glbBytes(json, bytes.buffer) });
-      expect(model.diagnostics.find(item => item.message.includes(extension))?.message).toContain(advice);
-      const instance = model.instantiate();
-      expect(instance.meshes).toHaveLength(1);
-      expect(instance.meshes[0]!.material).toBe(model.materials[0]);
-      expect(Array.from(instance.meshes[0]!.geometry.indices!)).toEqual([0, 1, 2]);
-      instance.destroy();
-      const required = glbBytes({ ...json, extensionsRequired: [extension] }, bytes.buffer);
-      await expect(loader.load({ type: GltfAssetType, source: required })).rejects.toThrow(`required extension ${extension}`);
-    } finally {
-      loader.destroy();
-    }
-  });
+      try {
+        const model = await loader.load({ type: GltfAssetType, source: glbBytes(json, bytes.buffer) });
+        expect(model.diagnostics.find(item => item.message.includes(extension))?.message).toContain(advice);
+        const instance = model.instantiate();
+        expect(instance.meshes).toHaveLength(0);
+        expect(instance.instancedMeshes).toHaveLength(1);
+        expect(instance.getInstancedMesh(0).count).toBe(3);
+        expect(instance.lights).toHaveLength(1);
+        expect(instance.getInstancedMesh(0).material).toBe(model.materials[0]);
+        expect(Array.from(instance.getInstancedMesh(0).geometry.indices!)).toEqual([0, 1, 2]);
+        instance.destroy();
+        const required = glbBytes({ ...json, extensionsRequired: [extension] }, bytes.buffer);
+        await expect(loader.load({ type: GltfAssetType, source: required })).rejects.toThrow(`required extension ${extension}`);
+      } finally {
+        loader.destroy();
+      }
+    },
+  );
 
   test.each([
     ['KHR_draco_mesh_compression', 'meshes[0].primitives[0].extensions'],

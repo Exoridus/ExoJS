@@ -37,3 +37,31 @@ vec4 spatialLightPosition(uint light) {
 vec4 spatialLightColor(uint light) {
   return uintBitsToFloat(spatialLightTexel(4097u + light * 2u));
 }
+
+// xyz: surface-to-light direction, w: distance and cone attenuation.
+vec4 spatialLightSample(vec4 point, vec3 worldPos, float epsilon) {
+  vec3 delta = point.xyz - worldPos;
+  float distanceToLight = length(delta);
+  if (point.w >= 0.0) {
+    float falloff = clamp(1.0 - distanceToLight / max(point.w, 0.001), 0.0, 1.0);
+    return vec4(delta / max(distanceToLight, epsilon), falloff * falloff);
+  }
+
+  uint extra = uint(-point.w);
+  vec4 axis = uintBitsToFloat(spatialLightTexel(extra));
+  vec3 cone = uintBitsToFloat(spatialLightTexel(extra + 1u).xyz);
+  if (cone.x == 3.0) { return vec4(-axis.xyz, 1.0); }
+
+  vec3 direction = delta / max(distanceToLight, 1e-10);
+  float attenuation = 1.0 / max(dot(delta, delta), 1e-20);
+  if (axis.w > 0.0) {
+    float ratio = min(distanceToLight / axis.w, 1.0);
+    float squared = ratio * ratio;
+    attenuation *= 1.0 - squared * squared;
+  }
+  if (cone.x == 2.0) {
+    float angular = clamp(dot(-direction, axis.xyz) * cone.y + cone.z, 0.0, 1.0);
+    attenuation *= angular * angular;
+  }
+  return vec4(direction, attenuation);
+}

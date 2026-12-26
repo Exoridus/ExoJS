@@ -315,7 +315,7 @@ export class SpatialRenderer {
     }
 
     const lights = this._lights;
-    lights.assign(view.camera, environment.pointLights, environment._pointLightAssignment);
+    environment._assignLights(view.camera, lights);
     const m = this.metrics;
     m.lightAssignmentCpuMs += performance.now() - started;
     m.assignedLights += lights.assignedLights;

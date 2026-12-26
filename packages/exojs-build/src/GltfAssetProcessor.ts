@@ -24,7 +24,7 @@ import {
 /** Repack validated glTF 2.0 as a GLB. External image URIs remain shared Loader dependencies. */
 export class GltfAssetProcessor implements AssetProcessor {
   public readonly id = 'gltf';
-  public readonly version = '4';
+  public readonly version = '5';
 
   public constructor(private readonly ktx = new Ktx2AssetProcessor()) {}
 
@@ -146,8 +146,19 @@ const modelBuffers = async (model: Model, binary: Buffer, context: AssetProcesso
   const buffers: Uint8Array[] = [];
   let total = 0;
 
-  for (const buffer of model.buffers ?? []) {
-    if (Object.keys(buffer).some(k => !['byteLength', 'uri', 'extensions'].includes(k))) {
+  const source = model.buffers ?? [];
+  const canKeepName = source.every(
+    (buffer, i) =>
+      i === 0 ||
+      buffer.extensions?.EXT_meshopt_compression?.fallback === true ||
+      buffer.extensions?.KHR_meshopt_compression?.fallback === true,
+  );
+
+  for (const [index, buffer] of source.entries()) {
+    if (
+      (buffer.name !== undefined && (index !== 0 || !canKeepName)) ||
+      Object.keys(buffer).some(k => !['byteLength', 'uri', 'extensions', 'name'].includes(k))
+    ) {
       throw new Error(`${context.key}: cannot merge named buffers or buffer extras losslessly.`);
     }
 

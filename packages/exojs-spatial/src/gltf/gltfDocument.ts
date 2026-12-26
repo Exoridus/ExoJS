@@ -4,6 +4,7 @@ import type { GltfAccessor } from './GltfAccessor';
 import {
   array,
   declaredExtensions,
+  type DecodeBudget,
   fail,
   GLTF_LIMITS,
   type GltfDiagnostic,
@@ -18,6 +19,8 @@ import {
   string,
   tuple,
 } from './gltfData';
+import { readGltfNodeLight } from './gltfLights';
+import { checkSceneExtension, type GltfVariantMaterials, readInstanceTransforms } from './gltfSceneExtensions';
 
 export interface GltfNodeDefinition {
   readonly name: string;
@@ -27,6 +30,9 @@ export interface GltfNodeDefinition {
   readonly scale: readonly [number, number, number];
   readonly mesh: number | undefined;
   readonly skin: number | undefined;
+  readonly light: number | undefined;
+  /** Number of local EXT_mesh_gpu_instancing transforms, absent for ordinary nodes. */
+  readonly instanceCount: number | undefined;
   readonly camera: number | undefined;
   readonly weights: readonly number[] | undefined;
   /** Matrix-authored transforms are decomposed once; animation targeting them remains invalid. */
@@ -60,6 +66,7 @@ export type GltfCameraDefinition =
 export interface GltfPrimitiveDefinition {
   readonly attributes: Readonly<Record<string, GltfAccessor>>;
   readonly indices: GltfAccessor | undefined;
+  readonly variantMaterials: GltfVariantMaterials;
   readonly material: number | undefined;
   readonly mode: 4 | 5 | 6;
   readonly targets: ReadonlyArray<Readonly<Record<string, GltfAccessor>>>;
@@ -93,6 +100,9 @@ export interface GltfTables {
 }
 
 const supportedExtensions = new Set([
+  'KHR_materials_variants',
+  'KHR_lights_punctual',
+  'EXT_mesh_gpu_instancing',
   'KHR_materials_unlit',
   'KHR_materials_emissive_strength',
   'KHR_materials_ior',
@@ -111,12 +121,6 @@ const extensionAdvice = (extension: string): string => {
   switch (extension) {
     case 'KHR_animation_pointer':
       return 'Pointer tracks are not played. Bake motion to node TRS or morph weights where possible.';
-    case 'KHR_materials_variants':
-      return 'Variant switching is unavailable. Export the desired material as the default.';
-    case 'KHR_lights_punctual':
-      return 'Lights are not instantiated. Recreate the lighting in the application.';
-    case 'EXT_mesh_gpu_instancing':
-      return 'Instance transforms are not applied. Expand instances to individual nodes.';
     case 'KHR_draco_mesh_compression':
       return 'Draco is not decoded. Export uncompressed geometry or use meshopt with a decoder.';
     default:
@@ -166,6 +170,8 @@ const extensionDiagnostics = ({
       const path = `${collection}[${index}]`;
 
       for (const extension of declaredExtensions(entry.extensions, `${path}.extensions`, extensions)) {
+        checkSceneExtension(extension, collection === 'nodes' ? 'node' : 'other', `${path}.extensions`);
+
         if (!supportedExtensions.has(extension) && !located.has(extension)) {
           report(extension, `${path}.extensions.${extension}`, name(entry.name, `${path}.name`));
         }
@@ -253,7 +259,9 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
   }
 
   if (json.extensions !== undefined) {
-    declaredExtensions(json.extensions, 'extensions', extensions);
+    for (const key of declaredExtensions(json.extensions, 'extensions', extensions)) {
+      checkSceneExtension(key, 'root', 'extensions');
+    }
   }
 
   const materials = records(json.materials, 'materials', GLTF_LIMITS.materials);
@@ -362,13 +370,49 @@ const matrixTransform = (value: unknown, path: string): Pick<GltfNodeDefinition,
 export interface GltfHierarchy {
   readonly nodes: readonly GltfNodeDefinition[];
   readonly scenes: readonly GltfSceneDefinition[];
+  readonly transforms: ReadonlyMap<number, Float32Array>;
   readonly parents: Int32Array;
   readonly defaultScene: number | undefined;
 }
 
-export const readGltfHierarchy = (tables: GltfTables, meshes: readonly GltfMeshDefinition[]): GltfHierarchy => {
+export const readGltfHierarchy = (
+  tables: GltfTables,
+  meshes: readonly GltfMeshDefinition[],
+  accessors: readonly GltfAccessor[],
+  budget: DecodeBudget,
+  lightCount: number,
+): GltfHierarchy => {
+  const transforms = new Map<number, Float32Array>();
   const parents = new Int32Array(tables.nodes.length).fill(-1);
   let instancePrimitives = 0;
+
+  const readPopulation = (source: GltfRecord, path: string, index: number, mesh: number | undefined): number | undefined => {
+    const primitiveCount = mesh === undefined ? 0 : requireGltfValue(meshes[mesh]).primitives.length;
+    const values = readInstanceTransforms(source, path, accessors, tables, budget, primitiveCount);
+    const instanceCount = values === undefined ? undefined : values.length / 10;
+    const expanded = values !== undefined && mesh !== undefined && requireGltfValue(meshes[mesh]).weights.length > 0;
+
+    if (values !== undefined) {
+      transforms.set(index, values);
+
+      if (expanded) {
+        tables.diagnostics.push(
+          Object.freeze({
+            code: 'instance-fallback',
+            path: `${path}.extensions.EXT_mesh_gpu_instancing`,
+            message: 'Morph bounds require individual deformed meshes sharing geometry and weights.',
+          }),
+        );
+      }
+    }
+
+    if ((instancePrimitives += primitiveCount * (expanded ? requireGltfValue(instanceCount) : 1)) > GLTF_LIMITS.instancePrimitives) {
+      fail(`${path}.mesh`, `expanded instance primitive count exceeds ${GLTF_LIMITS.instancePrimitives}.`, 'limit');
+    }
+
+    return instanceCount;
+  };
+
   const nodes = tables.nodes.map((source, index): GltfNodeDefinition => {
     const path = `nodes[${index}]`;
     const children = array(source.children, `${path}.children`, tables.nodes.length, true).map((child, childIndex) =>
@@ -386,9 +430,7 @@ export const readGltfHierarchy = (tables: GltfTables, meshes: readonly GltfMeshD
     const mesh = optionalIndex(source.mesh, meshes.length, `${path}.mesh`);
     const skin = optionalIndex(source.skin, tables.skins.length, `${path}.skin`);
 
-    if (mesh !== undefined && (instancePrimitives += requireGltfValue(meshes[mesh]).primitives.length) > GLTF_LIMITS.instancePrimitives) {
-      fail(`${path}.mesh`, `expanded instance primitive count exceeds ${GLTF_LIMITS.instancePrimitives}.`, 'limit');
-    }
+    const instanceCount = readPopulation(source, path, index, mesh);
 
     if (skin !== undefined && mesh === undefined) {
       fail(`${path}.skin`, 'a skin requires a mesh.');
@@ -434,6 +476,8 @@ export const readGltfHierarchy = (tables: GltfTables, meshes: readonly GltfMeshD
       ...transform,
       mesh,
       skin,
+      instanceCount,
+      light: readGltfNodeLight(source, path, lightCount),
       camera: optionalIndex(source.camera, tables.cameras.length, `${path}.camera`),
       weights: source.weights === undefined ? undefined : tuple(source.weights, `${path}.weights`, targetCount),
       matrixAuthored: source.matrix !== undefined,
@@ -470,6 +514,7 @@ export const readGltfHierarchy = (tables: GltfTables, meshes: readonly GltfMeshD
     nodes: Object.freeze(nodes),
     scenes: Object.freeze(scenes),
     parents,
+    transforms,
     defaultScene: tables.json.scene === undefined ? undefined : integer(tables.json.scene, 'scene', 0, scenes.length - 1),
   });
 };

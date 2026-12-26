@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 155539257,
+  "bytes": 155814157,
   "entries": [
     {
       "key": "foundryRing",
@@ -233,6 +233,18 @@
         "height": 32,
         "frameCount": 8
       }
+    },
+    {
+      "key": "radio",
+      "type": "binary",
+      "category": "models",
+      "title": "Duet radio",
+      "format": "glb",
+      "description": "Original tabletop radio with an instanced speaker grille, a punctual dial light and three alternative enamel finishes.",
+      "path": "models/radio.glb",
+      "bytes": 274900,
+      "sha256": "705ff6585a9d9ed1527832b75f29c7fbf7a2cda2a55aaeed4f3cca9e18699163",
+      "provenance": "exojs"
     },
     {
       "key": "wayfarer",
@@ -5053,6 +5065,13 @@
       "sha256": "9e21d5f1c07a1690af4581cc6462c023c1bb9437380f3dbfe8ad67b685a2a399",
       "role": "entry",
       "provenance": "exojs-meridian-humans"
+    },
+    {
+      "path": "models/radio.glb",
+      "bytes": 274900,
+      "sha256": "705ff6585a9d9ed1527832b75f29c7fbf7a2cda2a55aaeed4f3cca9e18699163",
+      "role": "entry",
+      "provenance": "exojs"
     },
     {
       "path": "models/wayfarer.glb",

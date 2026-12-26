@@ -1,11 +1,12 @@
 import type { Camera3D } from '#Camera3D';
-import type { PointLight3D } from '#PointLight3D';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
 
 import {
+  type SpatialLight,
   SpatialLightAssignment,
   type SpatialLightAssignmentMode,
   spatialLightInputHeader,
+  spatialLightInputStride,
   spatialLightRecordTexel,
   spatialLightTextureWidth,
 } from './SpatialLightAssignment';
@@ -76,7 +77,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
    * views beyond the list-mode thresholds use list mode in `auto`; the other modes force one path. A view that
    * switched to list mode only because it was moving is re-decided with the static threshold once it stops.
    */
-  public override assign(camera: Camera3D, lights: readonly PointLight3D[], mode: SpatialLightAssignmentMode = 'auto'): void {
+  public override assign(camera: Camera3D, lights: readonly SpatialLight[], mode: SpatialLightAssignmentMode = 'auto'): void {
     if (!this._track(camera, this._captureInputs(camera, lights, mode))) {
       return;
     }
@@ -159,7 +160,8 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     }
 
     const indexTexel = spatialLightRecordTexel + count * 2;
-    this.rows = Math.ceil((indexTexel + Math.ceil(entries / 4)) / spatialLightTextureWidth);
+    const extraTexel = indexTexel + Math.ceil(entries / 4);
+    this.rows = Math.ceil((extraTexel + this._punctualTexels) / spatialLightTextureWidth);
     this._reserve(this.rows * spatialLightTextureWidth * 4);
     const data = this.data;
     this._packParameters(view, sliceScale, sliceBias, perspective, indexTexel);
@@ -173,10 +175,10 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     for (let index = 0; index < count; index++) {
       const light = lights[index]!;
       this._order[index] = index;
-      this._priorities[index] = light.intensity * light.radius * light.radius;
+      this._priorities[index] = light.intensity === 0 ? 0 : light.intensity * light.radius * light.radius;
     }
 
-    this._packRecords(lights);
+    this._packRecords(lights, extraTexel);
 
     // Without overflow, ascending index order reproduces the unclustered summation order exactly.
     const order = overflow > 0 ? sortDepthIndices(this._order, this._orderScratch, this._priorities, count) : this._order;
@@ -213,7 +215,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
       this._tracks.set(camera, track);
     }
 
-    const length = spatialLightInputHeader + this._inputCount * 8;
+    const length = spatialLightInputHeader + this._inputCount * spatialLightInputStride;
     let own = track.inputs.length !== length;
 
     for (let index = 0; !own && index < length; index++) {
@@ -250,7 +252,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
 
   /** Bounds every light, sets {@link assignedLights} and returns the candidate pairs the count pass will distribute. */
   private _boundLights(
-    lights: readonly PointLight3D[],
+    lights: readonly SpatialLight[],
     projection: Float32Array | Float64Array | readonly number[],
     near: number,
     far: number,
@@ -289,7 +291,7 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
    */
   private _bound(
     index: number,
-    light: PointLight3D,
+    light: SpatialLight,
     projection: Float32Array | Float64Array | readonly number[],
     near: number,
     far: number,
@@ -302,6 +304,17 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     const cy = centers[offset + 1]!;
     const depth = centers[offset + 2]!;
     const radius = centers[offset + 3]!;
+
+    // Directional and unlimited lights reach every cluster, including ones behind the light.
+    if (radius === Infinity) {
+      boxes[box] = boxes[box + 2] = boxes[box + 4] = 0;
+      boxes[box + 1] = spatialLightGridWidth - 1;
+      boxes[box + 3] = spatialLightGridHeight - 1;
+      boxes[box + 5] = spatialLightGridDepth - 1;
+
+      return true;
+    }
+
     boxes[box] = 1;
     boxes[box + 1] = 0;
 
