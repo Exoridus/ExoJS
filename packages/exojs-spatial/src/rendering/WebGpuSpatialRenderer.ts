@@ -166,7 +166,7 @@ export class WebGpuSpatialRenderer {
       if (layer.gpuMain || layer.gpuShadow) {
         if (!visibilityPrepared) {
           this._visibility ??= this._gpuVisibility!.create(this._backend, this._metrics);
-          this._visibility.beginFrame(frame.mainFrustum, frame.shadowFrustum);
+          this._visibility.beginFrame(frame.mainFrustum, frame.shadowFrustum, frame.occlusion);
           visibilityPrepared = true;
         }
 

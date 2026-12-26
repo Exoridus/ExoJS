@@ -18,6 +18,7 @@ import {
   unpackRecord,
 } from '#rendering/populationTransform';
 import { sortDepthIndices } from '#rendering/sortDepthIndices';
+import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 
 import type { Camera3D } from './Camera3D';
 import { DirtyRangeTracker } from './DirtyRangeTracker';
@@ -264,6 +265,19 @@ export class InstancedMesh3D extends Node3D {
     this._syncMaterialData();
 
     return this._casterBillboardCount > 0 || this.material.shader !== null;
+  }
+
+  /** @internal Only rigid opaque populations with ordinary world-space bounds participate. */
+  public get _supportsOcclusion(): boolean {
+    this._syncRecords();
+
+    return (
+      !this._localRecords &&
+      !this._hasWorldBounds &&
+      this._billboardCount === 0 &&
+      this.material.shader === null &&
+      this.transparencyMode === 'opaque'
+    );
   }
 
   public get instanceData(): Float32Array {
@@ -838,11 +852,11 @@ export class InstancedMesh3D extends Node3D {
   }
 
   /** @internal Shadow casters use the light frustum independently of the viewing camera. */
-  public _prepareVisibility(camera: Camera3D, shadow: boolean, frustum: Frustum | null): number {
+  public _prepareVisibility(camera: Camera3D, shadow: boolean, frustum: Frustum | null, occlusion: SpatialOcclusion | null = null): number {
     this._syncRecords();
     this.lastVisibilityStrategy = 'linear';
     this.lastTestedInstances = 0;
-    const visible = this._selectVisibility(frustum, shadow);
+    const visible = this._selectVisibility(frustum, shadow, shadow || !this.frustumCulling || frustum === null ? null : occlusion);
 
     this._lastVisibilityDataVersion = this._dataVersion;
     this._visibleCount = visible;
@@ -876,12 +890,11 @@ export class InstancedMesh3D extends Node3D {
     return visible;
   }
 
-  private _selectVisibility(frustum: Frustum | null, shadow: boolean): number {
+  private _selectVisibility(frustum: Frustum | null, shadow: boolean, occlusion: SpatialOcclusion | null): number {
     if (!this.worldVisible || this.geometry.destroyed || this.material.destroyed) {
       return 0;
     }
 
-    let visible = 0;
     const cull = this._loadFrustum(frustum);
     const tree = cull && this._activeCount >= 4096 ? (this._boundsTree ??= new InstanceBoundsTree()) : null;
 
@@ -899,27 +912,39 @@ export class InstancedMesh3D extends Node3D {
       tree.refit(this._centers, this._active, this._count);
       // Reading the flag of every caster would miss the cache once per record.
       const mixed = shadow && this._shadowCasterCount < this._activeCount;
-      visible = tree.query(this._planes, this._centers, this._active, this._data, this._count, mixed, this._order);
+      const visible = tree.query(this._planes, this._centers, this._active, this._data, this._count, mixed, this._order, occlusion);
       this.lastVisibilityStrategy = 'hierarchical';
       this.lastTestedInstances = tree.testedInstances;
-    } else {
-      for (let slot = 0; slot < this._count; slot++) {
-        if (this._active[slot] !== 1) {
-          continue;
-        }
 
-        if (shadow && (this._data[slot * INSTANCE_FLOATS + 21]! & InstanceFlag.CastShadow) === 0) {
-          continue;
-        }
+      return visible;
+    }
 
-        this.lastTestedInstances++;
+    return this._scanVisibility(cull, shadow, occlusion);
+  }
 
-        if (cull && !insidePlanes(this._planes, this._centers, slot * 4)) {
-          continue;
-        }
+  private _scanVisibility(cull: boolean, shadow: boolean, occlusion: SpatialOcclusion | null): number {
+    let visible = 0;
 
-        this._order[visible++] = slot;
+    for (let slot = 0; slot < this._count; slot++) {
+      if (this._active[slot] !== 1) {
+        continue;
       }
+
+      if (shadow && (this._data[slot * INSTANCE_FLOATS + 21]! & InstanceFlag.CastShadow) === 0) {
+        continue;
+      }
+
+      this.lastTestedInstances++;
+
+      if (cull && !insidePlanes(this._planes, this._centers, slot * 4)) {
+        continue;
+      }
+
+      if (occlusion?._hidden(this._centers, slot * 4) === true) {
+        continue;
+      }
+
+      this._order[visible++] = slot;
     }
 
     return visible;

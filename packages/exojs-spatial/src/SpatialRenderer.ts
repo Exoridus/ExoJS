@@ -21,6 +21,7 @@ import { WebGpuSpatialRenderer } from '#rendering/WebGpuSpatialRenderer';
 
 import type { Camera3D } from './Camera3D';
 import type { InstancedMesh3D } from './InstancedMesh3D';
+import type { SpatialOcclusion } from './rendering/SpatialOcclusion';
 import type { SpatialEnvironment } from './SpatialEnvironment';
 import { spatialCaptureShader, type SpatialIlluminationCapture } from './SpatialIllumination';
 import type { SpatialRenderNode3D } from './SpatialRenderNode3D';
@@ -229,7 +230,8 @@ export class SpatialRenderer {
       this._lightFrustum.setFromProjectionMatrix(this._lightViewProjection, this.depthMode);
     }
 
-    this._prepareLayers(layers, textures, target, view.camera, shadows, weighted);
+    const occlusion = this._prepareOcclusion(view, layers);
+    this._prepareLayers(layers, textures, target, view.camera, shadows, weighted, occlusion);
     const hasShadow = this._shadow.length > 0;
     const renderShadow = hasShadow && this._shadowCache.prepare(this._active, this._lightViewProjection, view.camera, this._shadowMapSize);
 
@@ -270,6 +272,7 @@ export class SpatialRenderer {
       clear: clear === null ? null : this._clear,
       viewport: this._viewport,
       shadowMapSize: this._shadowMapSize,
+      occlusion,
       mainFrustum: view.camera.frustum,
       shadowFrustum: this._lightFrustum,
       renderShadow,
@@ -519,6 +522,18 @@ export class SpatialRenderer {
     return 'none';
   }
 
+  private _prepareOcclusion(view: SpatialRenderView, layers: readonly InstancedMesh3D[]): SpatialOcclusion | null {
+    return view.occlusion?._prepare(view.camera, this.depthMode, this._viewport.width, this._viewport.height, layers) ?? null;
+  }
+
+  private _coverageFor(prepared: PreparedLayer, occlusion: SpatialOcclusion | null): SpatialOcclusion | null {
+    const layer = prepared.source;
+    const coverage = occlusion !== null && layer.frustumCulling && occlusion._applies(layer) ? occlusion : null;
+    prepared.occluderCount = coverage?._count ?? 0;
+
+    return coverage;
+  }
+
   private _prepareLayers(
     layers: readonly InstancedMesh3D[],
     textures: SpatialTextureBindingSet | undefined,
@@ -526,6 +541,7 @@ export class SpatialRenderer {
     camera: Camera3D,
     shadows: boolean,
     weighted: boolean,
+    occlusion: SpatialOcclusion | null,
   ): void {
     for (const layer of layers) {
       if (layer.geometry.destroyed || layer.material.destroyed) {
@@ -550,6 +566,7 @@ export class SpatialRenderer {
       const layerIndex = this._active.length;
       this._active.push(prepared);
       const gpu = this._gpu?.canUseGpuVisibility(layer, weighted) ?? false;
+      const coverage = this._coverageFor(prepared, occlusion);
       prepared.gpuMain = gpu;
       this._prepareShadow(prepared, camera, shadows);
 
@@ -564,7 +581,7 @@ export class SpatialRenderer {
         continue;
       }
 
-      if (!prepared.prepare(camera, false, camera.frustum)) {
+      if (!prepared.prepare(camera, false, camera.frustum, coverage)) {
         this.metrics.visibilityCacheHits++;
       }
 

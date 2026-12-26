@@ -6,11 +6,11 @@
   "subsystem": "spatial",
   "importPath": "@codexo/exojs/spatial",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 17,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 16,
+    "properties": 17,
     "events": 0
   },
   "sections": [
@@ -266,6 +266,39 @@
           "params": [],
           "returnType": null,
           "description": "Optional debug label for the inspector / logging. Default: the constructor name. Display only - not an identity."
+        },
+        {
+          "name": "occlusion",
+          "signature": "occlusion?: SpatialOcclusion | null",
+          "signatureTokens": [
+            {
+              "text": "occlusion",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpatialOcclusion",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional main-view occlusion from submitted opaque faces."
         },
         {
           "name": "onDemand",

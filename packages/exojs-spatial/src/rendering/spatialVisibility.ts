@@ -2,6 +2,7 @@ import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { InstancedMesh3D } from '#InstancedMesh3D';
 import type { Frustum } from '#math/Frustum';
+import type { SpatialOcclusion } from '#rendering/SpatialOcclusion';
 
 import type { PreparedLayer, SpatialFrameMetrics } from './spatialRendering';
 
@@ -22,7 +23,7 @@ export interface SpatialVisibilitySelection {
 export interface SpatialVisibilityExecutor {
   /** Number of populations currently holding GPU visibility buffers. */
   readonly activeLayerCount?: number;
-  beginFrame(main: Frustum, shadow: Frustum): void;
+  beginFrame(main: Frustum, shadow: Frustum, occlusion?: SpatialOcclusion | null): void;
   prepare(prepared: PreparedLayer, instance: GPUBuffer, renderShadow: boolean): SpatialVisibilitySelection;
   dispatch(): void;
   disposeLayer(source: InstancedMesh3D): void;
