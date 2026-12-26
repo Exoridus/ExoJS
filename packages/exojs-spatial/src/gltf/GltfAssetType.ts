@@ -19,12 +19,21 @@ import {
   integer,
   isGltfArrayBuffer,
   name,
+  record,
   requireGltfValue,
 } from './gltfData';
 import { type GltfTables, readGltfCameras, readGltfHierarchy, readGltfTables } from './gltfDocument';
 import { gltfFormat } from './gltfFormat';
 import { supportsGltfRaster } from './gltfImages';
-import { avifExtension, basisExtension, loadGltfTextures, readGltfMaterials, usesBasisTexture, webpExtension } from './gltfMaterials';
+import {
+  avifExtension,
+  basisExtension,
+  type GltfMaterialData,
+  loadGltfTextures,
+  readGltfMaterials,
+  usesBasisTexture,
+  webpExtension,
+} from './gltfMaterials';
 import { readGltfMeshes } from './gltfMeshes';
 import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
@@ -167,6 +176,31 @@ const availableImages = async (tables: GltfTables, context: AssetFactoryContext)
   return supported;
 };
 
+const reportImageFallbacks = (tables: GltfTables, materials: GltfMaterialData): void => {
+  for (const [index, texture] of materials.textures.entries()) {
+    const extensions = tables.textures[index]?.extensions;
+
+    if (texture.sourceMimeType !== undefined || extensions === undefined) {
+      continue;
+    }
+
+    const path = `textures[${index}].extensions`;
+    const entries = record(extensions, path);
+
+    for (const extension of [basisExtension, webpExtension, avifExtension]) {
+      if (entries[extension] !== undefined) {
+        tables.diagnostics.push(
+          Object.freeze({
+            code: 'decoder-fallback',
+            path: `${path}.${extension}`,
+            message: `No ${extension} decoder available. Selected core images[${texture.source}].`,
+          }),
+        );
+      }
+    }
+  }
+};
+
 /**
  * Opt-in native glTF 2.0/GLB AssetType. Install on an extension or name it directly
  * in a Loader descriptor. All external buffers/images are Loader dependencies;
@@ -212,7 +246,14 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
         const generator = name(asset.generator, 'asset.generator');
         const budget = new DecodeBudget();
         const lengths = tables.buffers.map((buffer, index) => readBufferLength(buffer, `buffers[${index}]`));
-        const compressed = meshopt === undefined ? [] : planMeshoptViews(tables, lengths, budget);
+        const compressed = usesMeshopt
+          ? planMeshoptViews(
+              tables,
+              lengths,
+              parent => hasFallbackData(container, tables, parent),
+              meshopt === undefined ? undefined : budget,
+            )
+          : [];
         const needed = usesMeshopt
           ? new Set(
               tables.bufferViews.map(
@@ -252,6 +293,8 @@ export class GltfAssetType extends AssetType<GltfSource, GltfModel, undefined, A
           materials = readGltfMaterials(tables, views, meshes, supportedImages);
         }
 
+        // A lazy Basis capability check may have changed the selected images.
+        reportImageFallbacks(tables, materials);
         const textures = await loadGltfTextures(materials, views, context, budget);
         checkAbort(context.signal);
 

@@ -66,7 +66,7 @@ export const isGltfArrayBuffer = (value: unknown): value is ArrayBuffer => {
 };
 
 export interface GltfDiagnostic {
-  readonly code: 'optional-extension' | 'ignored-channel' | 'unused-attribute' | 'camera-metadata';
+  readonly code: 'optional-extension' | 'decoder-fallback' | 'ignored-channel' | 'unused-attribute' | 'camera-metadata';
   readonly path: string;
   readonly message: string;
 }
