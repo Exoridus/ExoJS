@@ -1403,10 +1403,24 @@ const typecheckSnippets = async (snippets: string[]): Promise<void> => {
 const exampleLifecycleChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
   await check('example exports use the published engine declarations', async () => {
     const { fileNames, options } = exampleCompilerConfig();
-    // Resolve the package's own exports instead of workspace sources, which include internal renderer hooks.
+    // Smoke runners receive the built site alone. Follow the public export map into
+    // its declaration tree so a local engine build cannot mask missing types.
+    const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as {
+      exports: Record<string, { types?: string } | string>;
+    };
     const paths = Object.fromEntries(
       Object.entries(options.paths ?? {}).filter(([name]) => name !== '@codexo/exojs' && !name.startsWith('@codexo/exojs/')),
     );
+
+    for (const [key, entry] of Object.entries(pkg.exports)) {
+      if (typeof entry !== 'string' && entry.types) {
+        const name = `@codexo/exojs${key.slice(1)}`;
+        const file = join(distDir, 'vendor/exojs', entry.types.replace(/^\.\/dist\//, ''));
+        assert(ts.sys.fileExists(file), `Missing site declarations for ${name} at ${file}`);
+        paths[name] = [file];
+      }
+    }
+
     const program = ts.createProgram(fileNames, { ...options, paths, customConditions: [], types: ['@webgpu/types'], noEmit: true });
     const diagnostics = ts.getPreEmitDiagnostics(program);
 
