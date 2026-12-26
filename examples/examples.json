@@ -2151,6 +2151,17 @@
       "level": "advanced"
     },
     {
+      "slug": "harbor-mail",
+      "path": "spatial/harbor-mail.js",
+      "language": "typescript",
+      "title": "Harbor Mail",
+      "description": "Dispatch three couriers across a harbor with a ramp, stairs, an underpass and a one-way zipline. Inspect the baked navigation mesh and close the bridge to reroute deliveries.",
+      "backend": "core",
+      "tags": ["spatial", "3d", "pathfinding", "navigation"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "transfer-station",
       "path": "spatial/transfer-station.js",
       "language": "typescript",

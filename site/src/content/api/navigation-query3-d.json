@@ -1,0 +1,229 @@
+{
+  "title": "NavigationQuery3D",
+  "description": "One reusable search workspace. Returned routes own their point and ID arrays.",
+  "symbol": "NavigationQuery3D",
+  "kind": "class",
+  "subsystem": "pathfinding",
+  "importPath": "@codexo/exojs/pathfinding",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 1,
+    "methods": 1,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "One reusable search workspace. Returned routes own their point and ID arrays."
+      ],
+      "importLine": "import { NavigationQuery3D } from '@codexo/exojs/pathfinding'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(mesh: NavigationMesh3D): NavigationQuery3D",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mesh",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationMesh3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationQuery3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "mesh",
+              "type": "NavigationMesh3D",
+              "optional": false
+            }
+          ],
+          "returnType": "NavigationQuery3D",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "findPath",
+          "signature": "findPath(from: Vector3Like, to: Vector3Like, options?: NavigationQueryOptions3D): NavigationPath3D",
+          "signatureTokens": [
+            {
+              "text": "findPath",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "from",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "to",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector3Like",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationQueryOptions3D",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationPath3D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "from",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "to",
+              "type": "Vector3Like",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "NavigationQueryOptions3D",
+              "optional": true
+            }
+          ],
+          "returnType": "NavigationPath3D",
+          "description": "A* over portals followed by string pulling. Partial results end on the best settled polygon."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "mesh",
+          "signature": "mesh: NavigationMesh3D",
+          "signatureTokens": [
+            {
+              "text": "mesh",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationMesh3D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-pathfinding/src/navmesh/NavigationQuery3D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/navmesh/NavigationQuery3D.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-pathfinding/src/navmesh/NavigationQuery3D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/navmesh/NavigationQuery3D.ts"
+}

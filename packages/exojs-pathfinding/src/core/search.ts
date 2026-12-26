@@ -26,7 +26,7 @@ export interface SearchOutcome {
  */
 export const runSearch = (
   state: SearchState,
-  space: NavigationSpace,
+  space: Pick<NavigationSpace, 'neighbors' | 'heuristic'>,
   start: number,
   goal: number,
   agentSize: number,
