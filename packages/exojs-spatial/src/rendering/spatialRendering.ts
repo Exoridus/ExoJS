@@ -11,6 +11,7 @@ import type { SpatialRenderNode3D } from '#SpatialRenderNode3D';
 import type { SpatialRenderView, SpatialTextureBindingSet } from '#spatialTypes';
 
 import type { SpatialLightAssignment } from './lightAssignment/SpatialLightAssignment';
+import type { SceneColorPass } from './sceneColor';
 
 export const sceneUniformFloats = 132;
 export const sceneUniformBytes = sceneUniformFloats * 4;
@@ -225,7 +226,7 @@ export interface SpatialFrame {
   readonly procedural: readonly SpatialRenderNode3D[];
   readonly proceduralWeighted: boolean;
   readonly environment: SpatialEnvironment;
-  readonly sceneColor: boolean;
+  readonly sceneColor: SceneColorPass | null;
   readonly transmission: readonly SpatialDrawRun[];
   readonly opaque: readonly SpatialDrawRun[];
   readonly transparent: readonly SpatialDrawRun[];

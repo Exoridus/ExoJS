@@ -2,6 +2,7 @@ import { DataTexture, type Texture, TextureFormat } from '@codexo/exojs';
 import { observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 
 import { Material3D } from '#Material3D';
+import { type SceneColorPass, sceneColorPass } from '#rendering/sceneColor';
 import type { SpatialSamplerOptions, SpatialTextureBindingSet, TransparencyMode } from '#spatialTypes';
 
 import { acquirePbrBrdfLookup, type PbrEnvironment } from './PbrEnvironment';
@@ -237,8 +238,11 @@ export class PbrMaterial3D extends Material3D {
     return this._table;
   }
 
-  public override get needsSceneColor(): boolean {
-    return this._transmission > 0 && (this._metallicFactor < 1 || this._bindings[1] !== null) && !this.unlit && this._ior !== 0;
+  /** @internal */
+  public override get _sceneColorPass(): SceneColorPass | null {
+    return this._transmission > 0 && (this._metallicFactor < 1 || this._bindings[1] !== null) && !this.unlit && this._ior !== 0
+      ? sceneColorPass
+      : null;
   }
 
   public get transmissionTexture(): PbrTextureBinding | null {

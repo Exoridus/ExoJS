@@ -311,7 +311,7 @@ const emptyFrame = (target: RenderTexture, layers: PreparedLayer[] = []): Spatia
   environment: new SpatialEnvironment(),
   layers,
   opaque: [],
-  sceneColor: false,
+  sceneColor: null,
   transmission: [],
   transparent: [],
   wboit: [],
