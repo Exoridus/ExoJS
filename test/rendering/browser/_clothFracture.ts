@@ -2,7 +2,7 @@ import { Color, Container, Graphics, Mesh, RenderingContext } from '@codexo/exoj
 import { BoxShape, Cloth2D, Fracture2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
 import { Cloth3D } from '@codexo/exojs/physics/3d';
 import { WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
-import { Camera3D, Geometry3D, Mesh3D, Node3D, SpatialView, UnlitMaterial3D } from '@codexo/exojs/spatial';
+import { Camera3D, Geometry3D, LitMaterial3D, Mesh3D, Node3D, SpatialView, UnlitMaterial3D } from '@codexo/exojs/spatial';
 import { expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 
@@ -119,6 +119,58 @@ export const clothContracts = (name: string, create: (size: number) => Promise<W
       canvas.remove();
 
       for (const resource of [view, root, camera, geometry, material, plane, world, sheet, cloth, context, backend]) {
+        resource.destroy();
+      }
+    }
+  });
+
+  test.skipIf(!available)(`${name} lights a bent two-sided sheet consistently across opposite windings`, async () => {
+    const backend = await create(size);
+    const context = new RenderingContext(backend);
+    const cloth = new Cloth3D({ columns: 2, rows: 2, width: 1, height: 1, origin: { x: -0.5, y: 0.5, z: 0 }, pins: [0, 1, 2, 3] });
+    cloth.pin(3, { x: 0.5, y: -0.5, z: 0.5 });
+    cloth.step(1 / 60);
+    const geometry = new Geometry3D(new Float32Array(48).fill(1), cloth.indices);
+    const material = new LitMaterial3D({ color: 0xffffff, cullMode: 'none', specular: 0 });
+    const root = new Node3D();
+    root.addChild(new Mesh3D(geometry, material));
+    const camera = new Camera3D({
+      projection: 'orthographic',
+      orthoHeight: 2,
+      position: { ...point, z: 4 },
+      target: point,
+      near: 0.1,
+      far: 10,
+    });
+    const view = new SpatialView(root, camera, { width: size, height: size, clear: Color.black });
+    view.environment.ambientIntensity = 0;
+    view.environment.shadowEnabled = false;
+    view.environment.sunDirection.set(0, 0, 1);
+    view.environment.sunIntensity = 1;
+    view.environment.sunColor = [1, 1, 1];
+
+    const draw = async () => {
+      cloth.sync(geometry);
+      expect(view.render(context)).toBe(true);
+
+      return backend.readPixels(view.texture, 0, 0, size, size);
+    };
+
+    try {
+      const front = await draw();
+      geometry.update(geometry.vertices, new Uint16Array([0, 3, 2, 0, 1, 3]));
+      const back = await draw();
+
+      for (const [x, y] of [
+        [96, 160],
+        [160, 96],
+      ] as const) {
+        const offset = (y * size + x) * 4;
+        expect(front[offset]).toBeGreaterThan(200);
+        expect(Math.abs(front[offset]! - back[offset]!)).toBeLessThanOrEqual(1);
+      }
+    } finally {
+      for (const resource of [view, root, camera, geometry, material, cloth, context, backend]) {
         resource.destroy();
       }
     }

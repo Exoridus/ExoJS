@@ -102,7 +102,7 @@ export class Cloth3D {
     stepCloth(this._grid, this._contacts, seconds, null);
   }
 
-  /** Update positions and smooth area-weighted normals. Geometry uses the sheet indices and remains caller owned. */
+  /** Update positions and area-weighted normals using the triangles of the caller-owned geometry. */
   public sync(geometry: Geometry3D, alpha = 1): void {
     syncSheet(this._grid, geometry, alpha);
   }

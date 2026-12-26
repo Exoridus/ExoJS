@@ -171,3 +171,57 @@ it('limits tensile reach from top pins while allowing slack and release', () => 
   cape.step(1 / 60);
   expect(Math.abs(cape.y[2])).toBeGreaterThan(1.1);
 });
+
+describe('cloth render topology', () => {
+  it.each([
+    {
+      indices: new Uint16Array([0, 3, 2, 0, 1, 3]),
+      normals: [
+        [1, -1, -2],
+        [0, -1, -1],
+        [1, 0, -1],
+        [1, -1, -2],
+      ],
+      name: 'reversed winding',
+    },
+    {
+      indices: new Uint32Array([0, 2, 1, 1, 2, 3]),
+      normals: [
+        [0, 0, 1],
+        [-1, 1, 2],
+        [-1, 1, 2],
+        [-1, 1, 1],
+      ],
+      name: 'alternate diagonal',
+    },
+  ])('uses the rendered triangles on a bent sheet with $name', ({ indices, normals }) => {
+    const cloth = new Cloth3D({ ...base, pins: [0, 1, 2, 3] });
+    cloth.pin(3, { x: 1, y: -1, z: 1 });
+    cloth.step(1 / 60);
+    const geometry = new Geometry3D(new Float32Array(48).fill(1), indices);
+    cloth.sync(geometry);
+
+    for (const [i, expected] of normals.entries()) {
+      const length = Math.hypot(...expected);
+
+      for (let j = 0; j < 3; j++) {
+        expect(geometry.vertices[i * 12 + 3 + j]).toBeCloseTo(expected[j] / length, 6);
+      }
+    }
+
+    geometry.destroy();
+    cloth.destroy();
+  });
+
+  it('rejects a stale out-of-range index before changing any vertex', () => {
+    const cloth = new Cloth3D(base);
+    const geometry = new Geometry3D(new Float32Array(48).fill(1), cloth.indices.slice());
+    const before = geometry.vertices.slice();
+    geometry.indices[5] = 4;
+    expect(() => cloth.sync(geometry)).toThrow(RangeError);
+    expect(geometry.vertices).toEqual(before);
+    expect(geometry.version).toBe(1);
+    geometry.destroy();
+    cloth.destroy();
+  });
+});

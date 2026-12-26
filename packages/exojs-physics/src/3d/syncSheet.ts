@@ -11,14 +11,21 @@ export const syncSheet = (grid: ClothGrid, geometry: Geometry3D, alpha: number):
     throw new RangeError('Expected a live cloth geometry of matching size.');
   }
 
+  const indices = geometry.indices;
+
+  // A caller can edit the borrowed index buffer between updates.
+  for (let i = 0; i < indices.length; i++) {
+    if (indices[i]! >= grid.weights.length) {
+      throw new RangeError('Cloth index outside the particle grid.');
+    }
+  }
+
   for (let i = 0, j = 0; i < grid.weights.length; i++, j += stride) {
     buffer[j] = grid.x.sample(i, alpha);
     buffer[j + 1] = grid.y.sample(i, alpha);
     buffer[j + 2] = grid.z!.sample(i, alpha);
     buffer[j + 3] = buffer[j + 4] = buffer[j + 5] = 0;
   }
-
-  const indices = grid.indices;
 
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i]! * stride,
