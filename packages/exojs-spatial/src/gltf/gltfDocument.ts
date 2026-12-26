@@ -102,6 +102,87 @@ const supportedExtensions = new Set([
   'KHR_meshopt_compression',
 ]);
 
+const extensionAdvice = (extension: string): string => {
+  switch (extension) {
+    case 'KHR_animation_pointer':
+      return 'Pointer tracks are not played. Bake motion to node TRS or morph weights where possible.';
+    case 'KHR_materials_variants':
+      return 'Variant switching is unavailable. Export the desired material as the default.';
+    case 'KHR_lights_punctual':
+      return 'Lights are not instantiated. Recreate the lighting in the application.';
+    case 'EXT_mesh_gpu_instancing':
+      return 'Instance transforms are not applied. Expand instances to individual nodes.';
+    case 'KHR_draco_mesh_compression':
+      return 'Draco is not decoded. Export uncompressed geometry or use meshopt with a decoder.';
+    default:
+      return extension.startsWith('KHR_materials_')
+        ? 'Bake the appearance into core metallic-roughness textures before export.'
+        : 'Export a core glTF representation and verify the result.';
+  }
+};
+
+const extensionDiagnostics = ({
+  extensions,
+  requiredExtensions,
+  materials,
+  nodes,
+}: Pick<GltfTables, 'extensions' | 'requiredExtensions' | 'materials' | 'nodes'>): GltfDiagnostic[] => {
+  const diagnostics: GltfDiagnostic[] = [];
+  const located = new Set<string>();
+
+  const report = (extension: string, path: string, label = ''): void => {
+    const advice = extensionAdvice(extension);
+    const owner = label === '' ? '' : ` on "${label}"`;
+
+    if (requiredExtensions.has(extension)) {
+      fail(path, `required extension ${extension}${owner} is not supported. ${advice}`, 'unsupported');
+    }
+
+    located.add(extension);
+    diagnostics.push(
+      Object.freeze({
+        code: 'optional-extension',
+        path,
+        message: `Optional extension ${extension}${owner} is ignored. ${advice}`,
+      }),
+    );
+  };
+
+  // Inspect authored attachment sites, never arbitrary extras or vendor payloads.
+  for (const [collection, entries] of [
+    ['materials', materials],
+    ['nodes', nodes],
+  ] as const) {
+    for (const [index, entry] of entries.entries()) {
+      if (entry.extensions === undefined) {
+        continue;
+      }
+
+      const path = `${collection}[${index}]`;
+
+      for (const extension of Object.keys(record(entry.extensions, `${path}.extensions`))) {
+        const site = `${path}.extensions.${extension}`;
+
+        if (!extensions.has(extension)) {
+          fail(site, `${extension} must be listed in extensionsUsed.`);
+        }
+
+        if (!supportedExtensions.has(extension) && !located.has(extension)) {
+          report(extension, site, name(entry.name, `${path}.name`));
+        }
+      }
+    }
+  }
+
+  for (const [index, extension] of [...extensions].entries()) {
+    if (!supportedExtensions.has(extension) && !located.has(extension)) {
+      report(extension, requiredExtensions.has(extension) ? 'extensionsRequired' : `extensionsUsed[${index}]`);
+    }
+  }
+
+  return diagnostics;
+};
+
 export const readGltfCameras = (tables: GltfTables): readonly GltfCameraDefinition[] =>
   Object.freeze(
     tables.cameras.map((source, index) => {
@@ -156,8 +237,9 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
     string(value, `extensionsRequired[${index}]`, 256),
   );
   const extensions = new Set(used);
+  const requiredExtensions = new Set(required);
 
-  if (extensions.size !== used.length || new Set(required).size !== required.length) {
+  if (extensions.size !== used.length || requiredExtensions.size !== required.length) {
     fail('extensionsUsed', 'extension lists must not contain duplicates.');
   }
 
@@ -165,34 +247,23 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
     if (!extensions.has(extension)) {
       fail('extensionsRequired', 'a required extension must also be listed in extensionsUsed.');
     }
-
-    if (!supportedExtensions.has(extension)) {
-      fail('extensionsRequired', `required extension ${extension} is not supported.`, 'unsupported');
-    }
   }
 
-  if (extensions.has('KHR_mesh_quantization') && !required.includes('KHR_mesh_quantization')) {
+  if (extensions.has('KHR_mesh_quantization') && !requiredExtensions.has('KHR_mesh_quantization')) {
     fail('extensionsRequired', 'KHR_mesh_quantization has no core fallback and must be required.');
   }
 
-  const diagnostics: GltfDiagnostic[] = used
-    .filter(extension => !supportedExtensions.has(extension))
-    .map(extension =>
-      Object.freeze({
-        code: 'optional-extension',
-        path: 'extensionsUsed',
-        message: `Optional extension ${extension} is ignored; the core glTF fallback is used.`,
-      }),
-    );
+  const materials = records(json.materials, 'materials', GLTF_LIMITS.materials);
+  const nodes = records(json.nodes, 'nodes', GLTF_LIMITS.nodes);
 
   return {
     json,
     buffers: records(json.buffers, 'buffers', GLTF_LIMITS.buffers),
     bufferViews: records(json.bufferViews, 'bufferViews', GLTF_LIMITS.bufferViews),
     accessors: records(json.accessors, 'accessors', GLTF_LIMITS.accessors),
-    nodes: records(json.nodes, 'nodes', GLTF_LIMITS.nodes),
+    nodes,
     meshes: records(json.meshes, 'meshes', GLTF_LIMITS.meshes),
-    materials: records(json.materials, 'materials', GLTF_LIMITS.materials),
+    materials,
     textures: records(json.textures, 'textures', GLTF_LIMITS.textures),
     images: records(json.images, 'images', GLTF_LIMITS.textures),
     samplers: records(json.samplers, 'samplers', GLTF_LIMITS.textures),
@@ -201,8 +272,8 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
     scenes: records(json.scenes, 'scenes', 256),
     cameras: records(json.cameras, 'cameras', GLTF_LIMITS.nodes),
     extensions,
-    requiredExtensions: new Set(required),
-    diagnostics,
+    requiredExtensions,
+    diagnostics: extensionDiagnostics({ extensions, requiredExtensions, materials, nodes }),
   };
 };
 
