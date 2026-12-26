@@ -83,7 +83,7 @@ export const checkResidual = (error: number, scale: number): void => {
 
 // FastTwoSum on a and -b, with the larger magnitude first. The exact
 // difference is (a - b) + this remainder, even if a large impact hides b.
-export const differenceTail = (a: number, b: number): number => {
+const differenceTail = (a: number, b: number): number => {
   const d = a - b;
 
   return Math.abs(a) >= Math.abs(b) ? a - d - b : a - (d + b);
@@ -97,14 +97,14 @@ const highPart = (value: number): number => {
   return split - (split - value);
 };
 
-// Low part of sum + mass * (position - origin). Accumulate separately
-// until all fragments have contributed to the first moment.
-export const firstMomentTail = (sum: number, mass: number, position: number, origin: number): number => {
-  const offset = position - origin;
-  const product = mass * offset;
-  // Move 28 exponent bits to the offset if splitting a large 2D mass would overflow.
-  const scale = mass > 2 ** 996 ? 2 ** 28 : 1;
-  const a = mass / scale,
+// Low part of sum + weight * (value - origin). Keep it separate until the
+// larger terms in the first moment or impact momentum have cancelled.
+export const weightedTail = (sum: number, weight: number, value: number, origin: number): number => {
+  const offset = value - origin;
+  const product = weight * offset;
+  // Move 28 exponent bits to the offset if splitting a large weight would overflow.
+  const scale = Math.abs(weight) > 2 ** 996 ? 2 ** 28 : 1;
+  const a = weight / scale,
     b = offset * scale;
   const ah = highPart(a),
     al = a - ah;
@@ -112,8 +112,13 @@ export const firstMomentTail = (sum: number, mass: number, position: number, ori
     bl = b - bh;
   const productTail = ah * bh - product + al * bh + ah * bl + al * bl;
 
-  return mass * differenceTail(position, origin) + productTail + differenceTail(sum, -product);
+  return weight * differenceTail(value, origin) + productTail + differenceTail(sum, -product);
 };
+
+// Low part of (position - origin) x momentum, including the subtraction
+// of the two products. Apply after the orbital and spin terms cancel.
+export const crossTail = (x: number, y: number, ox: number, oy: number, px: number, py: number): number =>
+  weightedTail(-(y - oy) * px, py, x, ox) - weightedTail(0, px, y, oy);
 
 // Translation and radial impacts can produce near-zero torque by cancellation.
 // Bound the roundoff allowance by the operands and the resulting spin.

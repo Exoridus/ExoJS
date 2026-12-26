@@ -6,13 +6,13 @@ import {
   checkTarget,
   checkWorldAngular,
   component,
-  differenceTail,
-  firstMomentTail,
+  crossTail,
   type FractureCut,
   type FractureImpact,
   type FragmentGroup,
   partition,
   replaceBody,
+  weightedTail,
 } from '../fracture/partition';
 import { Body } from './Body';
 import { checkedHull, type ConvexHull3D, createConvexHull3D } from './ConvexHull3D';
@@ -172,6 +172,7 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   const linearScale = norm(linear) + source.primaryMass * source.reach * spinSpeed;
   let total = 0,
     angularScale = norm(angular),
+    spinRoundoff = 0,
     impactScale = 0,
     torqueMagnitude = 0;
 
@@ -194,9 +195,9 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     const position = child.centerOfMass,
       origin = source.centerOfMass;
     offset.sub(position, origin);
-    centerTail.x += firstMomentTail(center.x, child.mass, position.x, origin.x);
-    centerTail.y += firstMomentTail(center.y, child.mass, position.y, origin.y);
-    centerTail.z += firstMomentTail(center.z, child.mass, position.z, origin.z);
+    centerTail.x += weightedTail(center.x, child.mass, position.x, origin.x);
+    centerTail.y += weightedTail(center.y, child.mass, position.y, origin.y);
+    centerTail.z += weightedTail(center.z, child.mass, position.z, origin.z);
     total += child.mass;
     center.add(offset, child.mass);
     momentum.sub(child.linearVelocity, source.linearVelocity).scale(child.mass);
@@ -204,8 +205,10 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     spinMomentum(child, spin);
     // A radial impulse or axial spin can have a vanishing cross product.
     // Scale by its inputs, before cancellation.
-    angularScale += norm(spin) + norm(offset) * norm(momentum);
+    const spinMagnitude = norm(spin);
+    angularScale += spinMagnitude + norm(offset) * norm(momentum);
     // Cancel within this fragment before adding to the smaller running balance.
+    const { x: px, y: py, z: pz } = momentum;
     angular.add(momentum.cross(offset, momentum).add(spin));
 
     // Mass weighting and subtracting the common velocity can round differently.
@@ -215,8 +218,17 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     if (impact && child === children[impact.fragment]) {
       const v = child.linearVelocity,
         u = source.linearVelocity;
-      momentum.set(differenceTail(v.x, u.x), differenceTail(v.y, u.y), differenceTail(v.z, u.z));
-      angular.add(spin.cross(offset, momentum), child.mass);
+      momentum.set(weightedTail(0, child.mass, v.x, u.x), weightedTail(0, child.mass, v.y, u.y), weightedTail(0, child.mass, v.z, u.z));
+      const correction = spin.cross(offset, momentum);
+      correction.x += crossTail(position.y, position.z, origin.y, origin.z, py, pz);
+      correction.y += crossTail(position.z, position.x, origin.z, origin.x, pz, px);
+      correction.z += crossTail(position.x, position.y, origin.x, origin.y, px, py);
+      angular.add(correction);
+
+      // An inexact orbital term must leave room for rounding the opposing spin.
+      if (correction.x !== 0 || correction.y !== 0 || correction.z !== 0) {
+        spinRoundoff = Number.EPSILON * spinMagnitude;
+      }
     }
   }
 
@@ -231,7 +243,7 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   angular.add(offset.cross(center, source.linearVelocity));
   // Near zero torque, bound spurious spin using the smallest principal moment.
   const { x, y, z } = source.inertia;
-  const error = Math.max(norm(angular), norm(worldAngular));
+  const error = Math.max(norm(angular) + spinRoundoff, norm(worldAngular));
   checkWorldAngular(error, inputAngularScale, Math.min(x, y, z), 2 * firstMomentScale * norm(source.linearVelocity) + impactScale);
 
   return angularScale;

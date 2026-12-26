@@ -10,13 +10,13 @@ import {
   checkTarget,
   checkWorldAngular,
   component,
-  differenceTail,
-  firstMomentTail,
+  crossTail,
   type FractureCut,
   type FractureImpact,
   type FragmentGroup,
   partition,
   replaceBody,
+  weightedTail,
 } from './partition';
 
 export interface Fragment2D {
@@ -149,6 +149,7 @@ const verifyActivation = (
     py = -jy,
     angular = -inertia * spin - torque,
     worldAngular = angular,
+    spinRoundoff = 0,
     linearScale = impulse,
     angularScale = Math.abs(inertia * spin) + Math.abs(torque);
   // Opposing spin and orbital terms from an impulse can dwarf its net torque.
@@ -161,8 +162,8 @@ const verifyActivation = (
       dy = b.mass * (component(b.linearVelocityY) - vy);
     const rotation = b.inertia * component(b.angularVelocity);
     total += b.mass;
-    mxTail += firstMomentTail(mx, b.mass, b.worldCenterOfMassX, origin.x);
-    myTail += firstMomentTail(my, b.mass, b.worldCenterOfMassY, origin.y);
+    mxTail += weightedTail(mx, b.mass, b.worldCenterOfMassX, origin.x);
+    myTail += weightedTail(my, b.mass, b.worldCenterOfMassY, origin.y);
     mx += b.mass * x;
     my += b.mass * y;
     px += dx;
@@ -174,7 +175,15 @@ const verifyActivation = (
 
     // Add the lost part only after the large orbital and spin terms cancel.
     if (impact && b === children[impact.fragment]) {
-      angular += b.mass * (x * differenceTail(b.linearVelocityY, vy) - y * differenceTail(b.linearVelocityX, vx));
+      const correction =
+        crossTail(b.worldCenterOfMassX, b.worldCenterOfMassY, origin.x, origin.y, dx, dy) +
+        (x * weightedTail(0, b.mass, b.linearVelocityY, vy) - y * weightedTail(0, b.mass, b.linearVelocityX, vx));
+      angular += correction;
+
+      // An inexact orbital term must leave room for rounding the opposing spin.
+      if (correction !== 0) {
+        spinRoundoff = Number.EPSILON * Math.abs(rotation);
+      }
     }
 
     const momentum = Math.hypot(dx, dy);
@@ -195,7 +204,7 @@ const verifyActivation = (
   // moment error can carry significant angular momentum at high speed.
   const restored = angular + (mx * vy - my * vx);
   checkWorldAngular(
-    Math.max(Math.abs(restored), Math.abs(worldAngular)),
+    Math.max(Math.abs(restored) + spinRoundoff, Math.abs(worldAngular)),
     inputAngularScale,
     inertia,
     2 * firstMomentScale * Math.hypot(vx, vy) + Math.hypot(rx, ry) * impulse,

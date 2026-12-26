@@ -33,7 +33,20 @@ describe('representable fragments', () => {
       impact: { fragment: 1, point: v(), impulse: v(1) },
     },
   ];
+  // For cut -3/32, mass 6, the rounded m * (vy - 4) equals the impulse.
+  // Its lost 13 / 2**21 contributes more angular momentum than the allowed residual.
+  const transverse = (cutX: number, impulse = 2 ** 36) => ({
+    reason: `rounding fragment momentum hides torque at cut ${cutX}`,
+    x: 0,
+    speed: 4,
+    spin: 0,
+    cutX,
+    impact: { fragment: 1, point: v(), impulse: v(0, impulse) },
+  });
   const impacts = [
+    transverse(-0.25),
+    // Unit fragment mass leaves only the multiplication by its 3/4 lever arm inexact.
+    transverse(0.5, 2 ** 36 + 2 ** -16),
     {
       reason: 'an off-center split loses world momentum in the mass-weighted velocity',
       x: 0,
@@ -91,6 +104,8 @@ describe('representable fragments', () => {
   ];
 
   it.each<MotionCase & { width: number; height?: number; density: number }>([
+    { width: 2, density: 1.5, ...transverse(-3 / 32) },
+    { width: 2, density: 0.75, ...transverse(-0.05, 1e9) },
     ...translations.map(test => ({ width: 2, density: 1.5, ...test })),
     ...impacts.map(test => ({ width: 2, density: 1, ...test })),
     { width: 10, density: 1e-310, x: 0, speed: 0, spin: 0, reason: 'inverse mass overflows' },
@@ -129,6 +144,8 @@ describe('representable fragments', () => {
   });
 
   it.each<MotionCase & { extent: number; side?: number; mass: number }>([
+    { extent: 1, mass: 6, ...transverse(-3 / 32) },
+    { extent: 1, mass: 3, ...transverse(-0.05, 1e9) },
     ...translations.map(test => ({ extent: 1, mass: 6, ...test })),
     ...impacts.map(test => ({ extent: 1, mass: 4, ...test })),
     { extent: 2 ** -13, x: 1.5 * 2 ** 39, mass: 1, speed: 0, spin: 1, reason: 'centers collapse' },
