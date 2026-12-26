@@ -2127,6 +2127,22 @@ const responsivePreviewChecks = async (browser: Browser, origin: string, base: s
       const original = await canvas.elementHandle();
       await page.getByRole('button', { name: 'Fullscreen canvas' }).click();
       await frame.waitForFunction(() => document.fullscreenElement === document.querySelector('canvas'));
+      // Responsive examples can resize their backing store after the fullscreen event.
+      const originalWidth = await canvas.evaluate(element => {
+        const target = element as HTMLCanvasElement;
+        const width = target.width;
+        target.width = target.height;
+
+        return width;
+      });
+      await frame.waitForFunction(() => {
+        const box = document.querySelector('canvas')!.getBoundingClientRect();
+
+        return Math.abs(box.width - box.height) < 1;
+      });
+      await canvas.evaluate((element, width) => {
+        (element as HTMLCanvasElement).width = width;
+      }, originalWidth);
       await frame.waitForFunction(() => {
         const element = document.querySelector('canvas')!;
         const box = element.getBoundingClientRect();

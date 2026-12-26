@@ -449,15 +449,26 @@ export const EditorPreview = ({
       // Preserve the canvas aspect and its hit-test rectangle when the browser
       // forces the fullscreen element to fill a differently shaped screen.
       const fitFullscreen = (): void => {
-        const canvas = loadedDocument.querySelector('canvas');
+        const canvas = loadedDocument.querySelector<HTMLCanvasElement>('canvas:fullscreen');
 
-        if (canvas && loadedDocument.fullscreenElement === canvas && canvas.width && canvas.height) {
+        if (canvas?.width && canvas.height && canvas.clientWidth && canvas.clientHeight) {
           const ratio = (canvas.width * canvas.clientHeight) / (canvas.height * canvas.clientWidth);
           canvas.style.setProperty('--preview-scale', `${Math.min(1, ratio)} ${Math.min(1, 1 / ratio)}`);
         }
       };
 
-      loadedDocument.addEventListener('fullscreenchange', fitFullscreen);
+      const backingSize = new MutationObserver(fitFullscreen);
+
+      const fullscreenChanged = (): void => {
+        backingSize.disconnect();
+
+        if (loadedDocument.fullscreenElement) {
+          backingSize.observe(loadedDocument.fullscreenElement, { attributeFilter: ['width', 'height'] });
+          fitFullscreen();
+        }
+      };
+
+      loadedDocument.addEventListener('fullscreenchange', fullscreenChanged);
       iframeWindow.addEventListener('resize', fitFullscreen);
       iframeWindow.addEventListener('exo-renderer-status', report);
 
@@ -517,7 +528,8 @@ export const EditorPreview = ({
 
       rendererCleanupRef.current = () => {
         window.clearInterval(assetTimer);
-        loadedDocument.removeEventListener('fullscreenchange', fitFullscreen);
+        backingSize.disconnect();
+        loadedDocument.removeEventListener('fullscreenchange', fullscreenChanged);
         iframeWindow.removeEventListener('resize', fitFullscreen);
         iframeWindow.removeEventListener('exo-renderer-status', report);
         iframeWindow.removeEventListener(PREVIEW_COMPLETE_EVENT, complete);
