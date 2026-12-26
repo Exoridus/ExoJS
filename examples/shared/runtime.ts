@@ -956,11 +956,15 @@ export interface DemoPanel<C extends Record<string, DemoControlSpec>, Element = 
   dispose(): void;
 }
 
+const frameScale = (): number => {
+  const frame = window.frameElement;
+
+  return frame && frame.clientHeight > 0 ? frame.getBoundingClientRect().height / frame.clientHeight || 1 : 1;
+};
+
 /** Includes the outer preview transform when measuring displayed pixels. Returns 1 while hidden. */
 export const unitsPerCssPixel = (app: { height: number }, host: HTMLElement): number => {
-  const frame = window.frameElement;
-  const frameScale = frame && frame.clientHeight > 0 ? frame.getBoundingClientRect().height / frame.clientHeight : 1;
-  const height = host.getBoundingClientRect().height * frameScale;
+  const height = host.getBoundingClientRect().height * frameScale();
 
   return height > 0 ? app.height / height : 1;
 };
@@ -968,17 +972,23 @@ export const unitsPerCssPixel = (app: { height: number }, host: HTMLElement): nu
 const createOverlayFitter = (element: HTMLElement, corner: OverlayCorner, bar: boolean) => {
   const viewport = { scale: 0, width: 0, height: 0, compact: false, contentHeight: 0 };
 
+  let lastZoom = 0;
+
   return (app: { width: number; height: number }, host: HTMLElement): DemoViewport => {
-    const scale = unitsPerCssPixel(app, host);
+    // DOM overlays already use CSS pixels. Only an outer frame transform scales them.
+    const zoom = 1 / frameScale();
+    const displayedHeight = host.getBoundingClientRect().height / zoom;
+    const scale = displayedHeight > 0 ? app.height / displayedHeight : 1;
     const width = app.width / scale;
     const height = app.height / scale;
 
-    if (scale !== viewport.scale || width !== viewport.width || height !== viewport.height) {
+    if (zoom !== lastZoom || scale !== viewport.scale || width !== viewport.width || height !== viewport.height) {
+      lastZoom = zoom;
       viewport.scale = scale;
       viewport.width = width;
       viewport.height = height;
       viewport.compact = width < 720 || height < 420;
-      element.style.transform = `scale(${scale})`;
+      element.style.transform = `scale(${zoom})`;
       element.toggleAttribute('data-compact', viewport.compact);
 
       if (bar) {
@@ -988,7 +998,7 @@ const createOverlayFitter = (element: HTMLElement, corner: OverlayCorner, bar: b
         element.style.width = `${Math.min(430, Math.max(0, width - 24))}px`;
 
         for (const side of ['top', 'bottom', 'left', 'right']) {
-          element.style.setProperty(side, corner.includes(side) ? `${12 * scale}px` : 'auto', 'important');
+          element.style.setProperty(side, corner.includes(side) ? `${12 * zoom}px` : 'auto', 'important');
         }
       }
     }
@@ -1015,9 +1025,11 @@ export const insetAtlasFrame = <T extends { x: number; y: number; width: number;
   return inset;
 };
 
+const fontRoot = new URL('../../vendor/fonts/', import.meta.url);
+export const demoTextFont = `${fontRoot}space-grotesk-latin-400-normal.woff2`;
+
 const styleDemoBar = (element: HTMLElement): (() => void) => {
   const style = document.createElement('style');
-  const fontRoot = new URL('../../vendor/fonts/', import.meta.url);
 
   // Same-origin previews reuse the site's theme; detached or cross-origin examples retain token fallbacks.
   try {
@@ -1071,6 +1083,7 @@ const styleDemoBar = (element: HTMLElement): (() => void) => {
 .exo-demo-bar .exo-demo-status[data-tone='success'] { color:var(--mint,#67cfa0) !important; }
 .exo-demo-bar .exo-demo-status[data-tone='error'] { color:var(--rose,#ff7c80) !important; }
 .exo-demo-caption { display:block !important; border-radius:6px !important; }
+.exo-demo-caption:has(> .exo-demo-status:only-child:empty) { display:none !important; }
 .exo-demo-caption[data-compact] > strong { display:block !important; }
 .exo-demo-caption kbd,.exo-demo-caption span { font-size:14px !important; color:inherit !important; }
 `;
@@ -1517,7 +1530,9 @@ export const demoPanel = <const C extends Record<string, DemoControlSpec>>(
 
     status.textNode.layout = { maxWidth: innerWidth, maxHeight: viewport.compact ? 32 : 48, overflow: 'ellipsis' };
     const statusHeight = status.visible ? Math.min(viewport.compact ? 32 : 48, status.textNode.textBounds.height) + 4 : 0;
-    const panelBudget = viewport.compact ? Math.min(height * 0.65, height - 70) : height * 0.8;
+    // Keep half of a short preview for the scene, without forcing a scroll on taller phones.
+    const sceneHeight = Math.max(70, Math.min(130, height / 2));
+    const panelBudget = viewport.compact ? Math.min(height * 0.65, height - sceneHeight) : height * 0.8;
     const visibleHeight = Math.min(contentHeight, Math.max(rowHeight - 8, panelBudget - y - statusHeight - 6));
     const controlsY = y + (corner.startsWith('bottom') ? statusHeight : 0);
     const overflow = visibleHeight < contentHeight;

@@ -21,15 +21,7 @@ import {
 } from '@codexo/exojs/tilemap';
 import { choice, demoPanel } from '@examples/runtime';
 
-// Staggered and hexagonal grids plus a collection-of-images tileset, all
-// built in code - no map file and no image assets.
-//
-//   - TileProjection lays the cells out the way Tiled does: hexagons with
-//     their straight sides along the stagger axis, or half-shifted diamonds.
-//   - pixelToTile() picks the cell under the pointer, edges included.
-//   - Every tile is its own texture: an image-collection TileSet. The trees
-//     are taller than a cell, and the renderer draws row by row, so each tree
-//     overlaps the row above it - across chunk borders too.
+// Trees extend above their cell, so row order matters across chunk boundaries.
 
 const COLUMNS = 14;
 const ROWS = 10;

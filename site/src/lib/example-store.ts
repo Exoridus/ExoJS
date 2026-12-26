@@ -116,7 +116,7 @@ export const getExampleByPath = (versionId: string, path: string): Example | nul
 
   const preserved = isCurrentVersion(versionId) ? PRESERVED_EXAMPLES.find(entry => entry.path === resolvedPath) : undefined;
 
-  return preserved ? { ...preserved, backend: 'core', section: 'guide-fixtures' } : null;
+  return preserved ? { ...preserved, section: preserved.chapter } : null;
 };
 
 export const loadExampleSource = async (versionId: string, filePath: string): Promise<string> =>

@@ -21,12 +21,7 @@ import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from 
 import { type BoneSocket, Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 
-// A cutout boss built from separately painted parts on one native skeleton.
-// The left claw slams on an override layer, the right cannon follows the
-// cursor through two-bone IK and kicks on an additive recoil layer, and every
-// effect - lights, sparks, smoke, the muzzle and the hit boxes - hangs off a
-// bone socket, so it moves with the pose that is rendered. Click a part to
-// damage it: the head cracks, an arm breaks off, and the core brings it down.
+// The claw uses an override layer while the cannon combines two-bone IK and additive recoil.
 
 // ---------------------------------------------------------------------------
 // Synthetic parts, painted once into one atlas.

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "package": "@codexo/exojs-assets",
   "version": "0.1.1",
-  "bytes": 155539257,
+  "bytes": 155544097,
   "entries": [
     {
       "key": "foundryRing",
@@ -25,6 +25,39 @@
       "bytes": 86232,
       "sha256": "ddddb22bcd045997fe51e19599dde69aba2d89f0e91489be7978c61ee28812a7",
       "provenance": "exojs"
+    },
+    {
+      "key": "satellite",
+      "type": "texture",
+      "category": "textures",
+      "title": "Satellite",
+      "format": "png",
+      "path": "images/kenney-satellite-c.png",
+      "bytes": 936,
+      "sha256": "017181956e2046d4eb96dd9d6767dcb28abef8950408f2d52cf00599fdda3732",
+      "provenance": "kenney-simple-space"
+    },
+    {
+      "key": "reefFish",
+      "type": "texture",
+      "category": "textures",
+      "title": "Reef Fish",
+      "format": "png",
+      "path": "images/kenney-fish-orange.png",
+      "bytes": 1415,
+      "sha256": "ec100a5d48ba1ce1fc7a67e474e475e2f015d87e30792c8ba96915f1155d31e3",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "seaweed",
+      "type": "texture",
+      "category": "textures",
+      "title": "Seaweed",
+      "format": "png",
+      "path": "images/kenney-background-seaweed-a.png",
+      "bytes": 1290,
+      "sha256": "3986421be9c61671f93cf0648940cff2359d97694b3df8bb1b1cdbfd06a432eb",
+      "provenance": "kenney-fish-pack"
     },
     {
       "key": "spaceShipBlue",
@@ -4117,6 +4150,27 @@
       "provenance": "kenney-isometric-tiles-landscape"
     },
     {
+      "path": "images/kenney-background-seaweed-a.png",
+      "bytes": 1290,
+      "sha256": "3986421be9c61671f93cf0648940cff2359d97694b3df8bb1b1cdbfd06a432eb",
+      "role": "entry",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "path": "images/kenney-fish-orange.png",
+      "bytes": 1415,
+      "sha256": "ec100a5d48ba1ce1fc7a67e474e475e2f015d87e30792c8ba96915f1155d31e3",
+      "role": "entry",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "path": "images/kenney-satellite-c.png",
+      "bytes": 936,
+      "sha256": "017181956e2046d4eb96dd9d6767dcb28abef8950408f2d52cf00599fdda3732",
+      "role": "entry",
+      "provenance": "kenney-simple-space"
+    },
+    {
       "path": "images/kenney-uv.jpg",
       "bytes": 4036,
       "sha256": "53c1abbc3347951106165b257c9d57a1fa2b97e23e4d3e1841919e7392e505fe",
@@ -4537,6 +4591,13 @@
       "provenance": "kenney-digital-audio"
     },
     {
+      "path": "licenses/kenney-fish-pack.txt",
+      "bytes": 659,
+      "sha256": "7b79aa48a861dbce67c4b533c10adc4e90f36a4359808821b716a170963d6c35",
+      "role": "license",
+      "provenance": "kenney-fish-pack"
+    },
+    {
       "path": "licenses/kenney-fonts.txt",
       "bytes": 542,
       "sha256": "91da85c2c520e06e998755f5f71f4f6d99b5e8a81a9ad81b6a53a7cf8d4b69ae",
@@ -4619,6 +4680,13 @@
       "sha256": "790c02ffc9df2a7953e7fbe16224e176ffee8c7cefceeeb2c68f2662785c550a",
       "role": "license",
       "provenance": "kenney-sci-fi-sounds"
+    },
+    {
+      "path": "licenses/kenney-simple-space.txt",
+      "bytes": 540,
+      "sha256": "012b1dedba66e98cec4c28a36ce2be52d86caa598402a7785cd2d98dcca858d7",
+      "role": "license",
+      "provenance": "kenney-simple-space"
     },
     {
       "path": "licenses/kenney-space-shooter-remastered.txt",
@@ -5205,6 +5273,22 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "source": "https://kenney.nl/assets/sci-fi-sounds",
       "licenseFile": "licenses/kenney-sci-fi-sounds.txt"
+    },
+    "kenney-simple-space": {
+      "title": "Kenney Simple Space",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/simple-space",
+      "licenseFile": "licenses/kenney-simple-space.txt"
+    },
+    "kenney-fish-pack": {
+      "title": "Kenney Fish Pack",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/fish-pack",
+      "licenseFile": "licenses/kenney-fish-pack.txt"
     },
     "kenney-space-shooter-remastered": {
       "title": "Kenney Space Shooter Remastered",

@@ -144,7 +144,6 @@ class ProjectileImpactScene extends Scene {
     this.orb.drawCircle(0, 0, 9);
     this.particles.blendMode = BlendModes.Additive;
     this.root.addChild(this.particles, this.orb);
-    this.particles.prepareParticleBackend(this.app.backend);
     this.panel = demoPanel({
       scene: this,
       title: 'PROJECTILE IMPACT',

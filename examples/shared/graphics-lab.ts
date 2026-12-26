@@ -376,7 +376,7 @@ export const startGraphicsLab = async (options: GraphicsLabOptions): Promise<voi
       const viewport = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
       const k = viewport.scale;
       const headingHeight = viewport.compact ? 24 : 34;
-      const headerHeight = viewport.compact ? 86 : 104;
+      const headerHeight = viewport.compact ? 38 : 104;
       const area = {
         x: 16 * k,
         y: headerHeight * k,
@@ -418,6 +418,7 @@ export const startGraphicsLab = async (options: GraphicsLabOptions): Promise<voi
 
       if (key !== this.layoutKey) {
         this.layoutKey = key;
+        this.caption.visible = this.metrics.visible = !viewport.compact;
         this.heading.setPosition(16 * k, 10 * k);
         this.heading.style.fontSize = (viewport.compact ? 20 : 26) * k;
         this.caption.setPosition(16 * k, (10 + headingHeight) * k);
@@ -498,7 +499,7 @@ export const startGraphicsLab = async (options: GraphicsLabOptions): Promise<voi
             ? `cacheAsTexture: ${this.panel.values.motion ? 'motion invalidates and rebakes' : 'stable drawings reuse their raster cache'}.`
             : 'Automatic: public Mesh arrays remain untouched.';
       this.panel.status(
-        `Some WebGPU buffer uploads are uncounted.\n${method}\nLast example edit ${this.lastBuildMs.toFixed(2)} ms · ${this.app.backend.backendType} · display DPR ${this.app.pixelRatio.toFixed(2)}`,
+        `${this.app.backend.backendType === 'webgpu' ? 'Partial upload metrics. ' : ''}${method}\nLast example edit ${this.lastBuildMs.toFixed(2)} ms · ${this.app.backend.backendType} · display DPR ${this.app.pixelRatio.toFixed(2)}`,
       );
       this.cpuTotal = 0;
       this.cpuFrames = 0;

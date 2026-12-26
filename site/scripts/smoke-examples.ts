@@ -60,6 +60,7 @@ import { parseArgs } from 'node:util';
 import { type Browser, type BrowserContext, chromium, firefox, type Frame, type Page } from 'playwright';
 
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
+import { PRESERVED_EXAMPLES } from '../src/lib/preserved-examples.ts';
 import { serveBuiltSite } from './serve-built-site.ts';
 import { formatHarnessDiagnostics, type HarnessFacts } from './smoke-diagnostics.ts';
 import { captureDiagnostics } from './smoke-page-init.ts';
@@ -1174,7 +1175,10 @@ const main = async (): Promise<void> => {
   const headless = values.headed ? false : browserName !== 'firefox';
 
   const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as Record<string, CatalogEntry[]>;
-  let entries = Object.entries(catalog).flatMap(([category, list]) => list.map(entry => ({ ...entry, category })));
+  let entries = [
+    ...Object.entries(catalog).flatMap(([category, list]) => list.map(entry => ({ ...entry, category }))),
+    ...PRESERVED_EXAMPLES.map(({ chapter, ...entry }) => ({ ...entry, category: chapter })),
+  ];
 
   if (values.only !== undefined) {
     entries = entries.filter(entry => values.only!.length > 0 && entry.path.includes(values.only!));

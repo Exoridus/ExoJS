@@ -19,15 +19,7 @@ import {
 import { type MeshAttachmentDefinition, Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 
-// Mesh shapes (blend shapes): named vertex offsets that a slot weights per
-// pose. The body is one weighted mesh with "breathe" and "squash" shapes; a
-// negative squash weight stretches it mid-jump. The face is a rigid mesh with
-// "blink", "smile" and "surprise". Expressions cross-fade on their own layer,
-// the blink is written procedurally in onPose, and every pose recomputes the
-// meshes from their setup geometry, so the shapes never accumulate.
-//
-// 1 idle, 2 hop, Q/E change the expression, W toggles the wireframe.
-// Without input the slime cycles through all of it on its own.
+// Blend shapes add weighted vertex offsets to the current pose.
 
 const BODY = 256;
 const FACE_W = 184;

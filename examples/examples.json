@@ -5,7 +5,7 @@
       "path": "getting-started/lazy-sprite.js",
       "language": "typescript",
       "title": "Lazy Sprite from a Path",
-      "description": "Construct a Sprite from a file path and add it to the scene: it loads on first use and fills in place. Watch each texture move from idle to ready, and a missing file report its failure.",
+      "description": "Create two sprites directly from paths and watch each texture report its own loading state on first use.",
       "backend": "core",
       "featured": true,
       "tags": ["scene", "sprite", "assets", "loading"],
@@ -27,7 +27,7 @@
       "path": "getting-started/resize-and-dpr.js",
       "language": "typescript",
       "title": "Resize and DPR",
-      "description": "Handle window resizes and device pixel ratio changes so the canvas stays sharp on high-DPI screens without stretching.",
+      "description": "Resize the preview or move it between displays. Compare logical dimensions with backing pixels while the ship stays centered.",
       "backend": "core",
       "tags": ["resize", "dpr", "responsive"],
       "level": "intro"
@@ -37,7 +37,7 @@
       "path": "application-scenes/scene-less-app.js",
       "language": "typescript",
       "title": "Scene-less App",
-      "description": "Run an Application with no Scene at all — a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
+      "description": "Orbit a satellite using the application system's update and draw callbacks, without registering a scene.",
       "backend": "core",
       "tags": ["application", "systems"],
       "level": "intro"
@@ -46,11 +46,11 @@
       "slug": "orb-dodge",
       "path": "showcase/orb-dodge.js",
       "language": "typescript",
-      "title": "Collect & Survive",
-      "description": "Collect circles, avoid pointed hazards, and restart a complete small game with scoring and collisions. Move: WASD / arrows / stick. Pause: P / Esc / Start. Restart: R / Space / South.",
+      "title": "Orb Dodge with a Gamepad",
+      "description": "Collect pickups and dodge hazards with WASD, arrows or a gamepad. Pause with P, Esc or Start and restart with Space or the south button.",
       "backend": "core",
       "featured": true,
-      "tags": ["game", "input", "collision", "hud"],
+      "tags": ["game", "input", "collision", "hud", "showcase", "gamepad"],
       "capabilities": ["keyboard"],
       "level": "intermediate"
     },
@@ -58,8 +58,8 @@
       "slug": "collect-survive",
       "path": "showcase/collect-survive.js",
       "language": "typescript",
-      "title": "Collect & Survive: From Scratch",
-      "description": "Build the asset-free learning game from its guide: move a circle, collect green pickups, avoid red hazards, score points and restart.",
+      "title": "Collect & Survive from Scratch",
+      "description": "Follow the guide to build a complete game from circles, collisions, a timer and a scene change. Move with WASD or the arrow keys.",
       "backend": "core",
       "tags": ["game", "input", "collision", "guide"],
       "capabilities": ["keyboard"],
@@ -116,7 +116,7 @@
       "path": "sprites-textures/shared-texture-ownership.js",
       "language": "typescript",
       "title": "Shared Textures and Ownership",
-      "description": "Two textures and two scenes name one file. Watch the claim count follow the scenes while each texture keeps its own sampler. Space switches scenes.",
+      "description": "Tap either grid or press Space to switch scenes. Watch ownership change while two textures share one file and keep separate samplers.",
       "backend": "core",
       "tags": ["assets", "texture", "ownership", "sampling"],
       "level": "intermediate",
@@ -212,7 +212,7 @@
       "path": "application-scenes/cached-assets-offline.js",
       "language": "typescript",
       "title": "Cached Assets Offline",
-      "description": "Warm an IndexedDB asset source, switch the loader to offline policy, compare a cache hit and miss, then clear and retry. Offline mode changes loader policy only; it does not disable the browser connection.",
+      "description": "Warm the generic prompts, turn on offline policy and try both sets. Clear the cache to turn a hit into a miss without disconnecting the browser.",
       "backend": "core",
       "tags": ["assets", "cache", "offline", "indexeddb"],
       "level": "advanced"
@@ -246,8 +246,8 @@
       "slug": "keyboard",
       "path": "input/keyboard.js",
       "language": "typescript",
-      "title": "Keyboard",
-      "description": "Read key state per-frame and on-event with the Keyboard API. WASD or the arrow keys move the square (per-frame polling), Esc recentres it (on-event); click the canvas first so it has keyboard focus. Key presses, the recentre action and held-key changes appear in the Output panel.",
+      "title": "Held Keys and Key Presses",
+      "description": "Move the ship with WASD or arrows and recenter with Esc. Compare held bindings with discrete events in Output.",
       "backend": "core",
       "featured": true,
       "tags": ["input", "keyboard"],
@@ -258,8 +258,8 @@
       "slug": "mouse-and-pointer",
       "path": "input/mouse-and-pointer.js",
       "language": "typescript",
-      "title": "Mouse and Pointer",
-      "description": "Track pointer position, button state, and movement delta; fire discrete click and drag events. Move the mouse, click to count taps, and drag the ship sprite. Drag the ship; release outside the canvas. Cancel clears held buttons.",
+      "title": "Pointer Movement and Dragging",
+      "description": "Drag the ship and release outside the canvas. Compare pointer position, movement, held buttons and tap count.",
       "backend": "core",
       "tags": ["input", "pointer", "mouse"],
       "capabilities": ["pointer"],
@@ -369,7 +369,7 @@
       "title": "Live Debug Inspector",
       "description": "Watch a moving ship's position and scale in an inspector panel bound to the node's own vectors, without per-frame UI code.",
       "backend": "core",
-      "tags": ["ui", "debug", "observable", "binding", "vector"],
+      "tags": ["ui", "debug", "observable", "binding", "vector", "diagnostics"],
       "level": "intermediate"
     },
     {
@@ -404,7 +404,7 @@
       "description": "Equip an animated adventurer by parenting a sword directly to its sprite. Compare inherited tint and alpha with composited group opacity, clipping and filters on a party of characters.",
       "backend": "core",
       "featured": true,
-      "tags": ["scene", "sprite", "animation", "tint", "opacity", "retained"],
+      "tags": ["scene", "sprite", "animation", "tint", "opacity", "retained", "studio"],
       "capabilities": ["pointer"],
       "level": "intermediate"
     },
@@ -477,7 +477,7 @@
       "path": "sprites-textures/texture-sampling.js",
       "language": "typescript",
       "title": "Texture Sampling and Pixel Snapping",
-      "description": "Compare nearest, linear and mipmapped sampling side by side on a magnified top row and a minified bottom row. The wheel zooms the camera fractionally, the sliders set magnify and minify, P cycles render-only pixel snapping (none, position, geometry) and Space pauses the motion; only the sampler differs between columns. Wheel: fractional camera zoom. Snap changes rendering, never logical positions. Rotation/shear may fall back to position snapping.",
+      "description": "Compare nearest, linear and mipmapped sampling at two scales. Zoom with the wheel, press P to change pixel snapping and Space to pause.",
       "backend": "core",
       "tags": ["sprite", "texture", "sampling", "pixel-snap"],
       "capabilities": ["keyboard", "pointer"],
@@ -486,7 +486,10 @@
     {
       "slug": "world-vs-screen-coords",
       "path": "application-scenes/world-vs-screen-coords.js",
-      "showcase": { "order": 6, "motif": "camera" },
+      "showcase": {
+        "order": 6,
+        "motif": "camera"
+      },
       "language": "typescript",
       "title": "Camera Follow and Navigation",
       "description": "Move a target with WASD, arrows or a stick while View follows it; press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates.",
@@ -511,9 +514,9 @@
       "path": "application-scenes/picture-in-picture.js",
       "language": "typescript",
       "title": "Picture in Picture",
-      "description": "Render the same Scene and sprite through two Views: a main camera and a smaller tracking inset. The inset zooms out to show more of the same world.",
+      "description": "Tap the fish or press Space to reverse it. A second View follows the same fish at twice the magnification in a smaller viewport.",
       "backend": "core",
-      "tags": ["camera", "scene", "rendering"],
+      "tags": ["camera", "scene", "rendering", "viewport"],
       "level": "advanced"
     },
     {
@@ -531,7 +534,10 @@
     {
       "slug": "frame-animation",
       "path": "tweens-animation/frame-animation.js",
-      "showcase": { "order": 4, "motif": "frames" },
+      "showcase": {
+        "order": 4,
+        "motif": "frames"
+      },
       "language": "typescript",
       "title": "Sprite Animation",
       "description": "One loaded spritesheet character with adjustable FPS, Play/Pause and a live frame index. Space pauses or resumes.",
@@ -646,7 +652,7 @@
       "description": "Fly with keyboard or an optional controller and compare raw stick, deadzone, actions and opt-in haptics. WASD / arrows / stick thrust. Space / trigger fire. R / Select restarts. Momentum can differ from the nose.",
       "backend": "core",
       "featured": true,
-      "tags": ["gamepad", "keyboard", "input", "audio", "scene"],
+      "tags": ["gamepad", "keyboard", "input", "audio", "scene", "showcase"],
       "capabilities": [],
       "level": "intermediate"
     },
@@ -658,7 +664,7 @@
       "description": "A tween-driven boss reveal: letterbox bars, a camera push-in, a typewriter title punched with a screen shake and a music swell. Press R or click to replay once it has played out.",
       "backend": "core",
       "featured": true,
-      "tags": ["animation", "audio", "scene"],
+      "tags": ["animation", "audio", "scene", "showcase"],
       "capabilities": ["pointer", "audio"],
       "level": "intermediate"
     },
@@ -728,26 +734,6 @@
       "backend": "core",
       "tags": ["graphics", "zoom", "dpi", "render-texture"],
       "level": "intermediate"
-    },
-    {
-      "slug": "static-graphics-optimization",
-      "path": "geometry-graphics/static-graphics-optimization.js",
-      "language": "typescript",
-      "title": "Static Graphics Optimization",
-      "description": "Compare a stable field of drawings through automatic rendering, exposed legacy Mesh arrays and cacheAsTexture. Toggle motion to reveal cache invalidation and rebaking in the measured counters.",
-      "backend": "core",
-      "tags": ["graphics", "performance", "cache", "batching"],
-      "level": "advanced"
-    },
-    {
-      "slug": "dynamic-graphics-stress",
-      "path": "geometry-graphics/dynamic-graphics-stress.js",
-      "language": "typescript",
-      "title": "Dynamic Graphics Stress",
-      "description": "Compare moving existing drawings with rebuilding their shape commands each frame. Control count and complexity, observe real upload and draw counters, and separate example edit time from CPU frame and asynchronous GPU timing.",
-      "backend": "core",
-      "tags": ["graphics", "performance", "dynamic", "stress"],
-      "level": "advanced"
     },
     {
       "slug": "large-graphics-reuse",
@@ -876,7 +862,10 @@
     {
       "slug": "crt-scanlines",
       "path": "filters/crt-scanlines.js",
-      "showcase": { "order": 2, "motif": "chroma" },
+      "showcase": {
+        "order": 2,
+        "motif": "chroma"
+      },
       "language": "typescript",
       "title": "Retro Display",
       "description": "Compare scanlines, grain and RGB separation with the original image. Turn CRT off to compare the original signal.",
@@ -1055,7 +1044,7 @@
       "path": "vfx/fluid-playground.js",
       "language": "typescript",
       "title": "Fluid Playground",
-      "description": "Inject colored dye and momentum into a GPU fluid, adjust quality and wind, and inspect density, temperature and velocity separately.",
+      "description": "Drag to inject dye and momentum. Open Sources to tune the fluid, or switch the view to inspect its fields.",
       "backend": "core",
       "tags": ["vfx", "fields", "gpu", "procedural"],
       "level": "advanced",
@@ -1174,21 +1163,13 @@
   ],
   "lighting": [
     {
-      "slug": "lighting-validation-lab",
-      "path": "lighting/lighting-validation-lab.js",
-      "language": "typescript",
-      "title": "Lighting Validation Lab",
-      "description": "Scrub fixed frames or inspect one light at a time across analytical geometry, four-light composition, moving casters, directional shadows, and native physics, tile, alpha and normal sources.",
-      "backend": "core",
-      "featured": false,
-      "tags": ["lighting", "shadows", "diagnostics"],
-      "capabilities": [],
-      "level": "advanced"
-    },
-    {
       "slug": "many-lights",
       "path": "lighting/many-lights.js",
-      "showcase": { "order": 5, "motif": "lights", "hero": true },
+      "showcase": {
+        "order": 5,
+        "motif": "lights",
+        "hero": true
+      },
       "language": "typescript",
       "title": "Normal-Mapped Lighting",
       "description": "Drag the large light marker across a normal-mapped floor, then vary the active light count from 1 to 48 with the slider and watch the draw-call readout stay flat; Resume first orbit releases the dragged light.",
@@ -1245,29 +1226,6 @@
       "tags": ["lighting", "material", "shader"],
       "capabilities": [],
       "level": "advanced"
-    },
-    {
-      "slug": "radiance-rooms",
-      "path": "lighting/radiance-rooms.js",
-      "language": "typescript",
-      "title": "Radiance Rooms",
-      "description": "One lamp, one doorway: switch between the radiance renderer (transported light with an optional bounce) and the lightmap renderer (drawn light). Space pauses the lamp so both can be compared at the same position; Lamp and Softness tune the source.",
-      "backend": "core",
-      "featured": false,
-      "tags": ["lighting", "shadows", "shader"],
-      "capabilities": [],
-      "level": "advanced"
-    },
-    {
-      "slug": "radiance-rooms-next",
-      "path": "lighting/radiance-rooms-next.js",
-      "language": "typescript",
-      "title": "Radiance Rooms / Next",
-      "description": "Explore native 2D colored bounce, raster silhouettes, thin vector walls, normal surfaces and live fire emission. Compare full and half field resolution explicitly, pause motion and inspect light, mask and normal buffers.",
-      "backend": "core",
-      "tags": ["lighting", "radiance", "normals", "vfx"],
-      "capabilities": ["keyboard"],
-      "level": "advanced"
     }
   ],
   "particles": [
@@ -1306,7 +1264,10 @@
     {
       "slug": "bonfire",
       "path": "particles/bonfire.js",
-      "showcase": { "order": 1, "motif": "particles" },
+      "showcase": {
+        "order": 1,
+        "motif": "particles"
+      },
       "language": "typescript",
       "title": "Campfire",
       "description": "Adjust flame intensity and wind with the sliders while fire and smoke rise from a visible ring of logs and stones.",
@@ -1340,10 +1301,10 @@
       "slug": "custom-wgsl-module",
       "path": "particles/custom-wgsl-module.js",
       "language": "typescript",
-      "title": "Custom Wgsl Module",
-      "description": "SwayModule supplies apply(), glsl() and wgsl() with shared uniforms, so the same custom particle behaviour runs on the CPU, in WebGL2 transform feedback or as a WebGPU compute pass; the status shows which path runs.",
+      "title": "Custom Particle Module in TypeScript, GLSL and WGSL",
+      "description": "Compare one sway calculation across CPU updates, WebGL2 transform feedback and WebGPU compute. The status shows the active path.",
       "backend": "core",
-      "tags": ["particles", "advanced", "webgpu"],
+      "tags": ["particles", "advanced", "webgpu", "webgl2"],
       "level": "advanced"
     },
     {
@@ -1387,16 +1348,6 @@
       "level": "advanced"
     },
     {
-      "slug": "advanced-particle-stress-lab",
-      "path": "particles/advanced-particle-stress-lab.js",
-      "language": "typescript",
-      "title": "Advanced Particle Stress Lab",
-      "description": "Measure native particle population, update submission time, buffer uploads and event overflow. Toggle CPU, automatic GPU simulation, trails and sub-emitters.",
-      "backend": "core",
-      "tags": ["particles", "performance", "advanced"],
-      "level": "advanced"
-    },
-    {
       "slug": "magic-projectile",
       "path": "particles/magic-projectile.js",
       "language": "typescript",
@@ -1412,7 +1363,7 @@
       "slug": "musical-timeline-studio",
       "title": "Musical Timeline Studio",
       "description": "Compose direct sample and instrument tracks, edit a sixteen-step phrase, seek, change tempo, mix adaptive layers on bar boundaries, trigger a synchronized stinger and score timestamped rhythm taps.",
-      "tags": ["audio", "music", "timeline", "adaptive", "rhythm"],
+      "tags": ["audio", "music", "timeline", "adaptive", "rhythm", "studio"],
       "path": "audio-fx/musical-timeline-studio.js",
       "language": "typescript",
       "backend": "core",
@@ -1515,7 +1466,7 @@
       "title": "Audio Input Inspector",
       "description": "Select a microphone or generate a silent test signal. Inspect negotiated input settings, a PCM waveform, spectrum and block levels without enabling monitoring.",
       "backend": "core",
-      "tags": ["audio", "microphone", "pcm", "analysis"],
+      "tags": ["audio", "microphone", "pcm", "analysis", "diagnostics"],
       "capabilities": ["pointer", "audio"],
       "level": "intermediate"
     },
@@ -1570,7 +1521,7 @@
       "title": "Audio Calibration Laboratory",
       "description": "Compare synthetic event pairs, apply a manual or median timing offset, and inspect jitter and drift. Read a separate browser output-clock snapshot to see its source and reported latency.",
       "backend": "core",
-      "tags": ["audio", "calibration", "timing", "clock"],
+      "tags": ["audio", "calibration", "timing", "clock", "diagnostics"],
       "capabilities": ["pointer", "audio"],
       "level": "intermediate"
     },
@@ -1698,7 +1649,10 @@
     {
       "slug": "beat-sync-pulse",
       "path": "beat-detection/beat-sync-pulse.js",
-      "showcase": { "order": 3, "motif": "fft" },
+      "showcase": {
+        "order": 3,
+        "motif": "fft"
+      },
       "language": "typescript",
       "title": "Beat and Tempo",
       "description": "A BeatDetector on the music bus pulses the ship and bursts particles on every detected beat while the tempo estimate and its confidence update continuously.",
@@ -1950,7 +1904,7 @@
       "description": "One seeded sprite workload with the performance overlay: change the sprite count (Up/Down), share one texture or spread over four (T) and switch between WebGL2 and WebGPU when available (B), or use the panel.",
       "backend": "core",
       "featured": true,
-      "tags": ["performance", "batching", "rendering", "webgpu"],
+      "tags": ["performance", "batching", "rendering", "webgpu", "benchmark"],
       "capabilities": ["keyboard"],
       "level": "intermediate"
     },
@@ -2003,9 +1957,9 @@
       "path": "spatial/adaptive-geometry.js",
       "language": "typescript",
       "title": "The Solar Foundry",
-      "description": "Watch automatically cooked rings load from an ExoPack. Compare adaptive and full detail in both camera modes, and inspect triangle counts and resident geometry bytes.",
+      "description": "Tap the foundry to move near or far. Compare adaptive geometry with full detail and watch the ring triangle count as the ExoPack loads.",
       "backend": "core",
-      "tags": ["spatial", "geometry", "lod", "diagnostics"],
+      "tags": ["spatial", "geometry", "lod"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },
@@ -2068,7 +2022,7 @@
       "title": "Lantern Relay",
       "description": "Follow an animated glTF courier through a PBR courtyard with a joint-mounted lantern, soft embers, heat distortion and an independent camera view. Toggle screen-space diffuse illumination while the scene runs.",
       "backend": "core",
-      "tags": ["spatial", "gltf", "animation", "lighting", "vfx", "hd2d", "multi-view"],
+      "tags": ["spatial", "gltf", "animation", "lighting", "vfx", "hd2d", "multi-view", "showcase"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },
@@ -2096,7 +2050,7 @@
       "description": "Explore an illustrated village with spatial terrain, a traversable stone bridge, animated pixel characters, dynamic lights and directional shadows. WASD moves; B switches the upper bridge and lower river route. Right-drag orbits and the wheel zooms.",
       "backend": "core",
       "featured": true,
-      "tags": ["spatial", "3d", "hd2d", "shadows", "animation"],
+      "tags": ["spatial", "3d", "hd2d", "shadows", "animation", "showcase"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },
@@ -2119,7 +2073,7 @@
       "title": "Tide Runner",
       "description": "Guide a capsule courier up a mesh ramp, climb the stairs and ride the ferry to a grassy heightfield. Reverse the windmill motor and toggle continuous collision detection to see a fast ball bounce or miss the thin plates.",
       "backend": "core",
-      "tags": ["spatial", "3d", "physics", "character", "joints", "ccd"],
+      "tags": ["spatial", "3d", "physics", "character", "joints", "ccd", "showcase"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced"
     },
@@ -2131,7 +2085,7 @@
       "description": "Play as a mountain scout, a desert guide or a mantis duelist in a lit courtyard: run, climb, fight, light fires and inspect every clip.",
       "backend": "core",
       "featured": true,
-      "tags": ["spatial", "3d", "characters", "animation", "physics", "gltf"],
+      "tags": ["spatial", "3d", "characters", "animation", "physics", "gltf", "showcase"],
       "capabilities": ["webgpu", "pointer", "keyboard"],
       "level": "advanced",
       "notes": [
@@ -2144,7 +2098,7 @@
       "path": "spatial/ragdoll-lab.js",
       "language": "typescript",
       "title": "Ragdoll Lab",
-      "description": "Compare a passive mannequin with one driven at the knees and elbows. Launch them into each other and inspect the cone-twist limits.",
+      "description": "Tap a limb to apply a local impulse or use Impact to launch both mannequins. Only the orange one uses motor-driven joints. Toggle Limits to inspect cone-twist constraints and Reset to replay.",
       "backend": "core",
       "tags": ["spatial", "3d", "physics", "joints", "ragdoll"],
       "capabilities": ["pointer", "keyboard"],
@@ -2203,38 +2157,10 @@
       "slug": "dynamic-interior-lighting",
       "path": "spatial/dynamic-interior-lighting.js",
       "language": "typescript",
-      "title": "The Chromatic Archive",
-      "description": "Compare direct and indirect diffuse illumination on moving emissive surfaces, thin walls and mirrored props. Switch deterministic gathering techniques and quality; orbit the camera to reveal screen-space limits.",
+      "title": "Screen-Space Indirect Lighting",
+      "description": "Switch between an interior, a pixel character and a fire surface. Drag to orbit and toggle indirect light to see which visible surfaces contribute color.",
       "backend": "core",
-      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
-      "capabilities": ["pointer", "keyboard"],
-      "level": "advanced",
-      "notes": [
-        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
-      ]
-    },
-    {
-      "slug": "atmospheric-hd2d-lighting",
-      "path": "spatial/atmospheric-hd2d-lighting.js",
-      "language": "typescript",
-      "title": "The Lantern Courtyard",
-      "description": "Native meshes and a cutout pixel character share dynamic indirect illumination, ambient occlusion and atmospheric depth. Compare direct lighting, camera motion and internal lighting resolution.",
-      "backend": "core",
-      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
-      "capabilities": ["pointer", "keyboard"],
-      "level": "advanced",
-      "notes": [
-        "Requires native renderable/filterable RGBA16F and four color attachments. Screen-space diffuse lighting cannot see hidden geometry or offscreen emitters."
-      ]
-    },
-    {
-      "slug": "emissive-vfx-lighting",
-      "path": "spatial/emissive-vfx-lighting.js",
-      "language": "typescript",
-      "title": "The Ember Observatory",
-      "description": "A native GPU fire field on a spatial cutout surface contributes visible emission to screen-space indirect illumination. The field stays planar; hidden and transparent media are deliberately outside this approximation.",
-      "backend": "core",
-      "tags": ["spatial", "lighting", "global-illumination", "hdr"],
+      "tags": ["spatial", "lighting", "global-illumination", "hdr", "vfx"],
       "capabilities": ["pointer", "keyboard"],
       "level": "advanced",
       "notes": [

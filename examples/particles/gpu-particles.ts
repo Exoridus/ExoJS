@@ -18,7 +18,6 @@ class GpuParticlesScene extends Scene {
 
   override init(): void {
     const app = this.app;
-    const { width, height } = app;
     // Backend fallback is resolved before scene activation.
     const isWebGpu = app.backend.backendType === RenderBackendType.WebGpu;
     const { capacity, rate } = isWebGpu ? budgets.webgpu : budgets.webgl2;
@@ -27,7 +26,6 @@ class GpuParticlesScene extends Scene {
     this.spawnRate = new Constant(rate);
     this.system = new ParticleSystem(this.loader.get(assets.textures.particleLight), { capacity });
     this.systems.add(this.system);
-    this.system.setPosition(width / 2, height - 80);
     this.system.addSpawnModule(
       new RateSpawn({
         rate: this.spawnRate,
@@ -57,6 +55,8 @@ class GpuParticlesScene extends Scene {
   }
 
   override update(): void {
+    const { scale, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    this.system.setPosition(this.app.width / 2, contentHeight * scale - 28);
     const backend = { cpu: 'CPU', webgl2: 'WebGL2 transform feedback', webgpu: 'WebGPU compute' }[this.system.simulationBackend];
     // The `update` delta is clamped for simulation stability and would hide a
     // slow frame; the raw frame-to-frame delta is what the display actually got.

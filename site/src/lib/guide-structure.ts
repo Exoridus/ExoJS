@@ -655,7 +655,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'Register lights, shadows, and normal sources with correct ownership',
         ],
         prerequisites: ['runtime/scenes-and-lifecycle', 'rendering/sprites'],
-        examples: ['lighting/shadow-casters', 'lighting/lightmap-normals', 'lighting/radiance-rooms'],
+        examples: ['lighting/shadow-casters', 'lighting/lightmap-normals', 'lighting/color-transmission'],
         apiLinks: ['lighting', 'point-light', 'spot-light', 'line-light', 'sun-light', 'lit-material'],
       },
       {

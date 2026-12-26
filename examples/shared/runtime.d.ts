@@ -280,6 +280,7 @@ export declare const insetAtlasFrame: <T extends {
     height: number;
     clone(): T;
 }>(frame: T) => T;
+export declare const demoTextFont: string;
 /**
  * Mounts a small control panel from a declarative control list and keeps one
  * value per control. Keyboard shortcuts should call `set`/`step` so the panel

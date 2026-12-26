@@ -14,37 +14,7 @@ import {
 import { AlphaOccluder, type Lighting, LightmapLighting, PointLight, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
 import { choice, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
-// Two rooms, one doorway, one lamp - and a switch between the renderer that
-// draws a light and the one that transports it.
-//
-// Under `lightmap` a light is a pool with an edge: it reaches its radius and
-// stops, and the wall carves a shadow out of that pool. Under `radiance` the
-// lamp fills the room it stands in, the wall leaves the far room dark, and what
-// comes through the doorway is a wedge that widens - because nothing is being
-// drawn around the light at all. What the field holds is where light ARRIVES.
-//
-// The second thing to watch is what `softness` means, because it is not the
-// same quantity in the two renderers:
-//
-// - Under `radiance` it is the SOURCE SIZE. The lamp becomes an emitter with a
-//   width, so every shadow in the scene softens at once and each penumbra
-//   grows with the distance from the wall that casts it, the way a real one
-//   does.
-// - Under `lightmap` it is FILTER WIDTH. The lamp is still a point; the shadow
-//   term is blurred across a fixed fraction of a turn around it, so the
-//   penumbra widens with the distance from the LIGHT rather than from the
-//   wall, and no shadow ever behaves like one cast by an area source.
-//
-// The third thing to watch is the BOUNCE, which is what the red panel beside
-// the doorway is for. The walls are outlines: they block, and an outline has
-// no material to give anything back with. The panel is a drawable the camera
-// paints, so the cascades read its own colour where a ray ends on it - switch
-// the bounce off and the floor in front of it goes neutral.
-//
-// The panel controls pause the motion, place the lamp at a reproducible point
-// on its own path, switch the bounce off, and show the intermediate fields, so
-// two renderers can be compared at the same instant instead of by eye while
-// everything moves.
+// Only the red panel has a material that can return colored light. The other walls use outlines.
 
 const canvasTexture = (size: number, paint: (context: CanvasRenderingContext2D) => void): Texture => {
   const canvas = document.createElement('canvas');
@@ -148,17 +118,11 @@ const outline = (wall: Wall): ReadonlyArray<{ x: number; y: number }> => {
  */
 const bounceFactor = 0.9;
 
-/** Levels the debug cycle walks, in the order it walks them. */
-
-/** Texels of light field per logical pixel. Stated here so the panel can show what was actually run at. */
 const lightResolution = 1;
 
-/**
- * The lamp's own path, as a function of a phase in seconds. One expression, so
- * the paused slider and the running clock place it identically.
- */
+// Keep the full orbit clear of the panel's left edge, including the emitter width.
 const lampAt = (phase: number): { x: number; y: number } => ({
-  x: 340 + Math.sin(phase * 0.3) * 120,
+  x: 300 + Math.sin(phase * 0.3) * 100,
   y: 360 + Math.cos(phase * 0.22) * 150,
 });
 

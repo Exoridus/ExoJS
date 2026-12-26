@@ -21,20 +21,7 @@ import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
 import { assets } from '@codexo/exojs-assets';
 import { mountControls } from '@examples/runtime';
 
-// Navigation, movement and collision over one tile map, with no package
-// depending on another:
-//
-// - TileNavigationSpace turns the ground layer into a navigation space through
-//   a cost callback, and keeps itself in step with tile edits.
-// - TileColliderStreamer builds the physical walls from the same layer.
-// - KinematicMovementComponent moves a body without passing through them. The
-//   player drives one straight from input; each hunter's
-//   NavigationAgentComponent drives another.
-// - The patrol agent navigates a hand-placed WaypointGraph instead, to show
-//   that agents do not care what kind of space they search.
-//
-// Positions are logical: this map is orthogonal and unscaled, so the logical
-// space, the physics world and the screen happen to coincide.
+// Use one map for path costs, movement and collision.
 
 const TILE = 64;
 const COLUMNS = 20;

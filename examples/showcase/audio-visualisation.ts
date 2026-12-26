@@ -129,7 +129,7 @@ class AudioVisualisationScene extends Scene {
   }
 
   override draw(context: RenderingContext): void {
-    const { scale, width, contentHeight } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
+    const { scale, width, contentHeight, compact } = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
     const p = this.paint,
       w = width * scale,
       h = contentHeight * scale;
@@ -145,12 +145,12 @@ class AudioVisualisationScene extends Scene {
 
     this.rms = Math.sqrt(sum / samples.length);
     p.clearRect(0, 0, 1280, 720);
-    p.font = `${14 * scale}px sans-serif`;
+    p.font = `${(compact ? 11 : 14) * scale}px sans-serif`;
     p.lineWidth = 2 * scale;
-    const left = 58 * scale,
+    const left = (compact ? 16 : 58) * scale,
       right = w - 24 * scale,
-      top = 46 * scale,
-      spectrumBottom = h * 0.32,
+      top = (compact ? 16 : 30) * scale,
+      spectrumBottom = h * 0.4,
       waveMiddle = h * 0.73,
       waveHeight = h * 0.13;
     p.strokeStyle = '#a8afb5';
@@ -162,17 +162,16 @@ class AudioVisualisationScene extends Scene {
     p.lineTo(right, waveMiddle);
     p.stroke();
     p.fillStyle = '#eceff2';
-    p.fillText('Spectrum: a sine has one peak; noise spreads across frequencies', left, top - 26 * scale);
-    p.fillText('Relative FFT level', left, top - 8 * scale);
-    p.fillText('0', 32 * scale, spectrumBottom);
-    p.fillText('1', 32 * scale, top);
-    p.fillText('0 Hz', left, spectrumBottom + 18 * scale);
-    p.textAlign = 'right';
-    p.fillText('2.4 kHz', right, spectrumBottom + 18 * scale);
-    p.textAlign = 'left';
-    p.fillText('Waveform: higher pitch packs more cycles into the same 12 ms', left, waveMiddle - waveHeight - 12 * scale);
-    p.fillText('+0.15', 26 * scale, waveMiddle - waveHeight);
-    p.fillText('-0.15', 26 * scale, waveMiddle + waveHeight);
+    p.fillText('Spectrum    0 - 2.4 kHz', left, top - 5 * scale);
+
+    if (!compact) {
+      p.fillText('0', 32 * scale, spectrumBottom);
+      p.fillText('1', 32 * scale, top);
+      p.fillText('+0.15', 16 * scale, waveMiddle - waveHeight);
+      p.fillText('-0.15', 16 * scale, waveMiddle + waveHeight);
+    }
+
+    p.fillText('Waveform    12 ms', left, waveMiddle - waveHeight - 4 * scale);
     p.fillStyle = '#88e97e';
 
     for (let i = 0; i < 128; i++) {
@@ -210,7 +209,7 @@ class AudioVisualisationScene extends Scene {
 
     p.stroke();
     p.fillStyle = '#eceff2';
-    p.fillText(`Time window: 12 ms | peak ${this.peak.toFixed(3)} / RMS ${this.rms.toFixed(3)}`, left, h - 10 * scale);
+    p.fillText(`Peak ${this.peak.toFixed(3)} / RMS ${this.rms.toFixed(3)}`, left, h - 3 * scale);
     this.screen.updateTexture();
     context.render(this.screen);
     const seconds = (this.voice?.time ?? 0) % 8;

@@ -22,8 +22,8 @@ afterAll(() => {
 });
 
 describe('current Playground collection', () => {
-  it('shows every canonical runnable source once in the thematic explorer', () => {
-    const sources = [...Object.values(examples).flat(), ...PRESERVED_EXAMPLES];
+  it('shows every canonical public source once in the thematic explorer', () => {
+    const sources = Object.values(examples).flat();
     const expected = [...new Set(sources.map(entry => EXAMPLE_ALIASES[entry.path] ?? entry.path))].sort();
     const visible = getExamplesList('current').map(entry => entry.path);
     expect([...visible].sort()).toEqual(expected);
@@ -31,7 +31,12 @@ describe('current Playground collection', () => {
     expect(getNestedExamples('current').has('Scenes & assets')).toBe(true);
   });
 
-  it('keeps preserved sources available through direct links', () => {
+  it.each(PRESERVED_EXAMPLES)('keeps $path available only through direct links', ({ path, chapter, backend }) => {
+    expect(getExamplesList('current').some(example => example.path === path)).toBe(false);
+    expect(getExampleByPath('current', path)).toMatchObject({ path, section: chapter, backend });
+  });
+
+  it('keeps independent lessons discoverable', () => {
     expect(getExamplesList('current').some(example => example.path === 'tilemap/hexagonal-grid.js')).toBe(true);
     expect(getExampleByPath('current', 'tilemap/hexagonal-grid.js')?.path).toBe('tilemap/hexagonal-grid.js');
   });

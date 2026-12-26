@@ -650,14 +650,23 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
     const severity = page.getByRole('combobox', { name: 'Console severity' });
 
     await severity.focus();
-    await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowDown');
+    // macOS uses the arrow keys for the native select popup. Type-ahead works on the closed control.
+    const typeAhead = process.platform === 'darwin';
+    await page.keyboard.press(typeAhead ? 'e' : 'ArrowDown');
     assert((await severity.inputValue()) === 'error', 'the keyboard did not select the Errors filter');
     assert(
       (await outputEntries(page)).every(entry => entry.severity === 'error'),
       'non-error entries stayed visible behind the filter',
     );
-    await page.keyboard.press('Home');
+
+    if (typeAhead) {
+      // Leaving the select clears the search prefix before typing "All levels".
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+    }
+
+    await page.keyboard.press(typeAhead ? 'a' : 'Home');
+    assert((await severity.inputValue()) === 'all', 'the keyboard did not restore All levels');
     await outputToggle(page).focus();
     await page.keyboard.press('Space');
     assert(!(await outputOpen(page)), 'Space did not collapse the panel');
@@ -1342,6 +1351,23 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
   return snippets;
 };
 
+const exampleCompilerConfig = (): ts.ParsedCommandLine => {
+  const config = ts.getParsedCommandLineOfConfigFile(
+    resolve(repoRoot, 'tsconfig.examples.json'),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: diagnostic => {
+        throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+      },
+    },
+  );
+
+  assert(config, 'tsconfig.examples.json did not parse');
+
+  return config;
+};
+
 /** Type-checks every generated snippet as its own module against the engine sources. */
 const typecheckSnippets = async (snippets: string[]): Promise<void> => {
   await check(`asset browser generated snippets type-check (${snippets.length})`, async () => {
@@ -1358,19 +1384,7 @@ const typecheckSnippets = async (snippets: string[]): Promise<void> => {
         return file;
       }),
     );
-    const config = ts.getParsedCommandLineOfConfigFile(
-      resolve(repoRoot, 'tsconfig.examples.json'),
-      {},
-      {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic: diagnostic => {
-          throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-        },
-      },
-    );
-
-    assert(config, 'tsconfig.examples.json did not parse');
-
+    const config = exampleCompilerConfig();
     const program = ts.createProgram(files, { ...config.options, noEmit: true });
     const diagnostics = ts
       .getPreEmitDiagnostics(program)
@@ -1387,6 +1401,25 @@ const typecheckSnippets = async (snippets: string[]): Promise<void> => {
 };
 
 const exampleLifecycleChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('example exports use the published engine declarations', async () => {
+    const { fileNames, options } = exampleCompilerConfig();
+    // Resolve the package's own exports instead of workspace sources, which include internal renderer hooks.
+    const paths = Object.fromEntries(
+      Object.entries(options.paths ?? {}).filter(([name]) => name !== '@codexo/exojs' && !name.startsWith('@codexo/exojs/')),
+    );
+    const program = ts.createProgram(fileNames, { ...options, paths, customConditions: [], types: ['@webgpu/types'], noEmit: true });
+    const diagnostics = ts.getPreEmitDiagnostics(program);
+
+    assert(
+      diagnostics.length === 0,
+      ts.formatDiagnostics(diagnostics.slice(0, 10), {
+        getCanonicalFileName: name => name,
+        getCurrentDirectory: () => repoRoot,
+        getNewLine: () => '\n',
+      }),
+    );
+  });
+
   for (const width of [320, 390, 1280]) {
     for (const example of ['tweens-animation/tween-basics', 'showcase/boss-intro-cinematic']) {
       await check(`featured example layout: ${example} at ${width}px`, async () => {
@@ -2117,6 +2150,47 @@ const newTabChecks = async (browser: Browser, origin: string, base: string): Pro
 };
 
 const responsivePreviewChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('native fullscreen keeps the running canvas and restores the editor', async () => {
+    const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
+
+    try {
+      const frame = await previewFrame(page);
+      const canvas = frame.locator('canvas').first();
+      await canvas.waitFor({ state: 'visible' });
+      const original = await canvas.elementHandle();
+      await page.getByRole('button', { name: 'Fullscreen canvas' }).click();
+      await frame.waitForFunction(() => document.fullscreenElement === document.querySelector('canvas'));
+      // Responsive examples can resize their backing store after the fullscreen event.
+      const originalWidth = await canvas.evaluate(element => {
+        const target = element as HTMLCanvasElement;
+        const width = target.width;
+        target.width = target.height;
+
+        return width;
+      });
+      await frame.waitForFunction(() => {
+        const box = document.querySelector('canvas')!.getBoundingClientRect();
+
+        return Math.abs(box.width - box.height) < 1;
+      });
+      await canvas.evaluate((element, width) => {
+        (element as HTMLCanvasElement).width = width;
+      }, originalWidth);
+      await frame.waitForFunction(() => {
+        const element = document.querySelector('canvas')!;
+        const box = element.getBoundingClientRect();
+
+        return Math.abs(box.width / box.height - element.width / element.height) < 0.01;
+      });
+      await frame.evaluate(() => document.exitFullscreen());
+      await page.waitForFunction(() => !document.fullscreenElement);
+      assert(await original?.evaluate(element => element.isConnected), 'fullscreen must preserve the live application');
+      assert(pageErrors.length === 0, pageErrors.join('\n'));
+    } finally {
+      await page.context().close();
+    }
+  });
+
   await check('acceptance responsive preview: resize and restore remain inside the surface', async () => {
     const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
 

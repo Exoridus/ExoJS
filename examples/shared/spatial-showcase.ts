@@ -29,6 +29,7 @@ import {
   SpatialView,
   type SpatialViewOptions,
 } from '@codexo/exojs/spatial';
+import { unitsPerCssPixel } from '@examples/runtime';
 
 /** Explicit native backend selection for reproducible Playground captures; ordinary visits use auto. */
 export const spatialBackend = (): 'auto' | 'webgl2' | 'webgpu' => {
@@ -101,9 +102,10 @@ export abstract class SpatialShowcaseScene extends Scene {
   protected targetY = 1;
   protected readonly pickOptions: SpatialPickOptions = {};
   protected readonly viewOptions: Partial<SpatialViewOptions> = {};
-  protected abstract readonly heading: string;
-  protected abstract readonly subtitle: string;
-  protected abstract readonly instructions: string;
+  protected readonly heading?: string;
+  protected readonly subtitle?: string;
+  protected readonly instructions?: string;
+  private readonly sceneButtons: Button[] = [];
   private orbitPointer: number | null = null;
   private previousX = 0;
   private previousY = 0;
@@ -171,17 +173,27 @@ export abstract class SpatialShowcaseScene extends Scene {
     this.app.input.onPointerUp.add(this.onUp);
     this.app.input.onPointerCancel.add(this.onUp);
     this.app.input.onMouseWheel.add(this.onWheel);
+
+    if (this.heading) {
+      this.buildHud(this.heading);
+    }
+
+    this.buildWorld();
+    this.camera.setOrbit(this.yaw, this.pitch, this.distance, 0, this.targetY, 0);
+  }
+
+  private buildHud(title: string): void {
     const backdrop = new Graphics();
     backdrop.fillColor = new Color(0x101f25, 0.88);
     backdrop.drawRectangle(0, 654, 1280, 66);
     this.ui.addChild(backdrop);
     const eyebrow = new Label('EXOJS   /   NATIVE SPATIAL', { fontSize: 12, fontWeight: '700', fillColor: new Color(0xe4c891) });
     eyebrow.setPosition(30, 25);
-    const heading = new Label(this.heading, { fontFamily: 'Georgia', fontSize: 36, fillColor: new Color(0xfff0d4) });
+    const heading = new Label(title, { fontFamily: 'Georgia', fontSize: 36, fillColor: new Color(0xfff0d4) });
     heading.setPosition(28, 44);
-    const subtitle = new Label(this.subtitle, { fontSize: 14, fillColor: new Color(0xe0e8dd) });
+    const subtitle = new Label(this.subtitle ?? '', { fontSize: 14, fillColor: new Color(0xe0e8dd) });
     subtitle.setPosition(30, 91);
-    const instructions = new Label(`${this.instructions} · Space pause`, { fontSize: 12, fillColor: new Color(0xc8d7cb) });
+    const instructions = new Label(`${this.instructions ?? ''} · Space pause`, { fontSize: 12, fillColor: new Color(0xc8d7cb) });
     instructions.setPosition(30, 682);
     this.status.setPosition(30, 661);
     this.ui.addChild(eyebrow, heading, subtitle, instructions, this.status);
@@ -199,8 +211,25 @@ export abstract class SpatialShowcaseScene extends Scene {
       this.camera.projection = this.camera.projection === 'perspective' ? 'orthographic' : 'perspective';
       this.camera.orthoHeight = 2 * this.distance * Math.tan(this.camera.fovY / 2);
     });
-    this.buildWorld();
-    this.camera.setOrbit(this.yaw, this.pitch, this.distance, 0, this.targetY, 0);
+  }
+
+  /** A centered row of scene actions, sized for the displayed canvas. */
+  protected action(label: string, run: () => void): Button {
+    const button = new Button({
+      label,
+      width: 100,
+      height: 44,
+      fontSize: 15,
+      cornerRadius: 8,
+      color: new Color(0x192a40),
+      hoverColor: new Color(0x2d516c),
+      textColor: Color.white,
+    });
+    button.onClick.add(run);
+    this.sceneButtons.push(button);
+    this.ui.addChild(button);
+
+    return button;
   }
 
   protected command(label: string, x: number, action: () => void): Button {
@@ -258,6 +287,19 @@ export abstract class SpatialShowcaseScene extends Scene {
     this.elapsed += dt;
     this.stepWorld(dt);
     this.camera.setOrbit(this.yaw, this.pitch, this.distance, 0, this.targetY, 0);
+
+    if (!this.heading) {
+      const k = Math.min(unitsPerCssPixel(this.app, this.app.canvas as HTMLCanvasElement), 1280 / (108 * this.sceneButtons.length + 8));
+
+      this.ui.uiScale = k;
+
+      for (let index = 0; index < this.sceneButtons.length; index++) {
+        this.sceneButtons[index]!.setPosition(640 / k + 108 * (index - this.sceneButtons.length / 2) + 4, 720 / k - 52);
+      }
+
+      return;
+    }
+
     this.statusClock += delta;
 
     if (this.statusClock > 0.3) {

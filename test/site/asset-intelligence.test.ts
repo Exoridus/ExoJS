@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -119,6 +121,17 @@ describe('project asset assistance', () => {
 });
 
 describe('portable example resources', () => {
+  it('resolves the Asset Browser manifest without the site import map in an exported project', () => {
+    const path = 'debug-layer/asset-browser.ts';
+    const source = readFileSync(`examples/${path}`, 'utf8');
+    const prepared = prepareExampleAssets(path, source);
+
+    expect(prepared.assets).toEqual(['vendor/exojs-assets/manifest.json']);
+    expect(prepared.source).toContain("new URL('/vendor/exojs-assets/manifest.json', import.meta.url).href");
+    expect(prepared.source).not.toContain('import.meta.resolve(');
+    expect(prepareExampleAssets(path, prepared.source)).toEqual({ source: prepared.source, assets: [] });
+  });
+
   it('copies the known demo-bar fonts and their licenses with complete static URLs', () => {
     const original =
       "const fontRoot = new URL('../../vendor/fonts/', import.meta.url);\nconst css = `${fontRoot}space-grotesk-latin-400-normal.woff2`;";

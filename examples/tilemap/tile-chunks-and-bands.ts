@@ -22,22 +22,7 @@ import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapView, TileSet 
 import { assets } from '@codexo/exojs-assets';
 import { choice, demoPanel, startExample, toggle } from '@examples/runtime';
 
-// Core @codexo/exojs-tilemap API, with no on-disk map format involved: a
-// procedural TileMap built entirely from code.
-//
-//   - Chunked rendering: the map is much bigger than the viewport (48x32
-//     tiles == 3072x2048px). TileLayer stores tiles in 16x16-tile chunks;
-//     TileLayerNode renders one instanced draw call per non-empty *visible*
-//     chunk, culling the rest by their local bounds every frame - nothing in
-//     this example does that culling manually.
-//   - TileMapView + bands: `map.createView({ bands })` groups the map's
-//     layers into named TileMapBands. Placing `actorLayer` between the
-//     'ground' and 'canopy' bands makes the explorer sprite render under the
-//     canopy tiles and over the ground tiles, without either layer knowing
-//     the actor exists.
-//   - PixelSnapMode: cycle through None / Position / Geometry on the
-//     view - it cascades to every TileLayerNode and chunk (see the "Pixel
-//     snapping" guide for what each mode does).
+// Build a procedural map directly from chunks and render bands.
 
 const TILE = 64;
 const COLUMNS = 48;
