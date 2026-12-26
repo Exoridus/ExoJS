@@ -76,8 +76,14 @@ export const component = (value: number): number => {
 };
 
 export const checkResidual = (error: number, scale: number): void => {
-  if (!(Math.abs(error) <= 1e-8 * scale)) {
-    throw new RangeError('Ill-conditioned fracture would change mass properties.');
+  if (!Number.isFinite(scale) || !(Math.abs(error) <= 1e-8 * scale)) {
+    throw new RangeError('Ill-conditioned fracture exceeds the conservation tolerance.');
+  }
+};
+
+export const checkResponse = (value: number, inverse: number): void => {
+  if (!(value > 0 && inverse > 0 && Number.isFinite(value) && Number.isFinite(inverse))) {
+    throw new RangeError('Fragment mass and inertia must have finite positive inverses.');
   }
 };
 
@@ -87,13 +93,12 @@ export const checkTarget = (index: number, size: number): void => {
   }
 };
 
-/** Publish only after every collider has cooked. Roll back additions if registration or impulse application fails. */
+/** Publish fully validated fragments. Roll back additions if registration fails. */
 export const replaceBody = <B extends { readonly attached: boolean; readonly id: number }>(
   world: { readonly bodies: readonly B[]; add(body: B): B },
   parent: B,
   bodies: B[],
   release: (body: B) => void,
-  initialize: () => void,
 ): FragmentGroup<B> => {
   if (!world.bodies.includes(parent)) {
     throw new Error('Fracture requires a parent in this world.');
@@ -104,7 +109,6 @@ export const replaceBody = <B extends { readonly attached: boolean; readonly id:
       world.add(b);
     }
 
-    initialize();
     release(parent);
   } catch (error) {
     for (const b of bodies) {

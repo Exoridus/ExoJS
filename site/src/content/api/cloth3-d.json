@@ -507,7 +507,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Update positions and smooth area-weighted normals. Geometry uses the sheet indices and remains caller owned."
+          "description": "Update positions and area-weighted normals using the triangles of the caller-owned geometry."
         }
       ],
       "paragraphs": [],

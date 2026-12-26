@@ -6,6 +6,7 @@ import type { PhysicsWorld } from '../PhysicsWorld';
 import { PolygonShape } from '../shapes/PolygonShape';
 import {
   checkResidual,
+  checkResponse,
   checkTarget,
   component,
   type FractureCut,
@@ -117,6 +118,52 @@ const verify = (source: PolygonShape, pieces: readonly Fragment2D[]): void => {
   checkResidual(inertia - m.unitInertia, m.unitInertia);
 };
 
+// Measure momentum in the parent's translating frame so a large common velocity
+// cannot mask loss of orbital motion. The impact is external to this balance.
+const verifyActivation = (
+  children: readonly PhysicsBody[],
+  origin: PointLike,
+  mass: number,
+  inertia: number,
+  vx: number,
+  vy: number,
+  spin: number,
+  impact?: FractureImpact<PointLike>,
+): void => {
+  const jx = impact?.impulse.x ?? 0,
+    jy = impact?.impulse.y ?? 0;
+  const torque = impact ? (impact.point.x - origin.x) * jy - (impact.point.y - origin.y) * jx : 0;
+  let total = 0,
+    mx = 0,
+    my = 0,
+    px = -jx,
+    py = -jy,
+    angular = -inertia * spin - torque,
+    linearScale = Math.hypot(jx, jy),
+    angularScale = Math.abs(inertia * spin) + Math.abs(torque);
+
+  for (const b of children) {
+    const x = b.worldCenterOfMassX - origin.x,
+      y = b.worldCenterOfMassY - origin.y;
+    const dx = b.mass * (component(b.linearVelocityX) - vx),
+      dy = b.mass * (component(b.linearVelocityY) - vy);
+    const rotation = b.inertia * component(b.angularVelocity);
+    total += b.mass;
+    mx += b.mass * x;
+    my += b.mass * y;
+    px += dx;
+    py += dy;
+    angular += rotation + x * dy - y * dx;
+    linearScale += Math.hypot(dx, dy);
+    angularScale += Math.abs(rotation) + Math.abs(x * dy) + Math.abs(y * dx);
+  }
+
+  checkResidual(total - mass, mass);
+  checkResidual(Math.hypot(mx, my), Math.sqrt(mass) * Math.sqrt(inertia));
+  checkResidual(Math.hypot(px, py), linearScale);
+  checkResidual(angular, angularScale);
+};
+
 /** Reusable polygon fracture asset. Cook before play or from local line cuts between ticks. */
 export class Fracture2D {
   public readonly fragments;
@@ -173,12 +220,24 @@ export class Fracture2D {
       component(impact.impulse.y);
     }
 
+    const dynamic = parent.type === 'dynamic';
+    const com = {
+      x: dynamic ? parent.worldCenterOfMassX : x + (cos * origin.centroidX - sin * origin.centroidY),
+      y: dynamic ? parent.worldCenterOfMassY : y + (sin * origin.centroidX + cos * origin.centroidY),
+    };
+    const vx = dynamic ? parent.linearVelocityX : 0,
+      vy = dynamic ? parent.linearVelocityY : 0,
+      spin = dynamic ? component(parent.angularVelocity) : 0;
+
     const children = this.fragments.map(({ center, shape }) => {
-      const position = { x: x + cos * center.x - sin * center.y, y: y + sin * center.x + cos * center.y };
+      const localX = center.x - origin.centroidX,
+        localY = center.y - origin.centroidY;
+      const dx = cos * localX - sin * localY,
+        dy = sin * localX + cos * localY;
       const collider = new Collider({ shape, density: c.density, filter: c.filter });
       collider._inheritMaterial(c);
       const b = new PhysicsBody({
-        position,
+        position: { x: com.x + dx, y: com.y + dy },
         angle,
         colliders: [collider],
         gravityScale: parent.gravityScale,
@@ -187,39 +246,36 @@ export class Fracture2D {
         isBullet: parent.isBullet,
       });
       b.allowSleep = parent.allowSleep;
+      // Use the same mass computation as registration before allocating any world ids.
+      b._recomputeMass();
+      checkResponse(b.mass, b.invMass);
+      checkResponse(b.inertia, b.invInertia);
+      const rx = b.worldCenterOfMassX - com.x,
+        ry = b.worldCenterOfMassY - com.y;
+      checkResidual(Math.hypot(rx - dx, ry - dy), shape.boundingRadius);
+      b.angularVelocity = spin;
+      b.linearVelocityX = vx - spin * ry;
+      b.linearVelocityY = vy + spin * rx;
 
       return b;
     });
 
-    return replaceBody(
-      world,
-      parent,
+    if (impact) {
+      const { point, impulse } = impact;
+      children[impact.fragment]!.applyImpulse(impulse.x, impulse.y, point.x, point.y);
+    }
+
+    verifyActivation(
       children,
-      b => world.destroyBody(b),
-      () => {
-        for (const b of children) {
-          if (parent.type === 'dynamic') {
-            b.angularVelocity = component(parent.angularVelocity);
-            b.linearVelocityX = parent.linearVelocityX - b.angularVelocity * (b.worldCenterOfMassY - parent.worldCenterOfMassY);
-            b.linearVelocityY = parent.linearVelocityY + b.angularVelocity * (b.worldCenterOfMassX - parent.worldCenterOfMassX);
-          }
-        }
-
-        if (impact) {
-          const { point, impulse } = impact;
-          children[impact.fragment]!.applyImpulse(impulse.x, impulse.y, point.x, point.y);
-        }
-
-        for (const b of children) {
-          component(b.linearVelocityX);
-          component(b.linearVelocityY);
-          component(b.angularVelocity);
-
-          if (!(b.mass > 0 && b.inertia > 0 && Number.isFinite(b.mass + b.inertia))) {
-            throw new RangeError('Invalid fragment mass.');
-          }
-        }
-      },
+      com,
+      dynamic ? parent.mass : origin.area * c.density,
+      dynamic ? parent.inertia : origin.unitInertia * c.density,
+      vx,
+      vy,
+      spin,
+      impact,
     );
+
+    return replaceBody(world, parent, children, b => world.destroyBody(b));
   }
 }

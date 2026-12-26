@@ -2,6 +2,7 @@ import type { Vector3Like as V } from '@codexo/exojs/spatial';
 
 import {
   checkResidual,
+  checkResponse,
   checkTarget,
   component,
   type FractureCut,
@@ -142,6 +143,58 @@ const verify = (source: ConvexHull3D, cells: readonly ConvexHull3D[]): void => {
   }
 };
 
+// The body's axes are the principal axes in world space, including the hull's local rotation.
+const spinMomentum = (body: Body, out: Vec): Vec => {
+  const [x, y, z] = body.axes;
+  const { angularVelocity: w, inertia: i } = body;
+
+  return out
+    .copy(x)
+    .scale(i.x * dot(x, w))
+    .add(y, i.y * dot(y, w))
+    .add(z, i.z * dot(z, w));
+};
+
+const norm = (v: V): number => Math.hypot(v.x, v.y, v.z);
+
+const verifyActivation = (source: Body, children: Body[], impact?: FractureImpact<V>): void => {
+  const center = new Vec(),
+    offset = new Vec(),
+    momentum = new Vec(),
+    spin = new Vec();
+  const linear = new Vec().sub(zero, impact?.impulse ?? zero);
+  const angular = spinMomentum(source, new Vec()).scale(-1);
+  const linearScale = norm(linear) + source.primaryMass * source.reach * norm(source.angularVelocity);
+  let total = 0,
+    angularScale = norm(angular);
+
+  if (impact) {
+    const torque = offset.sub(impact.point, source.centerOfMass).cross(offset, impact.impulse);
+    angular.add(torque, -1);
+    angularScale += norm(torque);
+  }
+
+  // Subtract the common velocity before summation. A world-space sum can
+  // otherwise hide an unrepresentable rotational contribution to velocity.
+  for (const child of children) {
+    offset.sub(child.centerOfMass, source.centerOfMass);
+    total += child.mass;
+    center.add(offset, child.mass);
+    momentum.sub(child.linearVelocity, source.linearVelocity).scale(child.mass);
+    linear.add(momentum);
+    spinMomentum(child, spin);
+    // A radial impulse or axial spin can have a vanishing cross product.
+    // Scale by its inputs, before cancellation.
+    angularScale += norm(spin) + norm(offset) * norm(momentum);
+    angular.add(spin).add(offset.cross(offset, momentum));
+  }
+
+  checkResidual(total - source.primaryMass, source.primaryMass);
+  checkResidual(norm(center), source.primaryMass * source.reach);
+  checkResidual(norm(linear), linearScale);
+  checkResidual(norm(angular), angularScale);
+};
+
 /** Reusable convex fracture asset. Fragment centers are in the centered collider frame, independent of the source cooking offset. */
 export class Fracture3D {
   public readonly fragments;
@@ -179,12 +232,15 @@ export class Fracture3D {
 
     const children = this.fragments.map(shape => {
       const delta = new Vec().rotate(shape.center, parent.colliderRotation);
+      const position = new Vec().copy(parent.colliderPosition).add(delta);
+      const offset = new Vec().sub(position, parent.centerOfMass);
+      checkResidual(norm(delta.add(offset, -1)), source.reach);
       const b = new Body({
         shape,
         mass: source.primaryMass * (shape.volume / this._volume),
-        position: new Vec().copy(parent.colliderPosition).add(delta),
+        position,
         rotation: parent.colliderRotation,
-        linearVelocity: new Vec().cross(parent.angularVelocity, delta).add(parent.linearVelocity),
+        linearVelocity: new Vec().cross(parent.angularVelocity, offset).add(parent.linearVelocity),
         angularVelocity: parent.angularVelocity,
         gravityScale: source.gravityScale,
         linearDamping: source.linearDamping,
@@ -194,6 +250,10 @@ export class Fracture3D {
         mask: source.mask,
         group: source.group,
       });
+      checkResponse(b.mass, b.invMass);
+      checkResponse(b.inertia.x, b.inverseMoments.x);
+      checkResponse(b.inertia.y, b.inverseMoments.y);
+      checkResponse(b.inertia.z, b.inverseMoments.z);
       b.material = source.material;
 
       return b;
@@ -207,12 +267,8 @@ export class Fracture3D {
       validate(b.angularVelocity);
     }
 
-    return replaceBody<PhysicsBody3D>(
-      world,
-      parent,
-      children,
-      b => b.destroy(),
-      () => undefined,
-    );
+    verifyActivation(source, children, impact);
+
+    return replaceBody<PhysicsBody3D>(world, parent, children, b => b.destroy());
   }
 }
