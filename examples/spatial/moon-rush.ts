@@ -182,7 +182,7 @@ class MoonRush extends Scene {
   private count = 32;
   private time = 0;
   private speed = 1;
-  private paused = false;
+  private playbackPaused = false;
   private diagnostics = false;
   private overhead = false;
 
@@ -274,9 +274,9 @@ class MoonRush extends Scene {
     this.inputs.onTrigger(
       Keyboard.Space,
       control(1090, 'Pause', () => {
-        this.paused = !this.paused;
+        this.playbackPaused = !this.playbackPaused;
 
-        return this.paused ? 'Resume' : 'Pause';
+        return this.playbackPaused ? 'Resume' : 'Pause';
       }),
     );
     control(530, 'Show stats', () => {
@@ -364,7 +364,7 @@ class MoonRush extends Scene {
   }
 
   public override update(delta: Seconds): void {
-    const dt = this.paused ? 0 : Math.min(delta, 0.065) * this.speed;
+    const dt = this.playbackPaused ? 0 : Math.min(delta, 0.065) * this.speed;
     this.time += dt;
 
     for (let i = 0; i < this.count; i++) {
