@@ -10,6 +10,7 @@ import {
   checkTarget,
   checkWorldAngular,
   component,
+  differenceTail,
   type FractureCut,
   type FractureImpact,
   type FragmentGroup,
@@ -130,7 +131,8 @@ const verifyActivation = (
   vy: number,
   spin: number,
   impact?: FractureImpact<PointLike>,
-): void => {
+  inheritedScale = 0,
+): number => {
   const jx = impact?.impulse.x ?? 0,
     jy = impact?.impulse.y ?? 0;
   const rx = impact ? impact.point.x - origin.x : 0,
@@ -160,6 +162,12 @@ const verifyActivation = (
     px += dx;
     py += dy;
     angular += rotation + (x * dy - y * dx);
+
+    // Add the lost part only after the large orbital and spin terms cancel.
+    if (impact && b === children[impact.fragment]) {
+      angular += b.mass * (x * differenceTail(b.linearVelocityY, vy) - y * differenceTail(b.linearVelocityX, vx));
+    }
+
     const momentum = Math.hypot(dx, dy);
     linearScale += momentum;
     // A radial impulse can have zero torque. Scale by both vector lengths, independent of orientation.
@@ -170,7 +178,8 @@ const verifyActivation = (
   checkResidual(total - mass, mass);
   checkResidual(Math.hypot(mx, my), firstMomentScale);
   checkResidual(Math.hypot(px, py), linearScale);
-  checkResidual(angular, angularScale);
+  // Keep the inherited spin tolerance. Only net torque can increase it.
+  checkResidual(angular, impact && spin !== 0 ? Math.min(angularScale, inheritedScale + Math.abs(torque)) : angularScale);
   // Restore the common velocity about the original center. A small first
   // moment error can carry significant angular momentum at high speed.
   checkWorldAngular(
@@ -179,6 +188,8 @@ const verifyActivation = (
     inertia,
     2 * firstMomentScale * Math.hypot(vx, vy) + Math.hypot(rx, ry) * impulse,
   );
+
+  return angularScale;
 };
 
 /** Reusable polygon fracture asset. Cook before play or from local line cuts between ticks. */
@@ -282,7 +293,7 @@ export class Fracture2D {
     const mass = dynamic ? parent.mass : origin.area * c.density;
     const inertia = dynamic ? parent.inertia : origin.unitInertia * c.density;
     // An external impulse must not conceal a loss in the inherited velocity field.
-    verifyActivation(children, com, mass, inertia, vx, vy, spin);
+    const inheritedScale = verifyActivation(children, com, mass, inertia, vx, vy, spin);
 
     if (impact) {
       const { point, impulse } = impact;
@@ -294,7 +305,7 @@ export class Fracture2D {
         Math.hypot((b.linearVelocityX - linearVelocityX) * b.mass - impulse.x, (b.linearVelocityY - linearVelocityY) * b.mass - impulse.y),
         Math.hypot(impulse.x, impulse.y),
       );
-      verifyActivation(children, com, mass, inertia, vx, vy, spin, impact);
+      verifyActivation(children, com, mass, inertia, vx, vy, spin, impact, inheritedScale);
     }
 
     return replaceBody(world, parent, children, b => world.destroyBody(b));

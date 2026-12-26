@@ -81,6 +81,14 @@ export const checkResidual = (error: number, scale: number): void => {
   }
 };
 
+// FastTwoSum on a and -b, with the larger magnitude first. The exact
+// difference is (a - b) + this remainder, even if a large impact hides b.
+export const differenceTail = (a: number, b: number): number => {
+  const d = a - b;
+
+  return Math.abs(a) >= Math.abs(b) ? a - d - b : a - (d + b);
+};
+
 // Translation and radial impacts can produce near-zero torque by cancellation.
 // Bound the roundoff allowance by the operands and the resulting spin.
 export const checkWorldAngular = (error: number, scale: number, inertia: number, cancellationScale: number): void => {

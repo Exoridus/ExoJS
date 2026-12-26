@@ -6,6 +6,7 @@ import {
   checkTarget,
   checkWorldAngular,
   component,
+  differenceTail,
   type FractureCut,
   type FractureImpact,
   type FragmentGroup,
@@ -158,24 +159,27 @@ const spinMomentum = (body: Body, out: Vec): Vec => {
 
 const norm = (v: V): number => Math.hypot(v.x, v.y, v.z);
 
-const verifyActivation = (source: Body, children: Body[], impact?: FractureImpact<V>): void => {
+const verifyActivation = (source: Body, children: Body[], impact?: FractureImpact<V>, inheritedScale = 0): number => {
   const center = new Vec(),
     offset = new Vec(),
     momentum = new Vec(),
     spin = new Vec();
   const linear = new Vec().sub(zero, impact?.impulse ?? zero);
   const angular = spinMomentum(source, new Vec()).scale(-1);
-  const linearScale = norm(linear) + source.primaryMass * source.reach * norm(source.angularVelocity);
+  const spinSpeed = norm(source.angularVelocity);
+  const linearScale = norm(linear) + source.primaryMass * source.reach * spinSpeed;
   let total = 0,
     angularScale = norm(angular),
-    impactScale = 0;
+    impactScale = 0,
+    torqueMagnitude = 0;
 
   if (impact) {
     offset.sub(impact.point, source.centerOfMass);
     impactScale = norm(offset) * norm(impact.impulse);
     const torque = offset.cross(offset, impact.impulse);
     angular.add(torque, -1);
-    angularScale += norm(torque);
+    torqueMagnitude = norm(torque);
+    angularScale += torqueMagnitude;
   }
 
   // Opposing spin and orbital terms from an impulse can dwarf its net torque.
@@ -194,19 +198,29 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
     // Scale by its inputs, before cancellation.
     angularScale += norm(spin) + norm(offset) * norm(momentum);
     // Cancel within this fragment before adding to the smaller running balance.
-    angular.add(spin.add(offset.cross(offset, momentum)));
+    angular.add(spin.add(momentum.cross(offset, momentum)));
+
+    if (impact && child === children[impact.fragment]) {
+      const v = child.linearVelocity,
+        u = source.linearVelocity;
+      momentum.set(differenceTail(v.x, u.x), differenceTail(v.y, u.y), differenceTail(v.z, u.z));
+      angular.add(spin.cross(offset, momentum), child.mass);
+    }
   }
 
   const firstMomentScale = source.primaryMass * source.reach;
   checkResidual(total - source.primaryMass, source.primaryMass);
   checkResidual(norm(center), firstMomentScale);
   checkResidual(norm(linear), linearScale);
-  checkResidual(norm(angular), angularScale);
+  // Keep the inherited spin tolerance. Only net torque can increase it.
+  checkResidual(norm(angular), impact && spinSpeed !== 0 ? Math.min(angularScale, inheritedScale + torqueMagnitude) : angularScale);
   // Include the angular momentum of the first moment error in the world frame.
   angular.add(offset.cross(center, source.linearVelocity));
   // Near zero torque, bound spurious spin using the smallest principal moment.
   const { x, y, z } = source.inertia;
   checkWorldAngular(norm(angular), inputAngularScale, Math.min(x, y, z), 2 * firstMomentScale * norm(source.linearVelocity) + impactScale);
+
+  return angularScale;
 };
 
 /** Reusable convex fracture asset. Fragment centers are in the centered collider frame, independent of the source cooking offset. */
@@ -274,7 +288,7 @@ export class Fracture3D {
     });
 
     // An external impulse must not conceal a loss in the inherited velocity field.
-    verifyActivation(source, children);
+    const inheritedScale = verifyActivation(source, children);
 
     if (impact) {
       checkTarget(impact.fragment, children.length);
@@ -286,7 +300,7 @@ export class Fracture3D {
       // A small impact can disappear in a large orbital velocity.
       const error = before.sub(b.linearVelocity, before).scale(b.mass).add(impact.impulse, -1);
       checkResidual(norm(error), norm(impact.impulse));
-      verifyActivation(source, children, impact);
+      verifyActivation(source, children, impact, inheritedScale);
     }
 
     return replaceBody<PhysicsBody3D>(world, parent, children, b => b.destroy());

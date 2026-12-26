@@ -20,6 +20,21 @@ interface MotionCase {
 describe('representable fragments', () => {
   const far = 1.5 * 2 ** 25;
   const impacts = [
+    ...[1e-6, 4.000001, 10004.000001].map(speed => ({
+      reason: `a zero-torque impact rounds away part of speed ${speed}`,
+      x: 0,
+      speed,
+      spin: 0,
+      impact: { fragment: 1, point: v(), impulse: v(0, 1e11) },
+    })),
+    ...[0, 1000].map(vx => ({
+      reason: `a zero-torque impact erases slow spin at X velocity ${vx}`,
+      x: 0,
+      vx,
+      speed: 0,
+      spin: 1e-8,
+      impact: { fragment: 1, point: v(0, 0.8), impulse: v(0, 1e11) },
+    })),
     {
       reason: 'a diagonal radial impulse masks lost orbital motion',
       x: 0,
@@ -144,6 +159,7 @@ describe('representable fragments', () => {
 
   it.each([
     { cutX: 0.1, x: 0, impulse: 1, spin: 0 },
+    { cutX: 0.3, x: 0, impulse: 1, spin: 1e-8 },
     { cutX: 0.1, x: 1e4, impulse: 1e-4, spin: 0 },
     { cutX: 0.1, x: 1e6, impulse: 1e-4, spin: 0 },
     { cutX: 0.1, x: 1e4, impulse: 0, spin: 1e-5 },
@@ -206,6 +222,26 @@ describe('representable fragments', () => {
     expect(spatial.bodies[1].linearVelocity.x).toBeCloseTo(impulse.x / 1.8, 12);
     expect(planar.bodies[1].linearVelocityY).toBeCloseTo(speed + impulse.y / 1.8, 12);
     expect(spatial.bodies[1].linearVelocity.y).toBeCloseTo(speed + impulse.y / 1.8, 12);
+    world.destroy();
+    space.destroy();
+  });
+
+  it('preserves world angular momentum when a large transverse impulse and translation are both representable', () => {
+    const impact = { fragment: 1, point: v(), impulse: v(0, 1e11) };
+    const world = new PhysicsWorld();
+    const shape = new BoxShape(2, 2);
+    const parent = world.add(new PhysicsBody({ colliders: [{ shape }] }));
+    parent.linearVelocityY = 4;
+    const planar = new Fracture2D(shape, [cut]).activate(world, parent, impact);
+    const space = new PhysicsWorld3D();
+    const cube = new BoxShape3D(v(1, 1, 1));
+    const solid = space.add(new PhysicsBody3D({ shape: cube, mass: 4, linearVelocity: v(0, 4) }));
+    const spatial = new Fracture3D(cube, [cut]).activate(space, solid, impact);
+
+    expect(planar.bodies.map(b => b.linearVelocityY)).toEqual([4, 5e10 + 4]);
+    expect(spatial.bodies.map(b => b.linearVelocity.y)).toEqual([4, 5e10 + 4]);
+    expect(planar.bodies.map(b => b.inertia * b.angularVelocity + b.mass * b.worldCenterOfMassX * b.linearVelocityY)).toEqual([-4, 4]);
+    expect(spatial.bodies.map(b => b.inertia.z * b.angularVelocity.z + b.mass * b.centerOfMass.x * b.linearVelocity.y)).toEqual([-4, 4]);
     world.destroy();
     space.destroy();
   });
