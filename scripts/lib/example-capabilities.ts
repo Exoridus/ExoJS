@@ -56,7 +56,7 @@ export const deriveCapabilities = (source: string, slug: string, sectionSlug: st
     caps.add('keyboard');
   }
 
-  if (/onPointer(Down|Up|Move|Tap|Cancel)/.test(source)) {
+  if (/onPointer(Down|Up|Move|Tap|Cancel)|\bonPick\(\w+\)\s*\{/.test(source)) {
     caps.add('pointer');
   }
 

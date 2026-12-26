@@ -498,7 +498,7 @@
       "path": "audio-fx/musical-light-garden.js",
       "language": "typescript",
       "backend": "core",
-      "capabilities": ["audio"],
+      "capabilities": ["pointer", "keyboard", "audio"],
       "level": "intermediate"
     },
     {
@@ -630,17 +630,6 @@
       "tags": ["physics", "materials", "friction", "restitution"],
       "capabilities": ["pointer", "keyboard"],
       "level": "intermediate"
-    },
-    {
-      "slug": "silk-and-glass",
-      "path": "physics/silk-and-glass.js",
-      "language": "typescript",
-      "title": "Silk & Glass",
-      "description": "Push the suspended silk with a moving brush. Click the glass to steer two cuts, then recast the pieces.",
-      "backend": "core",
-      "tags": ["physics", "cloth", "fracture", "pointer"],
-      "capabilities": ["pointer"],
-      "level": "advanced"
     }
   ],
   "spatial": [
@@ -722,7 +711,7 @@
       "path": "spatial/wind-shrine.js",
       "language": "typescript",
       "title": "Wind Shrine",
-      "description": "Send a gust through a pin-supported sail and shatter a jade crystal into eight physical fragments. Orbit to inspect the cut faces.",
+      "description": "Tap the sail for a gust or the jade for a fracture. Tap a shard to recast. G blows wind, Space breaks or recasts and R resets the stone. Right-drag to orbit.",
       "backend": "core",
       "tags": ["spatial", "3d", "physics", "cloth", "fracture"],
       "capabilities": ["pointer", "keyboard"],

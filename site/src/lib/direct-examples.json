@@ -1237,6 +1237,17 @@
       "backend": "core",
       "tags": ["physics", "tilemap", "collision"],
       "level": "intermediate"
+    },
+    {
+      "slug": "silk-and-glass",
+      "path": "physics/silk-and-glass.js",
+      "language": "typescript",
+      "title": "Silk & Glass",
+      "description": "Move the gold brush through the silk and tap the glass to steer the cuts. Tap the right side again to recast. Space cuts or resets.",
+      "backend": "core",
+      "tags": ["physics", "cloth", "fracture", "pointer"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
     }
   ],
   "performance-diagnostics": [

@@ -1,4 +1,14 @@
-import { Application, Color, FixedResolutionCanvasSizing, Graphics, Label, Mesh, type Pointer, Scene, type Seconds } from '@codexo/exojs';
+import {
+  Application,
+  Color,
+  FixedResolutionCanvasSizing,
+  Graphics,
+  Keyboard,
+  Mesh,
+  type Pointer,
+  Scene,
+  type Seconds,
+} from '@codexo/exojs';
 import { BoxShape, Cloth2D, Fracture2D, type FragmentGroup, PhysicsBody, PhysicsWorld, PolygonShape } from '@codexo/exojs/physics';
 
 const columns = 25,
@@ -63,14 +73,8 @@ class SilkAndGlass extends Scene {
     backdrop.fillColor = gold;
     backdrop.drawRectangle(131, 177, 442, 8);
     backdrop.drawRectangle(0, 610, 1280, 2);
-    const title = new Label('Silk & Glass', { fontFamily: 'Georgia', fontSize: 46, fillColor: new Color(0xfff0ce) });
-    title.setPosition(78, 39);
-    const hint = new Label('Move the gold brush through the silk.   Click the glass to cut it.   Click again to recast.', {
-      fontSize: 20,
-      fillColor: new Color(0xe4ddca),
-    });
-    hint.setPosition(78, 653);
-    this.root.addChild(backdrop, title, hint, this.fabric, this.art);
+    this.root.addChild(backdrop, this.fabric, this.art);
+    this.inputs.onTrigger(Keyboard.Space, () => this.breakAt(center.x, center.y));
     this.world.add(new PhysicsBody({ type: 'static', position: { x: 640, y: 660 }, colliders: [{ shape: new BoxShape(1280, 100) }] }));
     this.cast();
     this.app.input.onPointerMove.add(this.move);
@@ -91,6 +95,10 @@ class SilkAndGlass extends Scene {
   };
 
   private readonly cut = (_: Pointer, x: number, y: number): void => {
+    this.breakAt(x, y);
+  };
+
+  private breakAt(x: number, y: number): void {
     if (x < 640) {
       return;
     }
@@ -113,7 +121,7 @@ class SilkAndGlass extends Scene {
       { point, normal: { x: 0.35 - slope, y: 1 } },
     ]);
     this.shards = plan.activate(this.world, this.crystal, { fragment: 0, point: { x, y }, impulse: { x: -195, y: -315 } });
-  };
+  }
 
   override fixedUpdate(dt: Seconds): void {
     this.clock += dt;

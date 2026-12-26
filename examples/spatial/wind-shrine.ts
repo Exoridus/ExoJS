@@ -1,4 +1,4 @@
-import { Application, Color, FixedResolutionCanvasSizing, type Seconds } from '@codexo/exojs';
+import { Application, Color, FixedResolutionCanvasSizing, Keyboard, type Seconds } from '@codexo/exojs';
 import {
   BoxShape3D,
   Cloth3D,
@@ -10,7 +10,7 @@ import {
   PhysicsBody3D,
   PhysicsWorld3D,
 } from '@codexo/exojs/physics/3d';
-import { createBox3D, Geometry3D, LitMaterial3D, type Mesh3D } from '@codexo/exojs/spatial';
+import { createBox3D, Geometry3D, LitMaterial3D, type Mesh3D, type SpatialPickResult } from '@codexo/exojs/spatial';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 
@@ -46,9 +46,6 @@ const facets = (shape: ConvexHull3D): Geometry3D => {
 const columns = 33,
   rows = 25;
 class WindShrine extends SpatialShowcaseScene {
-  protected override readonly heading = 'Wind Shrine';
-  protected override readonly subtitle = 'Send a gust through the sail. Shatter the suspended jade and watch the cut faces land.';
-  protected override readonly instructions = 'Right-drag to orbit   ·   Scroll to zoom';
   private readonly world = this.track(new PhysicsWorld3D());
   private readonly cloth = this.track(
     new Cloth3D({
@@ -115,24 +112,38 @@ class WindShrine extends SpatialShowcaseScene {
     }
 
     this.resetStone();
-    this.command('Gust', 726, () => {
+    this.inputs.onTrigger(Keyboard.G, () => {
       this.gust = 1;
     });
-    this.command('Shatter', 830, () => {
-      if (this.group || !this.playing) {
-        return;
-      }
+    this.inputs.onTrigger(Keyboard.R, () => this.resetStone());
+    this.inputs.onTrigger(Keyboard.Space, () => this.crack());
+  }
 
-      this.group = plan.activate(this.world, this.parent, { fragment: 0, impulse: v(-2, 3, 1), point: v(2.6, 2.8, 0) });
-      this.intact.visible = false;
-      this.group.bodies.forEach((b, i) => {
-        const mesh = this.pieces[i]!;
-        mesh.visible = true;
-        this.bindings.push(new PhysicsBinding3D(b, mesh).sync());
-      });
+  protected override onPick(hit: SpatialPickResult | null): void {
+    if (hit?.node === this.intact) {
+      this.crack();
+    } else if (this.group && hit?.node !== undefined && this.pieces.some(piece => piece === hit.node)) {
+      this.resetStone();
+    } else {
       this.gust = 1;
+    }
+  }
+
+  private crack(): void {
+    if (this.group) {
+      this.resetStone();
+
+      return;
+    }
+
+    this.group = plan.activate(this.world, this.parent, { fragment: 0, impulse: v(-2, 3, 1), point: v(2.6, 2.8, 0) });
+    this.intact.visible = false;
+    this.group.bodies.forEach((b, i) => {
+      const mesh = this.pieces[i]!;
+      mesh.visible = true;
+      this.bindings.push(new PhysicsBinding3D(b, mesh).sync());
     });
-    this.command('Recast', 934, () => this.resetStone());
+    this.gust = 1;
   }
 
   private resetStone(): void {
@@ -175,11 +186,6 @@ class WindShrine extends SpatialShowcaseScene {
     for (const binding of this.bindings) {
       binding.sync(alpha);
     }
-  }
-
-  override update(dt: Seconds): void {
-    super.update(dt);
-    this.status.text = `${this.app.backend.backendType.toUpperCase()}   /   ${columns * rows} particles   /   ${this.bindings.length} fragments`;
   }
 
   override destroy(): void {
