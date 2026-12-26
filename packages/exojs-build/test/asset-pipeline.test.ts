@@ -647,6 +647,32 @@ describe('semantic asset cooking', () => {
     expect((await project.cook()).cacheMisses).toBe(3);
     await expect(pipeline({ assets: { ...config.assets, budgets: { triangles: 1 } } }).pack()).rejects.toThrow('triangles');
   });
+  test.each([false, true])('identifies material loss before repacking (required=%s)', async required => {
+    const extension = 'KHR_materials_sheen';
+    write('assets/coat.gltf', {
+      asset: { version: '2.0' },
+      extensionsUsed: [extension],
+      ...(required && { extensionsRequired: [extension] }),
+      materials: [{ name: 'Cloth', extensions: { [extension]: { sheenColorFactor: [1, 0, 0] } } }],
+    });
+    const kind = required ? 'required' : 'optional';
+    await expect(pipeline(config).cook()).rejects.toThrow(`coat.gltf materials[0].extensions.${extension} ("Cloth"): ${extension} ${kind}`);
+  });
+
+  test('rejects optional Basis without a core fallback and explains the experimental gate', async () => {
+    const key = 'KHR_texture_basisu';
+    write('assets/missing.gltf', {
+      asset: { version: '2.0' },
+      extensionsUsed: [key],
+      images: [{ uri: 'color.ktx2' }],
+      textures: [{ extensions: { [key]: { source: 0 } } }],
+    });
+    write('assets/color.ktx2', readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2')));
+    await expect(pipeline(config).cook()).rejects.toThrow('textures[0].source: provide a PNG/JPEG fallback');
+    write('assets/missing.gltf', { asset: { version: '2.0' }, extensionsUsed: ['EXT_texture_avif'] });
+    await expect(pipeline(config).cook()).rejects.toThrow('EXT_texture_avif requires experimental: true');
+  });
+
   test('rejects invalid meshes and unsupported extensions before publication', async () => {
     write('assets/bad.gltf', { asset: { version: '2.0' }, nodes: [{ mesh: 1 }] });
     await expect(pipeline(config).cook()).rejects.toThrow('validation failed');
