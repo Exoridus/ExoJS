@@ -182,24 +182,30 @@ describe('representable fragments', () => {
     space.destroy();
   });
 
-  it('accepts a radial impulse on a rotated box away from the origin', () => {
-    const angle = 0.3;
-    const position = v(10);
+  it.each([
+    { x: 10, angle: 0.3, speed: 0 },
+    { x: 0, angle: Math.PI, speed: 4 },
+    { x: 0, angle: Math.PI - 1e-10, speed: 4 },
+  ])('accepts a radial impulse at angle $angle and speed $speed', ({ x, angle, speed }) => {
+    const position = v(x);
     const impulse = v(Math.cos(angle), Math.sin(angle));
     const impact = { fragment: 1, impulse, point: v(position.x + 0.8 * impulse.x, 0.8 * impulse.y) };
     const cuts = [{ ...cut, point: v(0.1) }];
     const world = new PhysicsWorld();
     const shape = new BoxShape(2, 2);
     const parent = world.add(new PhysicsBody({ position, angle, colliders: [{ shape }] }));
+    parent.linearVelocityY = speed;
     const planar = new Fracture2D(shape, cuts).activate(world, parent, impact);
     const space = new PhysicsWorld3D();
     const cube = new BoxShape3D(v(1, 1, 1));
-    const solid = space.add(new PhysicsBody3D({ shape: cube, mass: 4, position, rotation: turnZ(angle) }));
+    const solid = space.add(new PhysicsBody3D({ shape: cube, mass: 4, position, rotation: turnZ(angle), linearVelocity: v(0, speed) }));
     const spatial = new Fracture3D(cube, cuts).activate(space, solid, impact);
     expect(planar.bodies[1].angularVelocity).toBeCloseTo(0, 12);
     expect(spatial.bodies[1].angularVelocity.z).toBeCloseTo(0, 12);
     expect(planar.bodies[1].linearVelocityX).toBeCloseTo(impulse.x / 1.8, 12);
     expect(spatial.bodies[1].linearVelocity.x).toBeCloseTo(impulse.x / 1.8, 12);
+    expect(planar.bodies[1].linearVelocityY).toBeCloseTo(speed + impulse.y / 1.8, 12);
+    expect(spatial.bodies[1].linearVelocity.y).toBeCloseTo(speed + impulse.y / 1.8, 12);
     world.destroy();
     space.destroy();
   });

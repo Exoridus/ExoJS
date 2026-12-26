@@ -160,8 +160,10 @@ const verifyActivation = (
     px += dx;
     py += dy;
     angular += rotation + (x * dy - y * dx);
-    linearScale += Math.hypot(dx, dy);
-    angularScale += Math.abs(rotation) + Math.abs(x * dy) + Math.abs(y * dx);
+    const momentum = Math.hypot(dx, dy);
+    linearScale += momentum;
+    // A radial impulse can have zero torque. Scale by both vector lengths, independent of orientation.
+    angularScale += Math.abs(rotation) + Math.hypot(x, y) * momentum;
   }
 
   const firstMomentScale = Math.sqrt(mass) * Math.sqrt(inertia);
