@@ -5,7 +5,11 @@ import { enableClusteredLights } from '#clustered-lights/enableClusteredLights';
 import { PointLight3D } from '#PointLight3D';
 import { ClusteredSpatialLightAssignment, spatialLightClusterCount } from '#rendering/lightAssignment/ClusteredSpatialLightAssignment';
 import { WebGpuLightAssignmentTexture } from '#rendering/lightAssignment/lightAssignmentTextures';
-import { spatialLightRecordTexel, spatialLightTextureWidth } from '#rendering/lightAssignment/SpatialLightAssignment';
+import {
+  spatialLightInputHeader,
+  spatialLightRecordTexel,
+  spatialLightTextureWidth,
+} from '#rendering/lightAssignment/SpatialLightAssignment';
 import type { SpatialFrameMetrics } from '#rendering/spatialRendering';
 import { SpatialEnvironment } from '#SpatialEnvironment';
 
@@ -104,6 +108,29 @@ describe('shared light lists', () => {
           expect(actual.texels).toBe(spatialLightRecordTexel + count * 2 + Math.ceil(Math.min(256, count) / 4));
         }
       }
+    }
+  });
+
+  it('sizes camera history locally and reuses it as the number of lights fluctuates', () => {
+    const assignment = new ClusteredSpatialLightAssignment();
+    const large = new Camera3D().sync('webgpu', 1);
+    const small = new Camera3D().sync('webgpu', 1);
+    const lights = create(4096, 0);
+    const eight = lights.slice(0, 8);
+    const seven = lights.slice(0, 7);
+    assignment.assign(large, lights, 'list');
+    const allocations = vi.spyOn(globalThis, 'Float64Array');
+
+    try {
+      assignment.assign(small, eight, 'list');
+      const initial = allocations.mock.calls.length;
+      assignment.assign(small, seven, 'list');
+      assignment.assign(small, eight, 'list');
+      expect(allocations.mock.calls).toHaveLength(initial);
+      expect(allocations.mock.calls).toContainEqual([spatialLightInputHeader + 8 * eight.length]);
+      expect(allocations.mock.calls).not.toContainEqual([spatialLightInputHeader + 8 * lights.length]);
+    } finally {
+      allocations.mockRestore();
     }
   });
 

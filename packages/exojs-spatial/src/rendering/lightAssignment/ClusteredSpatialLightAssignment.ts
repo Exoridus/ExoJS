@@ -269,11 +269,14 @@ export class ClusteredSpatialLightAssignment extends SpatialLightAssignment {
     if (own) {
       track.length = length;
 
-      if (track.inputs.length < this._inputs.length) {
-        track.inputs = new Float64Array(this._inputs.length);
+      // A large view must not raise the retained history of every other camera.
+      if (track.inputs.length < length) {
+        track.inputs = new Float64Array(Math.max(length, track.inputs.length * 2));
       }
 
-      track.inputs.set(this._inputs);
+      for (let index = 0; index < length; index++) {
+        track.inputs[index] = this._inputs[index]!;
+      }
     }
 
     this.#moving = own && track.changedLast;
