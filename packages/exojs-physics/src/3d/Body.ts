@@ -252,6 +252,8 @@ export class Body extends Hull implements PhysicsBody3D {
   }
 
   public detach(): void {
+    // IDs are world-local. Invalidate retained contacts even if the next world reuses this ID.
+    this.geometryEpoch++;
     this._owner = detached;
     this.id = 0;
 

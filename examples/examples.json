@@ -2094,6 +2094,17 @@
       ]
     },
     {
+      "slug": "sunbreak",
+      "path": "spatial/sunbreak.js",
+      "language": "typescript",
+      "title": "Sunbreak Pass",
+      "description": "Guide a mountain courier over uneven treads, a vault, a broken bridge and a high ledge. Compare animated joints with world-space hand and foot placement.",
+      "backend": "core",
+      "tags": ["spatial", "animation", "physics", "interaction"],
+      "capabilities": ["pointer", "keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "lantern-relay",
       "path": "spatial/lantern-relay.js",
       "language": "typescript",
