@@ -689,6 +689,25 @@ describe('semantic asset cooking', () => {
     await expect(pipeline(config).cook()).rejects.toThrow(`coat.gltf materials[0].extensions.${extension} ("Cloth"): ${extension} ${kind}`);
   });
 
+  test('requires real PNG or JPEG bytes for the core fallback of an optional Basis texture', async () => {
+    const source = JSON.parse(modelFile('BoxTextured.gltf').toString()) as object;
+    const key = 'KHR_texture_basisu';
+    write('assets/box.gltf', {
+      ...source,
+      extensionsUsed: [key],
+      images: [{ uri: 'fallback.png' }, { uri: 'color.ktx2' }],
+      textures: [{ source: 0, extensions: { [key]: { source: 1 } } }],
+    });
+    write('assets/BoxTextured0.bin', modelFile('BoxTextured0.bin'));
+    const basis = readFileSync(join(import.meta.dirname, '../../../test/fixtures/basis/etc1s-opaque-srgb.ktx2'));
+    write('assets/color.ktx2', basis);
+    write('assets/fallback.png', basis);
+    const project = pipeline(config);
+    await expect(project.cook()).rejects.toThrow('textures[0].source: provide a PNG/JPEG fallback');
+    write('assets/fallback.png', modelFile('CesiumLogoFlat.png'));
+    await expect(project.cook()).resolves.toBeDefined();
+  });
+
   test('rejects optional Basis without a core fallback and explains the experimental gate', async () => {
     const key = 'KHR_texture_basisu';
     write('assets/missing.gltf', {

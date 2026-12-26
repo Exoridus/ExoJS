@@ -88,7 +88,7 @@ interface Validation {
   info: {
     totalTriangleCount?: number;
     totalVertexCount?: number;
-    resources?: Array<{ pointer: string; image?: { width: number; height: number } }>;
+    resources?: Array<{ pointer: string; mimeType?: string; image?: { width: number; height: number } }>;
   };
 }
 const require = createRequire(import.meta.url);
@@ -135,7 +135,7 @@ export const inspectModel = (
   const extensions = model.extensionsUsed ?? [];
 
   checkExtensions(model, extensions, context, diagnostics);
-  checkTextureSources(model, context.key);
+  checkTextureSources(model, context.key, info);
 
   for (const [index, mesh] of (model.meshes ?? []).entries()) {
     if (mesh.primitives.some(p => p.attributes.POSITION === undefined || (p.mode ?? 4) < 4)) {
@@ -462,7 +462,9 @@ export const packModel = async (
 };
 
 // The validator does not understand all alternate-image extensions (notably Basis).
-const checkTextureSources = (model: Model, key: string): void => {
+const checkTextureSources = (model: Model, key: string, info: Validation['info']): void => {
+  const core = new Set(info.resources?.filter(r => r.mimeType === 'image/png' || r.mimeType === 'image/jpeg').map(r => r.pointer));
+
   for (const [index, texture] of (model.textures ?? []).entries()) {
     const path = `${key} textures[${index}]`;
     let required = false;
@@ -485,7 +487,7 @@ const checkTextureSources = (model: Model, key: string): void => {
       required ||= model.extensionsRequired?.includes(extension) === true;
     }
 
-    if (texture.source === undefined && !required) {
+    if (!required && (texture.source === undefined || !core.has(`/images/${texture.source}`))) {
       throw new Error(`${path}.source: provide a PNG/JPEG fallback or mark the alternate image extension in extensionsRequired.`);
     }
   }

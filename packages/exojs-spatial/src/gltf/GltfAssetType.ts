@@ -84,7 +84,7 @@ const loadBuffers = async (
     descriptions.map(async ({ path, length, uri, supplied, skip }, index) => {
       checkAbort(context.signal);
 
-      if (skip) {
+      if (skip && supplied === undefined) {
         return new ArrayBuffer(0);
       }
 
@@ -122,6 +122,10 @@ const loadBuffers = async (
         (glb && bytes.byteLength > length + 3)
       ) {
         fail(path, 'acquired buffer length does not match the declared range or exceeds the byte budget.');
+      }
+
+      if (skip) {
+        return new ArrayBuffer(0);
       }
 
       if (glb) {

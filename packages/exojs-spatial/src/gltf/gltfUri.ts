@@ -4,7 +4,7 @@ import { resolveSpatialAssetSource } from '#assets/spatialAssetData';
 export const resolveGltfResource = (uri: string, base: string): string => {
   const resolved = resolveSpatialAssetSource(uri, base);
 
-  if (!resolved.includes('%') || /^(?:[a-z][a-z\d+.-]*:|\/)|[?#]/iu.test(resolved)) {
+  if (!resolved.includes('%') || /^(?:[a-z][a-z\d+.-]*:|\/\/)|[?#]/iu.test(resolved)) {
     return resolved;
   }
 
