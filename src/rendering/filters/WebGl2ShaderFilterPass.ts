@@ -1,10 +1,11 @@
 import { Color } from '#core/Color';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import type { AnyShader } from '#rendering/shader/Shader';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { BlendModes, BufferTypes, BufferUsage, RenderingPrimitives } from '#rendering/types';
-import { createWebGl2ShaderProgram } from '#rendering/webgl2/shaderProgram';
+import { createProgram } from '#rendering/webgl2/shaderProgram';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGl2RenderBuffer } from '#rendering/webgl2/WebGl2RenderBuffer';
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
@@ -78,7 +79,7 @@ export class WebGl2ShaderFilterPass {
     vertexSource: string,
     fragmentSource: string,
     bindings: ShaderFilterBindings,
-    private readonly _shaderKey?: object,
+    private readonly _shaderKey?: AnyShader,
   ) {
     this._vertexSource = vertexSource;
     this._fragmentSource = fragmentSource;
@@ -224,7 +225,7 @@ export class WebGl2ShaderFilterPass {
     const shader = new WebGl2Shader(this._vertexSource, this._fragmentSource);
 
     shader.uniformBlockData = this._bindings.blocks;
-    shader.connect(createWebGl2ShaderProgram(gl, undefined, this._shaderKey));
+    shader.connect(createProgram(gl, undefined, this._shaderKey));
 
     try {
       // Force shader finalization so attributes are populated before VAO setup.

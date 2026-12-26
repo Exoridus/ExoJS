@@ -230,35 +230,37 @@ export const uniformFieldDefaultOf = (declaration: UniformFieldDeclaration): unk
 
 const snapshotUniformDefault = (value: unknown, type?: UniformFieldType): unknown => {
   if (value instanceof Color) {
-    return [...value.toArray(true)];
+    return Object.freeze([...value.toArray(true)]);
   }
 
   if (value instanceof Matrix) {
-    return [...value.toArray()];
+    return Object.freeze([...value.toArray()]);
   }
 
   if (type === UniformType.Vec2 && value !== null && typeof value === 'object' && 'x' in value && 'y' in value) {
-    return [value.x, value.y];
+    return Object.freeze([value.x, value.y]);
   }
 
   if (value instanceof Float32Array) {
-    return [...value];
+    return Object.freeze([...value]);
   }
 
   if (Array.isArray(value)) {
     const element = type instanceof UniformArray ? type.element : undefined;
 
-    return value.map(nested => snapshotUniformDefault(nested, element));
+    return Object.freeze(value.map(nested => snapshotUniformDefault(nested, element)));
   }
 
   if (value !== null && typeof value === 'object') {
     const fields = type instanceof UniformStruct ? type.fields : null;
 
-    return Object.fromEntries(
-      Object.entries(value).map(([key, nested]) => [
-        key,
-        snapshotUniformDefault(nested, fields?.[key] === undefined ? undefined : uniformFieldTypeOf(fields[key])),
-      ]),
+    return Object.freeze(
+      Object.fromEntries(
+        Object.entries(value).map(([key, nested]) => [
+          key,
+          snapshotUniformDefault(nested, fields?.[key] === undefined ? undefined : uniformFieldTypeOf(fields[key])),
+        ]),
+      ),
     );
   }
 
@@ -306,39 +308,54 @@ export const collectUniformDefaults = (fields: UniformFields): Record<string, un
       const nested = collectUniformDefaults(fieldType.element.fields);
 
       if (nested !== null) {
-        defaults[name] = Array.from({ length: fieldType.length }, () => snapshotUniformDefault(nested));
+        defaults[name] = Object.freeze(Array.from({ length: fieldType.length }, () => nested));
         any = true;
       }
     }
   }
 
-  return any ? defaults : null;
+  return any ? Object.freeze(defaults) : null;
 };
 
 // Default values are stored as data, so a consumer cannot accidentally call a
 // method on a matrix, color or scene-owned vector that has become a tuple.
+type DefaultSnapshot<V, D> = D extends UniformType.Vec2
+  ? V extends PointLike
+    ? readonly [number, number]
+    : DeclarationSnapshot<V>
+  : D extends UniformArray<infer E>
+    ? { readonly [I in keyof V]: DefaultSnapshot<V[I], E> }
+    : D extends UniformStruct<infer F>
+      ? { readonly [K in keyof V]: DefaultSnapshot<V[K], UniformFieldTypeOf<F[K & keyof F]>> }
+      : DeclarationSnapshot<V>;
+
 export type DeclarationSnapshot<T> = T extends Color
   ? readonly [number, number, number, number]
   : T extends Matrix | Float32Array
     ? readonly number[]
-    : T extends { readonly type: UniformType.Vec2; readonly default: PointLike }
-      ? { readonly type: UniformType.Vec2; readonly default: readonly [number, number] }
-      : T extends object
-        ? { readonly [K in keyof T]: DeclarationSnapshot<T[K]> }
-        : T;
+    : T extends object
+      ? {
+          readonly [K in keyof T]: K extends 'default'
+            ? T extends { readonly type: infer D }
+              ? DefaultSnapshot<T[K], D>
+              : DeclarationSnapshot<T[K]>
+            : DeclarationSnapshot<T[K]>;
+        }
+      : T;
 
 /** Copy only declaration data. In particular a vector default may be owned by a scene node. @internal */
-export const snapshotDeclaration = <T>(value: T): T => {
+export const snapshotDeclaration = <T>(value: T): DeclarationSnapshot<T> => {
   if (!value || typeof value !== 'object') {
-    return value;
+    return value as DeclarationSnapshot<T>;
   }
 
   const copy = Array.isArray(value) ? [] : (Object.create(Object.getPrototypeOf(value) as object | null) as Record<string, unknown>);
 
   for (const [key, item] of Object.entries(value)) {
-    const data = key === 'default' && 'type' in value ? snapshotUniformDefault(item, value.type as UniformFieldType) : item;
-    Object.defineProperty(copy, key, { value: snapshotDeclaration(data), enumerable: true });
+    const data =
+      key === 'default' && 'type' in value ? snapshotUniformDefault(item, value.type as UniformFieldType) : snapshotDeclaration(item);
+    Object.defineProperty(copy, key, { value: data, enumerable: true });
   }
 
-  return Object.freeze(copy) as T;
+  return Object.freeze(copy) as DeclarationSnapshot<T>;
 };

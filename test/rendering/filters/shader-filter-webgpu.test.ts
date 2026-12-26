@@ -710,6 +710,28 @@ describe('ShaderFilter on WebGPU', () => {
     output.destroy();
   });
 
+  test('raw integer changes and cache hits compare bit patterns, including signed zero and NaN encodings', () => {
+    const backend = makeWebGpuBackend(env);
+    const value = new Int32Array([0]);
+    const filter = new ShaderFilter({ wgsl: minimalFragSrc, uniforms: { uCount: value } });
+    const input = new RenderTexture(16, 16);
+    const output = new RenderTexture(64, 64);
+    filter.apply(backend, input, output);
+    env.queue.writeBuffer.mockClear();
+
+    value[0] = -2147483648;
+    filter.apply(backend, input, output);
+    expect(env.queue.writeBuffer).toHaveBeenCalledTimes(1);
+
+    value[0] = -1;
+    filter.apply(backend, input, output);
+    filter.apply(backend, input, output);
+    expect(env.queue.writeBuffer).toHaveBeenCalledTimes(2);
+    filter.destroy();
+    input.destroy();
+    output.destroy();
+  });
+
   // 12. Number uniform → 16-byte aligned slot in the user UBO
   test('number uniform is placed at the start of a 16-byte slot', () => {
     const backend = makeWebGpuBackend(env);

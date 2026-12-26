@@ -51,6 +51,14 @@ export interface ShaderOptions<
   readonly autoUpgrade?: boolean;
 }
 
+// Constructor validation includes a string index signature for dynamic inputs.
+// Reusing a definition must preserve only the authored keys.
+type ShaderDefinition<F, B> = DeclarationSnapshot<
+  Omit<ShaderOptions, 'uniformSchema' | 'uniformBlockSchema'> &
+    ([F] extends [undefined] ? unknown : { readonly uniformSchema?: Exclude<F, undefined> }) &
+    ([B] extends [undefined] ? unknown : { readonly uniformBlockSchema?: Exclude<B, undefined> })
+>;
+
 /**
  * Per-language count of the color attachments a fragment stage declares an
  * output for, as reflected from the shader source.
@@ -194,7 +202,7 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
   /** The named block declarations, as supplied. */
   public readonly uniformBlockSchema: DeclarationSnapshot<B>;
   /** Immutable source and declaration snapshot before includes and consumer defaults. */
-  public readonly definition: DeclarationSnapshot<ShaderOptions<F, B>>;
+  public readonly definition: ShaderDefinition<F, B>;
   private _filterGlsl?: NonNullable<Shader['glsl']>;
 
   private readonly _id: number;
@@ -223,7 +231,8 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
       throw new Error('Shader.wgsl must be a non-empty string.');
     }
 
-    this.definition = snapshotDeclaration(options) as DeclarationSnapshot<ShaderOptions<F, B>>;
+    const definition = snapshotDeclaration(options);
+    this.definition = definition as ShaderDefinition<F, B>;
     this.glsl = glsl
       ? Object.freeze({
           vertex: glsl.vertex ? resolveShaderIncludes('glsl', glsl.vertex) : null,
@@ -231,8 +240,8 @@ export class Shader<const F extends UniformFields | undefined = undefined, const
         })
       : null;
     this.wgsl = options.wgsl ? resolveShaderIncludes('wgsl', options.wgsl) : null;
-    this.uniformSchema = this.definition.uniformSchema as DeclarationSnapshot<F>;
-    this.uniformBlockSchema = this.definition.uniformBlockSchema as DeclarationSnapshot<B>;
+    this.uniformSchema = definition.uniformSchema as DeclarationSnapshot<F>;
+    this.uniformBlockSchema = definition.uniformBlockSchema as DeclarationSnapshot<B>;
     this.uniformLayout = buildUniformSchemaLayout(this.uniformSchema, this.uniformBlockSchema);
     this._id = nextShaderId++;
   }

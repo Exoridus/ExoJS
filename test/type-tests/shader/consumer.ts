@@ -35,3 +35,17 @@ const variant = new Shader({ ...grain.definition, wgsl: grain.wgsl! });
 new ShaderFilter({ shader: variant }).uniforms.seed.set(7);
 const amount: 0.25 = grain.uniformSchema.amount.default;
 void amount;
+
+const positions = new Shader({
+  wgsl: 'test',
+  uniformSchema: {
+    points: { type: structured.uniformBlockSchema.field.points, default: [{ pos: { x: 1, y: 2 } }] },
+  },
+});
+const pair: readonly [number, number] = positions.definition.uniformSchema!.points.default[0].pos;
+void pair;
+
+const fromBlocks = new Shader({ ...structured.definition, wgsl: 'variant' });
+new ShaderFilter({ shader: fromBlocks }).uniformBlocks.field.uniforms.drift.set(1, 2);
+const raw = new Shader({ wgsl: 'raw' });
+new ShaderFilter({ shader: new Shader(raw.definition) }).setUniform('amount', 1);

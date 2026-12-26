@@ -4,6 +4,7 @@ import { ShaderFilter } from '#rendering/filters/ShaderFilter';
 import { nativeModules } from '#rendering/shader/nativeHelpers';
 import { Shader } from '#rendering/shader/Shader';
 import { expandShaderIncludes, resolveShaderIncludes } from '#rendering/shader/shaderIncludes';
+import { UniformArray, UniformStruct } from '#rendering/uniforms/uniformDeclarations';
 import { UniformType } from '#rendering/uniforms/UniformType';
 
 describe.each(['glsl', 'wgsl'] as const)('%s native includes', language => {
@@ -49,6 +50,11 @@ describe.each(['glsl', 'wgsl'] as const)('%s native includes', language => {
       expect(() => resolveShaderIncludes(language, `${declaration}\n${include}`)).toThrow(/exo_hash conflicts/);
     }
   });
+});
+
+test('GLSL macros can alias a helper without redeclaring it', () => {
+  const glsl = '#include "exo/random"\n#define HASH exo_hash\nuint sampleHash(uint seed) { return HASH(seed); }';
+  expect(resolveShaderIncludes('glsl', glsl)).toContain('#define HASH exo_hash');
 });
 
 test('each GLSL stage gets a copy, variants use immutable authored sources', () => {
@@ -130,4 +136,19 @@ test('dynamic declarations and initial block values fail at construction with a 
   expect(() => new ShaderFilter({ shader, uniformBlocks: { field: { drft: [1, 0] } as never } })).toThrow(/drft/);
   expect(() => new ShaderFilter({ shader, uniforms: { drift: [0, 1] } as never })).toThrow(/schema/);
   expect(() => new ShaderFilter({ shader, wgsl } as never)).toThrow(/inline definition/);
+});
+
+test('nested point defaults stay immutable through the definition and shared block layout', () => {
+  const pos = { x: 1, y: 2 };
+  const points = new UniformArray(new UniformStruct({ pos: UniformType.Vec2 }), 1);
+  const shader = new Shader({ wgsl: 'test', uniformSchema: { points: { type: points, default: [{ pos }] } } });
+  pos.x = 9;
+  const snapshot = shader.definition.uniformSchema!.points.default[0].pos;
+  expect(snapshot).toEqual([1, 2]);
+  expect(Object.isFrozen(snapshot)).toBe(true);
+  const defaults = shader.uniformLayout!.blocks[0]!.defaults!;
+  expect(Object.isFrozen(defaults)).toBe(true);
+  expect(Object.isFrozen(defaults.points)).toBe(true);
+  const other = new ShaderFilter({ shader: new Shader(shader.definition) });
+  expect(other.uniforms.points.at(0).pos).toMatchObject({ x: 1, y: 2 });
 });

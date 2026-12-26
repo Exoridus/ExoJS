@@ -1,6 +1,7 @@
 import type { TypedArray } from '#core/types';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { formatShaderError, RenderError } from '#rendering/RenderError';
+import type { AnyShader } from '#rendering/shader/Shader';
 import { resolveTransformTextureGlsl } from '#rendering/shader/transformTextureLayout';
 import { ShaderPrimitives } from '#rendering/types';
 import type { UniformBlockData } from '#rendering/uniforms/UniformBlockData';
@@ -105,7 +106,10 @@ const filterLinks = new WeakMap<WebGL2RenderingContext, WeakMap<object, SharedLi
  * `shader-link`). `label` names the program in those errors (renderer name,
  * material label) - omit it when no cheap label is available.
  */
-export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: string, filterKey?: object): WebGl2ShaderProgram => {
+export const createWebGl2ShaderProgram = (gl: WebGL2RenderingContext, label?: string): WebGl2ShaderProgram => createProgram(gl, label);
+
+/** Only filters resolve both stages from the same immutable shader identity. @internal */
+export const createProgram = (gl: WebGL2RenderingContext, label?: string, filterKey?: AnyShader): WebGl2ShaderProgram => {
   let link: SharedLink | undefined;
   let cache: WeakMap<object, SharedLink> | undefined;
 

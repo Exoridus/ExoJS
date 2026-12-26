@@ -1,4 +1,5 @@
 import { Shader, ShaderFilter, UniformArray, UniformType } from '@codexo/exojs';
+import { createWebGl2ShaderProgram } from '@codexo/exojs/renderer-sdk';
 
 import { custom, filter } from './consumer';
 import grain from './grain.shader';
@@ -52,3 +53,12 @@ new Shader({ wgsl: 'test', uniformSchema: { field: { type: structured.uniformBlo
 
 // @ts-expect-error a schema owns the typed setters
 filter.setUniforms({ seed: 1 });
+
+const base = new Shader({ wgsl: 'test', uniformSchema: { seed: UniformType.Float } });
+const variant = new Shader({ ...base.definition, wgsl: 'variant' });
+// @ts-expect-error a definition retains its exact keys even without field options
+new ShaderFilter({ shader: variant, uniforms: { typo: 1 } });
+
+declare const gl: WebGL2RenderingContext;
+// @ts-expect-error the renderer SDK cannot share different sources under an arbitrary cache key
+createWebGl2ShaderProgram(gl, 'custom', {});

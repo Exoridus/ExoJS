@@ -21,7 +21,10 @@ export const expandShaderIncludes = (language: Language, source: string, library
       ? /(?:\b(?:fn|struct|const|alias|let|override|var)\s+|\bvar\s*<[^>]+>\s*)(exo_\w+)/g
       : /(?:\b(?!return\b|else\b)\w+\s+|#\s*define\s+)(exo_\w+)(?=[;=,([\s]|$)/g;
 
-    for (const match of masked.matchAll(declarations)) {
+    // Only the macro name is a declaration. Its replacement can call or alias a helper.
+    const symbolsSource = wgsl ? masked : masked.replaceAll(/^([ \t]*#[ \t]*define[ \t]+\w+)[^\r\n]*/gm, '$1');
+
+    for (const match of symbolsSource.matchAll(declarations)) {
       const name = match[1]!;
       const previous = symbols.get(name);
 

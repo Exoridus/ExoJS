@@ -51,8 +51,8 @@ const orientationValue = new Float32Array([1, 0, 0, 0]);
 /** Resource combinations of group 1 kept per filter. */
 const maximumUserBindings = 32;
 
-/** Whether the first `count` floats of two arrays are identical. */
-const floatsEqual = (left: Float32Array, right: Float32Array, count: number): boolean => {
+/** Integer and float uniforms share storage. Compare words so signed zero and NaN bits survive. */
+const wordsEqual = (left: Int32Array, right: Int32Array, count: number): boolean => {
   for (let index = 0; index < count; index++) {
     if (left[index] !== right[index]) {
       return false;
@@ -171,7 +171,7 @@ export class WebGpuShaderFilterPass {
   private _userUniformWritten = false;
   private _userUniformStaging = new Float32Array(0);
   private _userUniformStagingInts = new Int32Array(0);
-  private _userUniformMirror = new Float32Array(0);
+  private _userUniformMirror = new Int32Array(0);
 
   public constructor(shader: AnyShader, source: string, bindings: ShaderFilterBindings) {
     this._shader = shader;
@@ -666,7 +666,7 @@ export class WebGpuShaderFilterPass {
       if (this._userUniformStaging.length < floatCount) {
         this._userUniformStaging = new Float32Array(floatCount);
         this._userUniformStagingInts = new Int32Array(this._userUniformStaging.buffer, this._userUniformStaging.byteOffset, floatCount);
-        this._userUniformMirror = new Float32Array(floatCount);
+        this._userUniformMirror = new Int32Array(floatCount);
         this._userUniformWritten = false;
       }
 
@@ -725,10 +725,10 @@ export class WebGpuShaderFilterPass {
         this._userUniformWritten = false;
       }
 
-      if (!this._userUniformWritten || !floatsEqual(data, this._userUniformMirror, floatCount)) {
+      if (!this._userUniformWritten || !wordsEqual(this._userUniformStagingInts, this._userUniformMirror, floatCount)) {
         device.queue.writeBuffer(buffer, 0, data, 0, floatCount);
         backend.accountant.recordBufferUpload(floatCount * Float32Array.BYTES_PER_ELEMENT);
-        this._userUniformMirror.set(data.subarray(0, floatCount));
+        this._userUniformMirror.set(this._userUniformStagingInts);
         this._userUniformWritten = true;
       }
 
