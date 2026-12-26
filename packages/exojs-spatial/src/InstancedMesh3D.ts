@@ -268,16 +268,16 @@ export class InstancedMesh3D extends Node3D {
   }
 
   /** @internal Only rigid opaque populations with ordinary world-space bounds participate. */
-  public get _supportsOcclusion(): boolean {
+  public get _occlusionRecords(): Float32Array | null {
     this._syncRecords();
 
-    return (
-      !this._localRecords &&
+    return !this._localRecords &&
       !this._hasWorldBounds &&
       this._billboardCount === 0 &&
       this.material.shader === null &&
       this.transparencyMode === 'opaque'
-    );
+      ? this._data
+      : null;
   }
 
   public get instanceData(): Float32Array {

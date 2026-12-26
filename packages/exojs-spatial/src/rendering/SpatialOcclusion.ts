@@ -1,6 +1,7 @@
 import type { Camera3D } from '#Camera3D';
 import { INSTANCE_FLOATS, type InstancedMesh3D } from '#InstancedMesh3D';
 import type { ClipDepthMode } from '#math/Matrix4';
+import { linearDeterminant } from '#rendering/populationTransform';
 import { InstanceFlag } from '#spatialTypes';
 
 /** A pair of submitted triangles with indices a,b,c,a,c,d. The slot is borrowed, including after reuse. */
@@ -10,6 +11,13 @@ export interface SpatialOccluder {
   /** Offset into the index buffer, in indices. Defaults to zero. */
   readonly firstIndex?: number;
 }
+
+const isQuad = (indices: Uint16Array | Uint32Array, start: number): boolean =>
+  start >= 0 &&
+  start % 3 === 0 &&
+  start + 6 <= indices.length &&
+  indices[start] === indices[start + 3] &&
+  indices[start + 2] === indices[start + 4];
 
 let nextVersion = 0;
 const panelStride = 24;
@@ -28,6 +36,8 @@ export class SpatialOcclusion {
   /** @internal */
   public _count = 0;
   private readonly _scratch = new Float32Array(2 * panelStride);
+  private readonly _world = new Float64Array(3);
+  private readonly _clip = new Float64Array(4);
   private readonly _xy = new Float64Array(8);
   private readonly _matrix = new Float32Array(16);
   private readonly _faces: readonly SpatialOccluder[];
@@ -74,7 +84,13 @@ export class SpatialOcclusion {
 
   /** @internal Never remove the layers providing coverage. */
   public _applies(layer: InstancedMesh3D): boolean {
-    return this._count !== 0 && layer !== this._faces[0]?.layer && layer !== this._faces[1]?.layer && layer._supportsOcclusion;
+    return (
+      this._count !== 0 &&
+      layer.frustumCulling &&
+      layer !== this._faces[0]?.layer &&
+      layer !== this._faces[1]?.layer &&
+      layer._occlusionRecords !== null
+    );
   }
 
   /** @internal Strict containment in one volume. Partial coverage never combines across faces. */
@@ -160,25 +176,24 @@ export class SpatialOcclusion {
     return partial ? 0 : -1;
   }
 
-  private _validFace(layer: InstancedMesh3D, slot: number, firstIndex: number): boolean {
-    if (!layer.isActive(slot) || !layer.worldVisible || !layer._supportsOcclusion || layer.material.opacity !== 1) {
+  private _project(
+    { layer, slot, firstIndex = 0 }: SpatialOccluder,
+    depth: ClipDepthMode,
+    width: number,
+    height: number,
+    base: number,
+  ): boolean {
+    if (!layer.isActive(slot) || !layer.worldVisible || layer.material.opacity !== 1) {
       return false;
     }
 
+    // Use the same synchronized world records for eligibility, winding and projection.
+    const data = layer._occlusionRecords;
     const geometry = layer.geometry;
     const indices = geometry._rawIndices;
-    const data = layer._records;
     const o = slot * INSTANCE_FLOATS;
 
-    if (
-      firstIndex < 0 ||
-      firstIndex % 3 !== 0 ||
-      firstIndex + 6 > indices.length ||
-      indices[firstIndex] !== indices[firstIndex + 3] ||
-      indices[firstIndex + 2] !== indices[firstIndex + 4] ||
-      (data[o + 21]! & InstanceFlag.AlphaCutout) !== 0 ||
-      data[o + 15] !== 1
-    ) {
+    if (data === null || !isQuad(indices, firstIndex) || (data[o + 21]! & InstanceFlag.AlphaCutout) !== 0 || data[o + 15] !== 1) {
       return false;
     }
 
@@ -189,26 +204,14 @@ export class SpatialOcclusion {
       Math.hypot(data[o + 4]!, data[o + 5]!, data[o + 6]!) *
       Math.hypot(data[o + 8]!, data[o + 9]!, data[o + 10]!);
 
-    return Math.abs(layer.getDeterminant(slot)) > roundoff * size;
-  }
+    const determinant = linearDeterminant(data, o);
 
-  private _project(
-    { layer, slot, firstIndex = 0 }: SpatialOccluder,
-    depth: ClipDepthMode,
-    width: number,
-    height: number,
-    base: number,
-  ): boolean {
-    if (!this._validFace(layer, slot, firstIndex)) {
+    if (!(Math.abs(determinant) > roundoff * size)) {
       return false;
     }
 
-    const geometry = layer.geometry;
-    const indices = geometry._rawIndices;
-    const data = layer._records;
-    const o = slot * INSTANCE_FLOATS;
     const v = geometry._rawVertices;
-    const m = this._matrix;
+    const clip = this._clip;
     const xy = this._xy;
     const near = depth === 'webgpu' ? 0 : -1;
     let far = near;
@@ -218,18 +221,13 @@ export class SpatialOcclusion {
     // projections and subpixel slivers are unsuitable as evidence of coverage.
     for (let i = 0; i < 4; i++) {
       const k = indices[firstIndex + (i === 3 ? 5 : i)]! * (geometry.stride / 4);
-      const x = v[k]!,
-        y = v[k + 1]!,
-        z = v[k + 2]!;
-      const wx = data[o]! * x + data[o + 4]! * y + data[o + 8]! * z + data[o + 3]!;
-      const wy = data[o + 1]! * x + data[o + 5]! * y + data[o + 9]! * z + data[o + 7]!;
-      const wz = data[o + 2]! * x + data[o + 6]! * y + data[o + 10]! * z + data[o + 11]!;
-      const w = m[3]! * wx + m[7]! * wy + m[11]! * wz + m[15]!;
-      const u = (m[0]! * wx + m[4]! * wy + m[8]! * wz + m[12]!) / w;
-      const t = (m[1]! * wx + m[5]! * wy + m[9]! * wz + m[13]!) / w;
-      const d = (m[2]! * wx + m[6]! * wy + m[10]! * wz + m[14]!) / w;
+      const uncertainty = this._projectVertex(data, o, v[k]!, v[k + 1]!, v[k + 2]!);
+      const w = clip[3]!;
+      const u = clip[0]! / w;
+      const t = clip[1]! / w;
+      const d = clip[2]! / w;
       const magnitude = Math.max(1, Math.abs(u), Math.abs(t));
-      const error = this._projectionError(data, o, x, y, z) / w;
+      const error = uncertainty / w;
 
       if (!(w > 1e-12 && w < 1e30 && magnitude < 8 && d > near + error && d < 1 - error)) {
         return false;
@@ -244,26 +242,24 @@ export class SpatialOcclusion {
     // Depth is affine in screen space on each triangle. Use the farthest
     // vertex of either triangle and leave room even for a 16-bit depth buffer.
     far += 4 / 65535;
+    this._scratch.fill(0, base + 20, base + panelStride);
 
     if (far >= 1 || !this._plane(base, base + 20, 0, 0, 1, -far)) {
       return false;
     }
 
-    return this._edges(layer, slot, base, 2 / Math.min(width, height) + margin);
+    return this._edges(layer, determinant < 0, base, 2 / Math.min(width, height) + margin);
   }
 
-  private _edges(layer: InstancedMesh3D, slot: number, base: number, inset: number): boolean {
+  private _edges(layer: InstancedMesh3D, reflected: boolean, base: number, inset: number): boolean {
     const xy = this._xy;
     const area = (xy[2]! - xy[0]!) * (xy[5]! - xy[1]!) - (xy[3]! - xy[1]!) * (xy[4]! - xy[0]!);
     const sign = area > 0 ? 1 : -1;
-    const reflected = layer.getDeterminant(slot) < 0;
     const front = reflected ? sign < 0 : sign > 0;
 
     if ((layer.cullMode === 'back' && !front) || (layer.cullMode === 'front' && front)) {
       return false;
     }
-
-    this._scratch[base + 22] = this._scratch[base + 23] = 0;
 
     for (let i = 0; i < 8; i += 2) {
       const dx = xy[(i + 2) % 8]! - xy[i]!;
@@ -286,21 +282,30 @@ export class SpatialOcclusion {
     return true;
   }
 
-  private _projectionError(data: Float32Array, o: number, x: number, y: number, z: number): number {
+  // Accumulate the absolute error bound alongside each transform, before cancellation.
+  private _projectVertex(data: Float32Array, o: number, x: number, y: number, z: number): number {
+    const world = this._world;
     let magnitude = 0;
 
-    for (let i = o; i < o + 3; i++) {
-      magnitude = Math.max(
-        magnitude,
-        Math.abs(data[i]! * x) + Math.abs(data[i + 4]! * y) + Math.abs(data[i + 8]! * z) + Math.abs(data[o + 3 + (i - o) * 4]!),
-      );
+    for (let i = 0; i < 3; i++) {
+      const a = data[o + i]! * x;
+      const b = data[o + i + 4]! * y;
+      const c = data[o + i + 8]! * z;
+      const translation = data[o + 3 + i * 4]!;
+      world[i] = a + b + c + translation;
+      magnitude = Math.max(magnitude, Math.abs(a) + Math.abs(b) + Math.abs(c) + Math.abs(translation));
     }
 
     const m = this._matrix;
     let error = 0;
 
     for (let i = 0; i < 4; i++) {
-      error = Math.max(error, magnitude * (Math.abs(m[i]!) + Math.abs(m[i + 4]!) + Math.abs(m[i + 8]!)) + Math.abs(m[i + 12]!));
+      const a = m[i]!,
+        b = m[i + 4]!,
+        c = m[i + 8]!,
+        d = m[i + 12]!;
+      this._clip[i] = a * world[0]! + b * world[1]! + c * world[2]! + d;
+      error = Math.max(error, magnitude * (Math.abs(a) + Math.abs(b) + Math.abs(c)) + Math.abs(d));
     }
 
     return error * roundoff;
@@ -338,10 +343,6 @@ export class SpatialOcclusion {
 
     for (let i = offset; i < offset + 4; i++) {
       p[i] = p[i]! / length;
-    }
-
-    if (c === 1) {
-      p[guard] = p[guard + 1] = 0;
     }
 
     p[guard] = Math.max(p[guard]!, (roundoff * scale) / length);

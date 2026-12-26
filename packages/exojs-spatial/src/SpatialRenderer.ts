@@ -527,8 +527,7 @@ export class SpatialRenderer {
   }
 
   private _coverageFor(prepared: PreparedLayer, occlusion: SpatialOcclusion | null): SpatialOcclusion | null {
-    const layer = prepared.source;
-    const coverage = occlusion !== null && layer.frustumCulling && occlusion._applies(layer) ? occlusion : null;
+    const coverage = occlusion?._applies(prepared.source) === true ? occlusion : null;
     prepared.occluderCount = coverage?._count ?? 0;
 
     return coverage;
