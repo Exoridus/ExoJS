@@ -8,6 +8,8 @@ export interface ClothOptions {
   mass?: number | ArrayLike<number>;
   /** Inverse stiffness. Zero is rigid. Null disables the constraint family. */
   stretch?: number;
+  /** Optional maximum distance to a pinned top-row particle in the same column, as a multiple of rest length (1 to 10). */
+  tether?: number;
   shear?: number | null;
   /** Second difference along warp and weft. Larger compliance makes folds easier. */
   bend?: number | null;
@@ -100,6 +102,7 @@ export class ClothGrid {
   public readonly tolerance;
   public readonly damping;
   public readonly maxSpeed;
+  private readonly _tether;
   private readonly _mass;
   private readonly _a;
   private readonly _b;
@@ -116,6 +119,7 @@ export class ClothGrid {
     const n = count(c * r, 4, 65536);
     this.dx = range(o.width / (c - 1), 1e-6, 1e6);
     this.dy = range(o.height / (r - 1), 1e-6, 1e6);
+    this._tether = o.tether === undefined ? 0 : range(o.tether, 1, 10);
     this.iterations = count(o.iterations ?? 2, 1, 16);
     this.substeps = count(o.substeps ?? 4, 1, 32);
     this.tolerance = range(o.tolerance ?? 0, 0);
@@ -208,16 +212,11 @@ export class ClothGrid {
       }
 
       let dx = x[b]! - x[a]!,
-        dy = y[b]! - y[a]!,
-        dz = z ? z[b]! - z[a]! : 0;
+        dy = y[b]! - y[a]!;
+      const dz = z ? z[b]! - z[a]! : 0;
       const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-      if (length > 0) {
-        const scale = 1 / length;
-        dx *= scale;
-        dy *= scale;
-        dz *= scale;
-      } else {
+      if (length === 0) {
         // A collapsed edge has no gradient. Recover its material direction.
         dx = (((b % this.columns) - (a % this.columns)) * this.dx) / this._rest[j]!;
         dy = ((Math.floor(b / this.columns) - Math.floor(a / this.columns)) * this.dy * (z ? -1 : 1)) / this._rest[j]!;
@@ -226,8 +225,9 @@ export class ClothGrid {
       const alpha = this._compliance[j]! * invH2;
       const change = (this._rest[j]! - length - alpha * this._lambda[j]!) / (wa + wb + alpha);
       this._lambda[j]! += change;
-      const u = wa * change,
-        v = wb * change;
+      const factor = length === 0 ? change : change / length;
+      const u = wa * factor,
+        v = wb * factor;
       x[a]! -= u * dx;
       y[a]! -= u * dy;
       x[b]! += v * dx;
@@ -238,12 +238,50 @@ export class ClothGrid {
         z[b]! += v * dz;
       }
 
-      peak = Math.max(peak, Math.abs(u), Math.abs(v));
+      peak = Math.max(peak, Math.max(wa, wb) * Math.abs(change));
     }
 
     if (this._bend !== null) {
       for (const axis of this.axes) {
         peak = Math.max(peak, this._curvature(axis, this._bend * invH2, reverse));
+      }
+    }
+
+    return this._tether > 0 ? Math.max(peak, this._limitReach()) : peak;
+  }
+
+  private _limitReach(): number {
+    const x = this.x.p,
+      y = this.y.p,
+      z = this.z?.p,
+      w = this.weights,
+      c = this.columns;
+    let peak = 0;
+
+    for (let i = c; i < w.length; i++) {
+      const anchor = i % c;
+
+      if (w[anchor] !== 0 || w[i] === 0) {
+        continue;
+      }
+
+      const reach = Math.floor(i / c) * this.dy * this._tether;
+      const dx = x[i]! - x[anchor]!,
+        dy = y[i]! - y[anchor]!,
+        dz = z ? z[i]! - z[anchor]! : 0;
+      const d2 = dx * dx + dy * dy + dz * dz;
+
+      if (d2 > reach * reach) {
+        const d = Math.sqrt(d2);
+        const ratio = reach / d;
+        x[i] = x[anchor]! + ratio * dx;
+        y[i] = y[anchor]! + ratio * dy;
+
+        if (z) {
+          z[i] = z[anchor]! + ratio * dz;
+        }
+
+        peak = Math.max(peak, d - reach);
       }
     }
 

@@ -153,3 +153,13 @@ describe('fixed-step cloth', () => {
     expect(() => sheet.pin(0, { x: 1, y: NaN })).toThrow();
   });
 });
+it('limits tensile reach from top pins while allowing slack and release', () => {
+  const cape = new Cloth3D({ ...base, pins: [0, 1], tether: 1.005, stretch: 1, shear: null });
+  cape.applyImpulse(2, { x: 10, y: -100, z: 40 });
+  cape.step(1 / 60);
+  expect(Math.hypot(cape.x[2], cape.y[2], cape.z[2])).toBeLessThanOrEqual(1.0050001);
+  cape.release(0);
+  cape.applyImpulse(2, { x: 0, y: -100, z: 0 });
+  cape.step(1 / 60);
+  expect(Math.abs(cape.y[2])).toBeGreaterThan(1.1);
+});

@@ -1,7 +1,10 @@
 import type { PointLike } from '@codexo/exojs';
-import type { Vector3Like } from '@codexo/exojs/spatial';
 
 import { type ClothGrid, range } from './ClothGrid';
+
+interface SpatialCenter extends PointLike {
+  readonly z: number;
+}
 
 /** A one-way world-space obstacle. Its center is borrowed and sampled on each fixed tick. */
 export interface ClothObstacle<P> {
@@ -22,7 +25,7 @@ export class ClothContact {
   private readonly _center;
 
   public constructor(
-    obstacle: ClothObstacle<PointLike | Vector3Like>,
+    obstacle: ClothObstacle<PointLike | SpatialCenter>,
     private readonly _spatial: boolean,
     size: number,
   ) {
@@ -31,13 +34,13 @@ export class ClothContact {
     this._center = obstacle.center;
     this._x = range(this._center.x);
     this._y = range(this._center.y);
-    this._z = _spatial ? range((this._center as Vector3Like).z) : 0;
+    this._z = _spatial ? range((this._center as SpatialCenter).z) : 0;
   }
 
   public sample(): void {
     this._dx = range(this._center.x) - this._x;
     this._dy = range(this._center.y) - this._y;
-    this._dz = this._spatial ? range((this._center as Vector3Like).z) - this._z : 0;
+    this._dz = this._spatial ? range((this._center as SpatialCenter).z) - this._z : 0;
   }
 
   public commit(): void {
