@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -193,6 +193,24 @@ describe('Chromium WebGL2 Core / Lighting Visual project split', () => {
       'vitest run --project=browser-webgl-firefox && pnpm test:browser:webgl:firefox:workloads',
     );
     expect(scripts['test:browser:webgl:firefox:workloads']).toBe('vitest run --project=browser-webgl-firefox-workloads');
+  });
+
+  it('keeps Firefox WebGL2 workloads in the required runner and within the Core inventory', () => {
+    const declaration = /const firefoxWebglWorkloads = \[([^\]]+)\]/.exec(config)?.[1];
+    const files = [...(declaration ?? '').matchAll(/'([^']+)'/g)].map(match => match[1]!);
+    expect(new Set(files).size).toBe(files.length);
+    expect(config).toContain("{ name: 'browser-webgl-firefox-workloads', include: firefoxWebglWorkloads }");
+
+    const inventory = globSync(['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/**/browser/webgl2-*.test.ts'], {
+      cwd: repoRoot,
+    }).map(file => file.replaceAll('\\', '/'));
+    expect(inventory).toEqual(expect.arrayContaining(files));
+
+    const plan = planCi({ eventName: 'pull_request', changedFiles: ['vitest.config.ts'], refName: 'next' });
+    const row = plan.test.find(entry => entry.id === 'firefox-workloads');
+    expect(row).toMatchObject({ junit: true, affectedProjects: ['browser-webgl-firefox-workloads'] });
+    expect(row?.run).toContain('--row "Firefox / WebGL2 Workloads" --preflight firefox-webgl2 --requires webgl2 --timeout 8');
+    expect(row?.run).not.toContain('--policy informational');
   });
 
   it('requires its own row and JUnit inventory while preserving the total row budget and job deadline', () => {
