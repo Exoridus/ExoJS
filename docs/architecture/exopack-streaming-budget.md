@@ -16,7 +16,7 @@ See [Twin atmospheres](../../examples/spatial/streaming-budget.ts) for coordinat
 
 ## Reading timing
 
-Call `backend.setGpuTimingEnabled(true)` after initialization. Read `backend.stats` after rendering, once per tick. The optional fields can be absent on extension backends.
+Call `backend.setGpuTimingEnabled(true)` after initialization. Read `backend.stats` once per tick in the scene system's `postFrame` hook. The earlier `Application.onFrame` event precedes the final flush and CPU time publication. The optional fields can be absent on extension backends.
 
 | Field                                                           | Meaning                                                                                                                                                                 |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
