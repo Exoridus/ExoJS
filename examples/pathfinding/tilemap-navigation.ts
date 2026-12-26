@@ -1,366 +1,481 @@
 import {
   ActionMap,
   Application,
-  BehaviorComponent,
+  ButtonAction,
   Color,
   Container,
   FixedResolutionCanvasSizing,
   Graphics,
   Keyboard,
-  type RenderingContext,
+  type PointLike,
+  Rectangle,
+  ScaleModes,
   Scene,
+  type Seconds,
+  Sprite,
   SystemOrder,
   TextureRegion,
-  Vector,
   VectorAction,
 } from '@codexo/exojs';
-import { NavigationAgentComponent, type NavigationStatus, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/pathfinding';
-import { CircleShape, KinematicMovementComponent, type PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
-import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapView, TileSet } from '@codexo/exojs/tilemap';
+import { NavigationAgentComponent, type NavigationSpace, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/pathfinding';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
 import { assets } from '@codexo/exojs-assets';
-import { mountControls } from '@examples/runtime';
 
-// Use one map for path costs, movement and collision.
+// Deliver the letter. Tap the lock to send the courier around the long way.
+const TILE = 16;
+const WIDTH = 23;
+const HEIGHT = 13;
+const ROAD = 43;
+const GATE = 59;
+const center = (column: number, row: number) => ({ x: (column + 0.5) * TILE, y: (row + 0.5) * TILE });
+const homes = [center(4, 4), center(18, 4)];
+const gate = center(11, 6);
+const chimneys = [88, 280];
+const start = center(4, 6);
+const patrol = [center(8, 10), center(14, 10), center(14, 11), center(8, 11)];
 
-const TILE = 64;
-const COLUMNS = 20;
-const ROWS = 11;
-// Seamless terrain-centre tiles from mapPack_tilesheet.png (17 columns,
-// localTileId = row * 17 + column).
-const FLOOR_TILE = 23; // grass centre
-const WALL_TILE = 28; // stone centre
-const ROUGH_TILE = 91; // dirt centre
-const ROUGH_COST = 5;
+const ink = new Color(63, 38, 49);
+const parchment = new Color(255, 251, 216);
+const brass = new Color(255, 197, 72);
+const scarlet = new Color(226, 66, 56);
+const mint = new Color(99, 228, 167);
+const shade = new Color(55, 39, 50, 0.28);
+const smoke = new Color(255, 250, 231, 0.7);
 
-const PLAYER_RADIUS = 18;
-const HUNTER_RADIUS = 16;
+// Tiny Town's packed atlas has twelve 16-pixel tiles per row. Only grass,
+// flowers, dirt and paving are passable. All other tiles have solid bounds.
+const ground = new Set([0, 1, 2, 12, 13, 14, 24, 25, 26, 36, 37, 38, ROAD]);
 
-const PATH_COLOR = new Color(120, 240, 190);
-const PATROL_COLOR = new Color(120, 170, 255);
-const PLAYER_COLOR = new Color(255, 255, 255);
-const HUNTER_COLOR = new Color(255, 150, 90);
-
-const isBorder = (x: number, y: number): boolean => x === 0 || y === 0 || x === COLUMNS - 1 || y === ROWS - 1;
-
-/** Deterministic layout: a walled arena with pillars and a band of rough ground. */
-const tileAt = (x: number, y: number): number => {
-  if (isBorder(x, y) || (x % 6 === 3 && y % 4 !== 2)) {
-    return WALL_TILE;
-  }
-
-  if (y >= 4 && y <= 5 && x > 1 && x < COLUMNS - 2) {
-    return ROUGH_TILE;
-  }
-
-  return FLOOR_TILE;
-};
-
-/**
- * The traversal policy: solid tiles block, rough ground is slow. Navigation
- * cost and physical collision are separate decisions - here the wall tile's
- * collision shape answers both, while rough ground only affects routing.
- */
 const walkCost = (tile: ResolvedTile | null): number => {
-  if (tile === null) {
+  if (!tile || tile.tileset.getTileDefinition(tile.localTileId)?.collision) {
     return 0;
   }
 
-  const definition = tile.tileset.getTileDefinition(tile.localTileId);
-
-  if (definition?.collision) {
-    return 0;
-  }
-
-  return tile.localTileId === ROUGH_TILE ? ROUGH_COST : 1;
+  return tile.localTileId <= 2 ? 3 : 1;
 };
 
-/** Gameplay input, applied as a movement command every fixed step. */
-class PlayerControl extends BehaviorComponent {
-  public constructor(
-    private readonly movement: KinematicMovementComponent,
-    private readonly direction: VectorAction,
-  ) {
-    super();
+const buildVillage = (tileset: TileSet): TileLayer => {
+  const size = { width: WIDTH, height: HEIGHT, tileWidth: TILE, tileHeight: TILE };
+  const layer = new TileLayer({ ...size, id: 1, name: 'village', tilesets: [tileset] });
+  const put = (x: number, y: number, localTileId: number) =>
+    layer.setTileAt(x, y, { tileset, localTileId, transform: TILE_TRANSFORM_IDENTITY });
+
+  const stamp = (x: number, y: number, ...rows: number[][]) => {
+    rows.forEach((row, j) => row.forEach((tile, i) => put(x + i, y + j, tile)));
+  };
+
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const edge = x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1;
+      const seed = (x * 7 + y * 13 + x * y) % 17;
+      put(x, y, edge ? (seed < 6 ? 5 : 19) : seed < 2 ? 2 : seed < 10 ? 1 : 0);
+    }
   }
 
-  public override fixedUpdate(): void {
-    this.movement.move(this.direction.value);
+  // Two inns facing the same road, with an alternate crossing to the south.
+  for (let x = 4; x <= 18; x++) {
+    put(x, 6, ROAD);
   }
-}
 
-/** A kinematic circle with collision-aware movement, ready for a controller. */
-const spawnMover = (scene: Scene, world: PhysicsWorld, x: number, y: number, radius: number, maxSpeed: number) => {
-  const node = new Container();
+  for (let x = 7; x <= 15; x++) {
+    put(x, 10, ROAD);
+  }
 
-  node.setPosition(x, y);
+  for (let y = 7; y <= 9; y++) {
+    put(7, y, ROAD);
+    put(15, y, ROAD);
+  }
 
+  for (const x of [4, 18]) {
+    put(x, 4, ROAD);
+    stamp(x - 1, 5, [12, 13, 14], [24, 25, 26], [36, 37, 38]);
+  }
+
+  stamp(2, 1, [52, 53, 53, 55, 54], [64, 65, 67, 65, 66], [76, 88, 89, 88, 79]);
+  stamp(16, 1, [48, 51, 49, 49, 50], [60, 61, 63, 61, 62], [72, 84, 85, 84, 75]);
+  stamp(11, 0, [47], [59], [59], [59], [59], [71]);
+  stamp(11, 7, [47], [59], [71]);
+  stamp(8, 1, [4, 5, 28], [16, 4, 5], [29, 16, 2]);
+  stamp(12, 1, [27, 3, 5], [3, 15, 2], [15, 2, 29]);
+  stamp(1, 2, [4], [16]);
+  stamp(7, 2, [3], [15]);
+  stamp(15, 2, [4], [16]);
+  stamp(21, 3, [4], [16]);
+  stamp(1, 5, [28, 29], [5, 1], [28, 2]);
+  stamp(20, 6, [2, 5], [29, 5]);
+  stamp(1, 8, [3, 2, 27], [15, 3, 2], [27, 15, 5]);
+  stamp(4, 8, [2, 92], [1, 104]);
+  stamp(5, 11, [80, 81, 82]);
+  stamp(9, 8, [4, 5], [16, 28]);
+  stamp(12, 8, [29, 2], [5, 2]);
+  stamp(16, 8, [80, 81, 82]);
+  stamp(17, 9, [2, 94, 2, 3], [94, 2, 94, 15]);
+  stamp(21, 8, [4], [16]);
+  stamp(20, 10, [15, 4], [4, 16], [16, 5]);
+
+  return layer;
+};
+
+const spawn = (
+  scene: Scene,
+  world: PhysicsWorld,
+  space: NavigationSpace,
+  position: PointLike,
+  image: TextureRegion,
+  speed: number,
+  arrivalDistance = 0,
+) => {
+  const node = new Container().setPosition(position.x, position.y);
+  // Couriers, guards and carts can pass each other on a one-tile lane.
+  // They still collide with each solid emitted by the tile streamer.
   const physics = node.addComponent(
-    new PhysicsBodyComponent(world, { type: 'kinematic', colliders: [{ shape: new CircleShape(radius) }] }),
+    new PhysicsBodyComponent(world, { type: 'kinematic', colliders: [{ shape: new CircleShape(4), filter: { group: -1 } }] }),
   );
-  const movement = node.addComponent(new KinematicMovementComponent(physics, { maxSpeed }));
-
+  const body = physics.body;
+  const movement = node.addComponent(new KinematicMovementComponent(physics, { maxSpeed: speed }));
+  const agent = node.addComponent(new NavigationAgentComponent({ space, movement, position: body, arrivalDistance }));
+  const sprite = new Sprite(image.texture).setTextureFrame(new Rectangle(image.x, image.y, image.width, image.height)).setAnchor(0.5, 0.75);
+  node.addChild(sprite);
   scene.addChild(node);
 
-  return { node, body: physics.body, movement };
+  return { body, movement, agent, sprite };
 };
 
 class TilemapNavigationScene extends Scene {
   private layer!: TileLayer;
-  private mapView!: TileMapView;
-  private worldRoot!: Container;
-  private world!: PhysicsWorld;
   private colliders!: TileColliderStreamer;
-  private navigation!: TileNavigationSpace<ResolvedTile>;
-  private player!: PhysicsBody;
-  private hunters: Array<{ body: PhysicsBody; agent: NavigationAgentComponent }> = [];
-  private patrol!: { body: PhysicsBody; agent: NavigationAgentComponent };
-  private readonly patrolGraph = new WaypointGraph();
-  private readonly patrolStops: Vector[] = [];
-  private patrolStop = 0;
-  private readonly overlay = new Graphics();
-  private readonly controls = new ActionMap({
+  private courier!: ReturnType<typeof spawn>;
+  private cart!: ReturnType<typeof spawn>;
+  private guard!: ReturnType<typeof spawn>;
+  private readonly actors: Array<ReturnType<typeof spawn>> = [];
+  private readonly trail = new Graphics();
+  private readonly signs = new Graphics();
+  private readonly actions = new ActionMap({
     move: new VectorAction([
       { up: Keyboard.W, down: Keyboard.S, left: Keyboard.A, right: Keyboard.D },
       { up: Keyboard.Up, down: Keyboard.Down, left: Keyboard.Left, right: Keyboard.Right },
     ]),
+    deliver: new ButtonAction([Keyboard.Space, Keyboard.Enter]),
+    gate: new ButtonAction(Keyboard.G),
+    reset: new ButtonAction(Keyboard.R),
   });
-  private hud!: ReturnType<typeof mountControls>;
+  private stop = 0;
+  private address = 1;
+  private elapsed = 0;
+  private delivered = 0;
+  private blocked = 0;
+  private preview: readonly PointLike[] | null = null;
 
   override async load(): Promise<void> {
-    const texture = await this.loader.load(assets.textures.mapPackTilesheet);
+    const { town, people } = await this.loader.load({ town: assets.textures.tinyTown, people: assets.textures.tinyDungeonTiles });
+    town.scaleMode = people.scaleMode = ScaleModes.Nearest;
     const tileset = new TileSet({
-      name: 'map',
-      texture: new TextureRegion(texture, { x: 0, y: 0, width: texture.width, height: texture.height }),
+      name: 'Tiny Town',
+      texture: new TextureRegion(town, { x: 0, y: 0, width: town.width, height: town.height }),
       tileWidth: TILE,
       tileHeight: TILE,
-      tileCount: 204,
-      columns: 17,
+      tileCount: 132,
+      columns: 12,
     });
+    tileset.setDefinitions(
+      Array.from({ length: tileset.tileCount }, (_, id) => id)
+        .filter(id => !ground.has(id))
+        .map(localTileId => ({
+          localTileId,
+          collision: [
+            {
+              id: 1,
+              name: '',
+              type: 'solid',
+              visible: true,
+              properties: {},
+              kind: 'rectangle',
+              x: 0,
+              y: 0,
+              width: TILE,
+              height: TILE,
+              rotation: 0,
+            },
+          ],
+        })),
+    );
+    this.layer = buildVillage(tileset);
+    const map = this.track(
+      new TileMap({
+        name: 'Post road',
+        width: WIDTH,
+        height: HEIGHT,
+        tileWidth: TILE,
+        tileHeight: TILE,
+        tilesets: [tileset],
+        layers: [this.layer],
+      }),
+    );
+    this.addChild(new TileMapNode(map));
+    this.addChild(this.trail);
 
-    // The stone tile carries a whole-cell collision shape, which is what both
-    // the collider bridge and the navigation cost read.
-    tileset.setDefinitions([
-      {
-        localTileId: WALL_TILE,
-        collision: [
-          {
-            id: 1,
-            name: '',
-            type: 'solid',
-            visible: true,
-            properties: {},
-            kind: 'rectangle',
-            x: 0,
-            y: 0,
-            width: TILE,
-            height: TILE,
-            rotation: 0,
-          },
-        ],
-      },
-    ]);
-
-    this.layer = new TileLayer({
-      id: 1,
-      name: 'ground',
-      width: COLUMNS,
-      height: ROWS,
-      tileWidth: TILE,
-      tileHeight: TILE,
-      tilesets: [tileset],
-    });
-
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLUMNS; x++) {
-        this.layer.setTileAt(x, y, { tileset, localTileId: tileAt(x, y), transform: TILE_TRANSFORM_IDENTITY });
-      }
-    }
-
-    const map = new TileMap({
-      name: 'arena',
-      width: COLUMNS,
-      height: ROWS,
-      tileWidth: TILE,
-      tileHeight: TILE,
-      tilesets: [tileset],
-      layers: [this.layer],
-    });
-
-    this.mapView = map.createView({ bands: { ground: ['ground'] } });
-    this.worldRoot = new Container();
-    this.worldRoot.addChild(this.mapView.band('ground'));
+    const world = new PhysicsWorld();
+    this.systems.add(world, { order: SystemOrder.Physics });
+    this.colliders = new TileColliderStreamer(world, this.layer);
+    this.colliders.sync();
+    const navigation = new TileNavigationSpace(this.layer, { cost: walkCost, diagonals: 'never' });
+    const graph = new WaypointGraph();
+    const stops = patrol.map(p => graph.addNode(p.x, p.y));
+    stops.forEach((id, index) => graph.connect(id, stops[(index + 1) % stops.length]!));
+    this.guard = spawn(this, world, graph, patrol[0]!, new TextureRegion(people, tileset.getTileRect(97)), 25);
+    this.cart = spawn(this, world, navigation, center(3, 6), new TextureRegion(town, tileset.getTileRect(57)), 56, 16);
+    this.courier = spawn(this, world, navigation, start, new TextureRegion(people, tileset.getTileRect(84)), 52);
+    this.actors.push(this.cart, this.guard, this.courier);
+    this.addChild(this.signs);
   }
 
   override init(): void {
-    this.world = new PhysicsWorld();
-    this.systems.add(this.world, { order: SystemOrder.Physics });
-    this.colliders = new TileColliderStreamer(this.world, this.layer);
-    this.colliders.sync();
-    this.navigation = new TileNavigationSpace(this.layer, { cost: walkCost });
-    this.inputs.attach(this.controls);
-
-    const player = spawnMover(this, this.world, 1.5 * TILE, 8.5 * TILE, PLAYER_RADIUS, 260);
-
-    player.node.addComponent(new PlayerControl(player.movement, this.controls.move));
-    this.player = player.body;
-
-    for (const [column, row] of [
-      [17, 1],
-      [17, 9],
-      [10, 9],
-    ] as const) {
-      const hunter = spawnMover(this, this.world, (column + 0.5) * TILE, (row + 0.5) * TILE, HUNTER_RADIUS, 170);
-      const agent = hunter.node.addComponent(
-        new NavigationAgentComponent({
-          space: this.navigation,
-          movement: hunter.movement,
-          position: hunter.body,
-          search: { smooth: true, snapToNearest: true },
-          // The two bodies cannot overlap, so "there" means touching distance.
-          arrivalDistance: PLAYER_RADIUS + HUNTER_RADIUS + 4,
-        }),
-      );
-
-      agent.follow(this.player);
-      this.hunters.push({ body: hunter.body, agent });
-    }
-
-    // Rows 2 and 6 and columns 1 and 18 are clear of pillars, so straight
-    // links between these four stops stay walkable - until a wall is placed.
-    for (const [column, row] of [
-      [1.5, 2.5],
-      [18.5, 2.5],
-      [18.5, 6.5],
-      [1.5, 6.5],
-    ] as const) {
-      this.patrolStops.push(new Vector(column * TILE, row * TILE));
-    }
-
-    const stops = this.patrolStops.map(stop => this.patrolGraph.addNode(stop.x, stop.y));
-
-    stops.forEach((stop, index) => this.patrolGraph.connect(stop, stops[(index + 1) % stops.length]!));
-
-    const patroller = spawnMover(this, this.world, 1.5 * TILE, 2.5 * TILE, HUNTER_RADIUS, 140);
-
-    this.patrol = {
-      body: patroller.body,
-      agent: patroller.node.addComponent(
-        new NavigationAgentComponent({ space: this.patrolGraph, movement: patroller.movement, position: patroller.body }),
-      ),
-    };
-    this.patrol.agent.onStatusChange.add(this.onPatrolStatus);
-    this.advancePatrol();
-
+    const canvas = this.app.canvas as HTMLCanvasElement;
+    canvas.style.imageRendering = 'pixelated';
+    canvas.tabIndex = 0;
+    canvas.setAttribute(
+      'aria-label',
+      'Village post. Tap the letter or press Space to deliver. Tap the lock or press G to toggle the gate. Tap a path to travel or walk with WASD or arrows. R resets.',
+    );
+    this.inputs.attach(this.actions);
     this.app.input.onPointerTap.add(this.onTap);
-    this.hud = mountControls();
+    this.reset();
   }
 
-  override update(): void {
-    // Rebuilds only the collider blocks whose tiles changed; the navigation
-    // space synchronises itself when the agents read it.
+  private reset(): void {
+    this.courier.agent.stop();
+    this.courier.body.setTransform(start);
+    this.cart.agent.stop();
+    this.cart.body.setTransform(center(3, 6));
+    this.cart.agent.follow(this.courier.body);
+    this.guard.agent.stop();
+    this.guard.body.setTransform(patrol[0]!);
+    this.stop = 1;
+    this.guard.agent.moveTo(patrol[this.stop]!);
+    this.address = 1;
+    this.elapsed = this.delivered = this.blocked = 0;
+    this.setGate(ROAD);
+    this.previewDelivery();
+  }
+
+  private get closed(): boolean {
+    return this.layer.getTileAt(11, 6)?.localTileId === GATE;
+  }
+
+  private setGate(localTileId: number): void {
+    // One edit updates the map, the physics fixtures and the next path search.
+    this.layer.setTileAt(11, 6, { tileset: this.layer.tilesets[0]!, localTileId, transform: TILE_TRANSFORM_IDENTITY });
     this.colliders.sync();
-
-    const statuses = this.hunters.map(({ agent }) => agent.status).join(', ');
-
-    this.hud.setStatus(`hunters: ${statuses} · patrol: ${this.patrol.agent.status}`);
   }
 
-  override draw(context: RenderingContext): void {
-    const overlay = this.overlay;
+  private toggleGate(): void {
+    if (!this.closed && [this.courier, this.cart].some(({ body }) => Math.abs(body.x - gate.x) < 12 && Math.abs(body.y - gate.y) < 12)) {
+      this.blocked = 0.4;
 
-    overlay.clear();
-    overlay.lineWidth = 2;
-    overlay.lineColor = PATROL_COLOR;
-
-    this.patrolStops.forEach((stop, index) => {
-      const next = this.patrolStops[(index + 1) % this.patrolStops.length]!;
-
-      overlay.drawLine(stop.x, stop.y, next.x, next.y);
-    });
-
-    overlay.lineWidth = 3;
-    overlay.lineColor = PATH_COLOR;
-
-    for (const { body, agent } of this.hunters) {
-      const points = agent.path?.points ?? [];
-
-      if (agent.status === 'navigating' && points.length > agent.waypointIndex) {
-        let fromX = body.x;
-        let fromY = body.y;
-
-        for (let index = agent.waypointIndex; index < points.length; index++) {
-          overlay.drawLine(fromX, fromY, points[index]!.x, points[index]!.y);
-          fromX = points[index]!.x;
-          fromY = points[index]!.y;
-        }
-      }
-    }
-
-    overlay.fillColor = HUNTER_COLOR;
-
-    for (const { body } of this.hunters) {
-      overlay.drawCircle(body.x, body.y, HUNTER_RADIUS);
-    }
-
-    overlay.fillColor = PATROL_COLOR;
-    overlay.drawCircle(this.patrol.body.x, this.patrol.body.y, HUNTER_RADIUS);
-    overlay.fillColor = PLAYER_COLOR;
-    overlay.drawCircle(this.player.x, this.player.y, PLAYER_RADIUS);
-
-    context.render(this.worldRoot);
-    context.render(overlay);
-  }
-
-  private readonly onPatrolStatus = (status: NavigationStatus): void => {
-    if (status === 'arrived') {
-      this.advancePatrol();
-    }
-  };
-
-  private advancePatrol(): void {
-    const stop = this.patrolStop;
-
-    this.patrolStop = (stop + 1) % this.patrolStops.length;
-    this.patrol.agent.moveTo(this.patrolStops[stop]!);
-  }
-
-  private readonly onTap = (pointer: { x: number; y: number }): void => {
-    const x = Math.floor(pointer.x / TILE);
-    const y = Math.floor(pointer.y / TILE);
-
-    if (x < 0 || x >= COLUMNS || y < 0 || y >= ROWS || isBorder(x, y)) {
       return;
     }
 
-    const tileset = this.layer.tilesets[0]!;
-    const blocked = this.layer.getTileAt(x, y)?.localTileId === WALL_TILE;
-    const opened = tileAt(x, y) === WALL_TILE ? FLOOR_TILE : tileAt(x, y);
+    this.setGate(this.closed ? ROAD : GATE);
 
-    // One edit, two consumers: the navigation space resamples the cell on its
-    // next read and the collider bridge rebuilds its block on the next sync.
-    this.layer.setTileAt(x, y, { tileset, localTileId: blocked ? opened : WALL_TILE, transform: TILE_TRANSFORM_IDENTITY });
+    if (this.preview) {
+      this.previewDelivery();
+    }
+  }
+
+  private previewDelivery(): void {
+    const { agent, body } = this.courier;
+    const goal = homes[this.address]!;
+    this.preview = agent.pathfinder.findPathBetween(agent.space, body.x, body.y, goal.x, goal.y).points;
+  }
+
+  private send(target: PointLike): void {
+    this.preview = null;
+    this.courier.agent.moveTo(target);
+  }
+
+  private readonly onTap = ({ x, y }: PointLike): void => {
+    if (x < 30 && y < 30) {
+      this.reset();
+    } else if (Math.abs(x - gate.x) < 16 && Math.abs(y - gate.y + 10) < 21) {
+      this.toggleGate();
+    } else {
+      const door = homes.find(home => Math.abs(x - home.x) < 36 && y > 14 && y < home.y + 8);
+      const column = Math.floor(x / TILE);
+      const row = Math.floor(y / TILE);
+
+      if (door) {
+        this.send(door);
+      } else if (walkCost(this.layer.getTileAt(column, row))) {
+        this.send(center(column, row));
+      }
+    }
   };
+
+  override fixedUpdate(): void {
+    const direction = this.actions.move.value;
+
+    if (direction.x || direction.y) {
+      const { agent, movement } = this.courier;
+
+      if (agent.destination) {
+        agent.stop();
+      }
+
+      this.preview = null;
+      movement.move(direction);
+    }
+
+    if (this.guard.agent.status === 'arrived') {
+      this.stop = (this.stop + 1) % patrol.length;
+      this.guard.agent.moveTo(patrol[this.stop]!);
+    }
+  }
+
+  override update(delta: Seconds): void {
+    this.elapsed += delta;
+    this.blocked = Math.max(0, this.blocked - delta);
+    this.delivered = Math.max(0, this.delivered - delta);
+
+    if (this.actions.reset.pressed) {
+      this.reset();
+    }
+
+    if (this.actions.gate.pressed) {
+      this.toggleGate();
+    }
+
+    if (this.actions.deliver.pressed) {
+      this.send(homes[this.address]!);
+    }
+
+    const { body, agent } = this.courier;
+    const goal = homes[this.address]!;
+
+    if (agent.status !== 'navigating' && Math.hypot(body.x - goal.x, body.y - goal.y) < 4) {
+      this.address = 1 - this.address;
+      this.delivered = 0.9;
+      this.previewDelivery();
+    }
+
+    this.trail.clear();
+    const points = this.preview ?? (agent.status === 'navigating' ? agent.path?.points : undefined);
+
+    if (points) {
+      for (let i = this.preview ? 1 : agent.waypointIndex; i < points.length; i++) {
+        const { x, y } = points[i]!;
+        this.trail.fillColor = ink;
+        this.trail.drawRectangle(x - 2, y - 3, 4, 6);
+        this.trail.drawRectangle(x - 3, y - 2, 6, 4);
+        this.trail.fillColor = brass;
+        this.trail.drawRectangle(x - 2, y - 1, 4, 2);
+        this.trail.drawRectangle(x - 1, y - 2, 2, 4);
+        this.trail.fillColor = parchment;
+        this.trail.drawRectangle(x - 1, y - 1, 2, 2);
+      }
+    }
+
+    for (const { body: actor, sprite } of this.actors) {
+      const walking = actor.linearVelocityX || actor.linearVelocityY;
+      sprite.y = walking ? -Math.round(Math.abs(Math.sin(this.elapsed * 14)) * 2) : 0;
+      this.trail.fillColor = shade;
+      this.trail.drawEllipse(Math.round(actor.x), Math.round(actor.y) + 3, 7, 2);
+    }
+
+    this.drawSigns();
+  }
+
+  private readonly rect = (color: Color, x: number, y: number, w: number, h: number) => {
+    this.signs.fillColor = color;
+    this.signs.drawRectangle(x, y, w, h);
+  };
+
+  private drawSigns(): void {
+    const rect = this.rect;
+    this.signs.clear();
+
+    for (const x of chimneys) {
+      for (let i = 0; i < 3; i++) {
+        const t = (this.elapsed * 8 + i * 6) % 18;
+        rect(smoke, x + Math.round(t * t * 0.02), 16 - Math.round(t), 4, 3);
+      }
+    }
+
+    const bob = Math.round(Math.sin(this.elapsed * 4) * 2);
+    const { x, y } = homes[this.address]!;
+    // A letter with a wax seal above the next doorstep.
+    const top = y - 26 + bob;
+    rect(ink, x - 11, top, 22, 15);
+    rect(parchment, x - 9, top + 2, 18, 11);
+
+    for (let i = 0; i < 4; i++) {
+      rect(ink, x - 9 + i * 2, top + 3 + i, 2, 2);
+      rect(ink, x + 7 - i * 2, top + 3 + i, 2, 2);
+    }
+
+    rect(scarlet, x - 2, top + 6, 4, 4);
+    rect(ink, x - 3, top + 15, 6, 2);
+    rect(ink, x - 1, top + 17, 2, 2);
+
+    if (this.delivered) {
+      const last = homes[1 - this.address]!;
+      const rise = Math.round(12 * this.delivered);
+      rect(scarlet, last.x - 5, last.y - 32 + rise, 10, 5);
+      rect(scarlet, last.x - 3, last.y - 27 + rise, 6, 2);
+      rect(scarlet, last.x - 1, last.y - 25 + rise, 2, 2);
+      rect(scarlet, last.x - 4, last.y - 33 + rise, 3, 1);
+      rect(scarlet, last.x + 1, last.y - 33 + rise, 3, 1);
+    }
+
+    const lockX = gate.x + (this.blocked ? Math.round(Math.sin(this.elapsed * 45) * 2) : 0);
+    const lockY = gate.y - 24;
+    const closed = this.closed;
+    const shackle = closed ? lockX : lockX + 8;
+    rect(ink, shackle - 5, lockY - 7, 10, 3);
+    rect(ink, shackle - 5, lockY - 4, 3, 5);
+    rect(ink, shackle + 2, lockY - 4, 3, closed ? 5 : 2);
+    rect(parchment, shackle - 4, lockY - 6, 8, 1);
+    rect(ink, lockX - 8, lockY, 16, 12);
+    rect(closed ? scarlet : mint, lockX - 6, lockY + 2, 12, 8);
+    rect(ink, lockX - 2, lockY + 4, 4, 3);
+    rect(ink, lockX - 1, lockY + 7, 2, 2);
+
+    if (!this.delivered) {
+      const player = this.courier.body;
+      const px = Math.round(player.x);
+      const py = Math.round(player.y) - 21 + bob;
+      rect(ink, px - 5, py, 10, 4);
+      rect(ink, px - 3, py + 4, 6, 2);
+      rect(ink, px - 1, py + 6, 2, 1);
+      rect(this.courier.movement.blocked ? scarlet : brass, px - 3, py + 1, 6, 2);
+      rect(brass, px - 1, py + 3, 2, 2);
+    }
+
+    // Reset sign.
+    rect(ink, 5, 6, 20, 17);
+    rect(ink, 7, 4, 16, 21);
+    rect(brass, 7, 7, 16, 15);
+    rect(parchment, 8, 6, 14, 1);
+    rect(ink, 11, 9, 8, 2);
+    rect(ink, 18, 10, 2, 8);
+    rect(ink, 12, 18, 7, 2);
+    rect(ink, 10, 10, 2, 4);
+    rect(ink, 8, 13, 6, 1);
+    rect(ink, 9, 14, 4, 1);
+    rect(ink, 10, 15, 2, 1);
+  }
 
   override destroy(): void {
     this.app.input.onPointerTap.remove(this.onTap);
     this.colliders?.destroy();
-    this.hud?.dispose();
-    this.worldRoot?.destroy();
-    this.overlay.destroy();
     super.destroy();
   }
 }
 
 const app = new Application({
   scenes: { TilemapNavigationScene },
-  canvas: {
-    width: 1280,
-    height: 720,
-    mount: document.body,
-    sizing: new FixedResolutionCanvasSizing(),
-  },
-  clearColor: new Color(16, 20, 26),
+  canvas: { width: WIDTH * TILE, height: HEIGHT * TILE, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
+  clearColor: new Color(132, 198, 105),
 });
-
 await app.start(TilemapNavigationScene);

@@ -30,7 +30,7 @@ describe('runnable curriculum preservation', () => {
     }
 
     expect(getPlaygroundDefault(entries)).toBe(highlights[0]);
-    expect(highlights[0]!.capabilities).toEqual(['pointer']);
+    expect(highlights[0]!.capabilities).toEqual(['pointer', 'keyboard']);
     expect(getNextPlaygroundHighlight(entries, highlights[0]!.path)).toBe(highlights[1]);
     expect(getNextPlaygroundHighlight(entries, highlights[3]!.path)).toBe(highlights[0]);
     expect(getNextPlaygroundHighlight(entries, 'getting-started/hello-world.js')).toBe(highlights[0]);
@@ -71,7 +71,7 @@ describe('runnable curriculum preservation', () => {
       expect(paths.has(resolveExampleAlias(alias))).toBe(true);
     }
   });
-  it('includes the learning path and other runnable entries in one explorer', () => {
+  it('keeps learning paths runnable and diagnostics out of discovery', () => {
     const curated = getCuratedExamples();
     expect(curated).toHaveLength(48);
     const navigation = getPlaygroundNavigation();
@@ -79,9 +79,9 @@ describe('runnable curriculum preservation', () => {
     const preserved = [...navigation.values()].flat();
     expect(new Set(preserved.map(entry => entry.path))).toEqual(new Set(getAllExamples().map(entry => resolveExampleAlias(entry.path))));
     expect(preserved.some(entry => entry.path === 'tilemap/hexagonal-grid.js')).toBe(true);
-    expect(preserved.some(entry => entry.path === 'audio-fx/gpu-pcm-stream.js')).toBe(true);
-    expect(preserved.some(entry => entry.path === 'tilemap/worker-streamed-terrain.js')).toBe(true);
-    expect(preserved.some(entry => entry.path === 'filters/color-matrix-filter.js')).toBe(true);
+    expect(preserved.some(entry => entry.path === 'audio-fx/gpu-pcm-stream.js')).toBe(false);
+    expect(preserved.some(entry => entry.path === 'tilemap/worker-streamed-terrain.js')).toBe(false);
+    expect(preserved.some(entry => entry.path === 'filters/color-matrix-filter.js')).toBe(false);
     expect(preserved.some(entry => entry.path.startsWith('guide-fixtures/'))).toBe(false);
   });
   it('gives every target a directed, valid prerequisite and next-step path', () => {

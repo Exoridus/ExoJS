@@ -7,6 +7,7 @@ import {
   type RenderingContext,
   Scene,
   type Seconds,
+  Text,
   Texture,
   TextureFormat,
   Time,
@@ -31,7 +32,7 @@ import {
 } from '@codexo/exojs/spatial';
 import { ScreenSpaceLighting } from '@codexo/exojs/spatial/lighting';
 import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
-import { demoPanel, startExample } from '@examples/runtime';
+import { startExample } from '@examples/runtime';
 
 export type LightingShowcaseKind = 'interior' | 'hd2d' | 'vfx' | 'outdoor';
 export type LightingShowcaseMotion = 'static' | 'lights' | 'geometry' | 'camera' | 'combined';
@@ -423,28 +424,47 @@ export class AdvancedLightingScene extends Scene {
     this._fire = fire;
   }
 
+  private feedback?: Text;
+  private feedbackTime = 0;
+
   private _buildControls(): void {
     const next = this._kind === 'interior' ? 'hd2d' : this._kind === 'hd2d' ? 'vfx' : 'interior';
 
-    const pause = (): void => {
-      this.playing = !this.playing;
-      panel.actions.Pause!.label = this.playing ? 'Pause' : 'Resume';
+    const previous = this._kind === 'interior' ? 'vfx' : this._kind === 'hd2d' ? 'interior' : 'hd2d';
+
+    const cue = new Text('‹    Tap to compare light    ›', {
+      fontSize: 32,
+      fillColor: Color.white,
+      outlineColor: Color.black,
+      outlineWidth: 3,
+    })
+      .setAnchor(0.5)
+      .setPosition(this.app.width / 2, this.app.height - 52);
+    this.feedback = cue;
+    this.feedbackTime = 2.5;
+    this.root.addChild(cue);
+
+    const compare = (): void => {
+      this.illumination.enabled = !this.illumination.enabled;
+      cue.text = this.illumination.enabled ? 'Direct + indirect' : 'Direct only';
+      this.feedbackTime = 1.65;
     };
 
-    const panel = demoPanel({
-      scene: this,
-      layout: 'bar',
-      controls: {},
-      actions: {
-        'Next room': () => this.switchRoom(next),
-        'Indirect on': () => {
-          this.illumination.enabled = !this.illumination.enabled;
-          panel.actions['Indirect on']!.label = this.illumination.enabled ? 'Indirect on' : 'Direct only';
-        },
-        Pause: pause,
-      },
+    this.view.display.onPointerTap.add(event => {
+      if (event.x < this.app.width * 0.12) {
+        this.switchRoom(previous);
+      } else if (event.x > this.app.width * 0.88) {
+        this.switchRoom(next);
+      } else {
+        compare();
+      }
     });
-    this.inputs.onTrigger(Keyboard.Space, pause);
+    this.inputs.onTrigger(Keyboard.Left, () => this.switchRoom(previous));
+    this.inputs.onTrigger(Keyboard.Right, () => this.switchRoom(next));
+    this.inputs.onTrigger(Keyboard.I, compare);
+    this.inputs.onTrigger(Keyboard.Space, () => {
+      this.playing = !this.playing;
+    });
   }
 
   private switchRoom(kind: LightingShowcaseKind): void {
@@ -494,6 +514,11 @@ export class AdvancedLightingScene extends Scene {
   }
 
   public override update(delta: Seconds): void {
+    if (this.feedback) {
+      this.feedbackTime = Math.max(0, this.feedbackTime - delta);
+      this.feedback.visible = this.feedbackTime > 0;
+    }
+
     if (this.deterministic) {
       this.updateMs = 0;
 

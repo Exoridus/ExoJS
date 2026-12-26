@@ -1,6 +1,6 @@
 import curation from '../../../docs/curation/catalog.json';
 import { resolveExampleAlias } from './example-aliases';
-import { getAllExamples } from './examples-catalog';
+import { getAllExamples, getRunnableExamples } from './examples-catalog';
 import { buildPlaygroundNavModel } from './playground-nav';
 import type { Example, ExamplesMap } from './types';
 
@@ -47,7 +47,7 @@ export const getNextPlaygroundHighlight = (examples: readonly Example[], current
 };
 
 export const getCuratedExamples = () => {
-  const entries = new Map(getAllExamples().map(entry => [entry.path, entry]));
+  const entries = new Map(getRunnableExamples().map(entry => [entry.path, entry]));
 
   return curation.targets.map(target => {
     const path = sourcePath(target.source);

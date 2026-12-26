@@ -24,6 +24,48 @@ export const reefFish = { type: "texture", source: /* @__PURE__ */ assetUrl("ima
 export const seaweed = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-background-seaweed-a.png") } as const;
 
 /**
+ * Tiny Town.
+ * `images/kenney-tiny-town.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const tinyTown = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-tiny-town.png") } as const;
+
+/**
+ * Blue Fish.
+ * `images/kenney-fish-blue.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const blueFish = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-fish-blue.png") } as const;
+
+/**
+ * Red Fish.
+ * `images/kenney-fish-red.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const redFish = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-fish-red.png") } as const;
+
+/**
+ * Reef Rock.
+ * `images/kenney-background-rock-a.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const reefRock = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-background-rock-a.png") } as const;
+
+/**
+ * Reef Fronds.
+ * `images/kenney-background-seaweed-c.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const reefFronds = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-background-seaweed-c.png") } as const;
+
+/**
+ * Reef Bubble.
+ * `images/kenney-bubble-a.png`. Kenney (kenney.nl), CC0-1.0.
+ * Load with `loader.get()` or await `loader.load()`.
+ */
+export const reefBubble = { type: "texture", source: /* @__PURE__ */ assetUrl("images/kenney-bubble-a.png") } as const;
+
+/**
  * Space Ship Blue.
  * `images/space-ship-blue.png`. Kenney (kenney.nl), CC0-1.0.
  * Load with `loader.get()` or await `loader.load()`.

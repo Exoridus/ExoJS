@@ -7,7 +7,7 @@ import * as physics from '@codexo/exojs/physics';
 import { ScriptTarget, transpileModule } from 'typescript';
 import { expect, it, vi } from 'vitest';
 
-it('compares real bounce and sliding behavior, then resets every body without retaining motion', () => {
+it('compares bounce and sliding on three surfaces, replays a single lane and resets all motion', () => {
   const source = readFileSync(resolve(import.meta.dirname, '../../examples/physics/materials-playground.ts'), 'utf8')
     .replace(/^import[\s\S]*?from '[^']+';\n/gm, '')
     .split('const app = new Application(')[0]!;
@@ -16,15 +16,27 @@ it('compares real bounce and sliding behavior, then resets every body without re
   }).outputText;
   const nodes: Array<{ destroy(): void }> = [];
   let reset!: () => void;
-  let viewport = { width: 1280, height: 720, contentHeight: 610, scale: 1 };
+  type PointerArgs = [{ id: number }, number, number];
+  const input = {
+    onPointerDown: new core.Signal<PointerArgs>(),
+    onPointerUp: new core.Signal<PointerArgs>(),
+    onPointerCancel: new core.Signal<PointerArgs>(),
+  };
   const Scene = runInNewContext(code, {
     ...core,
     ...physics,
     Scene: class {
-      app = { width: 1280, height: 720, fixedTimeStep: core.Time.seconds(1 / 60) };
+      app = { input, width: 1280, height: 720, fixedTimeStep: core.Time.seconds(1 / 60) };
       systems = { add: (world: physics.PhysicsWorld) => world };
-      inputs = { onTrigger: vi.fn() };
-      loader = { get: () => null };
+      inputs = {
+        onStart: vi.fn(),
+        onStop: vi.fn(),
+        onTrigger: (keys: number[], run: () => void) => {
+          if (keys.includes(core.Keyboard.R)) {
+            reset = run;
+          }
+        },
+      };
 
       track<T extends { destroy(): void }>(node: T): T {
         nodes.push(node);
@@ -32,17 +44,11 @@ it('compares real bounce and sliding behavior, then resets every body without re
         return node;
       }
     },
-    assets: { textures: { physicsWoodBall: {}, physicsMetalBall: {}, physicsStoneBall: {} } },
-    demoPanel: (options: { actions: { 'Drop again': () => void } }) => {
-      reset = options.actions['Drop again'];
-
-      return { dispose: vi.fn(), fit: () => viewport };
-    },
   }) as new () => {
     init(): void;
     world: physics.PhysicsWorld;
-    balls: Array<{ body: physics.PhysicsBody; startY: number }>;
-    labels: core.Text[];
+    balls: Array<{ body: physics.PhysicsBody; startX: number; label: core.Text; stats: core.Text }>;
+    update(delta: number): void;
     draw(context: { render: ReturnType<typeof vi.fn> }): void;
   };
   const scene = new Scene();
@@ -50,41 +56,64 @@ it('compares real bounce and sliding behavior, then resets every body without re
 
   try {
     const bounces = [0, 0, 0];
+    const travel = [0, 0, 0];
 
-    for (let step = 0; step < 120; step++) {
-      scene.world.step(1 / 60);
-      scene.balls.forEach(({ body }, index) => {
-        bounces[index] = Math.max(bounces[index]!, -body.linearVelocityY);
-      });
-    }
+    const advance = (steps: number): void => {
+      for (let step = 0; step < steps; step++) {
+        scene.world.step(1 / 60);
+        scene.update(1 / 60);
+        scene.balls.forEach(({ body, startX }, index) => {
+          bounces[index] = Math.max(bounces[index]!, -body.linearVelocityY);
+          travel[index] = body.x - startX;
+        });
+      }
+    };
 
-    const [wood, metal, stone] = scene.balls.map(({ body }) => body);
+    advance(120);
     expect(bounces[1]).toBeGreaterThan(bounces[0]!);
     expect(bounces[0]).toBeGreaterThan(bounces[2]!);
-    expect(metal!.x).toBeGreaterThan(wood!.x + 50);
-    expect(wood!.x).toBeGreaterThan(stone!.x);
-    reset();
+    expect(travel[1]).toBeGreaterThan(travel[0]! + 50);
+    expect(travel[0]).toBeGreaterThan(travel[2]!);
+    advance(480);
 
-    for (const { body, startY } of scene.balls) {
-      expect([body.x, body.y]).toEqual([190, startY]);
-      expect(body.angle).toBeCloseTo(0);
-      expect([body.linearVelocityX, body.linearVelocityY, body.angularVelocity]).toEqual([300, 0, 0]);
-      expect(body.isSleeping).toBe(false);
+    for (const { body, label } of scene.balls) {
+      expect(body.y).toBeCloseTo(468, 0);
+      expect(Math.abs(body.x - label.x)).toBeLessThan(130);
     }
 
-    for (const presentation of [
-      { width: 1280, height: 720, contentHeight: 610, scale: 1 },
-      { width: 320, height: 180, contentHeight: 90, scale: 4 },
-    ]) {
-      viewport = presentation;
-      scene.draw({ render: vi.fn() });
+    const pointer = { id: 1 };
+    const render = vi.fn();
+    input.onPointerDown.dispatch(pointer, 640, 580);
+    advance(20);
+    scene.draw({ render });
 
-      for (const label of scene.labels) {
-        expect(label.style.fontSize / viewport.scale).toBe(12);
-        expect(label.y + label.style.fontSize).toBeLessThan(viewport.contentHeight * viewport.scale);
-      }
+    for (const ball of scene.balls) {
+      expect(render).toHaveBeenCalledWith(ball.stats);
+      expect(ball.stats.text).toContain(ball.label.text);
+      expect(ball.stats.text).toContain('Friction');
+      expect(ball.stats.text).toContain('Bounce');
+    }
 
-      expect(scene.balls.map(({ body }) => body.x)).toEqual([190, 190, 190]);
+    input.onPointerUp.dispatch(pointer, 640, 580);
+    render.mockClear();
+    scene.draw({ render });
+
+    for (const ball of scene.balls) {
+      expect(render).toHaveBeenCalledWith(ball.label);
+      expect(ball.body.y).toBeCloseTo(468, 0);
+    }
+
+    input.onPointerDown.dispatch(pointer, 640, 580);
+    input.onPointerUp.dispatch(pointer, 640, 580);
+    expect(scene.balls.map(({ body }) => Math.round(body.y))).toEqual([468, 146, 468]);
+    advance(16);
+    reset();
+
+    for (const { body, startX } of scene.balls) {
+      expect([body.x, body.y]).toEqual([startX, 146]);
+      expect(body.angle).toBeCloseTo(0);
+      expect([body.linearVelocityX, body.linearVelocityY, body.angularVelocity]).toEqual([90, 0, 0]);
+      expect(body.isSleeping).toBe(false);
     }
   } finally {
     scene.world.destroy();

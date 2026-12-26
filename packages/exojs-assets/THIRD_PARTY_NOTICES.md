@@ -465,8 +465,13 @@ Files:
 
 Files:
 
+- `images/kenney-background-rock-a.png`
 - `images/kenney-background-seaweed-a.png`
+- `images/kenney-background-seaweed-c.png`
+- `images/kenney-bubble-a.png`
+- `images/kenney-fish-blue.png`
 - `images/kenney-fish-orange.png`
+- `images/kenney-fish-red.png`
 - `licenses/kenney-fish-pack.txt`
 
 ## Kenney Simple Space
@@ -479,6 +484,17 @@ Files:
 
 - `images/kenney-satellite-c.png`
 - `licenses/kenney-simple-space.txt`
+
+## Kenney Tiny Town
+
+- Author: Kenney (kenney.nl)
+- License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- Source: https://kenney.nl/assets/tiny-town
+
+Files:
+
+- `images/kenney-tiny-town.png`
+- `licenses/kenney-tiny-town.txt`
 
 ## Kenney Light Masks
 
@@ -1279,6 +1295,32 @@ Simple Space
 
 	Created/distributed by Kenney (www.kenney.nl)
 	Creation date: 05-07-2022
+
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	This content is free to use in personal, educational and commercial projects.
+
+	Support us by crediting Kenney or www.kenney.nl (this is not mandatory)
+
+			------------------------------
+
+	Donate:   http://support.kenney.nl
+	Patreon:  http://patreon.com/kenney/
+
+	Follow on Twitter for updates:
+	http://twitter.com/KenneyNL
+```
+
+### licenses/kenney-tiny-town.txt
+
+```text
+Tiny Town (1.1)
+
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 11-01-2023
 
 			------------------------------
 

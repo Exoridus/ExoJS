@@ -579,7 +579,30 @@ class ActionCharacterScene extends Scene {
     this.root.addChild(level, this.dummy, this.dust, this.player);
     this.ui.addChild(this.status);
     this.status.setPosition(24, 20);
+    this.status.style.fontSize = 32;
+    this.app.input.onPointerDown.add(this.go);
     this.inputs.attach(this.controls);
+  }
+
+  private destination: number | null = null;
+  private readonly go = (_: unknown, x: number, y: number): void => {
+    if (this.dead) {
+      this.respawn();
+
+      return;
+    }
+
+    if (y < 310 && this.character.grounded) {
+      this.character.launch({ x: 0, y: -720 });
+    } else if (Math.abs(x - this.dummy.x) < 95 && Math.abs(this.player.x - this.dummy.x) < 145) {
+      this.trigger('attack');
+    } else {
+      this.destination = x;
+    }
+  };
+
+  override unload(): void {
+    this.app.input.onPointerDown.remove(this.go);
   }
 
   private get anim(): AnimationController<HeroParameters, HeroState> {
@@ -593,7 +616,13 @@ class ActionCharacterScene extends Scene {
       return;
     }
 
-    const input = this.controls.move.value;
+    if (this.controls.move.value || (this.destination !== null && Math.abs(this.destination - this.player.x) <= 10)) {
+      this.destination = null;
+    }
+
+    const input =
+      this.controls.move.value ||
+      (this.destination !== null && Math.abs(this.destination - this.player.x) > 10 ? Math.sign(this.destination - this.player.x) : 0);
     const locked = this.anim.state() === 'attack1' || this.anim.state() === 'attack2' || this.anim.state() === 'stagger';
 
     if (this.dashTime > 0) {
@@ -653,7 +682,7 @@ class ActionCharacterScene extends Scene {
     this.sprite.scale.x = 0.75 * this.facing;
     this.drawDummy(delta);
     this.drawDust(delta);
-    this.status.text = `${this.useSkeleton ? 'Cutout skeleton' : 'Frame sprite'} (Tab swaps)   |   state: ${this.anim.state()}   |   dummy hits: ${this.dummyHits}\nA/D move, Shift walk, Space jump, J attack/combo, K dash, H stagger, X die, R respawn`;
+    this.status.text = `${this.useSkeleton ? 'Skeleton' : 'Frame sprite'}  ·  ${this.anim.state()}${this.dummyHits ? `  ·  ${this.dummyHits} hits` : ''}`;
   }
 
   /** Both looks receive every trigger, so swapping mid-action stays in sync. */

@@ -59,6 +59,14 @@
       "source": "https://kenney.nl/assets/light-masks",
       "licenseFile": "licenses/kenney-light-masks.txt"
     },
+    "kenney-tiny-town": {
+      "title": "Kenney Tiny Town",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/tiny-town",
+      "licenseFile": "licenses/kenney-tiny-town.txt"
+    },
     "kenney-tiny-dungeon": {
       "title": "Kenney Tiny Dungeon",
       "author": "Kenney (kenney.nl)",
@@ -1230,6 +1238,48 @@
       "key": "seaweed",
       "type": "texture",
       "path": "images/kenney-background-seaweed-a.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "tinyTown",
+      "type": "texture",
+      "path": "images/kenney-tiny-town.png",
+      "category": "textures",
+      "provenance": "kenney-tiny-town"
+    },
+    {
+      "key": "blueFish",
+      "type": "texture",
+      "path": "images/kenney-fish-blue.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "redFish",
+      "type": "texture",
+      "path": "images/kenney-fish-red.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "reefRock",
+      "type": "texture",
+      "path": "images/kenney-background-rock-a.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "reefFronds",
+      "type": "texture",
+      "path": "images/kenney-background-seaweed-c.png",
+      "category": "textures",
+      "provenance": "kenney-fish-pack"
+    },
+    {
+      "key": "reefBubble",
+      "type": "texture",
+      "path": "images/kenney-bubble-a.png",
       "category": "textures",
       "provenance": "kenney-fish-pack"
     },

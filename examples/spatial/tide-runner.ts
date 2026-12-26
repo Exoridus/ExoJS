@@ -1,14 +1,4 @@
-import {
-  ActionMap,
-  Application,
-  Color,
-  FixedResolutionCanvasSizing,
-  Graphics,
-  Keyboard,
-  Label,
-  type Seconds,
-  VectorAction,
-} from '@codexo/exojs';
+import { ActionMap, Application, Color, FixedResolutionCanvasSizing, Keyboard, Label, type Seconds, VectorAction } from '@codexo/exojs';
 import {
   CharacterController3D,
   cookGeometry3D,
@@ -41,9 +31,6 @@ const level = 2;
 const prompts = ['01    Climb the pier', '02    Board the ferry', '03    Ride across', '04    Reach the hill'];
 
 class TideRunnerScene extends SpatialShowcaseScene {
-  protected override readonly heading = 'Tide Runner';
-  protected override readonly subtitle = 'Deliver the yellow courier to the windmill. Catch the ferry or jump for the landing.';
-  protected override readonly instructions = 'WASD move  ·  J jump  ·  Right-drag orbit  ·  Scroll zoom';
   private readonly physics = new PhysicsWorld3D({ substeps: 2 });
   private readonly actions = new ActionMap({
     move: new VectorAction([
@@ -55,8 +42,7 @@ class TideRunnerScene extends SpatialShowcaseScene {
       },
     ]),
   });
-  private readonly promptLabel = new Label('', { fontSize: 19, fontWeight: '700', fillColor: new Color(0xffe49a) });
-  private readonly stats = new Label('', { fontSize: 14, fillColor: new Color(0xe1fffa) });
+  private readonly promptLabel = new Label('', { fontSize: 15, fontWeight: '700', fillColor: new Color(0xffe49a) });
   private readonly robot = new Node3D();
   private readonly ferryTarget = new Vector3();
   private readonly displacement = new Vector3();
@@ -81,7 +67,6 @@ class TideRunnerScene extends SpatialShowcaseScene {
   private jumping = false;
   private vertical = 0;
   private speed = 1.45;
-  private reflections = 0;
   private escaped = false;
 
   protected override buildWorld(): void {
@@ -115,34 +100,33 @@ class TideRunnerScene extends SpatialShowcaseScene {
     this.rail();
     this.courier();
 
-    const band = new Graphics();
-    band.fillColor = new Color(0x102e42, 0.89);
-    band.drawRectangle(0, 0, 1280, 118);
-    this.root.addChild(band);
-    this.promptLabel.setPosition(926, 30);
-    this.stats.setPosition(926, 64);
-    this.ui.addChild(this.promptLabel, this.stats);
+    this.promptLabel.setPosition(12, 12);
+    this.ui.addChild(this.promptLabel);
     this.inputs.attach(this.actions);
 
     const jump = () => {
       if (this.playing && this.pilot.grounded) {
-        this.automatic = false;
         this.jumping = true;
       }
     };
 
     this.inputs.onTrigger(Keyboard.J, jump);
-    this.command('Auto run', 518, () => this.restart(true));
-    this.command('Jump', 622, jump);
-    this.command('Flip motor', 726, () => {
+    this.inputs.onTrigger(Keyboard.R, () => this.restart(true));
+    this.inputs.onTrigger(Keyboard.C, () => this.launch(this.ball.ccd !== 'static'));
+    this.inputs.onTrigger(Keyboard.F, () => {
       this.speed = -this.speed;
       this.motor.setMotor(this.speed, 12);
     });
-    const toggle = this.command('CCD on', 830, () => {
-      this.launch(this.ball.ccd !== 'static');
-      toggle.label = this.ball.ccd === 'static' ? 'CCD on' : 'CCD off';
+    this.inputs.onTrigger(Keyboard.Space, () => {
+      this.playing = !this.playing;
     });
-    this.command('Reset', 934, () => this.restart(false));
+    this.view.display.onPointerTap.add(event => {
+      if (event.y < 100 || this.stage === 4) {
+        this.restart(true);
+      } else {
+        jump();
+      }
+    });
   }
 
   private slab(material: Material3D, x: number, y: number, z: number, w: number, h: number, d: number, parent?: Node3D): Node3D {
@@ -308,17 +292,11 @@ class TideRunnerScene extends SpatialShowcaseScene {
       this.trail.push(this.mesh(this.sphere, i === 0 ? this.gold : this.orange, 0, lane.y, lane.z).setScale(r, r, r));
     }
 
-    this.physics.onEvent(e => {
-      if (e.type === 'collisionenter' && (e.a === this.ball || e.b === this.ball)) {
-        this.reflections++;
-      }
-    });
     this.launch(true);
   }
 
   private launch(continuous: boolean): void {
     this.ball?.destroy();
-    this.reflections = 0;
     this.escaped = false;
     // Each substep covers 55 cm. The discrete samples straddle both 4 cm plates.
     this.ball = this.physics.add(
@@ -461,17 +439,7 @@ class TideRunnerScene extends SpatialShowcaseScene {
     this.robot.position.copy(this.pilot.position);
     const p = this.pilot.position;
     this.promptLabel.text =
-      p.x >= 7.6 && this.pilot.grounded ? 'Delivery complete' : this.automatic ? (prompts[this.stage] ?? 'Arrived') : 'Manual control';
-    this.stats.text = `${this.pilot.grounded ? 'Grounded' : 'Airborne'}   /   ${p.y.toFixed(
-      2,
-    )} m   /   ${this.mill.body.angularVelocity.z.toFixed(1)} rad/s`;
-  }
-
-  public override update(delta: Seconds): void {
-    super.update(delta);
-    this.status.text = `${this.app.backend.backendType.toUpperCase()}  ·  66 m/s ball  ·  ${
-      this.escaped ? 'Missed the plate. Enable CCD to relaunch.' : `${this.reflections} plate hits`
-    }`;
+      p.x >= 7.6 && this.pilot.grounded ? 'Delivery complete' : this.automatic ? (prompts[this.stage] ?? 'Arrived') : 'Tap here to restart';
   }
 }
 

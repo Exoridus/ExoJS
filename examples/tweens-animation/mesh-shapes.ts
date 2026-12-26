@@ -13,7 +13,6 @@ import {
   ScaleModes,
   Scene,
   type Seconds,
-  Text,
   Texture,
 } from '@codexo/exojs';
 import { type MeshAttachmentDefinition, Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
@@ -260,7 +259,7 @@ const EXPRESSIONS = ['neutral', 'happy', 'surprised'] as const;
 
 class MeshShapesScene extends Scene {
   private readonly wire = new Graphics();
-  private readonly label = new Text('', { fillColor: new Color(225, 238, 230), fontSize: 18 });
+
   private slime!: Skeleton;
   private anim!: AnimationController<AnimationParameters, 'idle' | 'hop' | (typeof EXPRESSIONS)[number]>;
   private readonly actions = new ActionMap({
@@ -302,8 +301,7 @@ class MeshShapesScene extends Scene {
     ground.drawRectangle(0, 556, 1280, 6);
 
     this.root.addChild(ground, this.slime, this.wire);
-    this.ui.addChild(this.label);
-    this.label.setPosition(24, 20);
+    this.app.input.onPointerTap.add(this.hop);
     this.inputs.attach(this.actions);
   }
 
@@ -345,14 +343,16 @@ class MeshShapesScene extends Scene {
     }
 
     this.drawWire();
+  }
 
-    const face = this.slime.slot('face');
-    const body = this.slime.slot('body');
+  private readonly hop = (): void => {
+    this.lastInput = this.time;
+    this.setExpression(this.expression + 1);
+    this.anim.play('hop', { restart: true, fade: 0.08 });
+  };
 
-    this.label.text =
-      `Mesh shapes - body: breathe ${body.shapeWeight('breathe').toFixed(2)}, squash ${body.shapeWeight('squash').toFixed(2)}   ` +
-      `face: smile ${face.shapeWeight('smile').toFixed(2)}, surprise ${face.shapeWeight('surprise').toFixed(2)}, blink ${face.shapeWeight('blink').toFixed(2)}\n` +
-      `1 idle, 2 hop, Q/E expression (${EXPRESSIONS[this.expression]}), W wireframe`;
+  override unload(): void {
+    this.app.input.onPointerTap.remove(this.hop);
   }
 
   private setExpression(index: number): void {

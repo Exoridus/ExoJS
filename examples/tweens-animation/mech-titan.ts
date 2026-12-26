@@ -659,13 +659,8 @@ class TitanScene extends Scene {
       ? Math.max(0, this.coreLight.intensity - dt * 1.5)
       : 1.6 + (this.skeleton.slot('core').alpha - 0.75) * 3;
 
-    const parts = (Object.entries(this.health) as Array<[BodyPart, number]>)
-      .map(([name, hp]) => `${name} ${hp > 0 ? hp : 'X'}`)
-      .join('   ');
-
-    this.status.text = this.defeated
-      ? 'Titan down. Reload to fight again.'
-      : `Click parts to damage them   |   ${parts}   |   base: ${this.anim.state()} attack: ${this.anim.state('attack') ?? '-'}`;
+    this.status.style.fontSize = 32;
+    this.status.text = this.defeated ? 'Titan down' : this.time < 3 ? 'Strike the glowing core' : '';
   }
 
   override unload(): void {

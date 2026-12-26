@@ -17,7 +17,6 @@ import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
 import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
 import {
   type BoneSocket,
-  type ChainConstraint,
   type RegionAttachmentDefinition,
   Skeleton,
   SkeletonData,
@@ -413,9 +412,8 @@ class SerpentScene extends Scene {
       }
     }
 
-    const body = this.serpent.constraint<ChainConstraint>('body')!;
-
-    this.status.text = `Click segments to blow them off   |   ${SEGMENTS - this.destroyed.size}/${SEGMENTS} segments   |   chain: ${body.bones.length} bones, free root`;
+    this.status.style.fontSize = 32;
+    this.status.text = this.destroyed.size ? `${SEGMENTS - this.destroyed.size} segments left` : '';
   }
 
   override unload(): void {

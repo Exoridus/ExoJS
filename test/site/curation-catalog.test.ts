@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import curation from '../../docs/curation/catalog.json';
-import examples from '../../examples/examples.json';
 import { getRunnableExamples } from '../../site/src/lib/examples-catalog';
 
 describe('curated curriculum preservation', () => {
@@ -143,9 +142,7 @@ it.each([
   ['input/multitouch.js', 'touch'],
   ['input/action-mapping.js', 'gamepad'],
 ])('keeps optional hardware optional for %s', (path, capability) => {
-  const entry = Object.values(examples)
-    .flat()
-    .find(example => example.path === path);
+  const entry = getRunnableExamples().find(example => example.path === path);
   expect(entry).toMatchObject({ capabilities: expect.not.arrayContaining([capability]) });
 });
 

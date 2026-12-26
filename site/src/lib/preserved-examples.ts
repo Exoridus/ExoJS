@@ -1,7 +1,9 @@
+import direct from './direct-examples.json';
 import type { ExampleDefinition } from './types';
 
 /** Direct links, guide embeds and regression runs only. */
 export const PRESERVED_EXAMPLES: ReadonlyArray<ExampleDefinition & { chapter: string }> = [
+  ...Object.entries(direct).flatMap(([chapter, rows]) => (rows as ExampleDefinition[]).map(entry => ({ ...entry, chapter }))),
   {
     chapter: 'scenes-assets',
     slug: 'application-loading',
