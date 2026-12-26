@@ -35,8 +35,8 @@ export const spatialLightInputStride = 14;
  * - {@link spatialLightRecordTexel} + 2 * light: position and radius, then linear color and intensity (f32 x4 each);
  * - first index texel onwards: light indices, four per texel;
  * - after the indices, two additional texels per punctual light: emission direction and range (0 for unlimited),
- *   then kind, cosine falloff scale and offset. A negative radius in the base record addresses this pair by its
- *   absolute texel index. Plain point lights keep their original two texels and need no extra fetches.
+ *   then kind, inverse squared-chord width and inner squared-chord threshold. A negative radius in the base
+ *   record addresses this pair by its absolute texel index. Plain point lights retain their original two texels.
  *
  * One texture keeps the fragment stage within the 16 sampled textures both backends guarantee.
  */
@@ -126,7 +126,7 @@ export class SpatialLightAssignment {
       floats[offset + 1] = position.y;
       floats[offset + 2] = position.z;
 
-      if ('type' in light) {
+      if ('_capture' in light) {
         floats[offset + 3] = -extraTexel;
         light._pack(floats, extraTexel * 4);
         extraTexel += 2;
@@ -187,7 +187,7 @@ export class SpatialLightAssignment {
       changed = swap(inputs, offset + 6, light.color[2]) || changed;
       changed = swap(inputs, offset + 7, light.intensity) || changed;
 
-      if ('type' in light) {
+      if ('_capture' in light) {
         this._punctualTexels += 2;
         changed = light._capture(inputs, offset + 8) || changed;
       } else {

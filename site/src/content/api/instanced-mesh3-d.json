@@ -3212,27 +3212,6 @@
           "description": ""
         },
         {
-          "name": "material",
-          "signature": "material: Material3D",
-          "signatureTokens": [
-            {
-              "text": "material",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Material3D",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
           "name": "name",
           "signature": "name: null | string",
           "signatureTokens": [
@@ -3626,6 +3605,27 @@
             },
             {
               "text": "Float32Array",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "material",
+          "signature": "material: Material3D",
+          "signatureTokens": [
+            {
+              "text": "material",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Material3D",
               "kind": "type"
             }
           ],

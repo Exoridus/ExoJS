@@ -5,20 +5,20 @@ import { posix } from 'node:path';
 import { localGltfPath } from './assetDiscovery.js';
 import type { AssetProcessorContext, AssetStatistics } from './assetProcessors.js';
 import { textureStats } from './assetProcessors.js';
+import { type InstanceChecks, instancing, lightsExtension, variantsExtension } from './gltfSceneValidation.js';
 
 export const meshopt = 'EXT_meshopt_compression';
 export const basis = 'KHR_texture_basisu';
 const specularExtension = 'KHR_materials_specular';
 const coatExtension = 'KHR_materials_clearcoat';
-const instancing = 'EXT_mesh_gpu_instancing';
 const supported = [
   meshopt,
   basis,
   'KHR_texture_transform',
   'KHR_mesh_quantization',
   instancing,
-  'KHR_lights_punctual',
-  'KHR_materials_variants',
+  lightsExtension,
+  variantsExtension,
   'KHR_materials_unlit',
   'KHR_materials_emissive_strength',
   'KHR_materials_ior',
@@ -57,6 +57,10 @@ interface ExtensionOwner {
 export interface Model {
   extensionsUsed?: string[];
   extensionsRequired?: string[];
+  extensions?: {
+    [lightsExtension]?: { lights: Array<{ name?: string; type: string; range?: number; intensity?: number; spot?: unknown }> };
+    [variantsExtension]?: { variants: Array<{ name: string }> };
+  };
   meshes?: Array<{ primitives: Array<{ mode?: number; attributes: { POSITION?: number } }> }>;
   nodes?: Array<ExtensionOwner & { mesh?: number; skin?: number }>;
   materials?: Array<
@@ -80,7 +84,11 @@ export interface Model {
     min?: number[];
     max?: number[];
     byteOffset?: number;
-    sparse?: unknown;
+    sparse?: {
+      count: number;
+      indices: { bufferView: number; byteOffset?: number; componentType: number };
+      values: { bufferView: number; byteOffset?: number };
+    };
     bufferView?: number;
     count: number;
     componentType: number;
@@ -141,7 +149,6 @@ export const inspectModel = (
 
   checkExtensions(model, extensions, context, diagnostics);
   checkTextureSources(model, context.key, info);
-  checkInstancing(model, context.key);
 
   for (const [index, mesh] of (model.meshes ?? []).entries()) {
     if (mesh.primitives.some(p => p.attributes.POSITION === undefined || (p.mode ?? 4) < 4)) {
@@ -305,6 +312,7 @@ export const packModel = async (
   buffers: Uint8Array[],
   converted: Map<number, Uint8Array>,
   compress: boolean,
+  instances: InstanceChecks,
 ): Promise<Buffer> => {
   const { MeshoptDecoder } = await import('meshoptimizer/decoder');
   const { MeshoptEncoder } = await import('meshoptimizer/encoder');
@@ -400,6 +408,7 @@ export const packModel = async (
     const decoded = new Uint8Array(view.byteLength);
     MeshoptDecoder.decodeGltfBuffer(decoded, encoded.count, encoded.byteStride, stream, encoded.mode, encoded.filter);
     checkBounds(model, index, decoded);
+    instances.capture(index, decoded);
   };
 
   for (const [index, view] of (model.bufferViews ?? []).entries()) {
@@ -412,6 +421,7 @@ export const packModel = async (
       encoded.buffer = 0;
     } else {
       const data = converted.get(index) ?? slice(view);
+      instances.capture(index, data);
       encoded = encode(view, index, data);
 
       if (!encoded) {
@@ -426,6 +436,8 @@ export const packModel = async (
     view.byteOffset = fallback;
     fallback += align(view.byteLength);
   }
+
+  instances.validate();
 
   if (length > 0) {
     const name = model.buffers?.[0]?.name;
@@ -494,71 +506,6 @@ const checkTextureSources = (model: Model, key: string, info: Validation['info']
     if (!required && (texture.source === undefined || !core.has(`/images/${texture.source}`))) {
       throw new Error(`${path}.source: provide a PNG/JPEG fallback or mark the alternate image extension in extensionsRequired.`);
     }
-  }
-};
-
-// The pinned Khronos validator checks lights and variant mappings, but not EXT_mesh_gpu_instancing.
-const checkInstancing = (model: Model, key: string): void => {
-  for (const [index, node] of (model.nodes ?? []).entries()) {
-    const extension = node.extensions?.[instancing];
-
-    if (extension === undefined) {
-      continue;
-    }
-
-    const path = `${key} nodes[${index}].extensions.${instancing}`;
-
-    if (node.mesh === undefined || node.skin !== undefined) {
-      throw new Error(`${path}: provide a mesh without skinning.`);
-    }
-
-    let count: number | undefined;
-
-    for (const [semantic, id] of instanceAttributes(extension, path)) {
-      const field = `${path}.attributes.${semantic}`;
-      const accessor = typeof id === 'number' && Number.isInteger(id) ? model.accessors?.[id] : undefined;
-
-      if (!accessor || (count !== undefined && count !== accessor.count)) {
-        throw new Error(`${field}: reference a valid accessor with the same count as the other instance attributes.`);
-      }
-
-      checkInstanceAttribute(semantic, accessor, field);
-      count = accessor.count;
-    }
-  }
-};
-
-const instanceAttributes = (extension: unknown, path: string): Array<[string, unknown]> => {
-  const attributes = typeof extension === 'object' && extension !== null && 'attributes' in extension ? extension.attributes : undefined;
-
-  if (typeof attributes !== 'object' || attributes === null || Array.isArray(attributes)) {
-    throw new Error(`${path}.attributes: expected a dictionary of accessor indices.`);
-  }
-
-  const entries = Object.entries(attributes);
-
-  if (entries.length === 0 || entries.length > 32) {
-    throw new Error(`${path}.attributes: expected 1 to 32 instance attributes.`);
-  }
-
-  return entries;
-};
-
-const checkInstanceAttribute = (semantic: string, accessor: NonNullable<Model['accessors']>[number], field: string): void => {
-  const { type, componentType, normalized } = accessor;
-
-  if (semantic === 'ROTATION') {
-    const signed = componentType === 5120 || componentType === 5122;
-
-    if (type !== 'VEC4' || !(componentType === 5126 || (normalized === true && signed))) {
-      throw new Error(`${field}: expected a float or normalized signed byte or short VEC4.`);
-    }
-  } else if (semantic === 'TRANSLATION' || semantic === 'SCALE') {
-    if (type !== 'VEC3' || componentType !== 5126) {
-      throw new Error(`${field}: expected a float VEC3.`);
-    }
-  } else if (!semantic.startsWith('_')) {
-    throw new Error(`${field}: custom attribute names must start with an underscore.`);
   }
 };
 

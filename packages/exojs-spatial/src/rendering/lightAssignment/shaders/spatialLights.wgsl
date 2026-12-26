@@ -59,7 +59,8 @@ fn spatialLightSample(point: vec4<f32>, worldPos: vec3<f32>, epsilon: f32) -> ve
     attenuation *= 1.0 - squared * squared;
   }
   if (cone.x == 2.0) {
-    let angular = clamp(dot(-direction, axis.xyz) * cone.y + cone.z, 0.0, 1.0);
+    let chord = direction + axis.xyz;
+    let angular = clamp(1.0 + (cone.z - dot(chord, chord)) * cone.y, 0.0, 1.0);
     attenuation *= angular * angular;
   }
   return vec4<f32>(direction, attenuation);

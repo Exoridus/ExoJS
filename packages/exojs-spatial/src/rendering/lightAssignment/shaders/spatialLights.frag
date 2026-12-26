@@ -60,7 +60,8 @@ vec4 spatialLightSample(vec4 point, vec3 worldPos, float epsilon) {
     attenuation *= 1.0 - squared * squared;
   }
   if (cone.x == 2.0) {
-    float angular = clamp(dot(-direction, axis.xyz) * cone.y + cone.z, 0.0, 1.0);
+    vec3 chord = direction + axis.xyz;
+    float angular = clamp(1.0 + (cone.z - dot(chord, chord)) * cone.y, 0.0, 1.0);
     attenuation *= angular * angular;
   }
   return vec4(direction, attenuation);

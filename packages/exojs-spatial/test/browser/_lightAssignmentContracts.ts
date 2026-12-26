@@ -266,6 +266,22 @@ export const lightAssignmentContracts = (name: string, create: (size: number) =>
             }
           }
 
+          // Align a pixel center exactly with -Z. The smaller angle rounds to cosine 1 in f32.
+          eye.projection = 'orthographic';
+          eye.orthoHeight = 4;
+          eye.setPosition(-2 / size, 2 / size, 5);
+          eye.rotation.set(0, 0, 0, 1);
+          const spot = instance.lights[2]!.light;
+          spot.innerConeAngle = 0;
+
+          for (const outer of [0.01, 0.0001]) {
+            spot.outerConeAngle = outer;
+            const pixels = await render(backend, renderer, layer, target, env, eye);
+            const blue = pixels.filter((value, index) => index % 4 === 2 && value > 0);
+            expect(blue).toHaveLength(1);
+            expect(blue[0]).toBeCloseTo(1 - (2 / 3) ** 4, 2);
+          }
+
           instance.destroy();
           expect(env.punctualLights).toHaveLength(0);
         } finally {

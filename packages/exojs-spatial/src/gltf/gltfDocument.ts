@@ -267,7 +267,7 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
   const materials = records(json.materials, 'materials', GLTF_LIMITS.materials);
   const nodes = records(json.nodes, 'nodes', GLTF_LIMITS.nodes);
 
-  return {
+  const tables: GltfTables = {
     json,
     buffers: records(json.buffers, 'buffers', GLTF_LIMITS.buffers),
     bufferViews: records(json.bufferViews, 'bufferViews', GLTF_LIMITS.bufferViews),
@@ -286,6 +286,90 @@ export const readGltfTables = (json: GltfRecord): GltfTables => {
     requiredExtensions,
     diagnostics: extensionDiagnostics({ extensions, requiredExtensions, materials, nodes }),
   };
+
+  checkOtherSites(tables, asset);
+
+  return tables;
+};
+
+// Roots, nodes, materials and primitives are checked by their parsers. Inspect the remaining
+// glTF properties explicitly so extras and vendor extension payloads remain opaque.
+const checkOtherSites = (tables: GltfTables, asset: GltfRecord): void => {
+  const check = (entry: GltfRecord, path: string): void => {
+    if (entry.extensions !== undefined) {
+      for (const key of declaredExtensions(entry.extensions, `${path}.extensions`, tables.extensions)) {
+        checkSceneExtension(key, 'other', `${path}.extensions`);
+      }
+    }
+  };
+
+  check(asset, 'asset');
+
+  for (const key of [
+    'buffers',
+    'bufferViews',
+    'accessors',
+    'meshes',
+    'textures',
+    'images',
+    'samplers',
+    'skins',
+    'animations',
+    'scenes',
+    'cameras',
+  ] as const) {
+    for (const [index, entry] of tables[key].entries()) {
+      if (entry.extensions !== undefined) {
+        check(entry, `${key}[${index}]`);
+      }
+    }
+  }
+
+  const children = (value: GltfRecord, path: string, keys: string[]): void => {
+    for (const key of keys) {
+      if (value[key] !== undefined) {
+        check(record(value[key], `${path}.${key}`), `${path}.${key}`);
+      }
+    }
+  };
+
+  for (const [i, v] of tables.cameras.entries()) {
+    children(v, `cameras[${i}]`, ['perspective', 'orthographic']);
+  }
+
+  for (const [i, v] of tables.accessors.entries()) {
+    if (v.sparse !== undefined) {
+      const path = `accessors[${i}].sparse`;
+      const sparse = record(v.sparse, path);
+      check(sparse, path);
+      children(sparse, path, ['indices', 'values']);
+    }
+  }
+
+  for (const [i, v] of tables.materials.entries()) {
+    const path = `materials[${i}]`;
+    children(v, path, ['normalTexture', 'occlusionTexture', 'emissiveTexture']);
+
+    if (v.pbrMetallicRoughness !== undefined) {
+      const pbr = record(v.pbrMetallicRoughness, `${path}.pbrMetallicRoughness`);
+      check(pbr, `${path}.pbrMetallicRoughness`);
+      children(pbr, `${path}.pbrMetallicRoughness`, ['baseColorTexture', 'metallicRoughnessTexture']);
+    }
+  }
+
+  for (const [i, animation] of tables.animations.entries()) {
+    for (const key of ['channels', 'samplers']) {
+      const path = `animations[${i}].${key}`;
+
+      for (const [j, value] of records(animation[key], path, GLTF_LIMITS.animationChannels).entries()) {
+        check(value, `${path}[${j}]`);
+
+        if (key === 'channels') {
+          children(value, `${path}[${j}]`, ['target']);
+        }
+      }
+    }
+  }
 };
 
 const matrixTransform = (value: unknown, path: string): Pick<GltfNodeDefinition, 'translation' | 'rotation' | 'scale'> => {

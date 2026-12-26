@@ -252,6 +252,13 @@ describe('glTF scene extensions', () => {
       /string/,
     ],
     [
+      'instancing on a mesh',
+      ({ source }) => {
+        (source.json.meshes as JsonRecord[])[0]!.extensions = { [instancing]: { attributes: { TRANSLATION: 4 } } };
+      },
+      /meshes\[0\].extensions.EXT_mesh_gpu_instancing.*attachment/,
+    ],
+    [
       'misplaced payload',
       ({ node }) => {
         node.extensions = { [variants]: {} };

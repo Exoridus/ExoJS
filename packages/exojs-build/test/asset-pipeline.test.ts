@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, sy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { MeshoptEncoder } from 'meshoptimizer/encoder';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { defineConfig, type ExoProjectConfig, loadProjectConfig, normalizeAssetKey, resolveAssetConfig } from '../src/assetConfig';
@@ -559,6 +560,123 @@ describe('semantic asset cooking', () => {
       accessors: [...source.accessors, { bufferView: 1, componentType: 5126, count: 2, type: 'VEC3' }],
     });
     await expect(pipeline(config).pack()).rejects.toThrow(`instances.gltf nodes[0].extensions.${extension}.${field}`);
+  });
+
+  test('refuses required instancing on a mesh instead of a node', async () => {
+    const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { meshes: object[] };
+    const extension = 'EXT_mesh_gpu_instancing';
+    write('assets/Triangle.bin', modelFile('Triangle.bin'));
+    write('assets/mesh.gltf', {
+      ...source,
+      extensionsUsed: [extension],
+      extensionsRequired: [extension],
+      meshes: [{ ...source.meshes[0], extensions: { [extension]: { attributes: { TRANSLATION: 1 } } } }],
+    });
+    await expect(pipeline(config).pack()).rejects.toThrow(`mesh.gltf meshes[0].extensions.${extension}`);
+  });
+
+  test('bounds implicit instance transforms across nodes before reading values', async () => {
+    const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { accessors: object[] };
+    const extension = 'EXT_mesh_gpu_instancing';
+    const node = { mesh: 0, extensions: { [extension]: { attributes: { TRANSLATION: 2 } } } };
+    write('assets/Triangle.bin', modelFile('Triangle.bin'));
+    write('assets/instances.gltf', {
+      ...source,
+      extensionsUsed: [extension],
+      nodes: [node, node],
+      accessors: [...source.accessors, { componentType: 5126, count: 500000, type: 'VEC3' }],
+    });
+    await expect(pipeline(config).cook()).rejects.toThrow('instance count exceeds the runtime decode budget');
+  });
+
+  test.each(['plain', 'interleaved', 'sparse', 'meshopt', 'byte', 'short'] as const)(
+    'checks decoded %s GPU instance rotations',
+    async layout => {
+      const source = JSON.parse(modelFile('Triangle.gltf').toString()) as { accessors: object[]; bufferViews: object[]; buffers: object[] };
+      const extension = 'EXT_mesh_gpu_instancing';
+      const codec = 'EXT_meshopt_compression';
+      const project = pipeline(config);
+      write('assets/Triangle.bin', modelFile('Triangle.bin'));
+      await MeshoptEncoder.ready;
+
+      const scene = (valid: boolean): void => {
+        const w = valid ? 1 : 0;
+        const attributes = { ROTATION: 2 };
+        const accessor = { componentType: 5126, count: 2, type: 'VEC4', bufferView: 2 };
+        let payload = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, w]).buffer);
+        const views: object[] = [{ buffer: 1, byteLength: payload.length }];
+        const fallback: object[] = [];
+
+        if (layout === 'byte' || layout === 'short') {
+          // Signed bytes tolerate 1/127 of quantization error. Signed shorts use the float tolerance.
+          const components =
+            layout === 'byte'
+              ? new Int8Array([0, 0, 0, -128, 0, 0, 0, valid ? 126 : 125])
+              : new Int16Array([0, 0, 0, -32768, 0, 0, 0, valid ? 32767 : 32600]);
+          payload = Buffer.from(components.buffer);
+          views[0] = { buffer: 1, byteLength: payload.length };
+          Object.assign(accessor, { componentType: layout === 'byte' ? 5120 : 5122, normalized: true });
+        } else if (layout === 'interleaved') {
+          payload = Buffer.from(new Float32Array([8, 0, 0, 0, 1, 9, 0, 0, 0, w]).buffer);
+          views[0] = { buffer: 1, byteLength: payload.length, byteStride: 20 };
+          Object.assign(accessor, { byteOffset: 4 });
+        } else if (layout === 'sparse') {
+          // The second element is zero in the base and replaced by a tightly packed sparse value.
+          payload = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, w]).buffer);
+          payload[33] = 1;
+          views.push({ buffer: 1, byteOffset: 32, byteLength: 4 }, { buffer: 1, byteOffset: 36, byteLength: 16 });
+          Object.assign(accessor, {
+            sparse: { count: 1, indices: { bufferView: 3, byteOffset: 1, componentType: 5121 }, values: { bufferView: 4 } },
+          });
+        } else if (layout === 'meshopt') {
+          payload = Buffer.from(MeshoptEncoder.encodeGltfBuffer(payload, 2, 16, 'ATTRIBUTES'));
+          views[0] = {
+            buffer: 2,
+            byteLength: 32,
+            extensions: { [codec]: { buffer: 1, byteLength: payload.length, byteStride: 16, count: 2, mode: 'ATTRIBUTES' } },
+          };
+          fallback.push({ byteLength: 32, extensions: { [codec]: { fallback: true } } });
+        }
+
+        write('assets/instances.bin', payload);
+        write('assets/instances.gltf', {
+          ...source,
+          extensionsUsed: layout === 'meshopt' ? [extension, codec] : [extension],
+          extensionsRequired: layout === 'meshopt' ? [extension, codec] : [extension],
+          nodes: [{ mesh: 0, extensions: { [extension]: { attributes } } }],
+          buffers: [...source.buffers, { uri: 'instances.bin', byteLength: payload.length }, ...fallback],
+          bufferViews: [...source.bufferViews, ...views],
+          accessors: [...source.accessors, accessor],
+        });
+      };
+
+      scene(true);
+      await expect(project.cook()).resolves.toBeDefined();
+      scene(false);
+      await expect(project.pack()).rejects.toThrow('attributes.ROTATION[1]: rotation must be a unit quaternion');
+    },
+  );
+
+  test.each([
+    [{ type: 'directional', range: 2 }, 'range'],
+    [{ type: 'point', range: 1e-49 }, 'range'],
+    [{ type: 'point', intensity: 1e39 }, 'intensity'],
+    [{ type: 'point', spot: {} }, 'spot'],
+    [{ type: 'area' }, 'type'],
+  ] as const)('rejects invalid punctual light %j before publishing', async (light, field) => {
+    const extension = 'KHR_lights_punctual';
+    write('assets/light.gltf', {
+      asset: { version: '2.0' },
+      extensionsUsed: [extension],
+      extensions: { [extension]: { lights: [light] } },
+      nodes: [{ extensions: { [extension]: { light: 0 } } }],
+    });
+    await expect(pipeline(config).pack()).rejects.toThrow(`light.gltf extensions.${extension}.lights[0].${field}`);
+  });
+
+  test.each(['KHR_lights_punctual', 'KHR_materials_variants'])('requires the root table for %s', async extension => {
+    write('assets/missing.gltf', { asset: { version: '2.0' }, extensionsUsed: [extension] });
+    await expect(pipeline(config).cook()).rejects.toThrow(`missing.gltf extensions.${extension}`);
   });
 
   test('cooks a light-only scene as GLB without synthesizing an empty BIN chunk', async () => {

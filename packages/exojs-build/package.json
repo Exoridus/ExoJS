@@ -83,6 +83,7 @@
   "files": [
     "dist/esm/",
     "!dist/esm/gltfCooking.d.ts",
+    "!dist/esm/gltfSceneValidation.d.ts",
     "!dist/esm/inlineModule.d.ts",
     "!dist/esm/assetImports/descriptorText.d.ts",
     "!dist/esm/assetImports/schemaText.d.ts",

@@ -66,10 +66,13 @@ export class PunctualLight3D {
     floats[offset + 4] = lightKinds[this.type];
 
     if (this.type === 'spot') {
-      const outer = Math.cos(this.outerConeAngle);
-      const scale = 1 / Math.max(0.001, Math.cos(this.innerConeAngle) - outer);
-      floats[offset + 5] = scale;
-      floats[offset + 6] = -outer * scale;
+      // Squared chord length is 2 * (1 - cos(angle)), but stays precise near the axis.
+      // If the thresholds coincide in f32, keep the inner edge lit and turn off by the
+      // next representable normal distance. Use the smallest normal f32 for subnormal widths.
+      const inner = Math.fround(4 * Math.sin(this.innerConeAngle / 2) ** 2);
+      const outer = Math.fround(4 * Math.sin(this.outerConeAngle / 2) ** 2);
+      floats[offset + 5] = 1 / Math.max(outer - inner, inner * 2 ** -24, 2 ** -126);
+      floats[offset + 6] = inner;
     }
   }
 

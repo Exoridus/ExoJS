@@ -114,6 +114,51 @@ describe('KHR_lights_punctual', () => {
     }
   });
 
+  test('keeps application-tagged point lights on the ordinary point-light path', () => {
+    const camera = new Camera3D().sync('webgl2', 1);
+    const light = Object.assign(new PointLight3D({ radius: 3 }), { type: 'point' });
+
+    try {
+      for (const assignment of [new SpatialLightAssignment(), new ClusteredSpatialLightAssignment()]) {
+        assignment.assign(camera, [light], 'clusters');
+        expect(new Float32Array(assignment.data.buffer)[spatialLightRecordTexel * 4 + 3]).toBe(3);
+      }
+    } finally {
+      camera.destroy();
+    }
+  });
+
+  test.each([
+    [0, 0.01],
+    [0, 0.00001],
+    [0.3, 0.3 + Number.EPSILON],
+    [0, 1e-30],
+  ])('preserves the full inner cone for narrow spot angles %d to %d', (inner, outer) => {
+    const node = new Node3D();
+    const light = new PunctualLight3D('spot', node);
+    light.innerConeAngle = inner;
+    light.outerConeAngle = outer;
+    const record = new Float32Array(8);
+    light._pack(record, 0);
+    const scale = record[5]!;
+    const threshold = record[6]!;
+    const intensity = (chordSquared: number): number => Math.max(0, Math.min(1, 1 + (threshold - chordSquared) * scale)) ** 2;
+
+    expect(Number.isFinite(scale)).toBe(true);
+    expect(intensity(0)).toBe(1);
+    expect(intensity(Math.fround(4 * Math.sin(inner / 2) ** 2))).toBe(1);
+    const edge = Math.fround(4 * Math.sin(outer / 2) ** 2);
+
+    if (edge > threshold) {
+      expect(intensity((edge + threshold) / 2)).toBeCloseTo(0.25);
+      expect(intensity(edge)).toBeCloseTo(0);
+    } else {
+      expect(intensity(Math.max(2 ** -126, threshold * (1 + 2 ** -23)))).toBe(0);
+    }
+
+    node.destroy();
+  });
+
   test('checks the shared capacity atomically and updates packed inputs in list and cluster modes', async () => {
     const loader = createGltfLoader();
     const camera = new Camera3D().sync('webgl2', 1);
@@ -149,7 +194,7 @@ describe('KHR_lights_punctual', () => {
         const aux = -floats[spatialLightRecordTexel * 4 + 3]! * 4;
         expect(floats[aux + 3]).toBe(0);
         expect(floats[aux + 4]).toBe(2);
-        expect(floats[aux + 5]).toBeCloseTo(1 / (Math.cos(light.innerConeAngle) - Math.cos(light.outerConeAngle)));
+        expect(floats[aux + 5]).toBeCloseTo(0.5 / (Math.cos(light.innerConeAngle) - Math.cos(light.outerConeAngle)));
         instance.nodes[1]!.rotation.set(0, 1, 0, 0);
         assign();
         expect(floats[aux + 2]).toBe(1);
