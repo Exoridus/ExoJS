@@ -269,6 +269,12 @@ export class CrowdPlanner {
   public plan(): void {
     const fields = this.fields;
 
+    if (this.groups.length === 0) {
+      fields.length = this.active = this.work = 0;
+
+      return;
+    }
+
     for (const field of fields) {
       field.users = 0;
     }

@@ -32,6 +32,57 @@ const run = (crowd: NavigationCrowd, frames = 1): void => {
 };
 
 describe('crowd commands', () => {
+  it('keeps solo steering identical through removal, stopping, and re-registration of a distant neighbour', () => {
+    const grid = new GridSpace(24, 5);
+    const solo = new NavigationCrowd(grid);
+    const paired = new NavigationCrowd(grid);
+    const target = { x: 10.5, y: 1.5 };
+    const a = new Body(0.5, 1.5);
+    const b = new Body(0.5, 1.5);
+    const fleet = solo.createGroup();
+    const reference = paired.createGroup();
+    fleet.add(a, a, { radius: 0.3 });
+    reference.add(b, b, { radius: 0.3 });
+    fleet.follow(target);
+    reference.follow(target);
+    const far = new Body(23.5, 4.5);
+    paired.add(far, far, { radius: 0.3 });
+    const extra = solo.add(far, far, { radius: 0.3 });
+
+    for (let frame = 0; frame < 360; frame++) {
+      if (frame === 5) {
+        expect(solo.remove(extra)).toBe(true);
+      }
+
+      if (frame === 12) {
+        grid.setCost(4, 1, 0);
+      }
+
+      if (frame === 40) {
+        a.maxSpeed = b.maxSpeed = 0;
+      }
+
+      if (frame === 45) {
+        a.maxSpeed = b.maxSpeed = 3;
+        target.y = 3.5;
+      }
+
+      if (frame === 180) {
+        solo.add(far, far, { radius: 0.3 });
+      }
+
+      run(solo);
+      run(paired);
+      expect([a.x, a.y, a.stops, solo.planningWork]).toEqual([b.x, b.y, b.stops, paired.planningWork]);
+    }
+
+    expect(a.x).toBeCloseTo(target.x);
+    expect(a.y).toBeCloseTo(target.y);
+    fleet.destroy();
+    run(solo);
+    expect([solo.fieldCount, solo.planningWork]).toEqual([0, 0]);
+  });
+
   it('pins shared builds, splits and rejoins, bounds total work and reads one live target', () => {
     const grid = new GridSpace(10, 4);
     const crowd = new NavigationCrowd(grid, 8, { planningBudget: 3 });

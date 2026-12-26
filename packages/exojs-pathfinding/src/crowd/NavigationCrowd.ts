@@ -303,6 +303,18 @@ export class NavigationCrowd {
       // Synchronise tile sources once, before reading any cell costs.
       this.grid?.sync?.();
       this.planner?.plan();
+
+      // A lone actor still needs a fresh target and the same swept wall guard.
+      // Skip indexing and pair projection even after a large crowd shrinks.
+      if (this.members.length === 1) {
+        const member = this.members[0]!;
+        this.prepare(member, step);
+
+        this.apply(member, step);
+
+        return;
+      }
+
       const speed = this.index(step);
 
       for (let i = 0; i < this.members.length; i++) {
@@ -364,66 +376,72 @@ export class NavigationCrowd {
     m.active = true;
   }
 
+  private prepare(m: Member, step: Seconds): number {
+    const movedX = m.position.x - m.x,
+      movedY = m.position.y - m.y;
+    m.x = m.position.x;
+    m.y = m.position.y;
+
+    if (!Number.isFinite(m.x) || !Number.isFinite(m.y) || !Number.isFinite(m.movement.maxSpeed) || m.movement.maxSpeed < 0) {
+      throw new RangeError('Crowd position and speed must be finite and speed non-negative.');
+    }
+
+    m.freeLeft = Infinity;
+
+    if (m.automatic) {
+      this.navigate(m);
+    }
+
+    m.contactCount = 0;
+    let dx = m.targetX - m.x;
+    let dy = m.targetY - m.y;
+    // Measure actual adapter progress. Re-centre at a jammed jamb,
+    // then try a short lateral yield for opposing queues.
+    const threshold = m.movement.maxSpeed * step * 0.14;
+
+    if (m.active && movedX * movedX + movedY * movedY < threshold * threshold && dx * dx + dy * dy > m.radius * m.radius) {
+      m.slow = (m.slow + step) % 1.2;
+
+      if (m.slow > 0.35 && m.slow < 0.7 && this.grid) {
+        const offset = (m.footprint - 1) * this.grid.cellSize * 0.5;
+        const node = this.grid.pointToNode(m.x - offset, m.y - offset);
+
+        if (node >= 0) {
+          this.grid.nodeToPoint(node, this.cell);
+          const cx = this.cell.x + offset - m.x,
+            cy = this.cell.y + offset - m.y;
+
+          if (cx * cx + cy * cy > threshold * threshold) {
+            dx = cx;
+            dy = cy;
+          }
+        }
+      } else if (m.slow >= 0.7) {
+        const old = dx;
+        dx -= dy;
+        dy += old;
+      }
+    } else {
+      m.slow = 0;
+    }
+
+    const length = Math.sqrt(dx * dx + dy * dy);
+    const limit = m.movement.maxSpeed;
+    const scale = m.active && length > 0 && limit > 0 ? Math.min(limit / length, 1 / step) : 0;
+    // Predict the wall slide too. A follower must not count on the
+    // walker ahead continuing through a door jamb at full speed.
+    this.constrain(m, dx * scale, dy * scale, step);
+
+    return limit;
+  }
+
   private index(step: Seconds): number {
     let radius = 0;
     let speed = 0;
     let horizon: number = step;
 
     for (const m of this.members) {
-      const movedX = m.position.x - m.x,
-        movedY = m.position.y - m.y;
-      m.x = m.position.x;
-      m.y = m.position.y;
-
-      if (!Number.isFinite(m.x) || !Number.isFinite(m.y) || !Number.isFinite(m.movement.maxSpeed) || m.movement.maxSpeed < 0) {
-        throw new RangeError('Crowd position and speed must be finite and speed non-negative.');
-      }
-
-      m.freeLeft = Infinity;
-
-      if (m.automatic) {
-        this.navigate(m);
-      }
-
-      m.contactCount = 0;
-      let dx = m.targetX - m.x;
-      let dy = m.targetY - m.y;
-      // Measure actual adapter progress. Re-centre at a jammed jamb,
-      // then try a short lateral yield for opposing queues.
-      const threshold = m.movement.maxSpeed * step * 0.14;
-
-      if (m.active && movedX * movedX + movedY * movedY < threshold * threshold && dx * dx + dy * dy > m.radius * m.radius) {
-        m.slow = (m.slow + step) % 1.2;
-
-        if (m.slow > 0.35 && m.slow < 0.7 && this.grid) {
-          const offset = (m.footprint - 1) * this.grid.cellSize * 0.5;
-          const node = this.grid.pointToNode(m.x - offset, m.y - offset);
-
-          if (node >= 0) {
-            this.grid.nodeToPoint(node, this.cell);
-            const cx = this.cell.x + offset - m.x,
-              cy = this.cell.y + offset - m.y;
-
-            if (cx * cx + cy * cy > threshold * threshold) {
-              dx = cx;
-              dy = cy;
-            }
-          }
-        } else if (m.slow >= 0.7) {
-          const old = dx;
-          dx -= dy;
-          dy += old;
-        }
-      } else {
-        m.slow = 0;
-      }
-
-      const length = Math.sqrt(dx * dx + dy * dy);
-      const limit = m.movement.maxSpeed;
-      const scale = m.active && length > 0 && limit > 0 ? Math.min(limit / length, 1 / step) : 0;
-      // Predict the wall slide too. A follower must not count on the
-      // walker ahead continuing through a door jamb at full speed.
-      this.constrain(m, dx * scale, dy * scale, step);
+      const limit = this.prepare(m, step);
       m.vx = m.direction.x;
       m.vy = m.direction.y;
       radius = Math.max(radius, m.radius + m.gap);
@@ -681,7 +699,7 @@ export class NavigationCrowd {
 
     // A wholly free rectangle certifies all subsequent projected velocities
     // inside it for this snapshot. Never cache a diagonal corner exception.
-    if (empty && step && m.freeLeft === Infinity) {
+    if (empty && step && m.freeLeft === Infinity && this.members.length > 1) {
       grid.nodeToPoint(start, this.cell);
       const leftEdge = this.cell.x - grid.cellSize * 0.5 - m.x;
       const topEdge = this.cell.y - grid.cellSize * 0.5 - m.y;
