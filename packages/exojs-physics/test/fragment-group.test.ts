@@ -41,6 +41,57 @@ const ownership = <B extends Fragment>(
       world.destroy();
     });
 
+    it('forgets a fragment transferred by a later predicate without a second visit', () => {
+      const { group, world, other } = prepare();
+      const existing = other.bodies[0];
+      const visited: B[] = [];
+      group.cull(b => {
+        visited.push(b);
+
+        if (visited.length === 1) {
+          return false;
+        }
+
+        world.remove(visited[0]);
+        other.add(visited[0]);
+
+        return true;
+      });
+      expect(visited).toHaveLength(2);
+      expect(group.bodies).toHaveLength(0);
+      expect(world.bodies).toHaveLength(0);
+      group.destroy();
+      expect(other.bodies).toEqual([existing, visited[0]]);
+      expect(visited[0].destroyed).toBe(false);
+      other.destroy();
+      world.destroy();
+    });
+
+    it('keeps the surviving registration when a predicate transfers a body and throws', () => {
+      const { group, world, other } = prepare();
+      const [moved, kept] = group.bodies;
+      const failure = new Error('interrupted cull');
+      expect(() =>
+        group.cull(b => {
+          if (b === moved) {
+            world.remove(b);
+            other.add(b);
+
+            throw failure;
+          }
+
+          return false;
+        }),
+      ).toThrow(failure);
+      expect(group.bodies).toEqual([kept]);
+      group.destroy();
+      expect(world.bodies).toHaveLength(0);
+      expect(moved.attached).toBe(true);
+      expect(moved.destroyed).toBe(false);
+      other.destroy();
+      world.destroy();
+    });
+
     it('does not release a new registration of the same fragment', () => {
       const { group, world, other } = prepare();
       const [reused] = group.bodies;

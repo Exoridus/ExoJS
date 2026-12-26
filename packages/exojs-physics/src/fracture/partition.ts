@@ -130,25 +130,38 @@ export const replaceBody = <B extends { readonly attached: boolean; readonly id:
 
   const owned = (body: B, id: number): boolean => body.attached && body.id === id && world.bodies.includes(body);
 
+  const forget = (body: B): void => {
+    if (registrations.delete(body)) {
+      bodies.splice(bodies.indexOf(body), 1);
+    }
+  };
+
   const cull = (remove: (body: B) => boolean): void => {
-    for (const [body, id] of registrations) {
-      const selected = owned(body, id) && remove(body);
+    try {
+      for (const [body, id] of registrations) {
+        const selected = owned(body, id) && remove(body);
 
-      if (!registrations.has(body)) {
-        continue;
-      }
-
-      // A predicate may transfer the body, even to a world that assigns the same id.
-      if (owned(body, id)) {
-        if (!selected) {
+        if (!registrations.has(body)) {
           continue;
         }
 
-        release(body);
-      }
+        // A predicate may transfer the body, even to a world that assigns the same id.
+        if (owned(body, id)) {
+          if (!selected) {
+            continue;
+          }
 
-      if (registrations.delete(body)) {
-        bodies.splice(bodies.indexOf(body), 1);
+          release(body);
+        }
+
+        forget(body);
+      }
+    } finally {
+      // A later predicate can detach an earlier survivor, even when it throws.
+      for (const [body, id] of registrations) {
+        if (!owned(body, id)) {
+          forget(body);
+        }
       }
     }
   };
