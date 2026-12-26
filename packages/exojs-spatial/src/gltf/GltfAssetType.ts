@@ -7,8 +7,6 @@ import {
   binaryType,
 } from '@codexo/exojs';
 
-import { resolveSpatialAssetSource } from '#assets/spatialAssetData';
-
 import { GltfAccessor, type GltfBufferView, readGltfBufferView } from './GltfAccessor';
 import { readGltfAnimations, readGltfSkins } from './gltfAnimationData';
 import { type GltfContainer, readBufferLength, readGltfContainer, readGltfDataUri, readUri } from './gltfContainer';
@@ -30,6 +28,7 @@ import { avifExtension, basisExtension, loadGltfTextures, readGltfMaterials, use
 import { readGltfMeshes } from './gltfMeshes';
 import { decodeMeshoptView, type GltfMeshoptDecoder, meshoptExtensions, permitsFallbackBounds, planMeshoptViews } from './gltfMeshopt';
 import { GltfModel } from './GltfModel';
+import { resolveGltfResource } from './gltfUri';
 
 const loadBuffers = async (
   container: GltfContainer,
@@ -100,7 +99,7 @@ const loadBuffers = async (
       } else {
         bytes = await context.dependencies.load({
           type: binaryType,
-          source: resolveSpatialAssetSource(requireGltfValue(uri), context.source),
+          source: resolveGltfResource(requireGltfValue(uri), context.source),
           maxBytes: length,
         });
       }

@@ -13,6 +13,7 @@ import { isDeclarationOutput } from './assetImports/assetImportModule.js';
 import type { AssetImportFormat } from './assetImports/contract.js';
 import { createFormatTable, type FormatTable } from './assetImports/formatTable.js';
 import { compareText } from './assetImports/schemaText.js';
+import { localGltfPath } from './gltfUri.js';
 
 /** Core formats whose ordinary imports can safely produce passive descriptors. */
 export const nativeAssetImports: readonly AssetImportFormat[] = [
@@ -213,10 +214,16 @@ const structuredDependencies = (key: string, value: unknown): string[] => {
     return [];
   }
 
-  if (key.endsWith('.gltf') || key.endsWith('.glb')) {
+  if (/\.(?:gltf|glb)$/.test(key)) {
     for (const field of ['buffers', 'images']) {
-      for (const item of Array.isArray(data[field]) ? (data[field] as unknown[]) : []) {
-        add(record(item)?.uri);
+      const items = Array.isArray(data[field]) ? (data[field] as unknown[]) : [];
+
+      for (const [index, item] of items.entries()) {
+        const uri = record(item)?.uri;
+
+        if (typeof uri === 'string') {
+          add(remote(uri) ? uri : localGltfPath(uri, `${key} ${field}[${index}].uri`));
+        }
       }
     }
   }

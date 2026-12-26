@@ -4,6 +4,7 @@ import { posix } from 'node:path';
 
 import type { AssetProcessorContext, AssetStatistics } from './assetProcessors.js';
 import { textureStats } from './assetProcessors.js';
+import { localGltfPath } from './gltfUri.js';
 
 export const meshopt = 'EXT_meshopt_compression';
 export const basis = 'KHR_texture_basisu';
@@ -98,11 +99,7 @@ export const external = async (ctx: AssetProcessorContext, uri: string): Promise
     return Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64');
   }
 
-  if (/^[a-z]+:|^[\\/]|[?#]/i.test(uri)) {
-    throw new Error(`Use local glTF dependencies: ${uri}`);
-  }
-
-  return ctx.readDependency(posix.join(posix.dirname(ctx.key), uri).normalize('NFC'));
+  return ctx.readDependency(posix.join(posix.dirname(ctx.key), localGltfPath(uri, ctx.key)));
 };
 
 export const inspectModel = (
