@@ -5,22 +5,20 @@ import {
   type ConvexHull3D,
   createConvexHull3D,
   Fracture3D,
-  type FragmentGroup,
   PhysicsBinding3D,
   PhysicsBody3D,
   PhysicsWorld3D,
 } from '@codexo/exojs/physics/3d';
-import { createBox3D, Geometry3D, LitMaterial3D, type Mesh3D, type SpatialPickResult } from '@codexo/exojs/spatial';
+import { createBox3D, Geometry3D, LitMaterial3D, Matrix4, Mesh3D, type SpatialPickResult, Vector3 } from '@codexo/exojs/spatial';
 import { startExample } from '@examples/runtime';
 import { spatialBackend, SpatialShowcaseScene } from '@examples/spatial-showcase';
 
 const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
 const ring = Array.from({ length: 6 }, (_, i) => v(Math.cos((i * Math.PI) / 3) * 1.5, 0, Math.sin((i * Math.PI) / 3) * 1.5));
 const stone = createConvexHull3D([...ring, v(0, 2.25), v(0, -1.7)]);
-const plan = new Fracture3D(
-  stone,
-  [v(1, 0.2, 0), v(-0.2, 1, 0.35), v(0.1, -0.25, 1)].map(normal => ({ point: v(), normal })),
-);
+const maxPieces = 12;
+const minVolume = 0.12;
+const mass = 6;
 
 // Fan the actual hull faces, including cut surfaces. Split vertices preserve hard normals.
 const facets = (shape: ConvexHull3D): Geometry3D => {
@@ -61,11 +59,11 @@ class WindShrine extends SpatialShowcaseScene {
     }),
   );
   private banner!: Geometry3D;
-  private intact!: Mesh3D;
-  private parent!: PhysicsBody3D;
-  private readonly pieces: Mesh3D[] = [];
-  private readonly bindings: PhysicsBinding3D[] = [];
-  private group?: FragmentGroup<PhysicsBody3D>;
+  private sail!: Mesh3D;
+  private plinth!: Mesh3D;
+  private readonly jade = this.material(new LitMaterial3D({ color: 0x44e7c7, specular: 0.9, emissive: 0.16 }));
+  private readonly pieces = new Map<Mesh3D, PhysicsBinding3D>();
+  private lastTap?: { point: Vector3; time: number };
   private gust = 0;
   private time = 0;
 
@@ -81,7 +79,7 @@ class WindShrine extends SpatialShowcaseScene {
     const block = this.geometry(createBox3D());
     const gold = this.material(new LitMaterial3D({ color: 0xffbd66, specular: 0.8 }));
     const slate = this.material(new LitMaterial3D({ color: 0x354968 }));
-    this.mesh(block, slate, 0, -0.32, 0).setScale(14, 0.64, 6);
+    this.plinth = this.mesh(block, slate, 0, -0.32, 0).setScale(14, 0.64, 6);
     this.mesh(block, gold, 0, -0.12, 0).setScale(14.03, 0.045, 6.03);
     this.world.add(new PhysicsBody3D({ type: 'static', shape: new BoxShape3D(v(7, 0.32, 3)), position: v(0, -0.32) }));
 
@@ -103,68 +101,115 @@ class WindShrine extends SpatialShowcaseScene {
 
     this.banner = this.geometry(new Geometry3D(data, this.cloth.indices));
     this.cloth.sync(this.banner);
-    this.mesh(this.banner, this.material(new LitMaterial3D({ cullMode: 'none', emissive: 0.16 })), 0, 0, 0);
-    const jade = this.material(new LitMaterial3D({ color: 0x44e7c7, specular: 0.9, emissive: 0.16 }));
-    this.intact = this.mesh(this.geometry(facets(stone)), jade, 2.8, 2.8, 0);
-
-    for (const h of plan.fragments) {
-      this.pieces.push(this.mesh(this.geometry(facets(h)), jade, 0, 0, 0));
-    }
+    this.sail = this.mesh(this.banner, this.material(new LitMaterial3D({ cullMode: 'none', emissive: 0.16 })), 0, 0, 0);
 
     this.resetStone();
     this.inputs.onTrigger(Keyboard.G, () => {
       this.gust = 1;
     });
     this.inputs.onTrigger(Keyboard.R, () => this.resetStone());
-    this.inputs.onTrigger(Keyboard.Space, () => this.crack());
+    this.inputs.onTrigger(Keyboard.Space, () => {
+      if (this.pieces.size === 1) {
+        this.crack(this.pieces.keys().next().value!, new Vector3(0.25, 0, ring[1]!.z));
+      } else {
+        this.resetStone();
+      }
+    });
   }
 
   protected override onPick(hit: SpatialPickResult | null): void {
-    if (hit?.node === this.intact) {
-      this.crack();
-    } else if (this.group && hit?.node !== undefined && this.pieces.some(piece => piece === hit.node)) {
-      this.resetStone();
-    } else {
+    const previous = this.lastTap;
+    this.lastTap = undefined;
+
+    if (hit?.node === this.sail) {
       this.gust = 1;
+    } else if (hit?.node === this.plinth) {
+      const time = performance.now();
+
+      if (previous && time - previous.time < 450 && previous.point.distanceTo(hit.point) < 1) {
+        this.resetStone();
+      } else {
+        this.lastTap = { point: hit.point.clone(), time };
+      }
+    } else if (hit?.kind === 'triangle' && hit.node instanceof Mesh3D && this.pieces.has(hit.node)) {
+      // The visible pose can be between ticks. Keep the same material point on the live collider.
+      const local = hit.node.getWorldMatrix().clone().invert().transformPoint(hit.point, new Vector3());
+      this.crack(hit.node, local);
     }
   }
 
-  private crack(): void {
-    if (this.group) {
-      this.resetStone();
+  private crack(mesh: Mesh3D, local: Vector3): void {
+    const { body } = this.pieces.get(mesh)!;
+    const hull = body.shape;
 
+    if (hull.type !== 'convex' || hull.volume < 2 * minVolume || this.pieces.size >= maxPieces) {
       return;
     }
 
-    this.group = plan.activate(this.world, this.parent, { fragment: 0, impulse: v(-2, 3, 1), point: v(2.6, 2.8, 0) });
-    this.intact.visible = false;
-    this.group.bodies.forEach((b, i) => {
-      const mesh = this.pieces[i]!;
-      mesh.visible = true;
-      this.bindings.push(new PhysicsBinding3D(b, mesh).sync());
-    });
+    // Radial planes meet at the hit and pass through the centered hull to avoid grazing slivers.
+    const axis = Math.abs(local.x) > Math.abs(local.y) ? v(0, 1) : v(1);
+    const normal = local.clone().cross(axis);
+    const cuts = [{ point: local, normal }];
+
+    if (hull === stone) {
+      cuts.push({ point: local, normal: local.clone().cross(normal) });
+    }
+
+    const pose = new Matrix4().compose(body.colliderPosition, body.colliderRotation, v(1, 1, 1));
+    const point = pose.transformPoint(local, new Vector3());
+    let children: readonly PhysicsBody3D[];
+
+    try {
+      const plan = new Fracture3D(hull, cuts, { minVolume, maxFragments: maxPieces - this.pieces.size + 1 });
+      const childMass = (mass * plan.fragments[0]!.volume) / stone.volume;
+      const impulse = new Vector3(-1.5, 2.4, 0.65).multiplyScalar(childMass);
+      children = plan.activate(this.world, body, { fragment: 0, point, impulse }).bodies;
+    } catch (error) {
+      // The native contract rejects unsafe cuts before consuming the parent.
+      if (error instanceof RangeError) {
+        return;
+      }
+
+      throw error;
+    }
+
+    this.lastTap = undefined;
+    this.removeMesh(mesh);
+
+    for (const child of children) {
+      this.show(child);
+    }
+
     this.gust = 1;
   }
 
+  private show(body: PhysicsBody3D): void {
+    if (body.shape.type !== 'convex') {
+      throw new Error('Expected a jade hull.');
+    }
+
+    const mesh = this.mesh(facets(body.shape), this.jade, 0, 0, 0);
+    this.pieces.set(mesh, new PhysicsBinding3D(body, mesh).sync());
+  }
+
+  private removeMesh(mesh: Mesh3D): void {
+    this.pieces.get(mesh)!.destroy();
+    this.pieces.delete(mesh);
+    mesh.destroy();
+    mesh.geometry.destroy();
+  }
+
+  private clearStone(): void {
+    for (const [mesh, binding] of this.pieces) {
+      binding.body.destroy();
+      this.removeMesh(mesh);
+    }
+  }
+
   private resetStone(): void {
-    this.group?.destroy();
-    this.group = undefined;
-    this.parent?.destroy();
-
-    for (const binding of this.bindings) {
-      binding.destroy();
-    }
-
-    this.bindings.length = 0;
-
-    for (const mesh of this.pieces) {
-      mesh.visible = false;
-    }
-
-    this.intact.visible = true;
-    this.parent = this.world.add(
-      new PhysicsBody3D({ type: 'static', shape: stone, position: this.intact.position, mass: 6, restitution: 0.28 }),
-    );
+    this.lastTap = undefined;
+    this.clearStone();
+    this.show(this.world.add(new PhysicsBody3D({ type: 'static', shape: stone, position: v(2.8, 2.8), mass, restitution: 0.28 })));
   }
 
   override fixedUpdate(dt: Seconds): void {
@@ -183,16 +228,13 @@ class WindShrine extends SpatialShowcaseScene {
     const alpha = this.playing ? this.app.frameAlpha : 1;
     this.cloth.sync(this.banner, alpha);
 
-    for (const binding of this.bindings) {
+    for (const binding of this.pieces.values()) {
       binding.sync(alpha);
     }
   }
 
   override destroy(): void {
-    for (const binding of this.bindings) {
-      binding.destroy();
-    }
-
+    this.clearStone();
     super.destroy();
   }
 }

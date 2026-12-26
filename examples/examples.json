@@ -722,7 +722,7 @@
       "path": "spatial/wind-shrine.js",
       "language": "typescript",
       "title": "Wind Shrine",
-      "description": "Tap the sail for a gust or the jade for a fracture. Tap a shard to recast. G blows wind, Space breaks or recasts and R resets the stone. Right-drag to orbit.",
+      "description": "Tap the jade where it should split. Tap larger shards to cut again, up to 12 pieces. Double-tap the base or press R to reset. Tap the sail or press G for wind. Space breaks or resets. Right-drag to orbit.",
       "backend": "core",
       "tags": ["spatial", "3d", "physics", "cloth", "fracture"],
       "capabilities": ["pointer", "keyboard"],

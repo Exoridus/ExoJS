@@ -1774,6 +1774,45 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
   }
 
   await exampleSceneOwnershipChecks(browser, origin, base, check);
+  await check('Wind Shrine: impact point, shard ownership and reset', async () => {
+    const page = await browser.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true });
+    watchPage(page);
+
+    try {
+      await page.goto(`${origin}${base}/preview.html?v=current`, { waitUntil: 'domcontentloaded' });
+      await page.evaluate(`(async () => {
+        await window.__EXO_PROJECT_PREVIEW_READY__;
+        const { app } = await import('./examples/spatial/wind-shrine.js');
+        const scene = globalThis.shrine = app.scenes.currentScene;
+        // Freeze gravity so we can compare the cut faces with the exact picked point.
+        scene.playing = false;
+        globalThis.impact = scene.view.pick(656 * 4 / 3, 228 * 4 / 3).point;
+      })()`);
+      await page.mouse.click(656, 228);
+      await page.waitForFunction('shrine.pieces.size === 4');
+      const meetsHit = await page.evaluate<boolean>(`[...shrine.pieces].every(([mesh, { body }]) => {
+        const local = mesh.getWorldMatrix().clone().invert().transformPoint(impact, impact.clone());
+        return body.shape.vertices.some(vertex => local.distanceTo(vertex) < 1e-4);
+      })`);
+      assert(meetsHit, 'All four pieces must meet at the selected surface point.');
+      await page.evaluate('globalThis.targetShard = shrine.pieces.get(shrine.view.pick(800, 360).node)');
+      await page.touchscreen.tap(600, 270);
+      await page.waitForFunction('shrine.pieces.size === 5');
+      assert(
+        await page.evaluate(`targetShard.destroyed && targetShard.body.destroyed && targetShard.node.destroyed &&
+          targetShard.node.geometry.destroyed && shrine.world.bodies.length === 6 &&
+          [...shrine.pieces].every(([mesh, binding]) => binding.node === mesh && shrine.world.bodies.includes(binding.body))`),
+        'Only the tapped shard should be consumed and each live mesh must own a live binding.',
+      );
+      await page.mouse.click(80, 60);
+      assert(await page.evaluate('shrine.pieces.size === 5'), 'A miss should leave the shards alone.');
+      await page.keyboard.press('r');
+      await page.waitForFunction('shrine.pieces.size === 1 && shrine.world.bodies.length === 2');
+    } finally {
+      await page.close();
+    }
+  });
+
   await check('video controls: real shortcuts, playback, resize and end', async () => {
     const session = await openPlayground(browser, origin, base, 'sprites-textures/video-drawable', { width: 1000, height: 700 });
     const { page, pageErrors } = session;
