@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 import { Mesh } from '@codexo/exojs';
 import { CircleShape, Cloth2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
 import { Cloth3D, PhysicsBody3D, PhysicsWorld3D, SphereShape3D } from '@codexo/exojs/physics/3d';
@@ -209,6 +211,78 @@ describe('cloth render topology', () => {
       }
     }
 
+    geometry.destroy();
+    cloth.destroy();
+  });
+
+  it.each([16, 24, 24 + 48, 24 + 48 + 20])('rejects indices overlapping cloth writes at byte %i without mutating either view', offset => {
+    const cloth = new Cloth3D(base);
+    const bytes = new Uint8Array(24 + 48 * 4);
+    const vertices = new Float32Array(bytes.buffer, 24, 48).fill(1);
+    const indices = new Uint16Array(bytes.buffer, offset, 6);
+    indices.set([0, 3, 2, 0, 1, 3]);
+    const geometry = new Geometry3D(vertices, indices);
+    const before = bytes.slice();
+    expect(() => cloth.sync(geometry)).toThrow(RangeError);
+    expect(bytes).toEqual(before);
+    expect(geometry.version).toBe(1);
+    geometry.destroy();
+    cloth.destroy();
+  });
+
+  it('rejects index storage aliased through a cloned SharedArrayBuffer', () => {
+    const cloth = new Cloth3D(base);
+    const storage = new SharedArrayBuffer(48 * 4);
+    const vertices = new Float32Array(storage).fill(1);
+    const indices = new Uint16Array(structuredClone(storage), 0, 6);
+    indices.set([0, 3, 2, 0, 1, 3]);
+    const geometry = new Geometry3D(vertices, indices);
+    const before = vertices.slice();
+    expect(() => cloth.sync(geometry)).toThrow(RangeError);
+    expect(vertices).toEqual(before);
+    expect(geometry.version).toBe(1);
+    geometry.destroy();
+    cloth.destroy();
+  });
+
+  it('distinguishes separate same-sized ArrayBuffers from another realm', () => {
+    const cloth = new Cloth3D(base);
+    const [positions, triangles] = runInNewContext('[new ArrayBuffer(192), new ArrayBuffer(192)]') as [ArrayBuffer, ArrayBuffer];
+    const vertices = new Float32Array(positions).fill(1);
+    const indices = new Uint16Array(triangles, 0, 6);
+    indices.set([0, 3, 2, 0, 1, 3]);
+    const geometry = new Geometry3D(vertices, indices);
+    cloth.sync(geometry);
+    expect(vertices[5]).toBe(-1);
+    expect(geometry.version).toBe(2);
+    geometry.destroy();
+    cloth.destroy();
+  });
+
+  it.each([0, 24 + 24, 24 + 48 * 4])('supports indices sharing storage outside the written fields at byte %i', offset => {
+    const cloth = new Cloth3D(base);
+    const storage = new ArrayBuffer(24 + 48 * 4 + 24);
+    const vertices = new Float32Array(storage, 24, 48).fill(1);
+    const indices = new Uint32Array(storage, offset, 6);
+    indices.set([0, 3, 2, 0, 1, 3]);
+    const geometry = new Geometry3D(vertices, indices);
+    cloth.sync(geometry);
+    expect(Array.from(indices)).toEqual([0, 3, 2, 0, 1, 3]);
+    expect(vertices[5]).toBe(-1);
+    expect(geometry.version).toBe(2);
+    geometry.destroy();
+    cloth.destroy();
+  });
+
+  it.each([12, 14])('rejects a nonfinite preserved attribute before changing vertices of stride %i', stride => {
+    const cloth = new Cloth3D(base);
+    const vertices = new Float32Array(4 * stride).fill(1);
+    const geometry = new Geometry3D(vertices, cloth.indices, 'sheet', { stride: stride * 4 });
+    vertices[vertices.length - 1] = NaN;
+    const before = vertices.slice();
+    expect(() => cloth.sync(geometry)).toThrow(RangeError);
+    expect(vertices).toEqual(before);
+    expect(geometry.version).toBe(1);
     geometry.destroy();
     cloth.destroy();
   });

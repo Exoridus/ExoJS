@@ -20,6 +20,29 @@ export const syncSheet = (grid: ClothGrid, geometry: Geometry3D, alpha: number):
     }
   }
 
+  // Cloned SharedArrayBuffers can wrap the same bytes with distinct objects.
+  // For equal-sized shared stores, require disjoint writable ranges.
+  const shared =
+    indices.buffer === buffer.buffer ||
+    (indices.buffer.byteLength === buffer.buffer.byteLength &&
+      indices.buffer[Symbol.toStringTag] === 'SharedArrayBuffer' &&
+      buffer.buffer[Symbol.toStringTag] === 'SharedArrayBuffer');
+  const start = indices.byteOffset - buffer.byteOffset;
+  const end = start + indices.byteLength;
+
+  for (let j = 0; j < buffer.length; j += stride) {
+    if (shared && j * 4 < end && (j + 6) * 4 > start) {
+      throw new RangeError('Cloth indices overlap writable vertex fields.');
+    }
+
+    // Geometry3D.update validates the entire stride after the in-place edit.
+    for (let k = j + 6; k < j + stride; k++) {
+      if (!Number.isFinite(buffer[k])) {
+        throw new RangeError('Cloth geometry attributes must be finite.');
+      }
+    }
+  }
+
   for (let i = 0, j = 0; i < grid.weights.length; i++, j += stride) {
     buffer[j] = grid.x.sample(i, alpha);
     buffer[j + 1] = grid.y.sample(i, alpha);
