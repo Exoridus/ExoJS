@@ -1,0 +1,155 @@
+import { Mesh } from '@codexo/exojs';
+import { CircleShape, Cloth2D, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { Cloth3D, PhysicsBody3D, PhysicsWorld3D, SphereShape3D } from '@codexo/exojs/physics/3d';
+import { Geometry3D } from '@codexo/exojs/spatial';
+import { describe, expect, it } from 'vitest';
+
+const base = { columns: 2, rows: 2, width: 1, height: 1, damping: 0 };
+const zero = { x: 0, y: 0, z: 0 };
+
+describe('fixed-step cloth', () => {
+  it('integrates free fall independently of constraints, including variable dt and mirrored Y', () => {
+    const sheet = new Cloth2D({ ...base, acceleration: { x: 0, y: 9.81 } });
+    const cape = new Cloth3D(base);
+    let t = 0,
+      sum = 0;
+
+    for (const dt of [0.01, 0.008, 0.1, 0.25, 1 / 60]) {
+      sheet.step(dt);
+      cape.step(dt);
+      t += dt;
+      sum += (dt * dt) / Math.max(4, Math.ceil(dt * 120));
+    }
+
+    // Semi-implicit Euler integrates a constant acceleration exactly up to the right-sum error.
+    expect(sheet.y[3]).toBeCloseTo(1 + (9.81 * (t * t + sum)) / 2, 10);
+    expect(cape.y[3]).toBeCloseTo(-sheet.y[3], 10);
+  });
+  it('balances one compliant spring analytically and respects unequal mass', () => {
+    const sheet = new Cloth2D({
+      ...base,
+      substeps: 1,
+      iterations: 8,
+      acceleration: zero,
+      shear: null,
+      area: null,
+      stretch: 0.0001,
+      mass: [1, 3, 1, 3],
+    });
+    sheet.applyImpulse(0, { x: -1, y: 0 });
+    sheet.applyImpulse(2, { x: -1, y: 0 });
+    const h = 0.005;
+    sheet.step(h);
+    const delta = h / (1 + 1 / 3 + 0.0001 / (h * h));
+    expect(sheet.x[0]).toBeCloseTo(-h + delta, 12);
+    expect(sheet.x[1]).toBeCloseTo(1 - delta / 3, 12);
+  });
+  it('recovers signed area after mirroring both triangles', () => {
+    const sheet = new Cloth2D({ ...base, pins: [0, 1], area: 0, acceleration: zero, damping: 30, iterations: 8 });
+    sheet.pin(2, { x: 0, y: -1 });
+    sheet.pin(3, { x: 1, y: -1 });
+    sheet.step(1 / 60);
+    sheet.step(1 / 60);
+    sheet.release(2);
+    sheet.release(3);
+
+    for (let i = 0; i < 100; i++) {
+      sheet.step(1 / 60);
+    }
+
+    expect(sheet.y[2]).toBeCloseTo(1, 5);
+    expect(sheet.y[3]).toBeCloseTo(1, 5);
+  });
+  it('sweeps rigid collider centers through cloth, skipping pinned particles', () => {
+    const world = new PhysicsWorld();
+    const circle = world.add(new PhysicsBody({ position: { x: -10, y: 0 }, colliders: [{ shape: new CircleShape(0.1) }] }));
+    const spatial = new PhysicsWorld3D();
+    const sphere = spatial.add(new PhysicsBody3D({ position: { ...zero, z: -10 }, shape: new SphereShape3D(0.1) }));
+    const options = { ...base, pins: [1], substeps: 1, acceleration: zero };
+    const sheet = new Cloth2D({ ...options, obstacles: [{ center: circle.colliders[0].worldCenter, radius: 0.1 }] });
+    const cape = new Cloth3D({ ...options, obstacles: [{ center: sphere.colliderPosition, radius: 0.1 }] });
+    circle.setTransform({ x: 10, y: 0 });
+    sphere.teleport({ ...zero, z: 10 });
+    sheet.step(0.005);
+    cape.step(0.005);
+    expect(sheet.x[0]).toBeCloseTo(10.1);
+    expect(cape.z[0]).toBeCloseTo(10.1);
+    expect(sheet.x[1]).toBe(1);
+    expect(cape.z[1]).toBe(0);
+    expect(sphere.linearVelocity.z).toBe(0);
+    spatial.destroy();
+    world.destroy();
+  });
+  it('interpolates on borrowed buffers and updates bounds and unit normals', () => {
+    const sheet = new Cloth2D({ ...base, pins: [0] });
+    const mesh = new Mesh({ vertices: new Float32Array(8), indices: sheet.indices });
+    sheet.pin(0, { x: 10, y: -2 });
+    sheet.step(1 / 60);
+    sheet.sync(mesh, 0.25);
+    expect(mesh.vertices[0]).toBe(2.5);
+    expect(mesh.getLocalBounds().y).toBeLessThanOrEqual(-0.5);
+    const cloth = new Cloth3D({ ...base, pins: [0, 1] });
+    const vertices = new Float32Array(48).fill(1);
+    const geometry = new Geometry3D(vertices, cloth.indices);
+    cloth.applyImpulse(3, { ...zero, z: 2 });
+    cloth.step(1 / 60);
+    cloth.sync(geometry, 0.5);
+    expect(geometry.version).toBe(2);
+    expect(vertices[38]).toBeCloseTo(cloth.z[3] / 2);
+    expect(geometry.localBounds.max.z).toBeGreaterThan(0);
+    expect(Math.hypot(vertices[3], vertices[4], vertices[5])).toBeCloseTo(1);
+    expect(vertices[5]).toBeGreaterThan(0.9);
+    expect(vertices[6]).toBe(1);
+    cloth.destroy();
+    expect(() => cloth.step(1 / 60)).toThrow();
+    expect(geometry.destroyed).toBe(false);
+    geometry.destroy();
+    mesh.destroy();
+  });
+  it('replays 3600 rapid moving-anchor ticks and settles under gravity', () => {
+    const make = () => new Cloth3D({ ...base, columns: 6, rows: 7, pins: [0, 1, 2, 3, 4, 5], damping: 4, tolerance: 1e-8 });
+    const a = make(),
+      b = make();
+
+    for (let i = 0; i < 3600; i++) {
+      for (const cloth of [a, b]) {
+        cloth.pin(0, { x: 0, y: 0, z: i < 300 ? (i % 2 ? 3 : -3) : 0 });
+        cloth.step(i % 2 ? 1 / 45 : 1 / 90);
+      }
+    }
+
+    expect(a.x).toEqual(b.x);
+    expect(a.y).toEqual(b.y);
+    expect(a.z).toEqual(b.z);
+
+    for (let i = 6; i < a.x.length; i++) {
+      const j = i - 6;
+      expect(Math.abs(6 * Math.hypot(a.x[i] - a.x[j], a.y[i] - a.y[j], a.z[i] - a.z[j]) - 1)).toBeLessThan(0.02);
+    }
+  });
+  it('rejects invalid budgets and stays finite at extreme mass ratios and time steps', () => {
+    for (const extra of [
+      { rows: 0 },
+      { columns: 1.5 },
+      { mass: [1] },
+      { mass: NaN },
+      { iterations: 17 },
+      { substeps: 33 },
+      { pins: [4] },
+      { bend: -1 },
+    ]) {
+      expect(() => new Cloth2D({ ...base, ...extra })).toThrow(RangeError);
+    }
+
+    const sheet = new Cloth2D({ ...base, mass: [1e-9, 1e9, 1e-9, 1e9], pins: [1], obstacles: [{ center: zero, radius: 0.2 }] });
+    sheet.applyImpulse(0, { x: 1e5, y: -1e5 });
+
+    for (const dt of [1e-6, 0.25, 0.1, 1 / 60]) {
+      sheet.step(dt);
+      expect(sheet.x.every(Number.isFinite) && sheet.y.every(Number.isFinite)).toBe(true);
+    }
+
+    expect(() => sheet.step(1)).toThrow();
+    expect(() => sheet.pin(0, { x: 1, y: NaN })).toThrow();
+  });
+});
