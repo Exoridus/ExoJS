@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(controller: CharacterController3D, dimensions: Pick<CharacterOptions3D, \"halfHeight\" | \"radius\">, groundSpeed?: number): CharacterNavigation3D",
+          "signature": "new(controller: NavigationController3D, dimensions: { halfHeight: number; radius: number }, groundSpeed?: number): CharacterNavigation3D",
           "signatureTokens": [
             {
               "text": "new",
@@ -49,7 +49,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "CharacterController3D",
+              "text": "NavigationController3D",
               "kind": "type"
             },
             {
@@ -65,35 +65,39 @@
               "kind": "punctuation"
             },
             {
-              "text": "Pick",
-              "kind": "type"
-            },
-            {
-              "text": "<",
+              "text": "{ ",
               "kind": "punctuation"
             },
             {
-              "text": "CharacterOptions3D",
-              "kind": "type"
+              "text": "halfHeight",
+              "kind": "name"
             },
             {
-              "text": ", ",
+              "text": ": ",
               "kind": "punctuation"
             },
             {
-              "text": "\"halfHeight\"",
+              "text": "number",
               "kind": "keyword"
             },
             {
-              "text": " | ",
+              "text": "; ",
               "kind": "punctuation"
             },
             {
-              "text": "\"radius\"",
+              "text": "radius",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
               "kind": "keyword"
             },
             {
-              "text": ">",
+              "text": " }",
               "kind": "punctuation"
             },
             {
@@ -132,12 +136,12 @@
           "params": [
             {
               "name": "controller",
-              "type": "CharacterController3D",
+              "type": "NavigationController3D",
               "optional": false
             },
             {
               "name": "dimensions",
-              "type": "Pick<CharacterOptions3D, \"halfHeight\" | \"radius\">",
+              "type": "{ halfHeight: number; radius: number }",
               "optional": false
             },
             {

@@ -20,6 +20,7 @@ export {
   CharacterNavigation3D,
   NavigationAgent3D,
   type NavigationAgentOptions3D,
+  type NavigationController3D,
   type NavigationMotion3D,
   type NavigationStatus3D,
 } from './navmesh/NavigationAgent3D';

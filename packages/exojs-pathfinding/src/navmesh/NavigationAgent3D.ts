@@ -1,4 +1,3 @@
-import type { CharacterController3D, CharacterOptions3D } from '@codexo/exojs/physics/3d';
 import type { Vector3Like } from '@codexo/exojs/spatial';
 
 import type { NavigationLink3D } from './bake';
@@ -13,6 +12,14 @@ export interface NavigationMotion3D {
   move(displacement: Vector3Like, seconds: number): void;
 }
 
+/** Structural subset of CharacterController3D. Pathfinding does not load a physics world. */
+export interface NavigationController3D {
+  readonly position: Vector3Like;
+  readonly grounded: boolean;
+  readonly groundNormal: Vector3Like;
+  move(displacement: Vector3Like, seconds: number): void;
+}
+
 /** One horizontal intent per physics step. The controller resolves slopes, steps and ground snap. */
 export class CharacterNavigation3D implements NavigationMotion3D {
   private readonly origin = { x: 0, y: 0, z: 0 };
@@ -22,8 +29,8 @@ export class CharacterNavigation3D implements NavigationMotion3D {
   private readonly centerHeight: number;
 
   public constructor(
-    private readonly controller: CharacterController3D,
-    dimensions: Pick<CharacterOptions3D, 'radius' | 'halfHeight'>,
+    private readonly controller: NavigationController3D,
+    dimensions: { readonly radius: number; readonly halfHeight: number },
     private readonly groundSpeed = 0.1,
   ) {
     this.radius = dimensions.radius;
