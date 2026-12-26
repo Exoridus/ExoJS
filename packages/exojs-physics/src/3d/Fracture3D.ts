@@ -193,6 +193,11 @@ const verifyActivation = (source: Body, children: Body[], impact?: FractureImpac
   checkResidual(norm(center), source.primaryMass * source.reach);
   checkResidual(norm(linear), linearScale);
   checkResidual(norm(angular), angularScale);
+  // Include the angular momentum of the first moment error in the world frame.
+  angular.add(offset.cross(center, source.linearVelocity));
+  // For pure translation, use the smallest principal moment to bound spurious spin.
+  const { x, y, z } = source.inertia;
+  checkResidual(norm(angular), angularScale || Math.min(x, y, z));
 };
 
 /** Reusable convex fracture asset. Fragment centers are in the centered collider frame, independent of the source cooking offset. */
@@ -234,7 +239,6 @@ export class Fracture3D {
       const delta = new Vec().rotate(shape.center, parent.colliderRotation);
       const position = new Vec().copy(parent.colliderPosition).add(delta);
       const offset = new Vec().sub(position, parent.centerOfMass);
-      checkResidual(norm(delta.add(offset, -1)), source.reach);
       const b = new Body({
         shape,
         mass: source.primaryMass * (shape.volume / this._volume),
@@ -250,6 +254,7 @@ export class Fracture3D {
         mask: source.mask,
         group: source.group,
       });
+      checkResidual(norm(delta.add(offset, -1)), Math.min(b.minThickness, source.reach));
       checkResponse(b.mass, b.invMass);
       checkResponse(b.inertia.x, b.inverseMoments.x);
       checkResponse(b.inertia.y, b.inverseMoments.y);

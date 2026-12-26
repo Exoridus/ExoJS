@@ -11,16 +11,19 @@ describe('representable fragments', () => {
     { width: 10, density: 1e-310, x: 0, speed: 0, spin: 0, reason: 'inverse mass overflows' },
     { width: 0.1, density: 1e-303, x: 0, speed: 0, spin: 0, reason: 'inverse inertia overflows' },
     { width: 2, density: 1, x: 1.5 * 2 ** 52, speed: 0, spin: 1, reason: 'centers collapse' },
+    { width: 2 ** -12, height: 2 ** 14, density: 1, x: 1.5 * 2 ** 39, speed: 0, spin: 1, reason: 'thin centers collapse' },
+    { width: 2, density: 1, x: 1.5 * 2 ** 25, speed: 2 ** 26, spin: 1, cutX: 0.2, reason: 'translation amplifies centroid drift' },
+    { width: 2, density: 1, x: 1.5 * 2 ** 25, speed: 2 ** 26, spin: 0, cutX: 0.2, reason: 'pure translation creates spin' },
     { width: 2, density: 1, x: 0, speed: 1e12, spin: 1e-6, reason: 'orbital velocity rounds away' },
-  ])('preserves the planar world when $reason', ({ width, density, x, speed, spin }) => {
+  ])('preserves the planar world when $reason', ({ width, height = width, density, x, speed, spin, cutX = 0 }) => {
     const world = new PhysicsWorld({ gravity: v() });
-    const shape = new BoxShape(width, width);
+    const shape = new BoxShape(width, height);
     const parent = world.add(new PhysicsBody({ position: v(x), colliders: [{ shape, density }] }));
     parent.angularVelocity = spin;
     parent.linearVelocityY = speed;
     expect(Number.isFinite(parent.invMass)).toBe(true);
     expect(Number.isFinite(parent.invInertia)).toBe(true);
-    const asset = new Fracture2D(shape, [cut]);
+    const asset = new Fracture2D(shape, [{ ...cut, point: v(cutX) }]);
     expect(() => asset.activate(world, parent)).toThrow(RangeError);
     expect(world.bodies).toEqual([parent]);
     expect(parent.destroyed).toBe(false);
@@ -38,15 +41,18 @@ describe('representable fragments', () => {
 
   it.each([
     { extent: 2 ** -13, x: 1.5 * 2 ** 39, mass: 1, speed: 0, spin: 1, reason: 'centers collapse' },
+    { extent: 2 ** -13, side: 2 ** 13, x: 1.5 * 2 ** 39, mass: 1, speed: 0, spin: 1, reason: 'thin centers collapse' },
+    { extent: 1, x: 1.5 * 2 ** 25, mass: 4, speed: 2 ** 26, spin: 1, cutX: 0.2, reason: 'translation amplifies centroid drift' },
+    { extent: 1, x: 1.5 * 2 ** 25, mass: 4, speed: 2 ** 26, spin: 0, cutX: 0.2, reason: 'pure translation creates spin' },
     { extent: 1, x: 0, mass: 1e-9, speed: 0, spin: 0, reason: 'mass drops below the body minimum' },
     { extent: 1, x: 0, mass: 1, speed: 1e12, spin: 1e-6, reason: 'orbital velocity rounds away' },
-  ])('preserves the spatial world when $reason', ({ extent, x, mass, speed, spin }) => {
+  ])('preserves the spatial world when $reason', ({ extent, side = extent, x, mass, speed, spin, cutX = 0 }) => {
     const world = new PhysicsWorld3D({ gravity: v() });
-    const shape = new BoxShape3D(v(extent, extent, extent));
+    const shape = new BoxShape3D(v(extent, side, side));
     const parent = world.add(
       new PhysicsBody3D({ shape, position: v(x), mass, angularVelocity: v(0, 0, spin), linearVelocity: v(0, speed) }),
     );
-    const asset = new Fracture3D(shape, [cut]);
+    const asset = new Fracture3D(shape, [{ ...cut, point: v(cutX) }]);
     expect(() => asset.activate(world, parent)).toThrow(RangeError);
     expect(world.bodies).toEqual([parent]);
     expect(world.activeCount).toBe(1);
@@ -61,6 +67,24 @@ describe('representable fragments', () => {
     world.step(1 / 60);
     expect(Number.isFinite(parent.rotation.w)).toBe(true);
     world.destroy();
+  });
+
+  it('allows off-center cuts during ordinary translation without spin', () => {
+    const cuts = [{ ...cut, point: v(0.2) }];
+    const world = new PhysicsWorld();
+    const shape = new BoxShape(2, 2);
+    const parent = world.add(new PhysicsBody({ position: v(1e4), colliders: [{ shape }] }));
+    parent.linearVelocityY = 4;
+    const planar = new Fracture2D(shape, cuts).activate(world, parent);
+    expect(planar.bodies.map(b => b.linearVelocityY)).toEqual([4, 4]);
+    world.destroy();
+
+    const space = new PhysicsWorld3D();
+    const cube = new BoxShape3D(v(1, 1, 1));
+    const solid = space.add(new PhysicsBody3D({ shape: cube, position: v(1e4), linearVelocity: v(0, 4) }));
+    const spatial = new Fracture3D(cube, cuts).activate(space, solid);
+    expect(spatial.bodies.map(b => b.linearVelocity.y)).toEqual([4, 4]);
+    space.destroy();
   });
 
   it('rejects an unrepresentable impact without consuming registrations', () => {

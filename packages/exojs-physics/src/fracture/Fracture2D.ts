@@ -162,6 +162,10 @@ const verifyActivation = (
   checkResidual(Math.hypot(mx, my), Math.sqrt(mass) * Math.sqrt(inertia));
   checkResidual(Math.hypot(px, py), linearScale);
   checkResidual(angular, angularScale);
+  // Restore the common velocity about the original center. A small first
+  // moment error can carry significant angular momentum at high speed.
+  // For pure translation, bound spurious spin in radians per second.
+  checkResidual(angular + (mx * vy - my * vx), angularScale || inertia);
 };
 
 /** Reusable polygon fracture asset. Cook before play or from local line cuts between ticks. */
@@ -252,7 +256,9 @@ export class Fracture2D {
       checkResponse(b.inertia, b.invInertia);
       const rx = b.worldCenterOfMassX - com.x,
         ry = b.worldCenterOfMassY - com.y;
-      checkResidual(Math.hypot(rx - dx, ry - dy), shape.boundingRadius);
+      // A long axis must not hide a lost offset across a thin fragment.
+      const thickness = shape.massProperties.area / (2 * shape.boundingRadius);
+      checkResidual(Math.hypot(rx - dx, ry - dy), Math.min(thickness, shape.boundingRadius));
       b.angularVelocity = spin;
       b.linearVelocityX = vx - spin * ry;
       b.linearVelocityY = vy + spin * rx;
