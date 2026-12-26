@@ -13,7 +13,6 @@ import { isDeclarationOutput } from './assetImports/assetImportModule.js';
 import type { AssetImportFormat } from './assetImports/contract.js';
 import { createFormatTable, type FormatTable } from './assetImports/formatTable.js';
 import { compareText } from './assetImports/schemaText.js';
-import { localGltfPath } from './gltfUri.js';
 
 /** Core formats whose ordinary imports can safely produce passive descriptors. */
 export const nativeAssetImports: readonly AssetImportFormat[] = [
@@ -197,6 +196,34 @@ const xmlDependencies = (text: string): string[] => {
   }
 
   return [...found];
+};
+
+// Decode once without turning escapes into path structure.
+export const localGltfPath = (uri: string, site: string): string => {
+  const invalid = (): never => {
+    throw new Error(`${site}: expected a relative local glTF URI with valid UTF-8 escapes and literal path separators.`);
+  };
+
+  const raw = uri.split('/');
+  let segments: string[];
+
+  try {
+    segments = raw.map(decodeURIComponent);
+  } catch {
+    return invalid();
+  }
+
+  if (segments.some((value, index) => value !== raw[index] && (value === '.' || value === '..' || value.includes('/')))) {
+    return invalid();
+  }
+
+  const decoded = segments.join('/');
+
+  if (/^\/|[\\:?#%]|\p{Cc}/u.test(decoded)) {
+    return invalid();
+  }
+
+  return decoded.normalize('NFC');
 };
 
 const structuredDependencies = (key: string, value: unknown): string[] => {

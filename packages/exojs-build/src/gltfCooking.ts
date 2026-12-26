@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { posix } from 'node:path';
 
+import { localGltfPath } from './assetDiscovery.js';
 import type { AssetProcessorContext, AssetStatistics } from './assetProcessors.js';
 import { textureStats } from './assetProcessors.js';
-import { localGltfPath } from './gltfUri.js';
 
 export const meshopt = 'EXT_meshopt_compression';
 export const basis = 'KHR_texture_basisu';
@@ -445,7 +445,7 @@ const checkTextureSources = (model: Model, key: string): void => {
         !Number.isInteger(entry.source) ||
         model.images?.[entry.source] === undefined
       ) {
-        throw new Error(`${path}.extensions.${extension}: declare the extension in extensionsUsed and reference a valid image source.`);
+        throw new Error(`${path}.extensions.${extension}: declare in extensionsUsed and reference a valid image.`);
       }
 
       required ||= model.extensionsRequired?.includes(extension) === true;
@@ -459,9 +459,9 @@ const checkTextureSources = (model: Model, key: string): void => {
 
 const exportAdvice = new Map([
   ['KHR_draco_mesh_compression', 'Disable Draco or export meshopt.'],
-  ['KHR_animation_pointer', 'Bake motion into node transforms or morph weights where possible.'],
+  ['KHR_animation_pointer', 'Bake node transforms or morph weights.'],
   ['KHR_materials_variants', 'Export the desired default material.'],
-  ['KHR_lights_punctual', 'Disable light export and recreate the lights in the application.'],
+  ['KHR_lights_punctual', 'Export without lights and recreate them in the app.'],
   ['EXT_mesh_gpu_instancing', 'Expand instances into individual nodes.'],
 ]);
 
@@ -482,11 +482,9 @@ const unsupportedExtension = (model: Model, key: string, name: string): Error =>
   const reason = required ? 'required extension is unsupported at runtime' : 'optional extension cannot be safely repacked';
   const advice =
     exportAdvice.get(name) ??
-    (name.startsWith('KHR_materials_')
-      ? 'Bake the desired appearance into core metallic-roughness textures.'
-      : 'Export a core representation.');
+    (name.startsWith('KHR_materials_') ? 'Bake core metallic-roughness textures.' : 'Export a core representation.');
 
-  return new Error(`${key} ${site}: ${name} ${reason}. ${advice} Use copy to preserve the original bytes without conversion.`);
+  return new Error(`${key} ${site}: ${name} ${reason}. ${advice} Use copy to preserve the original bytes.`);
 };
 
 const checkExtensions = (model: Model, extensions: string[], context: AssetProcessorContext, diagnostics: string[]): void => {
